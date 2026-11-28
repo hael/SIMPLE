@@ -110,7 +110,7 @@ trailing chains behave the same in both modes.
 weights instead of hard labels. The weights come from the project's state
 weight set, which `flex_pca` publishes. Every selected particle enters each
 state it has weight for, scaled by that weight. With `state=X` only state `X`
-is reconstructed, from every particle with a positive weight for it; without
+is reconstructed, from its members (below); without
 `m_estimator=flex`, `state=X` uses the particles labelled `X`. The state label
 stays the selection flag, so a particle labelled 0 is not reconstructed; FLEX
 labels each weighted particle with its largest-weight state. Both backends
@@ -122,26 +122,47 @@ hard-label flag for every particle, plus a text manifest. The manifest is
 published last, by temporary name and rename, and the project's `out` segment
 points at it. It records the generation, the kind, the producer, the particle
 count, the particle layout digest, each file's size and checksum, and per
-state the applied mass `sum w`, the effective sample size (ESS)
+state the sum of the raw weights `sum w`, their effective sample size (ESS)
 `(sum w)^2 / sum w^2` and the hard population. A set opens only when all of
 this validates against the current project, so a half-written generation is
 never read. The kind is `partition` when every weighted particle's weights sum
 to one over the states, and `kernel` otherwise. The generation and the layout
 digest together are the set's identity.
 
+The set also decides, once and for every consumer, which states a particle is
+a member of. Call the sum of a particle's squared weights over the states its
+energy. Its largest weights are taken in decreasing order until they carry 95%
+of that energy; the states they belong to are its member states, and a state
+tied with the last one taken is a member too. No weight at or below 0.01 makes
+a member. A weight of one beside a weight of 0.2 therefore makes one member
+state, and weights of 0.6 and 0.4 make two; between two states the smaller
+weight counts when it is above about 23% of the larger. A particle that is not
+a member of a state is neither aligned for it nor inserted into its map, on
+either backend, so no alignment is spent on a weight that would not be used.
+The applied weights are the members' weights, and a state's applied mass and
+ESS are theirs. On the three-state test phantom (2,000 particles, kernel
+weights) the rule keeps 2,755 particle-state pairs of the 3,997 with a
+weight above zero, and 98% of the weight of each of the two populated states.
+After five iterations of `refine3D_auto` on that phantom, a populated state's
+weighted map then correlates with its simulated truth as its hard-label map
+does (0.9893 and 0.9894 at 8 Å for the first state); with every weight above
+0.01 aligned and inserted it reached 0.9915. The 290 particles the rule leaves
+out of that state hold 2% of its weight. With them in the work project the
+noise estimate, which counts every aligned particle in full whatever its
+weight, was higher and the pose distributions were wider, so the difference is
+read as theirs acting through the noise estimate, not as their weight's.
+
 In gridding, `insert_plane_oversamp` takes an optional weight `w` that scales
 the data term and the density term alike, so `B` and `D` above both carry the
-factor `w_i(s)`. A particle is a member of state `s` when its weight is above
-zero. Membership lists are built per state and half, and one half-map
+factor `w_i(s)`. Membership lists are built per state and half, and one half-map
 reconstructor is held at a time, so memory does not grow with the number of
 states. A particle is read once per state it weighs into. Partial files and
 their summation are unchanged.
 
-In PCG, a particle is a member of state `s` when its weight exceeds
-`PCG_WEIGHT_THRESHOLD` (0.01, in `simple_reconstructor_pcg.f90`). Its noise
+In PCG, a member's noise
 spectrum is divided by its weight, `sigma2_i / w_i(s)`, which multiplies its
-contribution to both `B` and `D` by `w_i(s)`; the threshold keeps that
-division well conditioned. The raw accumulator header records the applied
+contribution to both `B` and `D` by `w_i(s)`; the 0.01 floor on a member's
+weight keeps that division well conditioned. The raw accumulator header records the applied
 mass beside the particle count, and the identity of the weight set. The
 master refuses a part built under another set.
 
@@ -149,8 +170,8 @@ Fractional weights make the density small and erratic in poorly occupied
 regions. The gridding assembly (volassemble) therefore applies a
 shell-relative floor `D(q) >= mean_shell(D) / 1000` to each half's density
 before restoration, and to the merged density before the merged map is
-restored, but only when the state's weights are fractional: some weight lies
-strictly between 0 and 1. The floor is never applied on hard runs or with 0/1
+restored, but only when the state's applied weights are fractional: some
+member weighs less than 1. The floor is never applied on hard runs or with 0/1
 weights. FLEX has no reconstruction code of its own; its trial maps come from
 a weight table it owns rather than a published set, and they ask for the
 floor through volassemble's internal `rho_floor=yes` key. PCG applies no extra
@@ -158,12 +179,13 @@ floor, since its preconditioner already floors the density shell by shell.
 
 Weights of 0 and 1 equal to the hard labels reproduce the hard maps byte for
 byte on both backends: membership equals the labels, a weight of one leaves
-every product unchanged, and no floor is applied.
+every product unchanged, and no floor is applied. The same holds when such
+particles also carry a weight outside their 95% of energy for another state.
 
 Under a weight set, population counts become masses. The state update counts
 of the population rule, the population a trailing seed represents and the
-mass a trailing chain represents are all applied masses: sums of the weights
-as the backend applies them (after its membership threshold) over the same
+mass a trailing chain represents are all applied masses: sums of the members'
+weights over the same
 particles that were counted before. The realized update fraction is the ratio
 of two such masses. Gates
 that decide whether a state is populated use the ESS instead of a head count:

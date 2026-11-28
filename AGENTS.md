@@ -78,7 +78,8 @@ Branch-context files are local development memory and may describe work that is 
   Run the touched area's `build/bin/simple_test_exec test=unit_<area>` and the high-level entries
   a change affects; start long runs in the background. Report what was built and run, and the
   results.
-- Never commit or push. The maintainer decides what is committed and pushed: leave changes in the
-  working tree and say which are ready.
+- Never push; commit only when the maintainer asks for it. By default leave changes in the working
+  tree and say which are ready. An asked-for commit adds the paths it covers and carries no
+  attribution line. Unattended runs never commit.
 - Do not claim Linux/BOX tests passed unless their output was actually observed.
 - Record verified branch milestones and outstanding tests in the matching `.codex/branch-context/` note.

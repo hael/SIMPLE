@@ -16,8 +16,144 @@ contains
         call enter_fixture('refine3d_provenance', saved, root)
         call test_provenance()
         call test_support_provenance()
+        call test_rebind_reference_set()
         call leave_fixture(saved, root, nfail0)
     end subroutine run_all_refine3D_provenance_tests
+
+    !> A state sweep child's record (its work project's state 1) rebound to state 2 of the merged project: it
+    !! validates against the merged project, names the state-02 copies of its masks (same bytes) and keeps the
+    !! child's settings digest and matching LP; a pending record is refused and a missing one stays legacy
+    subroutine test_rebind_reference_set()
+        use simple_fileio,            only: arr2file
+        use simple_sigma2_state_file, only: sigma2_state_digest_file
+        character(len=32), parameter   :: MASKS(3) = [character(len=32) :: AUTOMASK_FBODY, NU_ENVMASK_FBODY, &
+            &ORDER_ENVMASK_FBODY]
+        type(refine3D_provenance)      :: record
+        class(sp_project), allocatable :: child, merged
+        class(parameters), allocatable :: params
+        class(image),      allocatable :: volume
+        type(string)                   :: map, halves(2), fsc, checked_fsc, name, copy, other
+        character(len=256)             :: message
+        real                           :: align_lp
+        integer(int64)                 :: digest
+        integer                        :: i, status, producer_state
+        logical                        :: valid, support_verified
+        write(*,'(A)') 'test_rebind_reference_set'
+        allocate(child, merged, params, volume)
+        call make_rows(child,  'child',  [1, 1])
+        call make_rows(merged, 'merged', [1, 2, 2, 1])
+        params%oritype = 'ptcl3D'
+        params%projfile = 'child.simple'
+        params%box_crop = BOX
+        params%smpd_crop = SMPD
+        params%mskdiam = 12.
+        params%l_ml_reg = .false.
+        params%l_nonuniform = .true.
+        params%filt_mode = 'nonuniform'
+        params%automsk = 'order'
+        map = 'rebind_reference.mrc'
+        halves(1) = 'rebind_reference_even.mrc'
+        halves(2) = 'rebind_reference_odd.mrc'
+        fsc = 'rebind_fsc.bin'
+        call volume%new([BOX,BOX,BOX], SMPD)
+        call volume%write(map)
+        call volume%write(halves(1))
+        call volume%write(halves(2))
+        call arr2file([1.,0.5], fsc)
+        call arr2file([1.,0.], add2fbody(map, MRC_EXT, NUFILT_SUFFIX))
+        call arr2file([2.,0.], add2fbody(halves(1), MRC_EXT, NUFILT_SUFFIX))
+        call arr2file([3.,0.], add2fbody(halves(2), MRC_EXT, NUFILT_SUFFIX))
+        call arr2file([4.,0.], add2fbody(map, MRC_EXT, NULOCRES_SUFFIX))
+        do i = 1,size(MASKS)
+            call arr2file([real(10+i),0.], string(trim(MASKS(i))//'01'//MRC_EXT))
+        enddo
+        call begin_reference_set(map)
+        call publish_reference_set(params, child, child%os_ptcl3D, 1, map, halves, fsc, 7.5)
+        status = rebind_reference_set(map, merged, 2, message)
+        call assert_int(REFSET_OK, status, 'rebind: a valid child record rebinds')
+        call record%new(map, 'reference', message)
+        status = record%validate_reference_set(checked_fsc, support_verified, message)
+        call assert_int(REFSET_OK, status, 'rebind: the rebound record is a complete reference set')
+        valid = record%reference_matches_project(merged, 2, .false., message)
+        call assert_true(valid, 'rebind: the record validates against the merged project as state 2')
+        valid = record%reference_matches_project(merged, 1, .false., message)
+        call assert_false(valid, 'rebind: the producer state is 2, not the work project''s 1')
+        valid = record%reference_matches_project(child, 1, .false., message)
+        call assert_false(valid, 'rebind: the child work project is no longer its source')
+        do i = 1,size(MASKS)
+            name = trim(MASKS(i))//'01'//MRC_EXT
+            copy = trim(MASKS(i))//'02'//MRC_EXT
+            call assert_true(record%contains_file(copy), 'rebind: the record names the state-02 mask')
+            call assert_false(record%contains_file(name), 'rebind: the record no longer names the state-01 mask')
+            call assert_true(file_exists(copy), 'rebind: the state-02 mask is beside the map')
+            if( file_exists(copy) ) call assert_true(sigma2_state_digest_file(copy) == sigma2_state_digest_file(name), &
+                &'rebind: the state-02 mask has the state-01 bytes')
+        enddo
+        valid = record%reference_derivatives_match(params, producer_state, align_lp, message)
+        call assert_true(valid, 'rebind: the child''s preparation settings digest is kept')
+        call assert_int(2, producer_state, 'rebind: derivatives are staged from producer state 2')
+        call assert_true(abs(align_lp - 7.5) < 1.e-6, 'rebind: the child''s matching LP is kept')
+        ! plant: a merged project whose half differs from the one the record was bound to
+        call merged%os_ptcl3D%set(2, 'eo', 1 - merged%os_ptcl3D%get_eo(2))
+        call record%new(map, 'reference', message)
+        valid = record%reference_matches_project(merged, 2, .false., message)
+        call assert_false(valid, 'rebind: a changed half of the merged project is refused')
+        call merged%os_ptcl3D%set(2, 'eo', 1 - merged%os_ptcl3D%get_eo(2))
+        ! state 1: the identity rebound, no mask copied or renamed
+        call begin_reference_set(map)
+        call publish_reference_set(params, child, child%os_ptcl3D, 1, map, halves, fsc, 7.5)
+        status = rebind_reference_set(map, merged, 1, message)
+        call assert_int(REFSET_OK, status, 'rebind: a record rebinds to state 1')
+        call record%new(map, 'reference', message)
+        valid = record%reference_matches_project(merged, 1, .false., message)
+        call assert_true(valid, 'rebind: the state-1 record validates against the merged project')
+        call assert_true(record%contains_file(string(trim(MASKS(1))//'01'//MRC_EXT)), &
+            &'rebind: state 1 keeps the state-01 mask names')
+        ! a complete record behind a pending marker is refused and left byte for byte as it was, nothing copied
+        call begin_reference_set(map)
+        call publish_reference_set(params, child, child%os_ptcl3D, 1, map, halves, fsc, 7.5)
+        name = provenance_file(map)
+        digest = sigma2_state_digest_file(name)
+        call simple_touch(provenance_pending_file(map))
+        status = rebind_reference_set(map, merged, 3, message)
+        call assert_int(REFSET_INVALID, status, 'rebind: a pending record is refused')
+        call assert_true(sigma2_state_digest_file(name) == digest, 'rebind: a refused record is left as it was')
+        call assert_false(file_exists(string(trim(MASKS(1))//'03'//MRC_EXT)), 'rebind: a refused rebinding copies nothing')
+        call del_file(provenance_pending_file(map))
+        ! a map without a record stays on the legacy route
+        other = 'rebind_legacy.mrc'
+        call volume%write(other)
+        status = rebind_reference_set(other, merged, 3, message)
+        call assert_int(REFSET_LEGACY, status, 'rebind: a child without a record keeps the legacy route')
+        call record%kill
+        call child%kill()
+        call merged%kill()
+        call volume%kill()
+        deallocate(child, merged, params, volume)
+
+    contains
+
+        subroutine make_rows( project, projname, labels )
+            class(sp_project), intent(inout) :: project
+            character(len=*),  intent(in)    :: projname
+            integer,           intent(in)    :: labels(:)
+            integer :: k
+            call project%projinfo%new(1, is_ptcl=.false.)
+            call project%projinfo%set(1, 'projname', projname)
+            call project%projinfo%set(1, 'projfile', projname//'.simple')
+            call project%os_stk%new(1, is_ptcl=.false.)
+            call project%os_stk%set(1, 'stk', 'particles.mrc')
+            call project%os_ptcl3D%new(size(labels), is_ptcl=.true.)
+            do k = 1,size(labels)
+                call project%os_ptcl3D%set(k, 'stkind', 1)
+                call project%os_ptcl3D%set(k, 'indstk', k)
+                call project%os_ptcl3D%set_state(k, labels(k))
+                call project%os_ptcl3D%set(k, 'eo', mod(k,2))
+                call project%os_ptcl3D%set_euler(k, [real(k), 20., 30.])
+            enddo
+        end subroutine make_rows
+
+    end subroutine test_rebind_reference_set
 
     !> Support records distinguish unmasked exports and replace their previous support on reuse.
     subroutine test_support_provenance()

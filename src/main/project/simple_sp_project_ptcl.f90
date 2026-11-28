@@ -691,6 +691,86 @@ contains
         has_valid_ptcl3D_alignment = .not. self%is_virgin_field('ptcl3D')
     end function has_valid_ptcl3D_alignment
 
+    !> Whether row i of self's particle field is row rows(i) of source's for every row, in order: the same stack
+    !! file and index in the stack (a pruned selection renumbers stacks). msg names the first disagreement.
+    module logical function ptcl_rows_match( self, source, oritype, rows, msg )
+        class(sp_project), target, intent(inout) :: self, source
+        character(len=*),          intent(in)    :: oritype
+        integer,                   intent(in)    :: rows(:)
+        character(len=*),          intent(out)   :: msg
+        class(oris), pointer :: os, os_src
+        type(string)         :: stk, stk_src
+        integer              :: i, n, n_src, stkind, ind, stkind_src, ind_src
+        ptcl_rows_match = .false.
+        msg = ''
+        select case(trim(oritype))
+            case('ptcl2D','ptcl3D')
+            case DEFAULT
+                THROW_HARD('oritype: '//trim(oritype)//' not supported by ptcl_rows_match')
+        end select
+        nullify(os, os_src)
+        call self%ptr2oritype(oritype, os)
+        call source%ptr2oritype(oritype, os_src)
+        n     = os%get_noris()
+        n_src = os_src%get_noris()
+        if( n /= size(rows) )then
+            msg = trim(oritype)//' holds '//int2str(n)//' rows, the source selection '//int2str(size(rows))
+            return
+        endif
+        do i = 1, n
+            if( rows(i) < 1 .or. rows(i) > n_src )then
+                msg = 'row '//int2str(i)//' names source row '//int2str(rows(i))//' of '//int2str(n_src)
+                return
+            endif
+            call self%map_ptcl_ind2stk_ind(oritype, i, stkind, ind)
+            call source%map_ptcl_ind2stk_ind(oritype, rows(i), stkind_src, ind_src)
+            stk     = self%os_stk%get_str(stkind, 'stk')
+            stk_src = source%os_stk%get_str(stkind_src, 'stk')
+            if( ind /= ind_src .or. stk /= stk_src )then
+                msg = 'row '//int2str(i)//' is not source row '//int2str(rows(i))//': image '//int2str(ind)//' of '//&
+                    &stk%to_char()//', source image '//int2str(ind_src)//' of '//stk_src%to_char()
+                return
+            endif
+        enddo
+        ptcl_rows_match = .true.
+        nullify(os, os_src)
+    end function ptcl_rows_match
+
+    !> A state's work project folded back: row i of work's ptcl3D is self's row rows(i) (ptcl_rows_match), and each
+    !! such row labelled state takes work's record with self's label and stack number kept. False, with msg and
+    !! self unchanged, when the rows do not match or a row's half, image or observation differs from self's.
+    module logical function merge_state_rows( self, work, state, rows, msg )
+        class(sp_project), target, intent(inout) :: self, work
+        integer,                   intent(in)    :: state
+        integer,                   intent(in)    :: rows(:)
+        character(len=*),          intent(out)   :: msg
+        ! the row's identity: never the child's to change (the stack number and the label are restored)
+        character(len=7), parameter :: IDENTITY_KEYS(12) = [character(len=7) :: 'eo', 'indstk', 'pind', 'ogid', &
+            &'gid', 'dfx', 'dfy', 'angast', 'phshift', 'xpos', 'ypos', 'frame']
+        integer :: i, j, k, label, stkind
+        merge_state_rows = .false.
+        if( .not. work%ptcl_rows_match(self, 'ptcl3D', rows, msg) ) return
+        do i = 1, size(rows)
+            j = rows(i)
+            do k = 1, size(IDENTITY_KEYS)
+                if( work%os_ptcl3D%get(i, trim(IDENTITY_KEYS(k))) /= self%os_ptcl3D%get(j, trim(IDENTITY_KEYS(k))) )then
+                    msg = 'row '//int2str(i)//' (source row '//int2str(j)//') differs in '//trim(IDENTITY_KEYS(k))
+                    return
+                endif
+            enddo
+        enddo
+        do i = 1, size(rows)
+            j     = rows(i)
+            label = self%os_ptcl3D%get_state(j)
+            if( label /= state ) cycle
+            stkind = self%os_ptcl3D%get_int(j, 'stkind')
+            call self%os_ptcl3D%transfer_ori(j, work%os_ptcl3D, i)
+            call self%os_ptcl3D%set_state(j, label)
+            call self%os_ptcl3D%set(j, 'stkind', stkind)
+        enddo
+        merge_state_rows = .true.
+    end function merge_state_rows
+
     module integer function count_state_gt_zero( self )
         class(sp_project), target, intent(inout) :: self
         integer :: iori, cnt_s_gt_zero_ptcl2D, cnt_s_gt_zero_ptcl3D

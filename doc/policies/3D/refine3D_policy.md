@@ -4,7 +4,8 @@ This document records the current policy for the base `refine3D` command. It
 does not describe the staged `solve3D` controller, the class-average
 `solve3D_cavgs` initializer, or the automated wrapper `refine3D_auto`. The one
 exception is the per-state M-estimation of `refine3D_auto state=X` (section 8),
-because its weighted reconstruction runs in the base matcher and assembly.
+because its weighted reconstruction runs in the base matcher and assembly, with
+the state sweep that runs it once per state (section 8).
 
 Related workflow policies:
 
@@ -1529,15 +1530,30 @@ this `refine=cont` engine; see [refine3D_local_policy.md](refine3D_local_policy.
 `refine3D_auto state=X` refines state X of a multi-state project alone, as a
 single-state refinement. `m_estimator=no|flex {no}` selects how particles enter
 its reconstructions. With `m_estimator=flex` the run is a per-state
-M-estimation: state X's map is estimated from every particle with a positive
-weight for X in the project's state weight set, and each particle contributes
-with that weight. The state weight set holds one weight per particle and state;
-`flex_pca` publishes it (refine3D states policy). The weights are frozen:
-nothing in the run recomputes them. With `m_estimator=no` the run refines the
-particles labelled X from their hard labels, the hard comparison.
-`m_estimator=flex` without `state=` is refused, and so is `m_estimator=flex`
-on a multi-state `refine3D` or on `refine3D_states`: a search over states moves
-the labels the frozen weights were computed for.
+M-estimation: state X's members are aligned, and X's map is estimated from them,
+each contributing with its weight for X in the project's state weight set. The
+state weight set holds one weight per particle and state; `flex_pca` publishes
+it (refine3D states policy). The weights are frozen: nothing in the run
+recomputes them. With `m_estimator=no` the run refines the particles labelled X
+from their hard labels, the hard comparison.
+
+**Members.** The state weight set decides, once and for every consumer, which
+states a particle is a member of (`simple_state_weight_set`). A particle's
+energy is the sum of its squared weights over the states. Its largest weights
+are taken in decreasing order until they carry 95% of that energy
+(`STATE_WEIGHT_ENERGY`); the states they belong to are its member states, and a
+state tied with the last one taken is a member too. No weight at or below 0.01
+(`STATE_WEIGHT_FLOOR`) makes a member: PCG divides a member's noise spectrum by
+its weight. A particle split between two states is a member of the second when
+its weight there is above about 23% of its larger weight. Alignment and both
+reconstruction backends use these members and nothing else, so a particle that
+no reconstruction would insert is never aligned. The set's mass and effective
+sample size of a state are those of its members.
+Without `state=`, a project with more than one state to refine is refined state
+by state, each as above, and the results are merged (the state sweep, below).
+With one state to refine, `m_estimator=flex` without `state=` is refused, and
+so is `m_estimator=flex` on a multi-state `refine3D` or on `refine3D_states`: a
+search over states moves the labels the frozen weights were computed for.
 
 **Work project.** `prepare_state_work_project`
 (`simple_commanders_refine3D.f90`) builds it right after the parameters are
@@ -1545,8 +1561,8 @@ built. `state=` requires `mkdir=yes`, so the work project and its weight set
 live in the run's own directory.
 
 - The project is copied to `refine3D_auto_stateXX.simple`, and the selection
-  program runs on the copy with pruning. The selected rows are those with a
-  positive weight for X (`m_estimator=flex`) or those labelled X
+  program runs on the copy with pruning. The selected rows are the members of X
+  (`m_estimator=flex`) or the particles labelled X
   (`m_estimator=no`); they reach the selection program as its per-row selection
   file. The copy holds them alone, as state 1. Each work row is checked against
   its parent row by stack and index in the stack.
@@ -1569,17 +1585,17 @@ live in the run's own directory.
 reads the work project's weight set, from the startup reconstruction to the
 final native one. In each iteration the matcher's `write_partial_recs`
 (`simple_strategy3D_matcher`) passes the set to `calc_3Drec` on gridding, or to
-the PCG (preconditioned conjugate gradients) worker. A particle enters with its
-weight when the weight is above zero on gridding, and above 0.01
-(`PCG_WEIGHT_THRESHOLD`) on PCG. Volume assembly, update fractions and trailing
+the PCG (preconditioned conjugate gradients) worker. Every row of the work
+project is a member, and each backend inserts it with its weight. Volume
+assembly, update fractions and trailing
 reconstruction count applied mass (the sum of the weights as the backend
 applies them) instead of rows; see the
 [importance-sampling and fractional-update policy](../importance_sampling_fractional_update_policy.md).
 
-**Alignment and sampling are unchanged.** Every selected particle is aligned
-against state 1's reference and gets one pose, as in a hard run. The sampler
-never reads the weights; it chooses among the work project's rows by its usual
-rule.
+**Alignment and sampling work on the members.** Every row of the work project,
+that is every member of X, is aligned against state 1's reference and gets one
+pose, as in a hard run. The sampler does not read the weights; it chooses among
+the work project's rows by its usual rule.
 
 **Population gates** use the effective sample size (ESS: the squared sum of a
 state's weights divided by the sum of their squares), not row counts. The
@@ -1602,6 +1618,85 @@ computed over the reconstructed rows, from the weights as the backend applied
 them.
 
 The refined map of X, its FSC and the refined poses live in the work project.
+A state sweep folds them back into a copy of the parent (below).
+
+### State sweep
+
+`refine3D_auto` and `refine3D_local` without `state=` refine a project with more
+than one state to refine one state at a time, and merge the results into one
+project (`run_refine3D_state_sweep`, `simple_commanders_refine3D.f90`). The
+sweep adds no scientific behaviour: each state is the ordinary `state=X` run
+above, with the full `nthr` and `nparts`, and states run one after another.
+
+**Trigger.** The commanders decide before the workflow touches the command
+(`refine3D_sweep_states`). With `state=` given they take the existing path
+without reading anything. Otherwise the states to refine are every positive
+`ptcl3D` label with particles, or under `m_estimator=flex` every state of the
+weight set that has members, ascending. With fewer
+than two, the existing path runs, refusals included. `vol1` (one state's map)
+and `mkdir=no` are refused for a sweep.
+
+**Before anything is made**, the sweep records, from the input project, the
+rows each state selects. It runs the halves' one maker, `eo_transaction`, on a
+copy in memory and refuses when that would change the half of a row to refine:
+each child would otherwise make its own halves. Projects whose halves an
+earlier release made without stack records pass, as they do for a direct run.
+
+**Children.** The sweep builds its parameters once, from the program, the
+project and the directory keys, which makes its numbered directory and its copy
+of the parent. The command line's `projfile` then names that copy, where the
+command-line interface appends its job entry. For each state the sweep restores
+the generator state a direct run's process starts from:
+- with `SIMPLE_SEED` given, `seed_rnd_fixed` sets the reseed count to zero and
+  exports the run seed;
+- without it, `unset_run_seed` unsets the variable and drops the cached run seed,
+  because the previous child's refine3D exported a seed of its own.
+
+The child starts in the entry directory, where a direct run starts, so relative
+input files resolve as for a direct run. It runs as `exec_refine3D_workflow`
+with the command as given plus `state=X` and `outdir` naming its directory
+inside the sweep's.
+
+**Merge.** After the last child, every work project is folded into the copy:
+- `merge_state_rows` (`simple_sp_project_ptcl.f90`) checks the work rows against
+  the parent rows by stack file and index in the stack (`ptcl_rows_match`). It
+  then checks the row identity: half, index in the stack, particle index, optics
+  and group, CTF observation, coordinates and frame. Each row labelled X then
+  takes the child's record, keeping the parent's label and stack number; rows
+  labelled with another state keep the parent's record. A mismatch stops the
+  sweep with the parent unchanged.
+- `import_state_artifacts` (`simple_sp_project_out.f90`) registers the child's
+  map and FSC as state X's, with `pop`, and `mass` and `ess` when weighted. The
+  single `vol_msk` entry is the last child's; the weight-set entry is the
+  parent's.
+- `rebind_reference_set` (`simple_refine3D_provenance.f90`) binds each child's
+  reference record to the merged parent and to state X. It keeps the record's
+  constituents, settings digest, geometry and matching low-pass, recomputes the
+  particle identity on the merged parent and sets the producer state to X. It
+  copies the recorded state-01 masks (automask, NU envelope, order mask) to their
+  state-X names beside the map. Every record is checked before any is changed;
+  a pending or invalid one stops the sweep, and a child without one keeps the
+  legacy route.
+
+The copy's project information is updated to name itself, and the copy is
+written once, through a temporary file and a rename. The table
+`refine3D_state_sweep.txt` (state, child directory, work project) is written
+beside it.
+
+**What the sweep does not do.** The children's sigma2 stores and trailing chains
+are not copied into the parent; a later local run validates as it does today.
+The project given on the command line is never written. An interrupted sweep
+leaves its unchanged copy and the child directories, and is rerun from the
+input; there is no resume. A rebound child work project is no longer a
+continuation source: continuation is from the merged parent.
+
+**Continuation.** The merged parent is a valid source for `refine3D_local`,
+with `state=X` or as a sweep. With default settings a local run rebuilds its
+derived products from the half maps rather than staging them. The final
+reconstruction records its map with `filt_mode=none` unless `automsk=nu`, so its
+settings digest differs from a nonuniform local refinement's. When the settings
+match, local staging copies the recorded masks of the producer state, the order
+mask included.
 
 ### The fill's benchmark counters and particle-frame shifts
 

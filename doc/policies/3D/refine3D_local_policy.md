@@ -34,9 +34,20 @@ same-lineage half or row changes cannot use that exception. These checks do not
 establish independent reconstruction or a common coordinate frame.
 
 Explicit `vol1` takes precedence over the project's registered volume. A
-multistate project requires `state=X`. The local and auto commands share state
-work-project preparation, including frozen `m_estimator=flex` row selection.
-The local preflight checks the same selected rows before parameter setup.
+multistate project is refined with `state=X`, or without `state=` as a state
+sweep: one ordinary `state=X` run per state, merged into a copy of the project
+([refine3D policy](refine3D_policy.md), "State sweep"). The local and auto
+commands share state work-project preparation, including frozen
+`m_estimator=flex` row selection. The local preflight checks the same selected
+rows before parameter setup.
+
+A sweep's merged parent is a continuation source: the sweep rebinds each state's
+reference record to the merged project and the state, with the state's copies of
+the recorded masks. Local staging copies the recorded automask, NU envelope and
+order mask of the producer state to state 01 when the reference preparation
+settings match. With defaults they do not, because the final reconstruction
+records `filt_mode=none` unless `automsk=nu`, so a local run rebuilds its
+derived products from the half maps (the base-half fallback).
 
 The local command rejects `refine` other than `cont|prob_neigh`, `pose_cont`,
 projection-grid arguments and `prob_neigh_mode` under `refine=cont`, discrete pose

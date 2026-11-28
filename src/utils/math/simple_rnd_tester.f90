@@ -62,6 +62,7 @@ contains
         call test_keyed_partial_shuffle()
         call test_keyed_scope()
         call test_rnd_state_restore()
+        call test_unset_run_seed()
     end subroutine run_all_rnd_tests
 
     !> a routine that reseeds (a parameters object of its own) and restores the saved state leaves its caller's
@@ -81,6 +82,29 @@ contains
         r_after = ran3()
         call assert_true(r_after == r_ref, 'put_rnd_state restores the caller''s next draw')
     end subroutine test_rnd_state_restore
+
+    !> unset_run_seed returns the process to the unseeded state: SIMPLE_SEED gone, no cached seed or reseed count;
+    !! the next ensure_run_seed draws and exports a seed of its own
+    subroutine test_unset_run_seed()
+        character(len=64) :: seed_value
+        integer(int64)    :: seed
+        integer           :: status
+        write(*,'(A)') 'test_unset_run_seed'
+        call seed_rnd_fixed(1729, propagate=.true.)
+        call seed_rnd()
+        call assert_true(nseed_rnd_calls == 1, 'a reseed under the global seed is counted')
+        call unset_run_seed()
+        call assert_false(has_global_seed(), 'unset_run_seed leaves no global seed')
+        call get_environment_variable('SIMPLE_SEED', seed_value, status=status)
+        call assert_true(status /= 0 .or. len_trim(seed_value) == 0, 'SIMPLE_SEED is unset in the environment')
+        call assert_false(l_run_seed_cached, 'no run seed stays cached')
+        call assert_true(nseed_rnd_calls == 0, 'the reseed count restarts')
+        seed = ensure_run_seed()
+        call assert_true(has_global_seed(), 'the next run draws and exports its own seed')
+        call assert_true(rnd_run_seed() == seed, 'the drawn seed is the run seed')
+        call unset_run_seed()
+        call fix_test_seed()
+    end subroutine test_unset_run_seed
 
     !> Library reseeding and intrinsic draws must replay from the propagated root seed.
     subroutine test_global_seed()

@@ -36,6 +36,7 @@ refine3D_states
       |
       v
 select each useful state --> refine3D_auto
+      (or one refine3D_auto for every state: a state sweep)
       |
       +-- optional: flex_pca for remaining continuous heterogeneity
 ```
@@ -409,8 +410,37 @@ suppresses low-density solvent outside that envelope when preparing matching
 references and filtering the reconstruction; no input mask is required. This
 procedure can be switched off by setting the optional parameter `automsk=no`.
 
-Do not refine several states together. Each selected state gets its own
-selection project, `refine3D_auto` run, and validation record.
+Do not refine several states in one joint refinement. Each selected state gets
+its own selection project, `refine3D_auto` run, and validation record.
+
+### Alternative: refine every state with one command (state sweep)
+
+When every state with particles is worth refining, one command refines them all,
+one after another:
+
+```bash
+simple_exec prg=refine3D_auto \
+  projfile=<REFINE3D_STATES_PROJECT.simple> \
+  pgrp=<POINT_GROUP> mskdiam=<MASK_DIAMETER_A> \
+  nparts=<PARTITIONS> nthr=<THREADS>
+```
+
+Without `state=`, `refine3D_auto` refines each state of the project as the
+ordinary single-state refinement above would. Each state runs in its own
+numbered directory inside the run's directory and starts from that state's map
+in the project, so `vol1` is neither needed nor accepted. The command then
+merges every state's refined poses and its map and FSC into a copy of the
+project in the run's directory. It never writes the project you gave it, and it
+changes no state labels.
+
+The file `refine3D_state_sweep.txt` in the run's directory lists each state with
+its directory and work project. The merged project can be continued as a whole:
+`refine3D_local` without `state=` on it refines every state locally in the same
+way. Every particle must already have a half (it has after `refine3D_states`). A
+project without halves is refused before anything is written.
+
+To refine only some states, use the selection route above, or give `state=` to
+refine one state.
 
 ## 7. Optional continuous-heterogeneity analysis
 
@@ -463,12 +493,17 @@ simple_exec prg=refine3D_auto \
 With `state=`, `refine3D_auto` copies the project into its new execution
 directory as a work project, `refine3D_auto_stateNN.simple`, that holds the
 chosen state alone. It refines that copy and does not write the `flex_pca`
-project. The copy keeps every particle with a positive weight for the state.
+project. The copy keeps the state's members: a particle is a member of the states that
+carry 95% of its squared weights, so a weight that adds little is dropped and
+that particle is not aligned for the state.
 Every reconstruction weighs each particle by its weight. The weights stay as
 `flex_pca` computed them, and alignment and particle sampling do not use them.
 The state's map from the `flex_pca` project is the starting reference, so
 `vol1` is not needed. The run needs its own directory: keep the default
-`mkdir=yes`. Run one command per state, each from the `flex_pca` project.
+`mkdir=yes`. Run one command per state, each from the `flex_pca` project, or
+leave out `state=` to refine every state of the weight set in turn: the state
+sweep of section 6 with `m_estimator=flex`. It merges the refined states into a
+copy of the `flex_pca` project and keeps its weight set.
 
 For comparison, run the same command without `m_estimator=flex`. The default
 `m_estimator=no` with `state=` refines only the particles labelled with the

@@ -3,8 +3,9 @@
 ! get_micparams/get_ctfparams, text and binary serialisation), the write/read round trip of the mic and
 ! particle segments, what the project file must not persist, partial alignment documents merged back
 ! (merge_algndocs), the GUI's JSON view of a segment (print_segment_json: windows, sorting, histogram and
-! plot blocks, absent optionals), the hand-back of class states to particles (map_cls3D_states2ptcls) and
-! the metadata-only prune of deselected stacks and particles (prune_particles).
+! plot blocks, absent optionals), the hand-back of class states to particles (map_cls3D_states2ptcls), the
+! metadata-only prune of deselected stacks and particles (prune_particles), its row map (ptcl_rows_match) and
+! the fold of a state's work project back into its parent (merge_state_rows).
 module simple_sp_project_tester
 use simple_core_module_api   ! string, oris, ctfparams, del_file, filepath, syslib, PI, ran3, logfhandle
 use simple_test_utils        ! assertions etc.
@@ -67,6 +68,8 @@ contains
         call test_map_cls3D_states2ptcls()
         call test_remove_duplicate_particles()
         call test_prune_particles()
+        call test_ptcl_rows_match()
+        call test_merge_state_rows()
         call test_partial_docs_merge()
         call test_partial_docs_merge_uneven()
         call test_print_segment_json()
@@ -669,6 +672,279 @@ contains
         call proj%kill
         deallocate(proj)
     end subroutine test_prune_particles
+
+    !> the row map of a state's work project (ptcl_rows_match): the pruned selection of rows that drops a whole
+    !! earlier stack and keeps sparse images of later ones matches its source rows in both particle fields; each
+    !! planted disagreement is refused, and the selection is accepted again once the plant is removed
+    subroutine test_ptcl_rows_match()
+        integer,           parameter   :: N               = 10
+        integer,           parameter   :: STK_FROMP(3)    = [1, 4, 7]
+        integer,           parameter   :: STK_TOP(3)      = [3, 6, 10]
+        integer,           parameter   :: STKINDS(N)      = [1,1,1, 2,2,2, 3,3,3,3]
+        integer,           parameter   :: INDSTKS(N)      = [1,2,3, 1,2,3, 1,2,3,4]
+        integer,           parameter   :: SELECTED(5)     = [4,6, 7,9,10]
+        integer,           parameter   :: WORK_STKINDS(5) = [1,1, 2,2,2]
+        integer,           parameter   :: WORK_INDSTKS(5) = [1,3, 1,3,4]
+        character(len=11), parameter   :: STKS(3)         = ['stack_a.mrc', 'stack_b.mrc', 'stack_c.mrc']
+        class(sp_project), allocatable :: parent, work
+        character(len=STDLEN)          :: msg
+        integer                        :: i
+        write(*,'(A)') 'test_ptcl_rows_match'
+        allocate(parent, work)
+        call make_rows_project(parent)
+        call make_rows_project(work)
+        do i = 1,N
+            if( any(SELECTED == i) ) cycle
+            call work%os_ptcl2D%set_state(i, 0)
+            call work%os_ptcl3D%set_state(i, 0)
+        enddo
+        call work%prune_particles
+        ! the selection as the work project holds it: stacks renumbered, physical indices sparse
+        call assert_int(2, work%get_nstks(), 'the pruned selection drops the first stack')
+        do i = 1,size(SELECTED)
+            call assert_int(WORK_STKINDS(i), work%os_ptcl3D%get_int(i, 'stkind'), 'work stkind renumbered')
+            call assert_int(WORK_INDSTKS(i), work%os_ptcl3D%get_int(i, 'indstk'), 'work indstk sparse')
+        enddo
+        call assert_true(work%ptcl_rows_match(parent, 'ptcl3D', SELECTED, msg), 'renumbered stacks and sparse indices match')
+        call assert_true(len_trim(msg) == 0, 'a match names no disagreement')
+        call assert_true(work%ptcl_rows_match(parent, 'ptcl2D', SELECTED, msg), 'the ptcl2D rows match as well')
+        ! plant: a stack of the selection is another file
+        call work%os_stk%set(2, 'stk', 'stack_x.mrc')
+        call assert_refused('a foreign stack')
+        call work%os_stk%set(2, 'stk', trim(STKS(3)))
+        call assert_accepted('the foreign stack removed')
+        ! plant: the selection's stacks reordered (each row now resolves to the other file)
+        call work%os_stk%set(1, 'stk', trim(STKS(3)))
+        call work%os_stk%set(2, 'stk', trim(STKS(2)))
+        call assert_refused('reordered stacks')
+        call work%os_stk%set(1, 'stk', trim(STKS(2)))
+        call work%os_stk%set(2, 'stk', trim(STKS(3)))
+        call assert_accepted('the stack order restored')
+        ! plant: two rows of one stack reordered
+        call work%os_ptcl3D%set(3, 'indstk', WORK_INDSTKS(4))
+        call work%os_ptcl3D%set(4, 'indstk', WORK_INDSTKS(3))
+        call assert_refused('rows reordered within a stack')
+        call work%os_ptcl3D%set(3, 'indstk', WORK_INDSTKS(3))
+        call work%os_ptcl3D%set(4, 'indstk', WORK_INDSTKS(4))
+        call assert_accepted('the row order restored')
+        ! plant: two rows of different stacks reordered
+        call work%os_ptcl3D%set(2, 'stkind', WORK_STKINDS(3))
+        call work%os_ptcl3D%set(2, 'indstk', WORK_INDSTKS(3))
+        call work%os_ptcl3D%set(3, 'stkind', WORK_STKINDS(2))
+        call work%os_ptcl3D%set(3, 'indstk', WORK_INDSTKS(2))
+        call assert_refused('rows reordered across stacks')
+        do i = 2,3
+            call work%os_ptcl3D%set(i, 'stkind', WORK_STKINDS(i))
+            call work%os_ptcl3D%set(i, 'indstk', WORK_INDSTKS(i))
+        enddo
+        call assert_accepted('the rows restored')
+        ! plant: another image of the same stack
+        call work%os_ptcl3D%set(5, 'indstk', 2)
+        call assert_refused('a shifted image index')
+        call work%os_ptcl3D%set(5, 'indstk', WORK_INDSTKS(5))
+        call assert_accepted('the image index restored')
+        ! plants in the source selection: a short selection, a row outside the source
+        call assert_false(work%ptcl_rows_match(parent, 'ptcl3D', SELECTED(1:4), msg), 'a short selection is refused')
+        call assert_false(work%ptcl_rows_match(parent, 'ptcl3D', [SELECTED(1:4), N + 1], msg), &
+            &'a selection beyond the source rows is refused')
+        call assert_accepted('the full selection')
+        call parent%kill
+        call work%kill
+        deallocate(parent, work)
+
+    contains
+
+        subroutine make_rows_project( proj )
+            class(sp_project), intent(inout) :: proj
+            integer :: istk, iptcl
+            call proj%os_stk%new(3, is_ptcl=.false.)
+            do istk = 1,3
+                call proj%os_stk%set(istk, 'stk',        trim(STKS(istk)))
+                call proj%os_stk%set(istk, 'fromp',      STK_FROMP(istk))
+                call proj%os_stk%set(istk, 'top',        STK_TOP(istk))
+                call proj%os_stk%set(istk, 'nptcls',     STK_TOP(istk) - STK_FROMP(istk) + 1)
+                call proj%os_stk%set(istk, 'nptcls_stk', STK_TOP(istk) - STK_FROMP(istk) + 1)
+                call proj%os_stk%set_state(istk, 1)
+            enddo
+            call proj%os_ptcl2D%new(N, is_ptcl=.true.)
+            call proj%os_ptcl3D%new(N, is_ptcl=.true.)
+            do iptcl = 1,N
+                call proj%os_ptcl2D%set(iptcl, 'stkind', STKINDS(iptcl))
+                call proj%os_ptcl3D%set(iptcl, 'stkind', STKINDS(iptcl))
+                call proj%os_ptcl2D%set(iptcl, 'indstk', INDSTKS(iptcl))
+                call proj%os_ptcl3D%set(iptcl, 'indstk', INDSTKS(iptcl))
+                call proj%os_ptcl2D%set_state(iptcl, 1)
+                call proj%os_ptcl3D%set_state(iptcl, 1)
+            enddo
+        end subroutine make_rows_project
+
+        subroutine assert_refused( plant )
+            character(len=*), intent(in) :: plant
+            call assert_false(work%ptcl_rows_match(parent, 'ptcl3D', SELECTED, msg), trim(plant)//' is refused')
+            call assert_true(len_trim(msg) > 0, trim(plant)//': the refusal names the disagreement')
+        end subroutine assert_refused
+
+        subroutine assert_accepted( what )
+            character(len=*), intent(in) :: what
+            call assert_true(work%ptcl_rows_match(parent, 'ptcl3D', SELECTED, msg), trim(what)//': accepted again')
+        end subroutine assert_accepted
+
+    end subroutine test_ptcl_rows_match
+
+    !> a state's work project folded back into its parent (merge_state_rows): the rows labelled with the state take
+    !! the child's records with the parent's label, stack number and identity; other rows stay as they are; a
+    !! reordered or foreign work project, or a changed half, is refused and leaves the parent unchanged
+    subroutine test_merge_state_rows()
+        integer,           parameter   :: N             = 10
+        integer,           parameter   :: STATE         = 2
+        integer,           parameter   :: STK_FROMP(3)  = [1, 4, 7]
+        integer,           parameter   :: STK_TOP(3)    = [3, 6, 10]
+        integer,           parameter   :: STKINDS(N)    = [1,1,1, 2,2,2, 3,3,3,3]
+        integer,           parameter   :: INDSTKS(N)    = [1,2,3, 1,2,3, 1,2,3,4]
+        integer,           parameter   :: LABELS(N)     = [1,1,1, 2,1,2, 2,1,2,2]
+        ! the hard selection of the state, and a weighted one that also holds row 5, labelled with another state
+        integer,           parameter   :: HARD_ROWS(5)  = [4,6, 7,9,10]
+        integer,           parameter   :: FLEX_ROWS(6)  = [4,5,6, 7,9,10]
+        character(len=11), parameter   :: STKS(3)       = ['stack_a.mrc', 'stack_b.mrc', 'stack_c.mrc']
+        class(sp_project), allocatable :: parent, merged, work
+        character(len=STDLEN)          :: msg
+        type(string)                   :: stk
+        integer                        :: i, j, stkind, ind
+        write(*,'(A)') 'test_merge_state_rows'
+        allocate(parent, merged, work)
+        call make_merge_project(parent)
+        ! hard: the rows labelled with the state, every one of them taken from the child
+        call make_merge_project(merged)
+        call make_work(work, HARD_ROWS)
+        call assert_int(2, work%get_nstks(), 'the selection drops the first stack')
+        call assert_true(merged%merge_state_rows(work, STATE, HARD_ROWS, msg), 'a matching work project merges')
+        do i = 1,size(HARD_ROWS)
+            j = HARD_ROWS(i)
+            call assert_real(work%os_ptcl3D%get(i, 'e1'),   merged%os_ptcl3D%get(j, 'e1'),   TOL, 'the child''s pose is copied')
+            call assert_real(work%os_ptcl3D%get(i, 'x'),    merged%os_ptcl3D%get(j, 'x'),    TOL, 'the child''s shift is copied')
+            call assert_real(work%os_ptcl3D%get(i, 'corr'), merged%os_ptcl3D%get(j, 'corr'), TOL, 'the child''s score is copied')
+            call assert_int(work%os_ptcl3D%get_int(i, 'updatecnt'), merged%os_ptcl3D%get_int(j, 'updatecnt'), &
+                &'the child''s update count is copied')
+            call assert_int(STATE, merged%os_ptcl3D%get_state(j), 'the parent''s label is kept')
+            call assert_int(STKINDS(j), merged%os_ptcl3D%get_int(j, 'stkind'), 'the parent''s stack number is kept')
+            call assert_int(parent%os_ptcl3D%get_eo(j), merged%os_ptcl3D%get_eo(j), 'the parent''s half is kept')
+            call assert_int(100 + j, merged%os_ptcl3D%get_int(j, 'pind'), 'the parent''s particle index is kept')
+            call merged%map_ptcl_ind2stk_ind('ptcl3D', j, stkind, ind)
+            stk = merged%os_stk%get_str(stkind, 'stk')
+            call assert_true(stk%to_char() == trim(STKS(STKINDS(j))) .and. ind == INDSTKS(j), &
+                &'the merged row resolves to its original stack file and index')
+        enddo
+        call assert_true(rows_unchanged([1,2,3,5,8]), 'rows with other labels are unchanged')
+        call merged%kill
+        call work%kill
+        ! weighted: row 5 is in the child but labelled with another state, so it keeps the parent's record
+        call make_merge_project(merged)
+        call make_work(work, FLEX_ROWS)
+        call assert_true(merged%merge_state_rows(work, STATE, FLEX_ROWS, msg), 'a weighted work project merges')
+        call assert_true(rows_unchanged([1,2,3,5,8]), 'a selected row labelled with another state keeps its record')
+        call assert_real(work%os_ptcl3D%get(4, 'e1'), merged%os_ptcl3D%get(7, 'e1'), TOL, 'the state''s rows are copied')
+        call merged%kill
+        call work%kill
+        ! refusals: the parent is left as it was
+        call make_merge_project(merged)
+        call make_work(work, HARD_ROWS)
+        call swap_rows(work, 3, 4)
+        call assert_false(merged%merge_state_rows(work, STATE, HARD_ROWS, msg), 'a reordered work project is refused')
+        call assert_true(rows_unchanged([(i, i = 1,N)]), 'a refused merge leaves the parent unchanged')
+        call swap_rows(work, 3, 4)
+        call work%os_stk%set(2, 'stk', 'stack_x.mrc')
+        call assert_false(merged%merge_state_rows(work, STATE, HARD_ROWS, msg), 'a foreign work project is refused')
+        call work%os_stk%set(2, 'stk', trim(STKS(3)))
+        call work%os_ptcl3D%set(2, 'eo', 1 - work%os_ptcl3D%get_eo(2))
+        call assert_false(merged%merge_state_rows(work, STATE, HARD_ROWS, msg), 'a changed half is refused')
+        call assert_true(index(msg, 'eo') > 0, 'the refusal names the half')
+        call assert_true(rows_unchanged([(i, i = 1,N)]), 'the parent is unchanged after the refusals')
+        call work%os_ptcl3D%set(2, 'eo', parent%os_ptcl3D%get_eo(HARD_ROWS(2)))
+        call assert_true(merged%merge_state_rows(work, STATE, HARD_ROWS, msg), 'the restored work project merges')
+        call parent%kill
+        call merged%kill
+        call work%kill
+        call stk%kill
+        deallocate(parent, merged, work)
+
+    contains
+
+        subroutine make_merge_project( proj )
+            class(sp_project), intent(inout) :: proj
+            integer :: istk, iptcl
+            call proj%os_stk%new(3, is_ptcl=.false.)
+            do istk = 1,3
+                call proj%os_stk%set(istk, 'stk',        trim(STKS(istk)))
+                call proj%os_stk%set(istk, 'fromp',      STK_FROMP(istk))
+                call proj%os_stk%set(istk, 'top',        STK_TOP(istk))
+                call proj%os_stk%set(istk, 'nptcls',     STK_TOP(istk) - STK_FROMP(istk) + 1)
+                call proj%os_stk%set(istk, 'nptcls_stk', STK_TOP(istk) - STK_FROMP(istk) + 1)
+                call proj%os_stk%set_state(istk, 1)
+            enddo
+            call proj%os_ptcl2D%new(N, is_ptcl=.true.)
+            call proj%os_ptcl3D%new(N, is_ptcl=.true.)
+            do iptcl = 1,N
+                call proj%os_ptcl2D%set(iptcl, 'stkind', STKINDS(iptcl))
+                call proj%os_ptcl3D%set(iptcl, 'stkind', STKINDS(iptcl))
+                call proj%os_ptcl2D%set(iptcl, 'indstk', INDSTKS(iptcl))
+                call proj%os_ptcl3D%set(iptcl, 'indstk', INDSTKS(iptcl))
+                call proj%os_ptcl2D%set_state(iptcl, 1)
+                call proj%os_ptcl3D%set_state(iptcl, LABELS(iptcl))
+                call proj%os_ptcl3D%set(iptcl, 'eo',   mod(iptcl, 2))
+                call proj%os_ptcl3D%set(iptcl, 'pind', 100 + iptcl)
+                call proj%os_ptcl3D%set(iptcl, 'dfx',  1. + 0.1 * real(iptcl))
+                call proj%os_ptcl3D%set(iptcl, 'e1',   10. * real(iptcl))
+                call proj%os_ptcl3D%set(iptcl, 'corr', 0.1)
+            enddo
+        end subroutine make_merge_project
+
+        !> the child of the state: the parent pruned to rows, every row relabelled 1 (as its work project holds
+        !! them), then refined (new poses, shifts, scores and update counts)
+        subroutine make_work( proj, rows )
+            class(sp_project), intent(inout) :: proj
+            integer,           intent(in)    :: rows(:)
+            integer :: iptcl
+            call make_merge_project(proj)
+            do iptcl = 1,N
+                if( any(rows == iptcl) ) cycle
+                call proj%os_ptcl2D%set_state(iptcl, 0)
+                call proj%os_ptcl3D%set_state(iptcl, 0)
+            enddo
+            call proj%prune_particles
+            do iptcl = 1,size(rows)
+                call proj%os_ptcl3D%set_state(iptcl, 1)
+                call proj%os_ptcl3D%set(iptcl, 'e1',        500. + real(iptcl))
+                call proj%os_ptcl3D%set(iptcl, 'x',         0.25 * real(iptcl))
+                call proj%os_ptcl3D%set(iptcl, 'corr',      0.5 + 0.01 * real(iptcl))
+                call proj%os_ptcl3D%set(iptcl, 'updatecnt', 5)
+            enddo
+        end subroutine make_work
+
+        subroutine swap_rows( proj, a, b )
+            class(sp_project), intent(inout) :: proj
+            integer,           intent(in)    :: a, b
+            type(oris) :: tmp
+            call tmp%new(1, is_ptcl=.true.)
+            call tmp%transfer_ori(1, proj%os_ptcl3D, a)
+            call proj%os_ptcl3D%transfer_ori(a, proj%os_ptcl3D, b)
+            call proj%os_ptcl3D%transfer_ori(b, tmp, 1)
+            call tmp%kill
+        end subroutine swap_rows
+
+        !> every listed row of merged holds the parent's record
+        logical function rows_unchanged( which ) result( l_same )
+            integer, intent(in) :: which(:)
+            type(string) :: a, b
+            integer      :: k
+            l_same = .true.
+            do k = 1,size(which)
+                a = merged%os_ptcl3D%ori2str(which(k))
+                b = parent%os_ptcl3D%ori2str(which(k))
+                if( .not. (a == b) ) l_same = .false.
+            enddo
+        end function rows_unchanged
+
+    end subroutine test_merge_state_rows
 
     !---------------- partial alignment documents ----------------
 

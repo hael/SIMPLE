@@ -135,7 +135,7 @@ contains
         &test_entry('stream_chains', 'stream_chains', '', 1, 1, 4, 5, 10800, ENTRY_GATE, outputs_of('', STREAM_CHAIN_OUT), &
             &mem_gb=3.0, disk_gb=8.0, scales=.false.), &
         ! two workers of four threads in its distributed FLEX run; the state refinements take eight
-        &test_entry('flex_pca_blobs', 'flex_pca_blobs', 'nthr=4', 8, 2, 4, 9, 7200, ENTRY_GATE, '', mem_gb=3.5, disk_gb=2.5) ]
+        &test_entry('flex_pca_blobs', 'flex_pca_blobs', 'nthr=4', 8, 2, 4, 9, 7200, ENTRY_GATE, '', mem_gb=9.0, disk_gb=6.0) ]
     end function get_test_registry
 
     !> the registry index of the entry called name, 0 if there is none

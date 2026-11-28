@@ -1,4 +1,4 @@
-!@descr: unit tests of state_weight_set: round trip, refusals, a simulated crash, a work project's derived set, withdrawal and projects of earlier releases
+!@descr: unit tests of state_weight_set: round trip, the membership rule, refusals, a simulated crash, a work project's derived set, withdrawal and projects of earlier releases
 submodule (simple_state_weight_set) simple_state_weight_set_tester
 use simple_test_utils
 use simple_syslib,             only: simple_getcwd, simple_chdir, simple_mkdir
@@ -18,6 +18,7 @@ contains
         call enter_fixture('state_weight_set', cwd_saved, root)
         call test_round_trip_partition()
         call test_round_trip_kernel()
+        call test_membership()
         call test_refusals()
         call test_crash_between_files_and_manifest()
         call test_work_state()
@@ -79,20 +80,19 @@ contains
                 endif
             enddo
             mass = sum(real(real(weights(:,s), real32), real64))
-            call assert_true(abs(wread%get_mass(s) - mass) <= 1.e-12_real64 * mass, 'manifest mass equals the rows')
+            call assert_true(abs(wread%manifest%mass(s) - mass) <= 1.e-12_real64 * mass, 'manifest mass equals the rows')
             call assert_int(count(labels == s), wread%get_pop(s), 'manifest hard population equals the labels')
-            call assert_true(abs(wread%applied_mass(s, 0., pinds) - mass) <= 1.e-12_real64 * mass, &
-                &'applied mass over the selection equals the manifest mass')
+            call assert_true(wread%get_mass(s) <= mass, 'the members'' mass is at most the raw mass')
+            call assert_true(abs(wread%applied_mass(s, pinds) - wread%get_mass(s)) <= 1.e-12_real64 * mass, &
+                &'applied mass over the selection equals the members'' mass')
         enddo
         call assert_true(l_exact, 'weights round trip bit for bit, zero outside the selection')
         call wread%get_labels(labels_read)
         call assert_true(all(labels_read(1:size(pinds)) == labels) .and. all(labels_read(size(pinds)+1:) == 0), &
             &'hard labels round trip')
-        call wread%get_selection(0., selected)
+        call wread%get_selection(selected)
         call assert_true(all(selected(1:size(pinds))) .and. .not. any(selected(size(pinds)+1:)), &
-            &'the selection is the rows with positive weight')
-        call wread%get_applied_weights(1, 0.2, column)
-        call assert_true(all(column <= 0. .or. column > 0.2), 'applied weights are zero at or below the threshold')
+            &'the selection is the rows that are members of some state')
         call wread%kill
         call project%kill
         deallocate(project)
@@ -279,6 +279,82 @@ contains
         deallocate(project)
     end subroutine test_earlier_release_entries
 
+    !> The membership rule, decided by the set for every consumer: a row is a member of the states holding its
+    !! largest weights, in decreasing order, until they carry 95% of its energy (the sum of its squared
+    !! weights); a tie with the last state taken is a member too; no weight at or below the floor is
+    subroutine test_membership()
+        integer, parameter :: NROWS = 8, NST = 3
+        ! one row per case: weights of the three states, then whether each state is a member
+        real,    parameter :: W(NST,NROWS) = reshape([ &
+            &1.00,  0.20,  0.00,  & ! the second weight is outside 95% of the energy
+            &0.60,  0.40,  0.00,  & ! both are needed
+            &0.97,  0.17,  0.17,  & ! one more is needed: the tied one is a member too
+            &0.008, 0.00,  0.00,  & ! the only weight is at or below the floor: a member of nothing
+            &0.50,  0.50,  0.50,  & ! all three
+            &0.00,  0.00,  1.00,  & ! a hard row
+            &0.90,  0.30,  0.008, & ! the first two; the third is below the floor as well
+            &0.012, 0.009, 0.00], & ! both are needed for the energy, the second is at or below the floor
+            &[NST,NROWS])
+        logical, parameter :: MEMBER(NST,NROWS) = reshape([ &
+            &.true.,  .false., .false., &
+            &.true.,  .true.,  .false., &
+            &.true.,  .true.,  .true.,  &
+            &.false., .false., .false., &
+            &.true.,  .true.,  .true.,  &
+            &.false., .false., .true.,  &
+            &.true.,  .true.,  .false., &
+            &.true.,  .false., .false.], [NST,NROWS])
+        class(sp_project), allocatable :: project
+        type(state_weight_set)         :: wset
+        real,              allocatable :: weights(:,:), wmem(:)
+        real(real32),      allocatable :: column(:)
+        integer,           allocatable :: pinds(:), labels(:), members(:)
+        logical,           allocatable :: selected(:)
+        real(real64)                   :: mass, sumsq
+        integer                        :: i, s
+        logical                        :: l_ok
+        write(*,'(A)') 'test_membership'
+        allocate(project, weights(NROWS,NST), labels(NROWS))
+        call make_project(project, 'swset_particles')
+        weights = transpose(W)
+        pinds   = [(i, i = 1, NROWS)]
+        labels  = maxloc(weights, dim=2)
+        call wset%publish(project, project%os_ptcl3D, string(PROJ), pinds, weights, labels, 'tester')
+        do s = 1, NST
+            call wset%get_applied_weights(s, column)
+            l_ok = all((column(1:NROWS) > 0._real32) .eqv. MEMBER(s,:)) .and. all(column(NROWS+1:) <= 0._real32)
+            call assert_true(l_ok, 'every case gets its members: applied weights are theirs, zero elsewhere')
+            call assert_true(all(pack(column(1:NROWS), MEMBER(s,:)) == real(pack(weights(:,s), MEMBER(s,:)), real32)), &
+                &'a member keeps its weight bit for bit')
+            call assert_int(count(MEMBER(s,:)), wset%get_nmembers(s), 'member count of a state')
+            mass  = sum(real(real(pack(weights(:,s), MEMBER(s,:)), real32), real64))
+            sumsq = sum(real(real(pack(weights(:,s), MEMBER(s,:)), real32), real64)**2)
+            call assert_true(abs(wset%get_mass(s) - mass) <= 1.e-12_real64 * mass, 'a state''s mass is its members''')
+            call assert_true(abs(wset%get_ess(s) - mass**2 / sumsq) <= 1.e-12_real64 * mass, 'a state''s ESS is its members''')
+            ! a row subset, out of order: members come back in subset order with their weights
+            call wset%get_members(s, [7, 1, 4, 3], members, wmem)
+            call assert_true(all(members == pack([7, 1, 4, 3], MEMBER(s,[7, 1, 4, 3]))), 'members of a row subset, in its order')
+            call assert_true(abs(wset%applied_mass(s, [7, 1, 4, 3]) - sum(real(wmem, real64))) <= 1.e-12_real64, &
+                &'applied mass of a row subset is its members'' mass')
+        enddo
+        call wset%get_selection(selected)
+        call assert_true(all(selected(1:NROWS) .eqv. any(MEMBER, dim=1)) .and. .not. any(selected(NROWS+1:)), &
+            &'a row that is a member of nothing is not selected')
+        call assert_true(wset%is_fractional(3), 'members below one make a state fractional')
+        call wset%kill
+        ! 0/1 beside weights outside the 95%: the applied columns are 0/1
+        weights(:,1) = [1., 1., 0., 0., 1., 0., 0., 1.]
+        weights(:,2) = [0.2, 0., 1., 1., 0.1, 0.2, 1., 0.]
+        weights(:,3) = [0., 0.2, 0.2, 0., 0., 1., 0.1, 0.2]
+        labels       = maxloc(weights, dim=2)
+        call wset%publish(project, project%os_ptcl3D, string(PROJ), pinds, weights, labels, 'tester')
+        call assert_false(wset%is_fractional(1) .or. wset%is_fractional(2) .or. wset%is_fractional(3), &
+            &'weights outside the 95% leave the applied columns 0/1')
+        call wset%kill
+        call project%kill
+        deallocate(project)
+    end subroutine test_membership
+
     !> One state of a PARTITION parent published for a work project of some of its rows (in its own
     !! directory, as refine3D_auto state=X does): one column, rows remapped, kind and identity kept
     subroutine test_work_state()
@@ -299,7 +375,8 @@ contains
         call pset%publish(parent, parent%os_ptcl3D, string(PROJ), pinds, weights, labels, 'tester')
         pgen    = pset%get_generation()
         pdigest = pset%get_layout_digest()
-        parent_rows = [2, 4, 5, 7, 9, 10]
+        ! members of STATE in the parent (row 9's weight for it is outside its 95% of energy)
+        parent_rows = [2, 4, 5, 7, 10]
         nwork       = size(parent_rows)
         call simple_getcwd(root)
         call simple_mkdir('work_state')

@@ -65,7 +65,8 @@ a state weight set: one weight per particle and state, in one file per state
 with a manifest registered in the project's `out` segment. It labels each
 particle with its largest-weight state, or state 0 when the particle has no
 weight. It reconstructs each state's map from the weight set at native sampling
-(`reconstruct3D m_estimator=flex`) and registers the maps and their FSCs as
+(`reconstruct3D m_estimator=flex`, each state from its members: refine3D policy,
+"Per-state M-estimation") and registers the maps and their FSCs as
 ordinary `vol` and `fsc` entries. `refine3D_states` reads those entries as its
 starting state maps. `vol_flex` is retired and no code writes it; a project of
 an earlier release that holds a state map only as `vol_flex` still loads,
@@ -76,9 +77,11 @@ hard assignment for its initialization, so it keeps no weights: once it has
 read the labels and the state maps it withdraws the weight set (the `out`
 segment entry, then its files). Its user interface has no `m_estimator` input,
 `m_estimator=flex` on its command line is refused, and its iterations and final
-reconstruction follow the hard labels. A single state of a standalone
-`flex_pca` run is refined with its frozen weights by
-`refine3D_auto state=X m_estimator=flex` (per-state M-estimation in the
+reconstruction follow the hard labels. Its refusal points to the state sweep.
+The states of a standalone `flex_pca` run are refined with their frozen weights
+one at a time by `refine3D_auto m_estimator=flex`: every state without `state=`
+(the state sweep, merged into a copy of the project), or one state with
+`state=X` ("Per-state M-estimation" and "State sweep" in the
 [refine3D policy](../3D/refine3D_policy.md)).
 
 `vol1..volN` input is rejected: starting state maps must come from the project

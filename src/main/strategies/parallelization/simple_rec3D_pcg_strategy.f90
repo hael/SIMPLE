@@ -5,7 +5,7 @@ use simple_core_module_api
 use simple_builder,             only: builder
 use simple_cmdline,             only: cmdline
 use simple_parameters,          only: parameters
-use simple_reconstructor_pcg,   only: reconstructor_pcg, pcg_solver_outcome, PCG_OP_KERNEL, PCG_LAMBDA, PCG_WEIGHT_THRESHOLD, &
+use simple_reconstructor_pcg,   only: reconstructor_pcg, pcg_solver_outcome, PCG_OP_KERNEL, PCG_LAMBDA, &
     &pcg_raw_accum_compatible, measure_closed_form_agreement, handle_cold_restart_outcome, report_pcg_solve, &
     &report_closed_form_agreement, write_closed_form_diagnostics, validate_solved_map, read_pcg_raw_accum_header
 use simple_matcher_ptcl_io,     only: prepimgbatch, ptcl_read_session, killimgbatch, &
@@ -25,7 +25,7 @@ use simple_refine3D_fnames,     only: refine3D_state_halfvol_fname, refine3D_sta
     &refine3D_pcg_trail_accum_fname, refine3D_pcg_trail_manifest_fname
 use simple_trail_chain_manifest, only: trail_chain_manifest, TRAIL_MANIFEST_OK
 use simple_oris,                only: population_blend_weights
-use simple_state_weight_set,    only: state_weight_set
+use simple_state_weight_set,    only: state_weight_set, STATE_WEIGHT_FLOOR
 use simple_pcg_atomic_prior,    only: pcg_atomic_prior, pcg_atomic_prior_stats
 use simple_atoms,               only: atoms
 use simple_eul_prob_tab_utils,  only: prob_insert_poses
@@ -287,8 +287,8 @@ contains
     !> Distributed worker: accumulate and atomically publish raw full-range B
     !! and real D for every local (state,half). Workers never call end_accum;
     !! folding and every nonlinear finalization step belong to the master.
-    !! With a state weight set, a particle is a member of every state it weighs
-    !! into above PCG_WEIGHT_THRESHOLD and enters with its noise spectrum over w.
+    !! With a state weight set, a particle enters every state the set makes it a member of
+    !! (a caller's table: every weight above STATE_WEIGHT_FLOOR), with its noise spectrum over w.
     subroutine execute_rec3D_pcg_worker( params, build, cline, selected_pinds, wset, wtab, extra )
         type(parameters),                  intent(inout)           :: params
         type(builder),                     intent(inout)           :: build
@@ -387,10 +387,10 @@ contains
                 return
             endif
             if( present(wset) )then
-                call wset%get_members(state_here, PCG_WEIGHT_THRESHOLD, pinds, members, wmem)
+                call wset%get_members(state_here, pinds, members, wmem)
             else
-                members = pack(pinds,              wtab(:,state_here) > PCG_WEIGHT_THRESHOLD)
-                wmem    = pack(wtab(:,state_here), wtab(:,state_here) > PCG_WEIGHT_THRESHOLD)
+                members = pack(pinds,              wtab(:,state_here) > STATE_WEIGHT_FLOOR)
+                wmem    = pack(wtab(:,state_here), wtab(:,state_here) > STATE_WEIGHT_FLOOR)
             endif
             allocate(l_half(size(members)))
             do i = 1, size(members)
@@ -664,7 +664,7 @@ contains
         if( cline%defined('frozen_rec') .or. cline%defined('frozen_seed') )then
             THROW_HARD('frozen sets are gridding only; rec_backend=pcg takes no frozen_rec or frozen_seed')
         endif
-        ! m_estimator=flex: masses come from the state weight set (membership above PCG_WEIGHT_THRESHOLD)
+        ! m_estimator=flex: masses come from the state weight set (its members)
         l_weighted = params%l_m_estimator_flex
         wset_id    = 0_int64
         if( l_weighted )then
@@ -708,8 +708,8 @@ contains
             if( l_weighted )then
                 call build%spproj%os_ptcl3D%get_update_rows(rep_rows, smp_rows, rec_rows)
                 do istate = 1, params%nstates
-                    rnrep(istate) = real(wset%applied_mass(istate, PCG_WEIGHT_THRESHOLD, rep_rows))
-                    rnsmp(istate) = real(wset%applied_mass(istate, PCG_WEIGHT_THRESHOLD, smp_rows))
+                    rnrep(istate) = real(wset%applied_mass(istate, rep_rows))
+                    rnsmp(istate) = real(wset%applied_mass(istate, smp_rows))
                     realized_fractions(istate) = 0.
                     if( rnrep(istate) > 0. ) realized_fractions(istate) = rnsmp(istate) / rnrep(istate)
                 enddo
@@ -1165,7 +1165,7 @@ contains
         end function count_full_state_half
 
         !> contributors and applied mass of the full population of a state half: the rows of the half with
-        !! the state (label, or weight above PCG_WEIGHT_THRESHOLD), updated once any row was updated
+        !! the state (label, or a member of the weight set), updated once any row was updated
         subroutine full_state_half( state_here, eo_here, n, mass )
             integer,  intent(in)  :: state_here, eo_here
             integer,  intent(out) :: n
@@ -1185,7 +1185,7 @@ contains
                     l_row(p) = .true.
                 enddo
                 rows = pack([(p, p = params%fromp, params%top)], l_row)
-                call wset%get_members(state_here, PCG_WEIGHT_THRESHOLD, rows, members, wmem)
+                call wset%get_members(state_here, rows, members, wmem)
                 n    = size(members)
                 mass = sum(real(wmem,dp))
                 deallocate(rows, members, wmem, l_row)

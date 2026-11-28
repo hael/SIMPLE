@@ -227,10 +227,15 @@ The final reconstruction writes ordinary reconstruct3D products and then
 `write_final_rec_outputs` records the final map products using the requested
 resolution target.
 
-`refine3D_auto` remains single-state. Multi-state automated refinement belongs
-to [refine3D states policy](../heterogeneity/refine3D_states_policy.md), the in-development
-[classify3D_refs_policy.md](classify3D_refs_policy.md), base `refine3D`, or `solve3D`
-with `nstates > 1`.
+Each `refine3D_auto` refinement is single-state. With `state=X` it refines state X
+of a multi-state project on a work project. Without `state=`, a project with more
+than one state to refine is refined as a state sweep: one such `state=X` run per
+state, one after another, merged into a copy of the project in the run's directory,
+where `refine3D_local` can continue every state ([refine3D policy](refine3D_policy.md),
+"Per-state M-estimation" and "State sweep"). A search over states, which moves the
+labels, belongs to [refine3D states policy](../heterogeneity/refine3D_states_policy.md),
+the in-development [classify3D_refs_policy.md](classify3D_refs_policy.md), base
+`refine3D`, or `solve3D` with `nstates > 1`.
 
 ## 7. Continuous Pose Refinement
 

@@ -3,7 +3,8 @@
 ! are not a function of the true conformer alone reconstruct each state as the weight mixture of the
 ! truth maps (same frame, 8 A low-pass), at least as well as the hard reconstruction of the same
 ! particles matches its truth, minus 0.01; 0/1 weights equal to the labels reproduce the hard maps
-! byte for byte; gridding and PCG trailing seeds represent the same applied mass; a trailing chain of
+! byte for byte, also with weights outside a particle's 95% of energy beside them (no backend inserts
+! them); gridding and PCG trailing seeds represent the same applied mass; a trailing chain of
 ! another weight set generation is re-seeded, one of the same is blended (both backends); under PCG a
 ! state left without particles is dropped and its previous maps are carried forward.
 module simple_rec3D_service_tester
@@ -36,6 +37,8 @@ real,    parameter :: CORR_LP    = 8.0   !< same-frame low-pass of the map corre
 ! the margin of the flex-on-SIMPLE plan, measured weighted minus hard -0.0001 to +0.0004; MASS_RELTOL is not derived
 real,    parameter :: CORR_MARGIN = 0.01
 real,    parameter :: MASS_RELTOL = 1.e-5
+! beside a weight of one, a weight outside the particle's 95% of energy: it makes no member
+real,    parameter :: W_OUTSIDE   = 0.2
 
 type(string) :: root, truth(NSTATES), oritab, stack
 
@@ -48,9 +51,11 @@ contains
         nfail0 = tests_failed
         call enter_fixture('rec3D_service', cwd_saved, root)
         call create_flex_pca_phantom_fixture(root, NTHR, truth(1), truth(2), truth_mean, truth_diff, oritab, stack)
-        call test_labels_equal_hard('gridding')
+        call test_labels_equal_hard('gridding', 'eq_gridding', 0.)
+        call test_labels_equal_hard('gridding', 'out_gridding', W_OUTSIDE)
         call test_unmasked_gridding_export()
-        call test_labels_equal_hard('pcg')
+        call test_labels_equal_hard('pcg', 'eq_pcg', 0.)
+        call test_labels_equal_hard('pcg', 'out_pcg', W_OUTSIDE)
         call test_fractional_phantom('gridding')
         call test_fractional_phantom('pcg')
         call test_trailing_weight_identity()
@@ -97,6 +102,25 @@ contains
         call project%write(string('phantom.simple'))
         call project%kill
     end subroutine make_project
+
+    !> the weights both backends apply: the members' weights of the published set, zero elsewhere
+    subroutine read_applied_weights( applied )
+        use, intrinsic :: iso_fortran_env, only: real32
+        real, intent(out) :: applied(FLEX_PHANTOM_NPTCLS,NSTATES)
+        class(sp_project), allocatable :: project
+        type(state_weight_set)         :: wset
+        real(real32),      allocatable :: column(:)
+        integer                        :: s
+        allocate(project)
+        call project%read(string('phantom.simple'))
+        call wset%new(project, project%os_ptcl3D)
+        do s = 1, NSTATES
+            call wset%get_applied_weights(s, column)
+            applied(:,s) = column
+        enddo
+        call wset%kill
+        call project%kill
+    end subroutine read_applied_weights
 
     subroutine publish_weights( weights, labels )
         real,    intent(in) :: weights(FLEX_PHANTOM_NPTCLS,NSTATES)
@@ -308,17 +332,20 @@ contains
         call baseline%kill
     end subroutine test_unmasked_gridding_export
 
-    !> 0/1 weights equal to the hard labels give the hard run's state maps and half maps byte for byte
-    subroutine test_labels_equal_hard( backend )
-        character(len=*), intent(in) :: backend
+    !> 0/1 weights equal to the hard labels give the hard run's state maps and half maps byte for byte, also
+    !! when every third particle carries w_other for the other state: a weight outside the particle's 95% of
+    !! energy is as absent, on gridding and on PCG alike
+    subroutine test_labels_equal_hard( backend, dir, w_other )
+        character(len=*), intent(in) :: backend, dir
+        real,             intent(in) :: w_other
         character(len=5), parameter :: SUFFIXES(3) = [character(len=5) :: '', '_even', '_odd']
         real                        :: weights(FLEX_PHANTOM_NPTCLS,NSTATES)
         integer                     :: truth_labels(FLEX_PHANTOM_NPTCLS), i, s, k
         type(string)                :: fname, fname_hard
         logical                     :: l_equal
-        write(*,'(A)') 'test_labels_equal_hard '//backend
+        write(*,'(A)') 'test_labels_equal_hard '//dir
         truth_labels = [(conformer(i), i = 1, FLEX_PHANTOM_NPTCLS)]
-        call make_project('eq_'//backend, truth_labels)
+        call make_project(dir, truth_labels)
         call run_rec3D(backend, .false.)
         do s = 1, NSTATES
             do k = 1, size(SUFFIXES)
@@ -330,6 +357,7 @@ contains
         weights = 0.
         do i = 1, FLEX_PHANTOM_NPTCLS
             weights(i,truth_labels(i)) = 1.
+            if( mod(i,3) == 0 ) weights(i,3-truth_labels(i)) = w_other
         enddo
         call publish_weights(weights, truth_labels)
         call run_rec3D(backend, .true.)
@@ -341,7 +369,7 @@ contains
                 l_equal = l_equal .and. files_identical(fname, fname_hard)
             enddo
         enddo
-        call assert_true(l_equal, backend//': 0/1 weights equal to the labels reproduce the hard maps bit for bit')
+        call assert_true(l_equal, dir//': 0/1 weights equal to the labels reproduce the hard maps bit for bit')
         call fname%kill
         call fname_hard%kill
     end subroutine test_labels_equal_hard
@@ -401,8 +429,8 @@ contains
     !> per state: the weighted map against its expected mixture, the hard map against its truth
     subroutine test_fractional_phantom( backend )
         character(len=*), intent(in) :: backend
-        real         :: weights(FLEX_PHANTOM_NPTCLS,NSTATES), corr_frac(NSTATES), corr_hard(NSTATES)
-        real         :: masses(2,NSTATES), f05, f0143
+        real         :: weights(FLEX_PHANTOM_NPTCLS,NSTATES), applied(FLEX_PHANTOM_NPTCLS,NSTATES)
+        real         :: corr_frac(NSTATES), corr_hard(NSTATES), masses(2,NSTATES), f05, f0143
         integer      :: labels(FLEX_PHANTOM_NPTCLS), truth_labels(FLEX_PHANTOM_NPTCLS), i, s
         type(string) :: mixture
         write(*,'(A)') 'test_fractional_phantom '//backend
@@ -419,9 +447,13 @@ contains
         call make_project('frac_'//backend, labels)
         call publish_weights(weights, labels)
         call run_rec3D(backend, .true.)
+        ! the expected mixture is that of the applied weights: the set drops what lies outside a particle's 95%
+        call read_applied_weights(applied)
+        call assert_true(count(applied > 0.) < count(weights > 0.) .and. any(applied > 0. .and. applied < 1.), &
+            &backend//': the fixture has weights outside the 95% and fractional members')
         masses = 0.
         do i = 1, FLEX_PHANTOM_NPTCLS
-            masses(conformer(i),:) = masses(conformer(i),:) + weights(i,:)
+            masses(conformer(i),:) = masses(conformer(i),:) + applied(i,:)
         enddo
         do s = 1, NSTATES
             mixture = string('mixture_state')//int2str_pad(s,2)//'.mrc'
@@ -460,15 +492,17 @@ contains
     !! generation is blended (generation 2)
     subroutine test_trailing_weight_identity()
         type(trail_chain_manifest) :: man
-        real                       :: weights(FLEX_PHANTOM_NPTCLS,NSTATES), mass_grid, mass_pcg, mass_expected
+        real                       :: weights(FLEX_PHANTOM_NPTCLS,NSTATES), applied(FLEX_PHANTOM_NPTCLS,NSTATES)
+        real                       :: mass_grid, mass_pcg, mass_expected
         integer                    :: labels(FLEX_PHANTOM_NPTCLS), status
         integer(kind=8)            :: id_first(2), id_second(2)
         write(*,'(A)') 'test_trailing_weight_identity'
         call fractional_weights(weights, labels)
-        mass_expected = sum(weights(:,1))
-        ! PCG seed (the weights exceed the PCG membership threshold, so both backends see every row)
+        ! PCG seed (both backends insert the set's members)
         call make_project('trail_pcg', labels)
         call publish_weights(weights, labels)
+        call read_applied_weights(applied)
+        mass_expected = sum(applied(:,1))
         call run_rec3D('pcg', .true., [character(len=16) :: 'trail_seed'], [character(len=16) :: 'yes'])
         call man%read(refine3D_pcg_trail_manifest_fname(1), status)
         call assert_int(TRAIL_MANIFEST_OK, status, 'the PCG trailing seed publishes a manifest')

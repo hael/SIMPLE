@@ -11,7 +11,7 @@ use simple_fplane_grid,     only: fplane_grid
 use simple_parameters,      only: parameters
 use simple_reconstructor,   only: reconstructor
 use simple_refine3D_fnames, only: refine3D_partial_rec_fbody
-use simple_state_weight_set, only: state_weight_set
+use simple_state_weight_set, only: state_weight_set, STATE_WEIGHT_FLOOR
 use simple_math_ft,          only: fplane_shift
 use simple_eul_prob_tab_utils, only: prob_insert_poses
 implicit none
@@ -26,8 +26,8 @@ contains
     !> volumetric 3d reconstruction
     !> Writes the even/odd partial accumulators of every state; the caller
     !! assembles them (volassemble) and names the output volumes. With a state weight set, or a
-    !! caller's weight table wtab(nptcls,nstates) aligned with pinds, a particle enters every state it
-    !! weighs into (weight above zero), with that weight.
+    !! caller's weight table wtab(nptcls,nstates) aligned with pinds, a particle enters every state it is a
+    !! member of (the set decides; in a table every weight above STATE_WEIGHT_FLOOR), with that weight, as on PCG.
     subroutine calc_3Drec( params, build, nptcls, pinds, wset, wtab, extra )
         use simple_image,        only: image
         use simple_imgarr_utils, only: alloc_imgarr, dealloc_imgarr
@@ -234,7 +234,7 @@ contains
     end subroutine group_pinds_by_state_eo
 
     !> Group the selected particles by (state, even/odd) from the weight set: a particle is a member
-    !! of every state whose weight for it is above zero (only params%state when state= was given),
+    !! of the states the set makes it a member of (only params%state when state= was given),
     !! in selection order within a group, with its weight beside it
     subroutine group_pinds_by_weights( params, build, nptcls, pinds, grouped_pinds, grouped_w, state_eo_offsets, wset, wtab )
         class(parameters),                 intent(in)                            :: params
@@ -265,10 +265,10 @@ contains
                 cycle
             endif
             if( present(wset) )then
-                call wset%get_members(state, 0., pinds, mem(state)%rows, mem(state)%w)
+                call wset%get_members(state, pinds, mem(state)%rows, mem(state)%w)
             else
-                mem(state)%rows = pack(pinds,        wtab(:,state) > 0.)
-                mem(state)%w    = pack(wtab(:,state), wtab(:,state) > 0.)
+                mem(state)%rows = pack(pinds,         wtab(:,state) > STATE_WEIGHT_FLOOR)
+                mem(state)%w    = pack(wtab(:,state), wtab(:,state) > STATE_WEIGHT_FLOOR)
             endif
             do i = 1,size(mem(state)%rows)
                 eo = build%spproj_field%get_half(mem(state)%rows(i))

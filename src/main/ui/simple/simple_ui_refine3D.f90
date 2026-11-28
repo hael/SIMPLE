@@ -305,13 +305,15 @@ contains
         &choices=ui_choices([character(len=8) :: 'gridding', 'pcg']), visibility=UI_VIS_ADVANCED)
         call prg%add_input(UI_PARM, 'state', 'num', 'State to refine', &
         &'Refine this state alone, on a copy of the project that holds it as its only state; the project '//&
-        &'itself is not written. With m_estimator=flex the copy holds every particle with a positive weight '//&
-        &'for the state, otherwise the particles labelled with it{all particles}', 'state index{none}', .false., 1.0, &
+        &'itself is not written. With m_estimator=flex the copy holds the state''s members (a particle is a '//&
+        &'member of the states that carry 95% of its squared weights), otherwise the particles labelled with it. Without state, a project with several '//&
+        &'states to refine is refined state by state in this way (a state sweep) and the results are merged '//&
+        &'into a copy of the project in the run''s directory{every state}', 'state index{none}', .false., 1.0, &
         &visibility=UI_VIS_ADVANCED)
         call prg%add_input(UI_PARM, 'm_estimator', 'multi', 'Particle weighting', &
-        &'flex weighs every particle of the refined state by its frozen weight in the project''s state weight set '//&
-        &'(written by flex_pca) in every reconstruction; requires state. no reconstructs from the hard state '//&
-        &'labels(no|flex){no}', '', .false., 'no', &
+        &'flex aligns the members of the refined state and weighs each by its frozen weight in the project''s state '//&
+        &'weight set (written by flex_pca) in every reconstruction, one state at a time: give state, or none for a '//&
+        &'state sweep. no reconstructs from the hard state labels(no|flex){no}', '', .false., 'no', &
         &choices=ui_choices([character(len=4) :: 'no', 'flex']), visibility=UI_VIS_ADVANCED)
         ! search controls
         call prg%add_input(UI_SRCH, maxits,      required_override=.false., group="search", &

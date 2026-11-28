@@ -2,14 +2,14 @@
 module simple_refine3D_provenance
 use, intrinsic :: iso_fortran_env, only: int64
 use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
-use simple_defs,                   only: STDLEN
+use simple_defs,                   only: STDLEN, LONGSTRLEN
 use simple_defs_fname,             only: MRC_EXT, NUFILT_SUFFIX, NULOCRES_SUFFIX, NU_ENVMASK_FBODY, AUTOMASK_FBODY
 use simple_defs_automask,          only: ORDER_ENVMASK_FBODY
 use simple_error,                  only: simple_exception
 use simple_string,                 only: string
 use simple_string_utils,           only: int2str_pad
 use simple_syslib,                 only: file_exists, simple_touch, del_file, simple_abspath
-use simple_fileio,                 only: fopen, fclose, basename, get_fpath, add2fbody
+use simple_fileio,                 only: fopen, fclose, basename, get_fpath, add2fbody, simple_copy_file
 use simple_parameters,             only: parameters
 use simple_sp_project,             only: sp_project
 use simple_oris,                   only: oris
@@ -19,7 +19,7 @@ use simple_sigma2_state_file,      only: sigma2_state_digest_begin, sigma2_state
     &sigma2_state_digest_text, sigma2_state_digest_file
 implicit none
 private
-public :: begin_reference_set, publish_reference_set, refine3D_provenance
+public :: begin_reference_set, publish_reference_set, rebind_reference_set, refine3D_provenance
 public :: publish_reuse_provenance, reuse_provenance_matches, provenance_file, provenance_pending_file
 public :: local_import_marker
 public :: REFSET_OK, REFSET_LEGACY
@@ -190,6 +190,101 @@ contains
             files(n) = file
         end subroutine append
     end subroutine publish_reference_set
+
+    !> A state sweep child's reference record bound to the merged project (refine3D_state_sweep.md, decision 9): its
+    !! constituents, settings digest, map geometry and matching LP kept, the particle identity of project's ptcl3D and
+    !! the producer state set; the recorded state-01 masks copied to their state names beside the map and named instead.
+    !! REFSET_OK rebound, REFSET_LEGACY no record (left as it is), REFSET_INVALID a pending or invalid record (nothing
+    !! changed) or a rebound record that does not validate against project and state (message says which).
+    integer function rebind_reference_set( volume, project, state, message ) result(status)
+        class(string),     intent(in)  :: volume
+        class(sp_project), intent(in)  :: project
+        integer,           intent(in)  :: state
+        character(len=*),  intent(out) :: message
+        character(len=32), parameter :: MASK_FBODIES(3) = [character(len=32) :: AUTOMASK_FBODY, NU_ENVMASK_FBODY, &
+            &ORDER_ENVMASK_FBODY]
+        type(refine3D_provenance)       :: record, current
+        type(string)                    :: record_file, pending, dir, fsc, producer, renamed
+        type(string),       allocatable :: names(:)
+        character(len=LONGSTRLEN)       :: line, settings_line, lp_line
+        character(len=LONGSTRLEN), allocatable :: size_lines(:)
+        character(len=STDLEN)           :: kind_read
+        integer(int64)                  :: digests(6), settings
+        integer                         :: unit, ios, version_read, n, state_read, iteration, box, nrows, i, j
+        real                            :: smpd
+        logical                         :: support_verified, valid
+        call record%new(volume, 'reference', message)
+        status = record%validate_reference_set(fsc, support_verified, message)
+        call record%kill
+        if( status /= REFSET_OK ) return
+        status  = REFSET_INVALID
+        message = 'reference record could not be reread for rebinding'
+        ! the validated record, line by line: the first line's identity is replaced, the rest kept
+        record_file = provenance_file(volume)
+        call fopen(unit, file=record_file, status='old', action='read', iostat=ios)
+        if( ios /= 0 ) return
+        read(unit,'(A)',iostat=ios) line
+        if( ios == 0 ) read(line,*,iostat=ios) version_read, kind_read, n, state_read, iteration, box, smpd, nrows, &
+            &digests, settings
+        if( ios == 0 ) read(unit,'(A)',iostat=ios) line
+        if( ios == 0 ) producer = trim(line)
+        if( ios == 0 ) read(unit,'(A)',iostat=ios) settings_line
+        if( ios == 0 ) read(unit,'(A)',iostat=ios) lp_line
+        if( ios == 0 )then
+            allocate(names(n), size_lines(n))
+            do i = 1,n
+                read(unit,'(A)',iostat=ios) line
+                if( ios /= 0 ) exit
+                names(i) = trim(line)
+                read(unit,'(A)',iostat=ios) size_lines(i)
+                if( ios /= 0 ) exit
+            enddo
+        endif
+        call fclose(unit)
+        if( ios /= 0 ) return
+        ! the masks of the work project's state 1 under the state's names, beside the map
+        dir = get_fpath(volume)
+        if( .not. dir%is_allocated() ) dir = './'
+        if( state /= 1 )then
+            do i = 1,n
+                do j = 1,size(MASK_FBODIES)
+                    if( names(i) /= trim(MASK_FBODIES(j))//'01'//MRC_EXT ) cycle
+                    renamed = trim(MASK_FBODIES(j))//int2str_pad(state,2)//MRC_EXT
+                    call simple_copy_file(dir//names(i), dir//renamed)
+                    names(i) = renamed
+                enddo
+            enddo
+        endif
+        call particle_identity(project, project%os_ptcl3D, 'reference', current)
+        if( project%projinfo%get_noris() == 1 )then
+            if( project%projinfo%isthere(1, 'projfile') ) producer = project%projinfo%get_str(1, 'projfile')
+        endif
+        pending = provenance_pending_file(volume)
+        call simple_touch(pending)
+        call fopen(unit, file=record_file, status='replace', action='write', iostat=ios)
+        if( ios /= 0 ) THROW_HARD('Cannot open refinement handoff provenance for rebinding')
+        write(unit,*,iostat=ios) VERSION, trim(kind_read), n, state, iteration, box, smpd, project%os_ptcl3D%get_noris(), &
+            &current%layout_digest, current%half_digest, current%population_digest, current%pose_digest, &
+            &current%observation_digest, current%lineage_digest, settings
+        if( ios == 0 ) write(unit,'(A)',iostat=ios) producer%to_char()
+        if( ios == 0 ) write(unit,'(A)',iostat=ios) trim(settings_line)
+        if( ios == 0 ) write(unit,'(A)',iostat=ios) trim(lp_line)
+        do i = 1,n
+            if( ios == 0 ) write(unit,'(A)',iostat=ios) names(i)%to_char()
+            if( ios == 0 ) write(unit,'(A)',iostat=ios) trim(size_lines(i))
+        enddo
+        call fclose(unit)
+        if( ios /= 0 ) THROW_HARD('Cannot finish rebinding refinement handoff provenance')
+        call del_file(pending)
+        ! the rebound record must name a valid set that belongs to the merged project's state
+        call record%new(volume, 'reference', message)
+        valid = record%validate_reference_set(fsc, support_verified, message) == REFSET_OK
+        if( valid ) valid = record%reference_matches_project(project, state, .false., message)
+        call record%kill
+        if( .not. valid ) return
+        message = ''
+        status = REFSET_OK
+    end function rebind_reference_set
 
     integer function validate_reference_set( self, fsc, support_verified, message ) result(status)
         class(refine3D_provenance), intent(in)    :: self

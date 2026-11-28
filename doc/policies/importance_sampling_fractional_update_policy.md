@@ -112,9 +112,9 @@ can then contribute to several states, so the per-state quantities are applied
 masses, not row counts. `get_update_rows` returns the rows behind
 `get_group_update_counts`: the active updated rows, those of the current sample,
 and the rows `sample4rec` reconstructs. `N(s)` and `n(s)` are the sums of the
-state's weights over the first two. Only weights above the backend's membership
-threshold count: zero for gridding, `PCG_WEIGHT_THRESHOLD`
-(`simple_reconstructor_pcg`, 0.01) for PCG. The realized fractions `f = n/N`,
+state's weights over the first two. Only the weights of the state's members
+count, as the state weight set decides them for gridding and PCG alike
+(refine3D policy, "Per-state M-estimation"). The realized fractions `f = n/N`,
 the population a seed represents, the counts the PCG master checks its parts
 against and records for each chain half, and the mass a trailing chain
 represents are all such masses. Under hard labels every mass is the former

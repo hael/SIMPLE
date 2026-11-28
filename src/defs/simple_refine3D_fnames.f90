@@ -39,6 +39,7 @@ public :: refine3D_reproj_model_fname
 public :: refine3D_cart_refvols_fname
 public :: refine3D_oris_heatmap_fname
 public :: refine3D_reprojs_fname
+public :: refine3D_state_sweep_fname
 
 contains
 
@@ -305,5 +306,10 @@ contains
         integer, intent(in) :: state
         fname = string('orthogonal_reprojs_state')//state_tag(state)//JPG_EXT
     end function refine3D_reprojs_fname
+
+    !> the state sweep's table in its directory: per state, the child's directory and work project
+    type(string) function refine3D_state_sweep_fname() result(fname)
+        fname = string('refine3D_state_sweep')//TXT_EXT
+    end function refine3D_state_sweep_fname
 
 end module simple_refine3D_fnames

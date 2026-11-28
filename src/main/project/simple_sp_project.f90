@@ -134,6 +134,8 @@ contains
     ! PTCL2D/3D - getters
     procedure          :: is_virgin_field
     procedure          :: has_valid_ptcl3D_alignment
+    procedure          :: ptcl_rows_match
+    procedure          :: merge_state_rows
     procedure          :: count_state_gt_zero
     procedure          :: set_ptcl2D_thumb
     procedure          :: get_nptcls
@@ -152,6 +154,7 @@ contains
     procedure, private :: get_os_out_entry_index
     procedure          :: remove_entry_from_osout
     procedure          :: remove_state_artifacts_from_osout
+    procedure          :: import_state_artifacts
     ! OUT - Getters
     procedure          :: isthere_in_osout
     procedure          :: get_all_vols
@@ -625,6 +628,20 @@ interface
         class(sp_project), target, intent(inout) :: self
     end function has_valid_ptcl3D_alignment
 
+    module logical function ptcl_rows_match( self, source, oritype, rows, msg )
+        class(sp_project), target, intent(inout) :: self, source
+        character(len=*),          intent(in)    :: oritype
+        integer,                   intent(in)    :: rows(:)
+        character(len=*),          intent(out)   :: msg
+    end function ptcl_rows_match
+
+    module logical function merge_state_rows( self, work, state, rows, msg )
+        class(sp_project), target, intent(inout) :: self, work
+        integer,                   intent(in)    :: state
+        integer,                   intent(in)    :: rows(:)
+        character(len=*),          intent(out)   :: msg
+    end function merge_state_rows
+
     module integer function count_state_gt_zero( self )
         class(sp_project), target, intent(inout) :: self
     end function count_state_gt_zero
@@ -721,6 +738,12 @@ interface
         class(sp_project), intent(inout) :: self
         integer,           intent(in)    :: state
     end subroutine remove_state_artifacts_from_osout
+
+    module subroutine import_state_artifacts( self, source, source_state, state )
+        class(sp_project), intent(inout) :: self
+        class(sp_project), intent(in)    :: source
+        integer,           intent(in)    :: source_state, state
+    end subroutine import_state_artifacts
 
     ! OUT - Getters
 

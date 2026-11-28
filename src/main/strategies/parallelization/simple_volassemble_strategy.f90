@@ -14,7 +14,6 @@ use simple_oris,            only: population_blend_weights
 use simple_trail_chain_manifest, only: trail_chain_manifest, TRAIL_MANIFEST_OK, TRAIL_MANIFEST_MISSING
 use simple_state_weight_set,     only: state_weight_set
 use simple_fileio,               only: fname_size
-use simple_reconstructor_pcg,    only: PCG_WEIGHT_THRESHOLD
 use simple_refine3D_provenance,  only: begin_reference_set, publish_reference_set, publish_reuse_provenance
 implicit none
 private
@@ -830,11 +829,11 @@ contains
             &THROW_HARD('NU matching low-pass handoff has invalid size')
         allocate(state_pops(params%nstates), l_included(params%nstates))
         if( params%l_m_estimator_flex )then
-            ! weighted: a state is populated by the effective sample size of its PCG members
+            ! weighted: a state is populated by the effective sample size of its members
             call wset%new(build%spproj, build%spproj_field)
             call build%spproj_field%get_update_rows(rep_rows, smp_rows, rec_rows)
             do state = 1, params%nstates
-                state_pops(state) = nint(wset%applied_ess(state, PCG_WEIGHT_THRESHOLD, rec_rows))
+                state_pops(state) = nint(wset%applied_ess(state, rec_rows))
             enddo
             call wset%kill
         else
@@ -1032,7 +1031,7 @@ contains
             do istate = 1,params%nstates
                 if( l_weighted )then
                     ! the effective sample size of the state's weights decides whether it is populated
-                    state_pops(istate) = nint(wset%applied_ess(istate, 0., rec_rows))
+                    state_pops(istate) = nint(wset%applied_ess(istate, rec_rows))
                 else
                     state_pops(istate) = build%spproj_field%get_pop(istate, 'state')
                 endif
@@ -1120,8 +1119,8 @@ contains
                 if( l_weighted )then
                     call build%spproj%os_ptcl3D%get_update_rows(rep_rows, smp_rows, rec_rows)
                     do istate = 1, params%nstates
-                        call wset%get_members(istate, 0., rec_rows, members, wmem)
-                        trail_counts(TC_NSEED, istate) = real(wset%applied_mass(istate, 0., rec_rows))
+                        call wset%get_members(istate, rec_rows, members, wmem)
+                        trail_counts(TC_NSEED, istate) = real(wset%applied_mass(istate, rec_rows))
                         trail_counts(TC_NCSEED,istate) = real(size(members))
                     enddo
                 else
@@ -1137,9 +1136,9 @@ contains
             if( l_weighted )then
                 call build%spproj%os_ptcl3D%get_update_rows(rep_rows, smp_rows, rec_rows)
                 do istate = 1, params%nstates
-                    call wset%get_members(istate, 0., rep_rows, members, wmem)
-                    trail_counts(TC_NREP, istate) = real(wset%applied_mass(istate, 0., rep_rows))
-                    trail_counts(TC_NSMP, istate) = real(wset%applied_mass(istate, 0., smp_rows))
+                    call wset%get_members(istate, rep_rows, members, wmem)
+                    trail_counts(TC_NREP, istate) = real(wset%applied_mass(istate, rep_rows))
+                    trail_counts(TC_NSMP, istate) = real(wset%applied_mass(istate, smp_rows))
                     trail_counts(TC_NCREP,istate) = real(size(members))
                     realized_update_fracs(istate) = 0.
                     if( trail_counts(TC_NREP,istate) > 0. ) realized_update_fracs(istate) = &

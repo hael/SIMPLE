@@ -1,9 +1,9 @@
-!@descr: FLEX PCA workflow gates: shared memory against distributed, the per-state refinement and the class-average state refinement
+!@descr: FLEX PCA workflow gates: shared memory against distributed, the per-state refinement, the state sweep and its local chain, and the class-average state refinement
 submodule (simple_commanders_test_highlevel) simple_commanders_test_highlevel_flex
 use, intrinsic :: iso_fortran_env,      only: real32, real64
 use simple_commanders_denoise,          only: commander_cls_expansion
 use simple_commanders_flex_pca,         only: commander_flex_pca
-use simple_commanders_refine3D,         only: commander_refine3D_auto, commander_refine3D_states_cavgs
+use simple_commanders_refine3D,         only: commander_refine3D_auto, commander_refine3D_local, commander_refine3D_states_cavgs
 use simple_state_weight_set,            only: state_weight_set
 use simple_sigma2_state_file,           only: sigma2_state_digest_file
 use simple_test_flex_phantom_fixture, only: configure_flex_pca_phantom, read_state_weight_table, FLEX_PHANTOM_BOX, &
@@ -28,6 +28,9 @@ integer, parameter :: STATE_REFINE_SEED   = 202610071
 integer, parameter :: STATE_REFINE_MAXITS = 5
 real,    parameter :: STATE_REFINE_MARGIN = 0.01
 real,    parameter :: MAP_CORR_LP         = 8.0
+!> the support file of the hard state sweep and its direct runs, given by its name relative to the run directory:
+!! a relative input file must resolve to the entry directory's in every child (the sweep's directory is another)
+character(len=*), parameter :: SWEEP_SUPPORT = 'sweep_support.mrc'
 !> the class-average state refinement (refine3D_states_cavgs): CAVGS_NVIEWS directions, each an exact 2D
 !! class of 60 particles over CAVGS_NSTATES planted states, split by cls_expansion into CAVGS_NSUB
 !! sub-classes each (ncls is the total; the project has no class averages, so every view is its own group,
@@ -129,7 +132,7 @@ subroutine run_flex_pca_blobs_gate( nthr, metrics_file, all_ok )
     type(flex_gate_result) :: shared, distributed
     type(state_fixture)    :: fix
     type(string)           :: root, truth_a, truth_b, truth_mean, truth_diff, phantom
-    real                   :: latent_corr, truth_label_agreement, map_a_corr, map_b_corr
+    real                   :: latent_corr, truth_label_agreement, map_a_corr, map_b_corr, direct_corr(2,2)
     call make_ui
     call simple_getcwd(root)
     CWD_GLOB = root%to_char()
@@ -161,8 +164,12 @@ subroutine run_flex_pca_blobs_gate( nthr, metrics_file, all_ok )
         call gate%report('shared_distributed_mode_a_map_correlation', map_a_corr)
         call gate%report('shared_distributed_mode_b_map_correlation', map_b_corr)
     endif
-    ! the per-state refinement of the shared run's states, after the FLEX comparisons it does not touch
-    if( shared%valid ) call run_state_refinements(root, 2*nthr, truth_a, truth_b, shared, gate)
+    ! the per-state refinement of the shared run's states, after the FLEX comparisons it does not touch, then
+    ! the state sweep of the same project, judged against those direct runs
+    if( shared%valid )then
+        call run_state_refinements(root, 2*nthr, truth_a, truth_b, shared, gate, direct_corr)
+        call run_state_sweeps(root, 2*nthr, truth_a, truth_b, shared, direct_corr, gate)
+    endif
     ! the class-average state refinement, on its own three-state phantom
     call run_states_cavgs_gate(root, 2*nthr, gate)
     all_ok = all_ok .and. gate%passed()
@@ -364,12 +371,14 @@ end subroutine inspect_eigenvolume
 !! truth-matched state is refined by refine3D_auto state=X twice from that same parent, with the frozen
 !! FLEX weights and with the hard labels. The weighted map must correlate with its truth (same frame,
 !! low-pass 8 A) at least as well as the hard one, minus STATE_REFINE_MARGIN; the parent project must
-!! stay byte-identical.
-subroutine run_state_refinements( root, nthr, truth_a, truth_b, shared, gate )
+!! stay byte-identical. direct_corr(k,mode) is the truth correlation of matched state k (a, b) weighted (1) or
+!! hard (2); the hard runs carry the support file of the hard state sweep.
+subroutine run_state_refinements( root, nthr, truth_a, truth_b, shared, gate, direct_corr )
     class(string),          intent(in)    :: root, truth_a, truth_b
     integer,                intent(in)    :: nthr
     type(flex_gate_result), intent(in)    :: shared
     type(test_gate),        intent(inout) :: gate
+    real,                   intent(out)   :: direct_corr(2,2)
     type(string)   :: run_dir, parent
     integer(int64) :: checksum_before
     real           :: corr_flex, corr_hard
@@ -377,15 +386,17 @@ subroutine run_state_refinements( root, nthr, truth_a, truth_b, shared, gate )
     run_dir = root//'/shared'
     parent  = run_dir//'/phantom.simple'
     checksum_before = sigma2_state_digest_file(parent)
+    call write_sweep_support(run_dir)
     do k = 1, 2
         state = merge(shared%matched_a, shared%matched_b, k == 1)
         if( k == 1 )then
             call refine_flex_state(run_dir, parent, state, 'flex', nthr, truth_a, gate, corr_flex)
-            call refine_flex_state(run_dir, parent, state, 'no',   nthr, truth_a, gate, corr_hard)
+            call refine_flex_state(run_dir, parent, state, 'no',   nthr, truth_a, gate, corr_hard, SWEEP_SUPPORT)
         else
             call refine_flex_state(run_dir, parent, state, 'flex', nthr, truth_b, gate, corr_flex)
-            call refine_flex_state(run_dir, parent, state, 'no',   nthr, truth_b, gate, corr_hard)
+            call refine_flex_state(run_dir, parent, state, 'no',   nthr, truth_b, gate, corr_hard, SWEEP_SUPPORT)
         endif
+        direct_corr(k,:) = [corr_flex, corr_hard]
         call gate%report('state'//int2str(state)//'_hard_refined_truth_correlation', corr_hard)
         ! relative to the hard map (STATE_REFINE_MARGIN); on the profile of 2026-10-19 the weighted maps
         ! correlate at median 0.992 and 0.994 (s 0.001), every run above its floor by 15 s or more
@@ -400,13 +411,14 @@ subroutine run_state_refinements( root, nthr, truth_a, truth_b, shared, gate )
 end subroutine run_state_refinements
 
 !> refine3D_auto state=X m_estimator=mode in a new run directory of run_dir, from projfile; corr is the
-!! refined map's correlation with its truth
-subroutine refine_flex_state( run_dir, projfile, state, mode, nthr, truth, gate, corr )
-    class(string),    intent(in)    :: run_dir, projfile, truth
-    integer,          intent(in)    :: state, nthr
-    character(len=*), intent(in)    :: mode
-    type(test_gate),  intent(inout) :: gate
-    real,             intent(out)   :: corr
+!! refined map's correlation with its truth; mskfile, a file of run_dir, is given as pcg_mskfile by its name
+subroutine refine_flex_state( run_dir, projfile, state, mode, nthr, truth, gate, corr, mskfile )
+    class(string),              intent(in)    :: run_dir, projfile, truth
+    integer,                    intent(in)    :: state, nthr
+    character(len=*),           intent(in)    :: mode
+    type(test_gate),            intent(inout) :: gate
+    real,                       intent(out)   :: corr
+    character(len=*), optional, intent(in)    :: mskfile
     class(commander_refine3D_auto), allocatable :: xrefine
     class(cmdline),                 allocatable :: cline
     class(sp_project),              allocatable :: work
@@ -431,6 +443,7 @@ subroutine refine_flex_state( run_dir, projfile, state, mode, nthr, truth, gate,
     call cline%set('mskdiam',     FLEX_PHANTOM_MSKDIAM)
     call cline%set('maxits',      STATE_REFINE_MAXITS)
     call cline%set('nthr',        nthr)
+    if( present(mskfile) ) call cline%set('pcg_mskfile', mskfile)
     call set_fixed_seed(STATE_REFINE_SEED, propagate=.true.)
     call xrefine%execute(cline)
     ! refine3D_auto ran in its own numbered directory
@@ -467,6 +480,460 @@ subroutine refine_flex_state( run_dir, projfile, state, mode, nthr, truth, gate,
     call cline%kill
     deallocate(xrefine, cline, work)
 end subroutine refine_flex_state
+
+!> The state sweep (refine3D_state_sweep.md, section 6): refine3D_auto without state= on the shared run's published
+!! project, hard and weighted, judged against the direct runs; the input project must stay byte-identical
+subroutine run_state_sweeps( root, nthr, truth_a, truth_b, shared, direct_corr, gate )
+    class(string),          intent(in)    :: root, truth_a, truth_b
+    integer,                intent(in)    :: nthr
+    type(flex_gate_result), intent(in)    :: shared
+    real,                   intent(in)    :: direct_corr(2,2)
+    type(test_gate),        intent(inout) :: gate
+    type(string)              :: run_dir, parent, merged
+    type(string), allocatable :: child_dirs(:)
+    integer,      allocatable :: states(:)
+    real,         allocatable :: corr_auto(:)
+    integer(int64)            :: checksum_before
+    integer                   :: status
+    character(len=4), parameter :: MODES(2) = ['no  ', 'flex']
+    integer                   :: imode
+    run_dir = root//'/shared'
+    parent  = run_dir//'/phantom.simple'
+    checksum_before = sigma2_state_digest_file(parent)
+    do imode = 1, 2
+        ! the hard sweep carries the relative support file of its direct runs
+        if( imode == 1 )then
+            call sweep_states(run_dir, parent, trim(MODES(imode)), nthr, truth_a, truth_b, shared, direct_corr(:,2), gate, &
+                &merged, states, child_dirs, corr_auto, SWEEP_SUPPORT)
+        else
+            call sweep_states(run_dir, parent, trim(MODES(imode)), nthr, truth_a, truth_b, shared, direct_corr(:,1), gate, &
+                &merged, states, child_dirs, corr_auto)
+        endif
+        ! the chain: refine3D_local without state= from the merged parent
+        if( file_exists(merged) .and. size(states) > 0 ) call chain_states(run_dir, merged, trim(MODES(imode)), nthr, &
+            &truth_a, truth_b, shared, states, child_dirs, corr_auto, gate)
+    enddo
+    call gate%check('the parent project is byte-identical after the state sweeps', &
+        &sigma2_state_digest_file(parent) == checksum_before)
+    call simple_chdir(root, status)
+    if( status /= 0 ) THROW_HARD('FLEX_PCA_BLOBS FAILED: could not restore fixture directory')
+    CWD_GLOB = root%to_char()
+end subroutine run_state_sweeps
+
+!> refine3D_auto m_estimator=mode without state= from projfile, in a new run directory of run_dir: every state of the
+!! project runs in its own directory; a truth-matched state's map correlates with its truth at least as well as the
+!! direct run of the same state and mode (direct: states a, b), minus STATE_REFINE_MARGIN; the merged parent keeps
+!! the input's labels and names each child's map and FSC; mskfile, a file of run_dir, is given by its name
+subroutine sweep_states( run_dir, projfile, mode, nthr, truth_a, truth_b, shared, direct, gate, merged_projfile, &
+    &states, child_dirs, corr_auto, mskfile )
+    use simple_refine3D_fnames, only: refine3D_state_sweep_fname
+    class(string),              intent(in)    :: run_dir, projfile, truth_a, truth_b
+    character(len=*),           intent(in)    :: mode
+    integer,                    intent(in)    :: nthr
+    type(flex_gate_result),     intent(in)    :: shared
+    real,                       intent(in)    :: direct(2)
+    type(test_gate),            intent(inout) :: gate
+    type(string),               intent(out)   :: merged_projfile
+    integer,      allocatable,  intent(out)   :: states(:)
+    type(string), allocatable,  intent(out)   :: child_dirs(:)
+    real,         allocatable,  intent(out)   :: corr_auto(:)
+    character(len=*), optional, intent(in)    :: mskfile
+    class(commander_refine3D_auto), allocatable :: xrefine
+    class(cmdline),                 allocatable :: cline
+    class(sp_project),              allocatable :: input, merged, work
+    type(state_weight_set)                      :: wset
+    type(string)                                :: sweep_dir, map, fsc, merged_map, merged_fsc
+    type(string),                   allocatable :: work_projfiles(:)
+    integer,                        allocatable :: expected(:)
+    character(len=STDLEN)                       :: tag, message
+    real                                        :: map_smpd, corr_a, corr_b, fsc05, fsc0143
+    integer                                     :: status, k, i, s, map_box, fsc_box
+    logical                                     :: l_flex, l_states, l_dirs, l_entries, l_resolved
+    tag    = 'sweep_'//trim(mode)
+    l_flex = trim(mode) == 'flex'
+    call simple_chdir(run_dir, status)
+    if( status /= 0 ) THROW_HARD('FLEX_STATE_SWEEP FAILED: could not enter run directory')
+    CWD_GLOB = run_dir%to_char()
+    allocate(xrefine, cline, input, merged, work)
+    call cline%set('prg',         'refine3D_auto')
+    call cline%set('projfile',    projfile)
+    call cline%set('mkdir',       'yes')
+    call cline%set('m_estimator', mode)
+    call cline%set('pgrp',        'c1')
+    call cline%set('mskdiam',     FLEX_PHANTOM_MSKDIAM)
+    call cline%set('maxits',      STATE_REFINE_MAXITS)
+    call cline%set('nthr',        nthr)
+    if( present(mskfile) ) call cline%set('pcg_mskfile', mskfile)
+    call set_fixed_seed(STATE_REFINE_SEED, propagate=.true.)
+    call xrefine%execute(cline)
+    ! the sweep ran in its own numbered directory and left its table there
+    call simple_getcwd(sweep_dir)
+    call input%read(projfile)
+    expected = sweep_expected_states(input, l_flex)
+    call read_sweep_table(sweep_dir//'/'//refine3D_state_sweep_fname(), states, child_dirs, work_projfiles)
+    allocate(corr_auto(size(states)), source=0.)
+    l_states = size(states) == size(expected)
+    if( l_states ) l_states = all(states == expected)
+    call gate%check(trim(tag)//': every state of the project runs', l_states)
+    call gate%report(trim(tag)//': states refined', real(size(states)))
+    l_dirs = size(states) > 0
+    do k = 1, size(states)
+        if( .not. dir_exists(child_dirs(k)) .or. .not. file_exists(work_projfiles(k)) ) l_dirs = .false.
+        if( child_dirs(k) == sweep_dir ) l_dirs = .false.
+        do i = 1, k - 1
+            if( child_dirs(i) == child_dirs(k) ) l_dirs = .false.
+        enddo
+    enddo
+    call gate%check(trim(tag)//': each state runs in its own directory, beside its work project', l_dirs)
+    ! a relative input file resolves against the entry directory: the file exists only there, and a child's
+    ! parameters stop on a relative file that does not resolve, so every child ran from the entry directory
+    if( present(mskfile) )then
+        l_resolved = l_dirs .and. .not. file_exists(sweep_dir//'/'//mskfile)
+        do k = 1, size(states)
+            if( file_exists(child_dirs(k)//'/'//mskfile) ) l_resolved = .false.
+        enddo
+        call gate%check(trim(tag)//': every child resolves the relative pcg_mskfile to the entry directory''s file', &
+            &l_resolved)
+    endif
+    merged_projfile = sweep_dir//'/'//basename(projfile)
+    call gate%check(trim(tag)//': the merged parent is written', file_exists(merged_projfile))
+    if( file_exists(merged_projfile) .and. l_states .and. l_dirs )then
+        call merged%read(merged_projfile)
+        call gate%check(trim(tag)//': the merged parent keeps the input''s labels', &
+            &all(merged%os_ptcl3D%get_all_asint('state') == input%os_ptcl3D%get_all_asint('state')))
+        l_entries = .true.
+        do k = 1, size(states)
+            s = states(k)
+            call work%read(work_projfiles(k))
+            call work%get_vol('vol', 1, map, map_smpd, map_box)
+            call work%get_fsc(1, fsc, fsc_box)
+            if( merged%isthere_in_osout('vol', s) .and. merged%isthere_in_osout('fsc', s) )then
+                call merged%get_vol('vol', s, merged_map, map_smpd, map_box)
+                call merged%get_fsc(s, merged_fsc, fsc_box)
+                if( .not. (merged_map == map) .or. .not. (merged_fsc == fsc) ) l_entries = .false.
+            else
+                l_entries = .false.
+            endif
+            call compare_to_truth(truth_a, map, FLEX_PHANTOM_MSKDIAM, corr_a, fsc05, fsc0143, corr_lp=MAP_CORR_LP)
+            call compare_to_truth(truth_b, map, FLEX_PHANTOM_MSKDIAM, corr_b, fsc05, fsc0143, corr_lp=MAP_CORR_LP)
+            if( s == shared%matched_a )then
+                corr_auto(k) = corr_a
+                call gate%metric(trim(tag)//': state'//int2str(s)//'_child_truth_correlation', corr_a, &
+                    &direct(1) - STATE_REFINE_MARGIN, corr_a >= direct(1) - STATE_REFINE_MARGIN)
+            else if( s == shared%matched_b )then
+                corr_auto(k) = corr_b
+                call gate%metric(trim(tag)//': state'//int2str(s)//'_child_truth_correlation', corr_b, &
+                    &direct(2) - STATE_REFINE_MARGIN, corr_b >= direct(2) - STATE_REFINE_MARGIN)
+            else
+                ! a state matched to no truth (decision of Phase 0): reported
+                call gate%report(trim(tag)//': state'//int2str(s)//'_child_truth_a_correlation', corr_a)
+                call gate%report(trim(tag)//': state'//int2str(s)//'_child_truth_b_correlation', corr_b)
+            endif
+            call gate%report(trim(tag)//': state'//int2str(s)//'_child_fsc0143_resolution', &
+                &halfmap_resolution(fsc, fsc_box, map_smpd))
+            call work%kill
+        enddo
+        call gate%check(trim(tag)//': each state''s map and FSC entries name its child''s files', l_entries)
+        if( l_flex )then
+            call wset%new(merged, merged%os_ptcl3D, status, message)
+            call gate%check(trim(tag)//': the merged parent''s state weight set validates', status == 0)
+            call wset%kill
+            call report_pose_divergence(tag, input, states, work_projfiles, gate)
+        endif
+        call merged%kill
+    endif
+    call input%kill
+    call cline%kill
+    deallocate(xrefine, cline, input, merged, work)
+end subroutine sweep_states
+
+!> The chain (refine3D_state_sweep.md, section 6): refine3D_local without state= from a sweep's merged parent. Each
+!! state's record, rebound by the sweep, validates against the merged parent as that state, and for states 2 and up
+!! names the state's copies of the child's masks, with the bytes of its state-01 originals; the local sweep runs every
+!! state; a truth-matched state's local map correlates with its truth at least as well as the auto sweep's map
+!! (corr_auto), minus STATE_REFINE_MARGIN; the merged parent the chain starts from stays byte-identical
+subroutine chain_states( run_dir, projfile, mode, nthr, truth_a, truth_b, shared, auto_states, auto_dirs, corr_auto, gate )
+    use simple_refine3D_fnames,     only: refine3D_state_sweep_fname
+    use simple_refine3D_provenance, only: refine3D_provenance, REFSET_OK
+    use simple_defs_fname,          only: AUTOMASK_FBODY, NU_ENVMASK_FBODY, MRC_EXT
+    use simple_defs_automask,       only: ORDER_ENVMASK_FBODY
+    class(string),          intent(in)    :: run_dir, projfile, truth_a, truth_b
+    character(len=*),       intent(in)    :: mode
+    integer,                intent(in)    :: nthr
+    type(flex_gate_result), intent(in)    :: shared
+    integer,                intent(in)    :: auto_states(:)
+    type(string),           intent(in)    :: auto_dirs(:)
+    real,                   intent(in)    :: corr_auto(:)
+    type(test_gate),        intent(inout) :: gate
+    character(len=32), parameter :: MASKS(3) = [character(len=32) :: AUTOMASK_FBODY, NU_ENVMASK_FBODY, ORDER_ENVMASK_FBODY]
+    class(commander_refine3D_local), allocatable :: xlocal
+    class(cmdline),                  allocatable :: cline
+    class(sp_project),               allocatable :: source, merged, work
+    type(refine3D_provenance)                    :: record
+    type(state_weight_set)                       :: wset
+    type(string)                                 :: sweep_dir, map, fsc, original, copy
+    type(string),                    allocatable :: child_dirs(:), work_projfiles(:)
+    integer,                         allocatable :: states(:)
+    character(len=STDLEN)                        :: tag, message
+    integer(int64)                               :: checksum_before
+    real                                         :: map_smpd, corr, corr_a, corr_b, fsc05, fsc0143
+    integer                                      :: status, k, i, s, map_box, nmasks
+    logical                                      :: l_valid, l_masks, l_support, l_states, l_dirs
+    tag = 'chain_'//trim(mode)
+    allocate(xlocal, cline, source, merged, work)
+    call source%read(projfile)
+    checksum_before = sigma2_state_digest_file(projfile)
+    ! the merged parent is a valid source: every state's record is bound to it and to the state
+    l_valid = .true.
+    l_masks = .true.
+    do k = 1, size(auto_states)
+        s = auto_states(k)
+        if( .not. source%isthere_in_osout('vol', s) )then
+            l_valid = .false.
+            cycle
+        endif
+        call source%get_vol('vol', s, map, map_smpd, map_box)
+        call record%new(map, 'reference', message)
+        if( record%validate_reference_set(fsc, l_support, message) /= REFSET_OK ) l_valid = .false.
+        if( .not. record%reference_matches_project(source, s, .false., message) ) l_valid = .false.
+        if( s >= 2 )then
+            ! the masks a local run stages for producer state s: the child's state-01 masks under the state's name
+            nmasks = 0
+            do i = 1, size(MASKS)
+                original = auto_dirs(k)//'/'//trim(MASKS(i))//'01'//MRC_EXT
+                copy     = auto_dirs(k)//'/'//trim(MASKS(i))//int2str_pad(s,2)//MRC_EXT
+                ! no state-01 name may stay: local staging looks for the state's name only
+                if( record%contains_file(original) ) l_masks = .false.
+                if( .not. record%contains_file(copy) ) cycle
+                nmasks = nmasks + 1
+                if( .not. file_exists(copy) .or. .not. file_exists(original) )then
+                    l_masks = .false.
+                else if( sigma2_state_digest_file(copy) /= sigma2_state_digest_file(original) )then
+                    l_masks = .false.
+                endif
+            enddo
+            if( nmasks == 0 ) l_masks = .false.
+            call gate%report(trim(tag)//': state'//int2str(s)//' masks translated', real(nmasks))
+        endif
+        call record%kill
+    enddo
+    call gate%check(trim(tag)//': every state''s record validates against the merged parent as that state', l_valid)
+    call gate%check(trim(tag)//': states 2 and up name their copies of the child''s masks, with the same bytes', l_masks)
+    ! the local sweep from the merged parent, in a new run directory of run_dir
+    call simple_chdir(run_dir, status)
+    if( status /= 0 ) THROW_HARD('FLEX_STATE_CHAIN FAILED: could not enter run directory')
+    CWD_GLOB = run_dir%to_char()
+    call cline%set('prg',         'refine3D_local')
+    call cline%set('projfile',    projfile)
+    call cline%set('mkdir',       'yes')
+    call cline%set('m_estimator', mode)
+    call cline%set('pgrp',        'c1')
+    call cline%set('mskdiam',     FLEX_PHANTOM_MSKDIAM)
+    call cline%set('maxits',      STATE_REFINE_MAXITS)
+    call cline%set('nthr',        nthr)
+    call set_fixed_seed(STATE_REFINE_SEED, propagate=.true.)
+    call xlocal%execute(cline)
+    call simple_getcwd(sweep_dir)
+    call read_sweep_table(sweep_dir//'/'//refine3D_state_sweep_fname(), states, child_dirs, work_projfiles)
+    l_states = size(states) == size(auto_states)
+    if( l_states ) l_states = all(states == auto_states)
+    call gate%check(trim(tag)//': the local sweep starts from the merged parent and refines every state', l_states)
+    l_dirs = size(states) > 0
+    do k = 1, size(states)
+        if( .not. file_exists(work_projfiles(k)) ) l_dirs = .false.
+    enddo
+    call gate%check(trim(tag)//': each local state writes its work project', l_dirs)
+    if( l_states .and. l_dirs )then
+        do k = 1, size(states)
+            s = states(k)
+            call work%read(work_projfiles(k))
+            call work%get_vol('vol', 1, map, map_smpd, map_box)
+            call compare_to_truth(truth_a, map, FLEX_PHANTOM_MSKDIAM, corr_a, fsc05, fsc0143, corr_lp=MAP_CORR_LP)
+            call compare_to_truth(truth_b, map, FLEX_PHANTOM_MSKDIAM, corr_b, fsc05, fsc0143, corr_lp=MAP_CORR_LP)
+            if( s == shared%matched_a .or. s == shared%matched_b )then
+                corr = merge(corr_a, corr_b, s == shared%matched_a)
+                call gate%metric(trim(tag)//': state'//int2str(s)//'_local_truth_correlation', corr, &
+                    &corr_auto(k) - STATE_REFINE_MARGIN, corr >= corr_auto(k) - STATE_REFINE_MARGIN)
+            else
+                call gate%report(trim(tag)//': state'//int2str(s)//'_local_truth_a_correlation', corr_a)
+                call gate%report(trim(tag)//': state'//int2str(s)//'_local_truth_b_correlation', corr_b)
+            endif
+            call work%get_fsc(1, fsc, map_box)
+            call gate%report(trim(tag)//': state'//int2str(s)//'_local_fsc0143_resolution', &
+                &halfmap_resolution(fsc, map_box, map_smpd))
+            call work%kill
+        enddo
+        call merged%read(sweep_dir//'/'//basename(projfile))
+        call gate%check(trim(tag)//': the local merged parent keeps the input''s labels', &
+            &all(merged%os_ptcl3D%get_all_asint('state') == source%os_ptcl3D%get_all_asint('state')))
+        if( trim(mode) == 'flex' )then
+            call wset%new(merged, merged%os_ptcl3D, status, message)
+            call gate%check(trim(tag)//': the local merged parent''s state weight set validates', status == 0)
+            call wset%kill
+        endif
+        call merged%kill
+    endif
+    call gate%check(trim(tag)//': the merged parent the chain starts from is byte-identical', &
+        &sigma2_state_digest_file(projfile) == checksum_before)
+    call source%kill
+    call cline%kill
+    deallocate(xlocal, cline, source, merged, work)
+end subroutine chain_states
+
+!> the states a sweep must refine: the hard labels with particles, or the weight set's states with a positive
+!! applied weight on some row (the test's own reading of decision 4)
+function sweep_expected_states( project, l_flex ) result( states )
+    class(sp_project), intent(in) :: project
+    logical,           intent(in) :: l_flex
+    integer, allocatable :: states(:), labels(:)
+    real(real32), allocatable :: column(:)
+    type(state_weight_set)    :: wset
+    integer :: s
+    allocate(states(0))
+    if( l_flex )then
+        call wset%new(project, project%os_ptcl3D)
+        do s = 1, wset%get_nstates()
+            call wset%get_applied_weights(s, column)
+            if( any(column > 0._real32) ) states = [states, s]
+        enddo
+        call wset%kill
+    else
+        labels = project%os_ptcl3D%get_all_asint('state')
+        do s = 1, maxval(labels)
+            if( count(labels == s) > 0 ) states = [states, s]
+        enddo
+    endif
+end function sweep_expected_states
+
+!> the sweep table: per line, a state, its child's directory and its work project
+subroutine read_sweep_table( fname, states, dirs, projfiles )
+    class(string),             intent(in)  :: fname
+    integer,      allocatable, intent(out) :: states(:)
+    type(string), allocatable, intent(out) :: dirs(:), projfiles(:)
+    character(len=LONGSTRLEN) :: line, rest
+    integer :: funit, ios, n, ipass, k, i1, i2
+    n = 0
+    do ipass = 1, 2
+        if( ipass == 2 ) allocate(states(n), dirs(n), projfiles(n))
+        if( .not. file_exists(fname) )then
+            if( ipass == 1 ) cycle
+            exit
+        endif
+        open(newunit=funit, file=fname%to_char(), status='old', action='read', iostat=ios)
+        if( ios /= 0 ) cycle
+        k = 0
+        do
+            read(funit, '(A)', iostat=ios) line
+            if( ios /= 0 ) exit
+            line = adjustl(line)
+            if( len_trim(line) == 0 ) cycle
+            if( line(1:1) == '#' ) cycle
+            k = k + 1
+            if( ipass == 1 ) cycle
+            i1 = index(line, ' ')
+            read(line(1:i1-1), *) states(k)
+            rest = adjustl(line(i1+1:))
+            i2 = index(rest, ' ')
+            dirs(k)      = trim(rest(1:i2-1))
+            projfiles(k) = trim(adjustl(rest(i2+1:)))
+        enddo
+        close(funit)
+        n = k
+    enddo
+end subroutine read_sweep_table
+
+!> the half-map FSC=0.143 resolution (A) of an FSC file of box and sampling smpd
+real function halfmap_resolution( fsc_fname, box, smpd ) result( res0143 )
+    use simple_estimate_ssnr, only: get_resolution
+    use simple_math_ft,       only: get_resarr
+    class(string), intent(in) :: fsc_fname
+    integer,       intent(in) :: box
+    real,          intent(in) :: smpd
+    real, allocatable :: fsc(:), res(:)
+    real              :: res05
+    res0143 = 0.
+    if( .not. file_exists(fsc_fname) ) return
+    fsc = file2rarr(fsc_fname)
+    res = get_resarr(box, smpd)
+    if( size(fsc) /= size(res) ) return
+    call get_resolution(fsc, res, res05, res0143)
+end function halfmap_resolution
+
+!> reported: the median angle (degrees) and shift (pixels) between two weighted children's refined poses of the rows
+!! both selected, for every pair of states (the evidence for or against a per-state pose sidecar)
+subroutine report_pose_divergence( tag, input, states, work_projfiles, gate )
+    use simple_refine3D_strategy, only: select_refine3D_state_rows
+    use simple_ori,               only: ori
+    use simple_linalg,            only: rad2deg
+    use simple_stat,              only: median
+    character(len=*),  intent(in)    :: tag
+    class(sp_project), intent(inout) :: input
+    integer,           intent(in)    :: states(:)
+    type(string),      intent(in)    :: work_projfiles(:)
+    type(test_gate),   intent(inout) :: gate
+    class(sp_project), allocatable :: work_a, work_b
+    type(state_weight_set)         :: wset
+    type(ori)                      :: oa, ob
+    logical,           allocatable :: sel_a(:), sel_b(:)
+    integer,           allocatable :: pos_a(:), pos_b(:)
+    real,              allocatable :: angles(:), shifts(:)
+    character(len=STDLEN)          :: pair
+    integer                        :: ka, kb, j, n, nparent
+    nparent = input%os_ptcl3D%get_noris()
+    allocate(work_a, work_b, pos_a(nparent), pos_b(nparent))
+    do ka = 1, size(states)
+        do kb = ka + 1, size(states)
+            call select_refine3D_state_rows(input, states(ka), .true., sel_a, wset)
+            call wset%kill
+            call select_refine3D_state_rows(input, states(kb), .true., sel_b, wset)
+            call wset%kill
+            call work_a%read(work_projfiles(ka))
+            call work_b%read(work_projfiles(kb))
+            ! a parent row's place among each child's selected rows is its work row
+            pos_a = 0
+            pos_b = 0
+            n     = 0
+            do j = 1, nparent
+                if( sel_a(j) ) pos_a(j) = count(sel_a(1:j))
+                if( sel_b(j) ) pos_b(j) = count(sel_b(1:j))
+                if( sel_a(j) .and. sel_b(j) ) n = n + 1
+            enddo
+            write(pair,'(A,I0,A,I0)') trim(tag)//': states ', states(ka), ' and ', states(kb)
+            call gate%report(trim(pair)//' rows selected by both', real(n))
+            if( n > 0 )then
+                allocate(angles(n), shifts(n))
+                n = 0
+                do j = 1, nparent
+                    if( .not. sel_a(j) .or. .not. sel_b(j) ) cycle
+                    n = n + 1
+                    call work_a%os_ptcl3D%get_ori(pos_a(j), oa)
+                    call work_b%os_ptcl3D%get_ori(pos_b(j), ob)
+                    angles(n) = rad2deg(oa%geodesic_dist_trace(ob))
+                    shifts(n) = sqrt(sum((work_a%os_ptcl3D%get_2Dshift(pos_a(j)) - work_b%os_ptcl3D%get_2Dshift(pos_b(j)))**2))
+                enddo
+                call gate%report(trim(pair)//' median pose angle difference (deg)', median(angles))
+                call gate%report(trim(pair)//' median shift difference (px)', median(shifts))
+                deallocate(angles, shifts)
+            endif
+            call work_a%kill
+            call work_b%kill
+        enddo
+    enddo
+    call oa%kill
+    call ob%kill
+    deallocate(work_a, work_b, pos_a, pos_b)
+end subroutine report_pose_divergence
+
+!> the soft sphere of the mask diameter: the support file of the hard state sweep and its direct runs
+subroutine write_sweep_support( run_dir )
+    class(string), intent(in) :: run_dir
+    type(image) :: msk
+    call msk%new([FLEX_PHANTOM_BOX,FLEX_PHANTOM_BOX,FLEX_PHANTOM_BOX], FLEX_PHANTOM_SMPD, wthreads=.false.)
+    msk = 1.
+    call msk%mask3D_soft(0.5 * FLEX_PHANTOM_MSKDIAM / FLEX_PHANTOM_SMPD, backgr=0.)
+    call msk%write(run_dir//'/'//SWEEP_SUPPORT)
+    call msk%kill
+end subroutine write_sweep_support
 
 subroutine match_truth_maps( corr, matched_a, matched_b, best_score )
     real,    intent(in)  :: corr(:,:)

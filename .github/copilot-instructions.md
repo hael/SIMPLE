@@ -59,8 +59,9 @@ living docs and leave the old ones in dated history docs.
   `make -C build install`); `./compile_clean.sh` and `./compile_debug.sh` rebuild from
   scratch. Run the touched area's `build/bin/simple_test_exec test=unit_<area>` and the
   high-level entries a change affects. Report what was built and run, and the results.
-- Never commit or push. The maintainer decides what is committed and pushed: leave changes
-  in the working tree and say which are ready.
+- Never push; commit only when the maintainer asks for it. By default leave changes in the
+  working tree and say which are ready. An asked-for commit adds the paths it covers and carries
+  no attribution line. Unattended runs never commit.
 
 - Tests follow `doc/policies/test_environment_policy.md`: a test can fail, lives in a
   `simple_<thing>_tester.f90` next to the code it tests, and runs through `simple_test_exec`;

@@ -112,6 +112,7 @@ contains
         call test_chain_staging(params, project)
         params%l_ml_reg = .false.
         call test_reference_derivatives(params, project)
+        call test_order_mask_staging(params, project)
         call reference_record%kill
         call project%kill()
         call volume%kill()
@@ -218,6 +219,63 @@ contains
         call assert_false(reused, 'NU bundle: absent provenance uses the fallback')
         call reference_record%kill
     end subroutine test_reference_derivatives
+
+    !> A recorded order mask of producer state 2 is staged under state 01 with its bytes; an unrecorded one is not
+    !! copied and a stale state-01 order mask is removed (the cleanup of the automask and the NU envelope)
+    subroutine test_order_mask_staging( params, project )
+        use simple_refine3D_provenance, only: begin_reference_set, publish_reference_set, refine3D_provenance
+        use simple_sigma2_state_file,   only: sigma2_state_digest_file
+        use simple_defs_automask,       only: ORDER_ENVMASK_FBODY
+        class(parameters), intent(inout) :: params
+        class(sp_project), intent(in)    :: project
+        type(refine3D_provenance) :: reference_record
+        type(string)              :: merged, halves(2), fsc, target, order_source, order_staged
+        real                      :: align_lp
+        integer                   :: i
+        logical                   :: reused
+        character(len=256)        :: message
+        write(*,'(A)') 'test_order_mask_staging'
+        merged = 'order_reference.mrc'
+        halves = [string('order_reference_even.mrc'), string('order_reference_odd.mrc')]
+        fsc    = 'order_fsc.bin'
+        target = 'order_staged.mrc'
+        call arr2file([1.,0.], merged)
+        do i = 1,2
+            call arr2file([real(i),0.], halves(i))
+        enddo
+        call arr2file([1.,0.5], fsc)
+        call arr2file([5.,0.], add2fbody(merged, MRC_EXT, NUFILT_SUFFIX))
+        call arr2file([6.,0.], add2fbody(halves(1), MRC_EXT, NUFILT_SUFFIX))
+        call arr2file([7.,0.], add2fbody(halves(2), MRC_EXT, NUFILT_SUFFIX))
+        call arr2file([8.,0.], add2fbody(merged, MRC_EXT, NULOCRES_SUFFIX))
+        order_source = ORDER_ENVMASK_FBODY//'02'//MRC_EXT
+        order_staged = ORDER_ENVMASK_FBODY//'01'//MRC_EXT
+        call arr2file([9.,1.], order_source)
+        params%l_nonuniform = .true.
+        params%filt_mode = 'nonuniform'
+        params%automsk = 'order'
+        call begin_reference_set(merged)
+        call publish_reference_set(params, project, project%os_ptcl3D, 2, merged, halves, fsc, 8.)
+        call reference_record%new(merged, 'reference', message)
+        reused = stage_reference_derivatives(params, reference_record, target, align_lp, message)
+        call assert_true(reused, 'order mask: the verified bundle is staged')
+        call assert_true(file_exists(order_staged), 'order mask: the recorded state-02 mask is staged as state 01')
+        if( file_exists(order_staged) ) call assert_true(sigma2_state_digest_file(order_staged) == &
+            &sigma2_state_digest_file(order_source), 'order mask: the staged mask has the recorded bytes')
+        ! unrecorded: the producer's mask gone from the record, a stale staged copy present
+        call del_file(order_source)
+        call begin_reference_set(merged)
+        call publish_reference_set(params, project, project%os_ptcl3D, 2, merged, halves, fsc, 8.)
+        call arr2file([9.,1.], order_source)
+        call arr2file([3.,3.], order_staged)
+        call reference_record%new(merged, 'reference', message)
+        reused = stage_reference_derivatives(params, reference_record, target, align_lp, message)
+        call assert_true(reused, 'order mask: the bundle without an order mask is staged')
+        call assert_false(file_exists(order_staged), 'order mask: an unrecorded mask is not copied, the stale one goes')
+        call del_file(order_source)
+        params%automsk = 'nu'
+        call reference_record%kill
+    end subroutine test_order_mask_staging
 
     subroutine test_chain_staging( params, project )
         use simple_trail_chain_manifest, only: trail_chain_manifest

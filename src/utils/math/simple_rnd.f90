@@ -13,7 +13,7 @@ public :: irnd_gasdev, rnd_4dim_sphere_pnt, shcloc, mnorm_smp, r8po_fa, rnd_inds
 public :: shuffle, partial_shuffle, has_global_seed, poisson_rnd
 public :: rnd_key, rnd_keyed, rnd_keyed_int, rnd_keyed_partial_shuffle
 public :: RND_KEYED_VERSION
-public :: rnd_run_seed, ensure_run_seed, set_run_seed, rnd_scope_key, rnd_draw_key
+public :: rnd_run_seed, ensure_run_seed, set_run_seed, unset_run_seed, rnd_scope_key, rnd_draw_key
 public :: RND_FAM_SAMPLE, RND_FAM_INPL, RND_FAM_DISK, RND_FAM_CAND, RND_FAM_ASSIGN, RND_FAM_DIAG, RND_FAM_INPLQ
 public :: RND_PROG_REFINE3D, RND_PROG_REFINE2D, RND_PROG_FSC, RND_PASS_ALIGN, RND_PASS_CONT, RND_PASS_FINAL, RND_PASS_DIAG
 public :: run_all_rnd_tests
@@ -872,6 +872,25 @@ contains
         endif
         call put_simple_seed(seed)
     end subroutine set_run_seed
+
+    !> back to the state of a process that was given no seed: SIMPLE_SEED unset, no cached run seed and no
+    !! reseed counted, so the next run draws and exports a seed of its own (ensure_run_seed), as a fresh process does
+    subroutine unset_run_seed
+        use, intrinsic :: iso_c_binding, only: c_char, c_int, c_null_char
+        integer(c_int) :: status
+        interface
+            function c_unsetenv( name ) bind(C, name='unsetenv') result(ierr)
+                import :: c_char, c_int
+                character(kind=c_char), intent(in) :: name(*)
+                integer(c_int)                     :: ierr
+            end function c_unsetenv
+        end interface
+        status = c_unsetenv('SIMPLE_SEED'//c_null_char)
+        if( status /= 0_c_int ) error stop 'Could not unset SIMPLE_SEED for the SIMPLE process'
+        run_seed_cache    = 0_int64
+        l_run_seed_cached = .false.
+        nseed_rnd_calls   = 0
+    end subroutine unset_run_seed
 
     !> the scope of a logical pass of a run: the seed, the generator's version, the program and pass kind, the
     !! iteration; the draw sites complete it with the particle, the family, the reference and the ordinal

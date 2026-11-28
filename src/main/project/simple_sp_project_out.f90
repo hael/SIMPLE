@@ -269,6 +269,52 @@ contains
         call self%remove_entry_from_osout('fsc',          state)
     end subroutine remove_state_artifacts_from_osout
 
+    !> source's map and FSC of source_state registered as self's of state (the map with its hard population, applied
+    !! mass and effective sample size), replacing state's artifacts; source's mask, one for all states, replaces self's
+    module subroutine import_state_artifacts( self, source, source_state, state )
+        class(sp_project), intent(inout) :: self
+        class(sp_project), intent(in)    :: source
+        integer,           intent(in)    :: source_state, state
+        type(string) :: fname
+        real         :: smpd, mass, ess
+        integer      :: box, ind, pop
+        logical      :: l_pop, l_mass, l_ess
+        call self%remove_state_artifacts_from_osout(state)
+        ind = source%get_os_out_entry_index('vol', source_state)
+        if( ind > 0 )then
+            call source%get_vol('vol', source_state, fname, smpd, box)
+            l_pop  = source%os_out%isthere(ind, 'pop')
+            l_mass = source%os_out%isthere(ind, 'mass')
+            l_ess  = source%os_out%isthere(ind, 'ess')
+            pop    = source%os_out%get_int(ind, 'pop')
+            mass   = source%os_out%get(ind, 'mass')
+            ess    = source%os_out%get(ind, 'ess')
+            if( l_mass .and. l_ess )then
+                if( l_pop )then
+                    call self%add_vol2os_out(fname, smpd, state, 'vol', box=box, pop=pop, mass=mass, ess=ess)
+                else
+                    call self%add_vol2os_out(fname, smpd, state, 'vol', box=box, mass=mass, ess=ess)
+                endif
+            else
+                if( l_pop )then
+                    call self%add_vol2os_out(fname, smpd, state, 'vol', box=box, pop=pop)
+                else
+                    call self%add_vol2os_out(fname, smpd, state, 'vol', box=box)
+                endif
+            endif
+        endif
+        if( source%isthere_in_osout('fsc', source_state) )then
+            call source%get_fsc(source_state, fname, box)
+            call self%add_fsc2os_out(fname, state, box)
+        endif
+        ind = source%get_os_out_entry_index('vol_msk')
+        if( ind > 0 )then
+            call source%get_vol('vol_msk', source_state, fname, smpd, box)
+            call self%add_vol2os_out(fname, smpd, state, 'vol_msk', box=box)
+        endif
+        call fname%kill
+    end subroutine import_state_artifacts
+
     ! Getters
 
     module logical function isthere_in_osout( self, which_imgkind, state )

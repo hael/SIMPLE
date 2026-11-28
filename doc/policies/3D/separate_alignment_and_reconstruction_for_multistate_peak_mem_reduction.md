@@ -49,13 +49,15 @@ preserves the paired even/odd partial-file contract consumed by `volassemble`.
 Under a state weight set (`m_estimator=flex`: a frozen weight per particle and
 state, published by `flex_pca`), the grouping follows the weights instead of
 the labels (`group_pinds_by_weights` in `simple_matcher_3Drec`). A particle
-joins the group of every state whose weight for it is above zero, in the half
+joins the group of every state the set makes it a member of (the states that
+carry 95% of its squared weights; refine3D policy, "Per-state M-estimation"),
+in the half
 of its even/odd label, and enters that state's reconstructor with its weight.
 With `state=` only that state is grouped. A particle is therefore read once per
 state it weighs into. The weight scales both the data term and the density term
 of the inserted plane; partial names and payload formats are unchanged. The PCG
-(preconditioned conjugate gradients) worker groups the same way, with its
-membership threshold of 0.01 (`PCG_WEIGHT_THRESHOLD`).
+(preconditioned conjugate gradients) worker groups the same way, from the same
+members.
 
 ## Ownership and lifetime
 

@@ -128,9 +128,10 @@ coordinate replication. `automsk=density` and `automsk=nu` replace it with densi
 support; the NU-evidence envelope is never a solve support.
 
 Under `m_estimator=flex` the project's state weight set replaces the hard state
-labels (2026-10-07). A particle is a member of a state when its weight for that
-state exceeds 0.01 (`PCG_WEIGHT_THRESHOLD` in `simple_reconstructor_pcg`), so
-one particle can enter several states. The worker divides a member's noise
+labels (2026-10-07). The set decides which states a particle is a member of
+(the states that carry 95% of its squared weights, never a weight at or below
+0.01; `simple_state_weight_set`), for gridding and PCG alike, so one particle
+can enter several states. The worker divides a member's noise
 spectrum by its weight before `prep_particles`. That weighs both the
 right-hand side `B` and the density `D` by the weight, so `H` and `b` carry
 `w_i` beside `1/sigma2_i`. With `objfun=cc` the spectrum is one and the weight
@@ -197,7 +198,7 @@ rho shell statistics, then produces the reciprocal preconditioner and packed
 
 | File | Contents |
 | --- | --- |
-| `src/main/volume/simple_reconstructor_pcg.f90` | `reconstructor_pcg` operator/solver type, raw accumulator format, `PCG_WEIGHT_THRESHOLD` |
+| `src/main/volume/simple_reconstructor_pcg.f90` | `reconstructor_pcg` operator/solver type, raw accumulator format |
 | `src/main/volume/simple_pcg_lattice.f90` | `pcg_lattice`, which `reconstructor_pcg` extends: padded-lattice geometry, KB window, wrap table and solve support (`set_window_sphere`, `set_window_volume`); the plane gather and scatter (`gather_plane`, `scatter_plane`), the wrap test and rim radius (`win_wraps`, `rim_free`, `sq_rim`) and the fold of the scatter accumulator (`fold_lattice_accum`); shared with the FLEX PCG operator and the wave operators, which sample the Ewald paraboloid with the same gather at a nonzero curvature (`doc/policies/3D/wave_model_policy.md`); at zero curvature, the PCG backend's case, the code is the PCG code bitwise |
 | `src/main/opt/simple_pcg_solver.f90` | the preconditioned conjugate-gradient engine and `pcg_solver_outcome` |
 | `src/main/strategies/parallelization/simple_rec3D_pcg_strategy.f90` | PCG worker accumulation and master reduction and solve, for both execution modes |

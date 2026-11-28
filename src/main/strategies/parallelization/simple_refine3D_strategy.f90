@@ -198,7 +198,8 @@ contains
         call cline%set('vol'//int2str(state), volume)
     end subroutine adopt_refine3D_reference
 
-    ! Select rows by hard labels or frozen applied state weights; no project-file writes.
+    ! Select rows by hard labels or, with use_flex, the members the frozen state weight set gives the state
+    ! (the rows alignment refines and both reconstruction backends insert); no project-file writes.
     subroutine select_refine3D_state_rows( project, state, use_flex, selected, weights )
         use, intrinsic :: iso_fortran_env, only: real32
         use simple_state_weight_set,       only: state_weight_set
@@ -215,7 +216,7 @@ contains
         if( use_flex )then
             call weights%new(project, project%os_ptcl3D)
             if( state > weights%get_nstates() ) THROW_HARD('Requested state is outside the frozen weight set')
-            call weights%get_applied_weights(state, 0., column)
+            call weights%get_applied_weights(state, column)
             selected = column > 0._real32
         else
             do i = 1, size(selected)
@@ -398,6 +399,7 @@ contains
         use simple_parameters,          only: parameters
         use simple_string,              only: string
         use simple_defs_fname,          only: MRC_EXT, NUFILT_SUFFIX, NULOCRES_SUFFIX, AUTOMASK_FBODY, NU_ENVMASK_FBODY
+        use simple_defs_automask,       only: ORDER_ENVMASK_FBODY
         use simple_fileio,              only: add2fbody, get_fpath, simple_copy_file
         use simple_syslib,              only: file_exists, del_file, simple_abspath
         class(parameters),          intent(in)  :: params
@@ -405,7 +407,7 @@ contains
         class(string),              intent(in)  :: staged
         real,                       intent(out) :: align_lp
         character(len=*),           intent(out) :: message
-        type(string) :: volume, sources(6), destinations(6), bases(3), targets(3), name, dir
+        type(string) :: volume, sources(7), destinations(7), bases(3), targets(3), name, dir
         integer      :: producer_state, i, n
         logical      :: valid
         reused = .false.
@@ -450,6 +452,15 @@ contains
             destinations(n) = NU_ENVMASK_FBODY//'01'//MRC_EXT
         else
             name = NU_ENVMASK_FBODY//'01'//MRC_EXT
+            if( file_exists(name) ) call del_file(name)
+        endif
+        name = dir//ORDER_ENVMASK_FBODY//int2str_pad(producer_state,2)//MRC_EXT
+        if( reference%contains_file(name) )then
+            n = n + 1
+            sources(n) = name
+            destinations(n) = ORDER_ENVMASK_FBODY//'01'//MRC_EXT
+        else
+            name = ORDER_ENVMASK_FBODY//'01'//MRC_EXT
             if( file_exists(name) ) call del_file(name)
         endif
         do i = 1,n

@@ -1,8 +1,11 @@
 !@descr: state_weight_set: a transactional set of per-state particle weights registered in the project
 ! One file per state and a manifest published last (simple_state_weights_file); the project's out
 ! segment points at the manifest (imgkind state_weights). `new` validates the whole set once against
-! the current project; afterwards one state column is held at a time. Applied weights are the raw
-! weights with every value at or below the consumer's threshold set to zero.
+! the current project; afterwards one state column is held at a time. The set decides, once and for
+! every consumer, which states a particle is a member of: its largest weights, in decreasing order,
+! until they carry STATE_WEIGHT_ENERGY of its energy (the sum of its squared weights over the states),
+! never a weight at or below STATE_WEIGHT_FLOOR. Applied weights are the members' weights, zero elsewhere:
+! alignment refines a state's members and both reconstruction backends insert them, nothing else.
 module simple_state_weight_set
 use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
 use, intrinsic :: iso_fortran_env, only: int8, int64, real32, real64
@@ -22,9 +25,16 @@ implicit none
 private
 #include "simple_local_flags.inc"
 
-public :: state_weight_set, discard_state_weight_set, STATE_WEIGHTS_KIND_PARTITION
+public :: state_weight_set, discard_state_weight_set, STATE_WEIGHTS_KIND_PARTITION, STATE_WEIGHT_FLOOR
 public :: run_all_state_weight_set_tests
 
+!> the fraction of a particle's energy (the sum of its squared weights over the states) its member states
+!! carry: the largest weights are taken in decreasing order until they reach it, and a state tied with the
+!! last one taken is a member too
+real(real64), parameter :: STATE_WEIGHT_ENERGY = 0.95_real64
+!> no weight at or below this makes a member (PCG divides a member's noise spectrum by its weight); it is also
+!! the membership rule of a caller's weight table, which has no rows to rank
+real,         parameter :: STATE_WEIGHT_FLOOR  = 1.0e-2
 !> a weighted PARTITION row sums to one across the states within this
 real(real64), parameter :: ROW_SUM_TOL    = 1.0e-3_real64
 !> relative agreement of the populations recomputed from the files with the manifest
@@ -38,6 +48,9 @@ type :: state_weight_set
     integer                      :: loaded = 0           !< the state whose column is held
     real(real32),  allocatable   :: column(:)
     integer(int8), allocatable   :: flags(:)
+    real(real32),  allocatable   :: cutoff(:)            !< per row: the smallest weight of its member states
+    real(real64),  allocatable   :: mass(:), ess(:)      !< per state: of the members' weights, over every row
+    integer,       allocatable   :: nmembers(:)          !< per state: member rows
     logical                      :: exists = .false.
   contains
     procedure          :: new
@@ -56,6 +69,7 @@ type :: state_weight_set
     procedure          :: get_mass
     procedure          :: get_ess
     procedure          :: get_pop
+    procedure          :: get_nmembers
     procedure          :: get_weights
     procedure          :: get_applied_weights
     procedure          :: get_labels
@@ -277,6 +291,8 @@ contains
         call parent%load_state(state)
         allocate(weights(nwork,1), labels(nwork), pinds(nwork))
         do i = 1, nwork
+            if( .not. is_member(parent%column(parent_rows(i)), parent%cutoff(parent_rows(i))) ) &
+                &THROW_HARD('a work row is not a member of the state; publish_work_state')
             pinds(i)     = i
             weights(i,1) = parent%column(parent_rows(i))
             labels(i)    = merge(1, 0, parent%flags(parent_rows(i)) == 1_int8)
@@ -346,21 +362,29 @@ contains
         get_parent_state = self%manifest%parent_state
     end function get_parent_state
 
-    !> applied mass of the raw weights (sum over all rows)
+    !> applied mass: the sum of the state's member weights over every row
     real(real64) function get_mass( self, state )
         class(state_weight_set), intent(in) :: self
         integer,                 intent(in) :: state
         call check_state(self, state)
-        get_mass = self%manifest%mass(state)
+        get_mass = self%mass(state)
     end function get_mass
 
-    !> effective sample size of the raw weights, mass**2 / sum of squared weights
+    !> effective sample size of the state's member weights, mass**2 / sum of squared weights
     real(real64) function get_ess( self, state )
         class(state_weight_set), intent(in) :: self
         integer,                 intent(in) :: state
         call check_state(self, state)
-        get_ess = self%manifest%ess(state)
+        get_ess = self%ess(state)
     end function get_ess
+
+    !> the number of rows that are members of the state
+    integer function get_nmembers( self, state )
+        class(state_weight_set), intent(in) :: self
+        integer,                 intent(in) :: state
+        call check_state(self, state)
+        get_nmembers = self%nmembers(state)
+    end function get_nmembers
 
     !> hard population: rows whose label is this state
     integer function get_pop( self, state )
@@ -379,14 +403,13 @@ contains
         weights = self%column
     end subroutine get_weights
 
-    !> weights of one state with every value at or below threshold set to zero
-    subroutine get_applied_weights( self, state, threshold, weights )
+    !> weights of one state over every project row: the members' weights, zero elsewhere
+    subroutine get_applied_weights( self, state, weights )
         class(state_weight_set),   intent(inout)            :: self
         integer,                   intent(in)               :: state
-        real,                      intent(in)               :: threshold
         real(real32),              allocatable, intent(out) :: weights(:)
         call self%load_state(state)
-        weights = merge(self%column, 0._real32, self%column > threshold)
+        weights = merge(self%column, 0._real32, is_member(self%column, self%cutoff))
     end subroutine get_applied_weights
 
     !> hard labels over every project row: the state whose flag is set, 0 for none
@@ -401,48 +424,44 @@ contains
         enddo
     end subroutine get_labels
 
-    !> selected rows: those whose applied weights sum above zero
-    subroutine get_selection( self, threshold, selected )
+    !> selected rows: the members of some state
+    subroutine get_selection( self, selected )
         class(state_weight_set), intent(inout)               :: self
-        real,                    intent(in)                  :: threshold
         logical,                 allocatable,    intent(out) :: selected(:)
         integer :: s
         allocate(selected(self%manifest%nptcls), source=.false.)
         do s = 1, self%manifest%nstates
             call self%load_state(s)
-            selected = selected .or. self%column > threshold
+            selected = selected .or. is_member(self%column, self%cutoff)
         enddo
     end subroutine get_selection
 
     !> applied mass of one state over the given project rows
-    real(real64) function applied_mass( self, state, threshold, rows )
+    real(real64) function applied_mass( self, state, rows )
         class(state_weight_set), intent(inout) :: self
         integer,                 intent(in)    :: state
-        real,                    intent(in)    :: threshold
         integer,                 intent(in)    :: rows(:)
         real(real64) :: ess
         integer      :: pop
         call self%load_state(state)
-        call row_populations(self%column, threshold, rows, applied_mass, ess, pop)
+        call row_populations(self%column, self%cutoff, rows, applied_mass, ess, pop)
     end function applied_mass
 
     !> effective sample size of one state's applied weights over the given project rows
-    real(real64) function applied_ess( self, state, threshold, rows )
+    real(real64) function applied_ess( self, state, rows )
         class(state_weight_set), intent(inout) :: self
         integer,                 intent(in)    :: state
-        real,                    intent(in)    :: threshold
         integer,                 intent(in)    :: rows(:)
         real(real64) :: mass
         integer      :: pop
         call self%load_state(state)
-        call row_populations(self%column, threshold, rows, mass, applied_ess, pop)
+        call row_populations(self%column, self%cutoff, rows, mass, applied_ess, pop)
     end function applied_ess
 
-    !> The rows of a subset whose weight for state is above threshold, in subset order, and their weights
-    subroutine get_members( self, state, threshold, rows, members, weights )
+    !> The rows of a subset that are members of state, in subset order, and their weights
+    subroutine get_members( self, state, rows, members, weights )
         class(state_weight_set), intent(inout)               :: self
         integer,                 intent(in)                  :: state
-        real,                    intent(in)                  :: threshold
         integer,                 intent(in)                  :: rows(:)
         integer,                 allocatable,    intent(out) :: members(:)
         real,                    allocatable,    intent(out) :: weights(:)
@@ -452,7 +471,7 @@ contains
         allocate(l_member(size(rows)))
         do i = 1, size(rows)
             if( rows(i) < 1 .or. rows(i) > self%manifest%nptcls ) THROW_HARD('row outside the state weight set')
-            l_member(i) = self%column(rows(i)) > threshold
+            l_member(i) = is_member(self%column(rows(i)), self%cutoff(rows(i)))
         enddo
         members = pack(rows, l_member)
         allocate(weights(size(members)))
@@ -462,12 +481,12 @@ contains
         deallocate(l_member)
     end subroutine get_members
 
-    !> Whether some weight of the state lies strictly between zero and one (else the column is 0/1)
+    !> Whether some member of the state weighs less than one (else the applied column is 0/1)
     logical function is_fractional( self, state )
         class(state_weight_set), intent(inout) :: self
         integer,                 intent(in)    :: state
         call self%load_state(state)
-        is_fractional = any(self%column > 0._real32 .and. self%column < 1._real32)
+        is_fractional = any(is_member(self%column, self%cutoff) .and. self%column < 1._real32)
     end function is_fractional
 
     subroutine kill( self )
@@ -479,8 +498,12 @@ contains
         if( allocated(self%manifest%ess)       ) deallocate(self%manifest%ess)
         if( allocated(self%manifest%pop)       ) deallocate(self%manifest%pop)
         self%manifest = state_weights_manifest()
-        if( allocated(self%column) ) deallocate(self%column)
-        if( allocated(self%flags)  ) deallocate(self%flags)
+        if( allocated(self%column)   ) deallocate(self%column)
+        if( allocated(self%flags)    ) deallocate(self%flags)
+        if( allocated(self%cutoff)   ) deallocate(self%cutoff)
+        if( allocated(self%mass)     ) deallocate(self%mass)
+        if( allocated(self%ess)      ) deallocate(self%ess)
+        if( allocated(self%nmembers) ) deallocate(self%nmembers)
         call self%manifest_path%kill
         call self%dir%kill
         self%loaded = 0
@@ -554,10 +577,10 @@ contains
         character(len=*),        intent(out)   :: message
         type(state_weights_file_header) :: header
         type(string)                    :: fpath
-        real(real32),  allocatable      :: column(:)
+        real(real32),  allocatable      :: column(:), table(:,:)
         integer(int8), allocatable      :: flags(:)
         real(real64),  allocatable      :: rowsum(:)
-        integer,       allocatable      :: nflag(:)
+        integer,       allocatable      :: nflag(:), rows(:)
         real(real64)                    :: mass, ess
         integer(int64)                  :: digest, fsize
         integer                         :: s, pop, i
@@ -576,6 +599,8 @@ contains
         self%dir = get_fpath(path)
         allocate(rowsum(self%manifest%nptcls), source=0._real64)
         allocate(nflag(self%manifest%nptcls),  source=0)
+        ! every column at once, only here: a row's members are ranked across the states
+        allocate(table(self%manifest%nptcls,self%manifest%nstates))
         do s = 1, self%manifest%nstates
             fpath = self%dir//self%manifest%fnames(s)
             if( .not. file_exists(fpath) )then
@@ -609,6 +634,7 @@ contains
             endif
             rowsum = rowsum + real(column, real64)
             nflag  = nflag  + int(flags)
+            table(:,s) = column
         enddo
         if( any(nflag > 1) )then
             message = 'a particle carries the label of more than one state'; return
@@ -622,6 +648,15 @@ contains
                 endif
             enddo
         endif
+        ! the members, decided here for every consumer, and what each state's members carry
+        allocate(self%cutoff(self%manifest%nptcls), self%mass(self%manifest%nstates), &
+            &self%ess(self%manifest%nstates), self%nmembers(self%manifest%nstates))
+        call row_cutoffs(table, self%cutoff)
+        rows = [(i, i = 1, self%manifest%nptcls)]
+        do s = 1, self%manifest%nstates
+            call row_populations(table(:,s), self%cutoff, rows, self%mass(s), self%ess(s), self%nmembers(s))
+        enddo
+        deallocate(table, rows)
         self%manifest_path = path
         self%loaded        = self%manifest%nstates
         call move_alloc(column, self%column)
@@ -632,7 +667,45 @@ contains
         call fpath%kill
     end subroutine open_set
 
-    !> mass, effective sample size and hard population of one full column
+    !> Whether a weight makes its row a member of the weight's state, given the row's cutoff
+    elemental logical function is_member( weight, cutoff )
+        real(real32), intent(in) :: weight, cutoff
+        is_member = weight > STATE_WEIGHT_FLOOR .and. weight >= cutoff
+    end function is_member
+
+    !> The membership cutoff of every row of a weight table (rows, states): the smallest of the row's largest
+    !! weights that together carry STATE_WEIGHT_ENERGY of its energy. A row without weight gets zero.
+    pure subroutine row_cutoffs( table, cutoff )
+        real(real32), intent(in)  :: table(:,:)
+        real(real32), intent(out) :: cutoff(:)
+        real(real32) :: w(size(table,2)), wj
+        real(real64) :: total, acc
+        integer      :: i, j, k
+        do i = 1, size(table,1)
+            ! the row's weights in decreasing order
+            w = table(i,:)
+            do j = 2, size(w)
+                wj = w(j)
+                k  = j - 1
+                do while( k >= 1 )
+                    if( w(k) >= wj ) exit
+                    w(k+1) = w(k)
+                    k      = k - 1
+                enddo
+                w(k+1) = wj
+            enddo
+            total     = sum(real(w, real64)**2)
+            acc       = 0._real64
+            cutoff(i) = 0._real32
+            do j = 1, size(w)
+                cutoff(i) = w(j)
+                acc       = acc + real(w(j), real64)**2
+                if( acc >= STATE_WEIGHT_ENERGY * total ) exit
+            enddo
+        enddo
+    end subroutine row_cutoffs
+
+    !> raw mass, effective sample size and hard population of one full column, as the manifest records them
     subroutine column_populations( column, flags, mass, ess, pop )
         real(real32),  intent(in)  :: column(:)
         integer(int8), intent(in)  :: flags(:)
@@ -646,10 +719,9 @@ contains
         pop   = count(flags == 1_int8)
     end subroutine column_populations
 
-    !> applied mass, effective sample size and contributor count of one column over a row subset
-    subroutine row_populations( column, threshold, rows, mass, ess, n )
-        real(real32), intent(in)  :: column(:)
-        real,         intent(in)  :: threshold
+    !> applied mass, effective sample size and member count of one column over a row subset
+    subroutine row_populations( column, cutoff, rows, mass, ess, n )
+        real(real32), intent(in)  :: column(:), cutoff(:)
         integer,      intent(in)  :: rows(:)
         real(real64), intent(out) :: mass, ess
         integer,      intent(out) :: n
@@ -658,7 +730,7 @@ contains
         mass = 0._real64; sumsq = 0._real64; n = 0
         do i = 1, size(rows)
             if( rows(i) < 1 .or. rows(i) > size(column) ) THROW_HARD('row outside the state weight set')
-            if( column(rows(i)) <= threshold ) cycle
+            if( .not. is_member(column(rows(i)), cutoff(rows(i))) ) cycle
             w     = real(column(rows(i)), real64)
             mass  = mass  + w
             sumsq = sumsq + w * w

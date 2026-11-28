@@ -148,7 +148,7 @@ convenience and deliberately not a CTest entry.
 | `single_atoms_stats_cdsew`, `single_atoms_stats_cdsez`, `single_atoms_stats_cdser` | highlevel | the same test on simulated wurtzite, zincblende and rocksalt CdSe nanoparticles (`element=CdSeW`, `CdSeZ`, `CdSeR`), whose lattice lookups use the compound selector; also asserts the coordination number of the interior atoms (4, 4, 6) and the fitted lattice constant within 2% of the table |
 | `species_discovery` | highlevel | the pair `detect_atoms`, then `detect_atomic_species` on its atoms (with a species list, with the class count free, with and without half maps) on simulated Pt, Pt/Ni and Pt/Al particles rendered with the five-Gaussian element kernels and surface B factors, judged against the generating models through `test_gate` (`metrics.tsv`): the weak atoms the residual recovery adds (read from `_atoms.csv`) and the class call (`_species` files, with each atom's posterior standard error and coordination spread); the species call must leave the products of `detect_atoms` unchanged, and on a particle of one species the weak atoms stay within the recovery's expected false count. Two cases run the atomic density model of `detect_atoms` (no element) on the Pt lattice rendered by the model with known profiles, transfer and noise at the real maps' level, against the floors of its unit tests |
 | `stream_preproc` | highlevel | five simulated movies through the stream's preprocessing stage and its worker jobs |
-| `flex_pca_blobs` | highlevel | `flex_pca` on a two-state blob dataset of the multi-state fixture (2 000 particles at their true poses, SNR 1) in shared memory and with two local workers, checked against the truth and against each other; `refine3D_auto state=X` on the truth-matched states, with the frozen weights and with the hard labels; `cls_expansion` and `refine3D_states_cavgs` on the fixture's three compositional beta-galactosidase states (3 600 particles in 60 exact views; ruling of 2026-10-18: not blob states that differ in a lobe of 6 % of the mass): the route's contract gated (projects, hand-back, maps), its state accuracy against the planted states (one-to-one mapping, with the shuffled-label null), the number of planted states its maps match and the poses of the sub-averages reported as a robustness profile, since its profile admits no floor (accuracy at the chance level) |
+| `flex_pca_blobs` | highlevel | `flex_pca` on a two-state blob dataset of the multi-state fixture (2 000 particles at their true poses, SNR 1) in shared memory and with two local workers, checked against the truth and against each other; `refine3D_auto state=X` on the truth-matched states, with the frozen weights and with the hard labels; the state sweep (`refine3D_auto` without `state=` on the same project, hard and weighted: every state refined in its own directory, a child's map against the direct run of its state and mode, the merged parent's labels, map and FSC entries and weight set, a relative input file resolved in every child) and its chain (`refine3D_local` without `state=` on each merged parent: the rebound reference records valid for the merged parent, the masks of states 2 and up translated with their bytes, every state refined, each local map against the auto sweep's); `cls_expansion` and `refine3D_states_cavgs` on the fixture's three compositional beta-galactosidase states (3 600 particles in 60 exact views; ruling of 2026-10-18: not blob states that differ in a lobe of 6 % of the mass): the route's contract gated (projects, hand-back, maps), its state accuracy against the planted states (one-to-one mapping, with the shuffled-label null), the number of planted states its maps match and the poses of the sub-averages reported as a robustness profile, since its profile admits no floor (accuracy at the chance level) |
 
 ### 1.3 Programs that are not registered
 
@@ -1383,17 +1383,31 @@ Mac yet; the Mac's values of 2026-10-17 are recorded in the plan's Phase 8 entry
 **`flex_pca_blobs`**
 
 - Claim: `flex_pca` separates two blob states at their true poses, in shared memory and with two
-  worker processes; the per-state refinement holds; the class-average state route runs end to end.
+  worker processes; the per-state refinement holds; the state sweep refines every published state as
+  its direct `state=X` run does and merges them into one project; the class-average state route runs
+  end to end.
 - Checks: label accuracy at least 0.60 (one-to-one mapping) in both modes, the two maps matching
-  the two truths, the per-state refined maps' correlation; the route's contract (projects, hand-back
-  of the states, one map per state). Reported: the class-average route's state accuracy, the number
-  of planted states its maps match, and its poses, on three beta-galactosidase states in exact views.
+  the two truths, the per-state refined maps' correlation; the state sweep, hard and weighted: every
+  state of the project in its own directory, each truth-matched child's map within
+  `STATE_REFINE_MARGIN` of the direct run of its state and mode, the merged parent's labels, its map
+  and FSC entries naming the children's files, its state weight set (weighted), a relative
+  `pcg_mskfile` resolved against the entry directory in every child, the input project unchanged;
+  the chain from each merged parent (`refine3D_local` without `state=`): every rebound reference record
+  valid for the merged parent and its state, the copies of the masks of states 2 and up with their
+  originals' bytes, every state refined, each truth-matched local map within `STATE_REFINE_MARGIN` of
+  the auto sweep's, the local merged parent's labels and weight set, its source unchanged;
+  the route's contract (projects, hand-back of the states, one map per state). Reported: each sweep
+  and chain child's FSC=0.143 resolution, the truth correlations of a state matched to no truth, the median
+  pose and shift differences of the weighted children on the rows two states share; the class-average
+  route's state accuracy, the number of planted states its maps match, and its poses, on three
+  beta-galactosidase states in exact views.
 - Path: the distributed run's parts ran as worker jobs. Control: shuffled labels fail the floor; the
   route's accuracy beside its shuffled-label null.
 - Profile (2026-10-19): label accuracy median 0.989, worst 0.907; the class-average route at the
   chance level (four runs deliver one state, one run's maps match a single planted state), a
   finding left to the maintainer.
-- Cost: 404 s at 8 threads (reserving 9 cores), up to 8.7 GiB.
+- Cost: 351 to 354 s at 8 threads (reserving 9 cores), up to 8.7 GiB, run directory up to 5.7 GiB, with the
+  state sweep and its chain (2026-11-28, dell; 229 to 248 s and 3.0 GiB before the sweep).
 
 ### 6.6 Real data: the dataset layer (planned)
 

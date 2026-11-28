@@ -10,7 +10,6 @@ use simple_refine3D_fnames,   only: refine3D_fsc_fname, refine3D_state_vol_fname
 use simple_vol_pproc_policy,  only: state_mask_is_compatible
 use simple_sigma2_files,      only: canonical_sigma2_consumable
 use simple_state_weight_set,  only: state_weight_set
-use simple_reconstructor_pcg, only: PCG_WEIGHT_THRESHOLD
 implicit none
 #include "simple_local_flags.inc"
 
@@ -49,7 +48,7 @@ contains
         type(string)           :: vol_name, stkname, vol_pproc, vol_mirr
         integer, allocatable   :: rec_rows(:)
         integer(int64)         :: wset_generation, wset_digest
-        real                   :: smpd, wthres, mass, ess
+        real                   :: smpd, mass, ess
         integer                :: ldim(3), state, pop, stkind, ind_in_stk, nptcls, bootstrap_sigma_iter, iptcl
         logical                :: l_bootstrap_sigmas
         wset_generation = 0_int64
@@ -121,16 +120,14 @@ contains
             if( wset%get_generation() /= wset_generation .or. wset%get_layout_digest() /= wset_digest ) &
                 &THROW_HARD('the state weight set changed during the final reconstruction; calc_final_rec')
             if( wset%get_nstates() /= params%nstates ) THROW_HARD('state weight set and nstates disagree; calc_final_rec')
-            ! the weights as the backend applied them, over the reconstructed rows
-            wthres = 0.
-            if( trim(params%rec_backend) == 'pcg' ) wthres = PCG_WEIGHT_THRESHOLD
+            ! the members' weights, as both backends apply them, over the reconstructed rows
             rec_rows = pack([(iptcl, iptcl = 1, spproj%os_ptcl3D%get_noris())], spproj%os_ptcl3D%get_all_asint('state') > 0)
         endif
         do state = 1, params%nstates
             if( params%l_m_estimator_flex )then
                 pop  = wset%get_pop(state)
-                mass = real(wset%applied_mass(state, wthres, rec_rows))
-                ess  = real(wset%applied_ess(state, wthres, rec_rows))
+                mass = real(wset%applied_mass(state, rec_rows))
+                ess  = real(wset%applied_ess(state, rec_rows))
                 if( mass <= 0. )then
                     call spproj%remove_state_artifacts_from_osout(state)
                     cycle

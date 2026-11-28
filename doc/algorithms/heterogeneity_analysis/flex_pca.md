@@ -142,7 +142,9 @@ the service applies a shell-relative density floor before the gridding
 division. The delivered weights are published as the project's state weight
 set, the maximum-weight state becomes each particle's hard label (unweighted
 particles stay at state 0), and the delivered maps are an ordinary
-`reconstruct3D m_estimator=flex` from that set at the native box, registered
+`reconstruct3D m_estimator=flex` from that set at the native box (each state
+from its members, the states that carry 95% of a particle's squared weights;
+see [reconstruction](../reconstruction.md)), registered
 as the project's `vol` and `fsc` entries of every state.
 
 **Merging.** With `preimage_auto=yes`, over-provisioned states are merged

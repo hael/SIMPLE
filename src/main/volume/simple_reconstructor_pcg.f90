@@ -41,8 +41,6 @@ real,              parameter :: PCG_RHO_SAMPLED_FRAC  = 0.1 !< density below thi
 character(len=16), parameter :: PCG_RAW_ACCUM_MAGIC   = 'SIMPLE_PCG_RAW03'
 
 real,             parameter, public :: PCG_LAMBDA = 1.0e-3 !< the Tikhonov coefficient of production reconstructions
-!> a particle is a PCG member of a state when its state weight exceeds this (the sig2/w conditioning floor)
-real,             parameter, public :: PCG_WEIGHT_THRESHOLD = 1.0e-2
 !> a nonzero start whose initial relative residual exceeds this is discarded
 !! for a zero start (which has exactly 1.0) before iterating
 real,             parameter         :: PCG_START_MAX_REL_RESID = 1.0
