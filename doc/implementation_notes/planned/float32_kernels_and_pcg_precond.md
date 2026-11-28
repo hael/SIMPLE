@@ -227,7 +227,8 @@ Out of bounds: every file not in the table.
   guessed). The exponential: decision 7.
 - Speed: decision 6 (guessed, frozen now), per area on its benchmark: `polar_matching_bench` (the block
   kernel's layout and `suite=shiftmap` for Phase 4; the per-pair route with the shift search for Phase 5),
-  `cont_refine3D_bench` and its `suite=polish` for Phase 7, `pcg_precond_bench` for Phases 2 and 3.
+  `cont_refine3D_bench` (its regimes `suite=local` and `suite=capture`) for Phase 7, `pcg_precond_bench` for
+  Phases 2 and 3.
 - Thread identity: `polar_matching_bench suite=fills` reports zero differing entries (measured: the base
   passes; recorded in Phase 0); the PCG benchmark's iterates at one thread equal the team's, byte for byte.
 - Shift search (Phase 5): on the benchmark's pairs the cost-and-gradient evaluations per search do not rise
@@ -290,8 +291,9 @@ verdict; decision 12 before a commit.
   `solve3D` from `/data/bgal/tst/3_selection/tst.simple` (four parts of six threads); the same with
   `rec_backend=pcg`, the second of them from the capture export of decision 9; bgal `refine3D` with
   `refine=cont` from the first run's result. Once: the last-bits perturbation of decision 8;
-  `polar_matching_bench` (`per_pair`, the block kernel's layout, `fills`, `shiftmap`) at 2,500 directions,
-  at 1, 12 and 24 threads, A against A; `cont_refine3D_bench` and `suite=polish` on three seeds;
+  `polar_matching_bench` (`per_pair`, the block kernel's layout `block_prod`, `fills`, `shiftmap`) at 2,500
+  directions, at 1, 12 and 24 threads, A against A; `cont_refine3D_bench` (both regimes, both objectives) on
+  three seeds (`seed_offset=0` to `2`);
   `unit_pftc_align2D3D`, `unit_cart_align3D`, `unit_reconstruction`, `unit_numerics`, `lib_cart_align3D`,
   `cont_refine3D_1jxy`, `pcg_recon`, `rec3D_backends` on the bgal project;
   `test=profile target=simulated_workflow_6vxx nseeds=20 nthr=1 ncunits=24` as the before-profile.
@@ -375,6 +377,10 @@ verdict; decision 12 before a commit.
 | `src/main/cftc/simple_cartft_pose_opt_system.f90` | the kernel's call site, if its signature changes | 7 |
 | `src/main/interp/simple_cartesian_fourier.f90` | the array form of the B-spline gather | 7 |
 | `src/main/commanders/test/simple_commanders_test_highlevel_cont.f90` | the benchmark's rows, if needed | 7 |
+| `src/main/strategies/search/probabilistic/simple_eul_prob_tab_tester.f90` | the draw's check against the double draw | 4 |
+| `src/main/pftc/simple_pftc_shsrch_grad_tester.f90` | the shift search's evaluation counts, if needed | 5 |
+| `src/main/commanders/test/simple_commanders_test_class.f90` | the suite row of a new tester (the array exponential's, beside `simple_math`; a PCG tester if `pcg_recon` cannot hold the inner product's check) | 3, 4 |
+| `src/main/ui/simple_test/simple_test_ui_class.f90` | the `suite=` help of that suite | 3, 4 |
 | `doc/policies/3D/reconstruct3D_pcg_policy.md` | the preconditioner, the inner product, `MRES` | 2, 3, 8 |
 | `doc/policies/3D/refine3D_policy.md` | the continuous kernel's precision; the tail | 8 |
 | `doc/implementation_notes/completed/pcg_decision_log.md` | the dated entry | 2, 8 |
