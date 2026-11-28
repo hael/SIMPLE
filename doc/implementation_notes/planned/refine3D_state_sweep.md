@@ -107,6 +107,12 @@ workflow once per state and merges the results into one project.
     Children must not each label their own subset.
 12. **Interruption.** The merged parent appears only through the final rename. An interrupted sweep leaves the
     sweep's unchanged parent copy and child directories. Rerun from the original input; there is no resume.
+13. (2026-11-27, recommended at launch preparation; Hans may veto) **Each child draws what a direct run draws.** Under
+    `SIMPLE_SEED`, every `seed_rnd` call (one per parameter build) advances the fixed seed by 7919 since the last
+    `seed_rnd_fixed` (`simple_rnd.f90`). The sweep's own parameter build and each earlier child would therefore shift
+    child `s`'s draws away from those of a direct `state=s` run. Before each child, when a fixed seed is set, the sweep
+    restores the generator state a direct run's process starts from (the call count and the cached run seed), so the
+    identity check of section 6 can hold for every state. Without `SIMPLE_SEED` nothing is restored.
 
 Defaults taken without a question:
 
@@ -222,7 +228,7 @@ Defaults taken without a question:
 - **Phase 1, row map.** The parent-to-work row check becomes one `sp_project` routine, and
   `prepare_refine3D_state_work_project` calls it. Exit: a `unit_project` test (renumbered stacks and sparse indices
   accepted; a foreign or reordered stack refused); direct `state=X` identity.
-- **Phase 2, sweep.** Decisions 4-8 and 10-12:
+- **Phase 2, sweep.** Decisions 4-8 and 10-13:
   - the trigger and the dispatch;
   - `run_refine3D_state_sweep`;
   - the merge and out-entry routines;
@@ -241,15 +247,18 @@ Defaults taken without a question:
 
 | File | What | Phases |
 | --- | --- | --- |
-| `src/main/commanders/simple/simple_commanders_refine3D.f90` | dispatch in the auto/local commanders, input-path resolution before the child template, `run_refine3D_state_sweep`, row-map call, `refine3D_states` message | 1-3 |
-| `src/main/project/simple_sp_project.f90`, `simple_sp_project_ptcl.f90`, `simple_sp_project_out.f90` (if needed), `simple_sp_project_tester.f90` | row map, merge, out-entry relabel; tests | 1-2 |
+| `src/main/commanders/simple/simple_commanders_refine3D.f90` | dispatch in the auto/local commanders, input-path resolution before the child template, `run_refine3D_state_sweep`, row-map call, `refine3D_states` message | 1, 2, 3 |
+| `src/main/project/simple_sp_project.f90`, `simple_sp_project_ptcl.f90`, `simple_sp_project_out.f90` (if needed), `simple_sp_project_tester.f90` | row map, merge, out-entry relabel; tests | 1, 2 |
 | `src/main/volume/simple_refine3D_provenance.f90`, `simple_refine3D_provenance_tester.f90` | record rebinding with mask translation | 3 |
 | `src/main/strategies/parallelization/simple_refine3D_strategy.f90`, `simple_refine3D_strategy_tester.f90` | extend existing local staging to recorded order masks; recorded/unrecorded mask tests | 3 |
 | `src/defs/simple_refine3D_fnames.f90` | sweep table filename | 2 |
 | `src/main/ui/simple/simple_ui_refine3D.f90` | help of `state` and `m_estimator` | 2 |
-| `src/main/commanders/test/simple_commanders_test_highlevel_flex.f90` | sweep and chain cases | 2-3 |
+| `src/main/commanders/test/simple_commanders_test_highlevel_flex.f90` | sweep and chain cases | 2, 3 |
 | `doc/policies/3D/refine3D_policy.md`, `refine3D_local_policy.md`, `refine3D_auto_policy.md`, `doc/policies/heterogeneity/refine3D_states_policy.md`, `doc/how2s/how2_process_heterogeneous_datasets.md` | living descriptions | 4 |
-| `doc/implementation_notes/planned/refine3D_state_sweep*.md` | this plan, Progress, report | all |
+| `doc/policies/test_environment_policy.md` | the `flex_pca_blobs` row names the sweep and chain cases (if needed) | 2, 3, 4 |
+| `src/utils/math/simple_rnd.f90` | a public restore of the fixed-seed state for decision 13 (if needed) | 2 |
+| `src/main/commanders/test/simple_test_registry.f90` | `flex_pca_blobs`'s measured `mem_gb`/`disk_gb` (if needed); never its deadline or thread counts | 2, 3 |
+| `doc/implementation_notes/planned/refine3D_state_sweep*.md` | this plan, Progress, report | each |
 
 ## Progress
 
@@ -278,3 +287,10 @@ Still covered from the earlier reviews:
 in the existing strategy routine and file table; leave compatible-chain reuse and the missing/incompatible-chain
 fallback to the existing validator on the selected work project. The simplified design is unchanged.
 Documentation only; no implementation, build or runtime tests in this revision.
+
+2026-11-27, launch preparation (run `state_sweep` on dell): the file table's phase column lists phases one by one
+(arun's fence reads `1-3` as phases 1 and 3, which would have kept Phase 2 out of the commander), `all` became
+`each`, and three rows marked "if needed" were added: the test policy's `flex_pca_blobs` row, the entry's measured
+memory and disk in the test registry, and the seed restore of decision 13 in `simple_rnd.f90`. `refine3D_state_sweep_review.md` is not in the repository; the run does not
+need it. Decision 13 (the seed restore per child) was added as a recommendation: without it, children under a
+fixed seed do not draw what direct runs draw, and section 6's child-equals-direct check fails for every state.
