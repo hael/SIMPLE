@@ -15,7 +15,9 @@ controllers may run whole programs through commanders (policy section 4). Not he
 - `simple_final_rec.f90`: `calc_final_rec(_addon)`, the native-sampling final map of solve3D,
   refine3D_auto, refine3D_states and classify3D_refs.
 - `simple_refine3D_*`: `stage_plan` (frequency blocks), `startup` (`trail_seed`, full first
-  update), `workflow_controller` (refine3D_auto/local), `states_controller` (refine3D_states).
+  update), `workflow_controller` (refine3D_auto/local), `states_controller` (refine3D_states),
+  `flex_init` (the in-place flex_pca state initialization of refine3D_states and of the
+  `nstates`-initialized state sweep; its policy decides hard labels or kept soft weights).
 - `simple_external_reference_pose_initialization.f90`; `simple_cavgs_work_project.f90` (class
   averages as rows, even 1..N, odd N+1..2N; a second builder in `exec_solve3D_cavgs` is ruled to
   go, reference item 8); `simple_simulator.f90`.

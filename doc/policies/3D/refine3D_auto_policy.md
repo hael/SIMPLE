@@ -44,6 +44,8 @@ It also supplies overridable defaults when the user has not provided them:
 - `prob_inpl=yes`
 - `nsample=25000`
 - `autoscale=yes`
+- `rec_backend=pcg` (set by the commander, as for `refine3D_local`: automasking
+  is supported sensibly only where the density envelope is the solve support)
 - `filt_mode=nonuniform`
 - `automsk=density`
 - `envfsc=yes`
@@ -232,7 +234,9 @@ of a multi-state project on a work project. Without `state=`, a project with mor
 than one state to refine is refined as a state sweep: one such `state=X` run per
 state, one after another, merged into a copy of the project in the run's directory,
 where `refine3D_local` can continue every state ([refine3D policy](refine3D_policy.md),
-"Per-state M-estimation" and "State sweep"). A search over states, which moves the
+"Per-state M-estimation" and "State sweep"). With `m_estimator=flex nstates=N` (N of
+3 or more) on a single-state project, `flex_pca` first makes at most N states with
+soft weights, and the sweep refines them. A search over states, which moves the
 labels, belongs to [refine3D states policy](../heterogeneity/refine3D_states_policy.md),
 the in-development [classify3D_refs_policy.md](classify3D_refs_policy.md), base
 `refine3D`, or `solve3D` with `nstates > 1`.

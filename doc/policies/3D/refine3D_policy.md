@@ -1554,6 +1554,9 @@ by state, each as above, and the results are merged (the state sweep, below).
 With one state to refine, `m_estimator=flex` without `state=` is refused, and
 so is `m_estimator=flex` on a multi-state `refine3D` or on `refine3D_states`: a
 search over states moves the labels the frozen weights were computed for.
+`nstates=N` with `m_estimator=flex` and no `state=` makes the weight set in the
+same run: `flex_pca` first divides a single-state project into at most N states
+with soft weights (the flex-initialized sweep, below).
 
 **Work project.** `prepare_state_work_project`
 (`simple_commanders_refine3D.f90`) builds it right after the parameters are
@@ -1636,8 +1639,27 @@ weight set that has members, ascending. With fewer
 than two, the existing path runs, refusals included. `vol1` (one state's map)
 and `mkdir=no` are refused for a sweep.
 
-**Before anything is made**, the sweep records, from the input project, the
-rows each state selects. It runs the halves' one maker, `eo_transaction`, on a
+**Flex-initialized sweep.** `nstates=N` asks for a sweep whose states `flex_pca`
+makes first. It requires `m_estimator=flex`, no `state=`, N of at least 3
+(`FLEX_INIT_MIN_NSTATES`), and a project with state=0/1 labels and no state weight
+set: a set an earlier `flex_pca` made is refined as it is, never replaced, so with
+one the command is refused and `nstates` must be left out. `nstates > 1` without
+`m_estimator=flex` is refused. The sweep makes its directory and copy first, then
+runs `flex_pca` in place on the copy (`mkdir=no`) through
+`run_refine3D_flex_init` (`simple_refine3D_flex_init.f90`), the routine
+`refine3D_states` initializes with: `npreimages=N`, the run's `rec_backend` for
+the basis M-step and the state maps, and the consensus map of the project's `out`
+segment. Unlike `refine3D_states` it keeps the weight set and runs without the
+population floor: the floor's placement (`min_state_frac > 0`) assigns hard
+states, whose one-hot weights would make the M-estimation a hard-label
+refinement, so `min_state_frac > 0` is refused. N is therefore a ceiling: flex
+places N states with its kernel weights and drops those below `min_neff`. The states to refine are then the weight
+set's states with members, read from the copy, and the sweep continues as below
+on the copy instead of the input; the children do not see `nstates`.
+
+**Before anything is made** (after `flex_pca`, for a flex-initialized sweep),
+the sweep records, from the input project (or the labelled copy), the rows each
+state selects. It runs the halves' one maker, `eo_transaction`, on a
 copy in memory and refuses when that would change the half of a row to refine:
 each child would otherwise make its own halves. Projects whose halves an
 earlier release made without stack records pass, as they do for a direct run.
@@ -1686,8 +1708,8 @@ beside it.
 **What the sweep does not do.** The children's sigma2 stores and trailing chains
 are not copied into the parent; a later local run validates as it does today.
 The project given on the command line is never written. An interrupted sweep
-leaves its unchanged copy and the child directories, and is rerun from the
-input; there is no resume. A rebound child work project is no longer a
+leaves its copy (labelled by `flex_pca` in a flex-initialized sweep) and the child
+directories, and is rerun from the input, `flex_pca` included; there is no resume. A rebound child work project is no longer a
 continuation source: continuation is from the merged parent.
 
 **Continuation.** The merged parent is a valid source for `refine3D_local`,

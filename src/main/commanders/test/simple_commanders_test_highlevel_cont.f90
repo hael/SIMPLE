@@ -565,6 +565,8 @@ subroutine run_cont_refine3D_gate( nthr, metrics_file, all_ok, nu_handoff_only )
         call cl%set('mskdiam',   MSKDIAM)
         call cl%set('maxits',    1)
         call cl%set('nthr',      nthr)
+        ! the producer's backend (base refine3D: gridding); rec_backend is part of the reference settings staging matches
+        call cl%set('rec_backend', 'gridding')
         call xlocal%execute(cl)
         call cl%kill
         staged_base = refine3D_startvol_fname(1)

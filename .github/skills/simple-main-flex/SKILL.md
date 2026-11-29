@@ -21,9 +21,13 @@ Silent ones first: nothing reports these.
   repair at the start and its products in `publish`: the state weight set, the `flex_embedding`
   entry, hard labels into `ptcl3D` (0 = unassigned), each state's `vol`/`fsc`. The label write
   mutates the live field, so it comes after every stage that reads the selection.
-  `refine3D_states` runs flex with `mkdir=no` on its own project and reads the labels and `vol`
-  entries back (`simple_refine3D_states_controller.f90`, `run_flex_pca`): change both together. This
-  in-place write is the design.
+  `refine3D_states` and the flex-initialized state sweep of refine3D_auto/local run flex with
+  `mkdir=no` on their own project and read the labels and `vol` entries back
+  (`run_refine3D_flex_init`, `simple_refine3D_flex_init.f90`): change both together. This in-place
+  write is the design.
+- `min_state_frac > 0` (the population floor) places exactly `npreimages` hard states: the weight set
+  is one-hot. refine3D_states wants that (`l_pop_floor`); the weighted sweep (`m_estimator=flex`)
+  must not have it and refuses the key.
 - `ml_reg` is a phase switch: `load_and_validate_sigma` turns it on (the fit whitens its planes by
   `params%l_ml_reg`), `infer_states` turns it off before any trial map.
 - The embedding cache holds raw latents: write it before `apply_latent_deconvolution`, or a resume

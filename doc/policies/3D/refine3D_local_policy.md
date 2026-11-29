@@ -102,7 +102,8 @@ startup, chain reuse or chain seeding and owns the first-update transition for
 both execution strategies. Its temporary sampling settings are restored after
 the seed iteration. The shared `calc_final_rec` ending remains in
 place. Local defaults to `autoscale=no` (native sampling); auto retains
-`autoscale=yes`. Explicit settings take precedence.
+`autoscale=yes`. Both default to `rec_backend=pcg`, the backend that estimates the
+maps on the density automask. Explicit settings take precedence.
 
 The current source design, historical evidence and pending Linux checks are in the living
 [completed local-workflow record](../../refactoring_notes/completed/refine3d_local_workflow.md).

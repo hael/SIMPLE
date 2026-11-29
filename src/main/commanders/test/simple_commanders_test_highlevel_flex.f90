@@ -1,4 +1,4 @@
-!@descr: FLEX PCA workflow gates: shared memory against distributed, the per-state refinement, the state sweep and its local chain, and the class-average state refinement
+!@descr: FLEX PCA workflow gates: shared memory against distributed, the per-state refinement, the state sweep and its local chain, the flex-initialized sweep, and the class-average state refinement
 submodule (simple_commanders_test_highlevel) simple_commanders_test_highlevel_flex
 use, intrinsic :: iso_fortran_env,      only: real32, real64
 use simple_commanders_denoise,          only: commander_cls_expansion
@@ -7,7 +7,7 @@ use simple_commanders_refine3D,         only: commander_refine3D_auto, commander
 use simple_state_weight_set,            only: state_weight_set
 use simple_sigma2_state_file,           only: sigma2_state_digest_file
 use simple_test_flex_phantom_fixture, only: configure_flex_pca_phantom, read_state_weight_table, FLEX_PHANTOM_BOX, &
-    &FLEX_PHANTOM_NPTCLS, FLEX_PHANTOM_NCOMP, FLEX_PHANTOM_MAX_STATES, &
+    &FLEX_PHANTOM_NPTCLS, FLEX_PHANTOM_NCOMP, FLEX_PHANTOM_MAX_STATES, FLEX_PHANTOM_MIN_NEFF, &
     &FLEX_PHANTOM_SMPD, FLEX_PHANTOM_MSKDIAM, FLEX_PHANTOM_LABEL_ACCURACY_MIN
 use simple_test_state_fixture,          only: state_fixture, FIX_KNOWN, FIX_VIEWS
 use simple_flex_pca_embedding_io, only: read_deconv_block
@@ -170,6 +170,8 @@ subroutine run_flex_pca_blobs_gate( nthr, metrics_file, all_ok )
         call run_state_refinements(root, 2*nthr, truth_a, truth_b, shared, gate, direct_corr)
         call run_state_sweeps(root, 2*nthr, truth_a, truth_b, shared, direct_corr, gate)
     endif
+    ! the sweep whose states flex_pca makes first, from the state=0/1 phantom
+    call run_flex_init_sweep(root, 2*nthr, truth_a, truth_b, truth_mean, phantom, gate)
     ! the class-average state refinement, on its own three-state phantom
     call run_states_cavgs_gate(root, 2*nthr, gate)
     all_ok = all_ok .and. gate%passed()
@@ -779,6 +781,136 @@ subroutine chain_states( run_dir, projfile, mode, nthr, truth_a, truth_b, shared
     call cline%kill
     deallocate(xlocal, cline, source, merged, work)
 end subroutine chain_states
+
+!> The flex-initialized sweep (refine3D policy, "State sweep"): refine3D_auto m_estimator=flex nstates=3 without
+!! state= on a copy of the state=0/1 phantom whose consensus map is the truth mean. flex_pca labels the sweep's copy
+!! and publishes at most three states with soft weights, each refined by its child; the input stays byte-identical,
+!! the merged parent's weight set validates, is no hard partition, every state with members is refined, its entries
+!! name the child's files and two distinct child maps prefer the two truths. The correlations are reported (no profile).
+subroutine run_flex_init_sweep( root, nthr, truth_a, truth_b, truth_mean, phantom, gate )
+    use simple_refine3D_fnames, only: refine3D_state_sweep_fname
+    class(string),   intent(in)    :: root, truth_a, truth_b, truth_mean, phantom
+    integer,         intent(in)    :: nthr
+    type(test_gate), intent(inout) :: gate
+    integer,          parameter :: NSTATES_INIT = 3
+    character(len=*), parameter :: TAG          = 'flex_init_sweep'
+    class(commander_refine3D_auto), allocatable :: xrefine
+    class(cmdline),                 allocatable :: cline
+    class(sp_project),              allocatable :: input, merged, work
+    type(state_weight_set)                      :: wset
+    type(string)                                :: run_dir, projfile, sweep_dir, merged_projfile, map, fsc, merged_map, merged_fsc
+    type(string),                   allocatable :: child_dirs(:), work_projfiles(:)
+    integer,                        allocatable :: states(:), expected(:), labels(:)
+    real,                           allocatable :: corr(:,:)
+    character(len=STDLEN)                       :: message
+    integer(int64)                              :: checksum_before
+    real                                        :: map_smpd, fsc05, fsc0143, best_score
+    integer                                     :: status, k, s, map_box, fsc_box, matched_a, matched_b
+    logical                                     :: l_states, l_entries, l_soft
+    run_dir  = root//'/flex_init'
+    projfile = run_dir//'/phantom.simple'
+    call simple_mkdir(run_dir)
+    call simple_copy_file(phantom, projfile)
+    call simple_chdir(run_dir, status)
+    if( status /= 0 ) THROW_HARD('FLEX_INIT_SWEEP FAILED: could not enter run directory')
+    CWD_GLOB = run_dir%to_char()
+    allocate(xrefine, cline, input, merged, work)
+    ! the consensus map flex_pca picks up from the project (out segment, state 1)
+    call input%read(projfile)
+    call input%add_vol2os_out(truth_mean, FLEX_PHANTOM_SMPD, 1, 'vol', box=FLEX_PHANTOM_BOX)
+    call input%write(projfile)
+    call input%kill
+    checksum_before = sigma2_state_digest_file(projfile)
+    call cline%set('prg',               'refine3D_auto')
+    call cline%set('projfile',          projfile)
+    call cline%set('mkdir',             'yes')
+    call cline%set('m_estimator',       'flex')
+    call cline%set('nstates',           NSTATES_INIT)
+    call cline%set('pgrp',              'c1')
+    call cline%set('mskdiam',           FLEX_PHANTOM_MSKDIAM)
+    call cline%set('maxits',            STATE_REFINE_MAXITS)
+    call cline%set('nthr',              nthr)
+    ! flex_pca's model settings of the phantom gate; refine3D reads none of them
+    call cline%set('neigs',             FLEX_PHANTOM_NCOMP)
+    call cline%set('min_neff',          FLEX_PHANTOM_MIN_NEFF)
+    call cline%set('nkern',             1)
+    call cline%set('state_axis',        1)
+    call cline%set('n_probe_iters',     2)
+    call cline%set('column_separation', 2)
+    call cline%set('umap',              'no')
+    call set_fixed_seed(STATE_REFINE_SEED, propagate=.true.)
+    call xrefine%execute(cline)
+    call simple_getcwd(sweep_dir)
+    call gate%check(TAG//': the input project is byte-identical', sigma2_state_digest_file(projfile) == checksum_before)
+    merged_projfile = sweep_dir//'/'//basename(projfile)
+    call gate%check(TAG//': the merged parent is written', file_exists(merged_projfile))
+    if( file_exists(merged_projfile) )then
+        call merged%read(merged_projfile)
+        call wset%new(merged, merged%os_ptcl3D, status, message)
+        call gate%check(TAG//': the merged parent''s state weight set validates', status == 0)
+        if( status == 0 )then
+            call gate%check(TAG//': flex_pca delivered two to nstates states', &
+                &wset%get_nstates() >= 2 .and. wset%get_nstates() <= NSTATES_INIT)
+            ! soft weights: some state's members carry less applied mass than their count
+            l_soft = .false.
+            do s = 1, wset%get_nstates()
+                if( wset%get_nmembers(s) > 0 )then
+                    if( wset%get_mass(s) < real(wset%get_nmembers(s), real64) - 0.5_real64 ) l_soft = .true.
+                endif
+                call gate%report(TAG//': state'//int2str(s)//'_applied_mass_per_member', &
+                    &real(wset%get_mass(s)) / real(max(1, wset%get_nmembers(s))))
+            enddo
+            call gate%check(TAG//': the weight set is no hard partition', l_soft)
+        endif
+        call wset%kill
+        labels = merged%os_ptcl3D%get_all_asint('state')
+        call gate%check(TAG//': the merged parent carries flex''s hard labels', count(labels > 1) > 0)
+        expected = sweep_expected_states(merged, .true.)
+        call read_sweep_table(sweep_dir//'/'//refine3D_state_sweep_fname(), states, child_dirs, work_projfiles)
+        l_states = size(states) == size(expected) .and. size(states) >= 2
+        if( l_states ) l_states = all(states == expected)
+        call gate%check(TAG//': every state with members runs', l_states)
+        call gate%report(TAG//': states refined', real(size(states)))
+        if( l_states )then
+            allocate(corr(size(states),2), source=0.)
+            l_entries = .true.
+            do k = 1, size(states)
+                s = states(k)
+                call work%read(work_projfiles(k))
+                call work%get_vol('vol', 1, map, map_smpd, map_box)
+                call work%get_fsc(1, fsc, fsc_box)
+                if( merged%isthere_in_osout('vol', s) .and. merged%isthere_in_osout('fsc', s) )then
+                    call merged%get_vol('vol', s, merged_map, map_smpd, map_box)
+                    call merged%get_fsc(s, merged_fsc, fsc_box)
+                    if( .not. (merged_map == map) .or. .not. (merged_fsc == fsc) ) l_entries = .false.
+                else
+                    l_entries = .false.
+                endif
+                call compare_to_truth(truth_a, map, FLEX_PHANTOM_MSKDIAM, corr(k,1), fsc05, fsc0143, corr_lp=MAP_CORR_LP)
+                call compare_to_truth(truth_b, map, FLEX_PHANTOM_MSKDIAM, corr(k,2), fsc05, fsc0143, corr_lp=MAP_CORR_LP)
+                call gate%report(TAG//': state'//int2str(s)//'_child_truth_a_correlation', corr(k,1))
+                call gate%report(TAG//': state'//int2str(s)//'_child_truth_b_correlation', corr(k,2))
+                call gate%report(TAG//': state'//int2str(s)//'_child_fsc0143_resolution', &
+                    &halfmap_resolution(fsc, fsc_box, map_smpd))
+                call work%kill
+            enddo
+            call gate%check(TAG//': each state''s map and FSC entries name its child''s files', l_entries)
+            call match_truth_maps(corr, matched_a, matched_b, best_score)
+            call gate%check(TAG//': two distinct child maps match the two truth modes', matched_a > 0 .and. matched_b > 0)
+            if( matched_a > 0 .and. matched_b > 0 )then
+                call gate%check(TAG//': the mode-A child map prefers truth A', corr(matched_a,1) > corr(matched_a,2))
+                call gate%check(TAG//': the mode-B child map prefers truth B', corr(matched_b,2) > corr(matched_b,1))
+            endif
+            deallocate(corr)
+        endif
+        call merged%kill
+    endif
+    call cline%kill
+    deallocate(xrefine, cline, input, merged, work)
+    call simple_chdir(root, status)
+    if( status /= 0 ) THROW_HARD('FLEX_INIT_SWEEP FAILED: could not restore fixture directory')
+    CWD_GLOB = root%to_char()
+end subroutine run_flex_init_sweep
 
 !> the states a sweep must refine: the hard labels with particles, or the weight set's states with a positive
 !! applied weight on some row (the test's own reading of decision 4)

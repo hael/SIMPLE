@@ -67,7 +67,8 @@ programs (skill `simple-main-nano`).
   `test=simulated_workflow suite=6vxx` (solve2D, solve3D; ~1100 s; no registered entry runs solve3D distributed
   since 2026-11-17),
   `test=multistate_workflows suite=<cavgs|shc|states|consensus>`, `test=cont_refine3D_1jxy`
-  (refine3D_auto/local), `test=solve3D_addon`, `test=flex_pca_blobs` (refine3D_states_cavgs).
+  (refine3D_auto/local), `test=solve3D_addon`, `test=flex_pca_blobs` (refine3D_states_cavgs, the state
+  sweeps, the `nstates`-initialized weighted sweep).
 - A simulated workflow's map correlation is a robustness profile (1-2 misses in 20 seeds is
   normal): one run shows breakage, not improvement (`test=profile`). A change that must not move
   results: one-thread runs on two builds, then `test=identity target=<entry> dir1= dir2=`.

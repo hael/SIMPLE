@@ -2,18 +2,19 @@
 ! The commander keeps its defaults and its ending; the settings that belong to its lineage arrive in a
 ! refine3D_states_policy.
 module simple_refine3D_states_controller
-use simple_class_sample_io,  only: deallocate_class_samples
-use simple_cmdline,          only: cmdline
-use simple_commander_base,   only: commander_base
-use simple_defs,             only: STDLEN, logfhandle
-use simple_error,            only: simple_exception
-use simple_gui_communicator, only: gui_communicator
-use simple_parameters,       only: parameters
-use simple_sp_project,       only: sp_project
-use simple_string,           only: string
-use simple_string_utils,     only: int2str
-use simple_syslib,           only: file_exists
-use simple_type_defs,        only: class_sample, lp_crop_inf
+use simple_class_sample_io,    only: deallocate_class_samples
+use simple_cmdline,            only: cmdline
+use simple_commander_base,     only: commander_base
+use simple_defs,               only: STDLEN, logfhandle
+use simple_error,              only: simple_exception
+use simple_gui_communicator,   only: gui_communicator
+use simple_parameters,         only: parameters
+use simple_refine3D_flex_init, only: refine3D_flex_init_policy
+use simple_sp_project,         only: sp_project
+use simple_string,             only: string
+use simple_string_utils,       only: int2str
+use simple_syslib,             only: file_exists
+use simple_type_defs,          only: class_sample, lp_crop_inf
 implicit none
 private
 #include "simple_local_flags.inc"
@@ -29,19 +30,13 @@ integer, parameter :: STAGE2_MINITS                               = 5
 integer, parameter :: MINITS_REFINE3D_STATES                      = 10
 integer, parameter :: MAXITS_REFINE3D_STATES_CAP                  = 50
 real,    parameter :: TARGET_UPDATES_PER_PARTICLE_REFINE3D_STATES = 4.0
-real,    parameter :: MIN_STATE_FRAC_FLEX                         = 0.1
 
 !> the settings that differ between the lineages the controller serves; the defaults are the particle lineage's
 type :: refine3D_states_policy
-    character(len=STDLEN) :: label                   = ''         !< workflow label of the log lines and errors
-    character(len=STDLEN) :: flex_rec_backend        = 'gridding' !< rec_backend of the flex_pca initialization
-    character(len=STDLEN) :: flex_rec_states_backend = ''         !< its state-map backend; blank keeps flex's default
-    integer               :: flex_min_neff           = 0          !< its minimum effective state size; 0 keeps flex's default
-    logical               :: l_flex_native_box       = .false.    !< flex works at the native box
-    logical               :: l_flex_lp_lpstart       = .false.    !< flex's covariance band is the march's lpstart
-    logical               :: l_flex_shmem            = .false.    !< flex runs in shared memory
-    logical               :: l_full_batch            = .false.    !< every active row in every iteration, no sample
-    logical               :: l_gui_stages            = .true.     !< every stage map is published to the GUI
+    character(len=STDLEN)           :: label        = ''      !< workflow label of the log lines and errors
+    type(refine3D_flex_init_policy) :: flex                   !< the flex_pca initialization; its weights are discarded
+    logical                         :: l_full_batch = .false. !< every active row in every iteration, no sample
+    logical                         :: l_gui_stages = .true.  !< every stage map is published to the GUI
 end type refine3D_states_policy
 
 type :: refine3D_states_controller
@@ -152,6 +147,7 @@ contains
     !> Before params%new: state=0/1 input is initialized by flex_pca; a project that already carries
     !! multi-state labels refines those states instead
     subroutine resolve_states( self, cline )
+        use simple_defs_flex, only: FLEX_INIT_MIN_NSTATES
         class(refine3D_states_controller), intent(inout) :: self
         class(cmdline),                    intent(inout) :: cline
         self%l_flex_init = .not. self%project_has_multistate_labels(cline)
@@ -159,12 +155,9 @@ contains
             write(logfhandle,'(A)') '>>> '//self%label()//' STATE INITIALIZATION BY FLEX PCA'
             self%nstates_project = 0
             if( self%l_nstates_on_cline ) self%nstates_project = cline%get_iarg('nstates')
-            if( self%nstates_project < 3 )then
+            if( self%nstates_project < FLEX_INIT_MIN_NSTATES )then
                 THROW_HARD(self%label()//' state=0/1 input requires nstates >= 3 for flex_pca initialization')
             endif
-            ! population floor for the flex states: no under-populated cluster
-            ! enters the volume refinement (flex_pca min_state_frac)
-            if( .not. cline%defined('min_state_frac') ) call cline%set('min_state_frac', MIN_STATE_FRAC_FLEX)
         else
             call self%set_nstates(cline)
         endif
@@ -632,85 +625,18 @@ contains
     end function project_state_volumes_compatible
 
     subroutine run_flex_pca( self, params, cline, flex_mean )
-        use simple_commanders_flex_pca, only: commander_flex_pca
-        use simple_state_weight_set,    only: discard_state_weight_set
-        use simple_syslib,              only: simple_abspath
+        use simple_refine3D_flex_init, only: run_refine3D_flex_init
         class(refine3D_states_controller), intent(inout)        :: self
         class(parameters),                 intent(in)           :: params
         class(cmdline),                    intent(inout)        :: cline
         class(string),                     optional, intent(in) :: flex_mean
-        type(commander_flex_pca) :: xflex
-        type(cmdline)            :: cline_flex
-        type(sp_project)         :: flex_proj
-        integer                  :: state, flex_box, nstates_requested, nstates_flex
-        integer                  :: nactive_labels, nstates_labels
-        real                     :: flex_smpd
-        ! validate inputs
-        nstates_requested = params%nstates
-        if( nstates_requested < 3 ) THROW_HARD(self%label()//' flex_pca initialization requires nstates >= 3')
-        ! validate project
-        call flex_proj%read_segment('ptcl3D', params%projfile)
-        nactive_labels = 0
-        nstates_labels = 1
-        if( flex_proj%os_ptcl3D%isthere('state') )then
-            nactive_labels = flex_proj%os_ptcl3D%count_state_gt_zero()
-            if( nactive_labels > 0 ) nstates_labels = flex_proj%os_ptcl3D%get_n('state')
-        endif
-        call flex_proj%kill
-        if( nactive_labels > 0 .and. nstates_labels > 1 )then
-            THROW_HARD(self%label()//' flex_pca initialization requires an input project with a single state')
-        endif
-        ! execution prg=flex_pca; without flex_mean it picks up the project consensus map
-        ! (out segment, state 1) itself and validates it at native sampling
-        cline_flex = cline
-        call cline_flex%set('prg',        'flex_pca')
-        call cline_flex%set('mkdir',      'no')
-        call cline_flex%set('npreimages', nstates_requested)
-        call cline_flex%set('rec_backend', trim(self%policy%flex_rec_backend))
-        call cline_flex%delete('nstates')
-        if( len_trim(self%policy%flex_rec_states_backend) > 0 ) &
-            &call cline_flex%set('rec_states_backend', trim(self%policy%flex_rec_states_backend))
-        if( self%policy%flex_min_neff > 0 ) call cline_flex%set('min_neff', self%policy%flex_min_neff)
-        if( self%policy%l_flex_native_box ) call cline_flex%set('box_crop', params%box)
-        if( self%policy%l_flex_lp_lpstart ) call cline_flex%set('lp', params%lpstart)
-        if( self%policy%l_flex_shmem )then
-            call cline_flex%delete('nparts')
-            call cline_flex%delete('numlen')
-        endif
-        if( present(flex_mean) ) call cline_flex%set('vol1', simple_abspath(flex_mean))
-        call xflex%execute(cline_flex)
-        ! output parsing
-        call flex_proj%read_segment('ptcl3D', params%projfile)
-        if( .not. flex_proj%os_ptcl3D%isthere('state') )then
-            THROW_HARD(self%label()//' flex_pca did not write particle state labels')
-        endif
-        nstates_flex = flex_proj%os_ptcl3D%get_n('state')
-        call flex_proj%kill
-        if( nstates_flex <= 1 ) THROW_HARD(self%label()//' flex_pca produced fewer than two states')
-        call cline%set('nstates', nstates_flex)
-        allocate(self%init_vols(nstates_flex))
-        call flex_proj%read_segment('out', params%projfile)
-        do state = 1,nstates_flex
-            if( .not. flex_proj%isthere_in_osout('vol', state) )then
-                THROW_HARD(self%label()//' flex_pca did not write every state volume')
-            endif
-            call flex_proj%get_vol('vol', state, self%init_vols(state), flex_smpd, flex_box)
-            if( .not. file_exists(self%init_vols(state)) )then
-                THROW_HARD(self%label()//' flex_pca state volume does not exist')
-            endif
-            if( flex_box /= params%box .or. flex_smpd <= 0. .or. abs(flex_smpd - params%smpd) > 1.e-6 )then
-                THROW_HARD(self%label()//' flex_pca state volumes must match the project particle sampling')
-            endif
-            ! update command line with flex volumes
-            self%init_vols(state) = simple_abspath(self%init_vols(state))
+        integer :: state
+        call run_refine3D_flex_init(self%policy%flex, self%label(), params, cline, params%nstates, self%init_vols, flex_mean)
+        call cline%set('nstates', size(self%init_vols))
+        do state = 1,size(self%init_vols)
             call cline%set('vol'//int2str(state), self%init_vols(state))
         enddo
         call cline%delete('neigs')
-        ! the flex solution enters as hard labels only: its state weight set is not kept
-        call discard_state_weight_set(flex_proj, params%projfile)
-        call flex_proj%kill
-        write(logfhandle,'(A,I0)') '>>> '//self%label()//' FLEX_PCA INITIALIZED NSTATES: ', nstates_flex
-        call cline_flex%kill
     end subroutine run_flex_pca
 
     subroutine run_frequency_march( self, params, cline, xrefine3D, gui_comm, refine_mode, nspace_stage, &

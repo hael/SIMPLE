@@ -44,6 +44,8 @@ integer, parameter, public :: FLEX_PHANTOM_BOX                = BOX
 integer, parameter, public :: FLEX_PHANTOM_NPTCLS             = DEFAULT_NPTCLS
 integer, parameter, public :: FLEX_PHANTOM_NCOMP              = 2
 integer, parameter, public :: FLEX_PHANTOM_MAX_STATES         = 3
+!> flex_pca's default min_neff (2000) is every phantom particle: the kernels would span the whole set
+integer, parameter, public :: FLEX_PHANTOM_MIN_NEFF           = MIN_NEFF
 real,    parameter, public :: FLEX_PHANTOM_SMPD               = SMPD
 real,    parameter, public :: FLEX_PHANTOM_MSKDIAM            = MSKDIAM
 real,    parameter, public :: FLEX_PHANTOM_LABEL_ACCURACY_MIN = LABEL_ACCURACY_MIN

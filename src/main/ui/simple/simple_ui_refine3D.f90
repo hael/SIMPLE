@@ -300,8 +300,8 @@ contains
         ! parameter input/output
         call prg%add_input(UI_PARM, 'rec_backend', 'multi', 'Reconstruction backend', &
         &'Reconstruction backend for per-iteration half-map assembly, forwarded to the refine3D child and the '//&
-        &'bootstrap/final reconstructions(gridding|pcg){gridding}', &
-        &'', .false., 'gridding', group="search", &
+        &'bootstrap/final reconstructions; PCG estimates the maps on the automask(gridding|pcg){pcg}', &
+        &'', .false., 'pcg', group="search", &
         &choices=ui_choices([character(len=8) :: 'gridding', 'pcg']), visibility=UI_VIS_ADVANCED)
         call prg%add_input(UI_PARM, 'state', 'num', 'State to refine', &
         &'Refine this state alone, on a copy of the project that holds it as its only state; the project '//&
@@ -313,8 +313,14 @@ contains
         call prg%add_input(UI_PARM, 'm_estimator', 'multi', 'Particle weighting', &
         &'flex aligns the members of the refined state and weighs each by its frozen weight in the project''s state '//&
         &'weight set (written by flex_pca) in every reconstruction, one state at a time: give state, or none for a '//&
-        &'state sweep. no reconstructs from the hard state labels(no|flex){no}', '', .false., 'no', &
+        &'state sweep; with nstates (3 or more) on a single-state project flex_pca makes the weight set first. '//&
+        &'no reconstructs from the hard state labels(no|flex){no}', '', .false., 'no', &
         &choices=ui_choices([character(len=4) :: 'no', 'flex']), visibility=UI_VIS_ADVANCED)
+        call prg%add_input(UI_PARM, 'nstates', 'num', 'Flex states to initialize', &
+        &'With m_estimator=flex and no state, flex_pca first divides a single-state project into at most this '//&
+        &'many states (at least 3) with soft weights, which a state sweep then refines. Leave it out to '//&
+        &'refine the weight set of an earlier flex_pca run{1}', 'number of states{1}', .false., 1.0, &
+        &visibility=UI_VIS_ADVANCED)
         ! search controls
         call prg%add_input(UI_SRCH, maxits,      required_override=.false., group="search", &
         &visibility=UI_VIS_ADVANCED)

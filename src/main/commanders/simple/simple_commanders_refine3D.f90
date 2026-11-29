@@ -8,6 +8,7 @@ use simple_external_reference_pose_initialization, only: initialize_poses_agains
 use simple_gui_communicator,                       only: gui_communicator
 implicit none
 private :: exec_refine3D_workflow, prepare_refine3D_state_work_project, refine3D_sweep_states, run_refine3D_state_sweep
+private :: weight_set_member_states
 private :: configure_refine3D_sampling, configure_refine3D_grid, seed_refine3D_auto_nonuniform_lpset
 #include "simple_local_flags.inc"
 
@@ -58,10 +59,12 @@ contains
         class(cmdline),                 intent(inout) :: cline
         integer, allocatable :: states(:)
         type(string)         :: projfile
-        if( .not. cline%defined('autoscale') ) call cline%set('autoscale', 'yes')
-        call refine3D_sweep_states(cline, states, projfile)
-        if( size(states) > 1 )then
-            call run_refine3D_state_sweep(cline, .false., states, projfile)
+        logical              :: l_flex_init
+        if( .not. cline%defined('autoscale')   ) call cline%set('autoscale', 'yes')
+        if( .not. cline%defined('rec_backend') ) call cline%set('rec_backend', 'pcg')
+        call refine3D_sweep_states(cline, states, projfile, l_flex_init)
+        if( l_flex_init .or. size(states) > 1 )then
+            call run_refine3D_state_sweep(cline, .false., states, projfile, l_flex_init)
         else
             call exec_refine3D_workflow(cline, .false.)
         endif
@@ -72,10 +75,12 @@ contains
         class(cmdline),                  intent(inout) :: cline
         integer, allocatable :: states(:)
         type(string)         :: projfile
-        if( .not. cline%defined('autoscale') ) call cline%set('autoscale', 'no')
-        call refine3D_sweep_states(cline, states, projfile)
-        if( size(states) > 1 )then
-            call run_refine3D_state_sweep(cline, .true., states, projfile)
+        logical              :: l_flex_init
+        if( .not. cline%defined('autoscale')   ) call cline%set('autoscale', 'no')
+        if( .not. cline%defined('rec_backend') ) call cline%set('rec_backend', 'pcg')
+        call refine3D_sweep_states(cline, states, projfile, l_flex_init)
+        if( l_flex_init .or. size(states) > 1 )then
+            call run_refine3D_state_sweep(cline, .true., states, projfile, l_flex_init)
         else
             call exec_refine3D_workflow(cline, .true.)
         endif
@@ -83,45 +88,66 @@ contains
 
     ! The states a state sweep refines, ascending, when the command gives no state= and the project has more than
     ! one to refine: every positive ptcl3D label with particles, or with m_estimator=flex every state of the weight
-    ! set that has members. Empty otherwise; nothing here writes or changes the process.
-    subroutine refine3D_sweep_states( cline, states, projfile )
-        use simple_syslib,           only: resolve_project_files, simple_abspath
-        use simple_state_weight_set, only: state_weight_set
+    ! set that has members. Empty otherwise. nstates > 1 with m_estimator=flex asks for a sweep whose states flex_pca
+    ! makes first (l_flex_init, states empty) on a single-state project. Nothing here writes or changes the process.
+    subroutine refine3D_sweep_states( cline, states, projfile, l_flex_init )
+        use simple_syslib,             only: resolve_project_files, simple_abspath
+        use simple_state_weight_set,   only: state_weight_set
+        use simple_refine3D_flex_init, only: refine3D_flex_init_input_ok
+        use simple_defs_flex,          only: FLEX_INIT_MIN_NSTATES
         class(cmdline),       intent(inout) :: cline
         integer, allocatable, intent(out)   :: states(:)
         type(string),         intent(out)   :: projfile
+        logical,              intent(out)   :: l_flex_init
         class(sp_project), allocatable :: project
         type(state_weight_set)         :: wset
-        type(string)                   :: previous_dir
+        type(string)                   :: previous_dir, weights_path
         type(string),      allocatable :: projects(:)
         integer,           allocatable :: labels(:)
         character(len=STDLEN)          :: message
-        logical                        :: l_flex
-        integer                        :: next_dir, status, s
+        logical                        :: l_flex, l_found, l_weights
+        integer                        :: next_dir, status, s, nstates_req
         allocate(states(0))
+        l_flex = .false.
+        if( cline%defined('m_estimator') ) l_flex = cline%get_carg('m_estimator') == 'flex'
+        nstates_req = 1
+        if( cline%defined('nstates') ) nstates_req = cline%get_iarg('nstates')
+        l_flex_init = nstates_req > 1
+        if( l_flex_init )then
+            if( .not. l_flex ) THROW_HARD('nstates > 1 asks for a flex_pca state initialization: add m_estimator=flex')
+            if( cline%defined('state') ) THROW_HARD('a flex_pca state initialization refines every state: remove state=')
+            if( nstates_req < FLEX_INIT_MIN_NSTATES ) THROW_HARD('a flex_pca state initialization requires nstates >= 3')
+            if( cline%defined('min_state_frac') )then
+                if( cline%get_rarg('min_state_frac') > 0. ) THROW_HARD('min_state_frac makes flex_pca assign hard states; the weighted sweep needs soft weights')
+            endif
+        endif
         if( cline%defined('state') ) return
         ! the project the parameters would pick (discovery as in preflight_cont_startup)
+        l_found = .true.
         if( cline%defined('projfile') )then
             projfile = cline%get_carg('projfile')
         else
             call resolve_project_files(string('.'), previous_dir, next_dir, projects)
-            if( .not. allocated(projects) ) return
-            if( size(projects) /= 1 ) return
-            projfile = projects(1)
+            l_found = allocated(projects)
+            if( l_found ) l_found = size(projects) == 1
+            if( l_found ) projfile = projects(1)
         endif
-        if( .not. file_exists(projfile) ) return
+        if( l_found ) l_found = file_exists(projfile)
+        if( .not. l_found )then
+            if( l_flex_init ) THROW_HARD('a flex_pca state initialization requires an unambiguous existing project')
+            return
+        endif
         projfile = simple_abspath(projfile)
-        l_flex = .false.
-        if( cline%defined('m_estimator') ) l_flex = cline%get_carg('m_estimator') == 'flex'
         allocate(project)
         call project%read(projfile)
-        if( l_flex )then
+        if( l_flex_init )then
+            ! weights an earlier flex_pca made are refined as they are, never replaced
+            call project%get_state_weights(weights_path, l_weights)
+            if( l_weights ) THROW_HARD('the project has a state weight set: remove nstates to refine its states with m_estimator=flex')
+            if( .not. refine3D_flex_init_input_ok(project) ) THROW_HARD('a flex_pca state initialization requires a single-state project')
+        else if( l_flex )then
             call wset%new(project, project%os_ptcl3D, status, message)
-            if( status == 0 )then
-                do s = 1, wset%get_nstates()
-                    if( wset%get_nmembers(s) > 0 ) states = [states, s]
-                enddo
-            endif
+            if( status == 0 ) states = weight_set_member_states(wset)
             call wset%kill
         else if( project%os_ptcl3D%get_noris() > 0 )then
             labels = project%os_ptcl3D%get_all_asint('state')
@@ -138,10 +164,23 @@ contains
         endif
     end subroutine refine3D_sweep_states
 
+    ! The states of a state weight set that have members, ascending
+    function weight_set_member_states( wset ) result( states )
+        use simple_state_weight_set, only: state_weight_set
+        class(state_weight_set), intent(in) :: wset
+        integer, allocatable :: states(:)
+        integer :: s
+        allocate(states(0))
+        do s = 1, wset%get_nstates()
+            if( wset%get_nmembers(s) > 0 ) states = [states, s]
+        enddo
+    end function weight_set_member_states
+
     ! The state sweep (refine3D_state_sweep.md): each state refined in turn by the ordinary state=X workflow, started
     ! where a direct run starts (the entry directory) and run in its own directory inside this run's, with the generator
     ! state a direct run starts from; then every work project folded into this run's copy of the parent, written once.
-    subroutine run_refine3D_state_sweep( cline, l_local, states, src_projfile )
+    ! l_flex_init: flex_pca first labels the copy and publishes the state weight set the sweep refines (states_in empty).
+    subroutine run_refine3D_state_sweep( cline, l_local, states_in, src_projfile, l_flex_init )
         use simple_refine3D_strategy,   only: select_refine3D_state_rows
         use simple_state_weight_set,    only: state_weight_set
         use simple_eo_partition,        only: eo_transaction
@@ -149,35 +188,37 @@ contains
         use simple_refine3D_fnames,     only: refine3D_state_sweep_fname
         use simple_syslib,              only: simple_getcwd, simple_chdir, simple_abspath
         use simple_refine3D_provenance, only: refine3D_provenance, rebind_reference_set, REFSET_OK, REFSET_LEGACY
+        use simple_refine3D_flex_init,  only: refine3D_flex_init_policy, run_refine3D_flex_init
         use, intrinsic :: iso_fortran_env, only: int64
         class(cmdline), intent(inout) :: cline
         logical,        intent(in)    :: l_local
-        integer,        intent(in)    :: states(:)
+        integer,        intent(in)    :: states_in(:)
         class(string),  intent(in)    :: src_projfile
-        class(parameters), allocatable :: params
-        class(cmdline),    allocatable :: cline_dir, template, cline_s
-        class(sp_project), allocatable :: parent, halves, work
-        type(state_weight_set)         :: wset
-        type(refine3D_provenance)      :: record
-        type(string)                   :: entry_dir, sweep_dir, projfile, prg, map, fsc
-        type(string),      allocatable :: child_dirs(:), work_projfiles(:)
-        logical,           allocatable :: l_sel(:), sel(:,:)
-        integer,           allocatable :: rows(:)
-        real,              allocatable :: eo_given(:), eo_made(:)
-        character(len=14)              :: label
-        character(len=STDLEN)          :: msg
-        integer(int64)                 :: seed
-        integer(timer_int_kind)        :: t0
-        real                           :: secs, smpd
-        logical                        :: l_seed, l_flex, l_changed, l_support
-        integer                        :: nstates, nparent, nnohalf, k, i, s, funit, status, box
+        logical,        intent(in)    :: l_flex_init
+        class(parameters), allocatable  :: params
+        class(cmdline),    allocatable  :: cline_dir, template, cline_s
+        class(sp_project), allocatable  :: parent, halves, work
+        type(state_weight_set)          :: wset
+        type(refine3D_flex_init_policy) :: flex_policy
+        type(refine3D_provenance)       :: record
+        type(string)                    :: entry_dir, sweep_dir, projfile, parent_projfile, prg, map, fsc, rec_backend_arg
+        type(string),      allocatable  :: child_dirs(:), work_projfiles(:), flex_vols(:)
+        logical,           allocatable  :: l_sel(:), sel(:,:)
+        integer,           allocatable  :: rows(:), states(:)
+        real,              allocatable  :: eo_given(:), eo_made(:)
+        character(len=14)               :: label
+        character(len=STDLEN)           :: msg
+        integer(int64)                  :: seed
+        integer(timer_int_kind)         :: t0
+        real                            :: secs, smpd
+        logical                         :: l_seed, l_flex, l_changed, l_support
+        integer                         :: nstates, nparent, nnohalf, k, i, s, funit, status, box
         label = 'REFINE3D_AUTO'
         prg   = 'refine3D_auto'
         if( l_local )then
             label = 'REFINE3D_LOCAL'
             prg   = 'refine3D_local'
         endif
-        nstates = size(states)
         if( cline%defined('vol1') ) THROW_HARD(trim(label)//' state sweep: vol1 is one state''s map; give state=')
         if( cline%defined('mkdir') )then
             if( cline%get_carg('mkdir') /= 'yes' ) THROW_HARD(trim(label)//' a state sweep runs in its own directory: mkdir=yes')
@@ -185,9 +226,37 @@ contains
         l_flex = .false.
         if( cline%defined('m_estimator') ) l_flex = cline%get_carg('m_estimator') == 'flex'
         allocate(params, cline_dir, template, cline_s, parent, halves, work)
-        ! the project as given, read only: the rows each child selects, and their halves, which the one maker of the
-        ! partition must not have to make (each child would make its own): it runs on a copy in memory
-        call parent%read(src_projfile)
+        ! the seed a direct run's process starts from: the given SIMPLE_SEED, or none
+        l_seed = has_global_seed()
+        seed   = 0_int64
+        if( l_seed ) seed = rnd_run_seed()
+        call simple_getcwd(entry_dir)
+        if( l_flex_init )then
+            ! flex_pca labels the sweep's copy and publishes the weight set whose states the children refine
+            call make_sweep_directory()
+            rec_backend_arg                = cline%get_carg('rec_backend')
+            flex_policy%rec_backend        = rec_backend_arg%to_char()
+            flex_policy%rec_states_backend = flex_policy%rec_backend
+            ! M-estimation needs soft weights: no population floor, whose placement assigns hard states
+            flex_policy%l_pop_floor        = .false.
+            flex_policy%l_keep_weights     = .true.
+            call run_refine3D_flex_init(flex_policy, trim(label)//' STATE SWEEP', params, cline, &
+                &cline%get_iarg('nstates'), flex_vols)
+            call parent%read(projfile)
+            call wset%new(parent, parent%os_ptcl3D)
+            states = weight_set_member_states(wset)
+            call wset%kill
+            call parent%kill
+            if( size(states) < 2 ) THROW_HARD(trim(label)//' state sweep: flex_pca gave fewer than two states with members')
+            parent_projfile = projfile
+        else
+            states          = states_in
+            parent_projfile = src_projfile
+        endif
+        nstates = size(states)
+        ! the project as given (or flex's copy), read only: the rows each child selects, and their halves, which the
+        ! one maker of the partition must not have to make (each child would make its own): it runs on a copy in memory
+        call parent%read(parent_projfile)
         nparent = parent%os_ptcl3D%get_noris()
         allocate(sel(nparent, nstates))
         do k = 1, nstates
@@ -206,28 +275,12 @@ contains
         if( nnohalf > 0 )then
             THROW_HARD(trim(label)//' state sweep: rows to refine have no half ('//int2str(nnohalf)//' would be labelled); make the project''s halves first')
         endif
-        ! the seed a direct run's process starts from: the given SIMPLE_SEED, or none
-        l_seed = has_global_seed()
-        seed   = 0_int64
-        if( l_seed ) seed = rnd_run_seed()
-        ! the sweep's directory and its copy of the parent, from the program, the project and the directory keys alone:
-        ! every child checks the whole command in its own parameter build
-        call simple_getcwd(entry_dir)
-        call cline_dir%set('prg',      prg)
-        call cline_dir%set('projfile', src_projfile)
-        call cline_dir%set('mkdir',    'yes')
-        if( cline%defined('outdir')   ) call cline_dir%set('outdir',   cline%get_carg('outdir'))
-        if( cline%defined('dir_exec') ) call cline_dir%set('dir_exec', cline%get_carg('dir_exec'))
-        call params%new(cline_dir)
-        call simple_getcwd(sweep_dir)
-        projfile = params%projfile
-        ! the command's project is the copy, where the command line interface appends its job entry
-        call cline%set('prg',      prg)
-        call cline%set('mkdir',    'yes')
-        call cline%set('projfile', projfile)
+        if( .not. l_flex_init ) call make_sweep_directory()
         template = cline
         call template%delete('outdir')
         call template%delete('dir_exec')
+        ! a child refines one state (nstates asked the sweep for flex's states)
+        call template%delete('nstates')
         write(logfhandle,'(A,I0,A)') '>>> '//trim(label)//' STATE SWEEP OF ', nstates, ' STATES'
         allocate(child_dirs(nstates), work_projfiles(nstates))
         do k = 1, nstates
@@ -313,6 +366,26 @@ contains
         call cline_s%kill
         call template%kill
         deallocate(params, cline_dir, template, cline_s, parent, halves, work, sel)
+
+    contains
+
+        ! the sweep's directory and its copy of the parent, from the program, the project and the directory keys alone:
+        ! every child checks the whole command in its own parameter build
+        subroutine make_sweep_directory()
+            call cline_dir%set('prg',      prg)
+            call cline_dir%set('projfile', src_projfile)
+            call cline_dir%set('mkdir',    'yes')
+            if( cline%defined('outdir')   ) call cline_dir%set('outdir',   cline%get_carg('outdir'))
+            if( cline%defined('dir_exec') ) call cline_dir%set('dir_exec', cline%get_carg('dir_exec'))
+            call params%new(cline_dir)
+            call simple_getcwd(sweep_dir)
+            projfile = params%projfile
+            ! the command's project is the copy, where the command line interface appends its job entry
+            call cline%set('prg',      prg)
+            call cline%set('mkdir',    'yes')
+            call cline%set('projfile', projfile)
+        end subroutine make_sweep_directory
+
     end subroutine run_refine3D_state_sweep
 
     ! The commander owns workflow sequencing, sampling and final reconstruction.
@@ -1054,7 +1127,7 @@ contains
         type(commander_refine3D)        :: xrefine3D
         policy%label            = WORKFLOW_LABEL
         ! the gridding M-step for the initialization: no PCG kernels and no solvent support needed
-        policy%flex_rec_backend = 'gridding'
+        policy%flex%rec_backend = 'gridding'
         call states_ctrl%new(policy)
         call cline%set('prg', 'refine3D_states')
         ! no weighted mode: the refinement moves the labels the frozen flex_pca weights were computed for;
@@ -1156,12 +1229,12 @@ contains
         ! the class-average lineage: one backend everywhere (PCG unless overridden), flex at the native box on
         ! the march's lpstart band and in shared memory, every row in every iteration, no stage maps for the GUI
         policy%label                   = WORKFLOW_LABEL
-        policy%flex_rec_backend        = rec_backend_arg%to_char()
-        policy%flex_rec_states_backend = rec_backend_arg%to_char()
-        policy%flex_min_neff           = FLEX_MIN_NEFF
-        policy%l_flex_native_box       = .true.
-        policy%l_flex_lp_lpstart       = .true.
-        policy%l_flex_shmem            = .true.
+        policy%flex%rec_backend        = rec_backend_arg%to_char()
+        policy%flex%rec_states_backend = rec_backend_arg%to_char()
+        policy%flex%min_neff           = FLEX_MIN_NEFF
+        policy%flex%l_native_box       = .true.
+        policy%flex%l_lp_lpstart       = .true.
+        policy%flex%l_shmem            = .true.
         policy%l_full_batch            = .true.
         policy%l_gui_stages            = .false.
         call states_ctrl%new(policy)

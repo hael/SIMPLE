@@ -505,6 +505,33 @@ leave out `state=` to refine every state of the weight set in turn: the state
 sweep of section 6 with `m_estimator=flex`. It merges the refined states into a
 copy of the `flex_pca` project and keeps its weight set.
 
+The `flex_pca` step can also run inside the sweep. On a single-state project
+(for example the output of `solve3D` or `refine3D_auto`), give the number of
+states instead of `state=`:
+
+```bash
+simple_exec prg=refine3D_auto \
+  projfile=<CONSENSUS_PROJECT.simple> \
+  nstates=<3_OR_MORE> m_estimator=flex \
+  pgrp=<POINT_GROUP> mskdiam=<MASK_DIAMETER_A> \
+  nparts=<PARTITIONS> nthr=<THREADS>
+```
+
+`flex_pca` divides the copy of the project in the sweep's directory into at most
+that many states (a state with too few particles is dropped) and publishes their
+soft weights; then every state is refined with its weights as above.
+`min_state_frac` is refused here: its population floor assigns every particle to
+one state, which would turn the weighted refinement into a hard-label one. Each
+state's kernel covers at least `min_neff` effective particles (default 2000): on a
+data set of a few thousand particles lower it (to a few percent of the particles),
+or the kernels span the whole set and every particle weighs about the same in
+every state. `flex_pca`
+starts from the project's consensus map. `refine3D_local` takes the same keys
+for a local refinement of the states: use it when the large variations are
+already resolved and the states differ in details. A project that already holds a
+state weight set is refused with `nstates`: leave it out to refine the states of
+the earlier `flex_pca` run.
+
 For comparison, run the same command without `m_estimator=flex`. The default
 `m_estimator=no` with `state=` refines only the particles labelled with the
 state. `reconstruct3D` reads the weights in the same way: with
