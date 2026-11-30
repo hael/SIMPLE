@@ -64,6 +64,8 @@ type :: eul_prob_tab
     type(prob_readout)          :: rec_last                                            !< the last closed assignment's readout record (get_readout)
     integer                     :: view_nptcls   = 0, view_npose = 0, view_nmerged = 0 !< the extras after the view solves (set_view_readout)
     real(dp)                    :: view_wc_sum   = 0.d0
+    integer(int64)              :: disk_ntable   = 0_int64                             !< table cell refinements the disk rejected (the fills)
+    integer(int64)              :: disk_njoint   = 0_int64                             !< continuous solves the disk demoted (set_disk_readout)
     logical                     :: l_assign_open = .false.
     logical                     :: l_extras      = .false.                             !< the weighted insertion's extras are selected (topk > 1, a cone)
     integer                     :: kmax          = 1                                   !< poses per particle of the weighted insertion
@@ -91,6 +93,8 @@ type :: eul_prob_tab
     ! GLOBAL PROCEDURES (used only by the global eul_prob_tab object)
     procedure          :: set_insert_cone
     procedure          :: set_view_readout
+    procedure          :: set_disk_readout
+    procedure          :: put_disk_readout
     ! REFERENCE INDEX MAPPING
     procedure          :: ref_state
     procedure          :: ref_proj
@@ -419,6 +423,7 @@ contains
             bank_ithr = gso%get_bank_builds()
             self%fill_profile%bank_builds = self%fill_profile%bank_builds + bank_ithr
             self%fill_profile%fit_counts  = self%fill_profile%fit_counts  + fit_ithr
+            self%disk_ntable = self%disk_ntable + gso%get_disk_rejects()
         end subroutine add_counters
 
         !> the batch's particles by half (porder) and its blocks of one half (blocks: first and last position in porder),
@@ -1232,6 +1237,7 @@ contains
         rec%view_npose   = self%view_npose
         rec%view_nmerged = self%view_nmerged
         rec%view_wc_sum  = self%view_wc_sum
+        call self%put_disk_readout(rec)
         if( self%l_extras ) call self%insert_tab%counts(rec%ins_nptcls, rec%ins_npose, rec%ins_wc_sum, rec%ins_nelig, &
             &rec%ins_ncapped, rec%kmax)
         rec%neff_nrows    = self%neff%nkept()
@@ -1512,6 +1518,24 @@ contains
         self%view_nmerged = nmerged
         self%view_wc_sum  = wc_sum
     end subroutine set_view_readout
+
+    !> the continuous solves the disk demoted over the assignment's particles (the matcher, before close_assignment)
+    subroutine set_disk_readout( self, njoint )
+        class(eul_prob_tab), intent(inout) :: self
+        integer(int64),      intent(in)    :: njoint
+        self%disk_njoint = njoint
+    end subroutine set_disk_readout
+
+    !> the disk's counts into the closing assignment's record, then cleared for the next
+    subroutine put_disk_readout( self, rec )
+        class(eul_prob_tab), intent(inout) :: self
+        type(prob_readout),  intent(inout) :: rec
+        rec%l_disk       = self%p_ptr%l_centring
+        rec%disk_ntable  = self%disk_ntable
+        rec%disk_njoint  = self%disk_njoint
+        self%disk_ntable = 0_int64
+        self%disk_njoint = 0_int64
+    end subroutine put_disk_readout
 
     ! read from the global assignment map to local partition for shift search and further refinement
 

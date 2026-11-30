@@ -54,6 +54,7 @@ type :: pftc_shsrch_grad
     integer(int64)            :: profile_alternations     = 0_int64       !< L-BFGS-B / discrete in-plane alternations
     integer(int64)            :: profile_grid_points      = 0_int64       !< coarse-grid points scored
     integer(int64)            :: profile_minimize_calls   = 0_int64       !< calls of minimize
+    integer(int64)            :: profile_disk_rejects     = 0_int64       !< refinements the disk bound sent back to their seed
     ! the discrete-angle callback: its calls, the rotation changes, and the 'lm' re-evaluations at a changed rotation
     integer(int64)            :: profile_callbacks       = 0_int64
     integer(int64)            :: profile_angle_changes   = 0_int64
@@ -121,6 +122,7 @@ contains
     procedure          :: get_profile          => grad_shsrch_get_profile
     procedure          :: get_fit_profile      => grad_shsrch_get_fit_profile
     procedure          :: get_bank_builds      => grad_shsrch_get_bank_builds
+    procedure          :: get_disk_rejects     => grad_shsrch_get_disk_rejects
     procedure, private :: try_grid_fit
     procedure, private :: build_grid_bank
     procedure, private :: objfun_vals
@@ -322,7 +324,10 @@ contains
         cxy = self%minimize(irot=irot, sh_rot=.true., xy_in=xy_cell, prior_origin=.true.)
         call self%ospec%set_limits(lims_orig)
         if( irot > 0 )then
-            if( .not. shift_inside_disk(cxy(2:3), disk_radius) ) irot = 0
+            if( .not. shift_inside_disk(cxy(2:3), disk_radius) )then
+                irot = 0
+                self%profile_disk_rejects = self%profile_disk_rejects + 1_int64
+            endif
         endif
         if( irot < 1 )then
             ! A rejected refinement retains the valid cell, scored at its own best rotation.
@@ -349,6 +354,18 @@ contains
         inside = all(ieee_is_finite(xy))
         if( inside ) inside = sum(real(xy, dp)**2) <= bound**2
     end function shift_inside_disk
+
+    !> A shift within rel_tol of the disk's diameter from its rim, or beyond it, is pinned by the disk as a box bound
+    !! pins a coordinate; absent or zero radius pins nothing.
+    pure logical function shift_pinned_at_disk( xy, radius, rel_tol ) result( pinned )
+        real,           intent(in) :: xy(2)
+        real, optional, intent(in) :: radius
+        real(dp),       intent(in) :: rel_tol
+        pinned = .false.
+        if( .not. present(radius) ) return
+        if( radius <= 0. ) return
+        pinned = sqrt(sum(real(xy, dp)**2)) > real(radius, dp) * (1.d0 - 2.d0 * rel_tol)
+    end function shift_pinned_at_disk
 
     !> The shift prior of the next minimisations: sigma2 the shift variance per axis (pixels^2, from the previous
     !! iteration's shift increments), temp the particle's temperature (posterior_temperature, untempered: the prior
@@ -921,7 +938,7 @@ contains
         integer,                 intent(in)            :: irot_in
         real(dp),                optional, intent(out) :: xsol(:)     !< the result's point: the solution when improved, else the seed (shift in the reference frame, rotation index[, tilts])
         real,                    optional, intent(in)  :: rotind_seed !< geometric proposal's exact stored in-plane coordinate
-        real,                    optional, intent(in)  :: disk_radius !< positive: bound the increment from the stored shift
+        real,                    optional, intent(in)  :: disk_radius !< positive: a solution pinned at this disk about the stored shift is not an improvement
         ! a final cost this far outside its physical range is a series artifact: invalid solve
         real(dp), parameter :: JOINT_NEG_COST_TOL = 1.d-2
         ! a gain must be material, not solver noise
@@ -1013,7 +1030,6 @@ contains
                 &all(real(self%ospec%x,dp) <= &
                 &real(self%ospec%limits(:,2),dp)+coordinate_tol(1:ndim))
         endif
-        if( valid_coordinates ) valid_coordinates = shift_inside_disk(self%ospec%x(1:2), disk_radius)
         valid_result = self%joint_initial_cost_valid .and. ieee_is_finite(initial_cost) .and. &
             &ieee_is_finite(final_cost) .and. valid_coordinates
         if( valid_result )then
@@ -1049,6 +1065,13 @@ contains
                     exit
                 endif
             end do
+        endif
+        ! the disk is a bound like the box's: a solution at or beyond its rim is demoted to the seed
+        if( improved_result )then
+            if( shift_pinned_at_disk(self%ospec%x(1:2), disk_radius, JOINT_BOUND_TOL) )then
+                improved_result = .false.
+                self%profile_disk_rejects = self%profile_disk_rejects + 1_int64
+            endif
         endif
         if( .not. valid_result )then
             ! return the incoming seed cell (irot = irot_in) and its score
@@ -1346,6 +1369,11 @@ contains
         grad_shsrch_get_bank_builds = self%profile_bank_builds
     end function grad_shsrch_get_bank_builds
 
+    pure integer(int64) function grad_shsrch_get_disk_rejects( self )
+        class(pftc_shsrch_grad), intent(in) :: self
+        grad_shsrch_get_disk_rejects = self%profile_disk_rejects
+    end function grad_shsrch_get_disk_rejects
+
     !> a reference-frame shift lies inside the search box
     logical function in_limits( self, xy )
         class(pftc_shsrch_grad), intent(in) :: self
@@ -1368,6 +1396,7 @@ contains
         self%profile_alternations    = 0_int64
         self%profile_grid_points     = 0_int64
         self%profile_minimize_calls  = 0_int64
+        self%profile_disk_rejects    = 0_int64
         self%profile_fit             = 0_int64
         self%profile_bank_builds     = 0_int64
         self%profile_callbacks       = 0_int64

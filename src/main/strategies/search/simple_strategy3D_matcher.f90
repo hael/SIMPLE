@@ -90,6 +90,8 @@ contains
         logical,                   allocatable         :: view_counted(:)
         integer(int64)                                 :: view_counts(6) !< view solves, sections cut, cost evaluations, extras solved, inserted, merged
         integer                                        :: view_nptcls_ins
+        integer,                   allocatable         :: disk_njoint_b(:) !< per particle of the batch: continuous solves the disk demoted
+        integer(int64)                                 :: disk_njoint
         real(dp)                                       :: view_wc_sum
         type(cartft_calc),         allocatable, target :: cftc_view      !< the B-spline references of the view refinement (cont_view)
         type(ori)                                      :: orientation
@@ -242,6 +244,8 @@ contains
         allocate(view_nsolved(batchsz_max), view_nins(batchsz_max), view_nmerged(batchsz_max), source=0)
         allocate(view_wc(batchsz_max), source=1.)
         allocate(view_counted(batchsz_max), source=.false.)
+        allocate(disk_njoint_b(batchsz_max), source=0)
+        disk_njoint     = 0_int64
         view_counts     = 0_int64
         view_nptcls_ins = 0
         view_wc_sum     = 0.d0
@@ -278,6 +282,7 @@ contains
             t_region = omp_get_wtime()
             ! a particle's cost varies, so the schedule is dynamic: a particle is searched whole by one thread, so the
             ! order changes only which thread, and so which random draws, it meets
+            disk_njoint_b = 0
             !$omp parallel do default(shared) private(iptcl,iptcl_batch,iptcl_map,ithr,t_ptcl) firstprivate(orientation) &
             !$omp schedule(dynamic) proc_bind(close)
             do iptcl_batch = 1, batchsz
@@ -307,6 +312,7 @@ contains
                 ts_thr(ithr) = ts_thr(ithr) + (omp_get_wtime() - t_ptcl)
             enddo
             !$omp end parallel do
+            disk_njoint = disk_njoint + int(sum(disk_njoint_b(1:batchsz)),int64)
             ! the extras' outcome under cont_view, summed over the batch for the bench and the readout
             do iptcl_batch = 1,batchsz
                 if( .not. view_counted(iptcl_batch) ) cycle
@@ -327,6 +333,7 @@ contains
             ! the extras' outcome after the view solves (cont_view) goes into the record the table writes or reports
             if( p_ptr%l_cont_view ) call eulprob_obj_part%set_view_readout(view_nptcls_ins, int(view_counts(5)), &
                 &int(view_counts(6)), view_wc_sum)
+            call eulprob_obj_part%set_disk_readout(disk_njoint)
             call eulprob_obj_part%close_assignment
             if( present(readout) ) readout = eulprob_obj_part%get_readout()
             if( ctrl%do_bench ) fill_prof = eulprob_obj_part%get_fill_profile()
@@ -738,6 +745,10 @@ contains
                 ! the committed pose's view solve (cont_view): its point for the sigma2 residual; the extras' outcome
                 view_sol(iptcl_batch)     = view_solve()
                 view_counted(iptcl_batch) = .false.
+                select type( prob_srch => strategy3Dsrch(iptcl_batch)%ptr )
+                    type is( strategy3D_prob )
+                        disk_njoint_b(iptcl_batch) = prob_srch%s%get_disk_rejects()
+                end select
                 if( p_ptr%l_cont_view )then
                     select type( prob_srch => strategy3Dsrch(iptcl_batch)%ptr )
                         type is( strategy3D_prob )

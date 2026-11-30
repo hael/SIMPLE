@@ -849,10 +849,11 @@ contains
         real, parameter :: RADIUS = 3., SEED(2) = [1.8, 1.8], PLANTED(2) = [2.5, 2.5]
         real, parameter :: SCORE_TOL = 5.e-5 ! single-precision polar sums versus the double-precision joint objective
         real, allocatable :: scores(:)
-        real    :: lims(2,2), jlims(3,2), free_pose(3), disk_pose(3), inside_pose(3), seed_score, seed_sh(2)
+        real    :: lims(2,2), jlims(3,2), free_pose(3), disk_pose(3), inside_pose(3), rim_pose(3), seed_score, seed_sh(2)
         real(dp) :: rotind, seed_cost, grad(3)
         integer  :: irot, seed_rot, mode
         logical  :: refined, valid, improved, had_schedule, saved_schedule
+        logical  :: attempted, l_improved, no_improvement, invalid
         write(*,'(A)') 'test_disk_refinement_boundaries'
         allocate(b, p, route, cell, joint)
         call build_fixture(b, p, OBJ_EUCLID, LP_LOW, 0., PLANTED, .false.)
@@ -878,6 +879,7 @@ contains
         irot = seed_rot
         call cell%minimize_in_cell(irot, SEED, 0.9, inside_pose, refined, disk_radius=4.)
         call assert_true(all(abs(inside_pose - free_pose) < 1.e-6), 'an improving cell refinement inside the disk is unchanged')
+        call assert_int(1, int(cell%get_disk_rejects()), 'the cell search counts its one disk rejection')
         call cell%kill
         jlims(1:2,:) = lims
         jlims(3,:) = [-1., real(b%pftc%get_nrots())+2.]
@@ -889,18 +891,26 @@ contains
         call assert_true(norm2(free_pose(2:3)) > RADIUS + 0.2, 'negative control: joint refinement escapes the disk inside the square')
         disk_pose = joint%minimize_joint(irot, SEED, sh_rot=.true., rotind_frac=rotind, &
             &evaluation_valid=valid, improved=improved, irot_in=seed_rot, disk_radius=RADIUS)
-        call assert_false(valid, 'the joint solve rejects an out-of-disk result')
-        call assert_false(improved, 'the rejected joint result cannot be committed as an improvement')
-        call assert_int(seed_rot, irot, 'the rejected joint result retains the seed angle')
+        ! the disk is a bound like the box's: the out-of-disk solution is a valid solve demoted to its seed
+        call assert_true(valid, 'an out-of-disk joint result is a valid solve')
+        call assert_false(improved, 'the out-of-disk joint result is demoted, not committed as an improvement')
+        call assert_int(seed_rot, irot, 'the demoted joint result retains the seed angle')
         ! Exact equality checks an untouched fallback coordinate, not numerical agreement.
-        call assert_true(rotind == real(seed_rot,dp), 'the rejected joint result retains the seed fractional coordinate')
-        call assert_true(all(abs(disk_pose(2:3) - seed_sh) < 1.e-6), 'the rejected joint result retains the seed shift')
+        call assert_true(rotind == real(seed_rot,dp), 'the demoted joint result retains the seed fractional coordinate')
+        call assert_true(all(abs(disk_pose(2:3) - seed_sh) < 1.e-6), 'the demoted joint result retains the seed shift')
         call b%pftc%gen_raw_euclid_grad_at_angle(1, 1, real(SEED,dp), real(seed_rot,dp), seed_cost, grad)
-        call assert_true(abs(disk_pose(1) - real(exp(-seed_cost))) < SCORE_TOL, 'the rejected joint result carries the seed objective')
+        call assert_true(abs(disk_pose(1) - real(exp(-seed_cost))) < SCORE_TOL, 'the demoted joint result carries the seed objective')
+        call assert_int(1, int(joint%get_disk_rejects()), 'the joint search counts its disk demotion')
         inside_pose = joint%minimize_joint(irot, SEED, sh_rot=.true., rotind_frac=rotind, &
             &evaluation_valid=valid, improved=improved, irot_in=seed_rot, disk_radius=4.)
         call assert_true(valid .and. improved, 'an improving joint result inside the disk is accepted')
         call assert_true(all(abs(inside_pose - free_pose) < 1.e-6), 'the accepted joint pose and score are unchanged')
+        ! a solution inside the disk but at its rim is pinned there, as at a box bound
+        rim_pose = joint%minimize_joint(irot, SEED, sh_rot=.true., rotind_frac=rotind, &
+            &evaluation_valid=valid, improved=improved, irot_in=seed_rot, disk_radius=1.001*norm2(free_pose(2:3)))
+        call assert_true(valid .and. .not. improved, 'a joint result at the disk rim is demoted to its seed')
+        call assert_true(all(abs(rim_pose(2:3) - seed_sh) < 1.e-6), 'the rim-pinned joint result retains the seed shift')
+        call assert_int(2, int(joint%get_disk_rejects()), 'the joint search counts the rim demotion')
         call joint%kill
         ! The real 2D caller supplies the disk only for a disk search, independently of the accumulated shift.
         p%ncls = p%nspace
@@ -935,11 +945,13 @@ contains
             if( mode == 2 )then
                 call assert_true(norm2(route%best_shvec) > RADIUS + 0.2, '2D local windows retain rectangular shift bounds')
             else
-                ! Exact equality requires the incoming pose and score to remain untouched.
-                call assert_true(all(route%best_shvec == seed_sh), '2D disk rejection preserves the incoming shift exactly')
-                call assert_int(seed_rot, route%best_rot, '2D disk rejection preserves the incoming grid angle')
-                call assert_true(route%best_corr == seed_score, '2D disk rejection preserves the incoming score exactly')
-                call assert_false(route%has_continuous_e3, '2D disk rejection cannot publish a fractional angle')
+                ! the demoted solve commits the incoming cell re-scored by the joint objective
+                call route%get_continuous_route_status(attempted, l_improved, no_improvement, invalid)
+                call assert_true(attempted .and. no_improvement .and. .not. invalid, '2D disk demotion is a non-improving solve')
+                call assert_true(all(abs(route%best_shvec - seed_sh) < 1.e-5), '2D disk demotion retains the incoming shift')
+                call assert_int(seed_rot, route%best_rot, '2D disk demotion retains the incoming grid angle')
+                call assert_true(abs(route%best_corr - seed_score) < SCORE_TOL, '2D disk demotion carries the incoming score')
+                call assert_false(route%has_continuous_e3, '2D disk demotion cannot publish a fractional angle')
             endif
         enddo
         call route%kill

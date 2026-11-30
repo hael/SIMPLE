@@ -17,7 +17,7 @@ implicit none
 integer, parameter :: CONT_ROUTE_NOT_ATTEMPTED  = 0
 integer, parameter :: CONT_ROUTE_IMPROVED       = 1
 integer, parameter :: CONT_ROUTE_NO_IMPROVEMENT = 2
-integer, parameter :: CONT_ROUTE_INVALID        = 3 ! numerical failures and domain rejections, including the disk bound
+integer, parameter :: CONT_ROUTE_INVALID        = 3 ! numerical failures and domain rejections
 
 public :: strategy3D_srch, strategy3D_spec, view_solve
 private
@@ -120,6 +120,7 @@ type strategy3D_srch
     procedure          :: uses_continuous_refinement
     procedure          :: joint_evaluation_invalid
     procedure          :: get_continuous_route_status
+    procedure          :: get_disk_rejects
     procedure          :: kill
 end type strategy3D_srch
 
@@ -833,6 +834,12 @@ contains
         no_improvement = self%continuous_route_outcome == CONT_ROUTE_NO_IMPROVEMENT
         invalid        = self%continuous_route_outcome == CONT_ROUTE_INVALID
     end subroutine get_continuous_route_status
+
+    !> the particle's continuous solves (committed pose and extras) that the disk bound demoted to their seed
+    pure integer function get_disk_rejects( self )
+        class(strategy3D_srch), intent(in) :: self
+        get_disk_rejects = int(self%joint_inpl_optimizer%get_disk_rejects() + self%view_optimizer%get_disk_rejects())
+    end function get_disk_rejects
 
     subroutine kill( self )
         class(strategy3D_srch), intent(inout) :: self

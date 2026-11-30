@@ -20,7 +20,7 @@ private
 integer, parameter :: CONT_ROUTE_NOT_ATTEMPTED  = 0
 integer, parameter :: CONT_ROUTE_IMPROVED       = 1
 integer, parameter :: CONT_ROUTE_NO_IMPROVEMENT = 2
-integer, parameter :: CONT_ROUTE_INVALID        = 3 ! numerical failures and domain rejections, including the disk bound
+integer, parameter :: CONT_ROUTE_INVALID        = 3 ! numerical failures and domain rejections
 
 type strategy2D_spec
     type(eul_prob_tab2D),   pointer :: eulprob_obj_part2D => null()

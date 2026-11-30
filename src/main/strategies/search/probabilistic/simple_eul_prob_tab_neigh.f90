@@ -1212,6 +1212,7 @@ contains
         rec%view_npose    = self%view_npose
         rec%view_nmerged  = self%view_nmerged
         rec%view_wc_sum   = self%view_wc_sum
+        call self%put_disk_readout(rec)
         if( .not. self%l_extras .and. self%insert_cone%is_open() ) rec%kmax = 1
         if( self%l_extras ) call self%insert_tab%counts(rec%ins_nptcls, rec%ins_npose, rec%ins_wc_sum, rec%ins_nelig, &
             &rec%ins_ncapped, rec%kmax)
@@ -1627,6 +1628,7 @@ contains
             self%fill_profile%alternations    = self%fill_profile%alternations    + alt_ithr
             self%fill_profile%grid_points     = self%fill_profile%grid_points     + grid_ithr
             self%fill_profile%minimize_calls  = self%fill_profile%minimize_calls  + min_ithr
+            self%disk_ntable = self%disk_ntable + grad_obj(ithr)%get_disk_rejects()
         enddo
         if( .not. present(grad_disk) ) return
         if( .not. self%p_ptr%l_centring ) return
@@ -1637,6 +1639,7 @@ contains
             self%fill_profile%alternations    = self%fill_profile%alternations    + alt_ithr
             self%fill_profile%grid_points     = self%fill_profile%grid_points     + grid_ithr
             self%fill_profile%minimize_calls  = self%fill_profile%minimize_calls  + min_ithr
+            self%disk_ntable = self%disk_ntable + grad_disk(ithr)%get_disk_rejects()
         enddo
     end subroutine record_neigh_fill_profile
 

@@ -1080,11 +1080,12 @@ contains
         call del_file(PHANTOM)
     end subroutine test_continuous_seed_beyond_window
 
-    !> Both 3D consumers reject a square-interior optimum outside the disk, at several rotated frames.
+    !> Both 3D consumers demote a square-interior optimum outside the disk to the incoming cell, at several rotated frames.
     subroutine test_continuous_disk_boundary()
         character(len=*), parameter :: PHANTOM = 'tmp_strategy3D_disk_boundary.mrc'
         real, parameter :: RADIUS = 3., SEED(2) = [1.8, 1.8], PLANTED(2) = [2.5, 2.5]
         real, parameter :: STORED_SHIFT(2) = [8., -6.]
+        real, parameter :: SCORE_TOL = 5.e-5 ! single-precision polar sums versus the double-precision joint objective
         class(builder),         allocatable, target :: b
         class(parameters),      allocatable, target :: p
         class(cmdline),         allocatable         :: cline
@@ -1094,12 +1095,13 @@ contains
         real, allocatable, target :: sigma2(:,:)
         real, allocatable :: scores(:)
         real :: seed_sh(2), sh(2), corr, inpl_coord, seed_corr, euler(3), total_shift(2)
-        integer :: pftsz, kfromto(2), pdim(3), k, pp, inpl, irot, mode
-        logical :: inpl_valid
+        integer :: pftsz, kfromto(2), pdim(3), k, pp, inpl, irot, mode, nrejects
+        logical :: inpl_valid, attempted, improved, no_improvement, invalid
         write(*,'(A)') 'test_continuous_disk_boundary'
         allocate(b, p, cline, srch)
         call one_particle_fixture(PHANTOM, STORED_SHIFT, b, p, cline, srch, spec, trs=RADIUS, objfun='euclid')
         call set_fixed_seed(20261127)
+        nrejects = 0
         p%l_centring = .true.
         p%shift_sigma = RADIUS * p%smpd / 3.
         pftsz = b%pftc%get_pftsz()
@@ -1138,20 +1140,27 @@ contains
                 if( mode == 2 )then
                     call assert_true(norm2(sh) > RADIUS + 0.2, 'negative control: 3D probability windows retain square-interior optima')
                 else
-                    call assert_true(all(sh == seed_sh), '3D probability disk rejection retains the incoming shift exactly')
-                    call assert_true(corr == seed_corr, '3D probability disk rejection retains the incoming score exactly')
-                    call assert_int(inpl, irot, '3D probability disk rejection retains the incoming rotation')
-                    call assert_false(inpl_valid, '3D probability disk rejection publishes no fractional rotation')
+                    ! the demoted solve commits the incoming cell re-scored by the joint objective
+                    call assert_true(all(abs(sh - seed_sh) < 1.e-5), '3D probability disk demotion retains the incoming shift')
+                    call assert_true(abs(corr - seed_corr) < SCORE_TOL, '3D probability disk demotion carries the incoming score')
+                    call assert_int(inpl, irot, '3D probability disk demotion retains the incoming rotation')
+                    call assert_false(inpl_valid, '3D probability disk demotion publishes no fractional rotation')
+                    call srch%get_continuous_route_status(attempted, improved, no_improvement, invalid)
+                    call assert_true(attempted .and. no_improvement .and. .not. invalid, '3D probability disk demotion is a non-improving solve')
+                    nrejects = nrejects + 1
+                    call assert_int(nrejects, srch%get_disk_rejects(), '3D probability disk demotion is counted')
                 endif
                 call srch%store_discrete_seed_solution(1, inpl, seed_corr, seed_sh)
                 call srch%refine_selected_continuously(1)
                 if( mode == 2 )then
                     call assert_true(norm2(s3D%proj_space_shift(:,1,1)) > RADIUS + 0.2, 'negative control: classic 3D windows retain square-interior optima')
                 else
-                    call assert_true(all(s3D%proj_space_shift(:,1,1) == seed_sh), 'classic 3D disk rejection retains the incoming shift exactly')
-                    call assert_true(s3D%proj_space_corrs(1,1) == seed_corr, 'classic 3D disk rejection retains the incoming score exactly')
-                    call assert_int(inpl, s3D%proj_space_inplinds(1,1), 'classic 3D disk rejection retains the incoming rotation')
-                    call assert_false(s3D%proj_space_inplvalid(1,1), 'classic 3D disk rejection publishes no fractional rotation')
+                    call assert_true(all(abs(s3D%proj_space_shift(:,1,1) - seed_sh) < 1.e-5), 'classic 3D disk demotion retains the incoming shift')
+                    call assert_true(abs(s3D%proj_space_corrs(1,1) - seed_corr) < SCORE_TOL, 'classic 3D disk demotion carries the incoming score')
+                    call assert_int(inpl, s3D%proj_space_inplinds(1,1), 'classic 3D disk demotion retains the incoming rotation')
+                    call assert_false(s3D%proj_space_inplvalid(1,1), 'classic 3D disk demotion publishes no fractional rotation')
+                    nrejects = nrejects + 1
+                    call assert_int(nrejects, srch%get_disk_rejects(), 'classic 3D disk demotion is counted')
                     call candidate_pose(srch, 1, inpl, seed_sh, euler, total_shift)
                     call assert_true(all(abs(total_shift - (STORED_SHIFT + seed_sh)) < 1.e-6), 'the disk bounds the increment, not the accumulated 3D shift')
                 endif

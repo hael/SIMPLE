@@ -158,6 +158,9 @@ type :: prob_readout
     integer(int64)           :: inpl_npose    = 0_int64                             !< entries inserted (a collapsed particle counts one)
     integer(int64)           :: inpl_nsingle  = 0_int64                             !< particles whose quadrature collapsed to one angle
     real(dp)                 :: inpl_neff_sum = 0.d0                                !< sum over those particles of exp(entropy) of the row
+    logical                  :: l_disk        = .false.                             !< the dynamic centring's disk was in force (3D)
+    integer(int64)           :: disk_ntable   = 0_int64                             !< table cell refinements the disk rejected
+    integer(int64)           :: disk_njoint   = 0_int64                             !< continuous solves the disk demoted to their seed
 end type prob_readout
 
 !> One extra pose of a particle for the weighted insertion (topk > 1): the reference (the full index over the states), its in-plane index, its
@@ -1439,6 +1442,9 @@ contains
         write(funit,'(a,1x,i0)')      'inpl_npose',    rec%inpl_npose
         write(funit,'(a,1x,i0)')      'inpl_nsingle',  rec%inpl_nsingle
         write(funit,'(a,1x,es24.16)') 'inpl_neff_sum', rec%inpl_neff_sum
+        write(funit,'(a,1x,l1)')      'l_disk',        rec%l_disk
+        write(funit,'(a,1x,i0)')      'disk_ntable',   rec%disk_ntable
+        write(funit,'(a,1x,i0)')      'disk_njoint',   rec%disk_njoint
         write(funit,'(a,1x,i0)')      'state_nstates', rec%states%nstates
         if( rec%states%nstates > 0 )then
             write(funit,'(a,1x,i0)')      'state_nrows',         rec%states%nrows
@@ -1491,6 +1497,9 @@ contains
         call read_i8 ('inpl_npose',    rec%inpl_npose)
         call read_i8 ('inpl_nsingle',  rec%inpl_nsingle)
         call read_dp ('inpl_neff_sum', rec%inpl_neff_sum)
+        call read_log('l_disk',        rec%l_disk)
+        call read_i8 ('disk_ntable',   rec%disk_ntable)
+        call read_i8 ('disk_njoint',   rec%disk_njoint)
         call read_int('state_nstates', nstates)
         if( nstates > 0 )then
             call rec%states%new(nstates)
@@ -1581,6 +1590,9 @@ contains
         acc%inpl_npose    = acc%inpl_npose    + rec%inpl_npose
         acc%inpl_nsingle  = acc%inpl_nsingle  + rec%inpl_nsingle
         acc%inpl_neff_sum = acc%inpl_neff_sum + rec%inpl_neff_sum
+        acc%l_disk        = acc%l_disk .or. rec%l_disk
+        acc%disk_ntable   = acc%disk_ntable   + rec%disk_ntable
+        acc%disk_njoint   = acc%disk_njoint   + rec%disk_njoint
         call acc%states%add(rec%states)
     end subroutine add_prob_readout
 
@@ -1640,6 +1652,9 @@ contains
                         &'(no FSC yet for the insertion cone)')
                 endif
                 call rec%states%report(prob_beta)
+                if( rec%l_disk ) write(logfhandle,'(A)') log_item('DISK BOUND', int2str(int(rec%disk_njoint))//&
+                    &' continuous solves demoted to their seed, '//int2str(int(rec%disk_ntable))//&
+                    &' table refinements rejected')
                 if( rec%route == PROB_READOUT_3D_NEIGH )then
                     if( rec%nkept > 0 ) write(logfhandle,'(A,I0,A)') '>>> WARNING: ', rec%nkept, &
                         &' particles without a valid neighbourhood candidate, orientation kept'

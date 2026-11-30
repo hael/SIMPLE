@@ -725,13 +725,16 @@ starts at, and is judged against, the pose it refines (the review's T1,
 the window was projected into it and kept with the projected pose's score.
 The disk remains circular through both refinement stages: `minimize_in_cell`
 rejects an escaping result and re-scores the valid coarse cell at its best grid
-rotation; `minimize_joint` rejects an escaping result so the consumer retains
-the coupled incoming pose and score. Dense and neighbourhood tables, classic
-searches, extra poses and joint view refinement use the same rule. The radius
-is `disk_radius_px` before any rectangular-limit expansion, with only
-floating-point rotation roundoff allowed. It bounds the native-pixel increment
-from the stored shift, not the accumulated shift. Local-window searches keep
-their rectangular refinement bounds.
+rotation; `minimize_joint` treats the disk as a bound like the box's: a solution
+beyond the rim, or within `JOINT_BOUND_TOL` of the diameter inside it, is a valid
+solve demoted to its seed (not improved), and the consumer commits the incoming
+cell re-scored, as it does for a box-pinned solution. Dense and neighbourhood
+tables, classic searches, extra poses and joint view refinement use the same
+rule. The radius is `disk_radius_px` before any rectangular-limit expansion. It
+bounds the native-pixel increment from the stored shift, not the accumulated
+shift. Local-window searches keep their rectangular refinement bounds. The
+probabilistic routes report per iteration (`DISK BOUND`) the continuous solves
+demoted and the table cell refinements rejected.
 Every posterior draw of the tables, the fills' in-plane draws
 (`pftc%ptcl_posterior_temp`) and the assignments' direction, class and
 neighbourhood draws alike, runs at one tempering factor times the particle
