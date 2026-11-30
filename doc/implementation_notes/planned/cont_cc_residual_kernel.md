@@ -1,12 +1,17 @@
 # A float32 correlation kernel in residual form for continuous pose refinement
 
-Planned 2026-11-29, decisions proposed, not ruled, not launched. It waits for the float32 kernels run
-(`float32_kernels_and_pcg_precond.md`, run `f32_pcg`) to be committed: this plan builds on that run's pixel table and
-array gather and is pinned to it.
+Planned 2026-11-29; ruled by Hans 2026-11-30 (decisions 1-5, 7 and 8 as proposed, decision 6 replaced: ruling R1 in
+Progress); not launched. It builds on the float32 kernels run (`float32_kernels_and_pcg_precond.md`, run `f32_pcg`):
+its pixel table and array gather.
 
-**Base.** Master `7c54d3599` with the `f32_pcg` diff in the working tree, uncommitted (2026-11-29, after the
-Apple-silicon read and the gather fix of that read). Before launch, re-pin to the commit that lands `f32_pcg` and
-re-check "What the code check found" there.
+**Base.** Master `d860f264e` (2026-11-30): `df7810e2f` lands `f32_pcg` with the Apple-silicon read's gather fix and
+the PCG chain fix, `d860f264e` its skill lines. "What the code check found" was re-checked there on 2026-11-30.
+
+**Purpose (R1).** The kernel is the CPU mirror of the numerics the GPU route will run, so the CPU path can test them
+at length before the integration (`mlx_fortran_division_of_work.md`). mlx-fortran's cartft toy (K5) computes the
+per-pixel terms in float32 with partials added in double on the host, and its correlation does not resolve a pose
+closer than about 1e-4 rad in float32 (a claim of that repository, not measured in SIMPLE: decision 5 measures it).
+It is adopted on its numerics, not on its speed.
 
 ## 1. Why
 
@@ -45,13 +50,14 @@ needs and the current layout does not give is |M|, the model's norm at the curre
 - **Thread identity.** Partial sums are cut by the pixel table's order (blocks of a fixed count), never by the
   thread; a cc solve's result does not depend on the team.
 - **Off-state.** None: no parameter, no switch, no compile flag. `pose_normal_terms_dp` stays as the reference of
-  the testers, as for Euclid. A kernel that fails its bar is restored.
-- **Both architectures.** Nothing is committed before the Dell and the Mac both pass decisions 4 to 6.
+  the testers, as for Euclid. A kernel that fails decision 4 or 7 is restored.
+- **Both architectures.** Nothing is committed before the Dell and the Mac both pass decisions 4, 5 and 7.
 
-## 3. Decisions (proposed 2026-11-29; numbers tagged by origin)
+## 3. Decisions (proposed 2026-11-29, ruled 2026-11-30; numbers tagged by origin)
 
 1. **Norm first, by two passes over gathered arrays.** The pass that needs |M| gathers the whole band first into
-   arrays of the table's length (value and three derivatives), sums |M|^2 = sum |wp V|^2 in double, then runs the
+   arrays of the table's length (value and three derivatives), sums |M|^2 = sum |wp V|^2 as float32 partials per
+   block of `CART_EUCLID_BLOCK` added in double (the GPU's form, R1: no per-pixel double), then runs the
    float32 residual pass over the stored arrays. The gather is the kernel's dominant cost, so it runs once. The arrays
    are allocatable locals of the call (heap, not stack: macOS gives secondary threads 512 KB), sized by the table:
    about 0.7 MB per thread at `box_crop` 256 (guessed, from about 22,600 half-plane pixels at shell 120). Rejected
@@ -78,11 +84,10 @@ needs and the current layout does not give is |M|, the model's norm at the curre
    must fail the step ceiling at the truth pose, by at least a factor of 10 (guessed, from mlx-fortran's 1e-4 against
    1e-7). If it passes, the premise does not hold for SIMPLE's operator: stop, and the plan reduces to the naive form,
    which the maintainer rules on.
-6. **Speed bar (decision 6 of `f32_pcg`).** On `cont_refine3D_bench objfun=cc`, the search's thread-nanoseconds per
-   pixel-evaluation fall by at least 10 % in the local regime (guessed: the Euclidean kernel gave 18 %, the second
-   pass costs part of it) and by more than twice the A-A spread, at the full team on the Dell (24 threads) and on the
-   Mac (its core count), six interleaved rounds each way; at one pinned thread not more than 2 % slower. The capture
-   regime is reported, not gated (2.3 % share).
+6. **Speed, reported, not gated (R1).** On `cont_refine3D_bench objfun=cc`, the search's thread-nanoseconds per
+   pixel-evaluation in the local and capture regimes, at the full team on the Dell (24 threads) and on the Mac (its
+   core count), six interleaved rounds each way, and at one pinned thread, beside the A-A spread. A slower kernel is
+   kept and its cost stated in the report. Proposed before the ruling: a 10 % bar in the local regime.
 7. **Behaviour.** `lib_cart_align3D` (cc at 8 and 4 Angstrom, gated on the truth) and `cont_refine3D_1jxy` (its
    stage b is `objfun=cc`: median rotation error 0.229 degrees on the base, floor 1.5) pass on both machines; on
    `cont_refine3D_bench objfun=cc`, seeds 0-2, every solve commits as on the base and the passes per solve stay
@@ -118,7 +123,7 @@ The Euclidean kernel and its tester's tolerances; `shift_normal_terms` and `refi
 |---|---|---|
 | 0 | measurement | builds, fast gate, the base's cc A-A on both machines, the negative control |
 | 1 | tests and a new kernel, not dispatched | decision 4 on the tester; Euclid byte-identical |
-| 2 | result-changing (cc only) | decisions 6 and 7 on both machines; Euclid byte-identical |
+| 2 | result-changing (cc only) | decision 7 on both machines, decision 6 reported; Euclid byte-identical |
 | 3 | documents | the report |
 
 ## 7. Rules and stops
@@ -136,9 +141,8 @@ The Euclidean kernel and its tester's tolerances; `shift_normal_terms` and `refi
 
 On the Dell and the Mac: Release build, fast gate; `cont_refine3D_bench objfun=cc` at the full team on seeds 0-2 and
 seed 0 twice (A-A), at one pinned thread with `nptcls=500` twice; `lib_cart_align3D`; `cont_refine3D_1jxy`. The
-negative control of decision 5 on the Mac and the Dell. Record master's own `cont_refine3D_1jxy` failure if it is
-still there (`local_inplace_preserved_update_history`, failing on master since the `f32_pcg` base): not this plan's.
-Exit: the A-A spreads, the passes per solve per seed, the control's step error at the truth pose, in Progress.
+negative control of decision 5 on the Mac and the Dell (`local_inplace_preserved_update_history` passes at the base
+since `df7810e2f`). Exit: the A-A spreads, the passes per solve per seed, the control's step error at the truth pose, in Progress.
 
 ### Phase 1: the kernel and its tester
 
@@ -150,14 +154,16 @@ and metrics byte-identical to the base at seed 0.
 
 ### Phase 2: dispatch and judgement
 
-`pose_normal_terms` dispatches cc slots to the new kernel. Decision 6 on both machines (frozen builds, interleaved,
-the load beside each number); decision 7. Exit: both met, or the kernel restored and recorded as a loser with its
-numbers.
+`pose_normal_terms` dispatches cc slots to the new kernel. Decision 6 measured on both machines (frozen builds,
+interleaved, the load beside each number); decision 7. Exit: decision 7 met and decision 6 recorded, or the kernel
+restored and recorded with its numbers.
 
 ### Phase 3: documents and report
 
 `refine3D_policy.md` (the continuous kernel's precision paragraph), the skill line proposed for `simple-main-cftc`,
-the README row, the report beside this plan (`doc/how2s/how2write_agent_plans.md` section 8). Exit: the report.
+the README row, the report beside this plan (`doc/how2s/how2write_agent_plans.md` section 8) with a section "For
+mlx-fortran" (`mlx_fortran_division_of_work.md` section 5): the residual form, the routine, the commit, the
+control's and the kernel's step errors at the truth pose. Exit: the report.
 
 ### File table
 
@@ -173,4 +179,9 @@ the README row, the report beside this plan (`doc/how2s/how2write_agent_plans.md
 
 ## Progress
 
-(none yet)
+- **Rulings (Hans, 2026-11-30, before launch).** Decisions 1-5, 7 and 8 adopted as proposed. **R1**, on decision 6:
+  "I think it is important for robustness testing that we mirror the numerics that we will have in place on the GPU
+  side of things, so that we can test it extensively before integration using the CPU code path." Taken as: the
+  kernel's purpose is the GPU's numerics on the CPU path; speed is reported, not gated (decision 6); the norm's sum
+  takes the GPU's form, float32 partials added in double (decision 1); the report carries the form back to
+  mlx-fortran (Phase 3). Base re-pinned to `d860f264e`.
