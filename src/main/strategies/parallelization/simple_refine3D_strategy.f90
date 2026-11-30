@@ -662,7 +662,8 @@ contains
         if( L_BENCH_GLOB ) t_tot = tic()
         ! the PCG master runs the same assembly-owned NU competition as the
         ! gridding volassemble and hands off the matching low-pass
-        call execute_rec3D_pcg_distributed_master(params, build, cline, nu_align_lps=nu_align_lps, bench=bench)
+        call execute_rec3D_pcg_distributed_master(params, build, cline, nu_align_lps=nu_align_lps, bench=bench, &
+            &refinement=.true.)
         if( L_BENCH_GLOB ) t_handoff = tic()
         call filter_pcg_nonuniform_maps(params, build, nu_align_lps, write=write)
         if( L_BENCH_GLOB )then

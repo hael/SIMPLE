@@ -102,6 +102,14 @@ geometry check. A stale pair is discarded and re-seeded from the current
 sample. A chain built under another weight-set identity is therefore re-seeded,
 never blended. A blend continues the generation count; a re-seed restarts it at
 one. A failed manifest write is a warning, and the next iteration re-seeds.
+A reconstruction that does not trail (the final reconstruction of a refinement)
+leaves the pair and its manifest in place, as the gridding chain is left, so an
+in-place continuation (`refine3D_local` on a finished run's project) reuses the
+chain after validation and keeps the update history (2026-11-30; until then the
+master deleted the pair there and left the manifest, so the continuation seeded a
+new chain and reset `updatecnt`). The only deletion outside validation is the
+symmetry-axis step of `solve3D` (`discard_trailing_chains`, both backends), since
+a chain from before the re-orientation is in another frame.
 
 Each chain half is written at the full population of its state half: the rows
 of that half that belong to the state (by label, or by weight above the
@@ -544,6 +552,18 @@ almost no voxels below the threshold. The envelope belongs in `M` too: the opera
 solved is `E^{-1} T E^{-1}`, so `M^{-1}` brackets its Fourier divide with `E`,
 not `E^{-1}`.
 
+This preconditioner was compared on 2026-11-28 with none (the support mask only) and
+with a positive-definite completion (its zeros replaced by its smallest positive
+value) on simulated systems (`pcg_decision_log.md`, that date): no comparison against a
+valid reference was possible, since a long solve overfits (from about ten iterations)
+rather than defining the answer, and nothing measured gave a reason to change it, so it
+stays. A later comparison is judged at the production budget against a known truth or
+by a half-pair measure on data: `test=pcg_precond_bench` (measure only) drives the
+operator as the distributed master does on synthetic systems (`suite=control`,
+`suite=systems`) or on a reconstruction's raw accumulator sets (`suite=raw`), and
+reads per iterate the true residual, the distance to a known truth and the half
+pairs' FSC.
+
 **Kernelized (Toeplitz/Gram) operator.** The production operator (there is no
 `pcgop` key since release 4; tests select the operator with `set_op_mode`). Replaces
 the per-iteration particle loop with one padded FFT, a pointwise multiply by a
@@ -615,8 +635,19 @@ no SNR difference between them; symmetry's gain is fewer effective unknowns.
 ## 7. PCG solver
 
 Standard left-preconditioned CG of `H x = b` (`P H P` under a support
-constraint). Zero initialisation. All real-volume dot products use a
-deterministic double-precision reduction. The solve fails explicitly on
+constraint). Zero initialisation. Real-volume dot products (`dot_real_volume`)
+are line partials: single-precision products summed per line of dimension 1
+(vectorised), the box^2 line partials added in double in line order, the lines
+computed in parallel, so the result does not depend on the team. Against a
+double sum of the same inputs they agree to about 1e-9 relative (`pcg_recon`
+stage 14 gates 2.2e-9); before 2026-11-29 the reduction was a serial double sum,
+so iterates can differ from earlier builds' within float32 rounding (at most
+1.1e-7 relative after five iterations on the benchmark's systems). The engine's
+whole-array updates (vectors of at least `PCG_VEC_PAR_MIN` elements) and the
+operator's element-wise passes (mask, envelope, ridge) are threaded over a static
+split, element for element the serial arithmetic. Together they made the
+two-iteration solve 14.9 % faster at box 128 on 24 threads (decision 11 of
+`float32_kernels_and_pcg_precond.md`, adopted by its ruling R11). The solve fails explicitly on
 non-finite or non-positive `dot(p,Hp)`, a non-positive-definite preconditioner,
 or a zero RHS, rather than continuing past a broken assumption.
 
@@ -643,9 +674,22 @@ Broken curvature, a non-finite state, a non-positive preconditioner, and a zero
 RHS are hard errors. Conversion of those failures into recoverable workflow
 outcomes remains future production work.
 
-The final fixed iteration does not apply the preconditioner because no next
-search direction will consume it. The terminal residual and update diagnostics
-remain unchanged; only the unused M-norm is omitted.
+The final iteration applies the preconditioner once more although no next
+search direction consumes it: the reconstructions track the preconditioned
+residual (`track_preconditioned_residual`, set by `simple_reconstructor_pcg.f90`),
+and that application only fills the reported M-norm (`MRES`). At the production
+budget of two iterations it is one of three applications of the preconditioner,
+about a fifth of the solve's seconds on a box-128 system (`test=pcg_precond_bench`,
+2026-11-28). Clients that switch tracking off (`flex`'s PCG) skip it. Refinement
+skips it too (2026-11-28, decision 10 of `float32_kernels_and_pcg_precond.md`):
+`assemble_refine3D_pcg` calls the master with `refinement=.true.`, and every
+solve there at fixed iterations (`rtol <= 0`, `rtol_atm <= 0`, the regularized
+solve's `maxits_ml`) runs with `mres_at_exit=.false.`. The iterate is the same to
+the byte; `MRES` is then the iteration before the last (none, -1, after a single
+iteration), marked `MRES(it-1)=` on the solve's line and `-> (it-1)` on the `CF MRES` line, and the diagnostics file
+gives its iteration (`final_rel_resid_m_iter`). The final reconstruction
+(`reconstruct3D`, the reconstruction service) keeps the application and the last
+iteration's `MRES`.
 
 ## 8. Sigma2 handling
 
@@ -670,7 +714,7 @@ orientations explicitly.
 
 ## 9. Tests
 
-`test=pcg_recon` in `simple_commanders_test_highlevel_pcg.f90` — one gate, 12
+`test=pcg_recon` in `simple_commanders_test_highlevel_pcg.f90` — one gate, 14
 fail-fast stages (plus stage 1b), in memory with no project I/O. Each stage gates the ones after
 it; a visually plausible map is not evidence that the CTF/sigma adjoint is
 correct. The operators come from the production accumulation
@@ -690,6 +734,8 @@ correct. The operators come from the production accumulation
 | 10 | FSC/SSNR ML prior: consistent summary of its positive bins, kernel/matrix-free parity, positive energy |
 | 11 | gridding and PCG prepare the same cropped observation (`box_crop < box`) |
 | 12 | support semantics: masked output zero outside the support; repeated warm starts keep the soft window band |
+| 13 | a fixed-iteration solve without the exit iteration's preconditioner application (`mres_at_exit=.false.`, 2 and 5 iterations): the same iterate bytes, `MRES` of the iteration before |
+| 14 | the line-partial inner product at box 128 against the double sum of the same inputs (four products of the engine's kinds, three seeds, 2.2e-9 relative), the same bytes at one thread, four and the full team |
 
 Deapodization is always on, as shipped: the gate never turns it off. Observations are the
 operator's gather (`gather_plane`) of `phantom/env`, the envelope-free sections (stage 11

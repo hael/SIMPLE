@@ -39,6 +39,11 @@ type, extends(commander_base) :: commander_test_pcg_recon
     procedure :: execute      => exec_test_pcg_recon
 end type commander_test_pcg_recon
 
+type, extends(commander_base) :: commander_test_pcg_precond_bench
+  contains
+    procedure :: execute      => exec_test_pcg_precond_bench
+end type commander_test_pcg_precond_bench
+
 type, extends(commander_base) :: commander_test_pcg_frac_update
   contains
     procedure :: execute      => exec_test_pcg_frac_update
@@ -188,6 +193,11 @@ interface
         class(commander_test_pcg_recon), intent(inout) :: self
         class(cmdline),                  intent(inout) :: cline
     end subroutine exec_test_pcg_recon
+
+    module subroutine exec_test_pcg_precond_bench( self, cline )
+        class(commander_test_pcg_precond_bench), intent(inout) :: self
+        class(cmdline),                          intent(inout) :: cline
+    end subroutine exec_test_pcg_precond_bench
 
     module subroutine exec_test_pcg_frac_update( self, cline )
         class(commander_test_pcg_frac_update), intent(inout) :: self

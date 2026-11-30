@@ -153,7 +153,7 @@ use the KB kernel. It optimizes a continuous pose with analytic derivatives,
 and the three-tap KB stencil jumps where a sample's nearest grid point changes
 (the window is not zero at its edge, `test_stencil_switch`). Its gather is the
 separable quadratic B-spline on the same three taps
-(`gather_packed_bspline3_window_grad`): weights and slopes vanish at the taps
+(`gather_packed_bspline3_window_grad_n`, n locations per call): weights and slopes vanish at the taps
 that enter or leave, so the value and its derivatives are continuous, and the
 weights sum to one at every offset.
 

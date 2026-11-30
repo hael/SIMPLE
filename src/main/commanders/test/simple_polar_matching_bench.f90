@@ -7,7 +7,7 @@
 module simple_polar_matching_bench
 use, intrinsic :: iso_c_binding, only: c_ptr, c_null_ptr, c_associated, c_float, c_float_complex
 use, intrinsic :: iso_fortran_env, only: int64
-use simple_defs,         only: sp, dp
+use simple_defs,         only: sp, dp, SHC_INPL_TRSHWDTH
 use simple_error,        only: simple_exception
 use simple_parameters,   only: parameters
 use simple_polarft_calc, only: polarft_calc, PFTC_BLOCK_NB, PFTC_BLOCK_NR, SHIFTMAP_SCREEN, SHIFTMAP_WINDOW, NSHIFTMAPS
@@ -21,6 +21,7 @@ implicit none
 
 public :: polar_matching_bench
 public :: PMB_PER_PAIR, PMB_REPLICA, PMB_BLOCKED, PMB_STATES_INNER, PMB_MATRIX, PMB_MATRIX_T, PMB_PER_PAIR_CC, PMB_BLOCK_PROD
+public :: PMB_SHSRCH, PMB_SHSRCH_NREC
 public :: PMB_NKINDS
 public :: pmb_fill_result, PMB_ROUTE_3D_DENSE, PMB_ROUTE_3D_NEIGH, PMB_ROUTE_2D_DENSE, PMB_ROUTE_2D_SPARSE, PMB_NROUTES
 public :: PMB_ROUTE_3D_SEEDED, PMB_ROUTE_3D_NOSHIFT, PMB_ROUTE_3D_STATE, PMB_ROUTE_3D_GEOM
@@ -36,6 +37,9 @@ integer,  parameter :: PMB_MATRIX       = 5           !< layout 4: cgemm per ang
 integer,  parameter :: PMB_MATRIX_T     = 6           !< layout 4 with the products transposed to contiguous FFT input
 integer,  parameter :: PMB_PER_PAIR_CC  = 7           !< layout 1 with objfun=cc (gen_corrs)
 integer,  parameter :: PMB_BLOCK_PROD   = 8           !< production's block kernel (score_block_posterior) on blocks of B particles
+integer,  parameter :: PMB_SHSRCH       = 9           !< the dense table's shift search (pftc_shsrch_grad, the cell refinement) per pair
+integer,  parameter :: PMB_SHSRCH_NCAND = 4           !< its references per particle (the shift maps' candidate stride)
+integer,  parameter :: PMB_SHSRCH_NREC  = 6           !< its record per search: cost, x, y, rotation, cost-and-gradient evaluations, alternations
 integer,  parameter :: PMB_NKINDS       = 4           !< production kernels of prod_kernels: unshifted, shifted, bank row, bank values
 real(sp), parameter :: PMB_SHIFT(2)     = [1.3, -0.7] !< the shift of the shifted and bank kernels (pixels)
 integer,  parameter :: PMB_BOX          = 180         !< native box (pixels)
@@ -145,12 +149,14 @@ type :: polar_matching_bench
     real(dp)              :: map_parts(3) = 0._dp !< last score_maps' thread seconds: construction, selection, reduction
     integer               :: map_kscreen  = 0     !< the maps' last shell
     logical               :: with_maps    = .false.
+    real(dp), allocatable :: sh_res(:,:,:)        !< last shift searches (PMB_SHSRCH_NREC, PMB_SHSRCH_NCAND, nptcls_use)
 contains
     procedure          :: new
     procedure          :: run_fill
     procedure          :: kill
     procedure          :: score
     procedure          :: score_maps
+    procedure          :: get_shsrch_results
     procedure, private :: setup_maps
     procedure          :: get_sizes
     procedure          :: get_map_geometry
@@ -635,6 +641,7 @@ contains
         if( allocated(self%vecs)        ) deallocate(self%vecs)
         if( allocated(self%map_temps)   ) deallocate(self%map_temps)
         if( allocated(self%map_res)     ) deallocate(self%map_res)
+        if( allocated(self%sh_res)      ) deallocate(self%sh_res)
         self%map_prior_w = 0._dp
         self%map_parts   = 0._dp
         self%map_kscreen = 0
@@ -672,13 +679,16 @@ contains
             case(PMB_BLOCK_PROD)
                 if( .not. self%with_prod_refs .or. self%l_cc ) THROW_HARD('polar_matching_bench: the block kernel needs production references and euclid')
                 if( bsz > PFTC_BLOCK_NB ) THROW_HARD('polar_matching_bench: the block kernel takes at most PFTC_BLOCK_NB particles')
+            case(PMB_SHSRCH)
+                if( self%fill_route /= PMB_ROUTE_3D_DENSE ) THROW_HARD('polar_matching_bench: the shift search runs on the dense 3D harness')
             case DEFAULT
                 THROW_HARD('polar_matching_bench: unknown layout')
         end select
         !$ call omp_set_num_threads(nthr)
         nteam = 1
         !$ nteam = omp_get_max_threads()
-        if( layout /= PMB_PER_PAIR .and. layout /= PMB_PER_PAIR_CC .and. layout /= PMB_BLOCK_PROD )then
+        if( layout /= PMB_PER_PAIR .and. layout /= PMB_PER_PAIR_CC .and. layout /= PMB_BLOCK_PROD .and.&
+            &layout /= PMB_SHSRCH )then
             call make_bufs(self, layout, nteam, bsz, rsz, bufs)
         endif
         select case(layout)
@@ -696,6 +706,8 @@ contains
                 wall = score_matrix(self, nptcls_use, bsz, rsz, bufs, .true.)
             case(PMB_BLOCK_PROD)
                 wall = score_block_prod(self, nptcls_use, bsz, nteam)
+            case(PMB_SHSRCH)
+                wall = score_shsrch(self, nptcls_use, nteam)
         end select
         self%t_parts = 0._dp
         if( allocated(bufs) )then
@@ -1167,6 +1179,67 @@ contains
         if( .not. allocated(self%map_res) ) THROW_HARD('polar_matching_bench: no shift-map results; score_maps first')
         res = self%map_res
     end subroutine get_map_results
+
+    !> The dense table's shift search on particles 1..nptcls_use at PMB_SHSRCH_NCAND references each (the stride of
+    !! score_maps), one object per thread made as the table makes it (alternating L-BFGS-B, limits +-trs, the coarse
+    !! start, maxits_sh); the cell refinement over the whole range from the stored shift at the reference's best rotation
+    function score_shsrch( self, nptcls_use, nteam ) result( wall )
+        use, intrinsic :: iso_fortran_env, only: int64
+        use simple_pftc_shsrch_grad,      only: pftc_shsrch_grad
+        class(polar_matching_bench), target, intent(inout) :: self
+        integer,                     intent(in)            :: nptcls_use, nteam
+        type(pftc_shsrch_grad), allocatable :: srch(:)
+        real(dp)       :: wall
+        real           :: lims(2,2), lims_init(2,2), cxy(3), dist
+        integer(int64) :: obj0, fg0, alt0, grid0, calls0, obj1, fg1, alt1, grid1, calls1
+        integer        :: i, c, ithr, iref, irot, stride
+        logical        :: l_cont
+        lims(:,1)      = -self%params%trs
+        lims(:,2)      =  self%params%trs
+        lims_init(:,1) = -SHC_INPL_TRSHWDTH
+        lims_init(:,2) =  SHC_INPL_TRSHWDTH
+        allocate(srch(nteam))
+        do ithr = 1,nteam
+            call srch(ithr)%new_alternating(self%build, lims, lims_init=lims_init, maxits=self%params%maxits_sh,&
+                &coarse_init=.true.)
+        enddo
+        stride = max(1, self%nrefs / PMB_SHSRCH_NCAND)
+        if( allocated(self%sh_res) ) deallocate(self%sh_res)
+        allocate(self%sh_res(PMB_SHSRCH_NREC,PMB_SHSRCH_NCAND,nptcls_use), source=0._dp)
+        wall = 0._dp
+        !$ wall = omp_get_wtime()
+        !$omp parallel do default(shared) private(i,c,ithr,iref,irot,dist,cxy,l_cont,obj0,fg0,alt0,grid0,calls0,&
+        !$omp obj1,fg1,alt1,grid1,calls1) proc_bind(close) schedule(dynamic)
+        do i = 1,nptcls_use
+            ithr = 1
+            !$ ithr = omp_get_thread_num() + 1
+            do c = 1,PMB_SHSRCH_NCAND
+                iref = 1 + modulo(i - 1 + (c - 1) * stride, self%nrefs)
+                call self%build%pftc%gen_best_objfun_val(iref, i, [0.,0.], dist, irot)
+                call srch(ithr)%set_indices(iref, i)
+                call srch(ithr)%get_profile(obj0, fg0, alt0, grid0, calls0)
+                call srch(ithr)%minimize_in_cell(irot, [0.,0.], self%params%trs, cxy, l_cont)
+                call srch(ithr)%get_profile(obj1, fg1, alt1, grid1, calls1)
+                self%sh_res(:,c,i) = [real(cxy(1),dp), real(cxy(2),dp), real(cxy(3),dp), real(irot,dp),&
+                    &real(fg1 - fg0,dp), real(alt1 - alt0,dp)]
+            enddo
+        enddo
+        !$omp end parallel do
+        !$ wall = omp_get_wtime() - wall
+        do ithr = 1,nteam
+            call srch(ithr)%kill
+        enddo
+        deallocate(srch)
+    end function score_shsrch
+
+    !> the last shift searches' records: cost, shift, rotation, cost-and-gradient evaluations and alternations of every
+    !! candidate and particle (PMB_SHSRCH_NREC, PMB_SHSRCH_NCAND, nptcls_use; integers held exactly)
+    subroutine get_shsrch_results( self, res )
+        class(polar_matching_bench), intent(in)                       :: self
+        real(dp),                    allocatable,       intent(inout) :: res(:,:,:)
+        if( .not. allocated(self%sh_res) ) THROW_HARD('polar_matching_bench: no shift-search results; score them first')
+        res = self%sh_res
+    end subroutine get_shsrch_results
 
     !> gen_euclid_crvec's sums (unshifted branch, angular bins 1..pftsz+1) and inverse FFT into cvec/rvec
     subroutine pair_crvec( self, i, iref, buf )

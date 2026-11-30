@@ -235,6 +235,7 @@ contains
         !$ use omp_lib, only: omp_get_max_threads, omp_set_num_threads
         integer,          parameter :: BATCH_BOXES(2) = [16, 32]
         integer,          parameter :: BATCH_NREC     = 9
+        integer,          parameter :: BATCH_CUT      = 4   ! an uneven cut of the batch
         integer,          parameter :: BATCH_TEAMS(2) = [1, 4]
         character(len=2), parameter :: BATCH_PGRPS(2) = ['c1', 'd2']
         class(parameters),    allocatable, target :: params
@@ -311,7 +312,7 @@ contains
                         call assert_true(ax == 2 .or. ax == 3, 'the slab axis is the second or the third index')
                     endif
                     ! a batch cut in two
-                    m = BATCH_NREC / 2
+                    m = BATCH_CUT
                     call rbat%reset_exp
                     call rbat%insert_planes_batch(se, poses(:m), fpls(:m), ws(:m))
                     call rbat%insert_planes_batch(se, poses(m+1:), fpls(m+1:), ws(m+1:))

@@ -3,6 +3,7 @@ module simple_test_exec_highlevel
 use simple_cmdline,                   only: cmdline
 use simple_commanders_test_highlevel, only: commander_test_mini_stream, commander_test_simulate_particles, &
                                             commander_test_simulated_workflow, commander_test_pcg_recon, &
+                                            commander_test_pcg_precond_bench, &
                                             commander_test_pcg_frac_update, commander_test_rec3D_backends, &
                                             commander_test_solve3D_addon, commander_test_cont_refine3D_1jxy, &
                                             commander_test_cont_refine3D_bench, commander_test_polar_matching_bench, &
@@ -39,6 +40,7 @@ type(commander_test_rec_insert_bench)            :: xrec_insert_bench
 type(commander_test_multistate_workflows)        :: xmultistate_workflows
 type(commander_test_state_fixture)               :: xstate_fixture
 type(commander_test_pcg_recon)                   :: xpcg_recon
+type(commander_test_pcg_precond_bench)           :: xpcg_precond_bench
 type(commander_test_pcg_frac_update)             :: xpcg_frac_update
 type(commander_test_rec3D_backends)              :: xrec3D_backends
 type(commander_test_flex_pca_blobs)              :: xflex_pca_blobs
@@ -93,6 +95,8 @@ contains
                 call xsimulated_workflow%execute(cline)
             case( 'pcg_recon' )
                 call xpcg_recon%execute(cline)
+            case( 'pcg_precond_bench' )
+                call xpcg_precond_bench%execute(cline)
             case( 'pcg_frac_update' )
                 call xpcg_frac_update%execute(cline)
             case( 'rec3D_backends' )

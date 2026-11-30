@@ -1,11 +1,11 @@
-!@descr: PCG operator and solver gate of simple_commanders_test_highlevel
+!@descr: PCG operator and solver gate, and the PCG preconditioner benchmark (measure only), of simple_commanders_test_highlevel
 submodule (simple_commanders_test_highlevel) simple_commanders_test_highlevel_pcg
 implicit none
 #include "simple_local_flags.inc"
 
 contains
 
-!>  \brief  Fail-fast gate of the PCG operator and solver: stages 1-12 plus 1b; stages after a failure are skipped.
+!>  \brief  Fail-fast gate of the PCG operator and solver: stages 1-14 plus 1b; stages after a failure are skipped.
 !  Stage table: doc/policies/3D/reconstruct3D_pcg_policy.md sec. 9. Operator data are the operator's own lattice
 !  gather of phantom/env, the envelope-free sections, so the deapodized solve targets the phantom; stage 6 checks it.
 module subroutine exec_test_pcg_recon( self, cline )
@@ -19,6 +19,7 @@ module subroutine exec_test_pcg_recon( self, cline )
     use simple_test_gate,         only: test_gate
     use simple_cartesian_fourier, only: center_embed_real3d
     use simple_gridding,          only: kb_stencil_centered_crop_inv_envelope_1d
+    !$ use omp_lib,               only: omp_get_max_threads, omp_set_num_threads
     class(commander_test_pcg_recon), intent(inout) :: self
     class(cmdline),                  intent(inout) :: cline
     integer,          parameter :: BOX             = 32, CROP_BOX = 16, NPROJS = 40, NBLOBS = 4, NCTF = 5
@@ -62,6 +63,13 @@ module subroutine exec_test_pcg_recon( self, cline )
     real,             parameter :: SUPPORT_BAND_LO = 0.15, SUPPORT_BAND_HI = 0.85
     ! not derived
     real,             parameter :: SUPPORT_STABILITY_FRAC = 0.9
+    ! stage 13: fixed-iteration budgets of the exit-iteration check, production's and five (never ten or more)
+    integer,          parameter :: MRES_ITS(2) = [2, 5]
+    ! stage 14: the line-partial inner product at a production-size box; DOT_RELTOL is twice the largest
+    ! relative error of a calibration over 40 seeds (ceiling 1e-6), judged on three seeds outside it
+    integer,          parameter :: DOT_BOX = 128, DOT_TEAM = 4
+    integer,          parameter :: DOT_SEEDS(3) = [45, 46, 47]
+    real,             parameter :: DOT_RELTOL = 2.2e-9
     real,             parameter :: CTRS(3,NBLOBS) = reshape([&
         &-5.0,-3.0, 2.0,&
         &4.0, 5.0,-3.0,&
@@ -73,11 +81,15 @@ module subroutine exec_test_pcg_recon( self, cline )
     real,             parameter   :: DFX_VALS(NCTF)    = [1.0, 1.5, 2.0, 2.5, 3.0]
     real,             parameter   :: ASTIG_VALS(NCTF)  = [0.10, 0.15, 0.20, 0.12, 0.18]
     real,             parameter   :: ANGAST_VALS(NCTF) = [0., 20., 40., 60., 80.]
-    type(reconstructor_pcg)       :: pcgop, pcg_reduce, pcg_crop, pcg_ml, pcg_c
+    type(reconstructor_pcg)       :: pcgop, pcg_reduce, pcg_crop, pcg_ml, pcg_c, pcg_dot
     type(image)                   :: ptcl_native, ptcl_work, obs_g, obs_p, pad_g, mskimg, wimg
     logical,          allocatable :: lmsk_native(:,:,:), lmsk_crop(:,:,:)
     real,             allocatable :: rm_pad(:,:,:), obsg(:,:), obsp(:,:), proj2d(:,:,:), window(:,:,:)
-    real,             allocatable :: x_c(:,:,:)
+    real,             allocatable :: x_c(:,:,:), x_m(:,:,:), dot_u(:,:,:), dot_v(:,:,:), dot_w(:,:,:)
+    type(pcg_solver_outcome)      :: mres_out
+    real                          :: dot_err_max
+    integer                       :: dot_seed, iseed, nthr_saved
+    logical                       :: l_dot_team
     real                          :: obs_scale, obs_err, rms_c, rms_first, rms_last, support_leak
     integer                       :: npad, irep
     type(oris)                    :: projdirs, projdirs_exp, projdirs_crop
@@ -1036,6 +1048,87 @@ module subroutine exec_test_pcg_recon( self, cline )
         write(logfhandle,'(a)') '>>> STAGE 12 SKIPPED: an earlier stage failed'
     endif
 
+    ! ========== STAGE 13: the exit iteration without its preconditioner application ==========
+    ! mres_at_exit=.false. (refinement at fixed iterations) must leave the iterate's bytes as they are and report
+    ! MRES of the iteration before the exit, marked by its iteration
+    if( all_ok )then
+        write(logfhandle,'(a)') '>>> STAGE 13: fixed-iteration solve without the exit preconditioner application'
+        call pcg_c%new(BOX, SMPD, LAMBDA)
+        call pcg_c%set_window_sphere(SUPPORT_MSKRAD)
+        call pcg_c%prep_particles(projdirs, use_ctf=.true., inv_sig2=1.0/sig2arr)
+        call pcg_c%begin_accum
+        call pcg_c%accumulate_batch(y_planes, NPROJS, 1)
+        call pcg_c%end_accum(.true.)
+        call pcg_c%set_op_mode(PCG_OP_KERNEL)
+        allocate(x_c(BOX,BOX,BOX), x_m(BOX,BOX,BOX))
+        l_stage_ok = .true.
+        do i = 1, size(MRES_ITS)
+            x_c = 0.
+            x_m = 0.
+            call pcg_c%solve_accum(x_c, maxits=MRES_ITS(i), rtol=0.0, outcome=solver_outcome)
+            call pcg_c%solve_accum(x_m, maxits=MRES_ITS(i), rtol=0.0, outcome=mres_out, mres_at_exit=.false.)
+            write(logfhandle,'(a,i2,a,es14.6,a,i2,a,es14.6,a,i2,a,l1)') '    k=', MRES_ITS(i), ' MRES ', &
+                &solver_outcome%final_rel_residual_m, ' (it', solver_outcome%final_rel_residual_m_iter, &
+                &'), without the exit application ', mres_out%final_rel_residual_m, ' (it', &
+                &mres_out%final_rel_residual_m_iter, '); iterates identical ', all(x_c == x_m)
+            l_stage_ok = l_stage_ok .and. all(x_c == x_m)
+            l_stage_ok = l_stage_ok .and. solver_outcome%final_rel_residual_m_iter == MRES_ITS(i)
+            l_stage_ok = l_stage_ok .and. mres_out%final_rel_residual_m_iter == MRES_ITS(i) - 1
+            l_stage_ok = l_stage_ok .and. mres_out%final_rel_residual_m == &
+                &solver_outcome%preconditioned_residual_history(MRES_ITS(i) - 1)
+        end do
+        call pcg_c%kill
+        deallocate(x_c, x_m)
+        call gate%check('mres_before_exit_iterate_unchanged', l_stage_ok)
+        if( l_stage_ok )then
+            write(logfhandle,'(a)') '    PASS: same iterates; MRES of the iteration before the exit, marked so'
+        else
+            write(logfhandle,'(a)') '    FAIL: the exit iteration without its application changed the iterate or MRES'
+            all_ok = .false.
+        endif
+    else
+        write(logfhandle,'(a)') '>>> STAGE 13 SKIPPED: an earlier stage failed'
+    endif
+
+    ! ========== STAGE 14: the line-partial inner product ==========
+    ! dot_real_volume against the double sum of the same single-precision inputs, relative to the sum, on the
+    ! engine's kinds of product (squares, a positive diagonal form, a cross term); the bytes at forced teams
+    if( all_ok )then
+        write(logfhandle,'(a)') '>>> STAGE 14: line-partial inner product against the double sum, at forced teams'
+        call pcg_dot%new(DOT_BOX, SMPD, LAMBDA)
+        allocate(dot_u(DOT_BOX,DOT_BOX,DOT_BOX), dot_v(DOT_BOX,DOT_BOX,DOT_BOX), dot_w(DOT_BOX,DOT_BOX,DOT_BOX))
+        nthr_saved = 1
+        !$ nthr_saved = omp_get_max_threads()
+        dot_err_max = 0.
+        l_dot_team  = .true.
+        do iseed = 1, size(DOT_SEEDS)
+            dot_seed = DOT_SEEDS(iseed)
+            call set_fixed_seed(dot_seed)
+            call random_number(dot_u); call random_number(dot_v); call random_number(dot_w)
+            call check_line_partials(dot_u, dot_u, 'x.x, x in (0,1)')
+            dot_u = dot_u - 0.5
+            dot_v = dot_v - 0.5
+            call check_line_partials(dot_u, dot_u, 'r.r          ')
+            dot_w = dot_w * dot_u
+            call check_line_partials(dot_u, dot_w, 'r.Dr, D > 0  ')
+            dot_v = dot_u + dot_v
+            call check_line_partials(dot_u, dot_v, 'r.(r+s)      ')
+        end do
+        deallocate(dot_u, dot_v, dot_w)
+        call pcg_dot%kill
+        write(logfhandle,'(a,es10.3,a,es10.3)') '    largest relative error ', dot_err_max, ' tolerance ', DOT_RELTOL
+        call gate%metric('dot_line_partial_rel_err', dot_err_max, DOT_RELTOL, dot_err_max <= DOT_RELTOL, upper=.true.)
+        call gate%check('dot_line_partial_team_identical', l_dot_team)
+        if( dot_err_max <= DOT_RELTOL .and. l_dot_team )then
+            write(logfhandle,'(a)') '    PASS: line partials within tolerance of the double sum, the same bytes at every team'
+        else
+            write(logfhandle,'(a)') '    FAIL: line partials outside tolerance, or the team changes the bytes'
+            all_ok = .false.
+        endif
+    else
+        write(logfhandle,'(a)') '>>> STAGE 14 SKIPPED: an earlier stage failed'
+    endif
+
     call pcgop%kill
     call pcg_reduce%kill
     call pcg_crop%kill
@@ -1120,6 +1213,423 @@ module subroutine exec_test_pcg_recon( self, cline )
         if( n > 0 ) rms = sqrt(sum(vol**2, mask=(window >= SUPPORT_BAND_LO .and. window <= SUPPORT_BAND_HI)) / real(n))
     end subroutine band_rms
 
+    !> stage 14: one product by dot_real_volume at one thread against the double sum, then at two forced teams
+    subroutine check_line_partials( a, b, tag )
+        real,             intent(in) :: a(DOT_BOX,DOT_BOX,DOT_BOX), b(DOT_BOX,DOT_BOX,DOT_BOX)
+        character(len=*), intent(in) :: tag
+        real(dp) :: dref, d1, dt(2)
+        real     :: err
+        dref = sum(real(a,dp) * real(b,dp))
+        !$ call omp_set_num_threads(1)
+        d1 = pcg_dot%dot_real_volume(a, b)
+        !$ call omp_set_num_threads(DOT_TEAM)
+        dt(1) = pcg_dot%dot_real_volume(a, b)
+        !$ call omp_set_num_threads(max(2, nthr_saved))
+        dt(2) = pcg_dot%dot_real_volume(a, b)
+        !$ call omp_set_num_threads(nthr_saved)
+        err = real(abs(d1 - dref) / abs(dref))
+        dot_err_max = max(dot_err_max, err)
+        l_dot_team  = l_dot_team .and. all(dt == d1)
+        write(logfhandle,'(a,i3,3a,es22.14,a,es10.3,a,l1)') '    seed ', dot_seed, ' ', tag, ' double sum ', dref, &
+            &' rel err ', err, ' teams identical ', all(dt == d1)
+    end subroutine check_line_partials
+
 end subroutine exec_test_pcg_recon
+
+!> The PCG preconditioner benchmark (measure only, no CTest entry): per synthetic or raw system the solves of 2 and
+!! 5 iterations from zero (the PCG overfits from about ten) with their seconds, RESID, MRES, the true relative
+!! residual, the distance to the truth and one preconditioner application; iterates written for suite=compare
+module subroutine exec_test_pcg_precond_bench( self, cline )
+    use simple_reconstructor_pcg, only: reconstructor_pcg, pcg_solver_outcome, PCG_OP_KERNEL, PCG_LAMBDA, &
+        &read_pcg_raw_accum_header
+    use simple_test_pcg_fixture,  only: pcg_bench_phantom, pcg_bench_views, pcg_bench_planes
+    use simple_image,             only: image
+    use simple_timer,             only: clock_count, clock_seconds_since
+    use simple_rnd,               only: unset_run_seed
+    !$ use omp_lib,               only: omp_get_max_threads, omp_set_num_threads
+    class(commander_test_pcg_precond_bench), intent(inout) :: self
+    class(cmdline),                          intent(inout) :: cline
+    character(len=*), parameter :: BENCH_TSV    = 'pcg_precond_bench.tsv'
+    character(len=*), parameter :: FSC_TSV      = 'pcg_precond_fsc.tsv'
+    character(len=*), parameter :: COMPARE_TSV  = 'pcg_precond_compare.tsv'
+    character(len=*), parameter :: SYSTEMS_TXT  = 'pcg_precond_systems.txt'
+    character(len=*), parameter :: PROVENANCE   = 'pcg_precond_bench'
+    character(len=5), parameter :: VIEW_SETS(3) = ['dense', 'cone ', 'tilt ']
+    real,             parameter :: SMPD         = 1.5    !< A
+    real,             parameter :: MSKFRAC      = 0.4    !< support radius over the box, beyond the phantoms
+    real,             parameter :: SNR          = 0.1    !< signal-to-noise power ratio of a plane over its disk
+    integer,          parameter :: NPREC_REPS   = 5      !< timed preconditioner applications, their median reported
+    integer,          parameter :: BENCH_SEED   = 20261128
+    integer,          parameter :: MAXARGS      = 1024
+    integer,          parameter :: KS(2)        = [2, 5] !< production's budget, and five; never ten or more (overfitting)
+    type(string) :: suite, fname, dir1, dir2, fftw_plans
+    integer      :: box, nthr, iv, ih
+    suite = 'control'
+    if( cline%defined('suite') ) suite = cline%get_carg('suite')
+    ! the operator plans its FFTs as a run without SIMPLE_SEED does (measured) only on fftw_plans=measure: the
+    ! estimated plans of a seeded run give reproducible iterates for comparing builds
+    fftw_plans = 'estimate'
+    if( cline%defined('fftw_plans') ) fftw_plans = cline%get_carg('fftw_plans')
+    select case( fftw_plans%to_char() )
+        case( 'estimate' )
+        case( 'measure' )
+            call unset_run_seed
+        case default
+            THROW_HARD('fftw_plans is measure or estimate; pcg_precond_bench')
+    end select
+    box = 32
+    if( cline%defined('box') ) box = cline%get_iarg('box')
+    nthr = 1
+    !$ nthr = omp_get_max_threads()
+    if( cline%defined('nthr') ) nthr = cline%get_iarg('nthr')
+    !$ call omp_set_num_threads(nthr)
+    select case( suite%to_char() )
+        case( 'list' )
+            write(logfhandle,'(a)') 'control'
+            write(logfhandle,'(a)') 'systems'
+            write(logfhandle,'(a)') 'raw'
+            write(logfhandle,'(a)') 'compare'
+        case( 'control' )
+            call new_systems_list
+            call solve_synthetic('control', 'blobs', 32, 0, 0., BENCH_SEED, 'control_b32')
+        case( 'systems' )
+            call new_systems_list
+            do iv = 1, size(VIEW_SETS)
+                do ih = 1, 2
+                    call solve_synthetic(trim(VIEW_SETS(iv)), 'atoms', box, ih, SNR, BENCH_SEED + 10*iv + ih, &
+                        &trim(VIEW_SETS(iv))//'_b'//int2str(box)//'_half'//int2str(ih))
+                end do
+                call fsc_pair(trim(VIEW_SETS(iv))//'_b'//int2str(box))
+            end do
+        case( 'raw' )
+            if( .not. cline%defined('fname') ) THROW_HARD('suite=raw needs fname=<list of raw accumulator sets>')
+            fname = cline%get_carg('fname')
+            call solve_raw_list(fname)
+        case( 'compare' )
+            if( .not. (cline%defined('dir1') .and. cline%defined('dir2')) ) THROW_HARD('suite=compare needs dir1= and dir2=')
+            dir1 = simple_abspath(cline%get_carg('dir1'))
+            dir2 = simple_abspath(cline%get_carg('dir2'))
+            call compare_dirs(dir1, dir2)
+        case default
+            THROW_HARD('unknown suite; pcg_precond_bench suite=list prints them')
+    end select
+    call simple_end('**** SIMPLE_TEST_PCG_PRECOND_BENCH NORMAL STOP ****')
+
+contains
+
+    !> one synthetic system through the production worker and master calls: planes, raw accumulation (written as
+    !! a one-part raw set and listed in SYSTEMS_TXT), kernel operator, the sphere's support
+    subroutine solve_synthetic( kind, phantom_kind, sbox, ihalf, snr_here, seed, label )
+        character(len=*), intent(in) :: kind, phantom_kind, label
+        integer,          intent(in) :: sbox, ihalf, seed
+        real,             intent(in) :: snr_here
+        class(reconstructor_pcg), allocatable :: op
+        type(oris)                            :: os
+        complex,                  allocatable :: planes(:,:,:)
+        real,                     allocatable :: vol(:,:,:)
+        type(string)                          :: raw, absraw
+        type(image)                           :: img
+        real                                  :: mskrad
+        integer                               :: nviews
+        write(logfhandle,'(a)') '>>> PCG_PRECOND_BENCH: system '//label
+        call set_fixed_seed(seed)
+        mskrad = MSKFRAC * real(sbox)
+        call pcg_bench_views(kind, sbox, SMPD, ihalf, os)
+        nviews = os%get_noris()
+        call pcg_bench_phantom(phantom_kind, sbox, vol)
+        allocate(op)
+        call op%new(sbox, SMPD, PCG_LAMBDA, fft_nthreads=nthr)
+        call install_hard_support(op, mskrad)
+        call op%prep_particles(os, use_ctf=.true.)
+        call pcg_bench_planes(op, vol, os, snr_here, planes)
+        call op%begin_accum
+        call op%accumulate_batch(planes, nviews, 1)
+        raw = label//'_raw.bin'
+        call op%write_raw_accum(raw, 1, max(0, ihalf - 1), 1, 1, nviews, PROVENANCE)
+        absraw = simple_abspath(raw)
+        call append_line(SYSTEMS_TXT, label//' '//trim(real2str(mskrad))//' '//absraw%to_char())
+        call op%end_accum(.true.)
+        call op%set_op_mode(PCG_OP_KERNEL)
+        deallocate(planes)
+        call os%kill
+        call img%new([sbox,sbox,sbox], SMPD)
+        call img%set_rmat(vol, .false.)
+        call img%write(string(label//'_truth.mrc'))
+        call img%kill
+        call solve_and_record(op, label, nviews, mskrad, sbox, SMPD, vol)
+        deallocate(vol)
+        call op%kill
+        deallocate(op)
+    end subroutine solve_synthetic
+
+    !> the systems of a list, one per line: label, support radius (px), the set's raw accumulator files in part
+    !! order; reduced as the distributed master reduces them. Pairs labelled <stem>_half1/_half2 get their FSC
+    subroutine solve_raw_list( list_fname )
+        class(string), intent(in) :: list_fname
+        type(string),      allocatable :: lines(:), files(:)
+        character(len=XLONGSTRLEN)     :: buf
+        character(len=LONGSTRLEN)      :: args(MAXARGS)
+        character(len=LONGSTRLEN)      :: label
+        integer                        :: iline, nargs, i, n
+        call read_filetable(list_fname, lines)
+        if( .not. allocated(lines) ) THROW_HARD('empty list of raw accumulator sets')
+        do iline = 1, size(lines)
+            buf = lines(iline)%to_char()
+            call parsestr(buf, ' ', args, nargs)
+            if( nargs == 0 ) cycle
+            if( nargs < 3 ) THROW_HARD('a raw set is: label, support radius (px), its files in part order')
+            n = nargs - 2
+            allocate(files(n))
+            do i = 1, n
+                files(i) = trim(args(i+2))
+            end do
+            label = trim(args(1))
+            call solve_raw(trim(label), str2real(trim(args(2))), files)
+            call files%kill
+            deallocate(files)
+        end do
+        do iline = 1, size(lines)
+            buf = lines(iline)%to_char()
+            call parsestr(buf, ' ', args, nargs)
+            if( nargs == 0 ) cycle
+            n = len_trim(args(1))
+            if( n <= 6 ) cycle
+            if( args(1)(n-5:n) == '_half1' ) call fsc_pair(args(1)(1:n-6))
+        end do
+        call lines%kill
+    end subroutine solve_raw_list
+
+    subroutine solve_raw( label, mskrad, files )
+        character(len=*), intent(in) :: label
+        real,             intent(in) :: mskrad
+        type(string),     intent(in) :: files(:)
+        class(reconstructor_pcg), allocatable :: op
+        character(len=256)                    :: prov_file
+        real                                  :: rsmpd
+        integer                               :: i, state, eo, part, nparts, nptcls, rbox, status, ntot, nread
+        write(logfhandle,'(a)') '>>> PCG_PRECOND_BENCH: raw system '//label
+        call read_pcg_raw_accum_header(files(1), state, eo, part, nparts, nptcls, rbox, rsmpd, prov_file, status)
+        if( status /= 0 ) THROW_HARD('unreadable raw accumulator: '//files(1)%to_char())
+        if( nparts /= size(files) ) THROW_HARD('the list does not hold every part of a raw set')
+        allocate(op)
+        call op%new(rbox, rsmpd, PCG_LAMBDA, fft_nthreads=nthr)
+        call install_hard_support(op, mskrad)
+        call op%begin_reduction
+        ntot = 0
+        do i = 1, size(files)
+            call read_pcg_raw_accum_header(files(i), state, eo, part, nparts, nptcls, rbox, rsmpd, prov_file, status)
+            if( status /= 0 ) THROW_HARD('unreadable raw accumulator: '//files(i)%to_char())
+            call op%add_raw_accum(files(i), state, eo, part, nparts, trim(prov_file), nread)
+            ntot = ntot + nread
+        end do
+        call op%end_accum(.true.)
+        call op%set_op_mode(PCG_OP_KERNEL)
+        call solve_and_record(op, label, ntot, mskrad, rbox, rsmpd)
+        call op%kill
+        deallocate(op)
+    end subroutine solve_raw
+
+    !> the solves of KS iterations from zero; the true relative residual |b - H x|/|b| of each iterate is the
+    !! initial residual of a solve started from it (the engine evaluates it with the operator before iterating)
+    subroutine solve_and_record( op, label, nviews, mskrad, sbox, ssmpd, truth )
+        class(reconstructor_pcg), intent(inout) :: op
+        character(len=*),         intent(in)    :: label
+        integer,                  intent(in)    :: nviews, sbox
+        real,                     intent(in)    :: mskrad, ssmpd
+        real,           optional, intent(in)    :: truth(:,:,:)
+        type(pcg_solver_outcome)              :: outcome, outcome_true
+        type(image)                           :: img
+        real,                     allocatable :: x(:,:,:), xr(:,:,:), r(:,:,:), z(:,:,:)
+        real                                  :: tprec(NPREC_REPS), precond_s, solve_s, e_truth
+        integer(timer_int_kind)               :: t0
+        integer                               :: ik, irep, funit
+        logical                               :: l_new
+        allocate(r(sbox,sbox,sbox), source=1.)
+        do irep = 1, NPREC_REPS
+            t0 = clock_count()
+            z  = op%apply_preconditioner(r)
+            tprec(irep) = real(clock_seconds_since(t0))
+        end do
+        precond_s = median(tprec)
+        deallocate(r, z)
+        allocate(x(sbox,sbox,sbox), xr(sbox,sbox,sbox))
+        do ik = 1, size(KS)
+            x  = 0.
+            t0 = clock_count()
+            call op%solve_accum(x, maxits=KS(ik), rtol=0., outcome=outcome)
+            solve_s = real(clock_seconds_since(t0))
+            ! the solve's profile, before the readout's solve resets it
+            call append_line(label//'_profile.txt', 'k='//int2str(KS(ik))//' iterations='//&
+                &int2str(outcome%iteration_count)//' solve_s='//trim(real2str(solve_s)))
+            open(newunit=funit, file=label//'_profile.txt', position='append', action='write', status='unknown')
+            call op%report_profile(outcome%iteration_count, funit)
+            close(funit)
+            xr = x
+            call op%solve_accum(xr, maxits=1, rtol=0., outcome=outcome_true)
+            e_truth = -1.
+            if( present(truth) ) e_truth = rel_dist(x, truth)
+            call img%new([sbox,sbox,sbox], ssmpd)
+            call img%set_rmat(x, .false.)
+            call img%write(string(label//'_it'//int2str(KS(ik))//'.mrc'))
+            call img%kill
+            inquire(file=BENCH_TSV, exist=l_new)
+            l_new = .not. l_new
+            open(newunit=funit, file=BENCH_TSV, position='append', action='write', status='unknown')
+            if( l_new ) write(funit,'(a)') 'suite'//achar(9)//'system'//achar(9)//'box'//achar(9)//'nviews'//achar(9)//&
+                &'mskrad'//achar(9)//'k'//achar(9)//'iters'//achar(9)//'stop'//achar(9)//'nthr'//achar(9)//'solve_s'//&
+                &achar(9)//'resid_engine'//achar(9)//'mres'//achar(9)//'true_resid'//achar(9)//'precond_s'//achar(9)//&
+                &'track_share'//achar(9)//'data_scale'//achar(9)//'e_truth'
+            write(funit,'(a,a,a,2(a,i0),a,f8.3,2(a,i0),a,a,a,i0,a,f12.6,3(a,es13.6),a,f12.6,a,f9.5,a,es13.6,a,es13.6)')&
+                &suite%to_char(), achar(9), label, achar(9), sbox, achar(9), nviews, achar(9), mskrad, achar(9), KS(ik), achar(9),&
+                &outcome%iteration_count, achar(9), trim(outcome%stop_reason), achar(9), nthr, achar(9), solve_s,&
+                &achar(9), outcome%final_rel_residual, achar(9), outcome%final_rel_residual_m, achar(9),&
+                &outcome_true%initial_rel_residual, achar(9), precond_s, achar(9), precond_s / max(solve_s, 1.e-9),&
+                &achar(9), op%get_data_scale(), achar(9), e_truth
+            close(funit)
+            write(logfhandle,'(4x,a,i0,a,i0,a,f10.4,a,es11.4,a,es11.4,a,es11.4,a,f8.4)') label//' k=', KS(ik), ' its=',&
+                &outcome%iteration_count, ' s=', solve_s, ' RESID=', outcome%final_rel_residual, ' MRES=',&
+                &outcome%final_rel_residual_m, ' true=', outcome_true%initial_rel_residual, ' e_truth=', e_truth
+        end do
+    end subroutine solve_and_record
+
+    !> the half pair's FSC of <stem>_half1/_half2 at each of KS: the resolution where it first falls below 0.143 and
+    !! 0.5, and its shell
+    subroutine fsc_pair( stem )
+        character(len=*), intent(in) :: stem
+        type(image)       :: a, b
+        real, allocatable :: corrs(:), res(:)
+        type(string)      :: fa, fb
+        real              :: psmpd, res0143, res05
+        integer           :: ik, ldim(3), nimgs, sh0143, sh05, funit
+        logical           :: l_new
+        do ik = 1, size(KS)
+            fa = stem//'_half1_it'//int2str(KS(ik))//'.mrc'
+            fb = stem//'_half2_it'//int2str(KS(ik))//'.mrc'
+            if( .not. (file_exists(fa) .and. file_exists(fb)) ) THROW_HARD('missing half iterates of '//stem)
+            call find_ldim_nptcls(fa, ldim, nimgs)
+            psmpd = find_img_smpd(fa)
+            call a%new(ldim, psmpd)
+            call b%new(ldim, psmpd)
+            call a%read(fa)
+            call b%read(fb)
+            call a%fft()
+            call b%fft()
+            allocate(corrs(fdim(ldim(1))-1))
+            call a%fsc(b, corrs)
+            res = get_resarr(ldim(1), psmpd)
+            call get_resolution_at_fsc(corrs, res, 0.143, res0143)
+            call get_resolution_at_fsc(corrs, res, 0.5,   res05)
+            sh0143 = res_shell(res0143, ldim(1), psmpd)
+            sh05   = res_shell(res05,   ldim(1), psmpd)
+            inquire(file=FSC_TSV, exist=l_new)
+            l_new = .not. l_new
+            open(newunit=funit, file=FSC_TSV, position='append', action='write', status='unknown')
+            if( l_new ) write(funit,'(a)') 'system'//achar(9)//'k'//achar(9)//'fsc0143_shell'//achar(9)//'fsc0143_A'//&
+                &achar(9)//'fsc05_shell'//achar(9)//'fsc05_A'
+            write(funit,'(a,a,i0,a,i0,a,f8.3,a,i0,a,f8.3)') stem, achar(9), KS(ik), achar(9), sh0143, achar(9),&
+                &res0143, achar(9), sh05, achar(9), res05
+            close(funit)
+            write(logfhandle,'(4x,a,i0,a,i0,a,f8.3,a)') stem//' half pair k=', KS(ik), ': FSC=0.143 shell ', sh0143,&
+                &' (', res0143, ' A)'
+            deallocate(corrs, res)
+            call a%kill
+            call b%kill
+        end do
+    end subroutine fsc_pair
+
+    !> the Fourier shell of resolution res_here (A) in a box of n pixels at smpd_here (0 for none)
+    integer function res_shell( res_here, n, smpd_here )
+        real,    intent(in) :: res_here, smpd_here
+        integer, intent(in) :: n
+        res_shell = 0
+        if( res_here > 0. ) res_shell = nint(real(n) * smpd_here / res_here)
+    end function res_shell
+
+    !> each iterate <label>_it<k>.mrc of dir1 against dir2's volume of the same name (another build's iterate at
+    !! the same count) or, without one, dir2's <label>_truth.mrc: |x - ref| / |ref| over the box
+    subroutine compare_dirs( d1, d2 )
+        class(string), intent(in) :: d1, d2
+        type(string), allocatable     :: its(:)
+        type(image)                   :: img
+        type(string)                  :: bname, fref
+        character(len=:), allocatable :: name, label, kind
+        real,             allocatable :: x(:,:,:), xref(:,:,:)
+        real                          :: psmpd
+        integer                       :: iit, ldim(3), nimgs, funit, n, k
+        logical                       :: l_new
+        call simple_list_files_regexp(d1, '_it[0-9]+\.mrc$', its)
+        if( size(its) == 0 ) THROW_HARD('no iterates in dir1')
+        do iit = 1, size(its)
+            bname = basename(its(iit))
+            name  = bname%to_char()
+            n     = index(name, '_it', back=.true.)
+            label = name(1:n-1)
+            k     = str2int(name(n+3:len(name)-4))
+            fref  = d2%to_char()//'/'//name
+            kind  = 'iterate'
+            if( .not. file_exists(fref) )then
+                fref = d2%to_char()//'/'//label//'_truth.mrc'
+                kind = 'truth'
+                if( .not. file_exists(fref) ) cycle
+            endif
+            call find_ldim_nptcls(its(iit), ldim, nimgs)
+            psmpd = find_img_smpd(its(iit))
+            call img%new(ldim, psmpd)
+            call img%read(its(iit))
+            x = img%get_rmat()
+            call img%read(fref)
+            xref = img%get_rmat()
+            call img%kill
+            inquire(file=COMPARE_TSV, exist=l_new)
+            l_new = .not. l_new
+            open(newunit=funit, file=COMPARE_TSV, position='append', action='write', status='unknown')
+            if( l_new ) write(funit,'(a)') 'dir1'//achar(9)//'dir2'//achar(9)//'system'//achar(9)//'k'//achar(9)//&
+                &'reference'//achar(9)//'rel_dist'
+            write(funit,'(a,a,a,a,a,a,i0,a,a,a,es13.6)') d1%to_char(), achar(9), d2%to_char(), achar(9), label,&
+                &achar(9), k, achar(9), kind, achar(9), rel_dist(x, xref)
+            close(funit)
+        end do
+        call its%kill
+        deallocate(its)
+    end subroutine compare_dirs
+
+    !> |a - b| / |b| in double precision
+    real function rel_dist( a, b )
+        real, intent(in) :: a(:,:,:), b(:,:,:)
+        rel_dist = real(sqrt(sum((real(a,dp) - real(b,dp))**2)) / max(sqrt(sum(real(b,dp)**2)), 1.e-30_dp))
+    end function rel_dist
+
+    !> the solve support of the production sphere of radius mskrad as a hard 0/1 window: the operator and the
+    !! preconditioner see only the support (window > 0), so the system is production's, and the iterate the
+    !! solve returns is the solver's unknown itself (a soft window would be divided out at a warm start)
+    subroutine install_hard_support( op, mskrad )
+        class(reconstructor_pcg), intent(inout) :: op
+        real,                     intent(in)    :: mskrad
+        type(image)       :: hard
+        real, allocatable :: supp(:,:,:)
+        call op%set_window_sphere(mskrad)
+        call op%get_solve_support(supp)
+        call hard%new([op%box,op%box,op%box], op%smpd)
+        call hard%set_rmat(supp, .false.)
+        call op%set_window_volume(hard)
+        call hard%kill
+    end subroutine install_hard_support
+
+    !> a fresh list of the systems this run writes
+    subroutine new_systems_list
+        integer :: funit
+        open(newunit=funit, file=SYSTEMS_TXT, status='replace', action='write')
+        close(funit)
+    end subroutine new_systems_list
+
+    subroutine append_line( fname_here, line )
+        character(len=*), intent(in) :: fname_here, line
+        integer :: funit
+        open(newunit=funit, file=fname_here, position='append', action='write', status='unknown')
+        write(funit,'(a)') line
+        close(funit)
+    end subroutine append_line
+
+end subroutine exec_test_pcg_precond_bench
 
 end submodule simple_commanders_test_highlevel_pcg

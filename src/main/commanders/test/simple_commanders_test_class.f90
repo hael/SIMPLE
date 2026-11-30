@@ -22,6 +22,7 @@ use simple_oris_tester,                      only: run_all_oris_tests
 use simple_sym_tester,                       only: run_all_sym_tests
 use simple_stat_tester,                      only: run_all_stat_tests
 use simple_linalg_tester,                    only: run_all_linalg_tests
+use simple_math_tester,                      only: run_all_math_tests
 use simple_kbinterpol_tester,                only: run_all_kbinterpol_tests
 use simple_srch_sort_loc_tester,             only: run_all_srch_sort_loc_tests
 use simple_decay_funs_tester,                only: run_all_decay_funs_tests
@@ -416,6 +417,7 @@ contains
         call add_suite(s, n, 'extreme deconvolution',   run_all_xd_gmm_tests)
         call add_suite(s, n, 'statistics',              run_all_stat_tests)
         call add_suite(s, n, 'linear algebra',          run_all_linalg_tests)
+        call add_suite(s, n, 'math',                    run_all_math_tests)
         call add_suite(s, n, 'Kaiser-Bessel kernel',    run_all_kbinterpol_tests)
         call add_suite(s, n, 'search, sort, locate',    run_all_srch_sort_loc_tests)
         call add_suite(s, n, 'decay schedules',         run_all_decay_funs_tests)

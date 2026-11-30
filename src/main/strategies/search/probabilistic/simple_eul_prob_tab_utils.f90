@@ -5,7 +5,7 @@ use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
 use simple_defs,      only: TINY, dp, DPI, PI, logfhandle
 use simple_linalg,    only: rad2deg
 use simple_error,     only: simple_exception
-use simple_math,      only: hpsort
+use simple_math,      only: hpsort, exp_neg_array
 use simple_oris,      only: oris
 use simple_sym,       only: sym
 use simple_ori_utils, only: euler2m
@@ -1780,7 +1780,7 @@ contains
         real(dp), intent(in)    :: u
         integer,  intent(out)   :: which
         real,     intent(out)   :: dist
-        real(dp) :: wsum, csum, tgt, arg
+        real(dp) :: wsum, csum, tgt
         real     :: dmin, invalid
         integer  :: r, imin
         invalid = 0.1 * huge(invalid)
@@ -1797,18 +1797,11 @@ contains
             endif
         enddo
         if( imin == 0 ) return
+        ! the mode's weight is exp(0) = 1 whatever temp, so wsum >= 1
+        call posterior_weights(n, dists, temp, dmin, invalid, w(1:n))
         wsum = 0.d0
         do r = 1,n
-            w(r) = 0.
-            if( ieee_is_finite(dists(r)) .and. dists(r) < invalid )then
-                ! the mode's weight is exp(0) = 1 whatever temp, so wsum >= 1; weights below exp(-80) are 0
-                ! (not exp'd: a single-precision underflow would flag)
-                arg = real(max(0.,temp),dp) * real(dists(r) - dmin,dp)
-                if( arg < 80.d0 )then
-                    w(r) = real(exp(-arg))
-                    wsum = wsum + real(w(r),dp)
-                endif
-            endif
+            wsum = wsum + real(w(r),dp)
         enddo
         tgt    = u * wsum
         csum   = 0.d0
@@ -1823,6 +1816,29 @@ contains
         if( which == 0 ) which = imin ! rounding at the top of the cumulative sum
         dist = dists(which)
     end subroutine draw_posterior_row
+
+    !> The posterior weights exp(-temp (d_r - dmin)) of a row's valid distances (finite, below invalid) in single
+    !! precision (exp_neg_array): an argument from 80 on and an invalid distance weigh exactly 0. Clamping the
+    !! difference at 80/temp before the product keeps it from overflowing (no exception at any temperature)
+    subroutine posterior_weights( n, dists, temp, dmin, invalid, w )
+        integer, intent(in)  :: n
+        real,    intent(in)  :: dists(n), temp, dmin, invalid
+        real,    intent(out) :: w(n)
+        real    :: arg(n), tpos, lim, dd
+        logical :: lvalid, lcut
+        integer :: r
+        tpos = max(0., temp)
+        lim  = huge(lim)
+        if( tpos > 0. ) lim = real(min(80.d0 / real(tpos,dp), real(huge(lim),dp)))
+        do r = 1,n
+            lvalid = ieee_is_finite(dists(r)) .and. dists(r) < invalid
+            dd     = merge(dists(r) - dmin, 0., lvalid)
+            lcut   = dd > lim .or. .not. lvalid
+            dd     = merge(lim, dd, dd > lim)
+            arg(r) = merge(80., tpos * dd, lcut)
+        enddo
+        call exp_neg_array(n, arg, w)
+    end subroutine posterior_weights
 
     !> The k-point quadrature of one in-plane row's posterior p_r proportional to exp(-temp (dist_r - dist_min)) over
     !! the valid distances (those draw_posterior_row takes): the rotations holding the points u_j = (j - 1 + v) / k
@@ -1843,7 +1859,7 @@ contains
         real(dp),           optional, intent(out) :: lnz
         real,               optional, intent(out) :: dmin
         real,               optional, intent(out) :: post(n)
-        real(dp) :: wsum, csum, tgt, arg, p, h
+        real(dp) :: wsum, csum, tgt, p, h
         real     :: dmin_row, invalid, wr(n)
         integer  :: cnt(k), r, j, imin, rlast
         nent = 0
@@ -1866,17 +1882,13 @@ contains
             endif
         enddo
         if( imin == 0 ) return
+        call posterior_weights(n, dists, temp, dmin_row, invalid, wr)
         wsum  = 0.d0
         rlast = imin
         do r = 1,n
-            wr(r) = 0.
-            if( ieee_is_finite(dists(r)) .and. dists(r) < invalid )then
-                arg = real(max(0.,temp),dp) * real(dists(r) - dmin_row,dp)
-                if( arg < 80.d0 )then
-                    wr(r) = real(exp(-arg))
-                    wsum  = wsum + real(wr(r),dp)
-                    rlast = r
-                endif
+            if( wr(r) > 0. )then
+                wsum  = wsum + real(wr(r),dp)
+                rlast = r
             endif
         enddo
         h = 0.d0

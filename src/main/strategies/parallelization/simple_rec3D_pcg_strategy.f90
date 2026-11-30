@@ -595,7 +595,9 @@ contains
     !! order, then perform all folding, finalization and PCG locally. For each
     !! even/odd pair, construction and teardown stay serial while the two fully
     !! prepared PCG solves execute concurrently with disjoint thread budgets.
-    subroutine execute_rec3D_pcg_distributed_master( params, build, cline, nu_align_lps, bench )
+    !! refinement: a solve at fixed iterations skips the exit iteration's preconditioner application, which
+    !! only serves MRES (reported for the iteration before); the final reconstruction calls without it.
+    subroutine execute_rec3D_pcg_distributed_master( params, build, cline, nu_align_lps, bench, refinement )
         type :: distributed_half_job
             type(reconstructor_pcg)  :: pcgop
             type(pcg_solver_outcome) :: result
@@ -622,6 +624,7 @@ contains
         class(cmdline),           intent(inout)           :: cline
         real,                     optional, intent(out)   :: nu_align_lps(:)
         type(pcg_assemble_bench), optional, intent(inout) :: bench
+        logical,                  optional, intent(in)    :: refinement
         type(image)                      :: half_even, half_odd, ml_even, ml_odd, merged, atm_even, atm_odd
         type(string)                     :: fname_even, fname_odd, fname_even_unfil, fname_odd_unfil, fname_vol, fname_fsc, raw_fname
         type(string)                     :: fname_restxt, eonames(2)
@@ -652,13 +655,15 @@ contains
         real(dp),               allocatable :: atm_c(:,:) !< (natoms,2) amplitudes fitted per half
         real                                :: atm_lambda_rel, atm_lambda_abs(2), atm_amp_rres(2), atm_resid(2), atm_mres(2)
         integer                             :: atm_amp_nits(2), atm_nits(2)
-        logical                             :: l_atm_resolved
+        logical                             :: l_atm_resolved, l_refinement
         character(len=16)                   :: state_support_kind, base_support_kind, shipped_support_kind
         integer(timer_int_kind)             :: t_state_phase, t_bench
         real(dp)                            :: time_map_output, time_fsc_output, time_nu_filter
         type(pcg_assemble_bench)            :: bt         !< this assembly's phases, handed to bench
 
         if( L_BENCH_GLOB ) t_bench = tic()
+        l_refinement = .false.
+        if( present(refinement) ) l_refinement = refinement
         call validate_pcg_common(params)
         ! add-on chains reconstruct by gridding only: the frozen-set handshakes have no PCG side
         if( cline%defined('frozen_rec') .or. cline%defined('frozen_seed') )then
@@ -1018,14 +1023,8 @@ contains
                 enddo
             enddo
         enddo
-        if( .not. params%l_trail_rec .and. .not. pcg_trail_seed_requested(cline) )then
-            do state = 1, params%nstates
-                raw_fname = refine3D_pcg_trail_accum_fname(state, 'even')
-                call del_file(raw_fname)
-                raw_fname = refine3D_pcg_trail_accum_fname(state, 'odd')
-                call del_file(raw_fname)
-            enddo
-        endif
+        ! the trailing chain pair outlives a reconstruction without trailing (the final one), as the gridding chain
+        ! does: a continuation reuses it, and its manifest discards it when it no longer matches
         call raw_fname%kill
         call state_support_msk%kill_bimg
         call wset%kill
@@ -1914,15 +1913,15 @@ contains
             if( .not. job%ready ) return
             call system_clock(count=t_phase)
             if( job%l_ml_solve )then
-                ! closed form, then maxits_ml coupled iterations from it
+                ! closed form, then maxits_ml coupled iterations from it (always fixed iterations)
                 call job%pcgop%solve_regularized(job%x, params%maxits_ml, job%rel_res_hist, &
-                    &job%niters, job%result, job%x_cf)
+                    &job%niters, job%result, job%x_cf, mres_at_exit=.not. l_refinement)
             else if( job%l_atm_solve )then
                 call job%pcgop%solve_with_cold_restart(job%x, job%l_nonzero, params%maxits_atm, params%rtol_atm, &
-                    &job%rel_res_hist, job%niters, job%result)
+                    &job%rel_res_hist, job%niters, job%result, mres_at_exit=.not.(l_refinement .and. params%rtol_atm <= 0.))
             else
                 call job%pcgop%solve_with_cold_restart(job%x, job%l_nonzero, params%maxits_pcg, params%rtol, &
-                    &job%rel_res_hist, job%niters, job%result)
+                    &job%rel_res_hist, job%niters, job%result, mres_at_exit=.not.(l_refinement .and. params%rtol <= 0.))
             endif
             call system_clock(count=t_end, count_rate=t_rate)
             job%time_solve = real(t_end-t_phase,dp) / real(t_rate,dp)
@@ -2005,6 +2004,7 @@ contains
             write(funit,'(A,ES14.6)') 'initial_rel_resid_l2=',  result%initial_rel_residual
             write(funit,'(A,ES14.6)') 'final_rel_resid_l2=',    result%final_rel_residual
             write(funit,'(A,ES14.6)') 'final_rel_resid_m=',     result%final_rel_residual_m
+            write(funit,'(A,I0)')     'final_rel_resid_m_iter=', result%final_rel_residual_m_iter
             write(funit,'(A,ES14.6)') 'final_rel_update=',      result%final_rel_update
             call write_closed_form_diagnostics(funit, result)
             write(funit,'(A,ES14.6)') 'pcg_data_scale=',        data_scale

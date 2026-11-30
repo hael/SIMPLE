@@ -57,6 +57,8 @@ contains
         call test_posterior_row_stats()
         write(*,'(A)') 'test_draw_posterior_row'
         call test_draw_posterior_row()
+        write(*,'(A)') 'test_draw_single_precision'
+        call test_draw_single_precision()
         write(*,'(A)') 'test_top_posterior_extras'
         call test_top_posterior_extras()
         write(*,'(A)') 'test_insert_pose_loss'
@@ -1178,6 +1180,67 @@ contains
         end subroutine oracle_cdf
 
     end subroutine test_draw_posterior_row
+
+    !> The posterior draw's and the quadrature's weights (single precision, the array exponential) against the double
+    !! formula on the same rows, at temperatures over three decades and on DRAW_SEEDS: the largest weight difference
+    !! relative to the row's mass within DRAW_TOL; draws that differ from the double draw's at the same variate are reported
+    subroutine test_draw_single_precision()
+        integer,  parameter :: NROWS = 2000, NROT = 364, KQ = 8
+        ! the calibration seed, then the two judged seeds; the tolerance is four times the calibration's largest error
+        integer,  parameter :: DRAW_SEEDS(3) = [20261129, 20261130, 20261131]
+        real,     parameter :: DRAW_TOL = 1.77e-7
+        real     :: dists(NROT), w(NROT), wref(NROT), post(NROT), qw(KQ), neff, dist, temp, dmin
+        real(dp) :: u, wsum, csum, tgt, arg, errseed, errmax
+        integer  :: inds(KQ), iseed, irow, r, which, which_ref, nent, ndiff
+        errmax = 0.d0
+        ndiff  = 0
+        do iseed = 1, size(DRAW_SEEDS)
+            call seed_rnd_fixed(int(DRAW_SEEDS(iseed), int64))
+            errseed = 0.d0
+            do irow = 1, NROWS
+                ! distances about 1 with a spread of 0.02, three in a hundred invalid; temperatures 10 to 1e4
+                do r = 1, NROT
+                    dists(r) = 1. + 0.02 * gasdev()
+                    if( ran3() < 0.03 ) dists(r) = huge(1.)
+                enddo
+                temp = 10.**(1. + 3. * ran3())
+                u    = real(ran3(), dp)
+                call draw_posterior_row(NROT, dists, temp, w, u, which, dist)
+                call inpl_quadrature(NROT, dists, temp, KQ, u, nent, inds, qw, neff, post=post)
+                ! the double formula and its draw at the same variate
+                dmin = minval(dists, mask=dists < 0.1 * huge(1.))
+                wref = 0.
+                wsum = 0.d0
+                do r = 1, NROT
+                    if( dists(r) >= 0.1 * huge(1.) ) cycle
+                    arg = real(temp,dp) * real(dists(r) - dmin,dp)
+                    if( arg < 80.d0 ) wref(r) = real(exp(-arg))
+                    wsum = wsum + real(wref(r),dp)
+                enddo
+                errseed = max(errseed, maxval(abs(real(w,dp) - real(wref,dp))) / wsum)
+                errseed = max(errseed, maxval(abs(real(post,dp) - real(wref,dp) / wsum)))
+                tgt       = u * wsum
+                csum      = 0.d0
+                which_ref = 0
+                do r = 1, NROT
+                    if( wref(r) <= 0. ) cycle
+                    csum = csum + real(wref(r),dp)
+                    if( csum >= tgt )then
+                        which_ref = r
+                        exit
+                    endif
+                enddo
+                if( which_ref == 0 ) which_ref = minloc(dists, dim=1)
+                if( which /= which_ref ) ndiff = ndiff + 1
+            enddo
+            write(*,'(A,I9,A,I5,A,ES10.3)') '  seed ', DRAW_SEEDS(iseed), ': ', NROWS,&
+                &' rows, largest |single - double| weight over the row''s mass ', errseed
+            errmax = max(errmax, errseed)
+        enddo
+        write(*,'(A,I6,A,I6)') '  draws differing from the double draw at the same variate: ', ndiff, ' of ',&
+            &NROWS * size(DRAW_SEEDS)
+        call assert_true(errmax <= DRAW_TOL, 'the single-precision posterior weights are the double ones within the tolerance')
+    end subroutine test_draw_single_precision
 
     !> the pipeline's batch assignment on synthetic dense tables (one state of 200 directions, three states of 200, two states of one
     !! direction; random distances with the tie cases: particle 1 flat, particle 2 tied at its minimum between a

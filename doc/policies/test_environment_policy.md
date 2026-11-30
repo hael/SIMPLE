@@ -169,6 +169,15 @@ reproducible output and is the one that writes the shift maps' identity files
 for comparing builds; measured planning uses no wisdom file and is reported
 separately from the timed loops;
 `doc/implementation_notes/completed/polar_matching_layout_bench.md`),
+`pcg_precond_bench` (the PCG preconditioner's comparison: per synthetic system,
+or per set of raw accumulators a reconstruction wrote, the solves of 2 and 5
+iterations from zero through the production calls, never longer since the PCG
+overfits from about ten, their seconds, the engine's and the true relative
+residuals, the distance to a synthetic system's truth and one preconditioner
+application's seconds, the iterates written for comparing builds at the same
+iteration count (`suite=compare`) and the half pairs' FSC; no thresholds;
+`doc/implementation_notes/planned/float32_kernels_and_pcg_precond.md`,
+decision 9),
 `pose_student_bench` (the pose student's HHCNN kernels on synthetic tensors:
 the forward and backward passes, the training step at one thread and at the
 team, the prediction throughput and the step's thread identity, the kernels'

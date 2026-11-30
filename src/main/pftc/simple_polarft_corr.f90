@@ -327,21 +327,19 @@ contains
     end subroutine euclid_cross_shell
 
     !> The euclid distances of the n rotations from the inverse FFT r of gen_euclid_crvec, huge above -log(TINY).
-    !! Converting every element (vc clamps a huge v) and overwriting those above, not if/else, lets the loop vectorize
+    !! Single precision, the reciprocal of norm and the bound rounded once; a select, not if/else, lets the loop vectorize
     module subroutine euclid_dists_from_crvec( n, r, norm, dists )
         integer,  intent(in)  :: n
         real(sp), intent(in)  :: r(n)
         real(dp), intent(in)  :: norm
         real(sp), intent(out) :: dists(n)
-        real(dp) :: v, vmax, vc
+        real(sp) :: rnorm, vmax, v
         integer  :: p
-        vmax = -log(real(TINY,dp))
+        rnorm = real(1.d0 / norm, sp)
+        vmax  = real(-log(real(TINY,dp)), sp)
         do p = 1,n
-            v  = 1.d0 + real(r(p), dp) / norm
-            vc = v
-            if( v > vmax ) vc = vmax
-            dists(p) = real(vc, sp)
-            if( v > vmax ) dists(p) = huge(dists)
+            v        = 1. + r(p) * rnorm
+            dists(p) = merge(huge(dists), v, v > vmax)
         enddo
     end subroutine euclid_dists_from_crvec
 

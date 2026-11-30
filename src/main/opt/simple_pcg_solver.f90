@@ -14,6 +14,7 @@ character(len=*), parameter :: PCG_STOP_INDEFINITE = 'indefinite'
 real,             parameter :: PCG_XTOL            = 1.5e-2
 integer,          parameter :: PCG_RESID_REPLACE   = 25
 real,             parameter :: PCG_RHO_FLOOR_FRAC  = 1.0e-2
+integer,          parameter :: PCG_VEC_PAR_MIN     = 32768  !< vectors at least this long update with a team
 
 !> A client exposes its natural operator through contiguous rank-1 views. The
 !! engine owns only Krylov vectors; it never copies the caller's solution.
@@ -34,6 +35,8 @@ type :: pcg_solver_options
     logical           :: rescale_start                 = .false.
     logical           :: cold_restart                  = .false.
     logical           :: track_preconditioned_residual = .true.
+    logical           :: mres_at_exit                  = .true.  !< .false.: the exit iteration skips its preconditioner
+                                                                  !! application, MRES is the iteration before's
     logical           :: record_history                = .true.
     integer           :: verbose                       = 0
     character(len=96) :: tag                           = 'PCG'
@@ -48,6 +51,7 @@ type :: pcg_solver_outcome
     real              :: initial_rel_residual       = 0.0
     real              :: final_rel_residual         = 0.0
     real              :: final_rel_residual_m       = -1.0
+    integer           :: final_rel_residual_m_iter  = 0      !< the iteration final_rel_residual_m belongs to
     real              :: final_rel_update           = 0.0
     real(dp)          :: failure_curvature          = 0.0_dp
     integer           :: failure_iteration          = 0
@@ -119,7 +123,7 @@ contains
         real, allocatable       :: rhist(:), xhist(:), mhist(:), thist(:)
         real(dp)                :: rho, rho_new, rho0, alpha, beta, pHp
         real(dp)                :: bnorm, rnorm, xnorm, dxnorm, mnorm, dxx, hnorm, bh
-        integer                 :: n, iter, n_done, attempt, max_attempts
+        integer                 :: n, iter, n_done, m_done, attempt, max_attempts
         logical                 :: l_warm, retry, stop_rtol, stop_xtol
         integer(timer_int_kind) :: t_it
 
@@ -144,6 +148,7 @@ contains
         l_warm = outcome%start_norm > 0.0
         max_attempts = merge(2, 1, options%cold_restart)
         n_done = 0
+        m_done = 0
         dxx = 0.0_dp
         rnorm = bnorm
 
@@ -151,7 +156,7 @@ contains
             retry = .false.
             if( l_warm )then
                 call op%apply(x, hp)
-                r = b - hp
+                call vec_bmh(n, b, hp, r)
             else
                 hp = 0.0
                 r  = b
@@ -192,11 +197,12 @@ contains
             endif
 
             call op%precond(r, z)
-            p    = z
+            call vec_copy(n, z, p)
             rho  = op%dot(r,z)
             rho0 = rho
             if( rho0 <= 0.0_dp ) THROW_HARD('non-positive initial dot(r,z); PCG preconditioner is not positive definite')
             n_done = 0
+            m_done = 0
             dxx = 0.0_dp
 
             do iter = 1, options%maxits
@@ -223,11 +229,11 @@ contains
                 endif
 
                 alpha = rho / pHp
-                x = x + real(alpha) * p
-                r = r - real(alpha) * hp
+                call vec_axpy(n, real(alpha), p, x)
+                call vec_aymx(n, real(alpha), hp, r)
                 if( mod(iter, options%residual_replace) == 0 )then
                     call op%apply(x, hp)
-                    r = b - hp
+                    call vec_bmh(n, b, hp, r)
                 endif
                 n_done = iter
                 rnorm  = sqrt(op%dot(r,r))
@@ -246,11 +252,15 @@ contains
                 endif
 
                 if( stop_rtol .or. stop_xtol .or. iter == options%maxits )then
+                    ! the exit iteration applies the preconditioner only for MRES
                     if( options%track_preconditioned_residual )then
-                        call op%precond(r, z)
-                        rho_new = op%dot(r,z)
-                        mnorm = sqrt(abs(rho_new) / rho0)
-                        mhist(iter) = real(mnorm)
+                        if( options%mres_at_exit )then
+                            call op%precond(r, z)
+                            rho_new = op%dot(r,z)
+                            mnorm = sqrt(abs(rho_new) / rho0)
+                            mhist(iter) = real(mnorm)
+                            m_done = iter
+                        endif
                     endif
                     if( options%record_history ) thist(iter) = real(clock_seconds_since(t_it))
                     if( stop_rtol )then
@@ -268,10 +278,11 @@ contains
                 if( options%track_preconditioned_residual )then
                     mnorm = sqrt(abs(rho_new) / rho0)
                     mhist(iter) = real(mnorm)
+                    m_done = iter
                 endif
                 if( options%record_history ) thist(iter) = real(clock_seconds_since(t_it))
                 beta = rho_new / rho
-                p = z + real(beta) * p
+                call vec_zpbp(n, z, real(beta), p)
                 rho = rho_new
             end do
 
@@ -282,8 +293,10 @@ contains
         outcome%iteration_count = n_done
         outcome%final_rel_residual = real(rnorm / bnorm)
         outcome%final_rel_update = real(dxx)
-        if( n_done > 0 .and. options%track_preconditioned_residual ) &
-            &outcome%final_rel_residual_m = mhist(n_done)
+        if( m_done > 0 )then
+            outcome%final_rel_residual_m      = mhist(m_done)
+            outcome%final_rel_residual_m_iter = m_done
+        endif
         if( options%record_history )then
             allocate(outcome%rel_residual_history(n_done), source=rhist(1:n_done))
             allocate(outcome%rel_update_history(n_done), source=xhist(1:n_done))
@@ -327,5 +340,68 @@ contains
         self%closed_form_min_fsc_inband = 0.0
         self%closed_form_band_shell = 0
     end subroutine pcg_solver_outcome_kill
+
+    ! The engine's whole-array updates, threaded over a static split: each element's arithmetic is the serial one,
+    ! so the result does not depend on the team
+
+    subroutine vec_axpy( n, a, x, y )
+        integer, intent(in)    :: n
+        real,    intent(in)    :: a, x(n)
+        real,    intent(inout) :: y(n)
+        integer :: i
+        !$omp parallel do if(n >= PCG_VEC_PAR_MIN) default(shared) private(i) schedule(static) proc_bind(close)
+        do i = 1, n
+            y(i) = y(i) + a * x(i)
+        end do
+        !$omp end parallel do
+    end subroutine vec_axpy
+
+    subroutine vec_aymx( n, a, x, y )
+        integer, intent(in)    :: n
+        real,    intent(in)    :: a, x(n)
+        real,    intent(inout) :: y(n)
+        integer :: i
+        !$omp parallel do if(n >= PCG_VEC_PAR_MIN) default(shared) private(i) schedule(static) proc_bind(close)
+        do i = 1, n
+            y(i) = y(i) - a * x(i)
+        end do
+        !$omp end parallel do
+    end subroutine vec_aymx
+
+    subroutine vec_zpbp( n, z, b, p )
+        integer, intent(in)    :: n
+        real,    intent(in)    :: z(n), b
+        real,    intent(inout) :: p(n)
+        integer :: i
+        !$omp parallel do if(n >= PCG_VEC_PAR_MIN) default(shared) private(i) schedule(static) proc_bind(close)
+        do i = 1, n
+            p(i) = z(i) + b * p(i)
+        end do
+        !$omp end parallel do
+    end subroutine vec_zpbp
+
+    subroutine vec_bmh( n, b, h, r )
+        integer, intent(in)  :: n
+        real,    intent(in)  :: b(n), h(n)
+        real,    intent(out) :: r(n)
+        integer :: i
+        !$omp parallel do if(n >= PCG_VEC_PAR_MIN) default(shared) private(i) schedule(static) proc_bind(close)
+        do i = 1, n
+            r(i) = b(i) - h(i)
+        end do
+        !$omp end parallel do
+    end subroutine vec_bmh
+
+    subroutine vec_copy( n, a, b )
+        integer, intent(in)  :: n
+        real,    intent(in)  :: a(n)
+        real,    intent(out) :: b(n)
+        integer :: i
+        !$omp parallel do if(n >= PCG_VEC_PAR_MIN) default(shared) private(i) schedule(static) proc_bind(close)
+        do i = 1, n
+            b(i) = a(i)
+        end do
+        !$omp end parallel do
+    end subroutine vec_copy
 
 end module simple_pcg_solver

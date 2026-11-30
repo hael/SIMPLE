@@ -168,8 +168,10 @@ type, extends(pcg_lattice) :: reconstructor_pcg
     procedure :: dot_real_volume
     ! HIGH-LEVEL OPERATOR (uses the cached per-particle state)
     procedure :: apply_normal
+    procedure, private :: apply_normal_to
     procedure :: apply_normal_matrixfree
     procedure :: apply_normal_kernel
+    procedure, private :: apply_normal_kernel_to
     procedure :: apply_adjoint_all
     ! GETTERS
     procedure :: get_lims2
@@ -201,6 +203,7 @@ type, extends(pcg_lattice) :: reconstructor_pcg
     procedure, private :: transfer_plane_cmplx
     procedure, private :: fold_and_ifft
     procedure, private :: apply_precond
+    procedure, private :: apply_precond_to
     procedure, private :: ensure_wimg
     procedure, private :: embed_fft
     procedure, private :: ifft_crop
@@ -500,7 +503,14 @@ contains
         class(reconstructor_pcg), intent(in)    :: self
         real,                     intent(in)    :: p(self%box,self%box,self%box)
         real,                     intent(inout) :: hp(self%box,self%box,self%box)
-        hp = hp + self%lambda * p
+        integer :: j, k
+        !$omp parallel do collapse(2) default(shared) private(j,k) schedule(static) proc_bind(close)
+        do k = 1, self%box
+            do j = 1, self%box
+                hp(:,j,k) = hp(:,j,k) + self%lambda * p(:,j,k)
+            end do
+        end do
+        !$omp end parallel do
         if( self%l_atm_prior ) call self%atm%apply(self%atm_lambda, p, hp)
     end subroutine add_ridge
 
@@ -816,13 +826,37 @@ contains
     end function build_transfer
 
 
-    !> deterministic double-precision dot product
-    pure function dot_real_volume( self, a, b ) result( d )
+    !> Inner product as line partials: single-precision products summed per line of dimension 1, the lines'
+    !! partials added in double in line order, so the bytes do not depend on the team
+    function dot_real_volume( self, a, b ) result( d )
         class(reconstructor_pcg), intent(in) :: self
         real,                     intent(in) :: a(self%box,self%box,self%box)
         real,                     intent(in) :: b(self%box,self%box,self%box)
-        real(dp) :: d
-        d = sum(real(a,dp) * real(b,dp))
+        real(dp)          :: d
+        real, allocatable :: part(:,:)
+        real              :: s
+        integer           :: i, j, k, n
+        n = self%box
+        allocate(part(n,n))
+        !$omp parallel do collapse(2) default(shared) private(i,j,k,s) schedule(static) proc_bind(close)
+        do k = 1, n
+            do j = 1, n
+                s = 0.
+                !$omp simd reduction(+:s)
+                do i = 1, n
+                    s = s + a(i,j,k) * b(i,j,k)
+                end do
+                part(j,k) = s
+            end do
+        end do
+        !$omp end parallel do
+        d = 0._dp
+        do k = 1, n
+            do j = 1, n
+                d = d + real(part(j,k), dp)
+            end do
+        end do
+        deallocate(part)
     end function dot_real_volume
 
     ! HIGH-LEVEL OPERATOR
@@ -832,17 +866,27 @@ contains
     function apply_normal( self, p ) result( hp )
         class(reconstructor_pcg), intent(inout) :: self
         real,                     intent(in)    :: p(self%box,self%box,self%box)
-        real, allocatable :: hp(:,:,:), pm(:,:,:)
+        real, allocatable :: hp(:,:,:)
+        allocate(hp(self%box,self%box,self%box))
+        call self%apply_normal_to(p, hp)
+    end function apply_normal
+
+    !> apply_normal into the caller's array: the solve's operator without a copy of its result
+    subroutine apply_normal_to( self, p, hp )
+        class(reconstructor_pcg), intent(inout) :: self
+        real,                     intent(in)    :: p(self%box,self%box,self%box)
+        real,                     intent(out)   :: hp(self%box,self%box,self%box)
+        real, allocatable :: pm(:,:,:)
         if( self%l_mask )then
-            allocate(pm(self%box,self%box,self%box), source=p)
-            call self%mask_mul(pm)
+            allocate(pm(self%box,self%box,self%box))
+            call mul_lines(self%box, p, self%mask, pm)
         endif
         select case( self%op_mode )
             case( PCG_OP_KERNEL )
                 if( self%l_mask )then
-                    hp = self%apply_normal_kernel(pm)
+                    call self%apply_normal_kernel_to(pm, hp)
                 else
-                    hp = self%apply_normal_kernel(p)
+                    call self%apply_normal_kernel_to(p, hp)
                 endif
             case default
                 if( self%l_mask )then
@@ -851,8 +895,8 @@ contains
                     hp = self%apply_normal_matrixfree(p)
                 endif
         end select
-        call self%mask_mul(hp)
-    end function apply_normal
+        if( self%l_mask ) call mul_lines_inplace(self%box, hp, self%mask)
+    end subroutine apply_normal_to
 
     !> H p = sum_i G_i^dagger |T_i|^2 G_i p + lambda p, the exact reference operator.
     !! Gather, weight and scatter are fused per plane point. All threads walk the
@@ -941,7 +985,16 @@ contains
     function apply_normal_kernel( self, p ) result( hp )
         class(reconstructor_pcg), intent(inout) :: self
         real,                     intent(in)    :: p(self%box,self%box,self%box)
-        real,                     allocatable :: hp(:,:,:)
+        real, allocatable :: hp(:,:,:)
+        allocate(hp(self%box,self%box,self%box))
+        call self%apply_normal_kernel_to(p, hp)
+    end function apply_normal_kernel
+
+    !> apply_normal_kernel into the caller's array
+    subroutine apply_normal_kernel_to( self, p, hp )
+        class(reconstructor_pcg), intent(inout) :: self
+        real,                     intent(in)    :: p(self%box,self%box,self%box)
+        real,                     intent(out)   :: hp(self%box,self%box,self%box)
         complex(c_float_complex), pointer     :: cptr(:,:,:)
         real                                  :: kv
         integer                               :: cdim(3), i, j, k
@@ -968,13 +1021,12 @@ contains
         !$omp end parallel do
         if( self%l_profile ) self%t_khat = self%t_khat + clock_seconds_since(tp)
         if( self%l_profile ) tp = clock_count()
-        allocate(hp(self%box,self%box,self%box))
         call self%ifft_crop(hp)
         if( self%l_profile ) self%t_fold = self%t_fold + clock_seconds_since(tp)
         ! band precision on the deapodized domain;
         ! attachment mode enforced upstream
         call self%add_ridge(p, hp)
-    end function apply_normal_kernel
+    end subroutine apply_normal_kernel_to
 
     !> C^T F^-1 diag(d) F C on the Khat lattice; the matrix-free oracle uses it, kernel solves
     !! fuse d with Khat
@@ -2179,19 +2231,29 @@ contains
     function apply_precond( self, r ) result( z )
         class(reconstructor_pcg), intent(inout) :: self
         real,                     intent(in)    :: r(self%box,self%box,self%box)
-        real,                     allocatable :: z(:,:,:), rw(:,:,:)
+        real, allocatable :: z(:,:,:)
+        allocate(z(self%box,self%box,self%box))
+        call self%apply_precond_to(r, z)
+    end function apply_precond
+
+    !> apply_precond into the caller's array
+    subroutine apply_precond_to( self, r, z )
+        class(reconstructor_pcg), intent(inout) :: self
+        real,                     intent(in)    :: r(self%box,self%box,self%box)
+        real,                     intent(out)   :: z(self%box,self%box,self%box)
+        real,                     allocatable :: rw(:,:,:)
         complex(c_float_complex), pointer     :: cptr(:,:,:)
         integer                               :: cdim(3), i, j, k
         integer(timer_int_kind)               :: tp
         if( .not. self%l_precond )then
-            allocate(z(self%box,self%box,self%box), source=r)
+            z = r
             call self%mask_mul(z)
             return
         endif
         call self%ensure_wimg
         if( self%l_profile ) tp = clock_count()
-        allocate(rw(self%box,self%box,self%box), source=r)
-        rw = rw * self%env
+        allocate(rw(self%box,self%box,self%box))
+        call mul_lines(self%box, r, self%env, rw)
         call self%embed_fft(rw)
         deallocate(rw)
         call self%wimg%get_cmat_ptr(cptr)
@@ -2206,13 +2268,12 @@ contains
             end do
         end do
         !$omp end parallel do
-        allocate(z(self%box,self%box,self%box))
         call self%ifft_crop(z)
-        z = z * self%env
+        call mul_lines_inplace(self%box, z, self%env)
         ! z inside the support keeps the whole Krylov space there (M^-1 is a Fourier diagonal)
-        call self%mask_mul(z)
+        if( self%l_mask ) call mul_lines_inplace(self%box, z, self%mask)
         if( self%l_profile ) self%t_prec = self%t_prec + clock_seconds_since(tp)
-    end function apply_precond
+    end subroutine apply_precond_to
 
 
     ! GETTERS
@@ -2275,7 +2336,8 @@ contains
     !! start_max_rel_resid: a nonzero start whose initial relative residual
     !! exceeds it is discarded for a zero start before the first iteration
     !! (free: the zero start's residual is b itself, no operator application)
-    subroutine solve_accum( self, x, maxits, rtol, rel_res_hist, niters, outcome, start_max_rel_resid )
+    !! mres_at_exit: see pcg_solver_options (default .true.)
+    subroutine solve_accum( self, x, maxits, rtol, rel_res_hist, niters, outcome, start_max_rel_resid, mres_at_exit )
         class(reconstructor_pcg),           intent(inout)                             :: self
         real,                               intent(inout)                             :: x(self%box,self%box,self%box)
         integer,                            optional, intent(in)                      :: maxits
@@ -2284,16 +2346,17 @@ contains
         integer,                            optional, intent(out)                     :: niters
         type(pcg_solver_outcome),           optional, intent(out)                     :: outcome
         real,                               optional, intent(in)                      :: start_max_rel_resid
+        logical,                            optional, intent(in)                      :: mres_at_exit
         if( .not. self%l_rhs ) THROW_HARD('end_accum has not been called; solve_accum')
         ! the initial guess arrives in the output space (a shipped half map is
         ! window*u): convert it to u rather than projecting again, the exit window defines the output
         call self%window_div(x)
-        call self%solve_core(x, maxits, rtol, rel_res_hist, niters, outcome, start_max_rel_resid)
+        call self%solve_core(x, maxits, rtol, rel_res_hist, niters, outcome, start_max_rel_resid, mres_at_exit)
     end subroutine solve_accum
 
     !> the solver proper. Reads the RHS from self%b_rhs: passing a component of
     !! intent(inout) self as a separate dummy is an aliasing hazard, copying it costs 67 MB at box 256
-    subroutine solve_core( self, x, maxits, rtol, rel_res_hist, niters, outcome, start_max_rel_resid )
+    subroutine solve_core( self, x, maxits, rtol, rel_res_hist, niters, outcome, start_max_rel_resid, mres_at_exit )
         class(reconstructor_pcg), target,   intent(inout)                     :: self
         real,                     target,                       intent(inout) :: x(self%box,self%box,self%box)
         integer,                  optional, intent(in)                        :: maxits
@@ -2302,6 +2365,7 @@ contains
         integer,                  optional, intent(out)                       :: niters
         type(pcg_solver_outcome), optional, intent(out)                       :: outcome
         real,                     optional, intent(in)                        :: start_max_rel_resid
+        logical,                  optional, intent(in)                        :: mres_at_exit
         real, contiguous, pointer       :: x_flat(:), b_flat(:)
         type(reconstructor_pcg_adapter) :: op
         type(pcg_solver_options)        :: options
@@ -2313,6 +2377,7 @@ contains
         options%xtol = PCG_XTOL
         options%residual_replace = PCG_RESID_REPLACE
         options%track_preconditioned_residual = .true.
+        if( present(mres_at_exit) ) options%mres_at_exit = mres_at_exit
         options%record_history = .true.
         options%tag = 'RECONSTRUCTOR PCG'
         if( present(start_max_rel_resid) ) options%start_max_rel_residual = start_max_rel_resid
@@ -2343,7 +2408,7 @@ contains
         real, pointer :: x3(:,:,:), y3(:,:,:)
         x3(1:self%client%box,1:self%client%box,1:self%client%box) => x
         y3(1:self%client%box,1:self%client%box,1:self%client%box) => y
-        y3 = self%client%apply_normal(x3)
+        call self%client%apply_normal_to(x3, y3)
     end subroutine reconstruction_vector_apply
 
     subroutine reconstruction_vector_precond( self, r, z )
@@ -2353,7 +2418,7 @@ contains
         real, pointer :: r3(:,:,:), z3(:,:,:)
         r3(1:self%client%box,1:self%client%box,1:self%client%box) => r
         z3(1:self%client%box,1:self%client%box,1:self%client%box) => z
-        z3 = self%client%apply_precond(r3)
+        call self%client%apply_precond_to(r3, z3)
     end subroutine reconstruction_vector_precond
 
     real(dp) function reconstruction_vector_dot( self, a, b ) result(value)
@@ -2504,8 +2569,8 @@ contains
     !> Solve, retrying once from zero when a nonzero start loses positive-
     !! definiteness (the solver itself discards a start worse than zero).
     !! Compute-only, so safe inside the concurrent half sections; reporting
-    !! and fatal handling belong to handle_cold_restart_outcome.
-    subroutine solve_with_cold_restart( pcgop, x, l_nonzero, maxits, rtol, rel_res_hist, niters, outcome )
+    !! and fatal handling belong to handle_cold_restart_outcome. mres_at_exit: see pcg_solver_options.
+    subroutine solve_with_cold_restart( pcgop, x, l_nonzero, maxits, rtol, rel_res_hist, niters, outcome, mres_at_exit )
         class(reconstructor_pcg), intent(inout)                   :: pcgop
         real,                     intent(inout)                   :: x(:,:,:)
         logical,                  intent(in)                      :: l_nonzero
@@ -2514,13 +2579,14 @@ contains
         real,                     allocatable,        intent(out) :: rel_res_hist(:)
         integer,                  intent(out)                     :: niters
         type(pcg_solver_outcome), intent(out)                     :: outcome
+        logical,                  optional,           intent(in)  :: mres_at_exit
         type(pcg_solver_outcome) :: first_failure
         if( l_nonzero )then
             call pcgop%solve_accum(x, maxits=maxits, rtol=rtol, rel_res_hist=rel_res_hist, niters=niters, &
-                &outcome=outcome, start_max_rel_resid=PCG_START_MAX_REL_RESID)
+                &outcome=outcome, start_max_rel_resid=PCG_START_MAX_REL_RESID, mres_at_exit=mres_at_exit)
         else
             call pcgop%solve_accum(x, maxits=maxits, rtol=rtol, rel_res_hist=rel_res_hist, niters=niters, &
-                &outcome=outcome)
+                &outcome=outcome, mres_at_exit=mres_at_exit)
         endif
         if( trim(outcome%stop_reason) /= PCG_STOP_INDEFINITE ) return
         if( .not. l_nonzero ) return
@@ -2529,7 +2595,7 @@ contains
         x = 0.0
         if( allocated(rel_res_hist) ) deallocate(rel_res_hist)
         call pcgop%solve_accum(x, maxits=maxits, rtol=rtol, rel_res_hist=rel_res_hist, niters=niters, &
-            &outcome=outcome)
+            &outcome=outcome, mres_at_exit=mres_at_exit)
         outcome%cold_restart_used = .true.
         outcome%restart_trigger_curvature = first_failure%failure_curvature
         outcome%restart_trigger_iteration = first_failure%failure_iteration
@@ -2538,8 +2604,8 @@ contains
     !> The regularized solve: the closed-form shrink of the base solution, then
     !! maxits_ml coupled PCG iterations from it (rtol=0, exactly that many; an
     !! indefinite stop falls back to the closed form; maxits_ml=0 ships the
-    !! closed form). x_cf receives the closed form when iterations ran.
-    subroutine solve_regularized( pcgop, x, maxits_ml, rel_res_hist, niters, outcome, x_cf )
+    !! closed form). x_cf receives the closed form when iterations ran. mres_at_exit: see pcg_solver_options.
+    subroutine solve_regularized( pcgop, x, maxits_ml, rel_res_hist, niters, outcome, x_cf, mres_at_exit )
         class(reconstructor_pcg), intent(inout)                   :: pcgop
         real,                     intent(inout)                   :: x(:,:,:)
         integer,                  intent(in)                      :: maxits_ml
@@ -2547,6 +2613,7 @@ contains
         integer,                  intent(out)                     :: niters
         type(pcg_solver_outcome), intent(out)                     :: outcome
         real,                     allocatable,        intent(out) :: x_cf(:,:,:)
+        logical,                  optional,           intent(in)  :: mres_at_exit
         real    :: rel_l2, rel_m
         integer :: maxits_here
         maxits_here = maxits_ml
@@ -2565,7 +2632,7 @@ contains
         else
             x_cf = x
             call pcgop%solve_accum(x, maxits=maxits_here, rtol=0.0, rel_res_hist=rel_res_hist, &
-                &niters=niters, outcome=outcome)
+                &niters=niters, outcome=outcome, mres_at_exit=mres_at_exit)
             if( trim(outcome%stop_reason) == PCG_STOP_INDEFINITE )then
                 x = x_cf
                 niters = 0
@@ -2676,14 +2743,17 @@ contains
         integer,                  intent(in) :: state, nptcls, niters
         real(dp),                 intent(in) :: solve_time
         type(pcg_solver_outcome), intent(in) :: outcome
-        character(len=4) :: half_label, kind_label
+        character(len=4)  :: half_label, kind_label
+        character(len=16) :: mres_label
         half_label = adjustl(half)
         kind_label = adjustl(solve_kind)
+        mres_label = ' | MRES='
+        if( mres_before_exit(outcome) ) mres_label = ' | MRES(it-1)='
         write(logfhandle,'(4A,I2,A,A4,A,A4,A,I6,A,I2,A,ES10.3,A,ES10.3,A,ES10.3,A,F7.2,2A)') &
             &'>>> PCG ', trim(execution_mode), ' | ', 'STATE=', state, ' | HALF=', half_label, &
             &' | KIND=', kind_label, ' | N=', nptcls, ' | ITS=', niters, ' | INIT=', outcome%initial_rel_residual, &
-            &' | RESID=', outcome%final_rel_residual, ' | MRES=', outcome%final_rel_residual_m, ' | TIME=', solve_time, &
-            &' s | STOP=', trim(outcome%stop_reason)
+            &' | RESID=', outcome%final_rel_residual, trim(mres_label), outcome%final_rel_residual_m, ' | TIME=', &
+            &solve_time, ' s | STOP=', trim(outcome%stop_reason)
         call flush(logfhandle)
     end subroutine report_pcg_solve
 
@@ -2694,16 +2764,27 @@ contains
         character(len=*),         intent(in) :: execution_mode, half
         integer,                  intent(in) :: state
         type(pcg_solver_outcome), intent(in) :: result
-        character(len=4) :: half_label
+        character(len=4)  :: half_label
+        character(len=12) :: arrow
         if( result%closed_form_band_shell < 1 ) return
         half_label = adjustl(half)
+        arrow = ' ->'
+        if( mres_before_exit(result) ) arrow = ' -> (it-1)'
         write(logfhandle,'(4A,I2,A,A4,A,ES10.3,A,ES10.3,A,F5.3,A,F5.2,A)') &
             &'>>> PCG ', trim(execution_mode), ' | ', 'STATE=', state, ' | HALF=', half_label, &
-            &' | KIND=ml   | CF MRES=', result%closed_form_rel_residual_m, ' -> ', &
+            &' | KIND=ml   | CF MRES=', result%closed_form_rel_residual_m, trim(arrow)//' ', &
             &result%final_rel_residual_m, ' | FSC(cf,solved) in band >= ', result%closed_form_min_fsc_inband, &
             &', 0.5 at ', result%closed_form_fsc05_res, ' A'
         call flush(logfhandle)
     end subroutine report_closed_form_agreement
+
+    !> MRES of the iteration before the exit (mres_at_exit=.false.; none after one iteration), which the report
+    !! lines mark
+    pure logical function mres_before_exit( outcome )
+        type(pcg_solver_outcome), intent(in) :: outcome
+        mres_before_exit = outcome%iteration_count > 0 .and. &
+            &outcome%final_rel_residual_m_iter < outcome%iteration_count
+    end function mres_before_exit
 
     !> Closed-form start diagnostics of a regularized solve
     subroutine write_closed_form_diagnostics( funit, result )
@@ -2787,5 +2868,35 @@ contains
                 &100.0_dp * ffts / tot, '% of accounted time'
         endif
     end subroutine report_profile
+
+    !> out = a * w element by element, threaded over the lines of dimension 1: bit for bit the serial product
+    subroutine mul_lines( n, a, w, out )
+        integer, intent(in)  :: n
+        real,    intent(in)  :: a(n,n,n), w(n,n,n)
+        real,    intent(out) :: out(n,n,n)
+        integer :: j, k
+        !$omp parallel do collapse(2) default(shared) private(j,k) schedule(static) proc_bind(close)
+        do k = 1, n
+            do j = 1, n
+                out(:,j,k) = a(:,j,k) * w(:,j,k)
+            end do
+        end do
+        !$omp end parallel do
+    end subroutine mul_lines
+
+    !> v = v * w in place, threaded as mul_lines
+    subroutine mul_lines_inplace( n, v, w )
+        integer, intent(in)    :: n
+        real,    intent(inout) :: v(n,n,n)
+        real,    intent(in)    :: w(n,n,n)
+        integer :: j, k
+        !$omp parallel do collapse(2) default(shared) private(j,k) schedule(static) proc_bind(close)
+        do k = 1, n
+            do j = 1, n
+                v(:,j,k) = v(:,j,k) * w(:,j,k)
+            end do
+        end do
+        !$omp end parallel do
+    end subroutine mul_lines_inplace
 
 end module simple_reconstructor_pcg

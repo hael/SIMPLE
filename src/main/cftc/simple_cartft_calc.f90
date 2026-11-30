@@ -13,7 +13,8 @@ use simple_core_module_api,   only: dp, sp, PI, KBWINSZ, KBALPHA, OSMPL_PAD_FAC,
 use simple_image,             only: image
 use simple_ctf,               only: ctf
 use simple_gridding,          only: kb_stencil_envelope_1d
-use simple_cartesian_fourier, only: center_embed_real3d, gather_packed_bspline3_window_grad, bspline3_stencil_envelope_1d
+use simple_cartesian_fourier, only: center_embed_real3d, gather_packed_bspline3_window_grad, &
+    &gather_packed_bspline3_window_grad_n, bspline3_stencil_envelope_1d
 implicit none
 private
 public :: cartft_calc
@@ -26,6 +27,9 @@ real(dp), parameter :: NUMERIC_FLOOR = epsilon(1._dp)**2
 real(dp), parameter :: CURVATURE_SCALE_MIN         = 0.05_dp, CURVATURE_SCALE_MAX = 20._dp
 integer,  parameter :: CART_REFVOLS_FORMAT_VERSION = 1 !< format_version of the reference-volume files (6.6)
 integer,  parameter :: CART_REFVOLS_NHEADER        = 5 !< [format_version, box_crop, nstates, kfrom, kto]
+! the euclid kernel's float32 partial sums: blocks of CART_EUCLID_BLOCK pixel-table entries added in double, each
+! block in passes of at most CART_EUCLID_CHUNK pixels (gather, then arithmetic)
+integer,  parameter :: CART_EUCLID_BLOCK = 64, CART_EUCLID_CHUNK = 256
 
 !> One reference: the padded Fourier transform of a prepared physical volume, weighted by
 !! ref_weight, times padf**3 (matcher side), or the staged prepared volume itself (materializer
@@ -41,6 +45,12 @@ end type cartft_ref
 type :: cartft_ptcl
     complex, allocatable :: observed(:,:)
     real,    allocatable :: transfer(:,:)
+    ! the pixel table of a euclid slot: its band's half-plane pixels without DC, in the kernel's order (k outer, h
+    ! inner), with the observation and transfer in that order (pose_normal_terms_sp reads them contiguously)
+    integer              :: tab_n = 0
+    integer, allocatable :: tab_h(:), tab_k(:), tab_shell(:)
+    real,    allocatable :: tab_fh(:), tab_fk(:), tab_transfer(:)
+    complex, allocatable :: tab_observed(:)
     real(dp)             :: power      = 0._dp   !< sum |X|^2 (whitened under OBJFUN_EUCLID)
     integer              :: kfromto(2) = 0
     integer              :: npix       = 0       !< pixels of its shells in the full disk
@@ -107,6 +117,8 @@ contains
     procedure          :: predict
     procedure          :: shift_normal_terms
     procedure          :: pose_normal_terms
+    procedure, private :: pose_normal_terms_dp
+    procedure, private :: pose_normal_terms_sp
     procedure          :: shift_normal_terms_full_disk
     procedure          :: pose_normal_terms_full_disk
     procedure          :: sigma_contribution
@@ -750,10 +762,28 @@ contains
     end subroutine shift_normal_terms
 
     !> Objective, five-vector gradient and 5x5 Gauss-Newton block (rotations 1:3, shifts 4:5), for
-    !! the optimizer's joint stage, over the half plane of the slot's band (every summand is
-    !! Hermitian between Friedel mates); with shell_residual the whitened |r|^2 per shell of a
-    !! euclid slot (zero for cc), for sigma_from_shell_residual. NaN objective when a correlation is undefined.
+    !! the optimizer's joint stage; with shell_residual the whitened |r|^2 per shell of a euclid slot (zero for cc),
+    !! for sigma_from_shell_residual. A euclid slot runs on single-precision terms (pose_normal_terms_sp), cc in double
     subroutine pose_normal_terms( self, state, iseven, iptcl, rotmat, shift, objective, gradient, hessian, shell_residual )
+        class(cartft_calc), intent(in)            :: self
+        integer,            intent(in)            :: state, iptcl
+        logical,            intent(in)            :: iseven
+        real(dp),           intent(in)            :: rotmat(3,3), shift(2)
+        real(dp),           intent(out)           :: objective, gradient(5), hessian(5,5)
+        real(dp),           optional, intent(out) :: shell_residual(self%ptcls(iptcl)%kfromto(1):self%ptcls(iptcl)%kfromto(2))
+        call self%check_eval_args(state, iseven, iptcl)
+        if( self%ptcls(iptcl)%objfun == OBJFUN_EUCLID )then
+            call self%pose_normal_terms_sp(state, iseven, iptcl, rotmat, shift, CART_EUCLID_BLOCK, objective, gradient,&
+                &hessian, shell_residual)
+        else
+            call self%pose_normal_terms_dp(state, iseven, iptcl, rotmat, shift, objective, gradient, hessian, shell_residual)
+        endif
+    end subroutine pose_normal_terms
+
+    !> pose_normal_terms in double precision over the half plane of the slot's band (every summand is Hermitian
+    !! between Friedel mates): the cc route, and for euclid the reference of pose_normal_terms_sp. NaN objective
+    !! when a correlation is undefined
+    subroutine pose_normal_terms_dp( self, state, iseven, iptcl, rotmat, shift, objective, gradient, hessian, shell_residual )
         class(cartft_calc), intent(in)            :: self
         integer,            intent(in)            :: state, iptcl
         logical,            intent(in)            :: iseven
@@ -875,7 +905,198 @@ contains
                     &weighted_cross, model_gradient, objective, gradient, hessian)
             endif
         end associate
-    end subroutine pose_normal_terms
+    end subroutine pose_normal_terms_dp
+
+    !> pose_normal_terms_dp of a euclid slot on single-precision terms: the slot's pixel table in passes of at most
+    !! CART_EUCLID_CHUNK pixels (the array gather, then one pass of the 23 sums as float32 simd partials), the
+    !! partials added in double per block of nblock pixels; the DC pixel, symmetry and the finaliser in double
+    subroutine pose_normal_terms_sp( self, state, iseven, iptcl, rotmat, shift, nblock, objective, gradient, hessian,&
+            &shell_residual )
+        class(cartft_calc), intent(in)            :: self
+        integer,            intent(in)            :: state, iptcl, nblock
+        logical,            intent(in)            :: iseven
+        real(dp),           intent(in)            :: rotmat(3,3), shift(2)
+        real(dp),           intent(out)           :: objective, gradient(5), hessian(5,5)
+        real(dp),           optional, intent(out) :: shell_residual(self%ptcls(iptcl)%kfromto(1):self%ptcls(iptcl)%kfromto(2))
+        complex(dp) :: eh(0:self%ptcls(iptcl)%kfromto(2)), ek(-self%ptcls(iptcl)%kfromto(2):self%ptcls(iptcl)%kfromto(2))
+        complex     :: val(CART_EUCLID_CHUNK), dv1(CART_EUCLID_CHUNK), dv2(CART_EUCLID_CHUNK), dv3(CART_EUCLID_CHUNK)
+        complex     :: wp(CART_EUCLID_CHUNK)
+        real        :: lx(CART_EUCLID_CHUNK), ly(CART_EUCLID_CHUNK), lz(CART_EUCLID_CHUNK), r2(CART_EUCLID_CHUNK)
+        ! the block's 23 float32 partials (euclid_pose_pass)
+        real        :: s(23)
+        real(dp)    :: row1(3), row2(3), l8(3), weighted_power, weighted_cross, prediction_power, cross_real, dc_residual
+        integer     :: a, b, c, j, j0, j1, jb, nb, nc, h, k, ihalf
+        logical     :: inside, l_shells
+        call self%check_eval_args(state, iseven, iptcl)
+        if( self%ptcls(iptcl)%objfun /= OBJFUN_EUCLID ) THROW_HARD('cartft_calc single-precision kernel of a cc slot')
+        ihalf = self%ref_index(iseven)
+        associate( p => self%ptcls(iptcl), cmat => self%refs(ihalf,state)%cmat )
+            l_shells = present(shell_residual)
+            if( l_shells ) shell_residual = 0._dp
+            call self%shift_phase_tables(shift, eh, ek)
+            ! the padded rotation rows: pixel (h,k) samples h*row1 + k*row2
+            row1 = real(self%padf, dp)*rotmat(1,:)
+            row2 = real(self%padf, dp)*rotmat(2,:)
+            objective      = 0._dp
+            gradient       = 0._dp
+            hessian        = 0._dp
+            weighted_power = 0._dp
+            weighted_cross = 0._dp
+            s  = 0.
+            nb = max(1, min(nblock, p%tab_n))
+            j0 = 1
+            do while( j0 <= p%tab_n )
+                ! the pass ends at the chunk's length or at the end of the block of j0
+                jb = min(p%tab_n, ((j0 - 1)/nb + 1)*nb)
+                j1 = min(jb, j0 + CART_EUCLID_CHUNK - 1)
+                nc = j1 - j0 + 1
+                ! the locations as the double kernel takes them, and the shift phase times the transfer
+                do c = 1, nc
+                    j  = j0 + c - 1
+                    h  = p%tab_h(j)
+                    k  = p%tab_k(j)
+                    l8 = real(h, dp)*row1 + real(k, dp)*row2
+                    lx(c) = real(l8(1))
+                    ly(c) = real(l8(2))
+                    lz(c) = real(l8(3))
+                    wp(c) = cmplx(eh(h)*ek(k), kind=sp)*p%tab_transfer(j)
+                end do
+                call gather_packed_bspline3_window_grad_n(cmat, lbound(self%wrap,1), self%wrap, nc, lx, ly, lz, val, dv1,&
+                    &dv2, dv3, inside)
+                if( .not. inside ) THROW_HARD('cartft_calc gather location outside the wrap table')
+                call euclid_pose_pass(nc, val, dv1, dv2, dv3, wp, lx, ly, lz, p%tab_observed(j0:j1), p%tab_fh(j0:j1),&
+                    &p%tab_fk(j0:j1), r2, s)
+                if( l_shells )then
+                    do c = 1, nc
+                        a = p%tab_shell(j0 + c - 1)
+                        shell_residual(a) = shell_residual(a) + real(r2(c), dp)
+                    end do
+                endif
+                if( j1 == jb )then
+                    ! the block's partials into the double sums (the order of euclid_pose_pass)
+                    objective      = objective      + real(s(1),  dp)
+                    gradient(1:5)  = gradient(1:5)  + real(s(2:6), dp)
+                    hessian(1,1)   = hessian(1,1)   + real(s(7),  dp)
+                    hessian(1,2)   = hessian(1,2)   + real(s(8),  dp)
+                    hessian(1,3)   = hessian(1,3)   + real(s(9),  dp)
+                    hessian(2,2)   = hessian(2,2)   + real(s(10), dp)
+                    hessian(2,3)   = hessian(2,3)   + real(s(11), dp)
+                    hessian(3,3)   = hessian(3,3)   + real(s(12), dp)
+                    hessian(1:3,4) = hessian(1:3,4) + real(s(13:15), dp)
+                    hessian(1:3,5) = hessian(1:3,5) + real(s(16:18), dp)
+                    hessian(4,4)   = hessian(4,4)   + real(s(19), dp)
+                    hessian(4,5)   = hessian(4,5)   + real(s(20), dp)
+                    hessian(5,5)   = hessian(5,5)   + real(s(21), dp)
+                    weighted_power = weighted_power + real(s(22), dp)
+                    weighted_cross = weighted_cross + real(s(23), dp)
+                    s = 0.
+                endif
+                j0 = j1 + 1
+            end do
+            ! each half-plane pixel stands for its Friedel mate as well
+            objective      = 2._dp*objective
+            gradient       = 2._dp*gradient
+            hessian        = 2._dp*hessian
+            weighted_power = 2._dp*weighted_power
+            weighted_cross = 2._dp*weighted_cross
+            if( l_shells ) shell_residual = 2._dp*shell_residual
+            if( p%kfromto(1) == 0 )then
+                prediction_power = 0._dp
+                cross_real       = 0._dp
+                call add_dc_pixel(self, p, cmat, .true., objective, prediction_power, cross_real, dc_residual)
+                if( l_shells ) shell_residual(0) = shell_residual(0) + dc_residual
+            endif
+            do a = 2, 5
+                do b = 1, a - 1
+                    hessian(a,b) = hessian(b,a)
+                end do
+            end do
+            call finalize_euclid_normal_terms(p%power, weighted_power, weighted_cross, objective, gradient, hessian)
+        end associate
+    end subroutine pose_normal_terms_sp
+
+    !> One arithmetic pass of pose_normal_terms_sp over n gathered pixels: the model M = wp V, the residual r = M - X,
+    !! the Jacobians J_a = wp (dV x loc); s += the float32 partials of |r|^2, Re(conj(J_a) r) and f Im(conj(X) M),
+    !! the 15 distinct Gauss-Newton entries, |f|^2 |M|^2 and |f|^2 Re(conj(X) M); r2 = |r|^2 per pixel
+    subroutine euclid_pose_pass( n, val, dv1, dv2, dv3, wp, lx, ly, lz, observed, fh, fk, r2, s )
+        integer, intent(in)    :: n
+        complex, intent(in)    :: val(n), dv1(n), dv2(n), dv3(n), wp(n), observed(n)
+        real,    intent(in)    :: lx(n), ly(n), lz(n), fh(n), fk(n)
+        real,    intent(out)   :: r2(n)
+        real,    intent(inout) :: s(23)
+        real    :: so, sg1, sg2, sg3, sg4, sg5, sh11, sh12, sh13, sh22, sh23, sh33, sh14, sh24, sh34, sh15, sh25, sh35
+        real    :: sh44, sh45, sh55, swp, swc
+        real    :: vr, vi, wr, wi, mr, mi, xpr, xpi, rr, ri, xr, q, m2, fw
+        real    :: t1r, t1i, t2r, t2i, t3r, t3i, j1r, j1i, j2r, j2i, j3r, j3i, u1, u2, u3
+        integer :: c
+        so   = 0.; sg1  = 0.; sg2  = 0.; sg3  = 0.; sg4  = 0.; sg5  = 0.
+        sh11 = 0.; sh12 = 0.; sh13 = 0.; sh22 = 0.; sh23 = 0.; sh33 = 0.
+        sh14 = 0.; sh24 = 0.; sh34 = 0.; sh15 = 0.; sh25 = 0.; sh35 = 0.
+        sh44 = 0.; sh45 = 0.; sh55 = 0.; swp  = 0.; swc  = 0.
+        !$omp simd private(vr,vi,wr,wi,mr,mi,xpr,xpi,rr,ri,xr,q,m2,fw,t1r,t1i,t2r,t2i,t3r,t3i,j1r,j1i,j2r,j2i,j3r,j3i,&
+        !$omp u1,u2,u3) reduction(+:so,sg1,sg2,sg3,sg4,sg5,sh11,sh12,sh13,sh22,sh23,sh33,sh14,sh24,sh34,sh15,sh25,sh35,&
+        !$omp sh44,sh45,sh55,swp,swc)
+        do c = 1, n
+            vr  = real(val(c))
+            vi  = aimag(val(c))
+            wr  = real(wp(c))
+            wi  = aimag(wp(c))
+            mr  = wr*vr - wi*vi
+            mi  = wr*vi + wi*vr
+            xpr = real(observed(c))
+            xpi = aimag(observed(c))
+            ! dV x loc, then times wp
+            t1r = real(dv2(c))*lz(c)  - real(dv3(c))*ly(c)
+            t1i = aimag(dv2(c))*lz(c) - aimag(dv3(c))*ly(c)
+            t2r = real(dv3(c))*lx(c)  - real(dv1(c))*lz(c)
+            t2i = aimag(dv3(c))*lx(c) - aimag(dv1(c))*lz(c)
+            t3r = real(dv1(c))*ly(c)  - real(dv2(c))*lx(c)
+            t3i = aimag(dv1(c))*ly(c) - aimag(dv2(c))*lx(c)
+            j1r = wr*t1r - wi*t1i
+            j1i = wr*t1i + wi*t1r
+            j2r = wr*t2r - wi*t2i
+            j2i = wr*t2i + wi*t2r
+            j3r = wr*t3r - wi*t3i
+            j3i = wr*t3i + wi*t3r
+            m2  = mr*mr + mi*mi
+            fw  = fh(c)*fh(c) + fk(c)*fk(c)
+            ! conj(X) M: its real part and q, its imaginary part
+            xr  = xpr*mr + xpi*mi
+            q   = xpr*mi - xpi*mr
+            rr  = mr - xpr
+            ri  = mi - xpi
+            r2(c) = rr*rr + ri*ri
+            so  = so + r2(c)
+            sg1 = sg1 + j1r*rr + j1i*ri
+            sg2 = sg2 + j2r*rr + j2i*ri
+            sg3 = sg3 + j3r*rr + j3i*ri
+            sg4 = sg4 + fh(c)*q
+            sg5 = sg5 + fk(c)*q
+            ! Im(conj(J_a) M)
+            u1  = j1r*mi - j1i*mr
+            u2  = j2r*mi - j2i*mr
+            u3  = j3r*mi - j3i*mr
+            sh11 = sh11 + j1r*j1r + j1i*j1i
+            sh12 = sh12 + j1r*j2r + j1i*j2i
+            sh13 = sh13 + j1r*j3r + j1i*j3i
+            sh22 = sh22 + j2r*j2r + j2i*j2i
+            sh23 = sh23 + j2r*j3r + j2i*j3i
+            sh33 = sh33 + j3r*j3r + j3i*j3i
+            sh14 = sh14 - fh(c)*u1
+            sh24 = sh24 - fh(c)*u2
+            sh34 = sh34 - fh(c)*u3
+            sh15 = sh15 - fk(c)*u1
+            sh25 = sh25 - fk(c)*u2
+            sh35 = sh35 - fk(c)*u3
+            sh44 = sh44 + fh(c)*fh(c)*m2
+            sh45 = sh45 + fh(c)*fk(c)*m2
+            sh55 = sh55 + fk(c)*fk(c)*m2
+            swp  = swp + fw*m2
+            swc  = swc + fw*xr
+        end do
+        s = s + [so, sg1, sg2, sg3, sg4, sg5, sh11, sh12, sh13, sh22, sh23, sh33, sh14, sh24, sh34, sh15, sh25, sh35,&
+            &sh44, sh45, sh55, swp, swc]
+    end subroutine euclid_pose_pass
 
     !> shift_normal_terms as it was before the half-plane kernel (cont_lm_acceleration.md, stage 6):
     !! the full disk, kept as the reference the tests compare the kernel with.
@@ -1215,6 +1436,7 @@ contains
             p%kfromto = [lower_shell, upper_shell]
             p%half    = 0
             p%npix    = 0
+            p%tab_n   = 0
             if( upper_shell < lower_shell ) return
             if( present(half) )then
                 if( .not. all(self%sigma2_ok(lower_shell:upper_shell,half)) ) return
@@ -1259,8 +1481,45 @@ contains
             ! both objectives normalize by the particle power: an observation without power
             ! has no defined objective
             p%valid = p%power > NUMERIC_FLOOR
+            if( present(half) ) call build_pixel_table(self, p)
         end associate
     end subroutine fill_ptcl
+
+    !> The pixel table of a euclid slot (pose_normal_terms_sp): its band's half-plane pixels without DC in
+    !! pose_normal_terms_dp's order, their shell, frequency factors 2 pi (h,k)/box, observation and transfer
+    subroutine build_pixel_table( self, p )
+        class(cartft_calc), intent(in)    :: self
+        type(cartft_ptcl),  intent(inout) :: p
+        integer :: h, k, n, kto, ipass
+        kto = p%kfromto(2)
+        do ipass = 1, 2
+            n = 0
+            do k = -kto, kto
+                do h = merge(0, 1, k > 0), kto
+                    if( self%shells(h,k) < p%kfromto(1) .or. self%shells(h,k) > kto ) cycle
+                    n = n + 1
+                    if( ipass == 2 )then
+                        p%tab_h(n)        = h
+                        p%tab_k(n)        = k
+                        p%tab_shell(n)    = self%shells(h,k)
+                        p%tab_fh(n)       = real(2._dp*real(PI, dp)*real(h, dp)/real(self%box, dp))
+                        p%tab_fk(n)       = real(2._dp*real(PI, dp)*real(k, dp)/real(self%box, dp))
+                        p%tab_observed(n) = p%observed(h,k)
+                        p%tab_transfer(n) = p%transfer(h,k)
+                    endif
+                end do
+            end do
+            if( ipass == 1 )then
+                if( allocated(p%tab_h) )then
+                    if( size(p%tab_h) /= n ) deallocate(p%tab_h, p%tab_k, p%tab_shell, p%tab_fh, p%tab_fk,&
+                        &p%tab_observed, p%tab_transfer)
+                endif
+                if( .not. allocated(p%tab_h) ) allocate(p%tab_h(n), p%tab_k(n), p%tab_shell(n), p%tab_fh(n),&
+                    &p%tab_fk(n), p%tab_observed(n), p%tab_transfer(n))
+            endif
+        end do
+        p%tab_n = n
+    end subroutine build_pixel_table
 
     !> Continuous (B-spline) gather of one reference and its three spatial derivatives at one
     !! oversampled lattice location, in native Fourier scale (folded into the reference). Pure: a

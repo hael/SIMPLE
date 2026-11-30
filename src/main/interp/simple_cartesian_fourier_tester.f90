@@ -8,7 +8,7 @@ use ieee_arithmetic,          only: ieee_is_finite
 use simple_defs,              only: dp, sp, KBALPHA, KBWINSZ, KB_BETA_KB15_A2
 use simple_cartesian_fourier, only: center_embed_real3d, center_crop_real3d, &
     &extract_native_fourier_plane, gather_packed_window, gather_packed_window_grad, &
-    &gather_packed_bspline3_window_grad
+    &gather_packed_bspline3_window_grad, gather_packed_bspline3_window_grad_n
 use simple_gridding,          only: kb_stencil_envelope_1d, kb_stencil_centered_crop_inv_envelope_1d
 use simple_image,             only: image
 use simple_kbinterpol,        only: kbinterpol
@@ -38,6 +38,8 @@ contains
         call run_kb_derivative()
         write(*,'(A)') 'test_fused_bspline3_gather_oracle'
         call test_fused_bspline3_gather_oracle()
+        write(*,'(A)') 'test_array_bspline3_gather'
+        call test_array_bspline3_gather()
         write(*,'(A)') 'test_neutral_extract'
         call run_neutral_extract()
     end subroutine run_all_cartesian_fourier_tests
@@ -164,6 +166,63 @@ subroutine test_fused_bspline3_gather_oracle()
     call assert_true(max_value_ratio <= VALUE_RATIO_TOL .and. max_gradient_ratio <= GRADIENT_RATIO_TOL, &
         &'the B-spline gather is discontinuous across a stencil switch')
 end subroutine test_fused_bspline3_gather_oracle
+
+!> The B-spline gather over many points in one call against the same gather one point at a time, value for value:
+!! signs, periodic edges, both sides of stencil switches, an integer location, a dense run of locations, and the
+!! support decision with one point off the wrap table
+subroutine test_array_bspline3_gather()
+    integer,  parameter :: NFIX = 8, NRUN = 40, N = NFIX + NRUN
+    real(sp), parameter :: OFFSET = 1.e-4_sp
+    real(sp), parameter :: LOCS(3,NFIX) = reshape([&
+        & 2.17_sp,       -1.23_sp,  0.31_sp, &
+        &-3.37_sp,        2.18_sp, -0.29_sp, &
+        & 7.45_sp,       -7.49_sp,  6.20_sp, &
+        & 0.5_sp-OFFSET,  1.20_sp, -2.10_sp, &
+        & 0.5_sp+OFFSET,  1.20_sp, -2.10_sp, &
+        &-0.5_sp-OFFSET, -1.20_sp,  2.10_sp, &
+        &-0.5_sp+OFFSET, -1.20_sp,  2.10_sp, &
+        & 0.00_sp,        1.00_sp, -2.00_sp], [3,NFIX])
+    complex  :: cmat(BOXPD/2+1,BOXPD,BOXPD), point_value, point_gradient(3)
+    complex  :: values(N), dx(N), dy(N), dz(N)
+    real(sp) :: locx(N), locy(N), locz(N)
+    integer  :: i, j, k, wrap(-BOXPD-2:BOXPD+2), ndiff
+    logical  :: inside, point_inside
+    do k = 1, BOXPD
+        do j = 1, BOXPD
+            do i = 1, BOXPD/2+1
+                cmat(i,j,k) = cmplx(real(100*i+3*j+k), real(-2*i+j-4*k))
+            enddo
+        enddo
+    enddo
+    do i = lbound(wrap,1), ubound(wrap,1)
+        wrap(i) = modulo(i+BOXPD/2,BOXPD)-BOXPD/2
+    enddo
+    locx(1:NFIX) = LOCS(1,:)
+    locy(1:NFIX) = LOCS(2,:)
+    locz(1:NFIX) = LOCS(3,:)
+    ! a run along a rotated line, as a plane's pixels sample the reference
+    do i = 1, NRUN
+        locx(NFIX+i) = -7.3_sp + 0.37_sp*real(i)
+        locy(NFIX+i) =  5.1_sp - 0.29_sp*real(i)
+        locz(NFIX+i) = -2.2_sp + 0.13_sp*real(i)
+    enddo
+    call gather_packed_bspline3_window_grad_n(cmat, lbound(wrap,1), wrap, N, locx, locy, locz, values, dx, dy, dz, inside)
+    call assert_true(inside, 'the array B-spline gather finds every location inside the wrap table')
+    ndiff = 0
+    do i = 1, N
+        call gather_packed_bspline3_window_grad(cmat, lbound(wrap,1), wrap, [locx(i), locy(i), locz(i)], point_value,&
+            &point_gradient, point_inside)
+        if( values(i) /= point_value .or. dx(i) /= point_gradient(1) .or. dy(i) /= point_gradient(2) .or.&
+            &dz(i) /= point_gradient(3) ) ndiff = ndiff + 1
+    enddo
+    call assert_int(0, ndiff, 'the B-spline gather over many points equals it point by point, value for value')
+    ! one location off the table: the support decision and its zero entries
+    locx(NFIX+1) = 20._sp
+    call gather_packed_bspline3_window_grad_n(cmat, lbound(wrap,1), wrap, N, locx, locy, locz, values, dx, dy, dz, inside)
+    call assert_true(.not. inside, 'the array B-spline gather reports a location off the wrap table')
+    call assert_true(values(NFIX+1) == cmplx(0.,0.) .and. dx(NFIX+1) == cmplx(0.,0.), &
+        &'the array B-spline gather gives zeros off the wrap table')
+end subroutine test_array_bspline3_gather
 
 !> Report whether all real and imaginary vector components are finite.
 pure logical function complex_vector_is_finite(values) result(finite)

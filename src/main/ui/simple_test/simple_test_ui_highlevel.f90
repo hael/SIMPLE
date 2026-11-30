@@ -21,6 +21,7 @@ type(ui_program),          target    :: rec_insert_bench
 type(ui_program),          target    :: multistate_workflows
 type(ui_program),          target    :: state_fixture
 type(ui_program),          target    :: pcg_recon
+type(ui_program),          target    :: pcg_precond_bench
 type(ui_program),          target    :: pcg_frac_update
 type(ui_program),          target    :: rec3D_backends
 type(ui_program),          target    :: single_atoms_stats
@@ -56,6 +57,7 @@ contains
         call new_state_fixture(tsttab)
         call new_simulated_workflow(tsttab)
         call new_pcg_recon(tsttab)
+        call new_pcg_precond_bench(tsttab)
         call new_pcg_frac_update(tsttab)
         call new_rec3D_backends(tsttab)
         call new_single_atoms_stats(tsttab)
@@ -90,6 +92,7 @@ contains
         write(logfhandle,'(A)') state_fixture%name%to_char()
         write(logfhandle,'(A)') simulated_workflow%name%to_char()
         write(logfhandle,'(A)') pcg_recon%name%to_char()
+        write(logfhandle,'(A)') pcg_precond_bench%name%to_char()
         write(logfhandle,'(A)') pcg_frac_update%name%to_char()
         write(logfhandle,'(A)') rec3D_backends%name%to_char()
         write(logfhandle,'(A)') single_atoms_stats%name%to_char()
@@ -319,7 +322,9 @@ contains
         &.false., display_name='Polar Matching Benchmark')                                       ! requires sp_project
         call polar_matching_bench%add_input(UI_PARM, 'suite', 'str', 'Layout', &
             &'Run one layout (per_pair, replica, blocked, states_inner, matrix, matrix_t, block_prod: production''s '//&
-            &'block kernel, per_pair_cc), the identity '//&
+            &'block kernel, per_pair_cc), the dense table''s shift search (shsrch: 4 references per particle, the '//&
+            &'alternating L-BFGS-B search from each pair''s best rotation; per-search records to '//&
+            &'./polar_matching_shsrch_t<nthr>.bin for comparing builds), the identity '//&
             &'checks of the layouts (check) or of the production kernels (identity, 32 particles unless nptcls is '//&
             &'given, one-thread results written to ./polar_kernel_identity_*.bin), or the frozen-input harness of '//&
             &'the probabilistic routes (fills: each route''s batch pipeline, the fill, selection and extras, in parts at '//&
@@ -473,6 +478,48 @@ contains
         ! add to ui_hash
         call add_ui_program('pcg_recon', pcg_recon, tsttab, UI_CATEGORY)
     end subroutine new_pcg_recon
+
+    subroutine new_pcg_precond_bench( tsttab )
+        class(ui_hash), intent(inout) :: tsttab
+        ! PROGRAM SPECIFICATION
+        call pcg_precond_bench%new(&
+        &'pcg_precond_bench',&                       ! name
+        &'benchmark the PCG preconditioner: iterates, residuals and seconds per system',&
+        &'Solves PCG reconstruction systems through the production calls (raw accumulation, kernel operator, '//&
+        &'sphere support) with 2 iterations, the production budget, and 5 from zero; the PCG overfits from about '//&
+        &'ten iterations, so no longer solve is run. Per system and iteration count: the solve''s seconds, the '//&
+        &'engine''s relative residual and preconditioned residual, the true relative residual, the distance to the '//&
+        &'synthetic system''s truth and the seconds of one preconditioner application; each iterate is written as '//&
+        &'<system>_it<k>.mrc and each synthetic system''s truth as <system>_truth.mrc. '//&
+        &'A measurement with no thresholds and no CTest entry: rows are appended to ./pcg_precond_bench.tsv, the '//&
+        &'half pairs'' FSC to ./pcg_precond_fsc.tsv and the comparisons to ./pcg_precond_compare.tsv '//&
+        &'(doc/implementation_notes/planned/float32_kernels_and_pcg_precond.md, decision 9)',&
+        &'simple_test_exec',&                        ! executable
+        &.false., display_name='PCG Preconditioner Benchmark')                                     ! requires sp_project
+        call pcg_precond_bench%add_input(UI_PARM, 'suite', 'str', 'Suite', &
+            &'control: a fully covered set at box 32 (4 x box plane normals on a golden-angle spiral over the '//&
+            &'hemisphere, two Gaussian blobs, CTF, no noise); systems: dense, preferred-orientation and single-axis '//&
+            &'tilt view sets of an atomic phantom with CTF and noise, two halves each, at box (each set''s raw '//&
+            &'accumulator written and listed in ./pcg_precond_systems.txt); raw: the sets listed in fname (one per '//&
+            &'line: label, support radius in pixels, its raw accumulator files in part order); compare: each '//&
+            &'iterate in dir1 against dir2''s volume of the same name (another build''s iterate at the same count) '//&
+            &'or, without one, its system''s truth in dir2; list prints them. '//&
+            &'Default control', '', .false., '')
+        call pcg_precond_bench%add_input(UI_PARM, 'box', 'num', 'Box', &
+            &'Box of suite=systems in pixels. Default 32', '', .false., 0.)
+        call pcg_precond_bench%add_input(UI_PARM, 'fftw_plans', 'str', 'FFTW planner', &
+            &'FFTW plans of the operator(estimate|measure){estimate}: estimate as a seeded run, reproducible for '//&
+            &'comparing builds; measure as a run without SIMPLE_SEED', '', .false., '')
+        call pcg_precond_bench%add_input(UI_PARM, 'fname', 'file', 'Raw sets', &
+            &'The list of raw accumulator sets of suite=raw', 'e.g. pcg_precond_systems.txt', .false., '')
+        call pcg_precond_bench%add_input(UI_PARM, 'dir1', 'dir', 'Iterates', &
+            &'The directory whose iterates suite=compare measures', 'directory', .false., '')
+        call pcg_precond_bench%add_input(UI_PARM, 'dir2', 'dir', 'Reference', &
+            &'The directory holding the reference volumes of suite=compare', 'directory', .false., '')
+        call pcg_precond_bench%add_input(UI_COMP, nthr, required_override=.false.)
+        ! add to ui_hash
+        call add_ui_program('pcg_precond_bench', pcg_precond_bench, tsttab, UI_CATEGORY)
+    end subroutine new_pcg_precond_bench
 
     subroutine new_pcg_frac_update( tsttab )
         class(ui_hash), intent(inout) :: tsttab

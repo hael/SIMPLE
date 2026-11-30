@@ -599,10 +599,11 @@ contains
         integer,                     optional, intent(in)  :: ordinal !< the draw's ordinal for the pair (the screen's); 0 by default
         type(shiftmap_work), pointer :: wk
         real(dp)                     :: offs(self%nrots), scal(self%nrots), rho, loga, lmax, s, tgt, l, pen
-        real(dp)                     :: dcell, lphys, lmax_phys, w, w0, w1(2,self%nrots), w2, xc(2), mean(2), tphys
+        real(dp)                     :: lphys, lmax_phys, w, w0, w1(2,self%nrots), w2, xc(2), mean(2), tphys, cring
         real(dp)                     :: t0, t1
         real                         :: rotmat(2,2), v(2)
-        integer                      :: ithr, nrho, nalpha, ir, ro, j, imax(3), iord
+        real(sp)                     :: acoef(self%nrots), bcoef, mring, mmax
+        integer                      :: ithr, nrho, nalpha, ir, ro, j, imax(3), iord, irm
         logical                      :: l_width, l_mass
         l_width = present(temp_phys) .and. present(sdev)
         l_mass  = present(logz) .or. .not. l_greedy
@@ -617,27 +618,49 @@ contains
         t0 = omp_get_wtime()
         offs = 1.d0 + wk%refpow / wk%ptclpow
         scal = -2.d0 / (real(self%nrots, dp) * wk%ptclpow)
-        ! the log masses, their maximum and its cell (and the maximum at the physical temperature)
-        lmax      = -huge(lmax)
-        lmax_phys = -huge(lmax_phys)
-        imax = 1
+        ! the log masses in single precision, l = b + a gout with a = -temp scal per rotation and b = loga - pen -
+        ! temp offs per rotation and magnitude, each rounded once from double
+        do ro = 1, self%nrots
+            acoef(ro) = real(-temp * scal(ro), sp)
+        enddo
         do ir = 1, nrho
-            rho  = self%shiftmap(imap)%get_rho(ir)
-            loga = self%shiftmap(imap)%get_log_area(ir)
-            pen  = prior_w * rho * rho
+            rho   = self%shiftmap(imap)%get_rho(ir)
+            cring = self%shiftmap(imap)%get_log_area(ir) - prior_w * rho * rho
             do ro = 1, self%nrots
+                bcoef = real(cring - temp * offs(ro), sp)
                 do j = 1, nalpha
-                    dcell = offs(ro) + scal(ro) * real(wk%gout(j,ro,ir), dp)
-                    l     = -temp * dcell - pen + loga
-                    wk%lw(j,ro,ir) = real(l, sp)
-                    if( l > lmax )then
-                        lmax = l
-                        imax = [j, ro, ir]
-                    endif
-                    if( l_width ) lmax_phys = max(lmax_phys, -tphys * dcell - pen + loga)
+                    wk%lw(j,ro,ir) = bcoef + acoef(ro) * wk%gout(j,ro,ir)
                 enddo
             enddo
         enddo
+        ! a second pass: each magnitude's largest log mass, the first magnitude holding the maximum, and the maximum
+        ! at the physical temperature (on each magnitude an increasing affine image of the tempered log mass)
+        mmax      = -huge(mmax)
+        irm       = 1
+        lmax_phys = -huge(lmax_phys)
+        do ir = 1, nrho
+            mring = cells_max(nalpha * self%nrots, wk%lw(:,:,ir))
+            if( mring > mmax )then
+                mmax = mring
+                irm  = ir
+            endif
+            if( l_width )then
+                rho   = self%shiftmap(imap)%get_rho(ir)
+                cring = self%shiftmap(imap)%get_log_area(ir) - prior_w * rho * rho
+                lmax_phys = max(lmax_phys, tphys / temp * (real(mring,dp) - cring) + cring)
+            endif
+        enddo
+        ! the maximum's first cell in the order of the grid
+        imax = [1, 1, irm]
+        outer_max: do ro = 1, self%nrots
+            do j = 1, nalpha
+                if( wk%lw(j,ro,irm) == mmax )then
+                    imax = [j, ro, irm]
+                    exit outer_max
+                endif
+            enddo
+        enddo outer_max
+        lmax = real(mmax, dp)
         t1 = omp_get_wtime()
         self%sm_times(4,ithr) = self%sm_times(4,ithr) + t1 - t0
         self%sm_counts(4,ithr) = self%sm_counts(4,ithr) + 1_int64
@@ -743,6 +766,18 @@ contains
             s = s + ring_sum
         enddo
     end function shiftmap_mass
+
+    !> The largest of n contiguous log masses (one magnitude of the grid)
+    real(sp) function cells_max( n, v ) result( m )
+        integer,  intent(in) :: n
+        real(sp), intent(in) :: v(n)
+        integer :: i
+        m = -huge(m)
+        !$omp simd reduction(max:m)
+        do i = 1, n
+            m = max(m, v(i))
+        enddo
+    end function cells_max
 
     !> The posterior mode and optional physical width, without evidence or a draw.
     !! A loss strictly above width_cutoff returns sdev=-1 without reducing physical moments.

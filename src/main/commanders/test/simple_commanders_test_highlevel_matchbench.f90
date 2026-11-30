@@ -1,7 +1,7 @@
 !@descr: polar matching layout benchmark of simple_commanders_test_highlevel (measure only, no CTest entry)
 submodule (simple_commanders_test_highlevel) simple_commanders_test_highlevel_matchbench
 use simple_polar_matching_bench, only: polar_matching_bench, PMB_PER_PAIR, PMB_REPLICA, PMB_BLOCKED, PMB_STATES_INNER,&
-    &PMB_MATRIX, PMB_MATRIX_T, PMB_PER_PAIR_CC, PMB_BLOCK_PROD, PMB_NKINDS, pmb_fill_result, PMB_NROUTES, PMB_NDIFF,&
+    &PMB_MATRIX, PMB_MATRIX_T, PMB_PER_PAIR_CC, PMB_BLOCK_PROD, PMB_SHSRCH, PMB_NKINDS, pmb_fill_result, PMB_NROUTES, PMB_NDIFF,&
     &PMB_DIFF_NAMES,&
     &pmb_route_name, kill_fill_result, compare_fill_results, PMB_ROUTE_3D_DENSE, PMB_ROUTE_3D_SEEDED,&
     &polar_neigh_bench, pnb_pass, PNB_PATH_REPS, PNB_PATH_MEMBERS, PNB_PATH_CONE, PNB_NPATHS
@@ -76,7 +76,7 @@ module subroutine exec_test_polar_matching_bench( self, cline )
     select case(suite%to_char())
         case('list')
             write(logfhandle,'(a)') 'Available suites for polar_matching_bench: per_pair, replica, blocked, states_inner,&
-                & matrix, matrix_t, block_prod, per_pair_cc, check, identity, fills, neigh, shiftmap'
+                & matrix, matrix_t, block_prod, per_pair_cc, shsrch, check, identity, fills, neigh, shiftmap'
             return
         case('')
             layouts = [PMB_PER_PAIR, PMB_REPLICA, PMB_BLOCKED, PMB_STATES_INNER, PMB_MATRIX, PMB_MATRIX_T, PMB_BLOCK_PROD]
@@ -96,6 +96,9 @@ module subroutine exec_test_polar_matching_bench( self, cline )
             layouts = [PMB_BLOCK_PROD]
         case('per_pair_cc')
             layouts = [PMB_PER_PAIR_CC]
+        case('shsrch')
+            ! the dense table's shift search per pair (the harness of the dense fill holds the calculator it needs)
+            layouts = [PMB_SHSRCH]
         case('check')
             l_check = .true.
         case('identity')
@@ -186,14 +189,19 @@ subroutine time_case( nspace, nstates, nptcls, nthrs, layouts, l_measure )
     ! the planner of the calculator's FFTs, for the TSV
     plans = 'measure'
     if( has_global_seed() .and. .not. l_measure ) plans = 'estimate'
-    l_prod = any(layouts == PMB_PER_PAIR) .or. any(layouts == PMB_PER_PAIR_CC) .or. any(layouts == PMB_BLOCK_PROD)
+    l_prod = any(layouts == PMB_PER_PAIR) .or. any(layouts == PMB_PER_PAIR_CC) .or. any(layouts == PMB_BLOCK_PROD) .or.&
+        &any(layouts == PMB_SHSRCH)
     l_cc   = any(layouts == PMB_PER_PAIR_CC)
     if( l_cc .and. size(layouts) > 1 ) THROW_HARD('per_pair_cc is timed on its own')
+    if( any(layouts == PMB_SHSRCH) .and. size(layouts) > 1 ) THROW_HARD('shsrch is timed on its own')
     l_memo = any(layouts == PMB_REPLICA) .or. any(layouts == PMB_BLOCKED) .or. any(layouts == PMB_STATES_INNER)
     l_gmat = any(layouts == PMB_MATRIX) .or. any(layouts == PMB_MATRIX_T)
     allocate(bench)
     if( l_cc )then
         call bench%new(nspace, nstates, nptcls, maxval(nthrs), l_prod, l_memo, l_gmat, 0, objfun='cc', fftw_measure=l_measure)
+    else if( any(layouts == PMB_SHSRCH) )then
+        call bench%new(nspace, nstates, nptcls, maxval(nthrs), l_prod, l_memo, l_gmat, 0, fills_route=PMB_ROUTE_3D_DENSE,&
+            &fftw_measure=l_measure)
     else
         call bench%new(nspace, nstates, nptcls, maxval(nthrs), l_prod, l_memo, l_gmat, 0, fftw_measure=l_measure)
     endif
@@ -239,7 +247,8 @@ subroutine time_case( nspace, nstates, nptcls, nthrs, layouts, l_measure )
 end subroutine time_case
 
 !> one timing row: warm-up, best of NREPS, appended to the TSV with the calculator's FFTW planner; returns the best
-!! wall time
+!! wall time. Under estimated plans the drawn entries of per_pair and block_prod go to polar_matching_draws_*.bin,
+!! the shift searches' records of shsrch to polar_matching_shsrch_*.bin
 function time_one( bench, layout, nspace, nstates, nptcls, nthr, bsz, rsz, plans ) result( wall_best )
     class(polar_matching_bench), intent(inout) :: bench
     integer,                     intent(in)    :: layout, nspace, nstates, nptcls, nthr, bsz, rsz
@@ -248,6 +257,9 @@ function time_one( bench, layout, nspace, nstates, nptcls, nthr, bsz, rsz, plans
     real     :: load1
     integer  :: nptcls_use, nwarm, irep, funit, pftsz, nrots, kfromto(2), nrefs
     logical  :: l_new
+    real(sp), allocatable :: dists(:,:)
+    integer,  allocatable :: irots(:,:)
+    real(dp), allocatable :: shres(:,:,:)
     call bench%get_sizes(pftsz, nrots, kfromto, nrefs)
     nptcls_use = nptcls
     if( nthr == 1 ) nptcls_use = min(nptcls, NPTCLS_ONE_THREAD)
@@ -282,6 +294,22 @@ function time_one( bench, layout, nspace, nstates, nptcls, nthr, bsz, rsz, plans
     write(logfhandle,'(4x,a,a,i0,a,i0,a,i0,a,i0,a,f6.2,a,f9.3,a,f8.2,a,f8.2,a)') layout_name(layout), ' nthr=', nthr,&
         &' B=', bsz, ' R=', rsz, ' nptcls=', nptcls_use, ' load=', load1, ' wall=', wall_best, ' s, ', us_pair,&
         &' us/pair/thread, ', ref_gbps, ' GB/s'
+    ! the production kernels' drawn entries, reproducible under estimated plans, for comparing builds
+    if( (layout == PMB_PER_PAIR .or. layout == PMB_BLOCK_PROD) .and. plans == 'estimate' )then
+        call bench%get_entries(dists, irots)
+        open(newunit=funit, file='polar_matching_draws_'//trim(layout_name(layout))//'_t'//int2str(nthr)//'.bin',&
+            &access='stream', form='unformatted', status='replace', action='write')
+        write(funit) nrefs, nptcls_use, dists(:,1:nptcls_use), irots(:,1:nptcls_use)
+        close(funit)
+    endif
+    ! the shift searches' records (cost, shift, rotation, evaluations, alternations), for comparing builds
+    if( layout == PMB_SHSRCH .and. plans == 'estimate' )then
+        call bench%get_shsrch_results(shres)
+        open(newunit=funit, file='polar_matching_shsrch_t'//int2str(nthr)//'.bin', access='stream',&
+            &form='unformatted', status='replace', action='write')
+        write(funit) shres
+        close(funit)
+    endif
 end function time_one
 
 !> The shift maps of one case: the window and the screen map, per team, best of NREPS after a warm-up; then each
@@ -974,6 +1002,8 @@ function layout_name( layout ) result( name )
             name = 'block_prod'
         case(PMB_MATRIX_T)
             name = 'matrix_t'
+        case(PMB_SHSRCH)
+            name = 'shsrch'
         case DEFAULT
             name = 'unknown'
     end select

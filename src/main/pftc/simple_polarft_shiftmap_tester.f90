@@ -32,14 +32,163 @@ contains
         call test_screen_width_identity()
         call test_disk_within_radius()
         call test_kernel_timing()
+        call test_dists_single_precision()
+        call test_cell_scoring_single_precision()
     end subroutine run_all_polarft_shiftmap_tests
+
+    !> The cell scoring of shiftmap_draw (single precision, the mode found in a second pass) against the double scoring
+    !! of the same grid: every pair of the fixture at the particle's temperature times 0.1, 1 and 10, on SCORE_SEEDS:
+    !! the largest difference of the log masses over the temperature (the loss's units) within SCORE_ABSTOL; the modes
+    !! that differ from the double scoring's are reported
+    subroutine test_cell_scoring_single_precision()
+        use simple_eul_prob_tab_utils, only: posterior_temperature
+        integer,  parameter :: NREFS = 4, NPTCLS = 6
+        ! the calibration seed, then the two judged seeds; four times the calibration's largest error passes the
+        ! Euclidean distance's ceiling, so the tolerance is the ceiling
+        integer,  parameter :: SCORE_SEEDS(3) = [20261129, 20261130, 20261131]
+        real,     parameter :: SCORE_ABSTOL   = 4.8e-7
+        real(dp), parameter :: SIGMA = 3.d0, RADIUS = 6.d0, TSCALES(3) = [0.1d0, 1.d0, 10.d0]
+        class(parameters),   allocatable, target :: p
+        class(polarft_calc), allocatable, target :: pftc
+        real,                allocatable         :: sigma2(:,:)
+        complex(sp),         allocatable         :: refs(:,:,:,:), ptcls(:,:,:)
+        real(sp),            allocatable         :: ctfs(:,:,:)
+        real(dp),            allocatable         :: rhos(:)
+        type(shiftmap_work), pointer             :: wk
+        real(dp)                                 :: prior_w, temp, step, rho, pen, loga, l, lmax, errseed, errmax
+        real(sp)                                 :: loss
+        integer                                  :: kfromto(2), nrots, nrho, nalpha, iseed, iref, iptcl, it, ir, ro, j
+        integer                                  :: irot, irho, ialpha, imax(3), nmode, npairs
+        write(*,'(A)') 'test_cell_scoring_single_precision'
+        errmax = 0.d0
+        nmode  = 0
+        npairs = 0
+        do iseed = 1, size(SCORE_SEEDS)
+            allocate(p, pftc)
+            call make_pftc_kernel(p, pftc, 'euclid', 1, 64, 1.0, 48.0, 6.0, 48, NREFS, NPTCLS, sigma2, refs, ptcls,&
+                &ctfs, kfromto, seed=SCORE_SEEDS(iseed))
+            nrots  = pftc%get_nrots()
+            step   = 64.d0 / real(kfromto(2),dp) / 4.d0
+            call magnitudes(RADIUS, step, rhos)
+            nalpha = shiftmap_ndirections(2 * ceiling(DTWOPI * real(kfromto(2),dp) * rhos(size(rhos)) / 64.d0) + 3)
+            call pftc%new_shiftmap(SHIFTMAP_FULL, rhos, nalpha, kfromto(2))
+            call pftc%shiftmap_dims(SHIFTMAP_FULL, nrho, nalpha)
+            prior_w = 1.d0 / (2.d0 * SIGMA**2)
+            wk => pftc%smwork(1,SHIFTMAP_FULL)
+            errseed = 0.d0
+            do iptcl = 1, NPTCLS
+                do iref = 1, NREFS
+                    call pftc%gen_shiftmap(SHIFTMAP_FULL, iref, iptcl)
+                    do it = 1, size(TSCALES)
+                        temp = TSCALES(it) * real(posterior_temperature(pftc%wsqsum_ptcl_now(iptcl), pftc%get_pftsz()), dp)
+                        call pftc%shiftmap_mode(SHIFTMAP_FULL, temp, prior_w, irot, irho, ialpha, loss)
+                        ! the double scoring of the same grid (the replaced kernel) and its mode
+                        lmax = -huge(lmax)
+                        imax = 1
+                        do ir = 1, nrho
+                            rho  = pftc%shiftmap(SHIFTMAP_FULL)%get_rho(ir)
+                            loga = pftc%shiftmap(SHIFTMAP_FULL)%get_log_area(ir)
+                            pen  = prior_w * rho * rho
+                            do ro = 1, nrots
+                                do j = 1, nalpha
+                                    l = -temp * ((1.d0 + wk%refpow(ro) / wk%ptclpow) - 2.d0 / (real(nrots,dp) *&
+                                        &wk%ptclpow) * real(wk%gout(j,ro,ir),dp)) - pen + loga
+                                    errseed = max(errseed, abs(real(wk%lw(j,ro,ir),dp) - real(real(l,sp),dp)) / temp)
+                                    if( l > lmax )then
+                                        lmax = l
+                                        imax = [j, ro, ir]
+                                    endif
+                                enddo
+                            enddo
+                        enddo
+                        if( any([ialpha, irot, irho] /= imax) ) nmode = nmode + 1
+                        npairs = npairs + 1
+                    enddo
+                enddo
+            enddo
+            write(*,'(A,I9,A,ES10.3)') '  seed ', SCORE_SEEDS(iseed),&
+                &': largest |single - double| log mass over the temperature ', errseed
+            errmax = max(errmax, errseed)
+            call pftc%kill
+            deallocate(refs, ptcls, ctfs, rhos, p, pftc)
+            if( allocated(sigma2) ) deallocate(sigma2)
+        enddo
+        write(*,'(A,I5,A,I5)') '  modes differing from the double scoring''s: ', nmode, ' of ', npairs
+        call assert_true(errmax <= SCORE_ABSTOL, 'the single-precision log masses are the double ones within the tolerance')
+    end subroutine test_cell_scoring_single_precision
+
+    !> The calculator's distance conversion (euclid_dists_from_crvec, single precision) against the double conversion
+    !! of the same inverse FFT row and norm, over every pair of the fixture at three shifts and on DISTS_SEEDS: the
+    !! largest absolute difference of the valid distances within DISTS_ABSTOL, the invalid marker where the double has it
+    subroutine test_dists_single_precision()
+        integer,  parameter :: NREFS = 4, NPTCLS = 8
+        ! the calibration seed, then the two judged seeds; the tolerance is four times the calibration's largest error
+        integer,  parameter :: DISTS_SEEDS(3) = [20261129, 20261130, 20261131]
+        real,     parameter :: DISTS_ABSTOL   = 4.77e-7
+        real(sp), parameter :: SHIFTS(2,3)    = reshape([0.,0., 1.3,-0.6, -2.1,0.8], [2,3])
+        class(parameters),   allocatable, target :: p
+        class(polarft_calc), allocatable         :: pftc
+        real,                allocatable         :: sigma2(:,:)
+        complex(sp),         allocatable         :: refs(:,:,:,:), ptcls(:,:,:)
+        real(sp),            allocatable         :: ctfs(:,:,:), dists(:)
+        real(sp)                                 :: rsyn(4), dsyn(4)
+        real(dp)                                 :: norm, v, vmax
+        real                                     :: errseed, errmax
+        integer                                  :: kfromto(2), nrots, iseed, iref, iptcl, is, irot, nvalid, nmarker
+        write(*,'(A)') 'test_dists_single_precision'
+        vmax    = -log(real(TINY,dp))
+        errmax  = 0.
+        nmarker = 0
+        do iseed = 1, size(DISTS_SEEDS)
+            allocate(p, pftc)
+            call make_pftc_kernel(p, pftc, 'euclid', 1, 64, 1.0, 48.0, 6.0, 48, NREFS, NPTCLS, sigma2, refs, ptcls,&
+                &ctfs, kfromto, seed=DISTS_SEEDS(iseed))
+            nrots = pftc%get_nrots()
+            allocate(dists(nrots))
+            errseed = 0.
+            nvalid  = 0
+            do iptcl = 1, NPTCLS
+                do iref = 1, NREFS
+                    do is = 1, size(SHIFTS,2)
+                        call pftc%gen_euclid_dists(iref, iptcl, SHIFTS(:,is), dists)
+                        ! the row's inverse FFT stays in the calling thread's buffer, the norm is gen_euclid_crvec's
+                        norm = pftc%wsqsum_ptcl_now(iptcl) * real(2*nrots, dp)
+                        do irot = 1, nrots
+                            v = 1.d0 + real(pftc%crvec1(1)%r(irot), dp) / norm
+                            if( v > vmax )then
+                                if( dists(irot) /= huge(dists) ) nmarker = nmarker + 1
+                            else
+                                errseed = max(errseed, abs(dists(irot) - real(v, sp)))
+                                nvalid  = nvalid + 1
+                            endif
+                        enddo
+                    enddo
+                enddo
+            enddo
+            write(*,'(A,I9,A,I7,A,ES10.3)') '  seed ', DISTS_SEEDS(iseed), ': ', nvalid,&
+                &' distances, largest |single - double| ', errseed
+            errmax = max(errmax, errseed)
+            call pftc%kill
+            deallocate(refs, ptcls, ctfs, dists, p, pftc)
+            if( allocated(sigma2) ) deallocate(sigma2)
+        enddo
+        call assert_true(errmax <= DISTS_ABSTOL, 'the single-precision distances are the double ones within the tolerance')
+        call assert_int(0, nmarker, 'the invalid marker where the double conversion has it')
+        ! the bound: rows below it convert, rows above it carry the marker
+        norm = 1000.d0
+        rsyn = real([0.5d0, vmax - 1.d0, vmax + 1.d0, 1.d6] - 1.d0, sp) * real(norm, sp)
+        call euclid_dists_from_crvec(4, rsyn, norm, dsyn)
+        call assert_true(all(dsyn(1:2) < huge(dsyn)), 'a distance below the bound converts')
+        call assert_true(all(dsyn(3:4) == huge(dsyn)), 'a distance above the bound is the invalid marker')
+    end subroutine test_dists_single_precision
 
     !> The kernel's fixture: nrefs random band-limited references with distinct halves, nptcls particles alternating
     !! odd and even (particle 1 odd), each with its own angularly varying |CTF| (set_ptcl_ctfmat), the memoised
     !! spectra; for euclid two different shell-dependent sigma2 spectra, kept by the caller while the calculator
-    !! lives. pftsz_in 0 lets the parameters derive pftsz from the mask
+    !! lives. pftsz_in 0 lets the parameters derive pftsz from the mask; seed draws the data from that seed (params%new
+    !! reseeds, so a seed set before the call does not reach the data)
     subroutine make_pftc_kernel( p, pftc, objfun, nthr, box, smpd, mskdiam, lp, pftsz_in, nrefs, nptcls, sigma2, refs,&
-            &ptcls, ctfs, kfromto )
+            &ptcls, ctfs, kfromto, seed )
         class(parameters),                target,        intent(inout)       :: p
         class(polarft_calc),              intent(inout)                      :: pftc
         character(len=*),                 intent(in)                         :: objfun
@@ -49,6 +198,7 @@ contains
         complex(sp),                      allocatable,         intent(out)   :: refs(:,:,:,:), ptcls(:,:,:)
         real(sp),                         allocatable,         intent(out)   :: ctfs(:,:,:)
         integer,                          intent(out)                        :: kfromto(2)
+        integer,                          optional,            intent(in)    :: seed
         type(cmdline) :: cline
         real          :: theta
         integer       :: k, pp, pdim(3), iref, iptcl, pftsz, ieo
@@ -61,6 +211,7 @@ contains
         call cline%set('ctf',     'yes')
         call cline%set('objfun',  objfun)
         call p%new(cline)
+        if( present(seed) ) call set_fixed_seed(seed)
         kfromto = [2, min(box/2 - 1, max(3, nint(real(box) * smpd / lp)))]
         call pftc%new(p, nrefs, [1,nptcls], kfromto)
         call pftc%set_rnd_scope(rnd_scope_key(20261105_int64, RND_PROG_REFINE3D, RND_PASS_ALIGN, 1))

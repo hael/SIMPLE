@@ -1053,3 +1053,94 @@ Untested in the loop; first runs: `solve3D rec_backend=pcg gold_standard=yes`,
 ## 2026-11-21 — retire the order prior
 
 Hans retired the PCG order prior after it failed in the loop. Its order weight and core guard carry into the backend-neutral `automsk=order` reference mask; the negative result is recorded in [the order-prior note](../rejected/pcg_order_prior.md).
+
+## 2026-11-28 — the preconditioner comparison of the float32 run: closed, the preconditioner kept
+
+The run `f32_pcg` (`doc/implementation_notes/planned/float32_kernels_and_pcg_precond.md`, decision 9) asked
+whether the sampling-density preconditioner slows the solve it preconditions, as one did in mlx-fortran (there
+its block's condition number was 1.3e6 against 122 without it, and its iterates after two and five iterations
+lay 0.68 and 0.36 from the exact solution against 0.31 and 0.19 without it). It compared three arms of
+`apply_precond`'s multiplier on simulated systems, built as experimental patches outside the repository: P0 the
+code as it is, P1 no preconditioner (the support mask only, the path taken when `l_precond` is false), P2 P0 with
+every zero of the multiplier replaced by its smallest positive value. The measure was the new measure-only entry
+`simple_test_exec test=pcg_precond_bench`. On the control (box 32, 128 plane normals over the hemisphere, two
+Gaussian blobs, CTF, no noise; data scale 72.5, so lambda = 1e-3 is 1.4e-5 of it) and six variants of it (no CTF;
+1,608 and 6,434 normals; 6,434 without CTF; no support at 128 and 6,434 normals), the plan's yardstick, each arm's
+200-iteration solution, proved ill-posed: P0 and P2 both reached true relative residuals near 1e-5 yet ended 3.7 %
+apart (1.2 % to 48 % across the variants; the plan required 1e-3), because with lambda = 1e-3 the operator's
+least-measured modes (the cube's corners beyond the native Nyquist sphere, unmeasured voxels) have eigenvalues
+near lambda and their share of b is divided by it, while P0's preconditioner, zero there by design, keeps its
+Krylov space out of them and P2's, tiny there, enters them slowly. Hans ruled (R9, R10): a 200-iteration solution
+is no reference and no measure of quality, since the PCG overfits from about ten iterations (the policy runs two
+by default and warns above eight); every distance the run recorded (to P0's long solve, after two iterations
+0.076 for P0, 0.109 for P1 and 0.075 for P2; after five 0.040, 0.025, 0.039; full table in the run's Progress) is
+a distance to such a solution and ranks no arm. The comparison is closed because its reference was ill-posed and
+nothing measured gives a reason to change the preconditioner: P0 stays, `apply_precond` unchanged. The breakdowns
+of the long solves (`indefinite` on sparse view sets) are consistent with that overfitting. Measured on the way:
+the last preconditioner application of a fixed-iteration solve, which only fills `MRES`, is a fifth of a
+two-iteration solve at box 128 (policy section 7 corrected the same day). A later comparison of preconditioners
+is judged at the production budget against a known truth or by a half-pair measure on data; the entry's `raw`
+suite (`fname=` a list of raw accumulator sets: label, support radius, the files in part order), its truth and
+FSC columns, and the arm patches kept with the run's evidence serve the maintainer's own runs on bgal or PfCRT.
+
+## 2026-11-29 — the solver's host arithmetic: line-partial inner products and threaded vector passes
+
+The same run (decision 11) rewrote the arithmetic the PCG does outside its FFTs. `dot_real_volume` became line
+partials: single-precision products summed per line of dimension 1 under `!$omp simd`, the box^2 partials added
+serially in double in line order, the lines computed in parallel, so that the bytes do not depend on the team. The
+engine's whole-array updates (`x`, `r`, `p`, the residual replacement) and the operator's element-wise passes (the
+support mask, the envelope, the ridge, the preconditioner's multiplies) were threaded over a static split, each
+element's arithmetic the serial one; the operator and preconditioner now write into the engine's vectors instead
+of returning a copy. Measured on the PCG benchmark (`test=pcg_precond_bench suite=systems box=128 nthr=24
+fftw_plans=measure`, six simulated systems, six interleaved rounds against the previous build): the threading
+alone, byte-identical to the previous build at one thread and at 24, made the two-iteration solve 6.9 % faster;
+with the line partials 14.9 % (13.4 % at five iterations; A-A spreads 0.56 % and 0.17 %), and the solve's time
+outside the profiled FFT and kernel steps fell from 13 % to 4 %. The iterates stay within float32 rounding of the
+previous build's (at most 1.1e-7 relative after five iterations; most are byte-identical). The inner product's
+check against the double sum (`pcg_recon` stage 14, box 128, the engine's kinds of product) first failed the run's
+own tolerance, frozen at twice the error of one calibration seed (7.83e-10; seed 44 gave 1.13e-9): a 40-seed
+diagnosis showed the error to be the float32 summation's ordinary spread (RMS 4.2e-10, largest 1.10e-9; with
+double line sums 1e-12), about 900 times below the 1e-6 acceptance mlx-fortran used. Hans adopted the change over
+that tolerance (ruling R11 of the run); the tolerance was re-frozen at 2.2e-9 and three fresh seeds gave at most
+9.1e-10. Found on the way and not fixed: at box 128
+the solve's iterates already differed between one thread and 24 before this change, with identical systems (box
+32 agreed); and a seeded run plans the operator's FFTs with FFTW_ESTIMATE (`ensure_wimg`), which made the
+benchmark's box-128 solve 4.2 times slower than measured plans.
+
+## 2026-11-29 — the float32 run's PCG record: the arms' table, what was kept and what was restored
+
+For the record of the two entries above, the comparison's table as the run measured it (`test=pcg_precond_bench`,
+box 32, the three arms of `apply_precond`'s multiplier: P0 the preconditioner as it is, P1 none, P2 P0 with its zeros
+replaced by its smallest positive value). Every distance below is to a 200-iteration solution, which fits noise and the
+operator's unmeasured modes: it is no reference and ranks no arm. The control (128 plane normals on a golden-angle
+spiral over the hemisphere, two Gaussian blobs, CTF, no noise; data scale 72.5):
+
+| arm | true relative residual, 2 / 5 iterations | 200 iterations (stop) | distance to P0's 200 it., at 2 / 5 | to P2's 200 it., at 2 / 5 |
+|---|---|---|---|---|
+| P0 | 1.31e-2 / 5.64e-4 | 1.21e-5 (fixed) | 0.076 / 0.040 | 0.084 / 0.056 |
+| P1 | 6.96e-2 / 4.97e-3 | 2.42e-3 (breakdown at 180) | 0.109 / 0.025 | 0.116 / 0.047 |
+| P2 | 1.32e-2 / 5.55e-4 | 1.45e-5 (fixed) | 0.075 / 0.039 | 0.083 / 0.055 |
+
+The variants (distance to P0's 200-iteration solution, P0 / P1 / P2, after 2 and after 5 iterations; how far apart P0's
+and P2's long solutions lie):
+
+| variant | P0, P2 long solutions apart | after 2 | after 5 |
+|---|---|---|---|
+| as specified (128 normals) | 3.7 % | 0.076 / 0.109 / 0.075 | 0.040 / 0.025 / 0.039 |
+| no CTF | 1.2 % | 0.057 / 0.244 / 0.057 | 0.029 / 0.025 / 0.029 |
+| 1,608 normals | 3.4 % | 0.063 / 0.107 / 0.062 | 0.033 / 0.020 / 0.032 |
+| 6,434 normals | 3.4 % | 0.062 / 0.106 / 0.061 | 0.033 / 0.020 / 0.032 |
+| 6,434 normals, no CTF | 1.2 % | 0.051 / 0.243 / 0.051 | 0.026 / 0.022 / 0.025 |
+| no support | 18 % (all break down at 22-54 it.) | 0.149 / 0.213 / 0.149 | 0.135 / 0.138 / 0.135 |
+| no support, 6,434 normals | 48 % (P1, P2 break down) | 0.049 / 0.160 / 0.049 | 0.009 / 0.028 / 0.009 |
+
+Verdict: the preconditioner as it is (P0) stays. Kept from the run in the PCG: the line-partial inner product and the
+threaded vector passes (above), and refinement's fixed-iteration solves without the exit iteration's preconditioner
+application (decision 10: `mres_at_exit=.false.` from `assemble_refine3D_pcg`, the same iterate bytes, `MRES` of the
+iteration before, 17.9 % of a two-iteration solve at box 128). Restored on the way and then adopted together: the
+threading alone was 6.9 % faster, short of the run's 10 % bar, because the passes it threads were about 7 % of the
+solve and the rest of the time outside the FFTs was the serial double inner products; the line-partial inner product
+first failed a tolerance drawn from one low calibration seed (its error is the float32 summation's ordinary spread,
+about 1e-9); the two together passed (14.9 %) and were adopted by the run's ruling R11 over that tolerance. The arm
+patches (`P1.patch`, `P2.patch`, `diag_control.patch`), the capture patch with its commands and the evidence are kept
+with the run's scratch (`scratch/keep/patches/`, `scratch/keep/precond/`).

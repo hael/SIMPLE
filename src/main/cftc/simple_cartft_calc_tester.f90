@@ -114,7 +114,146 @@ contains
         call test_canonical_sigma_round_trip()
         write(*,'(A)') 'test_gather_ref'
         call test_gather_ref()
+        write(*,'(A)') 'test_euclid_kernel_single_precision'
+        call test_euclid_kernel_single_precision()
     end subroutine run_all_cartft_calc_tests
+
+    !> The euclid kernel on single-precision terms (pose_normal_terms_sp) against the double kernel
+    !! (pose_normal_terms_dp) on the same slots: objective, gradient, Gauss-Newton matrix and shell residual at their
+    !! scales, per block length of the float32 partials; pose_normal_terms is the first for euclid, the second for cc
+    subroutine test_euclid_kernel_single_precision()
+        use simple_linalg, only: matinv
+        integer,  parameter :: BOX = 96, KTO = 46, NPOSES = 3
+        ! the calibration seed, then the two judged seeds; the tolerances, from the calibration at the production block,
+        ! are four (objective, Gauss-Newton: at float32's floor) and two times its largest errors. The gradient is
+        ! judged as the step it moves, H^-1 dg in radians and pixels (near the optimum the gradient itself vanishes),
+        ! against the ceiling of decision 5 of float32_kernels_and_pcg_precond.md
+        integer,  parameter :: SP_SEEDS(3)  = [20261129, 20261130, 20261131]
+        integer,  parameter :: NBLOCKS(4)   = [64, 256, 1024, huge(1)]
+        real(dp), parameter :: SP_TOLS(4)   = [1.42e-7_dp, 1.e-7_dp, 2.13e-7_dp, 4.39e-6_dp]
+        real,     parameter :: NOISE_LEVELS(2) = [0.5, 4.]
+        integer,  parameter :: BANDS(2,2) = reshape([2, KTO, 0, KTO], [2,2])
+        character(len=*), parameter :: MEASURES(4) = [character(len=14) :: 'objective', 'gradient step', 'Gauss-Newton',&
+            &'shell residual']
+        type(cartft_calc)     :: calc
+        type(ctfparams)       :: ctfparms
+        type(ctf)             :: tfun
+        type(ctfvars)         :: ctfvals
+        real,     allocatable :: volume(:,:,:)
+        integer,  allocatable :: seed(:)
+        complex,  allocatable :: prediction(:,:), noise(:,:), observed(:,:)
+        real                  :: sigma2(0:BOX/2), angle, uniform(2), rms
+        real(dp)              :: truth(3,3), poses(3,3,NPOSES), shifts(2,NPOSES), truth_shift(2)
+        real(dp)              :: o_dp, g_dp(5), h_dp(5,5), o_sp, g_sp(5), h_sp(5,5), o_pr, g_pr(5), h_pr(5,5), h_inv(5,5)
+        real(dp)              :: s_dp(0:KTO), s_sp(0:KTO), errs(4,size(NBLOCKS)), err_max(4)
+        integer               :: iseed, ilev, iband, ipose, ib, ib_prod, h, k, shell, nseed, a, b, kfrom, inv_err
+        logical               :: l_same_prod, l_same_cc
+        call build_test_volume(volume, BOX)
+        call new_test_calc(calc, volume)
+        allocate(prediction(-BOX/2:BOX/2,-BOX/2:BOX/2), noise(-BOX/2:BOX/2,-BOX/2:BOX/2), observed(-BOX/2:BOX/2,-BOX/2:BOX/2))
+        truth_shift = [0.31_dp, -0.24_dp]
+        truth       = real(euler2m([19., 37., 28.]), dp)
+        poses(:,:,1) = truth
+        poses(:,:,2) = real(euler2m([19.4, 37.3, 28.2]), dp)
+        poses(:,:,3) = real(euler2m([21., 35.5, 29.5]), dp)
+        shifts(:,1)  = truth_shift
+        shifts(:,2)  = [0.4_dp, -0.15_dp]
+        shifts(:,3)  = [-0.5_dp, 0.6_dp]
+        sigma2       = [(1. + 0.1*real(shell), shell = 0, BOX/2)]
+        call calc%predict(1, .true., truth, truth_shift, prediction)
+        rms = sqrt(sum(abs(prediction)**2)/real(size(prediction)))
+        ctfparms%smpd    = 1.
+        ctfparms%kv      = 300.
+        ctfparms%cs      = 2.7
+        ctfparms%fraca   = 0.1
+        ctfparms%dfx     = 1.4
+        ctfparms%dfy     = 1.65
+        ctfparms%angast  = 23.
+        ctfparms%phshift = 0.
+        ctfparms%ctfflag = CTFFLAG_YES
+        tfun = ctf(ctfparms%smpd, ctfparms%kv, ctfparms%cs, ctfparms%fraca)
+        call tfun%init(ctfparms%dfx, ctfparms%dfy, ctfparms%angast)
+        ctfvals = tfun%get_ctfvars(ctfparms%phshift)
+        ib_prod = findloc(NBLOCKS, CART_EUCLID_BLOCK, dim=1)
+        if( ib_prod == 0 ) ib_prod = size(NBLOCKS)
+        err_max     = 0._dp
+        l_same_prod = .true.
+        call random_seed(size=nseed)
+        allocate(seed(nseed))
+        do iseed = 1, size(SP_SEEDS)
+            seed = SP_SEEDS(iseed)
+            call random_seed(put=seed)
+            errs = 0._dp
+            do ilev = 1, size(NOISE_LEVELS)
+                ! Hermitian noise at NOISE_LEVELS times the signal's rms, drawn on the half plane and mirrored
+                noise = cmplx(0., 0.)
+                do k = -BOX/2, BOX/2
+                    do h = 0, BOX/2
+                        if( h == 0 .and. k < 0 ) cycle
+                        call random_number(uniform)
+                        if( h == 0 .and. k == 0 )then
+                            noise(0,0) = cmplx(NOISE_LEVELS(ilev)*rms*(uniform(1) - 0.5), 0.)
+                        else
+                            noise(h,k) = NOISE_LEVELS(ilev)*rms*cmplx(uniform(1) - 0.5, uniform(2) - 0.5)
+                            if( h > 0 .or. k > 0 ) noise(-h,-k) = conjg(noise(h,k))
+                        endif
+                    end do
+                end do
+                do k = -BOX/2, BOX/2
+                    do h = -BOX/2, BOX/2
+                        angle = 0.
+                        if( h /= 0 .or. k /= 0 ) angle = atan2(real(k), real(h))
+                        observed(h,k) = abs(tfun%eval_canonical(real(h*h + k*k)/real(BOX*BOX), angle, ctfvals%phshift))*&
+                            &prediction(h,k) + noise(h,k)
+                    end do
+                end do
+                do iband = 1, size(BANDS,2)
+                    kfrom = BANDS(1,iband)
+                    call set_euclid_slot(calc, 1, observed, ctfparms, sigma2, BANDS(:,iband))
+                    do ipose = 1, NPOSES
+                        call calc%pose_normal_terms_dp(1, .true., 1, poses(:,:,ipose), shifts(:,ipose), o_dp, g_dp, h_dp,&
+                            &s_dp(kfrom:KTO))
+                        call matinv(h_dp, h_inv, 5, inv_err)
+                        call assert_int(0, inv_err, 'the double kernel''s Gauss-Newton matrix inverts')
+                        do ib = 1, size(NBLOCKS)
+                            call calc%pose_normal_terms_sp(1, .true., 1, poses(:,:,ipose), shifts(:,ipose), NBLOCKS(ib),&
+                                &o_sp, g_sp, h_sp, s_sp(kfrom:KTO))
+                            errs(1,ib) = max(errs(1,ib), abs(o_sp - o_dp)/abs(o_dp))
+                            errs(2,ib) = max(errs(2,ib), maxval(abs(matmul(h_inv, g_sp - g_dp))))
+                            do a = 1, 5
+                                do b = 1, 5
+                                    errs(3,ib) = max(errs(3,ib), abs(h_sp(a,b) - h_dp(a,b))/sqrt(h_dp(a,a)*h_dp(b,b)))
+                                end do
+                            end do
+                            errs(4,ib) = max(errs(4,ib), maxval(abs(s_sp(kfrom:KTO) - s_dp(kfrom:KTO))/s_dp(kfrom:KTO)))
+                            if( ib == ib_prod )then
+                                ! the production entry is the kernel at the production block
+                                call calc%pose_normal_terms(1, .true., 1, poses(:,:,ipose), shifts(:,ipose), o_pr, g_pr, h_pr)
+                                if( o_pr /= o_sp .or. any(g_pr /= g_sp) .or. any(h_pr /= h_sp) ) l_same_prod = .false.
+                            endif
+                        end do
+                    end do
+                end do
+            end do
+            do ib = 1, size(NBLOCKS)
+                write(*,'(a,i9,a,i10,4(a,es10.3))') '  seed ', SP_SEEDS(iseed), ', block ', NBLOCKS(ib), ': objective ',&
+                    &errs(1,ib), ', gradient step ', errs(2,ib), ', Gauss-Newton ', errs(3,ib), ', shell residual ', errs(4,ib)
+            end do
+            err_max = max(err_max, errs(:,ib_prod))
+        end do
+        do a = 1, 4
+            call assert_true(err_max(a) <= SP_TOLS(a), 'the single-precision euclid kernel''s '//trim(MEASURES(a))//&
+                &' is the double kernel''s within the tolerance')
+        end do
+        call assert_true(l_same_prod, 'pose_normal_terms of a euclid slot is the single-precision kernel at its block')
+        ! a cc slot runs the double kernel
+        call calc%set_ptcl(1, observed, ctfparms, BANDS(:,1))
+        call calc%pose_normal_terms(1, .true., 1, poses(:,:,2), shifts(:,2), o_pr, g_pr, h_pr)
+        call calc%pose_normal_terms_dp(1, .true., 1, poses(:,:,2), shifts(:,2), o_dp, g_dp, h_dp)
+        l_same_cc = o_pr == o_dp .and. all(g_pr == g_dp) .and. all(h_pr == h_dp)
+        call assert_true(l_same_cc, 'pose_normal_terms of a cc slot is the double kernel bit for bit')
+        call calc%kill
+    end subroutine test_euclid_kernel_single_precision
 
     ! FIXTURES
 

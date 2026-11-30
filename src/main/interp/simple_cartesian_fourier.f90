@@ -8,6 +8,7 @@ private
 public :: center_embed_real3d, center_crop_real3d
 public :: extract_native_fourier_plane
 public :: gather_packed_window, gather_packed_window_grad, gather_packed_bspline3_window_grad
+public :: gather_packed_bspline3_window_grad_n
 public :: bspline3_stencil_envelope_1d
 
 contains
@@ -137,10 +138,45 @@ contains
         end do
     end subroutine gather_packed_window_grad
 
-    !> Gather one value and its three derivatives with the separable quadratic B-spline on the
-    !! three taps around the nearest grid point. Its weights and slopes vanish at the taps that
-    !! enter or leave as the nearest point changes, so value and derivatives are continuous.
+    !> Gather the values and the derivatives along x, y and z at the n locations (locx(j), locy(j), locz(j)) with the
+    !! separable quadratic B-spline on the three taps around the nearest grid point, whose weights and slopes vanish at
+    !! the taps that enter or leave as the nearest point changes (continuous value and derivatives). inside is false
+    !! when a location lies off the wrap table (its entries zero). A single point is n = 1
+    pure subroutine gather_packed_bspline3_window_grad_n( cmat, wrap_lower, wrap, n, locx, locy, locz, value, dx, dy, dz,&
+            &inside )
+        complex, intent(in)  :: cmat(:,:,:)
+        integer, intent(in)  :: wrap_lower, n
+        integer, intent(in)  :: wrap(wrap_lower:)
+        real,    intent(in)  :: locx(n), locy(n), locz(n)
+        complex, intent(out) :: value(n), dx(n), dy(n), dz(n)
+        logical, intent(out) :: inside
+        complex :: dv(3)
+        integer :: j
+        logical :: l_inside
+        inside = .true.
+        do j = 1, n
+            call bspline3_gather(cmat, wrap_lower, wrap, [locx(j), locy(j), locz(j)], value(j), dv, l_inside)
+            dx(j) = dv(1)
+            dy(j) = dv(2)
+            dz(j) = dv(3)
+            if( .not. l_inside ) inside = .false.
+        end do
+    end subroutine gather_packed_bspline3_window_grad_n
+
+    !> The same gather at one point, for the per-pixel kernels (the double kernel of the cc route)
     pure subroutine gather_packed_bspline3_window_grad( cmat, wrap_lower, wrap, loc, value, dvalue_dloc, inside )
+        complex, intent(in)  :: cmat(:,:,:)
+        integer, intent(in)  :: wrap_lower
+        integer, intent(in)  :: wrap(wrap_lower:)
+        real,    intent(in)  :: loc(3)
+        complex, intent(out) :: value, dvalue_dloc(3)
+        logical, intent(out) :: inside
+        call bspline3_gather(cmat, wrap_lower, wrap, loc, value, dvalue_dloc, inside)
+    end subroutine gather_packed_bspline3_window_grad
+
+    !> The body of both gathers; private, so the compiler may inline it into their loops (a public one could be
+    !! interposed under -fPIC and stay a call per point)
+    pure subroutine bspline3_gather( cmat, wrap_lower, wrap, loc, value, dvalue_dloc, inside )
         complex, intent(in)  :: cmat(:,:,:)
         integer, intent(in)  :: wrap_lower
         integer, intent(in)  :: wrap(wrap_lower:)
@@ -208,7 +244,7 @@ contains
         dvalue_dloc(1) = wz(1)*fxdy(1) + wz(2)*fxdy(2) + wz(3)*fxdy(3)
         dvalue_dloc(2) = wz(1)*fdy(1)  + wz(2)*fdy(2)  + wz(3)*fdy(3)
         dvalue_dloc(3) = dz(1)*fy(1)   + dz(2)*fy(2)   + dz(3)*fy(3)
-    end subroutine gather_packed_bspline3_window_grad
+    end subroutine bspline3_gather
 
     !> Real-space response along one axis of a box of n of the quadratic B-spline stencil at
     !! on-grid samples, weights 1/8, 3/4, 1/8: 3/4 + cos(2 pi (x-c)/n)/4, centre c = n/2+1.

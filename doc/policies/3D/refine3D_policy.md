@@ -1088,7 +1088,11 @@ reference for one minimisation (`load_ref_aln_8`, which records the
 reference index and half per thread; the `_aln` evaluators take the index and
 stop on a mismatch), and reuses the
 all-rotation objective it computed at a shift when the same shift (bit for
-bit) comes back, as L-BFGS-B's last accepted point does. The likelihood
+bit) comes back, as L-BFGS-B's last accepted point does. Its Euclidean kernels
+stay double: with float32 terms (2026-11-29, `float32_kernels_and_pcg_precond.md`)
+L-BFGS-B's strict line search and its `factr` stop, which assume a double cost
+and gradient, took 9 % more evaluations per search, and a rotation change by the
+discrete-angle callback inside a run ended a search early. The likelihood
 scores, and the power and bounded samplers of the 2D and greedy searches,
 work in per-thread buffers over arrays of distances (no internal procedures,
 so no heap trampolines).
@@ -1202,6 +1206,25 @@ left per pair: at the matcher's batch a cell is pooled by two to four
 particles of a block, and the fixed product then uses a tenth to a fifth of
 its pairs. On beta-galactosidase (four parts of six threads) the dense score
 loop costs 0.38-0.40 of the per-pair routine's and the `state` mode's 0.53.
+
+The tail of every pair is single precision where only last bits move, double
+where a result is decided (2026-11-29, `float32_kernels_and_pcg_precond.md`).
+The distance conversion (`euclid_dists_from_crvec`) takes the inverse
+transform's row in single precision with the norm's reciprocal and the bound
+rounded once from double, one fused multiply-add per rotation, and marks an
+invalid distance by a select. The draw's and the quadrature's weights
+(`posterior_weights`, used by `draw_posterior_row` and `inpl_quadrature`) are
+single-precision arguments, clamped at 80/temp, through the array exponential
+`exp_neg_array` (`simple_math.f90`: within two units in the last place of
+float32, exactly 0 from exp(-80) on); the weights' sum, the cumulative sum and
+the target stay double. The shift map's cell scoring (`shiftmap_draw`, reached
+in production through `shiftmap_mode`) forms each cell's tempered log mass in
+single precision and finds the maximum in a second pass. On the benchmark's
+5 million pairs 0.016 % of the drawn rotations differ from the double tail's;
+the fills stay identical across threads, batches and parts; the testers hold
+each piece to its double formula (`test_dists_single_precision`,
+`test_draw_single_precision`, `test_cell_scoring_single_precision`,
+`unit_numerics` suite math).
 
 ### Continuous in-plane policy
 
@@ -1428,6 +1451,23 @@ particle's band: for a real image every summand is Hermitian between `(h,k)`
 and `(-h,-k)`, so the half-plane sums are doubled and DC is added once. The
 shift phase comes from two 1-D tables per pass. The full-disk kernels are
 kept (`*_full_disk`) as the tests' reference.
+
+Precision (2026-11-29, `float32_kernels_and_pcg_precond.md`): under `euclid`
+the pass is single precision (`pose_normal_terms_sp`). A prepared Euclidean
+slot carries a pixel table, its band's half-plane pixels with their frequency
+factors, shell, observation and transfer in the kernel's order (`fill_ptcl`);
+the pass gathers the reference for 64 pixels at a time through the array form
+of the B-spline gather (`gather_packed_bspline3_window_grad_n`) and forms the
+23 sums as float32 partials per block of 64 pixels, added in double; the DC
+pixel, the finaliser and every decision of the LM transaction stay double. It
+agrees with the double kernel within 1.4e-7 of the objective, 9e-7 of the
+largest gradient component, 2.1e-7 of the Gauss-Newton matrix's diagonal and
+4.4e-6 of each shell's residual (`test_euclid_kernel_single_precision`), gives the same solves on
+`cont_refine3D_bench`, and is 18-24 % cheaper per pixel-evaluation at 24
+threads. `cc` keeps the double kernel (`pose_normal_terms_dp`, also the float32
+kernel's reference): `1 - cc` is formed from large sums and cancels near the
+optimum, so float32 terms would blur the pose there; its results are unchanged
+bit for bit.
 
 Objectives follow `objfun`: `cc` is `1 - cc` with uniform per-pixel weight and
 no sigma2 (a Cartesian `cc` pass reads, requires and writes none); `euclid` is
