@@ -6,7 +6,7 @@ use simple_fileio,       only: fopen
 use simple_syslib,       only: dir_exists, file_exists, simple_mkdir
 implicit none
 
-public :: BENCH_DIR, bench_report_fname, open_bench_report
+public :: BENCH_DIR, bench_report_fname, open_bench_report, load_average
 private
 
 character(len=*), parameter :: BENCH_DIR = 'BENCH'
@@ -48,5 +48,20 @@ contains
         if( present(part) ) write(fnr,'(a,i0)') 'record partition : ', part
         call fname%kill
     end subroutine open_bench_report
+
+    !> the one-minute load average (-1 when unavailable), written beside a benchmark's timings
+    real function load_average()
+        use, intrinsic :: iso_c_binding, only: c_int, c_double
+        interface
+            integer(c_int) function getloadavg( loadavg, nelem ) bind(C, name='getloadavg')
+                import :: c_int, c_double
+                real(c_double)        :: loadavg(*)
+                integer(c_int), value :: nelem
+            end function getloadavg
+        end interface
+        real(c_double) :: loads(3)
+        load_average = -1.
+        if( getloadavg(loads, 3_c_int) >= 1 ) load_average = real(loads(1))
+    end function load_average
 
 end module simple_bench_io

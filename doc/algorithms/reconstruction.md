@@ -65,6 +65,49 @@ regularization, after each half has received its own prior), not by averaging
 restored halves; the FSC is computed on the halves before the gridding
 correction, which is a pure amplitude envelope and cancels in the ratio.
 
+### Batch insertion
+
+Planes enter the accumulators in batches. `calc_3Drec` prepares up to 500
+planes of one state and half; `update_state_half_rec` gathers them into a
+record batch (`plane_batch`) in a fixed order: a particle's plane, then, under
+the probabilistic modes' weighted insertion (`topk` > 1), each of its extra
+poses' planes, re-shifted from the particle's plane by the shift difference.
+The reconstructor's `insert_planes_batch` inserts the records:
+
+- The expanded lattice is cut into slabs along its second or third index,
+  never the first (the stored Friedel half, fastest in memory). Each slab has
+  one owning thread for the whole batch (one parallel loop over the slabs,
+  dynamic schedule): the thread walks every record, symmetry copy and line in
+  the per-plane order and adds only the voxels inside its slab. No two threads
+  write a voxel, so there is no lock or atomic; the team meets once per batch,
+  at the end of the slab loop.
+- Every voxel receives its additions from one thread, in the order of
+  `insert_plane_oversamp` called once per record (record, symmetry copy, colour
+  of h lines, h, k) and with its arithmetic, so the accumulators are the
+  per-plane loop's byte for byte at every team size, slab count and axis.
+- A line is clipped to a superset of the k whose window can reach the slab
+  (computed in double precision); membership is decided on the sample's own
+  window, computed once, the one its additions use.
+- Two slabs per thread (`REC_SLABS_PER_THR`), at most n/3 of the n layers, of
+  equal thickness. The axis is the one whose heaviest slab is expected to hold
+  the smaller share of a plane: `min(1, 2t / (pi R s))` averaged over the planes
+  and symmetry copies, `t` the slab thickness, `R` the Nyquist radius and `s` the
+  sine of the angle between the plane's normal and the axis.
+- The batch takes the per-plane loop for a team of one thread
+  (`REC_SLAB_MIN_THR` = 2: there the slab bookkeeping costs more than it saves)
+  and when its heaviest slab would hold more than `REC_SLAB_MAX_LOAD` = 1.5
+  times a thread's share (normals concentrated along the lattice axes).
+- The extra planes live in a pool of at most 500 planes and 512 MB; when a
+  particle's extras do not fit, the records gathered so far are inserted first,
+  which changes no byte.
+
+`insert_plane_oversamp` (one plane, threads inside the plane) stays the routine
+of the other callers and the reference the batch insertion is tested against.
+On a 16-core machine of three kinds of core the per-plane loop is slower on all
+16 cores than on 12, and the batch insertion takes about half its time there;
+the measurements are in
+`doc/implementation_notes/planned/batch_threaded_plane_insertion.md`.
+
 ## PCG backend (opt-in)
 
 `rec_backend=pcg` solves the same model without the decoupling
@@ -152,9 +195,11 @@ noise estimate, which counts every aligned particle in full whatever its
 weight, was higher and the pose distributions were wider, so the difference is
 read as theirs acting through the noise estimate, not as their weight's.
 
-In gridding, `insert_plane_oversamp` takes an optional weight `w` that scales
-the data term and the density term alike, so `B` and `D` above both carry the
-factor `w_i(s)`. Membership lists are built per state and half, and one half-map
+In gridding, every plane enters with a weight `w` (a record's weight in the
+batch insertion, the optional `w` of `insert_plane_oversamp`) that scales the
+data term and the density term alike, so `B` and `D` above both carry the
+factor `w_i(s)`; weight one is the unweighted insertion bit for bit.
+Membership lists are built per state and half, and one half-map
 reconstructor is held at a time, so memory does not grow with the number of
 states. A particle is read once per state it weighs into. Partial files and
 their summation are unchanged.
@@ -204,8 +249,9 @@ applied mass and ESS as separate fields.
 
 ## Complexity
 
-Accumulation is `O(N_particles x N_sym x N_polar x 27)`; restoration is one
-3D FFT on the padded grid. Under a weight set, `N_particles` is the summed
+Accumulation is `O(N_particles x N_sym x N_polar x 27)`, threaded across a
+batch of planes (slabs of the lattice); restoration is one 3D FFT on the padded
+grid. Under a weight set, `N_particles` is the summed
 state membership, since a particle counts once per state it weighs into.
 Distributed execution reduces per-partition accumulators by summation, which
 is exact.
@@ -228,9 +274,11 @@ is exact.
 
 ## Implementation
 
-- Gridding accumulator and restoration: `src/main/volume/simple_reconstructor.f90`;
-  kernel in `src/main/interp/simple_kbinterpol.f90`, envelope in
-  `src/main/interp/simple_gridding.f90`.
+- Gridding accumulator and restoration: `src/main/volume/simple_reconstructor.f90`
+  (the batch insertion `insert_planes_batch` and the record batch `plane_batch`
+  there too); kernel in `src/main/interp/simple_kbinterpol.f90`, envelope in
+  `src/main/interp/simple_gridding.f90`. Measure-only benchmark of the
+  insertion: `simple_test_exec test=rec_insert_bench`.
 - Plane preparation (CTF, shift, whitening): `src/main/image/simple_image_ctf.f90`.
 - Even/odd pair restoration (volassemble, with the fractional-weight density
   floor): `src/main/commanders/simple/simple_commanders_rec_distr.f90`.

@@ -6,6 +6,7 @@ use simple_polar_matching_bench, only: polar_matching_bench, PMB_PER_PAIR, PMB_R
     &pmb_route_name, kill_fill_result, compare_fill_results, PMB_ROUTE_3D_DENSE, PMB_ROUTE_3D_SEEDED,&
     &polar_neigh_bench, pnb_pass, PNB_PATH_REPS, PNB_PATH_MEMBERS, PNB_PATH_CONE, PNB_NPATHS
 use simple_polarft_calc,         only: SHIFTMAP_SCREEN, SHIFTMAP_WINDOW
+use simple_bench_io,             only: load_average
 implicit none
 #include "simple_local_flags.inc"
 
@@ -977,20 +978,5 @@ function layout_name( layout ) result( name )
             name = 'unknown'
     end select
 end function layout_name
-
-!> the one-minute load average (-1 when unavailable)
-real function load_average()
-    use, intrinsic :: iso_c_binding, only: c_int, c_double
-    interface
-        integer(c_int) function getloadavg( loadavg, nelem ) bind(C, name='getloadavg')
-            import :: c_int, c_double
-            real(c_double)        :: loadavg(*)
-            integer(c_int), value :: nelem
-        end function getloadavg
-    end interface
-    real(c_double) :: loads(3)
-    load_average = -1.
-    if( getloadavg(loads, 3_c_int) >= 1 ) load_average = real(loads(1))
-end function load_average
 
 end submodule simple_commanders_test_highlevel_matchbench

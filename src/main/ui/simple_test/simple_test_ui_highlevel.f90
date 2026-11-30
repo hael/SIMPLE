@@ -17,6 +17,7 @@ type(ui_program),          target    :: center_ptcls
 type(ui_program),          target    :: class_student
 type(ui_program),          target    :: particle_sieving_2
 type(ui_program),          target    :: polar_matching_bench
+type(ui_program),          target    :: rec_insert_bench
 type(ui_program),          target    :: multistate_workflows
 type(ui_program),          target    :: state_fixture
 type(ui_program),          target    :: pcg_recon
@@ -50,6 +51,7 @@ contains
         call new_class_student(tsttab)
         call new_particle_sieving_2(tsttab)
         call new_polar_matching_bench(tsttab)
+        call new_rec_insert_bench(tsttab)
         call new_multistate_workflows(tsttab)
         call new_state_fixture(tsttab)
         call new_simulated_workflow(tsttab)
@@ -83,6 +85,7 @@ contains
         write(logfhandle,'(A)') class_student%name%to_char()
         write(logfhandle,'(A)') particle_sieving_2%name%to_char()
         write(logfhandle,'(A)') polar_matching_bench%name%to_char()
+        write(logfhandle,'(A)') rec_insert_bench%name%to_char()
         write(logfhandle,'(A)') multistate_workflows%name%to_char()
         write(logfhandle,'(A)') state_fixture%name%to_char()
         write(logfhandle,'(A)') simulated_workflow%name%to_char()
@@ -342,6 +345,41 @@ contains
         ! add to ui_hash
         call add_ui_program('polar_matching_bench', polar_matching_bench, tsttab, UI_CATEGORY)
     end subroutine new_polar_matching_bench
+
+    subroutine new_rec_insert_bench( tsttab )
+        class(ui_hash), intent(inout) :: tsttab
+        ! PROGRAM SPECIFICATION
+        call rec_insert_bench%new(&
+        &'rec_insert_bench',&                       ! name
+        &'time the gridding reconstructor''s plane insertion per team',&
+        &'Synthetic planes (random numerator, positive density, one weight per plane, fixed seed) of one orientation '//&
+        &'fixture inserted into the expanded lattice by three arms alternating within each round: the per-plane loop '//&
+        &'(insert_plane_oversamp), the batch entry with the whole batch (insert_planes_batch, its slab count and axis '//&
+        &'reported) and the batch entry once per plane; per fixture, box and point group, at the team nthr: a warm '//&
+        &'round, then niter timed rounds; each round''s bytes are compared word for word with the per-plane loop at one '//&
+        &'thread. Pin the team with taskset. A measurement with no '//&
+        &'thresholds and no CTest entry: rows are appended to ./rec_insert_bench.tsv '//&
+        &'(doc/implementation_notes/planned/batch_threaded_plane_insertion.md)',&
+        &'simple_test_exec',&                       ! executable
+        &.false., display_name='Plane Insertion Benchmark')                                      ! requires sp_project
+        call rec_insert_bench%add_input(UI_PARM, 'suite', 'str', 'Orientation fixture', &
+            &'Run one fixture of plane normals: uniform (uniformly random), top (within 10 degrees of the third lattice '//&
+            &'axis), side (within 10 degrees of the plane across it), tilt (a single-axis series from -60 to 60 degrees) '//&
+            &'or cube (three clusters within 10 degrees of the lattice axes); list prints them. Default runs all five', &
+            &'', .false., '')
+        call rec_insert_bench%add_input(UI_PARM, 'box', 'num', 'Box', &
+            &'Run one box (even, at least 16). Default runs 96, 160 and 256', 'pixels', .false., 0.)
+        call rec_insert_bench%add_input(UI_PARM, 'pgrp', 'str', 'Point group', &
+            &'Run one point group. Default runs c1, c4 and d2', '', .false., '')
+        call rec_insert_bench%add_input(UI_PARM, 'nptcls', 'num', 'Planes', &
+            &'Planes per batch', '# planes{500}', .false., 500.)
+        call rec_insert_bench%add_input(UI_PARM, 'niter', 'num', 'Timed rounds', &
+            &'Timed rounds after the warm one; the median, minimum and maximum are written', &
+            &'# rounds{7; 3 at one thread}', .false., 7.)
+        call rec_insert_bench%add_input(UI_COMP, nthr, required_override=.false.)
+        ! add to ui_hash
+        call add_ui_program('rec_insert_bench', rec_insert_bench, tsttab, UI_CATEGORY)
+    end subroutine new_rec_insert_bench
 
     subroutine new_multistate_workflows( tsttab )
         class(ui_hash), intent(inout) :: tsttab

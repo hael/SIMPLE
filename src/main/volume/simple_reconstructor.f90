@@ -7,7 +7,7 @@ use simple_parameters, only: parameters
 use simple_gridding,   only: kb_stencil_inv_envelope_1d, deapodize3D_inplace
 implicit none
 
-public :: reconstructor, gridding_half_restore, exp_samples, insert_planes_multi
+public :: reconstructor, gridding_half_restore, exp_samples, insert_planes_multi, plane_batch
 public :: RHO_HDR_BYTES, read_rho_header
 public :: run_all_reconstructor_tests
 public :: wiener_ridge
@@ -18,6 +18,14 @@ private
 ! the payload follows it
 integer(kind=8),  parameter :: RHO_HDR_BYTES = 64_8
 character(len=8), parameter :: RHO_MAGIC     = 'SMPLRHO1'
+! The batch insertion's slabs per thread of the team (its schedule is dynamic), the most its heaviest slab may hold
+! as a multiple of a thread's share, and the smallest team it takes; otherwise the batch takes the per-plane loop
+integer,          parameter :: REC_SLABS_PER_THR = 2
+real(dp),         parameter :: REC_SLAB_MAX_LOAD = 1.5_dp
+integer,          parameter :: REC_SLAB_MIN_THR  = 2
+! A batch's pool of re-shifted extra planes holds at most this many planes and this many bytes
+integer,          parameter :: REC_POOL_MAXPLANES = 500
+integer(kind=8),  parameter :: REC_POOL_MAXBYTES  = 536870912_8
 
 !> Dense outputs produced while restoring one gridding half: base is the
 !! undeapodized map; final is its deapodized copy, on which FSC and cFAR are
@@ -53,6 +61,26 @@ type :: exp_samples
     procedure :: get_n     => exp_samples_get_n
     procedure :: kill      => exp_samples_kill
 end type exp_samples
+
+!> The records of a batch insertion in insertion order: the caller's planes, moved in and moved back, and the extra
+!! poses' planes, re-shifted from their particle's plane into a pool kept between inserts (REC_POOL_MAXPLANES planes,
+!! REC_POOL_MAXBYTES bytes); insert hands the records to insert_planes_batch and empties the batch
+type :: plane_batch
+    private
+    type(fplane_type), allocatable :: fpls(:)    !< the records' planes
+    type(ori),         allocatable :: os(:)      !< their poses
+    real,              allocatable :: ws(:)      !< their weights
+    integer,           allocatable :: src(:)     !< the caller's plane a record holds, -p for pool plane p
+    type(fplane_type), allocatable :: pool(:)    !< the extra planes
+    integer                        :: nrec = 0, nextra = 0, maxextra = 0, ilast = 0
+  contains
+    procedure :: new       => plane_batch_new
+    procedure :: room      => plane_batch_room
+    procedure :: add       => plane_batch_add
+    procedure :: add_extra => plane_batch_add_extra
+    procedure :: insert    => plane_batch_insert
+    procedure :: kill      => plane_batch_kill
+end type plane_batch
 
 type, extends(image) :: reconstructor
     private
@@ -93,6 +121,8 @@ type, extends(image) :: reconstructor
     procedure          :: read_raw_rho, check_rho_header
     ! CONVOLUTION INTERPOLATION
     procedure          :: insert_plane_oversamp
+    procedure          :: insert_planes_batch
+    procedure, private :: insert_planes_slabs
     procedure          :: sampl_dens_correct
     procedure          :: deapodize => deapodize_self
     procedure          :: deapodize_volume
@@ -604,6 +634,283 @@ contains
 
     end subroutine insert_plane_oversamp
 
+    !> A batch of planes with the team across the batch: the expanded lattice is cut into slabs along its second or
+    !! third index, each owned by one thread; a batch whose heaviest slab would idle the team takes the per-plane loop.
+    !! The bytes are insert_plane_oversamp's called once per record in this order with weight ws (one is its unweighted
+    !! call bit for bit); nslabs and axis report the geometry taken (no slab: the per-plane loop)
+    subroutine insert_planes_batch( self, se, os, fpls, ws, nslabs, axis )
+        !$ use omp_lib, only: omp_get_max_threads
+        class(reconstructor), intent(inout) :: self
+        class(sym),           intent(inout) :: se
+        class(ori),           intent(inout) :: os(:)
+        class(fplane_type),   intent(in)    :: fpls(:)
+        real,                 intent(in)    :: ws(:)
+        integer,    optional, intent(out)   :: nslabs, axis
+        real,    allocatable :: rmats(:,:,:,:)
+        integer, allocatable :: slab_lo(:)
+        type(ori)            :: o_sym
+        real(dp)             :: fload(2), t, den
+        integer              :: nrec, nsym, irec, isym, nthr, n, nsl, ax, a, i
+        nrec = size(fpls)
+        if( size(os) /= nrec .or. size(ws) /= nrec ) THROW_HARD('poses, planes and weights differ in number; insert_planes_batch')
+        nsl = 0
+        ax  = 0
+        nthr = 1
+        !$ nthr = omp_get_max_threads()
+        ! a team smaller than REC_SLAB_MIN_THR takes the per-plane loop, which is faster there
+        if( nrec > 0 .and. nthr >= REC_SLAB_MIN_THR )then
+            ! the rotations as insert_plane_oversamp makes them, serially
+            nsym = se%get_nsym()
+            allocate(rmats(3,3,nsym,nrec))
+            do irec = 1,nrec
+                rmats(:,:,1,irec) = os(irec)%get_mat()
+                do isym = 2,nsym
+                    call se%apply(os(irec), isym, o_sym)
+                    rmats(:,:,isym,irec) = o_sym%get_mat()
+                enddo
+            enddo
+            call o_sym%kill
+            ! the second and third index have the same layers; a slab is never thinner than the window
+            n   = self%ldim_exp(2,2) - self%ldim_exp(2,1) + 1
+            nsl = 1
+            if( nthr > 1 ) nsl = max(1, min(n / 3, REC_SLABS_PER_THR * nthr))
+            ! the axis whose heaviest slab holds the smaller share of a plane, on average: min(1, 2t / (pi R s)),
+            ! s the sine of the angle between the plane's normal (third row) and the axis
+            ax = 3
+            if( nsl > 1 )then
+                t     = real(n, dp) / real(nsl, dp)
+                fload = 0._dp
+                do irec = 1,nrec
+                    do isym = 1,nsym
+                        do a = 2,3
+                            den = DPI * real(self%nyq, dp) * sqrt(max(0._dp, 1._dp - real(rmats(3,a,isym,irec), dp)**2))
+                            if( den <= 2._dp * t )then
+                                fload(a-1) = fload(a-1) + 1._dp
+                            else
+                                fload(a-1) = fload(a-1) + 2._dp * t / den
+                            endif
+                        enddo
+                    enddo
+                enddo
+                if( fload(1) < fload(2) ) ax = 2
+                ! the heaviest slab holds f T times a thread's share: above REC_SLAB_MAX_LOAD the per-plane loop wins
+                if( fload(ax-1) / real(nrec * nsym, dp) * real(nthr, dp) > REC_SLAB_MAX_LOAD )then
+                    nsl = 0
+                    ax  = 0
+                endif
+            endif
+            if( nsl > 0 )then
+                ! slabs of equal thickness, to a layer
+                allocate(slab_lo(nsl+1))
+                do i = 1,nsl+1
+                    slab_lo(i) = self%ldim_exp(ax,1) + ((i - 1) * n) / nsl
+                enddo
+                call self%insert_planes_slabs(rmats, fpls, ws, ax, slab_lo)
+                deallocate(slab_lo)
+            endif
+            deallocate(rmats)
+        endif
+        if( nsl == 0 )then
+            do irec = 1,nrec
+                call self%insert_plane_oversamp(se, os(irec), fpls(irec), w=ws(irec))
+            enddo
+        endif
+        if( present(nslabs) ) nslabs = nsl
+        if( present(axis)   ) axis   = ax
+    end subroutine insert_planes_batch
+
+    !> insert_planes_batch over the slabs along lattice index axis (2 or 3) whose first layers are slab_lo(1:nslabs) and
+    !! slab_lo(nslabs+1) one past the last, one task of a dynamic schedule each; rmats(:,:,isym,irec) is record irec's
+    !! rotation of symmetry copy isym
+    subroutine insert_planes_slabs( self, rmats, fpls, ws, axis, slab_lo )
+        use simple_math, only: ceil_div, floor_div
+        class(reconstructor), intent(inout) :: self
+        real,                 intent(in)    :: rmats(:,:,:,:)
+        class(fplane_type),   intent(in)    :: fpls(:)
+        real,                 intent(in)    :: ws(:)
+        integer,              intent(in)    :: axis, slab_lo(:)
+        integer,  allocatable :: fpllims(:,:,:)
+        real,     allocatable :: source_scale(:)
+        complex  :: comp, cmplx_raw
+        real     :: loc(3), hrow(3), wx(self%wdim), wy(self%wdim), wz(self%wdim), ww, ctfval, ctfsq_raw
+        real     :: r11, r12, r13, r21, r22, r23, eps_norm, inv_wdim
+        real(dp) :: r1a, r2a, base, cmin, cmax, clo, chi, k1, k2
+        integer  :: win(2,3), nrec, nsym, irec, isym, l, h, k, h_sq, k_max_h, k_lo, k_hi, ka, kb, pf
+        integer  :: iwinsz, stride, nyq_disk, n0, n, nslabs, islab, slo, shi, ix, iy, iz, hx, ky, mz, iy_lo, iy_hi
+        integer  :: iz_lo, iz_hi
+        logical  :: l_whole
+        if( axis /= 2 .and. axis /= 3 ) THROW_HARD('the slab axis is the second or the third index; insert_planes_slabs')
+        nrec = size(fpls)
+        nsym = size(rmats, 3)
+        n0     = self%ldim_exp(axis,1)
+        n      = self%ldim_exp(axis,2) - n0 + 1
+        nslabs = size(slab_lo) - 1
+        if( nslabs < 1 ) THROW_HARD('no slab; insert_planes_slabs')
+        if( slab_lo(1) /= n0 .or. slab_lo(nslabs+1) /= n0 + n ) THROW_HARD('slabs do not cover the lattice; insert_planes_slabs')
+        if( any(slab_lo(2:) <= slab_lo(:nslabs)) ) THROW_HARD('a slab without a layer; insert_planes_slabs')
+        if( size(rmats, 4) /= nrec .or. size(ws) /= nrec ) THROW_HARD('records differ in number; insert_planes_slabs')
+        ! insert_plane_oversamp's constants and per-plane limits and scales, made as it makes them
+        iwinsz   = ceiling(KBWINSZ - 0.5)
+        stride   = ceiling(sqrt(3.0) * real(self%wdim))
+        pf       = OSMPL_PAD_FAC
+        eps_norm = epsilon(1.0)
+        inv_wdim = 1.0 / real(self%wdim)
+        nyq_disk = self%nyq * (self%nyq + 1)
+        l_whole  = nslabs == 1
+        allocate(fpllims(2,2,nrec), source_scale(nrec))
+        do irec = 1,nrec
+            fpllims(1,1,irec)  = ceil_div (fpls(irec)%frlims(1,1), pf)
+            fpllims(1,2,irec)  = floor_div(fpls(irec)%frlims(1,2), pf)
+            fpllims(2,1,irec)  = ceil_div (fpls(irec)%frlims(2,1), pf)
+            fpllims(2,2,irec)  = floor_div(fpls(irec)%frlims(2,2), pf)
+            source_scale(irec) = real(pf*pf)
+            source_scale(irec) = source_scale(irec) * ws(irec)
+        enddo
+        ! each thread walks the whole batch in the per-plane order and adds only the voxels of its own slab
+        !$omp parallel do default(shared) schedule(dynamic,1) proc_bind(close) private(islab,slo,shi,cmin,cmax,&
+        !$omp& irec,isym,r11,r12,r13,r21,r22,r23,r1a,r2a,l,h,h_sq,k_max_h,k_lo,k_hi,ka,kb,base,clo,chi,k1,k2,hrow,k,&
+        !$omp& loc,win,cmplx_raw,ctfsq_raw,comp,ctfval,wx,wy,wz,ww,iy_lo,iy_hi,iz_lo,iz_hi,ix,iy,iz,hx,ky,mz)
+        do islab = 1,nslabs
+            slo  = slab_lo(islab)
+            shi  = slab_lo(islab+1) - 1
+            ! a window of taps nint(loc) - iwinsz ... + wdim - 1 reaches the slab only when loc lies inside
+            ! cmin..cmax, a quarter layer added
+            cmin = real(slo - (self%wdim - 1 - iwinsz), dp) - 0.75_dp
+            cmax = real(shi + iwinsz, dp) + 0.75_dp
+            do irec = 1,nrec
+                do isym = 1,nsym
+                    r11 = rmats(1,1,isym,irec); r12 = rmats(1,2,isym,irec); r13 = rmats(1,3,isym,irec)
+                    r21 = rmats(2,1,isym,irec); r22 = rmats(2,2,isym,irec); r23 = rmats(2,3,isym,irec)
+                    r1a = real(rmats(1,axis,isym,irec), dp)
+                    r2a = real(rmats(2,axis,isym,irec), dp)
+                    do l = 0, stride-1
+                        do h = fpllims(1,1,irec)+l, fpllims(1,2,irec), stride
+                            h_sq = h*h
+                            if( h_sq > nyq_disk ) cycle
+                            k_max_h = int(sqrt(real(nyq_disk - h_sq)))
+                            k_lo    = max(fpllims(2,1,irec), -k_max_h)
+                            k_hi    = min(fpllims(2,2,irec),  k_max_h)
+                            ka      = k_lo
+                            kb      = k_hi
+                            if( .not. l_whole .and. k_lo <= k_hi )then
+                                ! the line's coordinate along the axis is linear in k: keep a superset of the k
+                                ! whose window can reach the slab, one more at each end
+                                base = real(h, dp) * r1a
+                                clo  = base + min(real(k_lo, dp) * r2a, real(k_hi, dp) * r2a)
+                                chi  = base + max(real(k_lo, dp) * r2a, real(k_hi, dp) * r2a)
+                                if( chi < cmin .or. clo > cmax ) cycle
+                                if( abs(r2a) >= 1.e-3_dp )then
+                                    k1 = (cmin - base) / r2a
+                                    k2 = (cmax - base) / r2a
+                                    ka = max(k_lo, floor(min(k1, k2)) - 1)
+                                    kb = min(k_hi, ceiling(max(k1, k2)) + 1)
+                                endif
+                            endif
+                            hrow(1) = real(h) * r11
+                            hrow(2) = real(h) * r12
+                            hrow(3) = real(h) * r13
+                            do k = ka, kb
+                                ! the window along the slab axis decides membership, and the additions use it
+                                if( axis == 3 )then
+                                    loc(3) = hrow(3) + real(k) * r23
+                                else
+                                    loc(2) = hrow(2) + real(k) * r22
+                                endif
+                                win(1,axis) = nint(loc(axis)) - iwinsz
+                                if( win(1,axis) > shi .or. win(1,axis) + self%wdim - 1 < slo ) cycle
+                                if( k <= 0 )then
+                                    cmplx_raw = fpls(irec)%cmplx_plane(h,k)
+                                    ctfsq_raw = fpls(irec)%ctfsq_plane(h,k)
+                                else
+                                    cmplx_raw = conjg(fpls(irec)%cmplx_plane(-h,-k))
+                                    ctfsq_raw = fpls(irec)%ctfsq_plane(-h,-k)
+                                endif
+                                if( abs(real(cmplx_raw)) + abs(aimag(cmplx_raw)) <= TINY .and. &
+                                    ctfsq_raw <= TINY ) cycle
+                                loc(1) = hrow(1) + real(k) * r21
+                                if( axis == 3 )then
+                                    loc(2) = hrow(2) + real(k) * r22
+                                else
+                                    loc(3) = hrow(3) + real(k) * r23
+                                endif
+                                win(1,:) = nint(loc)
+                                win(2,:) = win(1,:) + iwinsz
+                                win(1,:) = win(1,:) - iwinsz
+                                if( win(2,1) < self%lims(1,1) ) cycle
+                                comp   = source_scale(irec) * cmplx_raw
+                                ctfval = ctfsq_raw
+                                ctfval = ws(irec) * ctfval
+                                call kb_apod_vecs_3d_fast(loc, wx, wy, wz)
+                                iy_lo = 1
+                                iy_hi = self%wdim
+                                iz_lo = 1
+                                iz_hi = self%wdim
+                                if( axis == 3 )then
+                                    iz_lo = max(1, slo - win(1,3) + 1)
+                                    iz_hi = min(self%wdim, shi - win(1,3) + 1)
+                                else
+                                    iy_lo = max(1, slo - win(1,2) + 1)
+                                    iy_hi = min(self%wdim, shi - win(1,2) + 1)
+                                endif
+                                do iz = iz_lo, iz_hi
+                                    mz = win(1,3) + iz - 1
+                                    do iy = iy_lo, iy_hi
+                                        ky = win(1,2) + iy - 1
+                                        do ix = 1, self%wdim
+                                            hx = win(1,1) + ix - 1
+                                            ww = wx(ix) * (wy(iy) * wz(iz))
+                                            self%cmat_exp(hx,ky,mz) = self%cmat_exp(hx,ky,mz) + comp * ww
+                                            self%rho_exp( hx,ky,mz) = self%rho_exp( hx,ky,mz) + ctfval * ww
+                                        end do
+                                    end do
+                                end do
+                            end do
+                        end do
+                    end do
+                end do
+            end do
+        end do
+        !$omp end parallel do
+        deallocate(fpllims, source_scale)
+
+    contains
+
+        ! insert_plane_oversamp's weights, statement for statement (its own copy is internal to it)
+        subroutine kb_apod_vecs_3d_fast( loc, wx, wy, wz )
+            real, intent(in)  :: loc(3)
+            real, intent(out) :: wx(:), wy(:), wz(:)
+            integer :: i, win_lo(3)
+            real    :: base(3), ww(3), sx, sy, sz
+            win_lo = nint(loc) - iwinsz
+            base   = real(win_lo) - loc
+            do i = 1, self%wdim
+                ww    = self%kbwin%apod_fast(base + real(i-1))
+                wx(i) = ww(1)
+                wy(i) = ww(2)
+                wz(i) = ww(3)
+            end do
+            sx = sum(wx)
+            sy = sum(wy)
+            sz = sum(wz)
+            if( abs(sx) > eps_norm )then
+                wx = wx * (1.0 / sx)
+            else
+                wx = inv_wdim
+            endif
+            if( abs(sy) > eps_norm )then
+                wy = wy * (1.0 / sy)
+            else
+                wy = inv_wdim
+            endif
+            if( abs(sz) > eps_norm )then
+                wz = wz * (1.0 / sz)
+            else
+                wz = inv_wdim
+            endif
+        end subroutine kb_apod_vecs_3d_fast
+
+    end subroutine insert_planes_slabs
+
     !>  Floor rho at its shell mean / frac (default 1000, RELION-style; clamped >= 1) before
     !!  sampl_dens_correct, which divides unfloored. Needed for kernel-weighted (flex) state maps,
     !!  whose rho is small and noisy in low-occupancy regions.
@@ -951,6 +1258,120 @@ contains
         self%wdim    = wdim
         self%l_plane = .false.
     end subroutine alloc_exp_samples
+
+    ! PLANE BATCH
+
+    !> Room for maxplanes of the caller's planes and at most maxextra (REC_POOL_MAXPLANES) extra planes the size of fpl,
+    !! REC_POOL_MAXBYTES of them
+    subroutine plane_batch_new( self, maxplanes, fpl, maxextra )
+        class(plane_batch), intent(inout) :: self
+        integer,            intent(in)    :: maxplanes
+        type(fplane_type),  intent(in)    :: fpl
+        integer, optional,  intent(in)    :: maxextra
+        integer(kind=8) :: bytes
+        call self%kill
+        self%maxextra = REC_POOL_MAXPLANES
+        if( present(maxextra) ) self%maxextra = maxextra
+        bytes = 1_8
+        if( allocated(fpl%cmplx_plane)    ) bytes = bytes + 8_8 * size(fpl%cmplx_plane, kind=8)
+        if( allocated(fpl%ctfsq_plane)    ) bytes = bytes + 4_8 * size(fpl%ctfsq_plane, kind=8)
+        if( allocated(fpl%transfer_plane) ) bytes = bytes + 8_8 * size(fpl%transfer_plane, kind=8)
+        self%maxextra = int(min(int(self%maxextra, 8), REC_POOL_MAXBYTES / bytes))
+        allocate(self%fpls(maxplanes + self%maxextra), self%os(maxplanes + self%maxextra), self%ws(maxplanes + self%maxextra),&
+            &self%src(maxplanes + self%maxextra), self%pool(max(1, self%maxextra)))
+    end subroutine plane_batch_new
+
+    !> whether the pool takes n more extra planes; a particle whose extras cannot fit even an empty pool stops
+    logical function plane_batch_room( self, n )
+        class(plane_batch), intent(in) :: self
+        integer,            intent(in) :: n
+        if( n > self%maxextra ) THROW_HARD('the pool cannot hold the extra planes of one particle; plane_batch_room')
+        plane_batch_room = self%nextra + n <= self%maxextra
+    end function plane_batch_room
+
+    !> the caller's plane fplanes(i), moved in, with its pose and weight
+    subroutine plane_batch_add( self, fplanes, i, o, w )
+        class(plane_batch), intent(inout) :: self
+        type(fplane_type),  intent(inout) :: fplanes(:)
+        integer,            intent(in)    :: i
+        type(ori),          intent(in)    :: o
+        real,               intent(in)    :: w
+        if( self%nrec >= size(self%fpls) ) THROW_HARD('the batch is full; plane_batch_add')
+        self%nrec = self%nrec + 1
+        call move_fplane(fplanes(i), self%fpls(self%nrec))
+        self%os(self%nrec)  = o
+        self%ws(self%nrec)  = w
+        self%src(self%nrec) = i
+        self%ilast          = self%nrec
+    end subroutine plane_batch_add
+
+    !> an extra pose of the last added plane: that plane re-shifted by dshift into the pool, at euler, with weight w
+    subroutine plane_batch_add_extra( self, dshift, euler, w )
+        use simple_math_ft, only: fplane_shift
+        class(plane_batch), intent(inout) :: self
+        real,               intent(in)    :: dshift(2), euler(3), w
+        if( self%ilast < 1 ) THROW_HARD('an extra pose without its plane; plane_batch_add_extra')
+        if( self%nextra >= self%maxextra .or. self%nrec >= size(self%fpls) ) THROW_HARD('the pool is full; plane_batch_add_extra')
+        self%nextra = self%nextra + 1
+        self%nrec   = self%nrec + 1
+        call fplane_shift(self%fpls(self%ilast), dshift, OSMPL_PAD_FAC, self%pool(self%nextra))
+        call move_fplane(self%pool(self%nextra), self%fpls(self%nrec))
+        self%os(self%nrec) = self%os(self%ilast)
+        call self%os(self%nrec)%set_euler(euler)
+        self%ws(self%nrec)  = w
+        self%src(self%nrec) = -self%nextra
+    end subroutine plane_batch_add_extra
+
+    !> the records into rec in their order (insert_planes_batch); the caller's planes go back to fplanes, the
+    !! extra planes to the pool
+    subroutine plane_batch_insert( self, rec, se, fplanes )
+        class(plane_batch),   intent(inout) :: self
+        class(reconstructor), intent(inout) :: rec
+        class(sym),           intent(inout) :: se
+        type(fplane_type),    intent(inout) :: fplanes(:)
+        integer :: j
+        if( self%nrec > 0 ) call rec%insert_planes_batch(se, self%os(:self%nrec), self%fpls(:self%nrec), self%ws(:self%nrec))
+        do j = 1,self%nrec
+            if( self%src(j) > 0 )then
+                call move_fplane(self%fpls(j), fplanes(self%src(j)))
+            else
+                call move_fplane(self%fpls(j), self%pool(-self%src(j)))
+            endif
+        enddo
+        self%nrec   = 0
+        self%nextra = 0
+        self%ilast  = 0
+    end subroutine plane_batch_insert
+
+    subroutine plane_batch_kill( self )
+        class(plane_batch), intent(inout) :: self
+        integer :: j
+        if( allocated(self%os) )then
+            do j = 1,size(self%os)
+                call self%os(j)%kill
+            enddo
+            deallocate(self%os)
+        endif
+        if( allocated(self%fpls) ) deallocate(self%fpls)
+        if( allocated(self%ws)   ) deallocate(self%ws)
+        if( allocated(self%src)  ) deallocate(self%src)
+        if( allocated(self%pool) ) deallocate(self%pool)
+        self%nrec     = 0
+        self%nextra   = 0
+        self%maxextra = 0
+        self%ilast    = 0
+    end subroutine plane_batch_kill
+
+    ! a plane's arrays moved, not copied
+    subroutine move_fplane( from, to )
+        type(fplane_type), intent(inout) :: from, to
+        to%frlims  = from%frlims
+        to%shconst = from%shconst
+        to%nyq     = from%nyq
+        call move_alloc(from%cmplx_plane, to%cmplx_plane)
+        call move_alloc(from%ctfsq_plane, to%ctfsq_plane)
+        call move_alloc(from%transfer_plane, to%transfer_plane)
+    end subroutine move_fplane
 
     subroutine exp_samples_kill( self )
         class(exp_samples), intent(inout) :: self

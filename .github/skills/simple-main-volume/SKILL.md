@@ -21,12 +21,16 @@ Silent ones first: nothing reports these.
   only. `restore_base`/`restore_final` divide cmat by rho and inverse-transform the object unless
   `preserve_numerator=.true.`; `add_invtausq2rho` adds the ML ridge to rho in place. What is written
   or summed after them is a map or carries the ridge. PCG `end_accum` consumes its accumulators.
-- Gridding: `new_accumulator(expand=.true.)` -> `insert_plane_oversamp` -> `compress_exp` ->
+- Gridding: `new_accumulator(expand=.true.)` -> `insert_planes_batch` (a batch; `update_state_half_rec`
+  hands it over through `plane_batch`) or `insert_plane_oversamp` (one plane) -> `compress_exp` ->
   `write_raw_accum` | `sum_reduce` -> restore -> `kill`. `compress_exp` overwrites the native
   cmat/rho (a sum read in before is lost). The object points to `params` (`tau`, `hp`, `box_crop`
   read at `add_invtausq2rho`): keep that alive.
-- `insert_plane_oversamp`, `insert_planes_multi` and PCG `accumulate_batch` open their own parallel
-  regions: call them from serial code, one object per caller, or they race. No module state in
+- `insert_plane_oversamp`, `insert_planes_batch`, `insert_planes_multi` and PCG `accumulate_batch` open
+  their own parallel regions: call them from serial code, one object per caller, or they race.
+  `insert_planes_batch` must give `insert_plane_oversamp`'s bytes called once per record in order; it
+  carries an inline copy of the window weights, so a change of the per-plane arithmetic is made in both,
+  and the tester's word-for-word cases (`weighted_insertion`) decide. No module state in
   `reconstructor_pcg`: the master solves both halves at once (nested sections).
 - One accumulator per (state, half); it does not know its half. Planes are whitened by their half's
   sigma2; PCG `prep_particles` takes one spectrum: one half per call, or the others are whitened

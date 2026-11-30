@@ -9,10 +9,9 @@ use simple_matcher_ptcl_io, only: ptcl_read_session, prepimgbatch, prep_rec_obse
 use simple_memoize_ft_maps, only: memoize_ft_maps, forget_ft_maps
 use simple_fplane_grid,     only: fplane_grid
 use simple_parameters,      only: parameters
-use simple_reconstructor,   only: reconstructor
+use simple_reconstructor,   only: reconstructor, plane_batch
 use simple_refine3D_fnames, only: refine3D_partial_rec_fbody
 use simple_state_weight_set, only: state_weight_set, STATE_WEIGHT_FLOOR
-use simple_math_ft,          only: fplane_shift
 use simple_eul_prob_tab_utils, only: prob_insert_poses
 implicit none
 
@@ -309,12 +308,9 @@ contains
         call recvol%kill
     end subroutine kill_state_half_rec
 
-    !> Insert a state/even-odd homogeneous particle batch into one half-map. With weights the batch
-    !! is the state's weighted membership (labels need not match) and every plane enters with its weight.
-    !! With extra (the weighted insertion, topk > 1) a particle with an entry enters at its committed pose
-    !! with its committed weight and at each extra pose from its plane re-shifted by the pose's shift minus
-    !! the committed one (fplane_shift: a phase ramp, no second read or transform), with the extra's weight;
-    !! a particle without an entry enters as without extra, so topk = 1 is this routine's plain path bit for bit
+    !> A state/even-odd homogeneous batch into one half-map, in order, by the batch insertion (plane_batch): with weights
+    !! (a state's membership) each plane with its weight; with extra (topk > 1) a particle with an entry also at each extra
+    !! pose, its plane re-shifted by the shift difference (fplane_shift); topk = 1 is the plain path bit for bit
     subroutine update_state_half_rec( state, eo, build, nptcls, pinds, fplanes, recvol, weights, extra, shift_scale )
         integer,                           intent(in)           :: state, eo, nptcls, pinds(nptcls)
         class(builder),                    intent(inout)        :: build
@@ -323,13 +319,14 @@ contains
         real,                              optional, intent(in) :: weights(nptcls)
         type(prob_insert_poses),           optional, intent(in) :: extra
         real,                              optional, intent(in) :: shift_scale !< the planes' pixels per stored-shift pixel
-        type(fplane_type) :: fpl_shifted
+        type(plane_batch) :: batch
         type(ori)         :: orientation
-        real              :: wbase, scale
-        integer           :: iptcl, i, iloc
+        real              :: wbase, scale, sh_committed(2), dshift(2)
+        integer           :: iptcl, i, iloc, k, ipose, nx
         logical           :: l_entry
         scale = 1.
         if( present(shift_scale) ) scale = shift_scale
+        call batch%new(nptcls, fplanes(1))
         do i = 1,nptcls
             iptcl = pinds(i)
             call build%spproj_field%get_ori(iptcl, orientation)
@@ -347,49 +344,32 @@ contains
                 iloc  = extra%loc(iptcl)
                 wbase = 1.
                 if( present(weights) ) wbase = weights(i)
-                call recvol%insert_plane_oversamp(build%pgrpsyms, orientation, fplanes(i), w=wbase * extra%wc(iloc))
-                call insert_extra_poses(build, orientation, fplanes(i), recvol, extra, iloc, wbase, scale, fpl_shifted)
+                ! a slot the search left unfilled (weight 0: a particle without a valid assignment) is skipped
+                nx = 0
+                do k = 1,extra%nextra(iloc)
+                    if( extra%w(extra%first(iloc) + k - 1) > 0. ) nx = nx + 1
+                enddo
+                ! a particle's records stay in one insert: its plane and its extras' planes
+                if( .not. batch%room(nx) ) call batch%insert(recvol, build%pgrpsyms, fplanes)
+                call batch%add(fplanes, i, orientation, wbase * extra%wc(iloc))
+                sh_committed = orientation%get_2Dshift()
+                do k = 1,extra%nextra(iloc)
+                    ipose = extra%first(iloc) + k - 1
+                    if( .not. (extra%w(ipose) > 0.) ) cycle
+                    dshift = (extra%shift(:,ipose) - sh_committed) * scale
+                    call batch%add_extra(dshift, extra%euler(:,ipose), wbase * extra%w(ipose))
+                enddo
             else if( present(weights) )then
-                call recvol%insert_plane_oversamp(build%pgrpsyms, orientation, fplanes(i), w=weights(i))
+                call batch%add(fplanes, i, orientation, weights(i))
             else
-                call recvol%insert_plane_oversamp(build%pgrpsyms, orientation, fplanes(i))
+                ! weight one is the unweighted insertion bit for bit
+                call batch%add(fplanes, i, orientation, 1.)
             endif
         enddo
-        if( allocated(fpl_shifted%cmplx_plane)    ) deallocate(fpl_shifted%cmplx_plane)
-        if( allocated(fpl_shifted%ctfsq_plane)    ) deallocate(fpl_shifted%ctfsq_plane)
-        if( allocated(fpl_shifted%transfer_plane) ) deallocate(fpl_shifted%transfer_plane)
+        call batch%insert(recvol, build%pgrpsyms, fplanes)
+        call batch%kill
         call orientation%kill
     end subroutine update_state_half_rec
-
-    !> A particle's extra poses into the half-map: each from the committed plane fplane re-shifted by the pose's
-    !! shift minus the committed one (fplane_shift into the scratch plane fpl_shifted: a phase ramp, no second read
-    !! or transform), at the pose's Euler triplet, with wbase (the state weight, 1 otherwise) times the pose's
-    !! weight; a slot the search left unfilled (weight 0: a particle without a valid assignment) is skipped
-    subroutine insert_extra_poses( build, orientation, fplane, recvol, extra, iloc, wbase, scale, fpl_shifted )
-        class(builder),          intent(inout) :: build
-        class(ori),              intent(in)    :: orientation
-        type(fplane_type),       intent(in)    :: fplane
-        class(reconstructor),    intent(inout) :: recvol
-        type(prob_insert_poses), intent(in)    :: extra
-        integer,                 intent(in)    :: iloc
-        real,                    intent(in)    :: wbase, scale
-        type(fplane_type),       intent(inout) :: fpl_shifted
-        type(ori) :: o_extra
-        real      :: sh_committed(2), dshift(2)
-        integer   :: k, ipose
-        if( extra%nextra(iloc) < 1 ) return
-        sh_committed = orientation%get_2Dshift()
-        o_extra      = orientation
-        do k = 1,extra%nextra(iloc)
-            ipose = extra%first(iloc) + k - 1
-            if( .not. (extra%w(ipose) > 0.) ) cycle
-            dshift = (extra%shift(:,ipose) - sh_committed) * scale
-            call fplane_shift(fplane, dshift, OSMPL_PAD_FAC, fpl_shifted)
-            call o_extra%set_euler(extra%euler(:,ipose))
-            call recvol%insert_plane_oversamp(build%pgrpsyms, o_extra, fpl_shifted, w=wbase * extra%w(ipose))
-        enddo
-        call o_extra%kill
-    end subroutine insert_extra_poses
 
     !> the poses a reconstruction pass inserts: one per particle image (its committed pose) and one per extra of the
     !! weighted insertion that the search filled with a positive weight

@@ -175,6 +175,13 @@ team, the prediction throughput and the step's thread identity, the kernels'
 arithmetic rates from operation counts of their shapes, the step's chunks
 against the team and the blocks' other kernels at one thread, no thresholds;
 `doc/algorithms/pose_student.md`),
+`rec_insert_bench` (the gridding reconstructor's plane insertion on synthetic planes: five orientation
+fixtures, boxes 96, 160 and 256 and point groups c1, c4 and d2 unless one is given, 500 planes, at the team
+`nthr=` that the caller pins with `taskset`; three arms alternating in one process (the per-plane loop, the
+batch insertion with its slab count and axis, the batch insertion once per plane), per arm the median,
+minimum and maximum seconds of the batch and the words of the numerator and of the density that differ from
+the per-plane loop at one thread, no thresholds;
+`doc/implementation_notes/planned/batch_threaded_plane_insertion.md`),
 and the input generators `solve3D_addon_snapshots`, `write_state_weights_labels`
 and `write_state_weights_mixed` (tools for manual runs). `pcg_frac_update`,
 which needed a user's project, builds its own from the multi-state test fixture
