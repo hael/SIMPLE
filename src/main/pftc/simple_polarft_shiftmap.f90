@@ -12,6 +12,7 @@
 ! magnitudes); a call's shape depends only on the map, so a pair's map depends on neither the team nor its neighbours.
 submodule (simple_polarft_calc) simple_polarft_shiftmap
 use simple_linalg, only: sgemm, SGEMM_ONE_THREAD_MNK
+use simple_math, only: exp_neg_array, sum_compensated, cumsum_compensated
 #include "simple_local_flags.inc"
 implicit none
 
@@ -598,17 +599,23 @@ contains
         real(sp),                    optional, intent(in)  :: width_cutoff
         integer,                     optional, intent(in)  :: ordinal !< the draw's ordinal for the pair (the screen's); 0 by default
         type(shiftmap_work), pointer :: wk
-        real(dp)                     :: offs(self%nrots), scal(self%nrots), rho, loga, lmax, s, tgt, l, pen
-        real(dp)                     :: lphys, lmax_phys, w, w0, w1(2,self%nrots), w2, xc(2), mean(2), tphys, cring
-        real(dp)                     :: t0, t1
-        real                         :: rotmat(2,2), v(2)
-        real(sp)                     :: acoef(self%nrots), bcoef, mring, mmax
+        real(dp)                     :: offs(self%nrots), scal(self%nrots), rho, lmax, s, tgt
+        real(dp)                     :: w0, w2, mean(2), tphys, cring
+        real(dp)                     :: t0, t1, row_loss(self%nrots), common_loss
+        real(sp)                     :: rotmat(2,2), origin(2), local_origin(2), row_moment(2)
+        real(sp)                     :: acoef(self%nrots), bcoef, mring, mmax, crossbase(self%nrots)
+        real(sp)                     :: lmax_phys, physical_scale, ring_prior, row_mass, row_target
+        real(sp)                     :: ring_phys, physical_ring_max
+        real(sp), allocatable        :: row_weights(:), prefix(:), delta(:,:)
         integer                      :: ithr, nrho, nalpha, ir, ro, j, imax(3), iord, irm
+        integer                      :: physical_peak(3)
         logical                      :: l_width, l_mass
         l_width = present(temp_phys) .and. present(sdev)
         l_mass  = present(logz) .or. .not. l_greedy
         tphys   = temp
         if( l_width ) tphys = temp_phys
+        physical_scale = 1.
+        if( l_width ) physical_scale = real(tphys / temp,sp)
         ithr =  omp_get_thread_num() + 1
         wk   => self%smwork(ithr,imap)
         if( wk%iref < 1 ) THROW_HARD('gen_shiftmap first, on this thread; shiftmap_draw')
@@ -618,18 +625,21 @@ contains
         t0 = omp_get_wtime()
         offs = 1.d0 + wk%refpow / wk%ptclpow
         scal = -2.d0 / (real(self%nrots, dp) * wk%ptclpow)
-        ! the log masses in single precision, l = b + a gout with a = -temp scal per rotation and b = loga - pen -
-        ! temp offs per rotation and magnitude, each rounded once from double
+        ! Remove shared energies before rounding: both remaining data terms are nonnegative differences.
+        ! The cell loop stays single precision; only absolute evidence needs the discarded constant.
         do ro = 1, self%nrots
+            crossbase(ro) = maxval(wk%gout(:,ro,:))
+            row_loss(ro) = offs(ro) + scal(ro) * real(crossbase(ro),dp)
             acoef(ro) = real(-temp * scal(ro), sp)
         enddo
+        common_loss = minval(row_loss)
         do ir = 1, nrho
             rho   = self%shiftmap(imap)%get_rho(ir)
             cring = self%shiftmap(imap)%get_log_area(ir) - prior_w * rho * rho
             do ro = 1, self%nrots
-                bcoef = real(cring - temp * offs(ro), sp)
+                bcoef = real(cring - temp * (row_loss(ro) - common_loss), sp)
                 do j = 1, nalpha
-                    wk%lw(j,ro,ir) = bcoef + acoef(ro) * wk%gout(j,ro,ir)
+                    wk%lw(j,ro,ir) = bcoef + acoef(ro) * (wk%gout(j,ro,ir) - crossbase(ro))
                 enddo
             enddo
         enddo
@@ -638,6 +648,8 @@ contains
         mmax      = -huge(mmax)
         irm       = 1
         lmax_phys = -huge(lmax_phys)
+        physical_peak = 1
+        physical_ring_max = -huge(physical_ring_max)
         do ir = 1, nrho
             mring = cells_max(nalpha * self%nrots, wk%lw(:,:,ir))
             if( mring > mmax )then
@@ -647,7 +659,13 @@ contains
             if( l_width )then
                 rho   = self%shiftmap(imap)%get_rho(ir)
                 cring = self%shiftmap(imap)%get_log_area(ir) - prior_w * rho * rho
-                lmax_phys = max(lmax_phys, tphys / temp * (real(mring,dp) - cring) + cring)
+                ring_prior = real(cring,sp)
+                ring_phys = physical_scale * (mring - ring_prior) + ring_prior
+                if( ring_phys > lmax_phys )then
+                    lmax_phys = ring_phys
+                    physical_peak(3) = ir
+                    physical_ring_max = mring
+                endif
             endif
         enddo
         ! the maximum's first cell in the order of the grid
@@ -676,37 +694,44 @@ contains
         t0 = t1
         s  = 0.d0
         w0 = 0.d0
-        w1 = 0.d0
         w2 = 0.d0
+        mean = 0.d0
+        if( l_width .or. .not. l_greedy ) allocate(row_weights(nalpha), prefix(nalpha), delta(2,nalpha))
         if( l_mass ) s = shiftmap_mass(wk%lw, lmax)
         if( l_width )then
+            ! Float32 moment terms/partials, centered near the mass to retain narrow widths far from zero.
+            ! Only row partials cross the host-double boundary; no double per-cell exponential or product.
+            ! The physical mode can differ from the annealed mode in the presence of a shift prior.
+            physical_mode: do ro = 1, self%nrots
+                do j = 1, nalpha
+                    if( wk%lw(j,ro,physical_peak(3)) == physical_ring_max )then
+                        physical_peak(1:2) = [j,ro]
+                        exit physical_mode
+                    endif
+                enddo
+            enddo physical_mode
+            call rotmat2d(self%get_rot(physical_peak(2)), rotmat)
+            origin = matmul(real(wk%xy(:,physical_peak(1),physical_peak(3)),sp), rotmat)
             do ir = 1, nrho
-                rho    = self%shiftmap(imap)%get_rho(ir)
-                loga   = self%shiftmap(imap)%get_log_area(ir)
-                pen    = prior_w * rho * rho
+                rho = self%shiftmap(imap)%get_rho(ir)
+                ring_prior = real(self%shiftmap(imap)%get_log_area(ir) - prior_w*rho*rho,sp)
                 do ro = 1, self%nrots
+                    call shiftmap_row_weights(physical_scale*(wk%lw(:,ro,ir)-ring_prior)+ring_prior, lmax_phys, row_weights)
+                    call rotmat2d(self%get_rot(ro), rotmat)
+                    local_origin = matmul(origin, transpose(rotmat))
                     do j = 1, nalpha
-                        ! the physical log mass from the tempered one: the data term back, re-tempered
-                        lphys = -tphys * (-(real(wk%lw(j,ro,ir), dp) + pen - loga) / temp) - pen + loga - lmax_phys
-                        if( lphys <= -40.d0 ) cycle
-                        w  = exp(lphys)
-                        xc = wk%xy(:,j,ir)
-                        w0 = w0 + w
-                        w1(:,ro) = w1(:,ro) + w * xc
-                        w2 = w2 + w * sum(xc**2)
+                        delta(:,j) = real(wk%xy(:,j,ir),sp) - local_origin
                     enddo
+                    w0 = w0 + real(sum_compensated(row_weights),dp)
+                    row_moment(1) = sum_compensated(row_weights*delta(1,:))
+                    row_moment(2) = sum_compensated(row_weights*delta(2,:))
+                    mean = mean + real(matmul(row_moment,rotmat),dp)
+                    w2 = w2 + real(sum_compensated(row_weights*(delta(1,:)**2+delta(2,:)**2)),dp)
                 enddo
             enddo
         endif
-        if( present(logz) ) logz = lmax + log(s) - lse_prior
+        if( present(logz) ) logz = -temp * common_loss + lmax + log(s) - lse_prior
         if( l_width )then
-            ! the mean in the particle's axes: each rotation's sum rotated as the search's shifts are
-            mean = 0.d0
-            do ro = 1, self%nrots
-                call rotmat2d(self%get_rot(ro), rotmat)
-                v    = matmul(real(w1(:,ro)), rotmat)
-                mean = mean + real(v, dp)
-            enddo
             sdev = 0.
             if( w0 > 0.d0 )then
                 mean = mean / w0
@@ -731,41 +756,54 @@ contains
             irho   = imax(3)
             outer: do ir = 1, nrho
                 do ro = 1, self%nrots
+                    call shiftmap_row_weights(wk%lw(:,ro,ir), real(lmax,sp), row_weights)
+                    row_mass = sum_compensated(row_weights)
+                    if( s + real(row_mass,dp) < tgt )then
+                        s = s + real(row_mass,dp)
+                        cycle
+                    endif
+                    row_target = real(tgt-s,sp)
+                    call cumsum_compensated(row_weights, prefix)
                     do j = 1, nalpha
-                        l = real(wk%lw(j,ro,ir), dp) - lmax
-                        if( l <= -40.d0 ) cycle
-                        s = s + exp(l)
-                        if( s >= tgt )then
+                        if( row_weights(j) <= 0. ) cycle
+                        if( prefix(j) >= row_target )then
                             ialpha = j
                             irot   = ro
                             irho   = ir
                             exit outer
                         endif
                     enddo
+                    s = s + real(row_mass,dp)
                 enddo
             enddo outer
         endif
         loss = real(offs(irot) + scal(irot) * real(wk%gout(ialpha,irot,irho), dp), sp)
     end subroutine shiftmap_draw
 
-    !> The tempered mass, retaining the original cell order and per-ring sums.
+    !> Float32 exponentials and compensated row partials; only their final sum is host double.
     pure real(dp) function shiftmap_mass( lw, lmax ) result( s )
         real(sp), intent(in) :: lw(:,:,:)
         real(dp), intent(in) :: lmax
-        real(dp) :: l, ring_sum
-        integer  :: ir, ro, j
+        real(sp) :: weights(size(lw,1))
+        integer  :: ir, ro
         s = 0.d0
         do ir = 1, size(lw,3)
-            ring_sum = 0.d0
             do ro = 1, size(lw,2)
-                do j = 1, size(lw,1)
-                    l = real(lw(j,ro,ir),dp) - lmax
-                    if( l > -40.d0 ) ring_sum = ring_sum + exp(l)
-                enddo
+                call shiftmap_row_weights(lw(:,ro,ir), real(lmax,sp), weights)
+                s = s + real(sum_compensated(weights),dp)
             enddo
-            s = s + ring_sum
         enddo
     end function shiftmap_mass
+
+    !> The map's truncated relative weights, in the bulk arithmetic kind shared with the GPU policy.
+    pure subroutine shiftmap_row_weights( lw, lmax, weights )
+        real(sp), intent(in) :: lw(:), lmax
+        real(sp), intent(out) :: weights(size(lw))
+        real(sp) :: arg(size(lw))
+        arg = min(80., max(0., lmax-lw))
+        call exp_neg_array(size(lw), arg, weights)
+        where( arg >= 40. ) weights = 0.
+    end subroutine shiftmap_row_weights
 
     !> The largest of n contiguous log masses (one magnitude of the grid)
     real(sp) function cells_max( n, v ) result( m )

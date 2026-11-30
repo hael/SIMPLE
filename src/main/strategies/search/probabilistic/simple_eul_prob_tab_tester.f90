@@ -59,6 +59,7 @@ contains
         call test_draw_posterior_row()
         write(*,'(A)') 'test_draw_single_precision'
         call test_draw_single_precision()
+        call test_posterior_decision_margins()
         write(*,'(A)') 'test_top_posterior_extras'
         call test_top_posterior_extras()
         write(*,'(A)') 'test_insert_pose_loss'
@@ -1180,6 +1181,58 @@ contains
         end subroutine oracle_cdf
 
     end subroutine test_draw_posterior_row
+
+    !> Exact four-state laws at representable score gaps: CDF decisions away from boundaries and stratified mass.
+    subroutine test_posterior_decision_margins()
+        integer, parameter :: N = 4, NDRAW = 4096
+        real, parameter :: TEMPS(4) = [1., 128., 16384., 1048576.]
+        real, parameter :: OFFSETS(3) = [0., 1., 8.]
+        real(dp), parameter :: MASS_TOL = 16.d0*real(epsilon(1.),dp)
+        real :: ds(N), w(N), picked
+        real(dp) :: prob(N), cdf(N), u, maxerr, gap, z, logits(N)
+        integer :: it, io, i, j, which, expected, counts(N), bad, checked
+        write(*,'(A)') 'test_posterior_decision_margins'
+        maxerr = 0.d0
+        bad = 0
+        checked = 0
+        do it = 1,size(TEMPS)
+            do io = 1,size(OFFSETS)
+                ! All differences are exact binary fractions even at the largest common offset.
+                ds = OFFSETS(io) + [0., 2., 4., 8.]/TEMPS(it)
+                logits = -real(TEMPS(it),dp)*(real(ds,dp)-real(ds(1),dp))
+                z = sum(exp(logits))
+                prob = exp(logits)/z
+                cdf(1) = prob(1)
+                do i = 2,N
+                    cdf(i) = cdf(i-1)+prob(i)
+                enddo
+                counts = 0
+                do j = 1,NDRAW
+                    u = (real(j,dp)-0.5d0)/real(NDRAW,dp)
+                    call draw_posterior_row(N, ds, TEMPS(it), w, u, which, picked)
+                    expected = N
+                    do i = 1,N
+                        if( u <= cdf(i) )then
+                            expected = i
+                            exit
+                        endif
+                    enddo
+                    gap = minval(abs(cdf-u))
+                    if( gap > MASS_TOL )then
+                        checked = checked+1
+                        if( which /= expected ) bad = bad+1
+                    endif
+                    counts(which) = counts(which)+1
+                    maxerr = max(maxerr,maxval(abs(real(w,dp)/sum(real(w,dp))-prob)))
+                enddo
+                call assert_true(maxval(abs(real(counts,dp)/real(NDRAW,dp)-prob)) <= &
+                    &2.d0/real(NDRAW,dp)+MASS_TOL, 'stratified draws recover the independent posterior masses')
+            enddo
+        enddo
+        call assert_int(0, bad, 'posterior draws preserve decisions separated from CDF rounding boundaries')
+        call assert_true(maxerr <= MASS_TOL, 'tempered probabilities remain accurate under representable common offsets')
+        write(*,'(A,I0,A,ES12.4)') '  resolved decisions ', checked, ', maximum mass error ', maxerr
+    end subroutine test_posterior_decision_margins
 
     !> The posterior draw's and the quadrature's weights (single precision, the array exponential) against the double
     !! formula on the same rows, at temperatures over three decades and on DRAW_SEEDS: the largest weight difference

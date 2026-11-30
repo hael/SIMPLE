@@ -30,10 +30,42 @@ contains
 
     ! array operations
 
+    !> Float32 compensated total. Safe arithmetic is required: reassociation erases the correction.
+    pure real(sp) function sum_compensated( x ) result( total )
+        real(sp), intent(in) :: x(:)
+        real(sp) :: correction, y, next
+        integer :: i
+        total = 0.
+        correction = 0.
+        do i = 1,size(x)
+            y = x(i) - correction
+            next = total + y
+            correction = (next - total) - y
+            total = next
+        enddo
+    end function sum_compensated
+
+    !> Prefixes in the same float32 order as sum_compensated; the last prefix is exactly its total.
+    pure subroutine cumsum_compensated( x, prefix )
+        real(sp), intent(in) :: x(:)
+        real(sp), intent(out) :: prefix(size(x))
+        real(sp) :: total, correction, y, next
+        integer :: i
+        total = 0.
+        correction = 0.
+        do i = 1,size(x)
+            y = x(i) - correction
+            next = total + y
+            correction = (next - total) - y
+            total = next
+            prefix(i) = total
+        enddo
+    end subroutine cumsum_compensated
+
     !> y = exp(-x) element by element for x >= 0, exactly 0 from x = 80 on: single precision, exp(-x) = 2^-k exp(t)
     !! with t = k ln2 - x in [-ln2/2, ln2/2] exact (ln2 in two parts) and a polynomial in t, within 2 units in the
     !! last place of the double exp. Selects, no branches, so that the loop vectorizes
-    subroutine exp_neg_array( n, x, y )
+    pure subroutine exp_neg_array( n, x, y )
         integer, intent(in)  :: n
         real,    intent(in)  :: x(n)
         real,    intent(out) :: y(n)

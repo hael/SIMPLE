@@ -10,7 +10,7 @@ use simple_rnd,                only: rnd_scope_key, RND_PROG_REFINE3D, RND_PASS_
 use simple_linalg,             only: SGEMM_ONE_THREAD_MNK
 use, intrinsic :: iso_fortran_env, only: int64
 use simple_polar_shiftmap,     only: shiftmap_ndirections
-use simple_test_polar_fixture, only: shift_args, magnitudes
+use simple_test_polar_fixture, only: shift_args, magnitudes, rotate_half_ring
 use simple_test_utils
 implicit none
 
@@ -34,7 +34,309 @@ contains
         call test_kernel_timing()
         call test_dists_single_precision()
         call test_cell_scoring_single_precision()
+        call test_residual_precision_oracle()
+        call test_shiftmap_energy_offset()
+        call test_narrow_offset_width()
     end subroutine run_all_polarft_shiftmap_tests
+
+    !> Full memo/FFT scores against direct residuals of planted polar observations, including ambiguous references.
+    subroutine test_residual_precision_oracle()
+        use simple_eul_prob_tab_utils, only: draw_posterior_row
+        integer, parameter :: NR = 3, NP = 2, NAL = 24
+        real, parameter :: BANK_SHIFT(2) = [1.25, -0.5]
+        real, parameter :: AMPS(3) = [0.03125, 1., 32.], NOISES(3) = [0.01, 0.3, 2.]
+        real(dp), parameter :: TEMPS(3) = [100.d0, 1000.d0, 10000.d0], LOG_ODDS_TOL = 0.01d0
+        class(parameters), allocatable, target :: p
+        class(polarft_calc), allocatable :: calc
+        real, allocatable, target :: sigma2(:,:)
+        complex(sp), allocatable :: refs(:,:,:,:), ptcls(:,:,:), seed_refs(:,:,:,:), rot(:,:), bank(:,:)
+        real(sp), allocatable :: ctfs(:,:,:), ds(:), weights(:)
+        real(dp), allocatable :: oracle(:), post(:), expected(:)
+        real(sp), allocatable :: joint_ds(:,:), joint_weights(:)
+        real(dp), allocatable :: joint_oracle(:,:), joint_post(:), joint_expected(:)
+        complex(dp), allocatable :: phase(:,:)
+        real(dp), allocatable :: ax(:,:), ay(:,:)
+        complex(dp) :: residual, observation
+        real(dp) :: den, num, wk, err, maxerr, odds_err, tv, max_tv, temp, budget, arg
+        real :: picked
+        integer :: kb(2), ia, ino, ih, ip, ir, ish, k, j, r, nrot, which, true_rot
+        write(*,'(A)') 'test_residual_precision_oracle'
+        allocate(p, calc)
+        call make_pftc_kernel(p, calc, 'euclid', 1, 64, 1., 48., 6., NAL, NR, NP, &
+            &sigma2, refs, ptcls, ctfs, kb, seed=20261201)
+        allocate(seed_refs, source=refs)
+        nrot = calc%get_nrots()
+        allocate(rot(NAL,kb(1):kb(2)), ds(nrot), weights(nrot), oracle(nrot), post(nrot), expected(nrot))
+        allocate(joint_ds(NR*nrot,2), joint_weights(NR*nrot), joint_oracle(NR*nrot,2), &
+            &joint_post(NR*nrot), joint_expected(NR*nrot))
+        allocate(bank(2*(kb(2)-kb(1)+1),NAL+1), ax(NAL,kb(1):kb(2)), ay(NAL,kb(1):kb(2)), &
+            &phase(NAL,kb(1):kb(2)))
+        call shift_args(NAL, kb, 64, ax, ay)
+        do k = kb(1),kb(2)
+            do j = 1,NAL
+                arg = ax(j,k)*real(BANK_SHIFT(1),dp)+ay(j,k)*real(BANK_SHIFT(2),dp)
+                phase(j,k) = cmplx(cos(arg),-sin(arg),dp)
+            enddo
+        enddo
+        maxerr = 0.d0
+        odds_err = 0.d0
+        max_tv = 0.d0
+        do ia = 1,size(AMPS)
+            do ino = 1,size(NOISES)
+                refs = AMPS(ia) * seed_refs
+                ! A nearby view and an unrelated view share the same half convention.
+                refs(:,:,2,:) = refs(:,:,1,:) + 0.002 * refs(:,:,2,:)
+                do ih = 1,2
+                    do ir = 1,NR
+                        call calc%set_ref_pft(ir, refs(:,:,ir,ih), iseven=(ih == 1))
+                    enddo
+                enddo
+                do ip = 1,NP
+                    ih = merge(1,2,mod(ip,2) == 0)
+                    true_rot = 3 + 4*ip
+                    call rotate_half_ring(NAL, kb(2)-kb(1)+1, refs(:,kb(1):kb(2),1,ih), true_rot, rot)
+                    do k = kb(1),kb(2)
+                        do j = 1,NAL
+                            ptcls(j,k,ip) = ctfs(j,k,ip)*rot(j,k) + NOISES(ino)*AMPS(ia)* &
+                                &seed_refs(j,k,3,ih)*real(kb(1))/real(k)
+                        enddo
+                    enddo
+                    call calc%set_ptcl_pft(ip, ptcls(:,:,ip))
+                enddo
+                call calc%memoize_refs
+                call calc%memoize_ptcls
+                call calc%memoize_sigma2_weights
+                do ip = 1,NP
+                    ih = merge(1,2,mod(ip,2) == 0)
+                    den = 0.d0
+                    do k = kb(1),kb(2)
+                        wk = real(k,dp)/real(sigma2(k,ih),dp)
+                        den = den + wk*sum(abs(cmplx(ptcls(:,k,ip),kind=dp))**2)
+                    enddo
+                    do ir = 1,NR
+                        do ish = 1,2
+                            if( ish == 1 )then
+                                call calc%gen_euclid_dists(ir, ip, [0.,0.], ds)
+                            else
+                                call calc%memoize_shifted_ptcl(ip, BANK_SHIFT, bank)
+                                call calc%gen_euclid_dists_bank(ir, ip, bank, ds)
+                            endif
+                            do r = 1,nrot
+                                call rotate_half_ring(NAL, kb(2)-kb(1)+1, refs(:,kb(1):kb(2),ir,ih), r, rot)
+                                num = 0.d0
+                                do k = kb(1),kb(2)
+                                    wk = real(k,dp)/real(sigma2(k,ih),dp)
+                                    do j = 1,NAL
+                                        observation = cmplx(ptcls(j,k,ip),kind=dp)
+                                        if( ish == 2 ) observation = observation*phase(j,k)
+                                        residual = observation - &
+                                            &real(ctfs(j,k,ip),dp)*cmplx(rot(j,k),kind=dp)
+                                        num = num + wk*abs(residual)**2
+                                    enddo
+                                enddo
+                                oracle(r) = num/den
+                            enddo
+                            joint_ds((ir-1)*nrot+1:ir*nrot,ish) = ds
+                            joint_oracle((ir-1)*nrot+1:ir*nrot,ish) = oracle
+                            if( ino == 1 .and. ir == 1 .and. ish == 1 ) call assert_int(3+4*ip, minloc(ds,dim=1), &
+                                &'the full memo path recovers the planted rotation at high signal')
+                            err = maxval(abs(real(ds,dp)-oracle))
+                            maxerr = max(maxerr,err)
+                            ! FFT and weighted products: a conservative 64 single-rounding units on the loss scale.
+                            budget = 64.d0*real(epsilon(1.),dp)*max(1.d0,maxval(oracle))
+                            call assert_true(err <= budget, 'memo scores match independent direct residuals')
+                            do k = 1,size(TEMPS)
+                                temp = TEMPS(k)
+                                expected = exp(-temp*(oracle-minval(oracle)))
+                                expected = expected/sum(expected)
+                                call draw_posterior_row(nrot, ds, real(temp), weights, 0.5d0, which, picked)
+                                post = real(weights,dp)/sum(real(weights,dp))
+                                tv = 0.5d0*sum(abs(post-expected))
+                                max_tv = max(max_tv,tv)
+                                ! Compare relative logits only where the oracle assigns appreciable mass.
+                                err = maxval(abs(temp*((real(ds,dp)-minval(real(ds,dp))) - &
+                                    &(oracle-minval(oracle)))), mask=expected > 1.d-6)
+                                odds_err = max(odds_err,err)
+                                call assert_true(err <= LOG_ODDS_TOL, 'memo rounding preserves populated posterior log odds within 0.01 nat')
+                                call assert_true(tv <= LOG_ODDS_TOL, 'memo posterior moves at most one percent probability mass')
+                            enddo
+                        enddo
+                    enddo
+                    ! Competing references must share one normalizer: the nearby view deliberately retains mass.
+                    do ish = 1,2
+                        do k = 1,size(TEMPS)
+                            temp = TEMPS(k)
+                            joint_expected = exp(-temp*(joint_oracle(:,ish)-minval(joint_oracle(:,ish))))
+                            joint_expected = joint_expected/sum(joint_expected)
+                            call draw_posterior_row(NR*nrot, joint_ds(:,ish), real(temp), joint_weights, 0.5d0, which, picked)
+                            joint_post = real(joint_weights,dp)/sum(real(joint_weights,dp))
+                            tv = 0.5d0*sum(abs(joint_post-joint_expected))
+                            max_tv = max(max_tv,tv)
+                            err = maxval(abs(temp*((real(joint_ds(:,ish),dp)-minval(real(joint_ds(:,ish),dp))) - &
+                                &(joint_oracle(:,ish)-minval(joint_oracle(:,ish))))), mask=joint_expected > 1.d-6)
+                            odds_err = max(odds_err,err)
+                            call assert_true(err <= LOG_ODDS_TOL, 'memo rounding preserves competing-reference log odds within 0.01 nat')
+                            call assert_true(tv <= LOG_ODDS_TOL, 'memo posterior preserves probability mass between competing references')
+                        enddo
+                    enddo
+                enddo
+            enddo
+        enddo
+        write(*,'(A,3ES12.4)') '  direct residual: max loss, log odds, TV errors ', maxerr, odds_err, max_tv
+        call calc%kill
+        deallocate(p, calc, sigma2, refs, ptcls, seed_refs, rot, bank, phase, ax, ay, ctfs, ds, weights, oracle, post, expected)
+        deallocate(joint_ds, joint_weights, joint_oracle, joint_post, joint_expected)
+    end subroutine test_residual_precision_oracle
+
+    !> A shared reference-energy offset changes evidence but cannot change a shift posterior or its resolved mode.
+    subroutine test_shiftmap_energy_offset()
+        integer, parameter :: NA = 8
+        real(dp), parameter :: RHOS(1) = [1.d0], OFFSETS(3) = [0.d0, 1.d0, 8.d0]
+        real(dp), parameter :: TEMPS(3) = [128.d0, 8192.d0, 1048576.d0], GAP = 0.03125d0
+        real(dp), parameter :: PROB_TOL = 128.d0*real(epsilon(1.),dp)
+        class(parameters), allocatable, target :: p
+        class(polarft_calc), allocatable, target :: calc
+        real, allocatable :: sigma2(:,:)
+        complex(sp), allocatable :: refs(:,:,:,:), ptcls(:,:,:)
+        real(sp), allocatable :: ctfs(:,:,:)
+        real(dp), allocatable :: expected(:,:), actual(:,:)
+        type(shiftmap_work), pointer :: wk
+        real(dp) :: logz, zref, tv, max_tv, val, maxval_ref, temp, mean(2), xy(2), theta, width_ref
+        real(dp) :: reference_max, reference_value, cross_anchor
+        integer :: reference_mode(2)
+        real(sp) :: loss, width
+        integer :: kb(2), nrot, io, it, icase, j, r, irot, irho, ialpha
+        write(*,'(A)') 'test_shiftmap_energy_offset'
+        allocate(p, calc)
+        call make_pftc_kernel(p, calc, 'euclid', 1, 64, 1., 48., 6., 24, 1, 1, &
+            &sigma2, refs, ptcls, ctfs, kb, seed=20261202)
+        call calc%new_shiftmap(SHIFTMAP_FULL, RHOS, NA, kb(2))
+        call calc%gen_shiftmap(SHIFTMAP_FULL, 1, 1)
+        wk => calc%smwork(1,SHIFTMAP_FULL)
+        nrot = calc%get_nrots()
+        allocate(expected(NA,nrot), actual(NA,nrot))
+        wk%ptclpow = 1.d0
+        max_tv = 0.d0
+        do icase = 1,2
+            do it = 1,size(TEMPS)
+                temp = TEMPS(it)
+                do r = 1,nrot
+                    do j = 1,NA
+                        val = -GAP*real((r-7)**2+(j-4)**2,dp)
+                        cross_anchor = real(icase-1,dp)*real(r,dp)/16.d0
+                        wk%gout(j,r,1) = real(cross_anchor+val*real(nrot,dp)/(2.d0*TEMP))
+                        expected(j,r) = 2.d0*TEMP*(real(wk%gout(j,r,1),dp)-cross_anchor)/real(nrot,dp)
+                    enddo
+                enddo
+                maxval_ref = maxval(expected)
+                zref = maxval_ref + log(sum(exp(expected-maxval_ref)))
+                expected = exp(expected-zref)
+                mean = 0.d0
+                do r = 1,nrot
+                    theta = real(calc%get_rot(r),dp)*DTWOPI/360.d0
+                    do j = 1,NA
+                        xy = wk%xy(:,j,1)
+                        mean = mean+expected(j,r)*[xy(1)*cos(theta)-xy(2)*sin(theta), &
+                            &xy(1)*sin(theta)+xy(2)*cos(theta)]
+                    enddo
+                enddo
+                width_ref = sqrt(max(0.d0,RHOS(1)**2-sum(mean**2)))
+                do io = 1,size(OFFSETS)
+                    do r = 1,nrot
+                        cross_anchor = real(icase-1,dp)*real(r,dp)/16.d0
+                        wk%refpow(r) = 1.d0+OFFSETS(io)+2.d0*cross_anchor/real(nrot,dp)
+                    enddo
+                    ! Unrounded scalar log masses resolve the planted mode independently of the grid storage.
+                    reference_max = -huge(reference_max)
+                    do r = 1,nrot
+                        do j = 1,NA
+                            reference_value = -temp*((1.d0+wk%refpow(r)/wk%ptclpow) - &
+                                &2.d0*real(wk%gout(j,r,1),dp)/(real(nrot,dp)*wk%ptclpow))
+                            if( reference_value > reference_max )then
+                                reference_max = reference_value
+                                reference_mode = [r,j]
+                            endif
+                        enddo
+                    enddo
+                    call assert_true(all(reference_mode == [7,4]), 'the scalar reference resolves the planted mode')
+                    call calc%shiftmap_draw(SHIFTMAP_FULL, TEMP, 0.d0, 0.d0, .true., logz, irot, irho, ialpha, loss, temp_phys=temp, sdev=width)
+                    actual = exp(real(wk%lw(:,:,1),dp)-maxval(real(wk%lw(:,:,1),dp)))
+                    actual = actual/sum(actual)
+                    tv = 0.5d0*sum(abs(actual-expected))
+                    max_tv = max(max_tv,tv)
+                    call assert_int(7, irot, 'a common energy offset preserves the resolved rotation')
+                    call assert_int(4, ialpha, 'a common energy offset preserves the resolved shift cell')
+                    call assert_true(tv <= PROB_TOL, 'common energy offsets preserve shift probability mass')
+                    call assert_true(abs((logz+TEMP*(2.d0+OFFSETS(io)))-calc%shiftmap(SHIFTMAP_FULL)%get_log_area(1)-zref) <= PROB_TOL, &
+                        &'shift evidence retains its common energy offset')
+                    call assert_true(abs(real(width,dp)-width_ref) <= PROB_TOL, 'common offsets preserve the physical shift width')
+                    write(*,'(A,I1,A,ES10.3,A,F5.1,A,ES12.4,A,2I5)') '  case ', icase, ' temperature ', temp, &
+                        &' offset ', OFFSETS(io), &
+                        &': TV ', tv, ' mode ', irot, ialpha
+                enddo
+            enddo
+        enddo
+        write(*,'(A,ES12.4)') '  common-offset max TV ', max_tv
+        call calc%kill
+        deallocate(p, calc, sigma2, refs, ptcls, ctfs, expected, actual)
+    end subroutine test_shiftmap_energy_offset
+
+    !> Two neighbouring radii have a known nonzero width even far from zero, where raw float32 moments cancel.
+    subroutine test_narrow_offset_width()
+        real(dp), parameter :: RHOS(2) = [16.d0, 16.d0+2.d0**(-10)], TEMP = 128.d0
+        real(dp), parameter :: PRIOR_RHOS(3) = [0.d0, RHOS], PHYSICAL_TEMP = 1280.d0
+        integer, parameter :: ROTATIONS(3) = [1, 7, 22]
+        class(parameters), allocatable, target :: p
+        class(polarft_calc), allocatable, target :: calc
+        real, allocatable :: sigma2(:,:)
+        complex(sp), allocatable :: refs(:,:,:,:), ptcls(:,:,:)
+        real(sp), allocatable :: ctfs(:,:,:)
+        type(shiftmap_work), pointer :: wk
+        real(dp) :: areas(2), expected, maxerr, ratio
+        real(sp) :: loss, width
+        integer :: kb(2), i, irot, irho, ialpha, nrot
+        write(*,'(A)') 'test_narrow_offset_width'
+        allocate(p, calc)
+        call make_pftc_kernel(p, calc, 'euclid', 1, 64, 1., 48., 6., 24, 1, 1, &
+            &sigma2, refs, ptcls, ctfs, kb, seed=20261203)
+        call calc%new_shiftmap(SHIFTMAP_FULL, RHOS, 8, kb(2))
+        call calc%gen_shiftmap(SHIFTMAP_FULL, 1, 1)
+        wk => calc%smwork(1,SHIFTMAP_FULL)
+        nrot = calc%get_nrots()
+        wk%ptclpow = 1.d0
+        wk%refpow = 1.d0
+        areas = [calc%shiftmap(SHIFTMAP_FULL)%get_cell_area(1), calc%shiftmap(SHIFTMAP_FULL)%get_cell_area(2)]
+        ! The geometry is exactly representable in float32; a two-point distribution has variance p1*p2*distance**2.
+        expected = (RHOS(2)-RHOS(1))*sqrt(product(areas))/sum(areas)
+        maxerr = 0.d0
+        do i = 1,size(ROTATIONS)
+            wk%gout = real(-50.d0*real(nrot,dp)/(2.d0*TEMP),sp)
+            wk%gout(1,ROTATIONS(i),:) = 0.
+            call calc%shiftmap_mode(SHIFTMAP_FULL, TEMP, 0.d0, irot, irho, ialpha, loss, temp_phys=TEMP, sdev=width)
+            maxerr = max(maxerr,abs(real(width,dp)-expected))
+            call assert_true(width > 0., 'a concentrated off-origin posterior retains its nonzero width')
+            call assert_true(abs(real(width,dp)-expected) < 1.d-7, 'float32 centered moments recover the closed-form two-point width')
+        enddo
+        write(*,'(A,2ES12.4)') '  narrow posterior width and maximum error ', expected, maxerr
+        ! A shift prior keeps the annealed mode at the origin, while the physical mass is narrowly at radius 16.
+        call calc%new_shiftmap(SHIFTMAP_FULL, PRIOR_RHOS, 8, kb(2))
+        call calc%gen_shiftmap(SHIFTMAP_FULL, 1, 1)
+        wk => calc%smwork(1,SHIFTMAP_FULL)
+        wk%ptclpow = 1.d0
+        wk%refpow = 1.d0
+        wk%gout = -3.*real(nrot)
+        wk%gout(1,1,1) = -0.5*real(nrot)
+        wk%gout(1,1,2:3) = 0.
+        ratio = exp(calc%shiftmap(SHIFTMAP_FULL)%get_log_area(3) - calc%shiftmap(SHIFTMAP_FULL)%get_log_area(2) - &
+            &(RHOS(2)**2-RHOS(1)**2))
+        expected = (RHOS(2)-RHOS(1))*sqrt(ratio)/(1.d0+ratio)
+        call calc%shiftmap_mode(SHIFTMAP_FULL, TEMP, 1.d0, irot, irho, ialpha, loss, temp_phys=PHYSICAL_TEMP, sdev=width)
+        call assert_int(1, irho, 'the annealed mode stays at zero under the shift prior')
+        call assert_true(abs(real(width,dp)-expected) < 1.d-7, 'physical moments center on physical mass despite a different annealed mode')
+        write(*,'(A,2ES12.4)') '  prior-separated physical width and error ', expected, abs(real(width,dp)-expected)
+        call calc%kill
+        deallocate(p, calc, sigma2, refs, ptcls, ctfs)
+    end subroutine test_narrow_offset_width
 
     !> The cell scoring of shiftmap_draw (single precision, the mode found in a second pass) against the double scoring
     !! of the same grid: every pair of the fixture at the particle's temperature times 0.1, 1 and 10, on SCORE_SEEDS:
@@ -53,7 +355,7 @@ contains
         real,                allocatable         :: sigma2(:,:)
         complex(sp),         allocatable         :: refs(:,:,:,:), ptcls(:,:,:)
         real(sp),            allocatable         :: ctfs(:,:,:)
-        real(dp),            allocatable         :: rhos(:)
+        real(dp),            allocatable         :: rhos(:), log_ref(:,:,:)
         type(shiftmap_work), pointer             :: wk
         real(dp)                                 :: prior_w, temp, step, rho, pen, loga, l, lmax, errseed, errmax
         real(sp)                                 :: loss
@@ -73,6 +375,7 @@ contains
             nalpha = shiftmap_ndirections(2 * ceiling(DTWOPI * real(kfromto(2),dp) * rhos(size(rhos)) / 64.d0) + 3)
             call pftc%new_shiftmap(SHIFTMAP_FULL, rhos, nalpha, kfromto(2))
             call pftc%shiftmap_dims(SHIFTMAP_FULL, nrho, nalpha)
+            allocate(log_ref(nalpha,nrots,nrho))
             prior_w = 1.d0 / (2.d0 * SIGMA**2)
             wk => pftc%smwork(1,SHIFTMAP_FULL)
             errseed = 0.d0
@@ -93,7 +396,7 @@ contains
                                 do j = 1, nalpha
                                     l = -temp * ((1.d0 + wk%refpow(ro) / wk%ptclpow) - 2.d0 / (real(nrots,dp) *&
                                         &wk%ptclpow) * real(wk%gout(j,ro,ir),dp)) - pen + loga
-                                    errseed = max(errseed, abs(real(wk%lw(j,ro,ir),dp) - real(real(l,sp),dp)) / temp)
+                                    log_ref(j,ro,ir) = l
                                     if( l > lmax )then
                                         lmax = l
                                         imax = [j, ro, ir]
@@ -101,6 +404,9 @@ contains
                                 enddo
                             enddo
                         enddo
+                        ! Relative log masses define the law; the production grid omits a common energy.
+                        errseed = max(errseed, maxval(abs((real(wk%lw,dp)-maxval(real(wk%lw,dp))) - &
+                            &(log_ref-lmax)))/temp)
                         if( any([ialpha, irot, irho] /= imax) ) nmode = nmode + 1
                         npairs = npairs + 1
                     enddo
@@ -110,7 +416,7 @@ contains
                 &': largest |single - double| log mass over the temperature ', errseed
             errmax = max(errmax, errseed)
             call pftc%kill
-            deallocate(refs, ptcls, ctfs, rhos, p, pftc)
+            deallocate(refs, ptcls, ctfs, rhos, log_ref, p, pftc)
             if( allocated(sigma2) ) deallocate(sigma2)
         enddo
         write(*,'(A,I5,A,I5)') '  modes differing from the double scoring''s: ', nmode, ' of ', npairs

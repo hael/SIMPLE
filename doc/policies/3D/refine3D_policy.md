@@ -1210,8 +1210,13 @@ particles of a block, and the fixed product then uses a tenth to a fifth of
 its pairs. On beta-galactosidase (four parts of six threads) the dense score
 loop costs 0.38-0.40 of the per-pair routine's and the `state` mode's 0.53.
 
-The tail of every pair is single precision where only last bits move, double
-where a result is decided (2026-11-29, `float32_kernels_and_pcg_precond.md`).
+The matching tail exercises the intended GPU precision boundaries on the CPU
+(2026-11-30, `float32_precision_diagnosis.md`): bulk work and bounded partial
+sums in float32, with small host-side constants and final reductions in double.
+It has no backend switch or dependency on MLX. The shared reference memo and
+its summation layout remain in place. Matrix products use full float32
+precision; a GPU build must disable reduced-precision product modes for these
+accuracy bounds.
 The distance conversion (`euclid_dists_from_crvec`) takes the inverse
 transform's row in single precision with the norm's reciprocal and the bound
 rounded once from double, one fused multiply-add per rotation, and marks an
@@ -1219,15 +1224,31 @@ invalid distance by a select. The draw's and the quadrature's weights
 (`posterior_weights`, used by `draw_posterior_row` and `inpl_quadrature`) are
 single-precision arguments, clamped at 80/temp, through the array exponential
 `exp_neg_array` (`simple_math.f90`: within two units in the last place of
-float32, exactly 0 from exp(-80) on); the weights' sum, the cumulative sum and
-the target stay double. The shift map's cell scoring (`shiftmap_draw`, reached
-in production through `shiftmap_mode`) forms each cell's tempered log mass in
-single precision and finds the maximum in a second pass. On the benchmark's
-5 million pairs 0.016 % of the drawn rotations differ from the double tail's;
-the fills stay identical across threads, batches and parts; the testers hold
-each piece to its double formula (`test_dists_single_precision`,
-`test_draw_single_precision`, `test_cell_scoring_single_precision`,
-`unit_numerics` suite math).
+float32, exactly 0 from exp(-80) on). The row draw uses compensated float32
+totals and cumulative sums, with its keyed variate rounded to float32, as in
+the fused GPU toy. The host-side insertion quadrature retains its double
+finalization.
+
+The shift map's cell scoring (`shiftmap_draw`, reached in production through
+`shiftmap_mode`) removes each rotation's cross-term baseline and the shared
+energy baseline before forming float32 log masses. Only absolute evidence
+restores the discarded constant. The maximum is selected from these centered
+scores. The physical-temperature weights and moment products are float32;
+compensated angular-row partials are combined in double. Spatial moments are
+centered near the physical posterior mode, which can differ from the annealed
+search mode under a shift prior. This preserves narrow widths at large shifts
+without a double per-cell loop. Disk sampling selects a row from the partial
+masses, then uses its float32 cumulative sum.
+
+Tests use independent direct residuals, representable common energy offsets,
+resolved posterior decisions, and closed-form narrow widths, including
+different physical and annealed modes. The original scalar/FFT comparisons
+remain (`test_dists_single_precision`, `test_draw_single_precision`,
+`test_cell_scoring_single_precision`); the math suite additionally pins the
+compensated reductions. The November 29 benchmark's 0.016 % changed draws was
+a measurement of that earlier implementation, not a robustness guarantee for
+this arithmetic or for PfCRT. GPU-specific FFT and reduction behavior must
+still be checked when an actual backend is integrated.
 
 ### Continuous in-plane policy
 

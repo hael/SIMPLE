@@ -5,7 +5,7 @@ use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
 use simple_defs,      only: TINY, dp, DPI, PI, logfhandle
 use simple_linalg,    only: rad2deg
 use simple_error,     only: simple_exception
-use simple_math,      only: hpsort, exp_neg_array
+use simple_math,      only: hpsort, exp_neg_array, sum_compensated, cumsum_compensated
 use simple_oris,      only: oris
 use simple_sym,       only: sym
 use simple_ori_utils, only: euler2m
@@ -1795,8 +1795,7 @@ contains
         real(dp), intent(in)    :: u
         integer,  intent(out)   :: which
         real,     intent(out)   :: dist
-        real(dp) :: wsum, csum, tgt
-        real     :: dmin, invalid
+        real     :: wsum, tgt, prefix(n), dmin, invalid
         integer  :: r, imin
         invalid = 0.1 * huge(invalid)
         which   = 0
@@ -1814,16 +1813,13 @@ contains
         if( imin == 0 ) return
         ! the mode's weight is exp(0) = 1 whatever temp, so wsum >= 1
         call posterior_weights(n, dists, temp, dmin, invalid, w(1:n))
-        wsum = 0.d0
-        do r = 1,n
-            wsum = wsum + real(w(r),dp)
-        enddo
-        tgt    = u * wsum
-        csum   = 0.d0
+        ! The GPU tail's policy: float32 weights, compensated total/prefixes, and a float32 variate.
+        wsum = sum_compensated(w(1:n))
+        tgt = real(u) * wsum
+        call cumsum_compensated(w(1:n), prefix)
         do r = 1,n
             if( w(r) <= 0. ) cycle
-            csum = csum + real(w(r),dp)
-            if( csum >= tgt )then
+            if( prefix(r) >= tgt )then
                 which = r
                 exit
             endif
