@@ -51,6 +51,9 @@ Silent ones first.
   partial reconstruction.
 - 3D has no in-plane insertion since 2026-11-17 (removed by the maintainer; `refine3D_policy.md`): each pose enters
   at its own angle with the table's weight. 2D keeps it (`strategy2D_prob%insert_inplane`).
+- The draw's and the quadrature's weights come from `posterior_weights` through `exp_neg_array`
+  (`simple_math`: single precision, exactly 0 from exp(-80) on); their sums and the draw's target are double
+  (`test_draw_single_precision`).
 - The pass's context memory is checked against `ptcl_buffer_budget` with a warning, not a stop.
 
 ## Where to start

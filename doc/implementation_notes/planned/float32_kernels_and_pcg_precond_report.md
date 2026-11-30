@@ -298,7 +298,9 @@ iterations, with the arms' patches, judged against a known truth or by the half 
 - The defects above: the symmetry-axis search's thread dependence, the PCG's box-128 thread non-identity, the
   estimated FFTW plans of seeded runs, and the fragile line-search recovery in the polar shift search.
 
-**Proposed skill lines (not applied).**
+**Proposed skill lines.** Applied 2026-11-30, corrected where the code differs: the interp body is inlined into
+neither gather, the euclid kernel's passes are `CART_EUCLID_CHUNK` pixels, and the seed note went to
+`simple-modern-fortran`.
 - `simple-main-pftc`: the distance conversion and the shift map's cell scoring are single precision with the
   decisions in double; their checks are `test_dists_single_precision` and `test_cell_scoring_single_precision`; the
   shift-map fixture takes its seed after `params%new`. The shift search's Euclidean kernels must stay double: float32

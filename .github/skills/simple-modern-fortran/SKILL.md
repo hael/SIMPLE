@@ -186,6 +186,19 @@ thread safety. For every parallel region you add or change:
   is a submodule of the module it tests, and fixtures several tests share are
   `simple_test_<x>_fixture` modules in `src/main/commanders/test/` (policy 4.3).
 
+## Vectorisation
+
+The Release build has no fast maths, so gfortran needs help to vectorise a hot loop:
+
+- Avoid `min`/`max` (their NaN branches), `nint` and arithmetic inside `merge`'s arms in the loop.
+- Put a loop over complex arrays in a routine with explicit-shape dummies; over local arrays it stayed scalar.
+- Under `-fPIC` a public module procedure is not inlined into a loop, even in its own module; a private
+  body may be, but is not always. Check the object (`nm`, `objdump -d`) before claiming a call is gone.
+- Float32 partial sums added in double pay where a kernel is arithmetic-bound and its consumer tolerates
+  last-bit noise, not where an optimiser was tuned for a double cost
+  (`doc/implementation_notes/planned/float32_kernels_and_pcg_precond_report.md`).
+- `params%new` reseeds the process: a test fixture built by it takes its seed afterwards.
+
 ## Debugging And Build Notes
 
 - Debug build: `./compile_debug.sh` (runtime checks including bounds; `--traps`

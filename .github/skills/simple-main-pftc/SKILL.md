@@ -47,6 +47,11 @@ Silent ones first: nothing reports these.
   are remade only when the shell weights change bits (`wj_from`). Its arithmetic is not frozen (ruling
   2026-11-23): a change is judged by the kernel's tester, the bench's team identity and `simulated_workflow`, and
   re-baselines the estimated-plan identity files of `polar_matching_bench suite=shiftmap`.
+- The tables' distance conversion and the shift map's cell scoring sum in single precision; what they
+  decide (minima, the selected cell) is double (checks `test_dists_single_precision`,
+  `test_cell_scoring_single_precision`). The shift search's Euclidean kernels stay double: float32 terms
+  cost L-BFGS-B about 9 % more evaluations and its recovery after the in-plane callback changes the
+  rotation (`test_grid_ptcl_search`).
 - References are stored per half (`pfts_refs(:,:,iref,ieo)`) and picked by the particle's `iseven`;
   sigma2 is two spectra, one per half.
 - Shift matrices span only the searched shells `kfromto(1):kfromto(2)` (`gen_shmat4aln_8`; the

@@ -69,7 +69,8 @@ Call orders (callers `calc_3Drec`, `restore_state_from_parts`, `accumulate_pcg_s
 
 - `build/bin/simple_test_exec test=unit_reconstruction` (about 7 s; `suite=list`, e.g.
   `weighted_insertion`, `frozen_accumulator`); `test=unit_image suite=trailing_reconstruction_blend`.
-- `test=pcg_recon` (12 gated stages): a change to the PCG kernel, scale, masks, symmetry, weights,
+- `test=pcg_recon` (14 gated stages; 13 the fixed-iteration solve without the exit application, 14
+  `dot_real_volume`'s line partials, added in double): a change to the PCG kernel, scale, masks, symmetry, weights,
   preconditioner or box conversion adds a kernel-versus-matrix-free gate there.
 - Nightly: `test=lib_reconstruction` (`pcg_half_set`, `pcg_sparse_sampling`,
   `fractional_reconstruction`, ...), `test=pcg_frac_update`; `flex/`: `test=unit_heterogeneity`.

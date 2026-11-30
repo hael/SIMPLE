@@ -49,6 +49,8 @@ Silent ones first: nothing reports these.
   `class default` `THROW_HARD`. `opt_callback` runs at each accepted `lbfgsb` iterate, `x` updated, and
   may change the objective (the discrete in-plane angle of `pftc_shsrch_grad`); under `lm` it runs after
   each accepted step, `x` and `x_8` updated, and the objective is evaluated again there (counted).
+  Under `lbfgsb` a callback that changes the objective leaves the old cost and gradient for the next line
+  search; its recovery needs a cost resolved at tiny steps (why the polar shift search stays double).
 - `lm` needs `set_fdfcurvfun_8` (cost, gradient and a symmetric positive semi-definite curvature, in
   double precision; `new` stops without it) and ignores the other cost pointers: a client that sets both
   runs under either solver. It starts at `x` (projected into `limits`), `limits` are optional, and on a

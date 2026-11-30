@@ -51,6 +51,10 @@ Silent ones first: nothing reports these.
   `set_ptcl` writes only its slot (the batch fills slots in a parallel loop); `new`, `set_ref`,
   `set_sigma2`, `new_ptcls`, `set_ptcl_inds`, `read` and `write` are serial. One `cartft_pose_opt` per
   particle search object; `cartft_pose_work` is summed per thread.
+- `pose_normal_terms` dispatches on the slot's objective. Euclid runs `pose_normal_terms_sp`: the pixel table
+  built in `fill_ptcl`, the array gather in passes of `CART_EUCLID_CHUNK` pixels, float32 partials per block
+  of `CART_EUCLID_BLOCK` added in double. cc runs `pose_normal_terms_dp`, also the float32 kernel's
+  reference (`test_euclid_kernel_single_precision`: the gradient is judged as the Gauss-Newton step it moves).
 - `gather_ref(state, iseven, q, val, grad)` is the point query of the polar view refinement: q on the native
   lattice, the value in a polar section's scale, the gradient per native unit.
 - Failures: a slot without power or with an unusable sigma2 shell is invalid (`ptcl_is_valid`), a

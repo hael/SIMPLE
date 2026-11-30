@@ -45,6 +45,9 @@ Silent ones first: nothing reports these.
   derivative must be continuous (cftc's LM) uses the quadratic B-spline, whose on-grid response
   (1/8, 3/4, 1/8: `bspline3_stencil_envelope_1d`) cftc divides out through `ref_weight`. Change the two
   together.
+- The B-spline gather has an array form `gather_packed_bspline3_window_grad_n` (cftc's float32 kernel) and a
+  point form `gather_packed_bspline3_window_grad` (the per-pixel kernels), both over the private body
+  `bspline3_gather`. GCC inlines that body into neither (a call per point); check the object before claiming it.
 - `center_embed_real3d`, `center_crop_real3d` and the centred-crop envelope `error stop` (not
   THROW_HARD) on a non-cubic array or an odd size difference.
 - `kbinterpol` is a value type with pure methods: safe in any thread. `prep2D_inv_instrfun4mul` and
