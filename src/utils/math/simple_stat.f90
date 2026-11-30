@@ -699,6 +699,12 @@ contains
         endif
     end function pearsn_3d
 
+    !> Fisher z of a correlation r over neff independent coefficients (its z-score against zero correlation)
+    real function fisher_z( r, neff )
+        real, intent(in) :: r, neff
+        fisher_z = atanh(min(max(r, -0.999999), 0.999999)) * sqrt(max(neff - 3., 1.))
+    end function fisher_z
+
     function spear( n, rank1, rank2 ) result( r )
         integer, intent(in) :: n, rank1(n), rank2(n)
         real :: r

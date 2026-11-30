@@ -1,6 +1,7 @@
 !@descr: flex_pca plane store: application-owned resident planes and disk-cache session
 !! Shared-memory runs retain prepped Fourier planes when the disk cache is in use. Fetches return
 !! a held batch by copy because passes modify planes in place; rows fill 0.25*MemAvailable at most.
+!! A resident store (enable resident) holds every row, with no cache and no budget; held is readable in place.
 module simple_flex_pca_planes
 use simple_core_module_api, only: dp, fplane_type, logfhandle, simple_exception, tic, timer_int_kind, toc
 use simple_builder,              only: builder
@@ -15,9 +16,10 @@ public :: flex_plane_store
 
 type :: flex_plane_store
     private
-    type(fplane_type),          allocatable :: held(:)                !< by project row; held when cmplx_plane is allocated
+    type(fplane_type),          allocatable, public :: held(:)        !< by project row; held when cmplx_plane is allocated
     type(flex_pca_plane_cache), allocatable :: cache
     logical                                 :: l_on         = .false.
+    logical                                 :: l_resident   = .false. !< every row held: no cache, no budget
     logical                                 :: l_full       = .false. !< budget reached: no more rows are stored
     logical                                 :: l_key_set    = .false.
     logical                                 :: l_cached_key = .false. !< read path the held planes came from
@@ -83,11 +85,19 @@ contains
         call self%cache%fill(i, img)
     end subroutine plane_store_fill_cached_image
 
-    subroutine plane_store_enable( self, nrows )
+    subroutine plane_store_enable( self, nrows, resident )
         class(flex_plane_store), intent(inout) :: self
         integer,                 intent(in)    :: nrows
+        logical, optional,       intent(in)    :: resident
         real(dp) :: gb_avail
         if( self%l_on ) return
+        if( present(resident) ) self%l_resident = resident
+        if( self%l_resident )then
+            allocate(self%held(nrows))
+            self%gb_budget = huge(self%gb_budget)
+            self%l_on      = .true.
+            return
+        endif
         if( .not. self%cache_in_use() )then
             write(logfhandle,'(A)') '>>> FLEX_PCA RESIDENT PLANES OFF: planes are held only on the cropped grid &
                 &(run with cache=yes to enable)'
@@ -190,9 +200,11 @@ contains
         class(flex_plane_store), intent(inout) :: self
         integer :: i
         if( self%l_on )then
-            write(logfhandle,'(A,I0,A,F8.1,A,I0,A,I0,A)') '>>> FLEX_PCA RESIDENT PLANES: held ', self%nheld, &
-                &' rows (', self%gb_held, ' GB), batches served=', self%nserved, ' read+prepped=', self%nprepped
-            call flush(logfhandle)
+            if( .not. self%l_resident )then
+                write(logfhandle,'(A,I0,A,F8.1,A,I0,A,I0,A)') '>>> FLEX_PCA RESIDENT PLANES: held ', self%nheld, &
+                    &' rows (', self%gb_held, ' GB), batches served=', self%nserved, ' read+prepped=', self%nprepped
+                call flush(logfhandle)
+            endif
             do i = 1, size(self%held)
                 if( allocated(self%held(i)%cmplx_plane) )    deallocate(self%held(i)%cmplx_plane)
                 if( allocated(self%held(i)%ctfsq_plane) )    deallocate(self%held(i)%ctfsq_plane)
@@ -205,6 +217,7 @@ contains
             deallocate(self%cache)
         endif
         self%l_on = .false.; self%l_full = .false.; self%l_key_set = .false.; self%l_cached_key = .false.
+        self%l_resident = .false.
         self%nheld = 0; self%nserved = 0; self%nprepped = 0; self%gb_held = 0.d0; self%gb_budget = 0.d0
     end subroutine plane_store_kill
 

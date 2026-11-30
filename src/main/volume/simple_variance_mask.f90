@@ -4,7 +4,7 @@ use simple_core_module_api, only: dp, eigh, find_img_smpd, find_ldim_nptcls, hps
 use simple_image,           only: image
 implicit none
 
-public :: write_variance_mask, variance_mask_groups
+public :: write_variance_mask, variance_mask_groups, half_variance
 private
 
 integer, parameter :: VARMASK_NGROUPS = 10, VARMASK_PERBIN = 1300, VARMASK_NBIN_MIN = 20, VARMASK_KM_ITS = 40
@@ -123,7 +123,7 @@ contains
             &int2str(q)//'-dim latent'
     end function variance_mask_groups
 
-    subroutine half_variance( evens, odds, w, mskdiam, n, smpd, sph, sup, vs )
+    subroutine half_variance( evens, odds, w, mskdiam, n, smpd, sph, sup, vs, de, dv )
         type(string),         intent(in)               :: evens(:), odds(:)
         real(dp),             intent(in)               :: w(:)
         real,                 intent(in)               :: mskdiam
@@ -131,6 +131,7 @@ contains
         real,                 intent(out)              :: smpd
         logical,              allocatable, intent(out) :: sph(:,:,:), sup(:,:,:)
         real,                 allocatable, intent(out) :: vs(:,:,:)
+        real,    allocatable, optional, intent(out) :: de(:,:,:,:), dv(:,:,:,:)
         real,     allocatable :: e(:,:,:,:), o(:,:,:,:), em(:,:,:), om(:,:,:), v(:,:,:)
         real(dp), allocatable :: wn(:)
         integer               :: ldim(3), nm, j, ifoo
@@ -164,6 +165,15 @@ contains
         end do
         vs = smoothed(v, n, smpd, 2.35482 * VARMASK_SIG * smpd)
         where( .not. sph ) vs = 0.
+        ! the per-state scaled deviations from the weighted means, for site discovery's factor split
+        if( present(de) .and. present(dv) )then
+            do j = 1, nm
+                e(:,:,:,j) = e(:,:,:,j) - em
+                o(:,:,:,j) = o(:,:,:,j) - om
+            end do
+            call move_alloc(e, de)
+            call move_alloc(o, dv)
+        endif
 
     contains
 
