@@ -9,6 +9,7 @@ implicit none
 private
 public :: prepare_tree_flex, prepare_tree_refine, collect_tree_fit, split_tree_states, write_tree_mask, write_tree_groups, tree_node_rows
 public :: write_tree_record, read_tree_record, tree_value, get_tree_node
+public :: read_flex_coords, write_tree_labels, register_tree_maps
 #include "simple_local_flags.inc"
 
 contains
@@ -116,12 +117,13 @@ contains
     end subroutine prepare_tree_flex
 
     ! Compact occupied labels for refine3D, returning corresponding map references in that order.
-    subroutine prepare_tree_refine( node, destination, volumes, l_write )
+    subroutine prepare_tree_refine( node, destination, volumes, l_write, rows )
         use simple_syslib, only: file_exists
         type(flex_tree_node), intent(in)               :: node
         type(string),         intent(in)               :: destination
         type(string),         allocatable, intent(out) :: volumes(:)
         logical,              optional, intent(in)     :: l_write
+        logical,              optional, intent(in)     :: rows(:)   ! further eligible rows (a site ranks the node's entry rows)
         type(sp_project), allocatable :: project
         logical,          allocatable :: selected(:)
         integer,          allocatable :: states(:), boxes(:)
@@ -129,6 +131,7 @@ contains
         integer                       :: i
         allocate(project)
         call load_node(node, project, selected, states)
+        if( present(rows) ) selected = selected .or. rows
         allocate(volumes(size(states)), boxes(size(states)), smpds(size(states)))
         do i = 1, size(states)
             call project%get_vol('vol', states(i), volumes(i), smpds(i), boxes(i))
@@ -229,18 +232,47 @@ contains
 
     subroutine write_tree_groups( fit_dir, fit_project, destination, ngroups )
         use simple_defs,          only: PI
-        use simple_fileio,        only: fopen, fclose, fileiochk
         use simple_variance_mask, only: variance_mask_groups
         type(string), intent(in)  :: fit_dir, fit_project, destination
         integer,      intent(out) :: ngroups
         type(sp_project), allocatable :: project
         real,             allocatable :: z(:,:), dirs(:,:)
         integer,          allocatable :: pinds(:), labels(:), child(:), groups(:)
-        character(len=8192)           :: line
-        real                          :: e(3), u(2)
-        integer                       :: funit, ios, n, q, k, j, g, i, ieo, ilab
-        call fopen(funit, string(fit_dir%to_char()//'/flex_pca_coordinates.txt'), status='old', action='read', iostat=ios)
-        call fileiochk('write_tree_groups: cannot read the fit''s flex_pca_coordinates.txt', ios)
+        real                          :: e(3)
+        integer                       :: n, j, g, i
+        call read_flex_coords(fit_dir%to_char()//'/flex_pca_coordinates.txt', pinds, z)
+        n = size(pinds)
+        allocate(project)
+        call project%read(fit_project)
+        allocate(dirs(3,n))
+        do j = 1, n
+            e         = project%os_ptcl3D%get_euler(pinds(j)) * PI / 180.
+            dirs(:,j) = [sin(e(2))*cos(e(1)), sin(e(2))*sin(e(1)), cos(e(2))]
+        end do
+        labels = variance_mask_groups(z, dirs)
+        allocate(child(project%os_ptcl3D%get_noris()), source=0)
+        child(pinds) = labels
+        do i = 1, size(child)
+            call project%os_ptcl3D%set_state(i, child(i))
+        end do
+        groups  = pack([(g, g=1,maxval(child))], [(count(child == g) > 0, g=1,maxval(child))])
+        ngroups = size(groups)
+        call write_stage_project(project, destination, child > 0, groups, .false.)
+        call project%kill
+        deallocate(project)
+    end subroutine write_tree_groups
+
+    ! A fit's flex_pca_coordinates.txt: per particle its project row and its latent coordinates z1..zq.
+    subroutine read_flex_coords( fname, pinds, z )
+        use simple_fileio, only: fopen, fclose, fileiochk
+        character(len=*),     intent(in)  :: fname
+        integer, allocatable, intent(out) :: pinds(:)
+        real,    allocatable, intent(out) :: z(:,:)
+        character(len=8192) :: line
+        real    :: u(2)
+        integer :: funit, ios, n, q, k, ieo, ilab
+        call fopen(funit, string(fname), status='old', action='read', iostat=ios)
+        call fileiochk('read_flex_coords: cannot read '//fname, ios)
         n = 0
         q = 0
         do
@@ -260,24 +292,6 @@ contains
             read(line,*) pinds(k), ieo, ilab, u(1), u(2), z(k,:)
         end do
         call fclose(funit)
-        allocate(project)
-        call project%read(fit_project)
-        allocate(dirs(3,n))
-        do j = 1, n
-            e         = project%os_ptcl3D%get_euler(pinds(j)) * PI / 180.
-            dirs(:,j) = [sin(e(2))*cos(e(1)), sin(e(2))*sin(e(1)), cos(e(2))]
-        end do
-        labels = variance_mask_groups(z, dirs)
-        allocate(child(project%os_ptcl3D%get_noris()), source=0)
-        child(pinds) = labels
-        do i = 1, size(child)
-            call project%os_ptcl3D%set_state(i, child(i))
-        end do
-        groups  = pack([(g, g=1,maxval(child))], [(count(child == g) > 0, g=1,maxval(child))])
-        ngroups = size(groups)
-        call write_stage_project(project, destination, child > 0, groups, .false.)
-        call project%kill
-        deallocate(project)
 
     contains
 
@@ -290,7 +304,50 @@ contains
             end do
         end function nwords
 
-    end subroutine write_tree_groups
+    end subroutine read_flex_coords
+
+    ! A stage project carrying one label per project row (0 = out of the stage); the node's rows, or those of rows, are eligible.
+    subroutine write_tree_labels( node, labels, destination, rows )
+        type(flex_tree_node), intent(in) :: node
+        integer,              intent(in) :: labels(:)
+        type(string),         intent(in) :: destination
+        logical, optional,    intent(in) :: rows(:)
+        type(sp_project), allocatable :: project
+        logical, allocatable :: selected(:)
+        integer, allocatable :: states(:)
+        integer :: i, g
+        allocate(project)
+        call load_node(node, project, selected, states)
+        if( present(rows) ) selected = selected .or. rows
+        if( size(labels) /= size(selected) ) THROW_HARD('write_tree_labels: one label per project row')
+        do i = 1, size(labels)
+            call project%os_ptcl3D%set_state(i, merge(labels(i), 0, selected(i)))
+        end do
+        states = pack([(g, g=1,maxval([0, labels]))], [(count(labels == g .and. selected) > 0, g=1,maxval([0, labels]))])
+        call write_stage_project(project, destination, selected .and. labels > 0, states, .false.)
+        call project%kill
+    end subroutine write_tree_labels
+
+    ! Registers the state maps a reconstruct3D stage wrote beside its project as the project's state volumes.
+    subroutine register_tree_maps( project_file, nstates )
+        use simple_fileio,          only: get_fpath
+        use simple_syslib,          only: file_exists
+        use simple_imghead,         only: find_img_smpd
+        use simple_refine3D_fnames, only: refine3D_state_vol_fname
+        type(string), intent(in) :: project_file
+        integer,      intent(in) :: nstates
+        type(sp_project), allocatable :: project
+        type(string) :: vol
+        integer :: s
+        allocate(project)
+        call project%read_segment('out', project_file)
+        do s = 1, nstates
+            vol = get_fpath(project_file)//refine3D_state_vol_fname(s)
+            if( file_exists(vol) ) call project%add_vol2os_out(vol, find_img_smpd(vol), s, 'vol')
+        enddo
+        call project%write_segment_inside('out', project_file)
+        call project%kill
+    end subroutine register_tree_maps
 
     ! Each occupied positive state becomes one child; empty labels never create children.
     subroutine split_tree_states( node, decision, children )
@@ -416,15 +473,23 @@ contains
     end subroutine write_tree_record
 
     subroutine read_tree_record( fname, lines )
-        use simple_fileio, only: fopen, fclose, fileiochk, nlines
+        use simple_fileio, only: fopen, fclose, fileiochk
         type(string),              intent(in)  :: fname
         type(string), allocatable, intent(out) :: lines(:)
         character(len=8192) :: buf
-        integer :: funit, ios, i
-        allocate(lines(nlines(fname)))
+        integer :: funit, ios, i, n
+        ! every line, comments included (nlines counts only non-comment lines)
         call fopen(funit, fname, status='old', action='read', iostat=ios)
         call fileiochk('read_tree_record: cannot read '//fname%to_char(), ios)
-        do i = 1, size(lines)
+        n = 0
+        do
+            read(funit,'(A)',iostat=ios) buf
+            if( ios /= 0 ) exit
+            n = n + 1
+        end do
+        rewind(funit)
+        allocate(lines(n))
+        do i = 1, n
             read(funit,'(A)') buf
             lines(i) = trim(buf)
         end do

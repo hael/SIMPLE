@@ -23,6 +23,7 @@ type, abstract :: flex_tree_strategy
     type(flex_tree_node),  allocatable :: jparent
     type(string)                       :: workdir
     class(commander_base), pointer     :: flex_runner => null(), refine_runner => null()
+    logical,               allocatable :: entry_rows(:)
     integer                            :: nrows = 0, part_nthr = 0
     logical                            :: initialized = .false.
     logical                            :: completed   = .false.
@@ -42,7 +43,10 @@ type, abstract :: flex_tree_strategy
     procedure, private         :: read_state
     procedure, private         :: node_dir
     procedure, private         :: run_node_flex
+    procedure, private         :: seed_node
     procedure, private         :: refine_node
+    procedure, private         :: refine_stage
+    procedure, private         :: rec_stage
     procedure, private         :: split_node
     procedure, private         :: apply_node_decision
     procedure, private         :: publish_results
@@ -385,6 +389,7 @@ contains
     end subroutine inmem_execute
 
     subroutine run_node( self, params, cline, inode, node, decision, children )
+        use simple_flex_tree_project_gateway, only: tree_node_rows
         class(flex_tree_strategy), intent(inout)            :: self
         type(parameters),          intent(in)               :: params
         class(cmdline),            intent(in)               :: cline
@@ -394,15 +399,18 @@ contains
         type(flex_tree_node),      allocatable, intent(out) :: children(:)
         logical :: ready
         if( .not. associated(self%flex_runner) ) THROW_HARD('FLEX tree runners are not set')
+        ! the sites and seeds select from the node's starting rows, rows its fit leaves unassigned included
+        self%entry_rows = tree_node_rows(node)
         call self%run_node_flex(params, cline, self%flex_runner, inode, node, ready)
+        if( ready ) call self%seed_node(params, cline, inode, node, ready)
         if( ready )then
-            call self%refine_node(params, cline, self%refine_runner, inode, node)
+            call self%refine_node(params, cline, inode, node)
             call self%split_node(node, decision, children)
         else
-            ! A small child retains its inherited refined map and original membership.
+            ! A small child, or one without split seeds, retains its inherited refined map and original membership.
             decision = flex_tree_decision()
             decision%outcome = TREE_LEAF
-            decision%reason = 'Insufficient particles for the paired FLEX fit (100 per mod-4 half)'
+            decision%reason = 'Insufficient particles for the paired FLEX fit (100 per mod-4 half) or no split seeds'
             allocate(children(0))
         endif
     end subroutine run_node
@@ -514,14 +522,15 @@ contains
         if( .not. ready ) return
         if( .not. params%pcg_mskfile%is_blank() ) mask = params%pcg_mskfile
         if( allocated(self%jparent) )then
-            ! a child's mask: the parent's flex states its rows occupy (the parent's stA0 maps once stA0 is ported)
+            ! a child's mask: the parent's recB0 maps (its seeding states, full box) of the states its rows occupy
             parent = self%jparent
             mask   = get_fpath(directory)//'variance_mask.mrc'
-            call write_tree_mask(parent%models(1)%project_file, params%mskdiam, mask, nmaps, tree_node_rows(node))
+            call write_tree_mask(get_fpath(parent%project_file)//'../recB0/rec.simple', params%mskdiam, mask, nmaps, &
+                &tree_node_rows(node))
             if( nmaps < 2 )then
                 mask = parent%mask_file
                 write(logfhandle,'(A,I0,A,I0,A)') '>>> FLEX TREE node ', inode, ' occupies ', nmaps, &
-                    &' parent flex state(s): it inherits its parent''s mask'
+                    &' parent recB0 state(s): it inherits its parent''s mask'
             endif
             node%mask_file = mask
         endif
@@ -577,64 +586,192 @@ contains
 
     end subroutine run_node_flex
 
-    ! Ordinary hard-label multistate refinement, initialized from the FLEX state maps and poses.
-    ! the node's whole refinement procedure, swapped by editing this routine: stage A 15 A box 64, then stage B 10 A box 88
-    subroutine refine_node( self, params, cline, refine_runner, inode, node )
-        use simple_parameters,     only: parameters
-        use simple_cmdline,        only: cmdline
-        use simple_commander_base, only: commander_base
-        use simple_string_utils,   only: int2str
+    ! The node's split seeds. stA0 refines the fit's states one pass and recB0 maps them at the full box; the sites are where
+    ! those maps differ (site_discover) and each site's two-group image EM (site_rank) starts from the tails of the fit's
+    ! latent. The seeds are the site whose kept pole is strongest; when no site splits, the node stays a leaf.
+    ! l_seeded: two seed groups, their maps made (stage seeds)
+    subroutine seed_node( self, params, cline, inode, node, l_seeded )
+        use simple_defs,                      only: dp, logfhandle
+        use simple_syslib,                    only: file_exists, simple_touch
+        use simple_fileio,                    only: get_fpath, nlines, fopen, fclose, fileiochk
+        use simple_string_utils,              only: int2str_pad, str2real
+        use simple_refine3D_fnames,           only: refine3D_state_halfvol_fname
+        use simple_sp_project,                only: sp_project
+        use simple_site_discover,             only: discover_sites
+        use simple_commanders_site_rank,      only: commander_site_rank
+        use simple_flex_tree_project_gateway, only: prepare_tree_refine, read_tree_record
+        class(flex_tree_strategy), intent(inout) :: self
+        type(parameters),          intent(in)    :: params
+        class(cmdline),            intent(in)    :: cline
+        integer,                   intent(in)    :: inode
+        type(flex_tree_node),      intent(inout) :: node
+        logical,                   intent(out)   :: l_seeded
+        type(commander_site_rank)  :: xrank
+        type(cmdline), allocatable :: rank_cline
+        type(string),  allocatable :: volumes(:), evens(:), odds(:), lines(:)
+        real(dp),      allocatable :: counts(:)
+        integer,       allocatable :: labels(:), seeds(:), best(:)
+        type(string) :: fit, sdir, kdir, recdir
+        real    :: margin, bestm
+        integer :: nsite, nsites, k, ks, s, i
+        logical :: l_done, l_sdone
+        l_seeded = .false.
+        fit = node%models(1)%project_file
+        call self%refine_stage(params, cline, inode, node, 'stA0', 15., 64, 2500, 1, l_done, npeaks=2)
+        if( l_done ) return
+        call self%rec_stage(params, inode, node, 'recB0', 0)
+        ! the sites: where the recB0 half maps of the populated stA0 states differ, the states weighted by their populations
+        sdir = self%stage_directory(inode, 'sites', l_sdone)
+        if( .not. l_sdone )then
+            labels = node_labels(node%project_file)
+            recdir = get_fpath(node%project_file)
+            allocate(evens(0), odds(0), counts(0))
+            do s = 1, maxval([0, labels])
+                if( count(labels == s) == 0 ) cycle
+                evens  = [evens, recdir//refine3D_state_halfvol_fname(s, 'even', unfil=.true.)]
+                odds   = [odds,  recdir//refine3D_state_halfvol_fname(s, 'odd',  unfil=.true.)]
+                counts = [counts, real(count(labels == s), dp)]
+            end do
+            if( size(counts) >= 2 ) call discover_sites(evens, odds, counts, params%mskdiam, sdir%to_char(), nsite, &
+                &trim(params%pgrp))
+            call simple_touch(sdir//'/'//STEP_DONE)
+        endif
+        nsites = 0
+        if( file_exists(sdir//'/sites.txt') )then
+            call read_tree_record(sdir//'/sites.txt', lines)
+            nsites = count([(index(adjustl(lines(i)%to_char()), '#') /= 1 .and. lines(i)%strlen_trim() > 0, i=1,size(lines))])
+        endif
+        ! each site's EM over the node's entry rows, inside the site's mask
+        do k = 1, nsites
+            kdir = self%stage_directory(inode, 'site_'//int2str_pad(k, 2), l_sdone)
+            if( l_sdone ) cycle
+            call prepare_tree_refine(node, kdir//'/s.simple', volumes, rows=self%entry_rows)
+            allocate(rank_cline)
+            call self%stage_command(params, kdir//'/s.simple', 'site_rank', rank_cline)
+            call rank_cline%delete('nparts')
+            call rank_cline%set('infile', get_fpath(fit)//'flex_pca_coordinates.txt')
+            call rank_cline%set('pcg_mskfile', sdir//'/site_'//int2str_pad(k, 2)//'.mrc')
+            call self%execute_stage(xrank, rank_cline, kdir)
+            call rank_cline%kill
+            deallocate(rank_cline)
+        enddo
+        bestm = -huge(bestm)
+        ks    = 0
+        do k = 1, nsites
+            kdir  = self%node_dir(inode)//'/site_'//int2str_pad(k, 2)
+            seeds = read_ints(kdir//'/site_seeds.txt')
+            if( maxval([0, seeds]) < 2 ) cycle
+            margin = kept_margin(kdir//'/site_pole_rule.txt')
+            if( margin > bestm )then
+                bestm = margin
+                best  = seeds
+                ks    = maxval(seeds)
+            endif
+        enddo
+        if( ks < 2 )then
+            write(logfhandle,'(A,I0,A)') '>>> FLEX TREE node ', inode, ': no site splits; it stays a leaf'
+            return
+        endif
+        call self%rec_stage(params, inode, node, 'seeds', 64, best)
+        l_seeded = .true.
+
+    contains
+
+        function node_labels( project_file ) result( lab )
+            type(string), intent(in) :: project_file
+            integer, allocatable :: lab(:)
+            type(sp_project) :: proj
+            call proj%read_segment('ptcl3D', project_file)
+            lab = [(max(0, proj%os_ptcl3D%get_state(i)), i=1,proj%os_ptcl3D%get_noris())]
+            call proj%kill
+        end function node_labels
+
+        function read_ints( fname ) result( vals )
+            type(string), intent(in) :: fname
+            integer, allocatable :: vals(:)
+            integer :: fu, io
+            allocate(vals(nlines(fname)))
+            call fopen(fu, fname, status='old', action='read', iostat=io)
+            call fileiochk('seed_node: cannot read '//fname%to_char(), io)
+            read(fu,*) vals
+            call fclose(fu)
+        end function read_ints
+
+        ! a site's margin: the largest strength (column 4 of site_pole_rule.txt) among its kept poles
+        real function kept_margin( fname )
+            type(string), intent(in) :: fname
+            type(string), allocatable :: rl(:)
+            character(len=:), allocatable :: line
+            character(len=64) :: tok(4)
+            integer :: j, io
+            kept_margin = -huge(1.)
+            if( .not. file_exists(fname) ) return
+            call read_tree_record(fname, rl)
+            do j = 1, size(rl)
+                line = trim(rl(j)%to_char())
+                if( len(line) < 4 ) cycle
+                if( line(1:1) == '#' .or. line(len(line)-3:) /= 'kept' ) cycle
+                read(line,*,iostat=io) tok
+                if( io /= 0 ) cycle
+                kept_margin = max(kept_margin, str2real(tok(4)))
+            enddo
+        end function kept_margin
+
+    end subroutine seed_node
+
+    ! the node's split refinement from its two seed maps and poses: stage A 15 A box 64, then stage B 10 A box 88
+    subroutine refine_node( self, params, cline, inode, node )
+        class(flex_tree_strategy), intent(inout) :: self
+        type(parameters),          intent(in)    :: params
+        class(cmdline),            intent(in)    :: cline
+        integer,                   intent(in)    :: inode
+        type(flex_tree_node),      intent(inout) :: node
+        logical :: l_done
+        call self%refine_stage(params, cline, inode, node, 'stageA', 15., 64, 2500, 3, l_done)
+        if( l_done ) return
+        call self%refine_stage(params, cline, inode, node, 'stageB', 10., 88, 5000, 3, l_done)
+    end subroutine refine_node
+
+    ! One ordinary hard-label multistate refine3D stage from the node's state maps and poses; the node moves to its project.
+    ! l_done: the node holds no state map to refine (no stage was run)
+    subroutine refine_stage( self, params, cline, inode, node, stage, lp, box_crop, nspace, maxits, l_done, npeaks )
+        use simple_string_utils,              only: int2str
         use simple_flex_tree_project_gateway, only: prepare_tree_refine
         class(flex_tree_strategy), intent(inout) :: self
         type(parameters),          intent(in)    :: params
         class(cmdline),            intent(in)    :: cline
-        class(commander_base),     intent(inout) :: refine_runner
-        integer,                   intent(in)    :: inode
+        integer,                   intent(in)    :: inode, box_crop, nspace, maxits
         type(flex_tree_node),      intent(inout) :: node
+        character(len=*),          intent(in)    :: stage
+        real,                      intent(in)    :: lp
+        logical,                   intent(out)   :: l_done
+        integer, optional,         intent(in)    :: npeaks
         character(len=24), parameter :: keys(*) = [character(len=24) :: &
             'nspace_sub', 'trs', 'ml_reg', 'automsk', 'filt_mode', 'athres_cont']
-        type(string) :: mask
-        logical      :: l_done
-        mask = node%mask_file
-        if( mask%is_blank() .and. .not. params%pcg_mskfile%is_blank() ) mask = params%pcg_mskfile
-        call refine_stage('stageA', 15., 64, 2500, 3)
+        type(cmdline), allocatable :: refine_cline
+        type(string),  allocatable :: volumes(:)
+        type(string)               :: directory, project
+        integer                    :: i
+        logical                    :: l_sdone
+        directory = self%stage_directory(inode, stage, l_sdone)
+        project   = directory%to_char()//'/refine.simple'
+        call prepare_tree_refine(node, project, volumes, l_write=.not. l_sdone)
+        l_done = size(volumes) == 0
         if( l_done ) return
-        call refine_stage('stageB', 10., 88, 5000, 3)
-
-    contains
-
-        subroutine refine_stage( stage, lp, box_crop, nspace, maxits )
-            character(len=*), intent(in) :: stage
-            real,             intent(in) :: lp
-            integer,          intent(in) :: box_crop, nspace, maxits
-            type(cmdline), allocatable :: refine_cline
-            type(string),  allocatable :: volumes(:)
-            type(string)               :: directory, project
-            integer                    :: i
-            logical                    :: l_sdone
-            directory = self%stage_directory(inode, stage, l_sdone)
-            project = directory%to_char()//'/refine.simple'
-            call prepare_tree_refine(node, project, volumes, l_write=.not. l_sdone)
-            l_done = size(volumes) == 0
-            if( l_done ) return
-            if( l_sdone )then
-                node%project_file = project
-                if( allocated(node%project_states) ) deallocate(node%project_states)
-                return
-            endif
+        if( .not. l_sdone )then
             allocate(refine_cline)
             call self%stage_command(params, project, 'refine3D', refine_cline)
             call refine_cline%set('refine', 'prob_neigh')
             call refine_cline%set('prob_neigh_mode', 'geom')
             call refine_cline%set('multivol_mode', 'input_oris_refine')
             call refine_cline%set('prob_beta', 10.)
+            if( present(npeaks) ) call refine_cline%set('npeaks_inpl', npeaks)
             call refine_cline%set('center', 'no')
             call refine_cline%set('trail_rec', 'no')
             call refine_cline%set('m_estimator', 'no')
             call refine_cline%set('objfun', 'euclid')
             call refine_cline%set('rec_backend', 'pcg')
-            ! the tree's reference runs also focused the reconstruction (pcg_focus), which master lacks
-            if( .not. mask%is_blank() ) call refine_cline%set('pcg_mskfile', mask)
+            ! unmasked references: the node mask kept fewer closed rows together on the closed lineage (clin21 vs clin19)
             do i = 1, size(keys)
                 call refine_cline%copy_arg(cline, trim(keys(i)))
             enddo
@@ -646,13 +783,53 @@ contains
             do i = 1, size(volumes)
                 call refine_cline%set('vol'//int2str(i), volumes(i))
             enddo
-            call self%execute_stage(refine_runner, refine_cline, directory)
+            call self%execute_stage(self%refine_runner, refine_cline, directory)
             call refine_cline%kill
-            node%project_file = project
-            if( allocated(node%project_states) ) deallocate(node%project_states)
-        end subroutine refine_stage
+        endif
+        node%project_file = project
+        if( allocated(node%project_states) ) deallocate(node%project_states)
+    end subroutine refine_stage
 
-    end subroutine refine_node
+    ! A reconstruct3D stage at box_crop (0 = the full box): the maps of the node's states, or of labels (one per project
+    ! row) over the node's entry rows; the maps are registered as the stage project's state volumes and the node moves to it.
+    subroutine rec_stage( self, params, inode, node, stage, box_crop, labels )
+        use simple_commanders_rec,            only: commander_rec3D
+        use simple_flex_tree_project_gateway, only: prepare_tree_refine, write_tree_labels, register_tree_maps
+        class(flex_tree_strategy), intent(inout) :: self
+        type(parameters),          intent(in)    :: params
+        integer,                   intent(in)    :: inode, box_crop
+        type(flex_tree_node),      intent(inout) :: node
+        character(len=*),          intent(in)    :: stage
+        integer, optional,         intent(in)    :: labels(:)
+        type(commander_rec3D)      :: xrec3D
+        type(cmdline), allocatable :: rec_cline
+        type(string),  allocatable :: volumes(:)
+        type(string) :: directory, project
+        integer      :: nmaps
+        logical      :: l_sdone
+        directory = self%stage_directory(inode, stage, l_sdone)
+        project   = directory%to_char()//'/rec.simple'
+        if( present(labels) )then
+            if( .not. l_sdone ) call write_tree_labels(node, labels, project, self%entry_rows)
+            nmaps = maxval([0, labels])
+        else
+            call prepare_tree_refine(node, project, volumes, l_write=.not. l_sdone)
+            nmaps = size(volumes)
+        endif
+        if( .not. l_sdone )then
+            allocate(rec_cline)
+            call self%stage_command(params, project, 'reconstruct3D', rec_cline)
+            call rec_cline%set('nstates', nmaps)
+            if( box_crop > 0 ) call rec_cline%set('box_crop', box_crop)
+            call rec_cline%set('ml_reg', 'no')
+            call rec_cline%set('postprocess', 'no')
+            call self%execute_stage(xrec3D, rec_cline, directory)
+            call rec_cline%kill
+        endif
+        call register_tree_maps(project, nmaps)
+        node%project_file = project
+        if( allocated(node%project_states) ) deallocate(node%project_states)
+    end subroutine rec_stage
 
     ! Branching is determined by occupied states, with no fixed binary-tree assumption.
     subroutine split_node( self, node, decision, children )
