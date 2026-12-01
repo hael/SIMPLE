@@ -1,7 +1,9 @@
+import re
 from pathlib import Path
 
 from django.test import SimpleTestCase
 from django.template.loader import render_to_string
+from django.urls import reverse
 
 
 class TemplateIntegrationTests(SimpleTestCase):
@@ -1204,3 +1206,84 @@ class TemplateIntegrationTests(SimpleTestCase):
         self.assertIn('data-panel-target="volume3D"', default_off)
         self.assertNotIn("data-volume-molstar", default_off)
         self.assertNotIn("molstar@5.11.0", default_off)
+
+    @staticmethod
+    def _volume_output(kind, name):
+        return {
+            "path": f"/workspace/9_solve3D/{name}",
+            "cache_version": "123-456",
+            "name": name,
+            "stage": "stage1",
+            "state": 1,
+            "kind": kind,
+            "width": 64,
+            "height": 64,
+            "depth": 64,
+            "voxel_size": (1.3, 1.3, 1.3),
+            "minimum": -2.0,
+            "maximum": 8.0,
+        }
+
+    def test_volume_viewer_downloads_name_the_original_files(self):
+        outputs = [
+            self._volume_output("volpath", "recvol_state01.mrc"),
+            self._volume_output("lppath", "recvol_state01_lp.mrc"),
+        ]
+        rendered = render_to_string("includes/_cls3D_volume_viewer.html", {
+            "volume_outputs": outputs,
+            "volume_kinds": [{"key": "volpath", "label": "raw"}, {"key": "lppath", "label": "lowpass"}],
+            "volume_download_label": "stage1",
+        })
+
+        # Each option's download names the same file Mol* loads, through the original-file route.
+        options = [
+            attributes for attributes in re.findall(r"<option\b([^>]*)>", rendered)
+            if "data-volume-state" in attributes
+        ]
+        self.assertEqual(len(options), len(outputs))
+        for attributes, output in zip(options, outputs):
+            value = re.search(r'\bvalue="([^"]*)"', attributes).group(1)
+            download = re.search(r'\bdata-volume-download="([^"]*)"', attributes).group(1)
+            self.assertEqual(value.split("?")[0], reverse("nice_lite:volume", args=[output["path"]]))
+            self.assertEqual(download, reverse("nice_lite:volume_download", args=[output["path"]]))
+
+        first_download = reverse("nice_lite:volume_download", args=[outputs[0]["path"]])
+        self.assertEqual(rendered.count(f'href="{first_download}"'), 2)
+        self.assertIn(f'action="{reverse("nice_lite:volume_zip")}"', rendered)
+        self.assertEqual(rendered.count('name="src"'), len(outputs))
+        for output in outputs:
+            self.assertIn(f'<input type="hidden" name="src" value="{output["path"]}">', rendered)
+        self.assertIn('<input type="hidden" name="label" value="stage1">', rendered)
+        self.assertIn("data-volume-download-toggle", rendered)
+        self.assertIn("data-volume-download-menu", rendered)
+        self.assertIn(
+            "volume_download_label=stage.key",
+            self._read_template("includes/_cls3D_viewer.html"),
+        )
+
+    def test_volume_viewer_with_one_volume_offers_only_the_download_button(self):
+        rendered = render_to_string("includes/_cls3D_volume_viewer.html", {
+            "volume_outputs": [self._volume_output("volpath", "recvol_state01.mrc")],
+            "volume_kinds": [],
+        })
+
+        self.assertIn("data-volume-download-link", rendered)
+        self.assertNotIn("data-volume-download-toggle", rendered)
+        self.assertNotIn("data-volume-download-menu", rendered)
+        self.assertNotIn(reverse("nice_lite:volume_zip"), rendered)
+
+    def test_volume_download_script_never_uses_the_viewer_copy(self):
+        script_path = (
+            Path(__file__).resolve().parents[1]
+            / "static" / "nice_lite" / "molstar_volume_viewer.js"
+        )
+        script = script_path.read_text(encoding="utf-8")
+        start = script.index("function initializeVolumeDownload(root)")
+        download_control = script[start:script.index("// Hidden stage panels", start)]
+
+        self.assertIn("dataset.volumeDownload", download_control)
+        self.assertNotIn("option.value", download_control)
+        self.assertNotIn("sourceSelect.value", download_control)
+        self.assertNotIn("Blob", script)
+        self.assertNotIn("createObjectURL", script)
+        self.assertIn("initializeVolumeDownload(root);", script)

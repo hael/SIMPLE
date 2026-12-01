@@ -1,3 +1,4 @@
+import os
 import tempfile
 
 from django.http  import HttpRequest
@@ -83,4 +84,53 @@ class ProjectTest(TestCase):
     workspace_ids = [workspace.id for workspace in project.workspaces_list]
     self.assertNotIn(3, workspace_ids, "project workspaces_list unexpectedly contains workspace 3")
     self._assert_project_fields(project)
-    
+
+
+class ProjectAccessTest(TestCase):
+  """Project owns the project guard: who may open it and which paths lie inside it."""
+
+  def setUp(self):
+    self.tmpdir = tempfile.TemporaryDirectory()
+    self.addCleanup(self.tmpdir.cleanup)
+    self.root = os.path.realpath(os.path.join(self.tmpdir.name, "project"))
+    self.outside = os.path.realpath(os.path.join(self.tmpdir.name, "outside"))
+    os.makedirs(os.path.join(self.root, "job"))
+    os.makedirs(self.outside)
+    self.volume = os.path.join(self.root, "job", "recvol_state01.mrc")
+    with open(self.volume, "wb") as volume_file:
+      volume_file.write(b"map")
+    with open(os.path.join(self.outside, "other.mrc"), "wb") as other_file:
+      other_file.write(b"other")
+    os.symlink(os.path.join(self.outside, "other.mrc"), os.path.join(self.root, "job", "link.mrc"))
+    self.projectmodel = ProjectModel.objects.create(
+      name="accessproject", desc="", dirc=self.root, date=timezone.now(),
+    )
+    WorkspaceModel.objects.create(proj=self.projectmodel, user="owner")
+
+
+  def test_is_accessible_to_the_workspace_owner_only(self):
+    project = Project(id=self.projectmodel.id)
+    self.assertTrue(project.is_accessible_to("owner"))
+    self.assertFalse(project.is_accessible_to("someone_else"))
+    self.assertFalse(Project().is_accessible_to("owner"))
+
+
+  def test_contained_path_accepts_paths_inside_the_root(self):
+    project = Project(id=self.projectmodel.id)
+    self.assertEqual(project.contained_path(self.volume), self.volume)
+    self.assertEqual(project.contained_path("job/recvol_state01.mrc"), self.volume)
+    self.assertEqual(project.contained_path("  job/recvol_state01.mrc  "), self.volume)
+
+
+  def test_contained_path_refuses_paths_outside_the_root(self):
+    project = Project(id=self.projectmodel.id)
+    self.assertIsNone(project.contained_path(""))
+    self.assertIsNone(project.contained_path("   "))
+    self.assertIsNone(project.contained_path(None))
+    self.assertIsNone(project.contained_path("../outside/other.mrc"))
+    self.assertIsNone(project.contained_path(os.path.join(self.outside, "other.mrc")))
+    self.assertIsNone(project.contained_path("job/link.mrc"))
+
+
+  def test_contained_path_refuses_everything_without_a_root(self):
+    self.assertIsNone(Project().contained_path(self.volume))

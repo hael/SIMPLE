@@ -7,6 +7,13 @@
   currently selected state and path kind. Both streaming (_state_volume_outputs)
   and non-streaming batch (BatchJob.get_stage_volume_outputs) entries carry a raw
   `path`, served via the project-scoped nice_lite:volume route.
+  The download control saves the SIMPLE job's original file at that same `path`
+  (nice_lite:volume_download, per option in `data-volume-download`), never the
+  compact Mol* copy behind the option's value; with more than one volume a menu
+  also posts every `path` to nice_lite:volume_zip. Optional
+  `volume_download_label` (the batch stage key) goes into the ZIP's name.
+  initializeVolumeDownload() in molstar_volume_viewer.js keeps the link on the
+  displayed volume.
 {% endcomment %}
 <style>
     [data-basic-3d-viewer] > .msp-plugin {
@@ -22,6 +29,7 @@
     <select data-volume-source hidden aria-label="volume source">
         {% for volume in volume_outputs %}
             <option value="{% url 'nice_lite:volume' volume.path %}{% if volume.cache_version %}?v={{ volume.cache_version }}{% endif %}"
+                    data-volume-download="{% url 'nice_lite:volume_download' volume.path %}"
                     data-volume-state="{{ volume.state }}"
                     data-volume-kind="{{ volume.kind }}"
                     data-volume-name="state {{ volume.state }} ({{ volume.kind }})"
@@ -59,6 +67,50 @@
         <div class="flex flex-row items-center">
             <div class="mr-2 text-[11px] text-streamlabel">iso surface</div>
             {% include 'includes/_slider.html' with range_min=0 range_max=1 range_step=0.001 range_value=0.3 range_id='volume_isovalue' range_class='w-48' range_data_attribute='data-volume-isovalue' range_aria_label='iso surface' text_min=0 text_max=1 text_step=0.001 text_id='volume_isovalue_text' text_class='w-20 pl-[5px] text-[11px] bg-transparent text-right' text_data_attribute='data-volume-isovalue-text' text_aria_label='iso surface value' %}
+            <div data-volume-download class="relative ml-3 flex flex-row items-center">
+                <div class="flex flex-row items-stretch overflow-hidden rounded border border-streamline">
+                    <a data-volume-download-link href="{% url 'nice_lite:volume_download' volume_outputs.0.path %}" download
+                       title="download the displayed volume (.mrc)"
+                       class="flex items-center gap-1 px-2 py-1 text-[9px] uppercase tracking-wide text-streamlabel hover:bg-streamsurface">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" class="w-3 h-3 flex-shrink-0" aria-hidden="true">
+                            <path d="M8 1.5a.75.75 0 0 1 .75.75v6.69l2.22-2.22a.75.75 0 1 1 1.06 1.06l-3.5 3.5a.75.75 0 0 1-1.06 0l-3.5-3.5a.75.75 0 0 1 1.06-1.06l2.22 2.22V2.25A.75.75 0 0 1 8 1.5ZM2.75 12a.75.75 0 0 1 .75.75v.75h9v-.75a.75.75 0 0 1 1.5 0v1.5a.75.75 0 0 1-.75.75H2.75a.75.75 0 0 1-.75-.75v-1.5a.75.75 0 0 1 .75-.75Z"/>
+                        </svg>
+                        download
+                    </a>
+                    {% if volume_outputs|length > 1 %}
+                    <button type="button" data-volume-download-toggle aria-haspopup="menu" aria-expanded="false" aria-label="download options"
+                            class="flex items-center px-1 text-streamlabel hover:bg-streamsurface">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" class="w-3 h-3 flex-shrink-0" aria-hidden="true">
+                            <path d="M4.22 6.22a.75.75 0 0 1 1.06 0L8 8.94l2.72-2.72a.75.75 0 1 1 1.06 1.06l-3.25 3.25a.75.75 0 0 1-1.06 0L4.22 7.28a.75.75 0 0 1 0-1.06Z"/>
+                        </svg>
+                    </button>
+                    {% endif %}
+                </div>
+                {% if volume_outputs|length > 1 %}
+                <div data-volume-download-menu role="menu"
+                     class="hidden absolute right-0 top-full mt-1 z-30 min-w-[110px] bg-streambar border border-streamline rounded-lg shadow-lg py-1">
+                    <a data-volume-download-link role="menuitem" href="{% url 'nice_lite:volume_download' volume_outputs.0.path %}" download
+                       class="w-full flex items-center gap-2 px-3 py-1.5 whitespace-nowrap text-[11px] text-streamicon hover:bg-streamsurface">
+                        displayed volume (.mrc)
+                    </a>
+                    <form data-volume-download-all method="post" action="{% url 'nice_lite:volume_zip' %}">
+                        {% csrf_token %}
+                        {% for volume in volume_outputs %}
+                        <input type="hidden" name="src" value="{{ volume.path }}">
+                        {% endfor %}
+                        <input type="hidden" name="label" value="{{ volume_download_label|default:'' }}">
+                        <button type="submit" role="menuitem"
+                                class="w-full flex items-center gap-2 px-3 py-1.5 whitespace-nowrap text-left text-[11px] text-streamicon hover:bg-streamsurface">
+                            all volumes (.zip)
+                        </button>
+                    </form>
+                </div>
+                {% endif %}
+                <p data-volume-download-error role="status" aria-live="polite"
+                   class="hidden absolute right-0 top-full mt-1 z-30 whitespace-nowrap rounded border border-streamline bg-streambar px-2 py-1 text-[10px] text-streamerror">
+                    download failed, reload the page
+                </p>
+            </div>
         </div>
     </div>
 

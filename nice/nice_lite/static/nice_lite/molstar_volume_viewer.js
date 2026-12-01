@@ -324,6 +324,122 @@ async function initializeMolstarVolumeViewer(root) {
     await loadSelectedVolume();
 }
 
+// Download control (see _cls3D_volume_viewer.html). Downloads always fetch the
+// SIMPLE job's own file named by the option's data-volume-download, never the
+// compact Mol* copy behind its value, so they do not wait for Mol* to load.
+const VOLUME_DOWNLOAD_ERROR_MS = 6000;
+const volumeDownloadErrorTimers = new WeakMap();
+let volumeDownloadFrame = null;
+let pendingVolumeDownloadRoot = null;
+
+function showVolumeDownloadError(root, visible) {
+    const message = root.querySelector("[data-volume-download-error]");
+    if (!message) {
+        return;
+    }
+    window.clearTimeout(volumeDownloadErrorTimers.get(message));
+    message.classList.toggle("hidden", !visible);
+    if (visible) {
+        volumeDownloadErrorTimers.set(message, window.setTimeout(
+            () => message.classList.add("hidden"), VOLUME_DOWNLOAD_ERROR_MS,
+        ));
+    }
+}
+
+function volumeDownloadFrameName() {
+    // One hidden frame per page receives the ZIP form posts: an attachment goes
+    // to the download manager and never renders, so a document that does render
+    // here is an error response, and the viewer page itself is never replaced.
+    if (!volumeDownloadFrame) {
+        volumeDownloadFrame = document.createElement("iframe");
+        volumeDownloadFrame.name = "nice-volume-download";
+        volumeDownloadFrame.hidden = true;
+        volumeDownloadFrame.setAttribute("aria-hidden", "true");
+        volumeDownloadFrame.addEventListener("load", () => {
+            const root = pendingVolumeDownloadRoot;
+            pendingVolumeDownloadRoot = null;
+            if (!root) {
+                return;
+            }
+            let frameDocument = null;
+            try {
+                frameDocument = volumeDownloadFrame.contentDocument;
+            } catch (error) {
+                frameDocument = null;
+            }
+            if (frameDocument?.URL === "about:blank") {
+                return;
+            }
+            showVolumeDownloadError(root, true);
+        });
+        document.body.appendChild(volumeDownloadFrame);
+    }
+    return volumeDownloadFrame.name;
+}
+
+function initializeVolumeDownload(root) {
+    const sourceSelect = root.querySelector("[data-volume-source]");
+    const control = root.querySelector("[data-volume-download]");
+    if (!sourceSelect || !control) {
+        return;
+    }
+    const links = control.querySelectorAll("[data-volume-download-link]");
+    const toggle = control.querySelector("[data-volume-download-toggle]");
+    const menu = control.querySelector("[data-volume-download-menu]");
+    const form = control.querySelector("[data-volume-download-all]");
+
+    const syncLinks = () => {
+        const option = selectedVolumeOption(sourceSelect);
+        const url = option?.dataset.volumeDownload;
+        if (!url) {
+            return;
+        }
+        const title = `download ${option.dataset.volumeName || "the displayed volume"} (.mrc)`;
+        for (const link of links) {
+            link.href = url;
+            link.title = title;
+        }
+    };
+
+    const setMenuOpen = (open) => {
+        if (!toggle || !menu) {
+            return;
+        }
+        menu.classList.toggle("hidden", !open);
+        toggle.setAttribute("aria-expanded", String(open));
+    };
+
+    toggle?.addEventListener("click", (event) => {
+        event.stopPropagation();
+        setMenuOpen(menu.classList.contains("hidden"));
+    });
+    for (const link of links) {
+        link.addEventListener("click", () => setMenuOpen(false));
+    }
+    if (form) {
+        // Created now, not on the first click, so the frame's own blank load is long over.
+        form.target = volumeDownloadFrameName();
+        form.addEventListener("submit", () => {
+            pendingVolumeDownloadRoot = root;
+            showVolumeDownloadError(root, false);
+            setMenuOpen(false);
+        });
+    }
+    document.addEventListener("click", (event) => {
+        if (!control.contains(event.target)) {
+            setMenuOpen(false);
+        }
+    });
+    document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") {
+            setMenuOpen(false);
+        }
+    });
+
+    sourceSelect.addEventListener("change", syncLinks);
+    syncLinks();
+}
+
 // Hidden stage panels should not compete with navigation for volume downloads.
 const volumeViewerObserver = new IntersectionObserver((entries, observer) => {
     for (const entry of entries) {
@@ -336,5 +452,6 @@ const volumeViewerObserver = new IntersectionObserver((entries, observer) => {
 });
 
 for (const root of document.querySelectorAll("[data-volume-viewer]")) {
+    initializeVolumeDownload(root);
     volumeViewerObserver.observe(root);
 }

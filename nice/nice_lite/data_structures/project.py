@@ -136,3 +136,38 @@ class Project:
     def get_trashdir(self):
         """Return absolute filesystem path for this project's TRASH dir."""
         return self.trashdir
+
+    # ------------------------------------------------------------------
+    # Access
+    # ------------------------------------------------------------------
+
+    def is_accessible_to(self, username):
+        """Return True when one of the user's workspaces belongs to this project."""
+        if self.projectmodel is None:
+            return False
+        return WorkspaceModel.objects.filter(proj=self.projectmodel, user=username).exists()
+
+    def contained_path(self, path):
+        """Return the real path of ``path`` when it lies inside the project root, else None.
+
+        Relative paths are taken from the project root; symlinks are resolved before
+        the containment check, so a link pointing out of the project is refused.
+        """
+        if not self.absdir:
+            return None
+
+        base_dir = os.path.realpath(self.absdir)
+        normalized = (path or "").strip()
+        if normalized == "":
+            return None
+
+        if not os.path.isabs(normalized):
+            normalized = os.path.join(base_dir, normalized)
+        normalized = os.path.realpath(normalized)
+
+        try:
+            if os.path.commonpath([normalized, base_dir]) != base_dir:
+                return None
+        except ValueError:
+            return None
+        return normalized

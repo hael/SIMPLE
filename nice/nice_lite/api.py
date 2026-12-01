@@ -3,6 +3,8 @@
 This module serves:
 - worker heartbeat ingestion endpoints for Stream and Batch jobs
 - authenticated project-scoped image reads for UI payloads
+- authenticated project-scoped volume reads: the compact Mol* copy, and the
+  original MRC files as single downloads or one ZIP
 
 Heartbeat endpoints are intentionally CSRF-exempt because they are called by
 non-browser worker processes.
@@ -20,6 +22,7 @@ from django.views.decorators.http   import require_GET
 from django.views.decorators.http   import require_POST
 from django.views.decorators.cache  import cache_control
 from django.views.decorators.csrf   import csrf_exempt
+from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.contrib.auth.decorators import login_required
 
 # local imports
@@ -29,8 +32,10 @@ from .helpers                       import print_error
 from .data_structures.batchjob      import BatchJob
 from .data_structures.project       import Project
 from .data_structures.streamjob     import StreamJob
-from .models                        import ProjectModel
 from .compress_volume               import compressed_volume_response
+from .volume_download               import VOLUME_ZIP_MAX_FILES
+from .volume_download               import volume_download_response
+from .volume_download               import volume_zip_response
 
 
 # ------------------------------------------------------------------
@@ -97,39 +102,23 @@ def _is_worker_authorized(request):
     return hmac.compare_digest(provided_token, expected_token)
 
 
-def _resolve_safe_image_path(request, src):
-    """Return project-scoped absolute file path, or ``None`` when invalid."""
+def _selected_project(request):
+    """Return the selected project when it has a root and the user may open it, else ``None``."""
     selected_project_id = get_project_id(request)
     if selected_project_id is None:
         return None
 
-    username = request.user.username
-    accessible_project_ids = set(
-        ProjectModel.objects.filter(workspacemodel__user=username).distinct().values_list("id", flat=True)
-    )
-    if selected_project_id not in accessible_project_ids:
-        return None
-
     project = Project(id=selected_project_id)
-    if not project.absdir:
+    if not project.absdir or not project.is_accessible_to(request.user.username):
         return None
+    return project
 
-    base_dir = os.path.realpath(project.absdir)
-    normalized = (src or "").strip()
-    if normalized == "":
-        return None
 
-    if not os.path.isabs(normalized):
-        normalized = os.path.join(base_dir, normalized)
-    normalized = os.path.realpath(normalized)
-
-    try:
-        # Keep image access constrained to the selected project root.
-        if os.path.commonpath([normalized, base_dir]) != base_dir:
-            return None
-    except ValueError:
-        return None
-    return normalized
+def _resolve_safe_image_path(request, src):
+    """Return project-scoped absolute file path, or ``None`` when invalid."""
+    project = _selected_project(request)
+    # Keep file access constrained to the selected project root.
+    return project.contained_path(src) if project is not None else None
 
 
 def _is_allowed_image_path(path):
@@ -155,6 +144,11 @@ def _image_content_type_from_path(path):
 def _is_allowed_volume_path(path):
     """Return True when path suffix is the supported MRC volume extension."""
     return os.path.splitext(path)[1].lower() == ".mrc"
+
+
+def _is_downloadable_volume(path):
+    """Return True when a guarded path names an existing MRC file."""
+    return path is not None and _is_allowed_volume_path(path) and os.path.isfile(path)
 
 
 # ------------------------------------------------------------------
@@ -264,4 +258,50 @@ def volume(request, src):
         return compressed_volume_response(safe_path, request.GET.get('v'))
     except (OSError, ValueError):
         print_error("volume IO error")
+        return HttpResponse(status=404)
+
+
+@login_required(login_url="/login")
+@require_GET
+def volume_download(request, src):
+    """Serve the SIMPLE job's original MRC file, unchanged, as an attachment.
+
+    Reads: the selected project's MRC file at ``src``. Writes: nothing.
+    """
+    safe_path = _resolve_safe_image_path(request, src)
+    if not _is_downloadable_volume(safe_path):
+        print_error("invalid volume download request")
+        return HttpResponse(status=404)
+
+    try:
+        return volume_download_response(safe_path)
+    except OSError:
+        print_error("volume download IO error")
+        return HttpResponse(status=404)
+
+
+@xframe_options_sameorigin
+@login_required(login_url="/login")
+@require_POST
+def volume_zip(request):
+    """Serve the SIMPLE job's original MRC files named by ``src`` as one stored ZIP.
+
+    Reads: the selected project's MRC files named by ``src``. Writes: nothing.
+    Same-origin framing lets the viewer submit into a hidden frame.
+    """
+    sources = request.POST.getlist("src")
+    if not sources or len(sources) > VOLUME_ZIP_MAX_FILES:
+        print_error("volume zip request names no file or too many files")
+        return HttpResponse(status=400)
+
+    project = _selected_project(request)
+    paths = [project.contained_path(src) if project is not None else None for src in sources]
+    if not all(_is_downloadable_volume(path) for path in paths):
+        print_error("invalid volume zip request")
+        return HttpResponse(status=404)
+
+    try:
+        return volume_zip_response(list(dict.fromkeys(paths)), request.POST.get("label", ""))
+    except OSError:
+        print_error("volume zip IO error")
         return HttpResponse(status=404)

@@ -31,6 +31,8 @@ urlpatterns = [
     # ------------------------------------------------------------------
     path("image <path:src>",                   api.image,                                         name="image"),
     path("volume <path:src>",                  api.volume,                                        name="volume"),
+    path("volumedownload <path:src>",          api.volume_download,                               name="volume_download"),
+    path("volumezip",                          api.volume_zip,                                    name="volume_zip"),
     path("api",                                api.index,                                         name="api"),
 
     # ------------------------------------------------------------------

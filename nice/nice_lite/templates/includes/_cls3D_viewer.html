@@ -36,7 +36,7 @@
         {% if "cls3D" in jobstats %}
             {% for stage in cls3d_stages %}
                 <div class="cls3dstagedetail flex flex-1 flex-col min-h-0{% if not forloop.last %} hidden{% endif %}" data-stage="{{ stage.key }}">
-                    {% include 'includes/_cls3D_state_detail.html' with states=stage.states volume_outputs=stage.volume_outputs volume_kinds=stage.volume_kinds hide_header=True %}
+                    {% include 'includes/_cls3D_state_detail.html' with states=stage.states volume_outputs=stage.volume_outputs volume_kinds=stage.volume_kinds hide_header=True volume_download_label=stage.key %}
                 </div>
             {% endfor %}
         {% elif "state_volumes" in jobstats %}

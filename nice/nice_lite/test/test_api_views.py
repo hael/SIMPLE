@@ -1,14 +1,19 @@
+import io
 import json
 import os
 import tempfile
+import zipfile
 from unittest.mock import Mock
 from unittest.mock import patch
 
+from django.contrib.auth.models import AnonymousUser
 from django.http import HttpResponse
 from django.test import RequestFactory
 from django.test import SimpleTestCase
 
 from .. import api
+from ..data_structures.project import Project
+from ..volume_download import VOLUME_ZIP_MAX_FILES
 
 
 class _AuthUser:
@@ -132,3 +137,136 @@ class ApiEndpointTests(SimpleTestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response["Content-Type"], "image/png")
+
+
+class SelectedProjectTests(SimpleTestCase):
+    def setUp(self):
+        self.request = RequestFactory().get("/volume")
+        self.request.user = _AuthUser()
+
+    def _selected(self, project_id, project):
+        with patch.object(api, "get_project_id", return_value=project_id), \
+                patch.object(api, "Project", return_value=project):
+            return api._selected_project(self.request)
+
+    def test_returns_an_accessible_project_with_a_root(self):
+        project = Mock(absdir="/workspace")
+        project.is_accessible_to.return_value = True
+        self.assertIs(self._selected(5, project), project)
+        project.is_accessible_to.assert_called_once_with("worker")
+
+    def test_refuses_no_selection_no_root_and_inaccessible_projects(self):
+        accessible = Mock(absdir="/workspace")
+        accessible.is_accessible_to.return_value = True
+        rootless = Mock(absdir=None)
+        rootless.is_accessible_to.return_value = True
+        inaccessible = Mock(absdir="/workspace")
+        inaccessible.is_accessible_to.return_value = False
+
+        self.assertIsNone(self._selected(None, accessible))
+        self.assertIsNone(self._selected(5, rootless))
+        self.assertIsNone(self._selected(5, inaccessible))
+
+
+class VolumeDownloadViewTests(SimpleTestCase):
+    """The download routes serve original MRC files from inside the selected project only."""
+
+    def setUp(self):
+        self.factory = RequestFactory()
+        self.tmpdir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmpdir.cleanup)
+        root = os.path.realpath(os.path.join(self.tmpdir.name, "project"))
+        outside = os.path.realpath(os.path.join(self.tmpdir.name, "outside"))
+        os.makedirs(os.path.join(root, "job"))
+        os.makedirs(outside)
+        self.files = {
+            "job/vol.mrc": b"original map bytes",
+            "job/vol_lp.mrc": b"original lowpass bytes",
+            "job/notes.txt": b"not a map",
+        }
+        for name, content in self.files.items():
+            with open(os.path.join(root, name), "wb") as handle:
+                handle.write(content)
+        self.outside_map = os.path.join(outside, "other.mrc")
+        with open(self.outside_map, "wb") as handle:
+            handle.write(b"outside")
+        os.symlink(self.outside_map, os.path.join(root, "job", "link.mrc"))
+        self.project = Project()
+        self.project.absdir = root
+        patcher = patch.object(api, "_selected_project", return_value=self.project)
+        self.selected_project = patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def _get(self, user=None):
+        request = self.factory.get("/volumedownload")
+        request.user = user or _AuthUser()
+        return request
+
+    def _post(self, sources, label="", user=None):
+        request = self.factory.post("/volumezip", {"src": sources, "label": label})
+        request.user = user or _AuthUser()
+        return request
+
+    def _refused_sources(self):
+        return [
+            self.outside_map,
+            "../outside/other.mrc",
+            "job/link.mrc",
+            "job/notes.txt",
+            "job/missing.mrc",
+        ]
+
+    def test_download_serves_the_original_bytes(self):
+        response = api.volume_download(self._get(), "job/vol.mrc")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(b"".join(response.streaming_content), self.files["job/vol.mrc"])
+        self.assertIn('filename="vol.mrc"', response["Content-Disposition"])
+        self.assertNotIn("Content-Encoding", response)
+
+    def test_download_refuses_paths_the_guard_rejects(self):
+        for src in self._refused_sources():
+            with self.subTest(src=src):
+                self.assertEqual(api.volume_download(self._get(), src).status_code, 404)
+        self.selected_project.return_value = None
+        self.assertEqual(api.volume_download(self._get(), "job/vol.mrc").status_code, 404)
+
+    def test_zip_serves_the_original_files_once_each(self):
+        response = api.volume_zip(self._post(["job/vol.mrc", "job/vol_lp.mrc", "job/vol.mrc"], "stage1"))
+        archive = zipfile.ZipFile(io.BytesIO(b"".join(response.streaming_content)))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["X-Frame-Options"], "SAMEORIGIN")
+        self.assertIn('filename="job_stage1_volumes.zip"', response["Content-Disposition"])
+        self.assertEqual(archive.namelist(), ["vol.mrc", "vol_lp.mrc"])
+        self.assertEqual(archive.read("vol.mrc"), self.files["job/vol.mrc"])
+        self.assertEqual(archive.read("vol_lp.mrc"), self.files["job/vol_lp.mrc"])
+        self.selected_project.assert_called_once()
+
+    def test_zip_refuses_a_request_with_one_bad_path(self):
+        for src in self._refused_sources():
+            with self.subTest(src=src):
+                response = api.volume_zip(self._post(["job/vol.mrc", src]))
+                self.assertEqual(response.status_code, 404)
+        self.selected_project.return_value = None
+        self.assertEqual(api.volume_zip(self._post(["job/vol.mrc"])).status_code, 404)
+
+    def test_zip_refuses_no_file_or_too_many_files(self):
+        self.assertEqual(api.volume_zip(self._post([])).status_code, 400)
+        too_many = ["job/vol.mrc"] * (VOLUME_ZIP_MAX_FILES + 1)
+        self.assertEqual(api.volume_zip(self._post(too_many)).status_code, 400)
+
+    def test_routes_refuse_the_wrong_method(self):
+        post = self.factory.post("/volumedownload")
+        post.user = _AuthUser()
+        get = self.factory.get("/volumezip")
+        get.user = _AuthUser()
+        self.assertEqual(api.volume_download(post, "job/vol.mrc").status_code, 405)
+        self.assertEqual(api.volume_zip(get).status_code, 405)
+
+    def test_routes_send_anonymous_users_to_login(self):
+        download = api.volume_download(self._get(user=AnonymousUser()), "job/vol.mrc")
+        archive = api.volume_zip(self._post(["job/vol.mrc"], user=AnonymousUser()))
+        for response in (download, archive):
+            self.assertEqual(response.status_code, 302)
+            self.assertTrue(response["Location"].startswith("/login"))
