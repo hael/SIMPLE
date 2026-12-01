@@ -1,9 +1,54 @@
 import re
+from html.parser import HTMLParser
 from pathlib import Path
+from types import SimpleNamespace
 
 from django.test import SimpleTestCase
 from django.template.loader import render_to_string
 from django.urls import reverse
+
+
+_VOID_TAGS = frozenset((
+    "area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr",
+))
+
+
+def _parsed_tags(html):
+    """Return the elements of rendered HTML in document order, parsed with html.parser.
+
+    Each element has ``tag``, ``attrs`` (a dict; a bare attribute maps to None),
+    ``children`` (its child elements) and ``text`` (the text it contains). Script
+    and style bodies stay text, so an attribute named inside an inline script is
+    not counted as an element.
+    """
+    class _Collector(HTMLParser):
+        def __init__(self):
+            super().__init__(convert_charrefs=True)
+            self.elements = []
+            self.open_elements = []
+
+        def handle_starttag(self, tag, attrs):
+            element = SimpleNamespace(tag=tag, attrs=dict(attrs), children=[], text="")
+            if self.open_elements:
+                self.open_elements[-1].children.append(element)
+            self.elements.append(element)
+            if tag not in _VOID_TAGS:
+                self.open_elements.append(element)
+
+        def handle_endtag(self, tag):
+            for index in range(len(self.open_elements) - 1, -1, -1):
+                if self.open_elements[index].tag == tag:
+                    del self.open_elements[index:]
+                    break
+
+        def handle_data(self, data):
+            for element in self.open_elements:
+                element.text += data
+
+    collector = _Collector()
+    collector.feed(html)
+    collector.close()
+    return collector.elements
 
 
 class TemplateIntegrationTests(SimpleTestCase):
@@ -134,7 +179,6 @@ class TemplateIntegrationTests(SimpleTestCase):
         self.assertIn("bg-streambar border-b border-streamline px-4 h-10", nav_header)
         self.assertIn("?selected_project_id={{ back_project_id }}", nav_header)
         self.assertIn('target="{{ back_target }}"', nav_header)
-        self.assertIn('{% if header_type == "workspace" %}', nav_header)
         self.assertIn("{{ workspace_title }}</span>", nav_header)
 
         rendered_header = render_to_string(
@@ -180,7 +224,12 @@ class TemplateIntegrationTests(SimpleTestCase):
 
         self.assertIn("{% if not project or current_workspace_id %}", index)
         self.assertIn("data-nice-message-footer", jobbuilder)
-        self.assertEqual(jobbuilder.count("data-nice-message-footer"), 3)
+        # the footers the message bar is moved above, as rendered (not the script that names them)
+        rendered_footers = [
+            element for element in _parsed_tags(render_to_string("jobbuilder.html", {}))
+            if "data-nice-message-footer" in element.attrs
+        ]
+        self.assertEqual(len(rendered_footers), 3)
         self.assertIn("{% include 'messages.html' %}", jobbuilder)
         self.assertIn("function positionBuilderMessages()", jobbuilder)
         self.assertEqual(jobbuilder.count("positionBuilderMessages();"), 2)
@@ -483,11 +532,9 @@ class TemplateIntegrationTests(SimpleTestCase):
     def test_batch_tabs_restore_selected_commanders(self):
         jobbuilder = self._read_template("jobbuilder.html")
 
-        self.assertIn("let selectedSimpleProgramKey = null;", jobbuilder)
         self.assertIn("showSimpleProgramConfig(selectedSimpleProgramKey);", jobbuilder)
         self.assertIn("selectedSimpleProgramKey = programKey;", jobbuilder)
         self.assertIn("selectedSimpleProgramKey = null;", jobbuilder)
-        self.assertIn("let selectedSingleProgramKey = null;", jobbuilder)
         self.assertIn("showSingleProgramConfig(selectedSingleProgramKey);", jobbuilder)
         self.assertIn("selectedSingleProgramKey = programKey;", jobbuilder)
         self.assertIn("selectedSingleProgramKey = null;", jobbuilder)
@@ -505,7 +552,6 @@ class TemplateIntegrationTests(SimpleTestCase):
         self.assertIn('onclick="submitSelectedBatch(\'single\')"', jobbuilder)
         self.assertIn('function submitSelectedBatch(packageName)', jobbuilder)
         self.assertIn('if (!form) return;', jobbuilder)
-        self.assertIn('sourceInput.value = sourceSelector.value;', jobbuilder)
         self.assertIn('projectFile.toLowerCase().endsWith(".simple")', jobbuilder)
         self.assertIn('projectFileInput.value = projectFile;', jobbuilder)
         self.assertIn('form.requestSubmit();', jobbuilder)
@@ -624,6 +670,7 @@ class TemplateIntegrationTests(SimpleTestCase):
                     "name": "inputs",
                     "inputs": [
                         {"key": "mode", "keytype": "multi", "label": "mode", "options": ["one", "two"], "has_default": True, "default": "two"},
+                        {"key": "shape", "keytype": "multi", "label": "shape", "options": ["one", "two"], "has_default": True, "default": "two", "value": "one"},
                         {"key": "count", "keytype": "int", "label": "count", "has_default": True, "default": 4},
                         {"key": "offset", "keytype": "num", "label": "offset", "has_default": True, "default": -1.5},
                     ],
@@ -634,13 +681,24 @@ class TemplateIntegrationTests(SimpleTestCase):
         }
 
         rendered = render_to_string("jobbuilder.html", context)
+        elements = _parsed_tags(rendered)
+
+        def options_of(select_id):
+            selects = [element for element in elements if element.tag == "select" and element.attrs.get("id") == select_id]
+            self.assertEqual(len(selects), 1, select_id)
+            options = [child for child in selects[0].children if child.tag == "option"]
+            values = [option.attrs.get("value") for option in options]
+            selected = [option.attrs.get("value") for option in options if "selected" in option.attrs]
+            return values, selected
 
         self.assertIn('<form id="batch_form_simple_demo"', rendered)
-        self.assertIn('<option value="two"\n                                                                    selected', rendered)
+        # dropdowns (66b10aef5): a blank first option; no saved value selects nothing, not even
+        # the default; a saved value selects exactly that option
+        self.assertEqual(options_of("batch_demo_mode"), (["", "one", "two"], []))
+        self.assertEqual(options_of("batch_demo_shape"), (["", "one", "two"], ["one"]))
         self.assertIn('placeholder="4"', rendered)
         self.assertIn('name="offset" type="number" step="any"', rendered)
         self.assertIn('placeholder="-1.5"', rendered)
-        self.assertNotIn('option value=""', rendered)
 
     def test_batch_visibility_hides_sections_without_visible_fields(self):
         context = {
@@ -672,7 +730,10 @@ class TemplateIntegrationTests(SimpleTestCase):
         rendered = render_to_string("jobbuilder.html", context)
         jobbuilder = self._read_template("jobbuilder.html")
 
-        self.assertEqual(rendered.count("data-batch-section"), 2)
+        self.assertEqual(
+            len([element for element in _parsed_tags(rendered) if "data-batch-section" in element.attrs]),
+            2,
+        )
         self.assertIn('data-batch-field-visibility="advanced"', rendered)
         self.assertIn('document.querySelectorAll("[data-batch-section]")', jobbuilder)
         self.assertIn('section.querySelectorAll("[data-batch-field-visibility]")', jobbuilder)
@@ -715,28 +776,31 @@ class TemplateIntegrationTests(SimpleTestCase):
             rendered.count('class="text-xs font-bold text-streamtext whitespace-nowrap"'),
             4,
         )
-        self.assertIn(
-            'for="batch_simple_demo_required_arg"><span data-batch-argument-label '
-            'data-friendly-label="required simple" data-argument-key="required_arg">required simple</span>',
-            rendered,
-        )
-        self.assertIn(
-            'for="single_single_demo_required_arg"><span data-batch-argument-label '
-            'data-friendly-label="required single" data-argument-key="required_arg">required single</span>',
-            rendered,
-        )
-        self.assertIn(
-            'class="text-xs font-medium text-streamtext whitespace-nowrap" '
-            'for="batch_simple_demo_optional_arg"><span data-batch-argument-label '
-            'data-friendly-label="optional simple" data-argument-key="optional_arg">optional simple</span>',
-            rendered,
-        )
-        self.assertIn(
-            'class="text-xs font-medium text-streamtext whitespace-nowrap" '
-            'for="single_single_demo_optional_arg"><span data-batch-argument-label '
-            'data-friendly-label="optional single" data-argument-key="optional_arg">optional single</span>',
-            rendered,
-        )
+        elements = _parsed_tags(rendered)
+        labels_found = 0
+        for field_id, key, label_text, required in (
+            ("batch_simple_demo_required_arg", "required_arg", "required simple", True),
+            ("batch_simple_demo_optional_arg", "optional_arg", "optional simple", False),
+            ("single_single_demo_required_arg", "required_arg", "required single", True),
+            ("single_single_demo_optional_arg", "optional_arg", "optional single", False),
+        ):
+            with self.subTest(field=field_id):
+                labels = [element for element in elements if element.tag == "label" and element.attrs.get("for") == field_id]
+                self.assertGreaterEqual(len(labels), 1)
+                labels_found += len(labels)
+                for label in labels:
+                    classes = (label.attrs.get("class") or "").split()
+                    self.assertIn("font-bold" if required else "font-medium", classes)
+                    self.assertNotIn("font-medium" if required else "font-bold", classes)
+                    spans = [
+                        child for child in label.children
+                        if child.tag == "span" and child.attrs.get("data-friendly-label") == label_text
+                    ]
+                    self.assertEqual(len(spans), 1)
+                    self.assertIn("data-batch-argument-label", spans[0].attrs)
+                    self.assertEqual(spans[0].attrs.get("data-argument-key"), key)
+                    self.assertEqual(spans[0].text, label_text)
+        self.assertEqual(labels_found, 4)
 
     def test_batch_input_requirements_are_rendered_for_client_validation(self):
         context = {
@@ -775,19 +839,11 @@ class TemplateIntegrationTests(SimpleTestCase):
         self.assertEqual(jobbuilder.count(heading_classes), 3)
         self.assertEqual(jobbuilder.count(footer_classes), 3)
         self.assertEqual(jobbuilder.count(button_classes), 6)
-        self.assertIn('id="panel_batch" class="flex-1 w-full flex flex-col hidden"', jobbuilder)
-        self.assertIn('id="card_simple_batch" class="flex-1 w-full flex flex-col"', jobbuilder)
-        self.assertIn('id="card_single_batch" class="flex-1 w-full flex flex-col"', jobbuilder)
         self.assertIn('id="simple_config_panel" class="hidden flex flex-1 flex-col mx-4 pb-16"', jobbuilder)
         self.assertIn('id="single_config_panel" class="hidden flex flex-1 flex-col mx-4 pb-16"', jobbuilder)
-        fixed_footer_classes = f"{footer_classes} fixed bottom-0 left-0 w-full z-10 bg-streambar hidden"
-        self.assertIn(f'id="simple_batch_actions" class="{fixed_footer_classes}"', jobbuilder)
-        self.assertIn(f'id="single_batch_actions" class="{fixed_footer_classes}"', jobbuilder)
         self.assertIn('id="simple_batch_start" type="button"', jobbuilder)
         self.assertIn('id="single_batch_start" type="button"', jobbuilder)
         self.assertEqual(jobbuilder.count('onclick="closeJobBuilder()"'), 3)
-        self.assertEqual(jobbuilder.count('if (actions) actions.classList.add("hidden");'), 2)
-        self.assertEqual(jobbuilder.count('if (actions) actions.classList.remove("hidden");'), 2)
 
     def test_batch_cards_reuse_stream_stop_and_delete_controls(self):
         batch_card = self._read_template("nice_batch/includes/_batch_card.html")

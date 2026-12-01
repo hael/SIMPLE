@@ -137,6 +137,7 @@ class FileBrowserViewTests(SimpleTestCase):
 
     def test_project_root_picker_allows_no_project_selection(self):
         with tempfile.TemporaryDirectory() as base_dir:
+            base_dir = os.path.realpath(base_dir)  # the browser resolves paths; /var is a symlink on macOS
             request = self.factory.get("/filebrowser/dir", {"purpose": "project_root", "selectedpath": base_dir})
             request.user = _AuthUser()
 
@@ -151,6 +152,7 @@ class FileBrowserViewTests(SimpleTestCase):
 
     def test_external_input_directory_picker_allows_outside_project(self):
         with tempfile.TemporaryDirectory() as project_dir, tempfile.TemporaryDirectory() as source_dir:
+            project_dir, source_dir = os.path.realpath(project_dir), os.path.realpath(source_dir)
             request = self.factory.get("/filebrowser/dir", {"purpose": "external_input", "selectedpath": source_dir})
             request.user = _AuthUser()
 
@@ -176,6 +178,7 @@ class FileBrowserViewTests(SimpleTestCase):
 
     def test_requested_directory_is_exposed_for_shared_browser_storage(self):
         with tempfile.TemporaryDirectory() as selected_dir:
+            selected_dir = os.path.realpath(selected_dir)
             request = self._request({
                 "purpose": "external_input",
                 "selectedpath": selected_dir,
@@ -198,6 +201,7 @@ class FileBrowserViewTests(SimpleTestCase):
 
     def test_remembered_directory_outside_project_falls_back_to_project_root(self):
         with tempfile.TemporaryDirectory() as base_dir, tempfile.TemporaryDirectory() as other_dir:
+            base_dir, other_dir = os.path.realpath(base_dir), os.path.realpath(other_dir)
             request = self._request({
                 "selectedpath": other_dir,
                 "remembered": "1",

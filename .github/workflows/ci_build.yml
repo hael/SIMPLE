@@ -54,6 +54,10 @@ jobs:
         run: |
              ./compile_gui.sh
 
+      - name: Test NICE (Linux/MacOS)
+        run: |
+             cd nice && DJANGO_SETTINGS_MODULE=nice_project.settings_local ../build/nice/venv/bin/python3 manage.py test nice_lite
+
   Build_coarray:
     name: Build SIMPLE with coarrays
     runs-on: ${{ matrix.os }}

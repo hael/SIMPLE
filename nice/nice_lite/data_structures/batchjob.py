@@ -37,6 +37,10 @@ class BatchJob(Job):
     """Batch (non-Stream) SIMPLE job attached to a workspace."""
 
     TERMINAL_STATUSES = frozenset(("finished", "failed", "stopped"))
+    # Statuses a batch heartbeat may write: assemble_batch_heartbeat
+    # (src/utils/gui/simple_gui_assembler.f90) sends running or finished, and
+    # failed was accepted by the legacy terminal callback.
+    REPORTABLE_STATUSES = frozenset(("running", "finished", "failed"))
     MANUALLY_FINISHABLE_STATUSES = frozenset(("queued", "failed"))
     RERUNNABLE_STATUSES = TERMINAL_STATUSES
     DELETABLE_STATUSES = TERMINAL_STATUSES | frozenset(("queued",))
@@ -1518,84 +1522,62 @@ class BatchJob(Job):
             jobmodel.save(update_fields=("status", "master_status", "master_update"))
             return True
 
-    def updateStats(self, stats_json, project, workspace):
-        del project, workspace
-        with transaction.atomic():
-            jobmodel = JobModel.objects.select_for_update().filter(id=self.id).first()
-            if jobmodel is None:
-                return {}
-            # Script-level and in-process callbacks can race at shutdown. Once
-            # one of them records a terminal state, do not let a later callback
-            # resurrect the job or replace the original outcome.
-            if jobmodel.status in self.TERMINAL_STATUSES:
-                return {}
-
-            response = {}
-            if "job_heartbeat" in stats_json:
-                jobmodel.master_heartbeat = int(time.time())
-
-            job_stats = stats_json.get("job")
-            if isinstance(job_stats, dict) and "terminate" in job_stats:
-                terminal_status = job_stats.get("status")
-                if not isinstance(terminal_status, str) or terminal_status not in self.TERMINAL_STATUSES:
-                    terminal_status = "finished"
-                jobmodel.status = terminal_status
-                jobmodel.master_status = terminal_status
-            else:
-                jobmodel.status = "running"
-                jobmodel.master_status = "running"
-                response = jobmodel.master_update or {}
-                jobmodel.master_update = {}
-
-            jobmodel.save()
-            return response
-
     # ------------------------------------------------------------------
-    # Stage heartbeat / stats ingestion (called by the running job via API)
+    # Batch heartbeat ingestion (called by the running job via API)
     # ------------------------------------------------------------------
 
     def update_stats(self, stats_json):
         """
-        Ingest a stats payload from the running SIMPLEStream process.
+        Ingest a payload posted by the running SIMPLE batch job.
 
-        The payload may contain any combination of:
-          - "stream_heartbeat" : dict of per-stage heartbeat entries
-          - "preprocessing"    : preprocessing stats dict
-          - "optics_assignment": optics assignment stats dict
-          - "initial_picking"  : initial picking stats dict
-          - "opening2D"        : pickrefs generation stats dict
-          - "reference_picking": reference picking stats dict
+        The payload may contain:
+          - "batch_heartbeat" : dict from assemble_batch_heartbeat
+                                (src/utils/gui/simple_gui_assembler.f90)
+          - "project_metadata": project metadata, stored in master_stats
 
-        When a stage transitions to "running", any pending restart command for
-        that stage is cleared from master_update. When opening2D is not running,
-        any pending nmics/pickref-selection commands are also cleared.
+        The job row is re-read under a row lock. Every batch heartbeat records
+        master_heartbeat. Its status is written only when it is one of
+        REPORTABLE_STATUSES and the job is not in TERMINAL_STATUSES, so a late
+        heartbeat cannot resurrect a stopped job or replace a recorded outcome.
+        Only the changed fields are saved, and self.jobmodel becomes the locked
+        row, so get_master_update answers from it.
 
-        Returns True on success, False if the job is not loaded.
+        Returns True for a known job whatever its status, False if the job is
+        not loaded or no longer exists.
         """
         if self.jobmodel is None:
             print_error("jobmodel is none")
             return False
 
-        updated = False
+        with transaction.atomic():
+            jobmodel = JobModel.objects.select_for_update().filter(id=self.id).first()
+            if jobmodel is None:
+                print_error("batch job no longer exists")
+                return False
 
-        if "batch_heartbeat" in stats_json:
-            updated       = True
-            heartbeat     = stats_json["batch_heartbeat"]
-            master_update = self.jobmodel.master_update
-            self.jobmodel.master_heartbeat = int(time.time())
-            status, _ = analyse_heartbeat(heartbeat)
-            self.jobmodel.status        = status
-            self.jobmodel.master_status = status
-            self.jobmodel.master_update = master_update
+            changed_fields = []
+            if "batch_heartbeat" in stats_json:
+                jobmodel.master_heartbeat = int(time.time())
+                changed_fields.append("master_heartbeat")
+                status, _ = analyse_heartbeat(stats_json["batch_heartbeat"])
+                if (
+                    jobmodel.status not in self.TERMINAL_STATUSES
+                    and isinstance(status, str)
+                    and status in self.REPORTABLE_STATUSES
+                ):
+                    jobmodel.status        = status
+                    jobmodel.master_status = status
+                    changed_fields.extend(("status", "master_status"))
 
-        if "project_metadata" in stats_json:
-            updated = True
-            master_stats = self.jobmodel.master_stats 
-            master_stats["project_metadata"] = stats_json["project_metadata"]
-            self.jobmodel.master_stats = master_stats
-        
-        if updated:
-            self.jobmodel.save()
+            if "project_metadata" in stats_json:
+                master_stats = jobmodel.master_stats
+                master_stats["project_metadata"] = stats_json["project_metadata"]
+                jobmodel.master_stats = master_stats
+                changed_fields.append("master_stats")
+
+            if changed_fields:
+                jobmodel.save(update_fields=changed_fields)
+            self.jobmodel = jobmodel
         return True
 
     # ------------------------------------------------------------------

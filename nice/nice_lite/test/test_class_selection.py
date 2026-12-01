@@ -45,8 +45,10 @@ class BatchClassSelectionTests(SimpleTestCase):
     def setUp(self):
         self.tempdir = tempfile.TemporaryDirectory()
         self.addCleanup(self.tempdir.cleanup)
-        self.stack_path = os.path.join(self.tempdir.name, "classes.mrcs")
-        self.project_path = os.path.join(self.tempdir.name, "workspace.simple")
+        # resolved, as the loader resolves the paths it returns (/var is a symlink on macOS)
+        self.root_dir = os.path.realpath(self.tempdir.name)
+        self.stack_path = os.path.join(self.root_dir, "classes.mrcs")
+        self.project_path = os.path.join(self.root_dir, "workspace.simple")
         _write_mrc_stack(
             self.stack_path,
             width=2,
@@ -76,7 +78,7 @@ class BatchClassSelectionTests(SimpleTestCase):
 
         selection = load_batch_class_selection(
             self.project_path,
-            self.tempdir.name,
+            self.root_dir,
             job_id=7,
         )
 
@@ -105,7 +107,7 @@ class BatchClassSelectionTests(SimpleTestCase):
             with self.assertRaisesRegex(ClassSelectionError, "outside"):
                 load_batch_class_selection(
                     self.project_path,
-                    self.tempdir.name,
+                    self.root_dir,
                     job_id=7,
                 )
 

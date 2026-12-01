@@ -645,66 +645,64 @@ class BatchViewTests(SimpleTestCase):
 
         self.assertEqual(response.status_code, 405)
 
-    def test_rerun_opens_job_builder_for_owned_terminal_batch_job(self):
-        job = Mock()
-        metadata = {
-            "source": {"type": "project_file", "filename": "input.simple"},
-        }
-        jobmodel = SimpleNamespace(
-            id=7,
-            status="finished",
-            pckg="simple",
-            prog="refine2D",
-            master_stats=metadata,
-            dset_id=3,
-        )
-
-        with patch.object(
-            batch_views,
-            "_get_accessible_batch_job",
-            return_value=(job, jobmodel),
-        ):
-            response = batch_views.view_batch_rerun(
-                self._request("/rerunbatch")
-            )
-
-        self.assertEqual(response.status_code, 302)
-        self.assertEqual(response.url, "/newstream?selected_job_id=7")
-        job.rerun.assert_not_called()
-
-    def test_rerun_rejects_active_or_unsupported_batch_jobs(self):
-        for status, package in (
-            ("running", "simple"),
-            ("finished", "simple_stream"),
-        ):
-            with self.subTest(status=status, package=package):
+    def test_rerun_opens_job_builder_for_any_status(self):
+        # view_batch_rerun opens the job builder regardless of status (75895b99c)
+        for status in ("queued", "running", "finished", "failed", "stopped"):
+            with self.subTest(status=status):
                 job = Mock()
+                metadata = {
+                    "source": {"type": "project_file", "filename": "input.simple"},
+                }
                 jobmodel = SimpleNamespace(
+                    id=7,
                     status=status,
-                    pckg=package,
-                    prog="demo",
-                    master_stats={
-                    },
+                    pckg="simple",
+                    prog="refine2D",
+                    master_stats=metadata,
+                    dset_id=3,
                 )
-                with (
-                    patch.object(
-                        batch_views,
-                        "_get_accessible_batch_job",
-                        return_value=(job, jobmodel),
-                    ),
-                    patch.object(batch_views.messages, "add_message"),
-                    patch.object(
-                        batch_views,
-                        "redirect",
-                        return_value=HttpResponseRedirect("/workspace"),
-                    ),
+
+                with patch.object(
+                    batch_views,
+                    "_get_accessible_batch_job",
+                    return_value=(job, jobmodel),
                 ):
                     response = batch_views.view_batch_rerun(
                         self._request("/rerunbatch")
                     )
 
                 self.assertEqual(response.status_code, 302)
+                self.assertEqual(response.url, "/newstream?selected_job_id=7")
                 job.rerun.assert_not_called()
+
+    def test_rerun_rejects_non_batch_packages(self):
+        job = Mock()
+        jobmodel = SimpleNamespace(
+            status="finished",
+            pckg="simple_stream",
+            prog="demo",
+            master_stats={
+            },
+        )
+        with (
+            patch.object(
+                batch_views,
+                "_get_accessible_batch_job",
+                return_value=(job, jobmodel),
+            ),
+            patch.object(batch_views.messages, "add_message"),
+            patch.object(
+                batch_views,
+                "redirect",
+                return_value=HttpResponseRedirect("/workspace"),
+            ),
+        ):
+            response = batch_views.view_batch_rerun(
+                self._request("/rerunbatch")
+            )
+
+        self.assertEqual(response.status_code, 302)
+        job.rerun.assert_not_called()
 
     def test_delete_calls_permanent_delete_for_owned_finished_job(self):
         job = Mock()

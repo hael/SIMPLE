@@ -980,7 +980,9 @@ minutes after the push. A newer push cancels the build of an older one.
   `./compile_gui.sh`, plus the coarray configuration with
   `./compile_coarrays.sh` where the platform has it. Every configuration uses
   SIMPLE's bundled OpenBLAS. Each compile script runs the fast gate before
-  installing.
+  installing. After `./compile_gui.sh` it runs the NICE Django suite in the GUI
+  build's venv: `cd nice && DJANGO_SETTINGS_MODULE=nice_project.settings_local
+  ../build/nice/venv/bin/python3 manage.py test nice_lite`.
 - `ci_test.yml` runs the longer labels as a matrix of groups, each a job of its
   own on Linux and macOS with its own clean Release build (`./compile_clean.sh`,
   fast gate included; a failed build runs no tests) and its own time limit:

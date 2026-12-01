@@ -5,6 +5,7 @@ from unittest.mock import Mock
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlparse
 
+from django.contrib import messages
 from django.http import HttpResponse
 from django.template.loader import render_to_string
 from django.test import RequestFactory
@@ -161,7 +162,7 @@ class IndexViewBranchTests(SimpleTestCase):
         workspace.new.return_value = True
         workspace.get_id.return_value = 42
 
-        with patch.object(workspace_views.ProjectModel.objects, "filter", return_value=project_query), patch.object(workspace_views, "Project", return_value=object()), patch.object(workspace_views, "Workspace", return_value=workspace), patch.object(workspace_views, "clear_checksum_cookies"):
+        with patch.object(workspace_views.ProjectModel.objects, "filter", return_value=project_query), patch.object(workspace_views, "Project", return_value=object()), patch.object(workspace_views, "Workspace", return_value=workspace), patch.object(workspace_views, "clear_checksum_cookies"), patch.object(workspace_views.messages, "add_message") as add_message:
             response = workspace_views.view_create_workspace(request)
 
         self.assertEqual(response.status_code, 302)
@@ -170,6 +171,8 @@ class IndexViewBranchTests(SimpleTestCase):
             "selected_workspace_id": ["42"],
         })
         workspace.new.assert_called_once()
+        add_message.assert_called_once()
+        self.assertEqual(add_message.call_args.args[1], messages.INFO)
 
 
 class JobBuilderBranchTests(SimpleTestCase):
@@ -201,8 +204,10 @@ class JobBuilderBranchTests(SimpleTestCase):
     def test_class_selection_prefill_resolves_regular_source_files(self):
         temporary_job_dir = tempfile.TemporaryDirectory()
         self.addCleanup(temporary_job_dir.cleanup)
-        project_path = os.path.join(temporary_job_dir.name, "workspace.simple")
-        infile_path = os.path.join(temporary_job_dir.name, "class_selection.txt")
+        # get_safe_job_dir returns a resolved path (/var is a symlink on macOS)
+        job_dir = os.path.realpath(temporary_job_dir.name)
+        project_path = os.path.join(job_dir, "workspace.simple")
+        infile_path = os.path.join(job_dir, "class_selection.txt")
         for path in (project_path, infile_path):
             with open(path, "w", encoding="utf-8"):
                 pass
@@ -210,7 +215,7 @@ class JobBuilderBranchTests(SimpleTestCase):
         jobmodel = SimpleNamespace(id=88)
         batch_job = Mock()
         batch_job.get_jobmodel.return_value = jobmodel
-        batch_job.get_safe_job_dir.return_value = temporary_job_dir.name
+        batch_job.get_safe_job_dir.return_value = job_dir
         batch_job.get_result_project_path.return_value = project_path
 
         with patch.object(job_builder_views, "BatchJob", return_value=batch_job):

@@ -50,7 +50,8 @@ class WorkspaceTest(TestCase):
   def test_workspace_init(self):
     # test init empty workspace
     workspace = Workspace()
-    assertWorkspace(workspace)
+    self.assertEqual(workspace.id, 0)
+    self.assertIsNone(workspace.workspacemodel)
 
   def test_workspace_init_by_id(self):
     # test workspacemodel object retrieval using id
@@ -60,6 +61,7 @@ class WorkspaceTest(TestCase):
   def test_workspace_new(self):
     # test init empty workspace
     with tempfile.TemporaryDirectory() as tmpdirc:
+      tmpdirc = os.path.realpath(tmpdirc)  # Workspace resolves its paths; /var is a symlink on macOS
       request = HttpRequest()
       request.POST["new_project_name"] = self.test_project_name
       request.POST["new_project_dirc"] = tmpdirc
@@ -96,6 +98,7 @@ class WorkspaceTest(TestCase):
   def test_workspace_delete(self):
     # test delete workspace
     with tempfile.TemporaryDirectory() as tmpdirc:
+      tmpdirc = os.path.realpath(tmpdirc)  # Workspace resolves its paths; /var is a symlink on macOS
       request = HttpRequest()
       request.POST["new_project_name"] = self.test_project_name
       request.POST["new_project_dirc"] = tmpdirc

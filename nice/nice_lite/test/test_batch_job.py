@@ -2,6 +2,7 @@ import os
 import signal
 import subprocess
 import tempfile
+import time
 from types import SimpleNamespace
 from unittest.mock import ANY, Mock, patch
 
@@ -18,6 +19,20 @@ from ..models import JobModel, ProjectModel, WorkspaceModel
 from ..views import job_builder_views
 
 
+def _batch_heartbeat(jobid, status, stoptime=0):
+    """The payload SIMPLE posts for a batch job (assemble_batch_heartbeat in
+    src/utils/gui/simple_gui_assembler.f90); status None leaves the key out."""
+    heartbeat = {
+        "timestamp": int(time.time()),
+        "starttime": 1700000000,
+        "stoptime": stoptime,
+        "pid": 4242,
+    }
+    if status is not None:
+        heartbeat["status"] = status
+    return {"version": 1.0, "jobid": jobid, "batch_heartbeat": heartbeat}
+
+
 class BatchJobLifecycleTests(TestCase):
     PARENT_JOB_CREATORS = (
         ("createMicrographDeselection", ([2], 3)),
@@ -30,12 +45,14 @@ class BatchJobLifecycleTests(TestCase):
     def setUp(self):
         self.tempdir = tempfile.TemporaryDirectory()
         self.addCleanup(self.tempdir.cleanup)
+        # resolved, as BatchJob resolves the paths it returns (/var is a symlink on macOS)
+        self.root_dir = os.path.realpath(self.tempdir.name)
         self.project = ProjectModel.objects.create(
             name="project",
-            dirc=self.tempdir.name,
+            dirc=self.root_dir,
             date=timezone.now(),
         )
-        self.workspace_dir = os.path.join(self.tempdir.name, ".workspace_1")
+        self.workspace_dir = os.path.join(self.root_dir, ".workspace_1")
         os.mkdir(self.workspace_dir)
         with open(os.path.join(self.workspace_dir, "workspace.simple"), "w", encoding="utf-8"):
             pass
@@ -240,7 +257,7 @@ class BatchJobLifecycleTests(TestCase):
         for filename in ("first.simple", "second.simple"):
             with open(os.path.join(job_dir, filename), "w", encoding="utf-8"):
                 pass
-        outside_project = os.path.join(self.tempdir.name, "outside.simple")
+        outside_project = os.path.join(self.root_dir, "outside.simple")
         with open(outside_project, "w", encoding="utf-8"):
             pass
         os.symlink(outside_project, os.path.join(job_dir, "external.simple"))
@@ -329,7 +346,7 @@ class BatchJobLifecycleTests(TestCase):
         )
 
     def test_raster_dimensions_are_read_without_loading_pixels(self):
-        image_path = os.path.join(self.tempdir.name, "artifact.png")
+        image_path = os.path.join(self.root_dir, "artifact.png")
         Image.new("L", (13, 7)).save(image_path)
 
         with patch.object(
@@ -346,7 +363,7 @@ class BatchJobLifecycleTests(TestCase):
         os.mkdir(job_dir)
         project_path = os.path.join(job_dir, "workspace.simple")
         volume_path = os.path.join(job_dir, "recvol_state01.mrc")
-        outside_path = os.path.join(self.tempdir.name, "outside.mrc")
+        outside_path = os.path.join(self.root_dir, "outside.mrc")
         for path in (project_path, volume_path, outside_path):
             with open(path, "wb") as output_file:
                 output_file.write(b"result")
@@ -602,7 +619,7 @@ class BatchJobLifecycleTests(TestCase):
         }])
 
     def test_batch_detail_rejects_job_directory_outside_workspace(self):
-        outside_dir = os.path.join(self.tempdir.name, "outside_job")
+        outside_dir = os.path.join(self.root_dir, "outside_job")
         os.mkdir(outside_dir)
         jobmodel = JobModel.objects.create(
             dset=self.workspace_model,
@@ -751,95 +768,82 @@ class BatchJobLifecycleTests(TestCase):
                 self.assertEqual(jobmodel.status, status)
                 self.assertEqual(jobmodel.master_status, status)
 
-    def test_late_heartbeat_does_not_resurrect_stopped_job(self):
-        jobmodel = JobModel.objects.create(
+    def _heartbeat_jobmodel(self, status):
+        return JobModel.objects.create(
             dset=self.workspace_model,
             cdat=timezone.now(),
             disp=1,
             dirc="1_import_movies",
-            status="stopped",
-            master_status="stopped",
+            status=status,
+            master_status=status,
             master_stats={},
             pckg="simple",
             prog="import_movies",
         )
 
-        response = BatchJob(id=jobmodel.id).updateStats({"job_heartbeat": {}}, None, None)
+    def test_late_heartbeat_does_not_resurrect_stopped_job(self):
+        jobmodel = self._heartbeat_jobmodel("stopped")
 
-        self.assertEqual(response, {})
+        accepted = BatchJob(id=jobmodel.id).update_stats(_batch_heartbeat(jobmodel.id, "running"))
+
+        self.assertTrue(accepted)
         jobmodel.refresh_from_db()
         self.assertEqual(jobmodel.status, "stopped")
         self.assertEqual(jobmodel.master_status, "stopped")
+        self.assertGreater(jobmodel.master_heartbeat, 0)
 
-    def test_terminal_callback_uses_reported_finished_status(self):
-        jobmodel = JobModel.objects.create(
-            dset=self.workspace_model,
-            cdat=timezone.now(),
-            disp=1,
-            dirc="1_import_movies",
-            status="running",
-            master_status="running",
-            master_stats={},
-            pckg="simple",
-            prog="import_movies",
-        )
+    def test_final_heartbeat_finishes_running_job(self):
+        jobmodel = self._heartbeat_jobmodel("running")
 
-        BatchJob(id=jobmodel.id).updateStats(
-            {"job": {"status": "finished", "terminate": True}},
-            None,
-            None,
-        )
+        BatchJob(id=jobmodel.id).update_stats(_batch_heartbeat(jobmodel.id, "finished", stoptime=1700000100))
 
         jobmodel.refresh_from_db()
         self.assertEqual(jobmodel.status, "finished")
         self.assertEqual(jobmodel.master_status, "finished")
 
-    def test_terminal_callback_preserves_reported_failure(self):
-        jobmodel = JobModel.objects.create(
-            dset=self.workspace_model,
-            cdat=timezone.now(),
-            disp=1,
-            dirc="1_import_movies",
-            status="running",
-            master_status="running",
-            master_stats={},
-            pckg="simple",
-            prog="import_movies",
-        )
+    def test_reported_failure_fails_running_job(self):
+        jobmodel = self._heartbeat_jobmodel("running")
 
-        BatchJob(id=jobmodel.id).updateStats(
-            {"job": {"status": "failed", "terminate": True}},
-            None,
-            None,
-        )
+        BatchJob(id=jobmodel.id).update_stats(_batch_heartbeat(jobmodel.id, "failed"))
 
         jobmodel.refresh_from_db()
         self.assertEqual(jobmodel.status, "failed")
         self.assertEqual(jobmodel.master_status, "failed")
 
-    def test_late_callback_does_not_replace_terminal_status(self):
-        jobmodel = JobModel.objects.create(
-            dset=self.workspace_model,
-            cdat=timezone.now(),
-            disp=1,
-            dirc="1_import_movies",
-            status="failed",
-            master_status="failed",
-            master_stats={},
-            pckg="simple",
-            prog="import_movies",
+    def test_late_heartbeat_does_not_replace_terminal_status(self):
+        jobmodel = self._heartbeat_jobmodel("failed")
+
+        accepted = BatchJob(id=jobmodel.id).update_stats(
+            _batch_heartbeat(jobmodel.id, "finished", stoptime=1700000100)
         )
 
-        response = BatchJob(id=jobmodel.id).updateStats(
-            {"job": {"status": "finished", "terminate": True}},
-            None,
-            None,
-        )
-
+        self.assertTrue(accepted)
         jobmodel.refresh_from_db()
-        self.assertEqual(response, {})
         self.assertEqual(jobmodel.status, "failed")
         self.assertEqual(jobmodel.master_status, "failed")
+
+    def test_heartbeat_without_status_leaves_running_job_running(self):
+        jobmodel = self._heartbeat_jobmodel("running")
+
+        BatchJob(id=jobmodel.id).update_stats(_batch_heartbeat(jobmodel.id, None))
+
+        jobmodel.refresh_from_db()
+        self.assertEqual(jobmodel.status, "running")
+        self.assertEqual(jobmodel.master_status, "running")
+        self.assertGreater(jobmodel.master_heartbeat, 0)
+
+    def test_stop_between_load_and_heartbeat_is_kept(self):
+        jobmodel = self._heartbeat_jobmodel("running")
+        batch_job = BatchJob(id=jobmodel.id)
+        # stop() commits after the API loaded the job and before its heartbeat is stored
+        JobModel.objects.filter(id=jobmodel.id).update(status="stopped", master_status="stopped")
+
+        batch_job.update_stats(_batch_heartbeat(jobmodel.id, "running"))
+
+        jobmodel.refresh_from_db()
+        self.assertEqual(jobmodel.status, "stopped")
+        self.assertEqual(jobmodel.master_status, "stopped")
+        self.assertEqual(batch_job.get_jobmodel().status, "stopped")
 
     def test_queued_job_can_delete_after_local_process_exits(self):
         job_dir = os.path.join(self.workspace_dir, "1_import_movies")
@@ -943,7 +947,7 @@ class BatchJobLifecycleTests(TestCase):
         self.assertEqual(self.workspace_model.jcnt, 0)
 
     def test_delete_rejects_batch_directory_outside_workspace(self):
-        outside_dir = os.path.join(self.tempdir.name, "outside")
+        outside_dir = os.path.join(self.root_dir, "outside")
         os.mkdir(outside_dir)
         jobmodel = JobModel.objects.create(
             dset=self.workspace_model,
@@ -1144,7 +1148,7 @@ class BatchJobLifecycleTests(TestCase):
         text_path = os.path.join(self.workspace_dir, "selected.txt")
         with open(text_path, "w", encoding="utf-8"):
             pass
-        outside_path = os.path.join(self.tempdir.name, "outside.simple")
+        outside_path = os.path.join(self.root_dir, "outside.simple")
         with open(outside_path, "w", encoding="utf-8"):
             pass
 
@@ -1233,7 +1237,7 @@ class BatchJobLifecycleTests(TestCase):
         )
 
     def test_new_rejects_explicit_project_outside_workspace(self):
-        outside_project = os.path.join(self.tempdir.name, "outside.simple")
+        outside_project = os.path.join(self.root_dir, "outside.simple")
         with open(outside_project, "w", encoding="utf-8"):
             pass
 
@@ -1337,9 +1341,25 @@ class BatchJobLifecycleTests(TestCase):
         self.assertEqual(metadata["particle_set_id"], 4)
 
 
+def _dispatch_stub(**overrides):
+    """Stand-in for the active DispatchModel row that SIMPLEBatch.dispatch reads.
+
+    dispatch refuses a template without XXXSIMPLEXXX or XXXSIMPLEPATHXXX, so the
+    default template carries both; keyword arguments replace any field.
+    """
+    fields = {
+        "tplt": "#!/bin/sh\nexport SIMPLE_PATH=XXXSIMPLEPATHXXX\nXXXSIMPLEXXX",
+        "scmd": "sh",
+        "simple_path": "/opt/simple",
+        "url": "http://localhost:8000",
+    }
+    fields.update(overrides)
+    return SimpleNamespace(**fields)
+
+
 class SimpleBatchDispatchTests(TestCase):
     def test_lsf_submission_waits_for_scheduler_acceptance(self):
-        dispatch = type("Dispatch", (), {"scmd": "bsub"})()
+        dispatch = _dispatch_stub(scmd="bsub")
 
         with tempfile.TemporaryDirectory() as job_dir:
             script_path = os.path.join(job_dir, "job.script")
@@ -1366,11 +1386,7 @@ class SimpleBatchDispatchTests(TestCase):
                 pass
             base_dir = os.path.join(parent_dir, "import_movies")
             os.mkdir(base_dir)
-            dispatch = type("Dispatch", (), {
-                "tplt": "#!/bin/sh\nXXXSIMPLEXXX",
-                "scmd": "bsub",
-                "url": "localhost:8000",
-            })()
+            dispatch = _dispatch_stub(scmd="bsub", url="localhost:8000")
 
             with (
                 patch.object(SIMPLEBatch, "loadUIJSON", return_value=True),
@@ -1393,17 +1409,40 @@ class SimpleBatchDispatchTests(TestCase):
 
         self.assertFalse(started)
 
+    def test_start_rejects_template_without_simple_path_placeholder(self):
+        with tempfile.TemporaryDirectory() as parent_dir:
+            base_dir = os.path.join(parent_dir, "scale")
+            os.mkdir(base_dir)
+            dispatch = _dispatch_stub(tplt="#!/bin/sh\nXXXSIMPLEXXX")
+
+            with (
+                patch.object(SIMPLEBatch, "loadUIJSON", return_value=True),
+                patch.object(simple_module.DispatchModel.objects, "filter") as dispatch_filter,
+                patch.object(simple_module.shutil, "which", return_value="/bin/sh"),
+                patch.object(simple_module, "_submit") as submit,
+            ):
+                dispatch_filter.return_value.last.return_value = dispatch
+                started = SIMPLEBatch(pckg="simple").start(
+                    {"stk": "/data/particles.mrcs"},
+                    base_dir,
+                    parent_dir,
+                    "scale",
+                    9,
+                )
+
+            self.assertFalse(started)
+            self.assertFalse(os.path.exists(os.path.join(base_dir, "job.script")))
+            submit.assert_not_called()
+
     def test_start_dispatches_corresponding_executable_and_quotes_values(self):
         with tempfile.TemporaryDirectory() as parent_dir:
             parent_proj = os.path.join(parent_dir, "parent project.simple")
             with open(parent_proj, "w", encoding="utf-8"):
                 pass
 
-            dispatch = type("Dispatch", (), {
-                "tplt": "#!/bin/sh\n# CPU XXXNCPUXXX\nXXXSIMPLEXXX",
-                "scmd": "sh",
-                "url": "http://localhost:8000",
-            })()
+            dispatch = _dispatch_stub(
+                tplt="#!/bin/sh\n# CPU XXXNCPUXXX\nexport SIMPLE_PATH=XXXSIMPLEPATHXXX\nXXXSIMPLEXXX",
+            )
 
             for package, executable in (("simple", "simple_exec"), ("single", "single_exec")):
                 with self.subTest(package=package):
@@ -1434,12 +1473,7 @@ class SimpleBatchDispatchTests(TestCase):
         with tempfile.TemporaryDirectory() as parent_dir:
             base_dir = os.path.join(parent_dir, "scale")
             os.mkdir(base_dir)
-            dispatch = type("Dispatch", (), {
-                "tplt": "#!/bin/sh\nexport SIMPLE_PATH=XXXSIMPLEPATHXXX\nXXXSIMPLEXXX",
-                "scmd": "sh",
-                "simple_path": "/opt/simple",
-                "url": "http://localhost:8000",
-            })()
+            dispatch = _dispatch_stub()
 
             with (
                 patch.object(SIMPLEBatch, "loadUIJSON", return_value=True),
@@ -1471,11 +1505,9 @@ class SimpleBatchDispatchTests(TestCase):
             with open(parent_proj, "w", encoding="utf-8"):
                 pass
 
-            dispatch = type("Dispatch", (), {
-                "tplt": "#!/bin/sh\nXXXNCPUXXX\nXXXSIMPLEXXX",
-                "scmd": "sh",
-                "url": "http://localhost:8000",
-            })()
+            dispatch = _dispatch_stub(
+                tplt="#!/bin/sh\nXXXNCPUXXX\nexport SIMPLE_PATH=XXXSIMPLEPATHXXX\nXXXSIMPLEXXX",
+            )
 
             for package, executable in (("simple", "simple_exec"), ("single", "single_exec")):
                 with self.subTest(package=package):
@@ -1502,7 +1534,8 @@ class SimpleBatchDispatchTests(TestCase):
                         content = script.read()
 
                     self.assertIn(f"{executable} prg=demo_commander", content)
-                    self.assertIn("niceprocid=9 niceserver='http://localhost:8000/api'", content)
+                    # shlex.quote leaves letters, digits and @%+=:,./-_ unquoted
+                    self.assertIn("niceprocid=9 niceserver=http://localhost:8000/api", content)
                     self.assertNotIn("nice_status_callback", content)
                     self.assertNotIn("batch_heartbeat", content)
                     self.assertNotIn("nice_status.log", content)
@@ -1515,11 +1548,7 @@ class SimpleBatchDispatchTests(TestCase):
                 pass
             base_dir = os.path.join(parent_dir, "new_project")
             os.mkdir(base_dir)
-            dispatch = type("Dispatch", (), {
-                "tplt": "#!/bin/sh\nXXXSIMPLEXXX",
-                "scmd": "sh",
-                "url": "http://localhost:8000",
-            })()
+            dispatch = _dispatch_stub()
 
             with (
                 patch.object(SIMPLEBatch, "loadUIJSON", return_value=True),
@@ -1553,12 +1582,7 @@ class SimpleBatchDispatchTests(TestCase):
                 pass
             base_dir = os.path.join(parent_dir, "reproject")
             os.mkdir(base_dir)
-            dispatch = type("Dispatch", (), {
-                "tplt": "#!/bin/sh\nexport SIMPLE_PATH=XXXSIMPLEPATHXXX\nXXXSIMPLEXXX",
-                "scmd": "sh",
-                "simple_path": "/opt/simple",
-                "url": "http://localhost:8000",
-            })()
+            dispatch = _dispatch_stub()
 
             with (
                 patch.object(SIMPLEBatch, "loadUIJSON", return_value=True),

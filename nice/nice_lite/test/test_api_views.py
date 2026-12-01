@@ -10,9 +10,12 @@ from django.contrib.auth.models import AnonymousUser
 from django.http import HttpResponse
 from django.test import RequestFactory
 from django.test import SimpleTestCase
+from django.test import TestCase
+from django.utils import timezone
 
 from .. import api
 from ..data_structures.project import Project
+from ..models import JobModel, ProjectModel, WorkspaceModel
 from ..volume_download import VOLUME_ZIP_MAX_FILES
 
 
@@ -137,6 +140,55 @@ class ApiEndpointTests(SimpleTestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response["Content-Type"], "image/png")
+
+
+class BatchHeartbeatEndpointTests(TestCase):
+    """The live batch heartbeat path, api.index -> BatchJob.update_stats, on a real row."""
+
+    def setUp(self):
+        self.tempdir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tempdir.cleanup)
+        project = ProjectModel.objects.create(name="project", dirc=self.tempdir.name, date=timezone.now())
+        os.mkdir(os.path.join(self.tempdir.name, ".workspace_1"))
+        workspace = WorkspaceModel.objects.create(proj=project, dirc=".workspace_1", user="tester")
+        self.jobmodel = JobModel.objects.create(
+            dset=workspace,
+            cdat=timezone.now(),
+            disp=1,
+            dirc="1_import_movies",
+            status="queued",
+            master_status="queued",
+            master_stats={},
+            master_update={"terminate": True},
+            pckg="simple",
+            prog="import_movies",
+        )
+
+    def test_batch_heartbeat_sets_running_and_returns_master_update(self):
+        # the payload of assemble_batch_heartbeat in src/utils/gui/simple_gui_assembler.f90
+        payload = {
+            "version": 1.0,
+            "jobid": self.jobmodel.id,
+            "batch_heartbeat": {
+                "timestamp": 1700000010,
+                "starttime": 1700000000,
+                "stoptime": 0,
+                "pid": 4242,
+                "status": "running",
+            },
+        }
+        request = RequestFactory().post("/api", data=json.dumps(payload), content_type="application/json")
+
+        with patch.dict(os.environ):
+            os.environ.pop("NICE_LITE_WORKER_TOKEN", None)
+            response = api.index(request)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertJSONEqual(response.content.decode("utf-8"), {"terminate": True})
+        self.jobmodel.refresh_from_db()
+        self.assertEqual(self.jobmodel.status, "running")
+        self.assertEqual(self.jobmodel.master_status, "running")
+        self.assertGreater(self.jobmodel.master_heartbeat, 0)
 
 
 class SelectedProjectTests(SimpleTestCase):
