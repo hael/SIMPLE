@@ -588,8 +588,8 @@ contains
 
     ! The node's split seeds. stA0 refines the fit's states one pass and recB0 maps them at the full box; the sites are where
     ! those maps differ (site_discover) and each site's two-group image EM (site_rank) starts from the tails of the fit's
-    ! latent. The seeds are the site whose kept pole is strongest; when no site splits, the node stays a leaf.
-    ! l_seeded: two seed groups, their maps made (stage seeds)
+    ! latent. The seeds are the site whose kept pole is strongest; when no site splits, the fit's states in two groups.
+    ! l_seeded: two seed groups above MIN_POP rows, their maps made (stage seeds); otherwise the node stays a leaf
     subroutine seed_node( self, params, cline, inode, node, l_seeded )
         use simple_defs,                      only: dp, logfhandle
         use simple_syslib,                    only: file_exists, simple_touch
@@ -599,13 +599,14 @@ contains
         use simple_sp_project,                only: sp_project
         use simple_site_discover,             only: discover_sites
         use simple_commanders_site_rank,      only: commander_site_rank
-        use simple_flex_tree_project_gateway, only: prepare_tree_refine, read_tree_record
+        use simple_flex_tree_project_gateway, only: prepare_tree_refine, tree_two_groups, read_tree_record
         class(flex_tree_strategy), intent(inout) :: self
         type(parameters),          intent(in)    :: params
         class(cmdline),            intent(in)    :: cline
         integer,                   intent(in)    :: inode
         type(flex_tree_node),      intent(inout) :: node
         logical,                   intent(out)   :: l_seeded
+        integer, parameter :: MIN_POP = 5
         type(commander_site_rank)  :: xrank
         type(cmdline), allocatable :: rank_cline
         type(string),  allocatable :: volumes(:), evens(:), odds(:), lines(:)
@@ -669,8 +670,10 @@ contains
             endif
         enddo
         if( ks < 2 )then
-            write(logfhandle,'(A,I0,A)') '>>> FLEX TREE node ', inode, ': no site splits; it stays a leaf'
-            return
+            best = tree_two_groups(fit)
+            ks   = maxval([0, best])
+            if( ks < 2 .or. any([(count(best == s), s=1,max(1,ks))] <= MIN_POP) ) return
+            write(logfhandle,'(A,I0,A)') '>>> FLEX TREE node ', inode, ': no site splits; the two-group fallback seeds it'
         endif
         call self%rec_stage(params, inode, node, 'seeds', 64, best)
         l_seeded = .true.

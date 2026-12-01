@@ -4,7 +4,7 @@ use simple_core_module_api, only: dp, eigh, find_img_smpd, find_ldim_nptcls, hps
 use simple_image,           only: image
 implicit none
 
-public :: write_variance_mask, variance_mask_groups, half_variance
+public :: write_variance_mask, variance_mask_groups, half_variance, smoothed, dist_vox
 private
 
 integer, parameter :: VARMASK_NGROUPS = 10, VARMASK_PERBIN = 1300, VARMASK_NBIN_MIN = 20, VARMASK_KM_ITS = 40
