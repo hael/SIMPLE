@@ -25,6 +25,7 @@ type, abstract :: flex_tree_strategy
     class(commander_base), pointer     :: flex_runner => null(), refine_runner => null()
     logical,               allocatable :: entry_rows(:)
     integer                            :: nrows = 0, part_nthr = 0
+    integer                            :: minpop = 3000   ! the tree's own default (the global one is cls_expansion's)
     logical                            :: initialized = .false.
     logical                            :: completed   = .false.
   contains
@@ -120,6 +121,7 @@ contains
         allocate(self%tree)
         call self%tree%new(nroots=1)
         call self%initialize_root(params)
+        if( cline%defined('minpop') ) self%minpop = params%minpop
         self%initialized = .true.
         self%completed   = .false.
     end subroutine tree_init
@@ -401,7 +403,8 @@ contains
         if( .not. associated(self%flex_runner) ) THROW_HARD('FLEX tree runners are not set')
         ! the sites and seeds select from the node's starting rows, rows its fit leaves unassigned included
         self%entry_rows = tree_node_rows(node)
-        call self%run_node_flex(params, cline, self%flex_runner, inode, node, ready)
+        ready = inode == 1 .or. self%nrows >= self%minpop
+        if( ready ) call self%run_node_flex(params, cline, self%flex_runner, inode, node, ready)
         if( ready ) call self%seed_node(params, cline, inode, node, ready)
         if( ready )then
             call self%refine_node(params, cline, inode, node)
@@ -410,7 +413,7 @@ contains
             ! A small child, or one without split seeds, retains its inherited refined map and original membership.
             decision = flex_tree_decision()
             decision%outcome = TREE_LEAF
-            decision%reason = 'Insufficient particles for the paired FLEX fit (100 per mod-4 half) or no split seeds'
+            decision%reason = 'Below minpop, under the paired FLEX fit minimum or without split seeds'
             allocate(children(0))
         endif
     end subroutine run_node
@@ -495,7 +498,9 @@ contains
         use simple_cmdline,        only: cmdline
         use simple_commander_base, only: commander_base
         use simple_fileio,         only: get_fpath
+        use simple_syslib,         only: file_exists
         use simple_defs,           only: logfhandle
+        use simple_refine3D_fnames, only: refine3D_state_vol_fname
         use simple_commanders_rec, only: commander_rec3D
         use simple_flex_tree_project_gateway, only: prepare_tree_flex, collect_tree_fit, write_tree_mask, write_tree_groups, &
             &tree_node_rows
@@ -509,7 +514,7 @@ contains
         type(commander_rec3D)      :: xrec3D
         type(cmdline), allocatable :: rec_cline
         type(flex_tree_node)       :: parent
-        type(string)               :: directory, project, mean, mask, gdir, gproj
+        type(string)               :: directory, project, mean, mask, gdir, gproj, pmap
         integer                    :: ngroups, nmaps
         logical                    :: l_done, l_gdone
         character(len=24), parameter :: keys(*) = [character(len=24) :: &
@@ -518,6 +523,13 @@ contains
             'rec_states_backend', 'maxits_pcg', 'rtol', 'lp', 'box_crop', 'smpd_target', 'umap']
         directory = self%stage_directory(inode, 'flex', l_done)
         project = directory%to_char()//'/flex.simple'
+        ! a child's mean: its parent's recB map (stage B's starting map, all rows) of the state it holds
+        if( allocated(self%jparent) .and. allocated(node%project_states) )then
+            if( size(node%project_states) == 1 )then
+                pmap = get_fpath(self%jparent%project_file)//'../recB/'//refine3D_state_vol_fname(node%project_states(1))
+                if( file_exists(pmap) ) node%map_file = pmap
+            endif
+        endif
         call prepare_tree_flex(node, project, mean, ready, l_write=.not. l_done)
         if( .not. ready ) return
         if( .not. params%pcg_mskfile%is_blank() ) mask = params%pcg_mskfile
@@ -732,6 +744,8 @@ contains
         logical :: l_done
         call self%refine_stage(params, cline, inode, node, 'stageA', 15., 64, 2500, 3, l_done)
         if( l_done ) return
+        ! stage B starts from the stage-A states reconstructed from all their rows at its box (recB)
+        call self%rec_stage(params, inode, node, 'recB', 88)
         call self%refine_stage(params, cline, inode, node, 'stageB', 10., 88, 5000, 3, l_done)
     end subroutine refine_node
 
