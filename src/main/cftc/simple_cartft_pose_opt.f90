@@ -10,6 +10,7 @@ use, intrinsic :: iso_fortran_env, only: int64
 use simple_core_module_api, only: dp, PI, ori, dm2euler, simple_exception
 use simple_cartft_calc,     only: cartft_calc
 use simple_type_defs,       only: OBJFUN_EUCLID
+use simple_defs_cartft,     only: CARTFT_LM_RELATIVE_TOL
 use simple_lm_solver,       only: lm_problem, lm_options, lm_outcome, lm_solve, LM_ACCEPTED, LM_NO_IMPROVEMENT, &
     &LM_NO_RELIABLE_UPDATE, LM_BOUND_REJECTED, LM_INVALID_NUMERICS, LM_ITERATION_LIMIT
 implicit none
@@ -531,6 +532,8 @@ contains
             options%maxits = self%maxits
             options%scale  = [1._dp, 1._dp]
             options%active = [.true., .true.]
+            options%predicted_tol = CARTFT_LM_RELATIVE_TOL
+            options%accepted_tol  = CARTFT_LM_RELATIVE_TOL
             call lm_solve(problem, options, outcome, objective, gradient, hessian)
             shift = problem%shift
             call copy_outcome(outcome, st)
@@ -628,6 +631,8 @@ contains
             options%maxits = self%maxits
             options%scale  = [self%rotation_scale, self%rotation_scale, self%rotation_scale, 1._dp, 1._dp]
             options%active = l_active
+            options%predicted_tol = CARTFT_LM_RELATIVE_TOL
+            options%accepted_tol  = CARTFT_LM_RELATIVE_TOL
             call lm_solve(problem, options, outcome, objective, gradient, hessian)
             problem%calc => null()
             call copy_outcome(outcome, st)

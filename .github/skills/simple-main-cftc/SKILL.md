@@ -51,10 +51,19 @@ Silent ones first: nothing reports these.
   `set_ptcl` writes only its slot (the batch fills slots in a parallel loop); `new`, `set_ref`,
   `set_sigma2`, `new_ptcls`, `set_ptcl_inds`, `read` and `write` are serial. One `cartft_pose_opt` per
   particle search object; `cartft_pose_work` is summed per thread.
-- `pose_normal_terms` dispatches on the slot's objective. Euclid runs `pose_normal_terms_sp`: the pixel table
-  built in `fill_ptcl`, the array gather in passes of `CART_EUCLID_CHUNK` pixels, float32 partials per block
-  of `CART_EUCLID_BLOCK` added in double. cc runs `pose_normal_terms_dp`, also the float32 kernel's
-  reference (`test_euclid_kernel_single_precision`: the gradient is judged as the Gauss-Newton step it moves).
+- `pose_normal_terms` dispatches on the slot's objective, both in float32 from the pixel table `fill_ptcl`
+  builds for every slot. Euclid runs `pose_normal_terms_sp` (the array gather in passes of `CART_POSE_CHUNK`
+  pixels, float32 partials per block of `CART_POSE_BLOCK` added in double). cc runs `pose_normal_terms_cc_sp`
+  in residual form, 1 - cc = |m - x|^2/2: the band gathered once, |M|^2 first, then 27 sums on r = m - x,
+  corrected in double for the exact normalisation. Never form 1 - cc from float32 sums of the cross term and
+  the power: its absolute error, about 1e-8, breaks finite differences and the LM's acceptance near a clean
+  optimum.
+- Precision references: `pose_normal_terms_dp` shares the float32 location and gather, so it is not an oracle;
+  the tester's `oracle_objective` is (double, no shared intermediate). A precision change follows
+  `doc/policies/precision_validation_policy.md`.
+- Both pose solves stop at `CARTFT_LM_RELATIVE_TOL` (3e-5 of |f|, `simple_defs_cartft`), not the library's
+  1e-6: below it float32 objectives move the LM's acceptance ratio by more than a tenth of its threshold.
+  `test_sp_kernels_lm_decision` asserts that margin; lowering the floor fails it.
 - `gather_ref(state, iseven, q, val, grad)` is the point query of the polar view refinement: q on the native
   lattice, the value in a polar section's scale, the gradient per native unit.
 - Failures: a slot without power or with an unusable sigma2 shell is invalid (`ptcl_is_valid`), a

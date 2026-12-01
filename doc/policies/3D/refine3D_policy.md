@@ -1476,22 +1476,44 @@ and `(-h,-k)`, so the half-plane sums are doubled and DC is added once. The
 shift phase comes from two 1-D tables per pass. The full-disk kernels are
 kept (`*_full_disk`) as the tests' reference.
 
-Precision (2026-11-29, `float32_kernels_and_pcg_precond.md`): under `euclid`
-the pass is single precision (`pose_normal_terms_sp`). A prepared Euclidean
-slot carries a pixel table, its band's half-plane pixels with their frequency
-factors, shell, observation and transfer in the kernel's order (`fill_ptcl`);
-the pass gathers the reference for 64 pixels at a time through the array form
-of the B-spline gather (`gather_packed_bspline3_window_grad_n`) and forms the
-23 sums as float32 partials per block of 64 pixels, added in double; the DC
-pixel, the finaliser and every decision of the LM transaction stay double. It
-agrees with the double kernel within 1.4e-7 of the objective, 9e-7 of the
-largest gradient component, 2.1e-7 of the Gauss-Newton matrix's diagonal and
-4.4e-6 of each shell's residual (`test_euclid_kernel_single_precision`), gives the same solves on
+Precision (2026-11-29, `float32_kernels_and_pcg_precond.md`; `cc` 2026-11-30,
+`cont_cc_residual_kernel.md`): both objectives' passes are single precision.
+Every prepared slot carries a pixel table: its band's half-plane pixels with
+their frequency factors, shell, observation and transfer in the kernel's order
+(`fill_ptcl`; whitened only under `euclid`). Under `euclid`
+(`pose_normal_terms_sp`) the pass gathers the reference for 64 pixels at a
+time through the array form of the B-spline gather
+(`gather_packed_bspline3_window_grad_n`) and forms the 23 sums as float32
+partials per block of 64 pixels, added in double. It agrees with the double
+kernel within 1.4e-7 of the objective, 9e-7 of the largest gradient component,
+2.1e-7 of the Gauss-Newton matrix's diagonal and 4.4e-6 of each shell's
+residual (`test_euclid_kernel_single_precision`), gives the same solves on
 `cont_refine3D_bench`, and is 18-24 % cheaper per pixel-evaluation at 24
-threads. `cc` keeps the double kernel (`pose_normal_terms_dp`, also the float32
-kernel's reference): `1 - cc` is formed from large sums and cancels near the
-optimum, so float32 terms would blur the pose there; its results are unchanged
-bit for bit.
+threads.
+
+Under `cc` (`pose_normal_terms_cc_sp`) the pass works on the residual of the
+two unit-norm images: with m = M/|M| and x = X/|X| over the band,
+`1 - cc = |m - x|^2/2`. The kernel gathers the whole band once into arrays of
+the call, sums |M|^2 first (float32 partials per block of 64, added in
+double), then forms 27 sums on r = m - x as float32 partials per block of 64,
+added in double and corrected in double for the exact normalisation. The
+gradient is (Re<r, J> - (1 - cc) Re<m, J>)/|M|, and the Gauss-Newton matrix is
+the tangential form of the unit-norm model. It agrees with the double kernel
+within 5.12e-8 of `1 - cc`, a Gauss-Newton step of 1e-7 radians or pixels and
+1.73e-7 of the Gauss-Newton matrix's diagonal
+(`test_cc_kernel_single_precision`). It does the same work on
+`cont_refine3D_bench` (passes per solve, pixel-evaluations) and is 14-19 %
+cheaper per pixel-evaluation at 24 threads.
+
+Do not form `1 - cc` from float32 sums of the cross term and the power. That
+objective carries an absolute error of about 1e-8 whatever its value, so near
+a noise-free optimum it fails the objective's centred and second differences
+(`test_five_parameter_gradient`, `test_gauss_newton_oracle`), and in the
+capture regime it decides some of the LM's step acceptances.
+
+In both objectives the DC pixel, the finalisers and every decision of the LM
+transaction stay double. `pose_normal_terms_dp` stays as both kernels'
+reference in the testers.
 
 Objectives follow `objfun`: `cc` is `1 - cc` with uniform per-pixel weight and
 no sigma2 (a Cartesian `cc` pass reads, requires and writes none); `euclid` is
@@ -1529,8 +1551,11 @@ increment and the cumulative guard, the prior terms, and the shell residual.
   normalized objective overstates the curvature. For `euclid` it corrects the
   over-step of a model brighter than the data.
 - **Stopping.** A stage stops:
-  - when an accepted step reduces the objective by less than `1e-6` of it, or
-    moves neither the rotation nor the shift by `1e-8` (radians, pixels);
+  - when an accepted step reduces the objective by less than `3e-5` of it
+    (`CARTFT_LM_RELATIVE_TOL`, above the library's `1e-6` so that float32
+    objectives keep the acceptance margin of
+    `../precision_validation_policy.md`, section 5), or moves neither the
+    rotation nor the shift by `1e-8` (radians, pixels);
   - when a proposal predicts less than that (it is not evaluated);
   - when the scaled, masked gradient falls below `1e-8`;
   - after 8 consecutive rejections;

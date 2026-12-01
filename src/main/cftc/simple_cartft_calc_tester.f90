@@ -317,23 +317,23 @@ contains
     end subroutine test_cc_kernel_single_precision
 
     !> The LM's acceptance on float32 objectives: damped Gauss-Newton trials from the truth and a nearby pose that
-    !! lm_solve would evaluate; each kernel's actual reduction against the double oracle's (oracle_objective) in the
-    !! units of the acceptance ratio; the production kernels judged on decisions, the double kernel reported
+    !! the pose solves would evaluate; each kernel's actual reduction against the double oracle's (oracle_objective)
+    !! in the units of the acceptance ratio; production judged on decisions and margin, the double kernel reported
     subroutine test_sp_kernels_lm_decision()
-        use simple_linalg,    only: matinv
-        use simple_lm_solver, only: lm_options
+        use simple_linalg,      only: matinv
+        use simple_defs_cartft, only: CARTFT_LM_RELATIVE_TOL
         ! lm_solve accepts a trial at actual/predicted >= 0.25; float32 may move that ratio by a tenth of it
         real(dp), parameter :: ACCEPT_RATIO = 0.25_dp, RATIO_TOL = 0.1_dp*ACCEPT_RATIO
         real(dp), parameter :: DAMPINGS(4)  = [0._dp, 1._dp, 10._dp, 100._dp]
         real(dp), parameter :: FRACTIONS(6) = [1._dp, 0.3_dp, 0.1_dp, 0.03_dp, 0.01_dp, 0.003_dp]
         ! noise in units of the signal's rms: a high-SNR particle (small 1 - cc) and the fixture's levels
         real,     parameter :: LEVELS(3)    = [0.05, 0.5, 4.]
-        integer,  parameter :: SEEDS(2)     = [20261130, 20261131]
+        ! the floor's calibration seeds, then the two it was judged on
+        integer,  parameter :: SEEDS(4)     = [20261130, 20261131, 20261201, 20261202]
         character(len=*), parameter :: OBJ_NAMES(2) = [character(len=6) :: 'euclid', 'cc']
         character(len=*), parameter :: KERNELS(2)   = [character(len=10) :: 'production', 'double']
         type(cartft_calc)     :: calc
         type(ctfparams)       :: ctfparms
-        type(lm_options)      :: lm_defaults
         integer,  allocatable :: seed(:)
         complex,  allocatable :: prediction(:,:), observed(:,:)
         real                  :: sigma2(0:SPK_BOX/2), rms
@@ -384,8 +384,8 @@ contains
                                 do ifrac = 1, size(FRACTIONS)
                                     step      = FRACTIONS(ifrac)*full_step
                                     predicted = -dot_product(g, step) - 0.5_dp*dot_product(step, matmul(h, step))
-                                    ! lm_solve ends a solve unevaluated below this prediction
-                                    if( predicted < lm_defaults%predicted_tol*abs(o_c(0)) ) cycle
+                                    ! the pose solves end unevaluated below this prediction
+                                    if( predicted < CARTFT_LM_RELATIVE_TOL*abs(o_c(0)) ) cycle
                                     trial_rot   = right_increment_rotation(poses(:,:,ipose), step(1:3))
                                     trial_shift = shifts(:,ipose) + step(4:5)
                                     o_t(0) = oracle_objective(calc, trial_rot, trial_shift)
@@ -400,7 +400,7 @@ contains
                                         if( accept(iker) .neqv. accept(0) ) nchanged(iobj,iker) = nchanged(iobj,iker) + 1
                                         err_max(iobj,iker) = max(err_max(iobj,iker), err)
                                         ! within a factor of 3 of the smallest prediction the LM evaluates
-                                        if( predicted < 3._dp*lm_defaults%predicted_tol*abs(o_c(0)) )&
+                                        if( predicted < 3._dp*CARTFT_LM_RELATIVE_TOL*abs(o_c(0)) )&
                                             &err_floor(iobj,iker) = max(err_floor(iobj,iker), err)
                                     end do
                                     smallest(iobj) = min(smallest(iobj), predicted/abs(o_c(0)))
@@ -418,12 +418,13 @@ contains
                     &'), decisions changed ', nchanged(iobj,iker)
             end do
         end do
-        ! the margin RATIO_TOL is reported, not asserted: the double kernel misses it too (float32 locations and
-        ! gather), an open item of doc/policies/precision_validation_policy.md
+        ! the double kernel is reported only: it reads the same float32 locations and gather
         call assert_true(l_finite, 'the kernels and the oracle return finite objectives at the LM''s trials')
         do iobj = 1, 2
             call assert_true(ntrials(iobj) > 0, 'the '//trim(OBJ_NAMES(iobj))//' fixture reaches trials the LM evaluates')
             call assert_int(0, nchanged(iobj,1), 'float32 changes no '//trim(OBJ_NAMES(iobj))//' LM acceptance')
+            call assert_true(err_max(iobj,1) <= RATIO_TOL, 'the float32 '//trim(OBJ_NAMES(iobj))//&
+                &' kernel keeps the LM''s acceptance margin above the pose solves'' floor')
         end do
         call calc%kill
     end subroutine test_sp_kernels_lm_decision

@@ -18,6 +18,7 @@ validation, says so in its first lines.
 | [compile_time_policy.md](compile_time_policy.md) | adding a type, a module-level `use`, a CMake target or a compile option |
 | [blas_policy.md](blas_policy.md) | adding or changing a BLAS or LAPACK call, the OpenMP team around one, or the bundled OpenBLAS recipe |
 | [test_environment_policy.md](test_environment_policy.md) | adding, moving or deleting a test, or changing what the fast gate runs |
+| [precision_validation_policy.md](precision_validation_policy.md) | changing the arithmetic precision of a numerical path (a float32 kernel, a reduction, a stored grid's kind) |
 | [ui_layer_policy.md](ui_layer_policy.md) | adding or changing a program, a parameter or its metadata (`src/main/ui`) |
 
 ## Workflows

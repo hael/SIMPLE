@@ -197,6 +197,9 @@ The Release build has no fast maths, so gfortran needs help to vectorise a hot l
 - Float32 partial sums added in double pay where a kernel is arithmetic-bound and its consumer tolerates
   last-bit noise, not where an optimiser was tuned for a double cost
   (`doc/implementation_notes/planned/float32_kernels_and_pcg_precond_report.md`).
+- A float32 pass that normalises by float32-rounded scale factors carries a coherent relative error of up to a
+  few 1e-8; correct its sums in double for the exact scale ratio when a tangential or ill-conditioned matrix
+  follows. Any precision change: `doc/policies/precision_validation_policy.md`.
 - `params%new` reseeds the process: a test fixture built by it takes its seed afterwards.
 
 ## Debugging And Build Notes
