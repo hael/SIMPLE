@@ -163,7 +163,7 @@ contains
         end do
     end subroutine gather_packed_bspline3_window_grad_n
 
-    !> The same gather at one point, for the per-pixel kernels (the double kernel of the cc route)
+    !> The same gather at one point, for the per-pixel kernels (the double kernel, the testers' reference)
     pure subroutine gather_packed_bspline3_window_grad( cmat, wrap_lower, wrap, loc, value, dvalue_dloc, inside )
         complex, intent(in)  :: cmat(:,:,:)
         integer, intent(in)  :: wrap_lower

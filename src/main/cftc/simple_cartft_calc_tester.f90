@@ -50,6 +50,15 @@ real(dp), parameter :: HALF_PLANE_TOL  = 1.e-5_dp
 ! single-precision samples summed in double precision: a few single-precision ulps
 real(dp), parameter :: FORMULA_TOL     = 20._dp*real(epsilon(1.), dp)
 real,     parameter :: LINEARITY_TOL   = 1.e-5
+! the single-precision kernels' fixture: box and band, poses, block lengths of the float32 partials (the whole band
+! last), noise levels in units of the signal's rms, and bands from shell 2 and from DC
+integer,  parameter :: SPK_BOX = 96, SPK_KTO = 46, SPK_NPOSES = 3
+integer,  parameter :: SPK_NBLOCKS(4)      = [64, 256, 1024, huge(1)]
+real,     parameter :: SPK_NOISE_LEVELS(2) = [0.5, 4.]
+integer,  parameter :: SPK_BANDS(2,2)      = reshape([2, SPK_KTO, 0, SPK_KTO], [2,2])
+! decision 4 of cont_cc_residual_kernel.md: the float32 cc kernel's tolerances against the double kernel (objective,
+! gradient step, Gauss-Newton), twice the largest errors of a 20-seed calibration at the production block, capped
+real(dp), parameter :: SPK_CC_TOLS(3)      = [5.12e-8_dp, 1.e-7_dp, 1.73e-7_dp]
 
 contains
 
@@ -116,51 +125,545 @@ contains
         call test_gather_ref()
         write(*,'(A)') 'test_euclid_kernel_single_precision'
         call test_euclid_kernel_single_precision()
+        write(*,'(A)') 'test_cc_kernel_single_precision'
+        call test_cc_kernel_single_precision()
+        write(*,'(A)') 'test_sp_kernels_lm_decision'
+        call test_sp_kernels_lm_decision()
+        write(*,'(A)') 'test_sp_kernels_oracle_step'
+        call test_sp_kernels_oracle_step()
+        write(*,'(A)') 'test_cc_kernel_scale_invariance'
+        call test_cc_kernel_scale_invariance()
     end subroutine run_all_cartft_calc_tests
 
     !> The euclid kernel on single-precision terms (pose_normal_terms_sp) against the double kernel
     !! (pose_normal_terms_dp) on the same slots: objective, gradient, Gauss-Newton matrix and shell residual at their
-    !! scales, per block length of the float32 partials; pose_normal_terms is the first for euclid, the second for cc
+    !! scales, per block length of the float32 partials; pose_normal_terms of a euclid slot is the first
     subroutine test_euclid_kernel_single_precision()
         use simple_linalg, only: matinv
-        integer,  parameter :: BOX = 96, KTO = 46, NPOSES = 3
         ! the calibration seed, then the two judged seeds; the tolerances, from the calibration at the production block,
         ! are four (objective, Gauss-Newton: at float32's floor) and two times its largest errors. The gradient is
         ! judged as the step it moves, H^-1 dg in radians and pixels (near the optimum the gradient itself vanishes),
         ! against the ceiling of decision 5 of float32_kernels_and_pcg_precond.md
         integer,  parameter :: SP_SEEDS(3)  = [20261129, 20261130, 20261131]
-        integer,  parameter :: NBLOCKS(4)   = [64, 256, 1024, huge(1)]
         real(dp), parameter :: SP_TOLS(4)   = [1.42e-7_dp, 1.e-7_dp, 2.13e-7_dp, 4.39e-6_dp]
-        real,     parameter :: NOISE_LEVELS(2) = [0.5, 4.]
-        integer,  parameter :: BANDS(2,2) = reshape([2, KTO, 0, KTO], [2,2])
         character(len=*), parameter :: MEASURES(4) = [character(len=14) :: 'objective', 'gradient step', 'Gauss-Newton',&
             &'shell residual']
         type(cartft_calc)     :: calc
         type(ctfparams)       :: ctfparms
-        type(ctf)             :: tfun
-        type(ctfvars)         :: ctfvals
-        real,     allocatable :: volume(:,:,:)
         integer,  allocatable :: seed(:)
-        complex,  allocatable :: prediction(:,:), noise(:,:), observed(:,:)
-        real                  :: sigma2(0:BOX/2), angle, uniform(2), rms
-        real(dp)              :: truth(3,3), poses(3,3,NPOSES), shifts(2,NPOSES), truth_shift(2)
+        complex,  allocatable :: prediction(:,:), observed(:,:)
+        real                  :: sigma2(0:SPK_BOX/2), rms
+        real(dp)              :: poses(3,3,SPK_NPOSES), shifts(2,SPK_NPOSES)
         real(dp)              :: o_dp, g_dp(5), h_dp(5,5), o_sp, g_sp(5), h_sp(5,5), o_pr, g_pr(5), h_pr(5,5), h_inv(5,5)
-        real(dp)              :: s_dp(0:KTO), s_sp(0:KTO), errs(4,size(NBLOCKS)), err_max(4)
-        integer               :: iseed, ilev, iband, ipose, ib, ib_prod, h, k, shell, nseed, a, b, kfrom, inv_err
-        logical               :: l_same_prod, l_same_cc
-        call build_test_volume(volume, BOX)
+        real(dp)              :: s_dp(0:SPK_KTO), s_sp(0:SPK_KTO), errs(4,size(SPK_NBLOCKS)), err_max(4)
+        integer               :: iseed, ilev, iband, ipose, ib, ib_prod, shell, nseed, a, b, kfrom, inv_err
+        logical               :: l_same_prod
+        call sp_kernel_fixture(calc, poses, shifts, prediction, rms, ctfparms)
+        allocate(observed(-SPK_BOX/2:SPK_BOX/2,-SPK_BOX/2:SPK_BOX/2))
+        sigma2  = [(1. + 0.1*real(shell), shell = 0, SPK_BOX/2)]
+        ib_prod = findloc(SPK_NBLOCKS, CART_POSE_BLOCK, dim=1)
+        if( ib_prod == 0 ) ib_prod = size(SPK_NBLOCKS)
+        err_max     = 0._dp
+        l_same_prod = .true.
+        call random_seed(size=nseed)
+        allocate(seed(nseed))
+        do iseed = 1, size(SP_SEEDS)
+            seed = SP_SEEDS(iseed)
+            call random_seed(put=seed)
+            errs = 0._dp
+            do ilev = 1, size(SPK_NOISE_LEVELS)
+                call sp_kernel_particle(prediction, rms, SPK_NOISE_LEVELS(ilev), ctfparms, observed)
+                do iband = 1, size(SPK_BANDS,2)
+                    kfrom = SPK_BANDS(1,iband)
+                    call set_euclid_slot(calc, 1, observed, ctfparms, sigma2, SPK_BANDS(:,iband))
+                    do ipose = 1, SPK_NPOSES
+                        call calc%pose_normal_terms_dp(1, .true., 1, poses(:,:,ipose), shifts(:,ipose), o_dp, g_dp, h_dp,&
+                            &s_dp(kfrom:SPK_KTO))
+                        call matinv(h_dp, h_inv, 5, inv_err)
+                        call assert_int(0, inv_err, 'the double kernel''s Gauss-Newton matrix inverts')
+                        do ib = 1, size(SPK_NBLOCKS)
+                            call calc%pose_normal_terms_sp(1, .true., 1, poses(:,:,ipose), shifts(:,ipose), SPK_NBLOCKS(ib),&
+                                &o_sp, g_sp, h_sp, s_sp(kfrom:SPK_KTO))
+                            errs(1,ib) = max(errs(1,ib), abs(o_sp - o_dp)/abs(o_dp))
+                            errs(2,ib) = max(errs(2,ib), maxval(abs(matmul(h_inv, g_sp - g_dp))))
+                            do a = 1, 5
+                                do b = 1, 5
+                                    errs(3,ib) = max(errs(3,ib), abs(h_sp(a,b) - h_dp(a,b))/sqrt(h_dp(a,a)*h_dp(b,b)))
+                                end do
+                            end do
+                            errs(4,ib) = max(errs(4,ib),&
+                                &maxval(abs(s_sp(kfrom:SPK_KTO) - s_dp(kfrom:SPK_KTO))/s_dp(kfrom:SPK_KTO)))
+                            if( ib == ib_prod )then
+                                ! the production entry is the kernel at the production block
+                                call calc%pose_normal_terms(1, .true., 1, poses(:,:,ipose), shifts(:,ipose), o_pr, g_pr, h_pr)
+                                if( o_pr /= o_sp .or. any(g_pr /= g_sp) .or. any(h_pr /= h_sp) ) l_same_prod = .false.
+                            endif
+                        end do
+                    end do
+                end do
+            end do
+            do ib = 1, size(SPK_NBLOCKS)
+                write(*,'(a,i9,a,i10,4(a,es10.3))') '  seed ', SP_SEEDS(iseed), ', block ', SPK_NBLOCKS(ib), ': objective ',&
+                    &errs(1,ib), ', gradient step ', errs(2,ib), ', Gauss-Newton ', errs(3,ib), ', shell residual ', errs(4,ib)
+            end do
+            err_max = max(err_max, errs(:,ib_prod))
+        end do
+        do a = 1, 4
+            call assert_true(err_max(a) <= SP_TOLS(a), 'the single-precision euclid kernel''s '//trim(MEASURES(a))//&
+                &' is the double kernel''s within the tolerance')
+        end do
+        call assert_true(l_same_prod, 'pose_normal_terms of a euclid slot is the single-precision kernel at its block')
+        call calc%kill
+    end subroutine test_euclid_kernel_single_precision
+
+    !> The cc kernel on single-precision terms (pose_normal_terms_cc_sp) against the double kernel on cc slots of the
+    !! euclid kernel's particles: objective (absolute on 1 - cc), gradient as the Gauss-Newton step H^-1 dg at and away
+    !! from the truth, Gauss-Newton matrix, per block length; pose_normal_terms of a cc slot is the first at its block
+    subroutine test_cc_kernel_single_precision()
+        use simple_linalg, only: matinv
+        ! the judged seeds of decision 4 (the tolerances are SPK_CC_TOLS)
+        integer,  parameter :: CC_SEEDS(2) = [20261130, 20261131]
+        character(len=*), parameter :: MEASURES(3) = [character(len=13) :: 'objective', 'gradient step', 'Gauss-Newton']
+        type(cartft_calc)     :: calc
+        type(ctfparams)       :: ctfparms
+        integer,  allocatable :: seed(:)
+        complex,  allocatable :: prediction(:,:), observed(:,:)
+        real                  :: rms
+        real(dp)              :: poses(3,3,SPK_NPOSES), shifts(2,SPK_NPOSES)
+        real(dp)              :: o_dp, g_dp(5), h_dp(5,5), o_sp, g_sp(5), h_sp(5,5), h_inv(5,5), step, resolution(2)
+        real(dp)              :: o_pr, g_pr(5), h_pr(5,5), s_pr(0:SPK_KTO)
+        ! per block: the objective's error, the step's at the truth and away from it, the Gauss-Newton matrix's
+        real(dp)              :: errs(4,size(SPK_NBLOCKS)), err_max(4)
+        integer               :: iseed, ilev, iband, ipose, ib, ib_prod, nseed, a, b, inv_err, kfrom
+        logical               :: l_finite, l_same_prod
+        call sp_kernel_fixture(calc, poses, shifts, prediction, rms, ctfparms)
+        allocate(observed(-SPK_BOX/2:SPK_BOX/2,-SPK_BOX/2:SPK_BOX/2))
+        ib_prod = findloc(SPK_NBLOCKS, CART_POSE_BLOCK, dim=1)
+        if( ib_prod == 0 ) ib_prod = size(SPK_NBLOCKS)
+        err_max     = 0._dp
+        resolution  = 0._dp
+        l_finite    = .true.
+        l_same_prod = .true.
+        call random_seed(size=nseed)
+        allocate(seed(nseed))
+        do iseed = 1, size(CC_SEEDS)
+            seed = CC_SEEDS(iseed)
+            call random_seed(put=seed)
+            errs = 0._dp
+            do ilev = 1, size(SPK_NOISE_LEVELS)
+                call sp_kernel_particle(prediction, rms, SPK_NOISE_LEVELS(ilev), ctfparms, observed)
+                do iband = 1, size(SPK_BANDS,2)
+                    kfrom = SPK_BANDS(1,iband)
+                    call calc%set_ptcl(1, observed, ctfparms, SPK_BANDS(:,iband))
+                    do ipose = 1, SPK_NPOSES
+                        call calc%pose_normal_terms_dp(1, .true., 1, poses(:,:,ipose), shifts(:,ipose), o_dp, g_dp, h_dp)
+                        call matinv(h_dp, h_inv, 5, inv_err)
+                        call assert_int(0, inv_err, 'the double kernel''s cc Gauss-Newton matrix inverts')
+                        do ib = 1, size(SPK_NBLOCKS)
+                            call calc%pose_normal_terms_cc_sp(1, .true., 1, poses(:,:,ipose), shifts(:,ipose),&
+                                &SPK_NBLOCKS(ib), o_sp, g_sp, h_sp)
+                            ! max() drops a NaN, so the errors below cannot see one
+                            if( .not. (ieee_is_finite(o_sp) .and. all(ieee_is_finite(g_sp)) .and.&
+                                &all(ieee_is_finite(h_sp)) .and. ieee_is_finite(o_dp)) ) l_finite = .false.
+                            errs(1,ib) = max(errs(1,ib), abs(o_sp - o_dp))
+                            step = maxval(abs(matmul(h_inv, g_sp - g_dp)))
+                            if( ipose == 1 )then
+                                errs(2,ib) = max(errs(2,ib), step)
+                            else
+                                errs(3,ib) = max(errs(3,ib), step)
+                            endif
+                            do a = 1, 5
+                                do b = 1, 5
+                                    errs(4,ib) = max(errs(4,ib), abs(h_sp(a,b) - h_dp(a,b))/sqrt(h_dp(a,a)*h_dp(b,b)))
+                                end do
+                            end do
+                            if( ib == ib_prod )then
+                                ! the production entry is the kernel at the production block, with no shell residual
+                                s_pr = 1._dp
+                                call calc%pose_normal_terms(1, .true., 1, poses(:,:,ipose), shifts(:,ipose), o_pr, g_pr,&
+                                    &h_pr, s_pr(kfrom:SPK_KTO))
+                                if( o_pr /= o_sp .or. any(g_pr /= g_sp) .or. any(h_pr /= h_sp) .or.&
+                                    &any(s_pr(kfrom:SPK_KTO) /= 0._dp) ) l_same_prod = .false.
+                            endif
+                            if( ib == ib_prod .and. ipose == 1 )then
+                                ! sqrt(2 dobj/H_aa): radians for the rotations, pixels for the shifts
+                                do a = 1, 5
+                                    b = merge(1, 2, a <= 3)
+                                    resolution(b) = max(resolution(b), sqrt(2._dp*abs(o_sp - o_dp)/h_dp(a,a)))
+                                end do
+                            endif
+                        end do
+                    end do
+                end do
+            end do
+            do ib = 1, size(SPK_NBLOCKS)
+                write(*,'(a,i9,a,i10,4(a,es10.3))') '  cc seed ', CC_SEEDS(iseed), ', block ', SPK_NBLOCKS(ib),&
+                    &': objective ', errs(1,ib), ', step at the truth ', errs(2,ib), ', step away ', errs(3,ib),&
+                    &', Gauss-Newton ', errs(4,ib)
+            end do
+            err_max = max(err_max, errs(:,ib_prod))
+        end do
+        write(*,'(a,es10.3,a,es10.3,a)') '  cc pose the objective''s error leaves unresolved at the truth: ', resolution(1),&
+            &' rad, ', resolution(2), ' px'
+        call assert_true(l_finite, 'the single-precision and double cc kernels return finite terms')
+        call assert_true(l_same_prod, 'pose_normal_terms of a cc slot is the single-precision cc kernel at its block')
+        call assert_true(err_max(1) <= SPK_CC_TOLS(1), 'the single-precision cc kernel''s '//trim(MEASURES(1))//&
+            &' is the double kernel''s within the tolerance')
+        call assert_true(max(err_max(2), err_max(3)) <= SPK_CC_TOLS(2), 'the single-precision cc kernel''s '//&
+            &trim(MEASURES(2))//' is the double kernel''s within the tolerance')
+        call assert_true(err_max(4) <= SPK_CC_TOLS(3), 'the single-precision cc kernel''s '//trim(MEASURES(3))//&
+            &' is the double kernel''s within the tolerance')
+        call calc%kill
+    end subroutine test_cc_kernel_single_precision
+
+    !> The LM's acceptance on float32 objectives: damped Gauss-Newton trials from the truth and a nearby pose that
+    !! lm_solve would evaluate; each kernel's actual reduction against the double oracle's (oracle_objective) in the
+    !! units of the acceptance ratio; the production kernels judged on decisions, the double kernel reported
+    subroutine test_sp_kernels_lm_decision()
+        use simple_linalg,    only: matinv
+        use simple_lm_solver, only: lm_options
+        ! lm_solve accepts a trial at actual/predicted >= 0.25; float32 may move that ratio by a tenth of it
+        real(dp), parameter :: ACCEPT_RATIO = 0.25_dp, RATIO_TOL = 0.1_dp*ACCEPT_RATIO
+        real(dp), parameter :: DAMPINGS(4)  = [0._dp, 1._dp, 10._dp, 100._dp]
+        real(dp), parameter :: FRACTIONS(6) = [1._dp, 0.3_dp, 0.1_dp, 0.03_dp, 0.01_dp, 0.003_dp]
+        ! noise in units of the signal's rms: a high-SNR particle (small 1 - cc) and the fixture's levels
+        real,     parameter :: LEVELS(3)    = [0.05, 0.5, 4.]
+        integer,  parameter :: SEEDS(2)     = [20261130, 20261131]
+        character(len=*), parameter :: OBJ_NAMES(2) = [character(len=6) :: 'euclid', 'cc']
+        character(len=*), parameter :: KERNELS(2)   = [character(len=10) :: 'production', 'double']
+        type(cartft_calc)     :: calc
+        type(ctfparams)       :: ctfparms
+        type(lm_options)      :: lm_defaults
+        integer,  allocatable :: seed(:)
+        complex,  allocatable :: prediction(:,:), observed(:,:)
+        real                  :: sigma2(0:SPK_BOX/2), rms
+        real(dp)              :: poses(3,3,SPK_NPOSES), shifts(2,SPK_NPOSES), trial_rot(3,3), trial_shift(2)
+        real(dp)              :: o_c(0:2), o_t(0:2), actual(0:2), g(5), h(5,5), g_t(5), h_t(5,5), damped(5,5)
+        real(dp)              :: damped_inv(5,5), full_step(5), step(5), predicted, err
+        ! per objective and kernel (1 production, 2 double): the largest ratio error, near the floor, and changed decisions
+        real(dp)              :: err_max(2,2), err_floor(2,2), smallest(2)
+        integer               :: iobj, iker, iseed, ilev, iband, ipose, idamp, ifrac, a, nseed, inv_err, ntrials(2)
+        integer               :: nchanged(2,2)
+        logical               :: accept(0:2), l_finite
+        call sp_kernel_fixture(calc, poses, shifts, prediction, rms, ctfparms)
+        allocate(observed(-SPK_BOX/2:SPK_BOX/2,-SPK_BOX/2:SPK_BOX/2))
+        sigma2 = [(1. + 0.1*real(a), a = 0, SPK_BOX/2)]
+        call random_seed(size=nseed)
+        allocate(seed(nseed))
+        err_max   = 0._dp
+        err_floor = 0._dp
+        smallest  = huge(1._dp)
+        ntrials   = 0
+        nchanged  = 0
+        l_finite  = .true.
+        do iobj = 1, 2
+            do iseed = 1, size(SEEDS)
+                seed = SEEDS(iseed)
+                call random_seed(put=seed)
+                do ilev = 1, size(LEVELS)
+                    call sp_kernel_particle(prediction, rms, LEVELS(ilev), ctfparms, observed)
+                    do iband = 1, size(SPK_BANDS,2)
+                        if( iobj == 1 )then
+                            call set_euclid_slot(calc, 1, observed, ctfparms, sigma2, SPK_BANDS(:,iband))
+                        else
+                            call calc%set_ptcl(1, observed, ctfparms, SPK_BANDS(:,iband))
+                        endif
+                        do ipose = 1, 2
+                            ! 0 the oracle, 1 the production kernel, 2 the double kernel
+                            o_c(0) = oracle_objective(calc, poses(:,:,ipose), shifts(:,ipose))
+                            call calc%pose_normal_terms(1, .true., 1, poses(:,:,ipose), shifts(:,ipose), o_c(1), g_t, h_t)
+                            call calc%pose_normal_terms_dp(1, .true., 1, poses(:,:,ipose), shifts(:,ipose), o_c(2), g, h)
+                            do idamp = 1, size(DAMPINGS)
+                                damped = h
+                                do a = 1, 5
+                                    damped(a,a) = (1._dp + DAMPINGS(idamp))*h(a,a)
+                                end do
+                                call matinv(damped, damped_inv, 5, inv_err)
+                                if( inv_err /= 0 ) cycle
+                                full_step = -matmul(damped_inv, g)
+                                do ifrac = 1, size(FRACTIONS)
+                                    step      = FRACTIONS(ifrac)*full_step
+                                    predicted = -dot_product(g, step) - 0.5_dp*dot_product(step, matmul(h, step))
+                                    ! lm_solve ends a solve unevaluated below this prediction
+                                    if( predicted < lm_defaults%predicted_tol*abs(o_c(0)) ) cycle
+                                    trial_rot   = right_increment_rotation(poses(:,:,ipose), step(1:3))
+                                    trial_shift = shifts(:,ipose) + step(4:5)
+                                    o_t(0) = oracle_objective(calc, trial_rot, trial_shift)
+                                    call calc%pose_normal_terms(1, .true., 1, trial_rot, trial_shift, o_t(1), g_t, h_t)
+                                    call calc%pose_normal_terms_dp(1, .true., 1, trial_rot, trial_shift, o_t(2), g_t, h_t)
+                                    if( .not. all(ieee_is_finite(o_t) .and. ieee_is_finite(o_c)) ) l_finite = .false.
+                                    actual = o_c - o_t
+                                    accept = actual > 0._dp .and. actual >= ACCEPT_RATIO*predicted
+                                    ntrials(iobj) = ntrials(iobj) + 1
+                                    do iker = 1, 2
+                                        err = abs(actual(iker) - actual(0))/predicted
+                                        if( accept(iker) .neqv. accept(0) ) nchanged(iobj,iker) = nchanged(iobj,iker) + 1
+                                        err_max(iobj,iker) = max(err_max(iobj,iker), err)
+                                        ! within a factor of 3 of the smallest prediction the LM evaluates
+                                        if( predicted < 3._dp*lm_defaults%predicted_tol*abs(o_c(0)) )&
+                                            &err_floor(iobj,iker) = max(err_floor(iobj,iker), err)
+                                    end do
+                                    smallest(iobj) = min(smallest(iobj), predicted/abs(o_c(0)))
+                                end do
+                            end do
+                        end do
+                    end do
+                end do
+            end do
+            write(*,'(a,a,a,i5,a,es10.3)') '  LM decision ', trim(OBJ_NAMES(iobj)), ': trials ', ntrials(iobj),&
+                &', smallest predicted/|f| ', smallest(iobj)
+            do iker = 1, 2
+                write(*,'(a,a,a,es10.3,a,es10.3,a,es10.3,a,i4)') '    ', KERNELS(iker), ' kernel against the oracle: ratio '&
+                    &//'error max ', err_max(iobj,iker), ' (near the floor ', err_floor(iobj,iker), '; margin ', RATIO_TOL,&
+                    &'), decisions changed ', nchanged(iobj,iker)
+            end do
+        end do
+        ! the margin RATIO_TOL is reported, not asserted: the double kernel misses it too (float32 locations and
+        ! gather), an open item of doc/policies/precision_validation_policy.md
+        call assert_true(l_finite, 'the kernels and the oracle return finite objectives at the LM''s trials')
+        do iobj = 1, 2
+            call assert_true(ntrials(iobj) > 0, 'the '//trim(OBJ_NAMES(iobj))//' fixture reaches trials the LM evaluates')
+            call assert_int(0, nchanged(iobj,1), 'float32 changes no '//trim(OBJ_NAMES(iobj))//' LM acceptance')
+        end do
+        call calc%kill
+    end subroutine test_sp_kernels_lm_decision
+
+    !> The Gauss-Newton step of the production kernels against the double oracle's gradient (Richardson-extrapolated
+    !! central differences of oracle_objective), at and away from the truth: the step ceiling of decision 4 with an
+    !! oracle that shares no gather with the kernels
+    subroutine test_sp_kernels_oracle_step()
+        use simple_linalg, only: matinv
+        real(dp), parameter :: STEP_CEILING = 1.e-7_dp
+        real(dp), parameter :: HS(2)        = [2.e-4_dp, 1.e-4_dp]
+        real,     parameter :: LEVELS(3)    = [0.05, 0.5, 4.]
+        integer,  parameter :: SEED_VALUE   = 20261130
+        character(len=*), parameter :: OBJ_NAMES(2) = [character(len=6) :: 'euclid', 'cc']
+        type(cartft_calc)     :: calc
+        type(ctfparams)       :: ctfparms
+        integer,  allocatable :: seed(:)
+        complex,  allocatable :: prediction(:,:), observed(:,:)
+        real                  :: sigma2(0:SPK_BOX/2), rms
+        real(dp)              :: poses(3,3,SPK_NPOSES), shifts(2,SPK_NPOSES), rot(3,3), offset(5), diff(2,5)
+        real(dp)              :: g_oracle(5), o, g(5), h(5,5), g_dp(5), h_dp(5,5), h_inv(5,5), steps(2,2)
+        integer               :: iobj, ilev, iband, ipose, ih, a, nseed, inv_err, iat
+        logical               :: l_finite
+        call sp_kernel_fixture(calc, poses, shifts, prediction, rms, ctfparms)
+        allocate(observed(-SPK_BOX/2:SPK_BOX/2,-SPK_BOX/2:SPK_BOX/2))
+        sigma2 = [(1. + 0.1*real(a), a = 0, SPK_BOX/2)]
+        call random_seed(size=nseed)
+        allocate(seed(nseed), source=SEED_VALUE)
+        call random_seed(put=seed)
+        steps    = 0._dp
+        l_finite = .true.
+        do iobj = 1, 2
+            do ilev = 1, size(LEVELS)
+                call sp_kernel_particle(prediction, rms, LEVELS(ilev), ctfparms, observed)
+                do iband = 1, size(SPK_BANDS,2)
+                    if( iobj == 1 )then
+                        call set_euclid_slot(calc, 1, observed, ctfparms, sigma2, SPK_BANDS(:,iband))
+                    else
+                        call calc%set_ptcl(1, observed, ctfparms, SPK_BANDS(:,iband))
+                    endif
+                    do ipose = 1, SPK_NPOSES
+                        do ih = 1, size(HS)
+                            do a = 1, 5
+                                offset    = 0._dp
+                                offset(a) = HS(ih)
+                                rot       = right_increment_rotation(poses(:,:,ipose), offset(1:3))
+                                diff(ih,a) = oracle_objective(calc, rot, shifts(:,ipose) + offset(4:5))
+                                rot       = right_increment_rotation(poses(:,:,ipose), -offset(1:3))
+                                diff(ih,a) = (diff(ih,a) - oracle_objective(calc, rot, shifts(:,ipose) - offset(4:5)))/&
+                                    &(2._dp*HS(ih))
+                            end do
+                        end do
+                        g_oracle = (4._dp*diff(2,:) - diff(1,:))/3._dp
+                        call calc%pose_normal_terms(1, .true., 1, poses(:,:,ipose), shifts(:,ipose), o, g, h)
+                        call calc%pose_normal_terms_dp(1, .true., 1, poses(:,:,ipose), shifts(:,ipose), o, g_dp, h_dp)
+                        call matinv(h_dp, h_inv, 5, inv_err)
+                        call assert_int(0, inv_err, 'the double kernel''s Gauss-Newton matrix inverts')
+                        if( .not. (all(ieee_is_finite(g)) .and. all(ieee_is_finite(g_oracle))) ) l_finite = .false.
+                        iat = merge(1, 2, ipose == 1)
+                        steps(iobj,iat) = max(steps(iobj,iat), maxval(abs(matmul(h_inv, g - g_oracle))))
+                    end do
+                end do
+            end do
+            write(*,'(a,a,a,es10.3,a,es10.3)') '  ', trim(OBJ_NAMES(iobj)), ' step against the oracle: at the truth ',&
+                &steps(iobj,1), ', away ', steps(iobj,2)
+            call assert_true(maxval(steps(iobj,:)) <= STEP_CEILING, 'the '//trim(OBJ_NAMES(iobj))//&
+                &' kernel''s Gauss-Newton step is the double oracle''s within the ceiling')
+        end do
+        call assert_true(l_finite, 'the production gradients and the oracle''s are finite')
+        call calc%kill
+    end subroutine test_sp_kernels_oracle_step
+
+    !> 1 - cc ignores the scales of the observation and of the reference: the float32 cc kernel at scaled inputs
+    !! against the double kernel at unit scale, within the kernel's tolerances (SPK_CC_TOLS)
+    subroutine test_cc_kernel_scale_invariance()
+        use simple_linalg, only: matinv
+        real,    parameter :: OBS_SCALES(3) = [3.1e-6, 1., 2.7e5], REF_SCALES(3) = [1.3e-3, 1., 7.9e3]
+        integer, parameter :: SEED_VALUE    = 20261130
+        type(cartft_calc)     :: calc, calc_scaled
+        type(ctfparams)       :: ctfparms
+        integer,  allocatable :: seed(:)
+        real,     allocatable :: volume(:,:,:)
+        complex,  allocatable :: prediction(:,:), observed(:,:)
+        real                  :: rms
+        real(dp)              :: poses(3,3,SPK_NPOSES), shifts(2,SPK_NPOSES), o_ref(SPK_NPOSES,2), g_ref(5,SPK_NPOSES,2)
+        real(dp)              :: hinv_ref(5,5,SPK_NPOSES,2), h_ref(5,5,SPK_NPOSES,2), o_sp, g_sp(5), h_sp(5,5), errs(3)
+        integer               :: iref, iobs, iband, ipose, a, b, nseed, inv_err
+        logical               :: l_finite
+        call sp_kernel_fixture(calc, poses, shifts, prediction, rms, ctfparms)
+        call build_test_volume(volume, SPK_BOX)
+        allocate(observed(-SPK_BOX/2:SPK_BOX/2,-SPK_BOX/2:SPK_BOX/2))
+        call random_seed(size=nseed)
+        allocate(seed(nseed), source=SEED_VALUE)
+        call random_seed(put=seed)
+        call sp_kernel_particle(prediction, rms, 0.5, ctfparms, observed)
+        ! the double kernel at unit scales is the reference
+        do iband = 1, size(SPK_BANDS,2)
+            call calc%set_ptcl(1, observed, ctfparms, SPK_BANDS(:,iband))
+            do ipose = 1, SPK_NPOSES
+                call calc%pose_normal_terms_dp(1, .true., 1, poses(:,:,ipose), shifts(:,ipose), o_ref(ipose,iband),&
+                    &g_ref(:,ipose,iband), h_ref(:,:,ipose,iband))
+                call matinv(h_ref(:,:,ipose,iband), hinv_ref(:,:,ipose,iband), 5, inv_err)
+                call assert_int(0, inv_err, 'the double kernel''s cc Gauss-Newton matrix inverts')
+            end do
+        end do
+        errs     = 0._dp
+        l_finite = .true.
+        do iref = 1, size(REF_SCALES)
+            call new_test_calc(calc_scaled, REF_SCALES(iref)*volume)
+            do iobs = 1, size(OBS_SCALES)
+                do iband = 1, size(SPK_BANDS,2)
+                    call calc_scaled%set_ptcl(1, OBS_SCALES(iobs)*observed, ctfparms, SPK_BANDS(:,iband))
+                    do ipose = 1, SPK_NPOSES
+                        call calc_scaled%pose_normal_terms(1, .true., 1, poses(:,:,ipose), shifts(:,ipose), o_sp, g_sp, h_sp)
+                        if( .not. (ieee_is_finite(o_sp) .and. all(ieee_is_finite(g_sp)) .and. all(ieee_is_finite(h_sp))) )&
+                            &l_finite = .false.
+                        errs(1) = max(errs(1), abs(o_sp - o_ref(ipose,iband)))
+                        errs(2) = max(errs(2), maxval(abs(matmul(hinv_ref(:,:,ipose,iband), g_sp - g_ref(:,ipose,iband)))))
+                        do a = 1, 5
+                            do b = 1, 5
+                                errs(3) = max(errs(3), abs(h_sp(a,b) - h_ref(a,b,ipose,iband))/&
+                                    &sqrt(h_ref(a,a,ipose,iband)*h_ref(b,b,ipose,iband)))
+                            end do
+                        end do
+                    end do
+                end do
+            end do
+            call calc_scaled%kill
+        end do
+        write(*,'(a,3(es10.3,a))') '  cc scale invariance: objective ', errs(1), ', gradient step ', errs(2),&
+            &', Gauss-Newton ', errs(3), ' over observation and reference scales'
+        call assert_true(l_finite, 'the float32 cc kernel is finite at every observation and reference scale')
+        call assert_true(errs(1) <= SPK_CC_TOLS(1), 'the float32 cc objective ignores the input scales')
+        call assert_true(errs(2) <= SPK_CC_TOLS(2), 'the float32 cc gradient step ignores the input scales')
+        call assert_true(errs(3) <= SPK_CC_TOLS(3), 'the float32 cc Gauss-Newton matrix ignores the input scales')
+        call calc%kill
+    end subroutine test_cc_kernel_scale_invariance
+
+    ! FIXTURES
+
+    !> A slot's objective in double from the float32 coefficients: pose_normal_terms_dp's sums, with the location,
+    !! the B-spline weights and the contraction in double (oracle_gather); the decision tests' oracle
+    function oracle_objective( calc, rotmat, shift ) result( objective )
+        type(cartft_calc), intent(in) :: calc
+        real(dp),          intent(in) :: rotmat(3,3), shift(2)
+        real(dp)    :: objective
+        complex(dp) :: eh(0:calc%ptcls(1)%kfromto(2)), ek(-calc%ptcls(1)%kfromto(2):calc%ptcls(1)%kfromto(2))
+        complex(dp) :: model, particle
+        real(dp)    :: row1(3), row2(3), model_power, cross
+        integer     :: h, k, kto, shell
+        associate( p => calc%ptcls(1), cmat => calc%refs(calc%ref_index(.true.),1)%cmat )
+            kto = p%kfromto(2)
+            call calc%shift_phase_tables(shift, eh, ek)
+            row1        = real(calc%padf, dp)*rotmat(1,:)
+            row2        = real(calc%padf, dp)*rotmat(2,:)
+            objective   = 0._dp
+            model_power = 0._dp
+            cross       = 0._dp
+            do k = -kto, kto
+                do h = merge(0, 1, k > 0), kto
+                    shell = calc%shells(h,k)
+                    if( shell < p%kfromto(1) .or. shell > kto ) cycle
+                    model    = eh(h)*ek(k)*real(p%transfer(h,k), dp)*&
+                        &oracle_gather(cmat, lbound(calc%wrap,1), calc%wrap, real(h, dp)*row1 + real(k, dp)*row2)
+                    particle = cmplx(p%observed(h,k), kind=dp)
+                    objective   = objective   + real(conjg(model - particle)*(model - particle), dp)
+                    model_power = model_power + real(conjg(model)*model, dp)
+                    cross       = cross       + real(conjg(particle)*model, dp)
+                end do
+            end do
+            objective   = 2._dp*objective
+            model_power = 2._dp*model_power
+            cross       = 2._dp*cross
+            if( p%kfromto(1) == 0 )then
+                model    = real(p%transfer(0,0), dp)*oracle_gather(cmat, lbound(calc%wrap,1), calc%wrap, [0._dp, 0._dp, 0._dp])
+                particle = cmplx(p%observed(0,0), kind=dp)
+                objective   = objective   + real(conjg(model - particle)*(model - particle), dp)
+                model_power = model_power + real(conjg(model)*model, dp)
+                cross       = cross       + real(conjg(particle)*model, dp)
+            endif
+            if( p%objfun == OBJFUN_EUCLID )then
+                objective = objective/p%power
+            else
+                objective = 1._dp - cross/sqrt(p%power*model_power)
+            endif
+        end associate
+    end function oracle_objective
+
+    !> The packed B-spline gather of simple_cartesian_fourier in double: location, weights and contraction
+    function oracle_gather( cmat, wrap_lower, wrap, loc ) result( value )
+        complex,  intent(in) :: cmat(:,:,:)
+        integer,  intent(in) :: wrap_lower
+        integer,  intent(in) :: wrap(wrap_lower:)
+        real(dp), intent(in) :: loc(3)
+        complex(dp) :: value, f
+        real(dp)    :: t(3), w(3,3)
+        integer     :: i0(3), idx(3,3), di, dj, dk, ny, nz
+        i0 = nint(loc) - 1
+        t  = loc - real(i0 + 1, dp)
+        do di = 1, 3
+            w(:,di)   = [0.5_dp*(t(di) - 0.5_dp)**2, 0.75_dp - t(di)**2, 0.5_dp*(t(di) + 0.5_dp)**2]
+            idx(:,di) = [(wrap(i0(di) + dj - 1), dj = 1, 3)]
+        end do
+        ny    = size(cmat,2)
+        nz    = size(cmat,3)
+        value = (0._dp, 0._dp)
+        do dk = 1, 3
+            do dj = 1, 3
+                do di = 1, 3
+                    if( idx(di,1) >= 0 )then
+                        f = cmplx(cmat(idx(di,1) + 1, modulo(idx(dj,2), ny) + 1, modulo(idx(dk,3), nz) + 1), kind=dp)
+                    else
+                        f = conjg(cmplx(cmat(-idx(di,1) + 1, modulo(-idx(dj,2), ny) + 1, modulo(-idx(dk,3), nz) + 1),&
+                            &kind=dp))
+                    endif
+                    value = value + w(di,1)*w(dj,2)*w(dk,3)*f
+                end do
+            end do
+        end do
+    end function oracle_gather
+
+    !> The single-precision kernels' fixture: a one-state calculator of the blob volume in a SPK_BOX cube, the truth
+    !! pose (pose 1) and two perturbed ones, the truth's prediction and its rms, and the particles' CTF
+    subroutine sp_kernel_fixture( calc, poses, shifts, prediction, rms, ctfparms )
+        type(cartft_calc),    intent(inout) :: calc
+        real(dp),             intent(out)   :: poses(3,3,SPK_NPOSES), shifts(2,SPK_NPOSES)
+        complex, allocatable, intent(out)   :: prediction(:,:)
+        real,                 intent(out)   :: rms
+        type(ctfparams),      intent(out)   :: ctfparms
+        real, allocatable :: volume(:,:,:)
+        call build_test_volume(volume, SPK_BOX)
         call new_test_calc(calc, volume)
-        allocate(prediction(-BOX/2:BOX/2,-BOX/2:BOX/2), noise(-BOX/2:BOX/2,-BOX/2:BOX/2), observed(-BOX/2:BOX/2,-BOX/2:BOX/2))
-        truth_shift = [0.31_dp, -0.24_dp]
-        truth       = real(euler2m([19., 37., 28.]), dp)
-        poses(:,:,1) = truth
+        poses(:,:,1) = real(euler2m([19., 37., 28.]), dp)
         poses(:,:,2) = real(euler2m([19.4, 37.3, 28.2]), dp)
         poses(:,:,3) = real(euler2m([21., 35.5, 29.5]), dp)
-        shifts(:,1)  = truth_shift
+        shifts(:,1)  = [0.31_dp, -0.24_dp]
         shifts(:,2)  = [0.4_dp, -0.15_dp]
         shifts(:,3)  = [-0.5_dp, 0.6_dp]
-        sigma2       = [(1. + 0.1*real(shell), shell = 0, BOX/2)]
-        call calc%predict(1, .true., truth, truth_shift, prediction)
+        allocate(prediction(-SPK_BOX/2:SPK_BOX/2,-SPK_BOX/2:SPK_BOX/2))
+        call calc%predict(1, .true., poses(:,:,1), shifts(:,1), prediction)
         rms = sqrt(sum(abs(prediction)**2)/real(size(prediction)))
         ctfparms%smpd    = 1.
         ctfparms%kv      = 300.
@@ -171,91 +674,45 @@ contains
         ctfparms%angast  = 23.
         ctfparms%phshift = 0.
         ctfparms%ctfflag = CTFFLAG_YES
+    end subroutine sp_kernel_fixture
+
+    !> A particle of the single-precision kernels' fixture: |CTF| times the prediction plus Hermitian noise of level
+    !! times rms, drawn on the half plane from the caller's random state and mirrored
+    subroutine sp_kernel_particle( prediction, rms, level, ctfparms, observed )
+        complex,         intent(in)  :: prediction(-SPK_BOX/2:,-SPK_BOX/2:)
+        real,            intent(in)  :: rms, level
+        type(ctfparams), intent(in)  :: ctfparms
+        complex,         intent(out) :: observed(-SPK_BOX/2:,-SPK_BOX/2:)
+        type(ctf)            :: tfun
+        type(ctfvars)        :: ctfvals
+        complex, allocatable :: noise(:,:)
+        real                 :: angle, uniform(2)
+        integer              :: h, k
         tfun = ctf(ctfparms%smpd, ctfparms%kv, ctfparms%cs, ctfparms%fraca)
         call tfun%init(ctfparms%dfx, ctfparms%dfy, ctfparms%angast)
         ctfvals = tfun%get_ctfvars(ctfparms%phshift)
-        ib_prod = findloc(NBLOCKS, CART_EUCLID_BLOCK, dim=1)
-        if( ib_prod == 0 ) ib_prod = size(NBLOCKS)
-        err_max     = 0._dp
-        l_same_prod = .true.
-        call random_seed(size=nseed)
-        allocate(seed(nseed))
-        do iseed = 1, size(SP_SEEDS)
-            seed = SP_SEEDS(iseed)
-            call random_seed(put=seed)
-            errs = 0._dp
-            do ilev = 1, size(NOISE_LEVELS)
-                ! Hermitian noise at NOISE_LEVELS times the signal's rms, drawn on the half plane and mirrored
-                noise = cmplx(0., 0.)
-                do k = -BOX/2, BOX/2
-                    do h = 0, BOX/2
-                        if( h == 0 .and. k < 0 ) cycle
-                        call random_number(uniform)
-                        if( h == 0 .and. k == 0 )then
-                            noise(0,0) = cmplx(NOISE_LEVELS(ilev)*rms*(uniform(1) - 0.5), 0.)
-                        else
-                            noise(h,k) = NOISE_LEVELS(ilev)*rms*cmplx(uniform(1) - 0.5, uniform(2) - 0.5)
-                            if( h > 0 .or. k > 0 ) noise(-h,-k) = conjg(noise(h,k))
-                        endif
-                    end do
-                end do
-                do k = -BOX/2, BOX/2
-                    do h = -BOX/2, BOX/2
-                        angle = 0.
-                        if( h /= 0 .or. k /= 0 ) angle = atan2(real(k), real(h))
-                        observed(h,k) = abs(tfun%eval_canonical(real(h*h + k*k)/real(BOX*BOX), angle, ctfvals%phshift))*&
-                            &prediction(h,k) + noise(h,k)
-                    end do
-                end do
-                do iband = 1, size(BANDS,2)
-                    kfrom = BANDS(1,iband)
-                    call set_euclid_slot(calc, 1, observed, ctfparms, sigma2, BANDS(:,iband))
-                    do ipose = 1, NPOSES
-                        call calc%pose_normal_terms_dp(1, .true., 1, poses(:,:,ipose), shifts(:,ipose), o_dp, g_dp, h_dp,&
-                            &s_dp(kfrom:KTO))
-                        call matinv(h_dp, h_inv, 5, inv_err)
-                        call assert_int(0, inv_err, 'the double kernel''s Gauss-Newton matrix inverts')
-                        do ib = 1, size(NBLOCKS)
-                            call calc%pose_normal_terms_sp(1, .true., 1, poses(:,:,ipose), shifts(:,ipose), NBLOCKS(ib),&
-                                &o_sp, g_sp, h_sp, s_sp(kfrom:KTO))
-                            errs(1,ib) = max(errs(1,ib), abs(o_sp - o_dp)/abs(o_dp))
-                            errs(2,ib) = max(errs(2,ib), maxval(abs(matmul(h_inv, g_sp - g_dp))))
-                            do a = 1, 5
-                                do b = 1, 5
-                                    errs(3,ib) = max(errs(3,ib), abs(h_sp(a,b) - h_dp(a,b))/sqrt(h_dp(a,a)*h_dp(b,b)))
-                                end do
-                            end do
-                            errs(4,ib) = max(errs(4,ib), maxval(abs(s_sp(kfrom:KTO) - s_dp(kfrom:KTO))/s_dp(kfrom:KTO)))
-                            if( ib == ib_prod )then
-                                ! the production entry is the kernel at the production block
-                                call calc%pose_normal_terms(1, .true., 1, poses(:,:,ipose), shifts(:,ipose), o_pr, g_pr, h_pr)
-                                if( o_pr /= o_sp .or. any(g_pr /= g_sp) .or. any(h_pr /= h_sp) ) l_same_prod = .false.
-                            endif
-                        end do
-                    end do
-                end do
+        allocate(noise(-SPK_BOX/2:SPK_BOX/2,-SPK_BOX/2:SPK_BOX/2), source=cmplx(0.,0.))
+        do k = -SPK_BOX/2, SPK_BOX/2
+            do h = 0, SPK_BOX/2
+                if( h == 0 .and. k < 0 ) cycle
+                call random_number(uniform)
+                if( h == 0 .and. k == 0 )then
+                    noise(0,0) = cmplx(level*rms*(uniform(1) - 0.5), 0.)
+                else
+                    noise(h,k) = level*rms*cmplx(uniform(1) - 0.5, uniform(2) - 0.5)
+                    if( h > 0 .or. k > 0 ) noise(-h,-k) = conjg(noise(h,k))
+                endif
             end do
-            do ib = 1, size(NBLOCKS)
-                write(*,'(a,i9,a,i10,4(a,es10.3))') '  seed ', SP_SEEDS(iseed), ', block ', NBLOCKS(ib), ': objective ',&
-                    &errs(1,ib), ', gradient step ', errs(2,ib), ', Gauss-Newton ', errs(3,ib), ', shell residual ', errs(4,ib)
+        end do
+        do k = -SPK_BOX/2, SPK_BOX/2
+            do h = -SPK_BOX/2, SPK_BOX/2
+                angle = 0.
+                if( h /= 0 .or. k /= 0 ) angle = atan2(real(k), real(h))
+                observed(h,k) = abs(tfun%eval_canonical(real(h*h + k*k)/real(SPK_BOX*SPK_BOX), angle, ctfvals%phshift))*&
+                    &prediction(h,k) + noise(h,k)
             end do
-            err_max = max(err_max, errs(:,ib_prod))
         end do
-        do a = 1, 4
-            call assert_true(err_max(a) <= SP_TOLS(a), 'the single-precision euclid kernel''s '//trim(MEASURES(a))//&
-                &' is the double kernel''s within the tolerance')
-        end do
-        call assert_true(l_same_prod, 'pose_normal_terms of a euclid slot is the single-precision kernel at its block')
-        ! a cc slot runs the double kernel
-        call calc%set_ptcl(1, observed, ctfparms, BANDS(:,1))
-        call calc%pose_normal_terms(1, .true., 1, poses(:,:,2), shifts(:,2), o_pr, g_pr, h_pr)
-        call calc%pose_normal_terms_dp(1, .true., 1, poses(:,:,2), shifts(:,2), o_dp, g_dp, h_dp)
-        l_same_cc = o_pr == o_dp .and. all(g_pr == g_dp) .and. all(h_pr == h_dp)
-        call assert_true(l_same_cc, 'pose_normal_terms of a cc slot is the double kernel bit for bit')
-        call calc%kill
-    end subroutine test_euclid_kernel_single_precision
-
-    ! FIXTURES
+    end subroutine sp_kernel_particle
 
     !> Four Gaussian blobs in a TEST_BOX cube (the refiner tester's volume), or in a cube of
     !! box when given.
