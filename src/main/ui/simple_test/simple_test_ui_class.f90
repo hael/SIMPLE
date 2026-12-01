@@ -146,7 +146,7 @@ contains
         &'simple_test_exec',&
         &.false., display_name='Unit Tests: Motion')
         call unit_motion%add_input(UI_PARM, 'suite', 'str', 'Run one sub-suite', &
-            &'One sub-suite of this area to run alone (motion_gain, motion_model, particle_extractor, fraction_dose_metadata)', '', .false., '')
+            &'One sub-suite of this area to run alone (motion_gain, motion_alignment, motion_model, particle_extractor, fraction_dose_metadata)', '', .false., '')
         call add_ui_program('unit_motion', unit_motion, tsttab, UI_CATEGORY)
     end subroutine new_unit_motion
 

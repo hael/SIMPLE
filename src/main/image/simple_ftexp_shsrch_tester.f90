@@ -11,7 +11,7 @@ use simple_test_image_fixture, only: draw_square
 use simple_defs
 use simple_rnd,          only: ran3
 use simple_image,        only: image, unmemoize_mask_coords
-use simple_ft_expanded,  only: ft_expanded, ftexp_transfmat_init, ftexp_transfmat_kill
+use simple_ft_expanded,  only: ft_expanded, ftexp_transfmat, ftexp_transfmat_init, ftexp_transfmat_kill
 use simple_ftexp_shsrch, only: ftexp_shsrch
 implicit none
 private
@@ -26,12 +26,310 @@ contains
 
     subroutine run_all_ftexp_shsrch_tests()
         write(*,'(A)') '**** running all ftexp_shsrch tests ****'
+        call test_rectangular_storage()
+        call test_complex_product_precision([64,64,1])
+        call test_complex_product_precision([96,64,1])
+        call test_complex_product_precision([64,96,1])
+        call test_norm_precision()
+        call test_undefined_pairs('lbfgsb')
+        call test_undefined_pairs('lm')
+        call test_invalid_denominators()
         call test_correlator()
         call test_curvature_oracle()
         call test_optimiser('lbfgsb')
         call test_optimiser('lm')
         call ftexp_transfmat_kill
     end subroutine run_all_ftexp_shsrch_tests
+
+    subroutine test_rectangular_storage()
+        !$ use omp_lib, only: omp_get_max_threads, omp_set_num_threads
+        integer, parameter :: NX(8) = [96,64,64,96,64,95,96,4]
+        integer, parameter :: NY(8) = [64,96,64,64,96,63,8,2]
+        integer, parameter :: LP(8) = [2,2,2,4,4,2,2,2]
+        integer, parameter :: NH(8) = [49,33,33,25,17,48,49,3]
+        integer, parameter :: NK(8) = [65,65,65,49,33,63,9,3]
+        ! Full integer-disk counts, with the existing one/two column weights.
+        integer, parameter :: ENERGY(8) = [5712,3208,3208,1792,796,5432,856,10]
+        type(image) :: img
+        type(ft_expanded) :: expanded
+        complex, pointer :: cmat(:,:,:)
+        real, allocatable :: serial_phase(:,:,:)
+        integer :: i, team, flims(3,2)
+        !$ integer :: nthr_saved
+        write(*,'(A)') 'test_rectangular_storage'
+        !$ nthr_saved = omp_get_max_threads()
+        do i = 1,size(NX)
+            call img%new([NX(i),NY(i),1],1.,wthreads=.false.)
+            call img%zero_and_flag_ft
+            call img%get_cmat_ptr(cmat)
+            cmat = cmplx(1.,0.)
+            do team = 1,3,2
+                !$ call omp_set_num_threads(team)
+                call ftexp_transfmat_init(img,real(LP(i)))
+                call expanded%new(img,1000.,real(LP(i)),.true.)
+                flims = expanded%get_flims()
+                call assert_true(all(flims(:,1) == 1) .and. all(flims(:,2) == [NH(i),NK(i),1]), &
+                    &'expanded bounds fit each side while retaining the legacy index bandwidth')
+                call assert_true(all(shape(ftexp_transfmat) == [NH(i),NK(i),2]), &
+                    &'transfer storage has the same independently clipped axis extents')
+                call assert_double(real(ENERGY(i),dp),expanded%get_sumsq(), &
+                    &'rectangular energy matches the external legacy disk count, including unchanged Nyquist weights')
+                if( team == 1 )then
+                    serial_phase = ftexp_transfmat
+                else
+                    call assert_true(all(serial_phase == ftexp_transfmat), &
+                        &'transfer geometry is identical with a forced three-thread team')
+                endif
+                call expanded%kill
+                call ftexp_transfmat_kill
+            enddo
+            call img%kill
+        enddo
+        !$ call omp_set_num_threads(nthr_saved)
+    end subroutine test_rectangular_storage
+
+    subroutine test_complex_product_precision( ldim )
+        !$ use omp_lib, only: omp_get_max_threads, omp_set_num_threads
+        integer, intent(in) :: ldim(3)
+        real, parameter :: SCALES(3) = [2.**(-80),1.,2.**80]
+        real(dp), parameter :: REL_TOL = 64.d0*epsilon(1.d0)
+        real(dp), parameter :: SHIFT(2) = [0.031d0,-0.027d0]
+        type(image) :: img
+        type(ft_expanded), target :: ref, ptcl
+        type(ftexp_shsrch) :: srch
+        complex, pointer :: cmat(:,:,:)
+        real(dp) :: ar, ai, br, bi, ea, eb, dot, cross_im, normalizer, phase_step(2), phase
+        real(dp) :: expected, f, grad(2), curv(2,2), denominator, max_error, expected_grad(2), expected_curv(2,2)
+        integer :: i, phys(3)
+        !$ integer :: nthr_saved
+        write(*,'(A)') 'test_complex_product_precision'
+        call img%new(LDIM, 1., wthreads=.false.)
+        call img%zero_and_flag_ft
+        call img%get_cmat_ptr(cmat)
+        phys = img%comp_addr_phys(1,1,0)
+        call ftexp_transfmat_init(img, 4.)
+        ! Match the existing SP phase factor; only correlation arithmetic changes.
+        phase_step = real(PI/(real(ldim(1:2))/2.),dp)
+        phase = sum(phase_step*SHIFT)
+        max_error = 0.d0
+        !$ nthr_saved = omp_get_max_threads()
+        do i = 1,size(SCALES)
+            ar = real(0.7*SCALES(i),dp)
+            ai = real(0.13*SCALES(i),dp)
+            br = real(-0.33*SCALES(i),dp)
+            bi = real(0.91*SCALES(i),dp)
+            ! One stored non-self-conjugate coefficient represents a Friedel pair.
+            ea = ar*ar+ai*ai
+            eb = br*br+bi*bi
+            dot = ar*br+ai*bi
+            cross_im = ai*br-ar*bi
+            normalizer = sqrt(ea*eb)
+            cmat = cmplx(0.,0.)
+            cmat(phys(1),phys(2),1) = cmplx(ar,ai,kind=sp)
+            call ref%new(img, 64., 4., .true.)
+            cmat(phys(1),phys(2),1) = cmplx(br,bi,kind=sp)
+            call ptcl%new(img, 64., 4., .true.)
+            max_error = max(max_error,abs(ref%get_sumsq()/(2.d0*ea)-1.d0))
+            call assert_true(abs(ref%get_sumsq()/(2.d0*ea)-1.d0) < REL_TOL, 'constructor norm matches analytic complex energy at each amplitude scale')
+            call assert_true(abs(ptcl%get_sumsq()/(2.d0*eb)-1.d0) < REL_TOL, 'particle norm retains DP range beyond SP squared amplitudes')
+            call assert_true(abs(ref%corr_unnorm_serial(ptcl)/(2.d0*dot)-1.d0) < REL_TOL, 'serial complex product agrees with analytic dot product')
+            !$ call omp_set_num_threads(3)
+            call assert_true(abs(ref%corr_unnorm(ptcl)/(2.d0*dot)-1.d0) < REL_TOL, 'three-thread complex product agrees with analytic dot product')
+            !$ call omp_set_num_threads(nthr_saved)
+            call assert_real(real(dot/normalizer), ref%corr(ptcl), 4.*epsilon(1.), 'normalized public correlation retains its SP result type')
+            call ptcl%alloc_and_calc_tmp_cmat12(ref,denominator)
+            call ptcl%corr_fdfshifted_cost_8(SHIFT,denominator,f,grad)
+            expected = COST_SCALE*(dot*cos(phase)+cross_im*sin(phase))/normalizer
+            call assert_true(abs(f/expected-1.d0) < REL_TOL, 'combined Fourier cost uses the analytic DP cross product')
+            expected_grad = COST_SCALE*(cross_im*cos(phase)-dot*sin(phase))*phase_step/normalizer
+            call assert_true(maxval(abs(grad/expected_grad-1.d0)) < REL_TOL, 'both Fourier gradient components use the analytic DP cross product')
+            call ptcl%corr_shifted_curv_8(denominator,curv)
+            expected_curv = COST_SCALE*reshape([phase_step(1)**2,phase_step(1)*phase_step(2), &
+                &phase_step(1)*phase_step(2),phase_step(2)**2],[2,2])
+            call assert_true(maxval(abs(curv/expected_curv-1.d0)) < REL_TOL, 'Fourier curvature uses the analytic complex-product magnitude')
+            call srch%new(ref,ptcl,2.)
+            expected = (dot*cos(phase)+cross_im*sin(phase))/normalizer
+            call assert_true(abs(srch%corr_shifted_8(SHIFT)-expected) < REL_TOL, 'continuous normalized correlation retains DP product accuracy')
+            call srch%kill
+            call ptcl%kill
+            call ref%kill
+        enddo
+        write(*,'(A,ES12.4)') 'complex energy oracle: maximum relative error ', max_error
+        call img%kill
+        call ftexp_transfmat_kill
+    end subroutine test_complex_product_precision
+
+    subroutine test_norm_precision()
+        !$ use omp_lib, only: omp_get_max_threads, omp_set_num_threads
+        integer, parameter :: LDIM(3) = [512,512,1], RADIUS = 128
+        real, parameter :: AMP = 0.003, HP = 512., LP = 4.
+        ! A linear DP sum over this band has an O(N*epsilon) rounding bound.
+        real(dp), parameter :: REL_TOL = 1.d-11
+        type(image) :: img
+        type(ft_expanded), target :: ref, ptcl
+        type(ftexp_shsrch) :: srch
+        complex, allocatable :: cmat(:,:)
+        real(dp) :: energy, count_full
+        integer :: h, k, flims(3,2)
+        !$ integer :: nthr_saved
+        write(*,'(A)') 'test_norm_precision'
+        call img%new(LDIM, 1., wthreads=.false.)
+        call ref%new(img, HP, LP, .false.)
+        call ptcl%new(img, HP, LP, .false.)
+        flims = ref%get_flims()
+        allocate(cmat(flims(1,2),flims(2,2)), source=cmplx(0.,0.))
+        count_full = 0.d0
+        do k = -RADIUS,RADIUS
+            do h = -RADIUS,RADIUS
+                if( h*h+k*k < 1 .or. h*h+k*k > RADIUS*RADIUS ) cycle
+                count_full = count_full+1.d0
+                if( h >= 0 ) cmat(h+1,k+RADIUS+1) = cmplx(AMP,0.)
+            enddo
+        enddo
+        cmat(2,RADIUS+1) = cmplx(1.,0.)
+        energy = 2.d0+(count_full-2.d0)*real(AMP,dp)**2
+        call ref%set_cmat(cmat)
+        call ptcl%set_cmat(cmat)
+        call assert_true(abs(ref%get_sumsq()/energy-1.d0) < REL_TOL, 'cached Fourier norm retains DP large-band energy')
+        call assert_true(abs(ref%corr_unnorm_serial(ptcl)/energy-1.d0) < REL_TOL, 'serial Fourier reduction matches closed-form large-band energy')
+        !$ nthr_saved = omp_get_max_threads()
+        !$ call omp_set_num_threads(3)
+        call assert_true(abs(ref%corr_unnorm(ptcl)/energy-1.d0) < REL_TOL, 'three-thread Fourier reduction matches closed-form large-band energy')
+        !$ call omp_set_num_threads(nthr_saved)
+        call assert_real(1., ref%corr(ptcl), epsilon(1.), 'identical Fourier bands correlate at one')
+        call ftexp_transfmat_init(img,LP)
+        call srch%new(ref,ptcl,1.)
+        call assert_true(abs(srch%corr_shifted_8([0.d0,0.d0])-1.d0) < REL_TOL, 'continuous zero-shift correlation agrees with the DP norm')
+        call srch%kill
+        call ptcl%set_cmat(-cmat)
+        call assert_real(-1., ref%corr(ptcl), epsilon(1.), 'opposite Fourier bands correlate at minus one')
+        call ptcl%div(8.)
+        call assert_true(abs(ptcl%get_sumsq()/(energy/64.d0)-1.d0) < REL_TOL, 'division preserves DP cached energy')
+        call ptcl%copy(ref)
+        call ptcl%add(ref)
+        call assert_true(abs(ptcl%get_sumsq()/(4.d0*energy)-1.d0) < REL_TOL, 'addition preserves DP cached energy')
+        call ptcl%subtr(ref)
+        call assert_true(abs(ptcl%get_sumsq()/energy-1.d0) < REL_TOL, 'subtraction preserves DP cached energy')
+        call ref%shift([0.,0.],ptcl)
+        call assert_true(abs(ptcl%get_sumsq()/energy-1.d0) < REL_TOL, 'zero shift preserves DP cached energy')
+        call ptcl%zero
+        call ref%shift_and_add([0.,0.],1.,ptcl)
+        call assert_true(abs(ptcl%get_sumsq()/energy-1.d0) < REL_TOL, 'shift-and-add preserves DP cached energy')
+        call ptcl%normalize_mat
+        call assert_true(abs(ptcl%corr_unnorm_serial(ptcl)-1.d0) < 4.d0*epsilon(1.), 'DP normalization retains unit energy after SP coefficient storage')
+        write(*,'(A,ES12.4)') 'large-band energy oracle: relative error ', abs(ref%get_sumsq()/energy-1.d0)
+        call ptcl%kill
+        call ref%kill
+        call img%kill
+        call ftexp_transfmat_kill
+    end subroutine test_norm_precision
+
+    subroutine test_undefined_pairs( solver )
+        use, intrinsic :: ieee_arithmetic, only: ieee_is_finite, ieee_value, ieee_quiet_nan
+        character(len=*), intent(in) :: solver
+        type(image) :: img
+        type(ft_expanded), target :: ref, ptcl
+        type(ftexp_shsrch) :: srch
+        complex, pointer :: cmat(:,:,:)
+        real :: cxy(3), hp, lp
+        real(dp) :: f, grad(2), curv(2,2), vec(2)
+        integer :: icase
+        write(*,'(A)') 'test_undefined_pairs '//solver
+        call img%new([64,64,1], 1., wthreads=.false.)
+        call img%zero_and_flag_ft
+        call img%get_cmat_ptr(cmat)
+        call ftexp_transfmat_init(img, 4.)
+        do icase = 1,5
+            cmat = cmplx(1.,0.)
+            hp = 64.
+            lp = 4.
+            if( icase == 4 )then
+                hp = 2000.
+                lp = 1000.
+            endif
+            call ref%new(img, hp, lp, .true.)
+            call ptcl%new(img, hp, lp, .true.)
+            if( icase == 1 )then
+                call assert_true(ref%get_sumsq() > 0., 'reuse fixture starts with positive cached energy')
+                call ref%new(img, hp, lp, .false.)
+                call assert_double(0.d0, ref%get_sumsq(), 'empty reconstruction of an expanded transform clears its cached norm')
+            endif
+            if( icase == 2 .or. icase == 3 ) call ptcl%zero
+            if( icase == 3 ) call ref%zero
+            if( icase == 5 )then
+                cmat = cmplx(ieee_value(0.,ieee_quiet_nan),0.)
+                call ptcl%new(img, hp, lp, .true.)
+            endif
+            call ptcl%normalize_mat
+            if( icase >= 2 .and. icase <= 4 )then
+                call assert_double(0.d0, ptcl%corr_unnorm_serial(ptcl), 'normalization leaves an empty transform zero')
+            endif
+            call assert_real(0., ref%corr(ptcl), 0., 'undefined energy gives zero normalized correlation')
+            call srch%new(ref, ptcl, 2., solver=solver)
+            srch%ospec%converged = .true.
+            srch%ospec%nevals = 7
+            srch%ospec%ngevals = 5
+            srch%ospec%niter = 3
+            cxy = srch%minimize(prev_corr=0.4)
+            call assert_true(all(ieee_is_finite(cxy)), 'undefined pair returns finite score and shifts')
+            call assert_real(0., cxy(1), 0., 'undefined pair does not reuse a previous positive score')
+            call assert_true(all(cxy(2:) == 0.), 'skipped incremental search retains its zero start')
+            call assert_int(0, srch%ospec%nevals, 'undefined pair clears stale cost evaluation count')
+            call assert_int(0, srch%ospec%ngevals, 'undefined pair clears stale gradient evaluation count')
+            call assert_int(0, srch%ospec%niter, 'undefined pair clears stale iteration count')
+            call assert_false(srch%ospec%converged, 'undefined pair does not report convergence')
+            cxy = srch%minimize()
+            call assert_true(all(cxy == 0.), 'skipped incremental search retains its zero default start')
+            vec = [0.3d0,-0.2d0]
+            f = srch%ospec%costfun_8(srch, vec, 2)
+            call srch%ospec%gcostfun_8(srch, vec, grad, 2)
+            call assert_true(f == 0.d0 .and. all(grad == 0.d0), 'undefined pair has zero scalar cost and separate gradient')
+            call srch%ospec%fdfcurvfun_8(srch, vec, f, grad, curv, 2)
+            call assert_true(f == 0.d0 .and. all(grad == 0.d0) .and. all(curv == 0.d0), &
+                &'undefined pair has zero combined cost, gradient and curvature')
+            call srch%kill
+            call ptcl%kill
+            call ref%kill
+        enddo
+        call img%kill
+        call ftexp_transfmat_kill
+    end subroutine test_undefined_pairs
+
+    subroutine test_invalid_denominators()
+        use, intrinsic :: ieee_arithmetic, only: ieee_value, ieee_quiet_nan, ieee_positive_inf, ieee_negative_inf
+        type(image) :: img
+        type(ft_expanded) :: ref, ptcl
+        complex, pointer :: cmat(:,:,:)
+        real(dp) :: bad(5), denominator, f, grad(2), curv(2,2)
+        real(dp), parameter :: VEC(2) = [0.03d0,-0.02d0]
+        integer :: i
+        write(*,'(A)') 'test_invalid_denominators'
+        call img%new([64,64,1], 1., wthreads=.false.)
+        call img%zero_and_flag_ft
+        call img%get_cmat_ptr(cmat)
+        cmat = cmplx(1.,0.)
+        call ref%new(img, 64., 4., .true.)
+        call ptcl%new(img, 64., 4., .true.)
+        call ftexp_transfmat_init(img, 4.)
+        call ptcl%alloc_and_calc_tmp_cmat12(ref, denominator)
+        call assert_int(dp, kind(ref%get_sumsq()), 'expanded-transform norm API retains double precision')
+        call assert_true(ptcl%corr_shifted_cost_8(VEC,denominator) > 0.d0, 'direct guard fixture has nonzero Fourier correlation')
+        bad = [0.d0,-1.d0,ieee_value(0.d0,ieee_quiet_nan), &
+            &ieee_value(0.d0,ieee_positive_inf),ieee_value(0.d0,ieee_negative_inf)]
+        do i = 1,size(bad)
+            f = ptcl%corr_shifted_cost_8(VEC,bad(i))
+            call ptcl%corr_gshifted_cost_8(VEC,bad(i),grad)
+            call assert_true(f == 0.d0 .and. all(grad == 0.d0), 'invalid denominator gives zero direct scalar cost and gradient')
+            call ptcl%corr_fdfshifted_cost_8(VEC,bad(i),f,grad)
+            call ptcl%corr_shifted_curv_8(bad(i),curv)
+            call assert_true(f == 0.d0 .and. all(grad == 0.d0) .and. all(curv == 0.d0), &
+                &'invalid denominator gives zero direct combined cost, gradient and curvature')
+        enddo
+        call ptcl%kill
+        call ref%kill
+        call img%kill
+        call ftexp_transfmat_kill
+    end subroutine test_invalid_denominators
 
     ! a square of half-width 32 in a 128 box, shifted by integer (x,y) within +/-10: an exhaustive
     ! integer search of the cost finds (x,y), where the correlation is 1, the fdf callback agrees with

@@ -1,5 +1,6 @@
 !@descr: motion correction, dose-weighting and frame-weighting of direct electron detector movies
 module simple_motion_correct
+use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
 use simple_core_module_api
 use simple_ft_expanded,          only: ftexp_transfmat_init, ftexp_transfmat_kill
 use simple_motion_patched,       only: motion_patched
@@ -282,6 +283,10 @@ contains
         call hybrid_srch%get_opt_shifts(opt_shifts)
         call hybrid_srch%get_shifts_toplot(shifts_toplot)
         call hybrid_srch%kill
+        if( .not. all(ieee_is_finite(frameweights)) )then
+            THROW_HARD('nonfinite integration weights from motion correction')
+        endif
+        if( sum(frameweights) <= 0. ) THROW_HARD('no usable frame-to-reference correlation for motion correction')
         if( corr < 0. )then
            write(logfhandle,'(a,7x,f7.4)') '>>> OPTIMAL CORRELATION:', corr
            THROW_WARN('OPTIMAL CORRELATION < 0.0')

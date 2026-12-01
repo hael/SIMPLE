@@ -1,5 +1,6 @@
 !@descr: expanded Fourier transform class for improved cache utilisation
 module simple_ft_expanded
+use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
 use simple_core_module_api
 use simple_image, only: image
 implicit none
@@ -22,7 +23,7 @@ type :: ft_expanded
     real                     :: hp                  !< high-pass limit
     real                     :: lp                  !< low-pass limit
     real                     :: smpd      = 0.      !< sampling distance of originating image
-    real                     :: sumsq     = 0.      !< sum of squares
+    real(dp)                 :: sumsq     = 0.d0   !< sum of squares
     integer                  :: lims(3,2)           !< physical limits for the Fourier transform
     integer                  :: flims(3,2)          !< shifted limits
     integer                  :: ldim(3)   = [1,1,1] !< logical dimension of originating image
@@ -86,7 +87,7 @@ contains
         self%hp   = hp
         lp_nyq    = 2.*self%smpd
         self%lp   = max(lp, lp_nyq)
-        self%lims = img%loop_lims(1,self%lp)
+        self%lims = band_lims(img,self%lp)
         ! shift the limits 2 make transfer 2 GPU painless
         self%flims = 1
         do i=1,3
@@ -118,6 +119,7 @@ contains
         allocate(self%cmat(self%flims(1,1):self%flims(1,2),self%flims(2,1):self%flims(2,2)),&
                  &self%bandmsk(self%flims(1,1):self%flims(1,2),self%flims(2,1):self%flims(2,2)))
         self%cmat    = cmplx(0.,0.)
+        self%sumsq   = 0.d0
         self%bandmsk = .false.
         ! init matrices
         if( fetch_comps .and. l_bfac )then
@@ -153,7 +155,7 @@ contains
                 end if
             end do
         end do
-        if( fetch_comps ) self%sumsq = real(self%corr_unnorm_serial(self))
+        if( fetch_comps ) self%sumsq = self%corr_unnorm_serial(self)
         if( didft ) call img%ifft()
         ! allocate class variables
         self%existence = .true.
@@ -167,7 +169,7 @@ contains
         flims = self%flims
     end function get_flims
 
-    pure real function get_sumsq( self )
+    pure real(dp) function get_sumsq( self )
         class(ft_expanded), intent(in) :: self
         get_sumsq = self%sumsq
     end function get_sumsq
@@ -178,13 +180,13 @@ contains
         class(ft_expanded), intent(inout) :: self
         complex,            intent(in)    :: cmat(self%flims(1,1):self%flims(1,2),self%flims(2,1):self%flims(2,2))
         self%cmat = cmat
-        self%sumsq = real(self%corr_unnorm_serial(self))
+        self%sumsq = self%corr_unnorm_serial(self)
     end subroutine set_cmat
 
     pure subroutine zero( self )
         class(ft_expanded), intent(inout) :: self
         self%cmat  = cmplx(0.,0.)
-        self%sumsq = 0.
+        self%sumsq = 0.d0
     end subroutine zero
 
     ! not a constructor
@@ -212,11 +214,11 @@ contains
         if( present(w) )then
              if( w > 0. )then
                  self%cmat  = self%cmat + self2add%cmat*w
-                 self%sumsq = real(self%corr_unnorm_serial(self))
+                 self%sumsq = self%corr_unnorm_serial(self)
              endif
         else
             self%cmat  = self%cmat + self2add%cmat
-            self%sumsq = real(self%corr_unnorm_serial(self))
+            self%sumsq = self%corr_unnorm_serial(self)
         endif
     end subroutine add
 
@@ -244,7 +246,7 @@ contains
         ww = 1.0
         if( present(w) ) ww = w
         if( ww > 0. ) self%cmat = self%cmat-ww*self2subtr%cmat
-        self%sumsq = real(self%corr_unnorm_serial(self))
+        self%sumsq = self%corr_unnorm_serial(self)
     end subroutine subtr
 
     subroutine div( self, val )
@@ -252,7 +254,7 @@ contains
         real,               intent(in)    :: val
         if( abs(val) < TINY ) return
         self%cmat  = self%cmat / val
-        self%sumsq = real(self%corr_unnorm_serial(self))
+        self%sumsq = self%corr_unnorm_serial(self)
     end subroutine div
 
     ! MODIFIERS
@@ -282,7 +284,7 @@ contains
                 endif
             end do
         end do
-        self_out%sumsq = real(self_out%corr_unnorm_serial(self_out))
+        self_out%sumsq = self_out%corr_unnorm_serial(self_out)
     end subroutine shift
 
     subroutine shift_and_add( self, shvec, w, self_out )
@@ -309,15 +311,20 @@ contains
                 endif
             end do
         end do
-        self_out%sumsq = real(self_out%corr_unnorm_serial(self_out))
+        self_out%sumsq = self_out%corr_unnorm_serial(self_out)
     end subroutine shift_and_add
 
     subroutine normalize_mat( self )
         class(ft_expanded), intent(inout) :: self
-        real    :: anorm
-        anorm = real(sqrt(self%corr_unnorm_serial(self)))
+        real(dp) :: energy, anorm
+        energy = self%corr_unnorm_serial(self)
+        if( .not. ieee_is_finite(energy) ) return
+        if( energy <= 0.d0 ) return
+        anorm = sqrt(energy)
+        if( .not. ieee_is_finite(anorm) ) return
+        if( anorm <= 0. ) return
         where(self%bandmsk)
-            self%cmat = self%cmat / anorm
+            self%cmat = cmplx(cmplx(self%cmat,kind=dp) / anorm,kind=sp)
         end where
     end subroutine normalize_mat
 
@@ -326,15 +333,21 @@ contains
     function corr( self1, self2 ) result( r )
         class(ft_expanded), intent(inout) :: self1, self2
         real :: r
-        ! corr is real part of the complex mult btw 1 and 2*
-        r =        sum(real(self1%cmat(                 1,:)*conjg(self2%cmat(                 1,:))), mask=self1%bandmsk(1,:))
-        r = r + 2.*sum(real(self1%cmat(2:self1%flims(1,2),:)*conjg(self2%cmat(2:self1%flims(1,2),:))), mask=self1%bandmsk(2:self1%flims(1,2),:) )
+        real(dp) :: normalizer
+        r = 0.
+        if( .not. ieee_is_finite(self1%sumsq) ) return
+        if( .not. ieee_is_finite(self2%sumsq) ) return
+        if( self1%sumsq <= 0. .or. self2%sumsq <= 0. ) return
+        normalizer = sqrt(self1%sumsq * self2%sumsq)
+        if( .not. ieee_is_finite(normalizer) ) return
+        if( normalizer <= 0. ) return
         ! normalise the correlation coefficient
         if( self1%sumsq > 0. .and. self2%sumsq > 0. )then
-            r = r / sqrt(self1%sumsq * self2%sumsq)
+            r = real(self1%corr_unnorm_serial(self2) / normalizer)
         else
             r = 0.
         endif
+        if( .not. ieee_is_finite(r) ) r = 0.
     end function corr
 
     ! unnormalized correlations, i.e. only the numerator term
@@ -343,13 +356,13 @@ contains
         real(dp) :: r, tmp ! we need double precision here to avoid round-off errors in openmp loop
         integer  :: hind, kind
         ! corr is real part of the complex mult btw 1 and 2*
-        r = sum(real(self1%cmat(1,:)*conjg(self2%cmat(1,:)),dp), mask=self1%bandmsk(1,:))
+        r = sum(real(cmplx(self1%cmat(1,:),kind=dp)*conjg(cmplx(self2%cmat(1,:),kind=dp)),dp), mask=self1%bandmsk(1,:))
         tmp = 0._dp
         !$omp parallel do collapse(2) default(shared) private(kind,hind) reduction(+:tmp) proc_bind(close) schedule(static)
         do kind = self1%flims(2,1), self1%flims(2,2)
             do hind = 2, self1%flims(1,2)
                 if (self1%bandmsk(hind,kind)) then
-                    tmp = tmp + real(self1%cmat(hind,kind)*conjg(self2%cmat(hind,kind)),dp)
+                    tmp = tmp + real(cmplx(self1%cmat(hind,kind),kind=dp)*conjg(cmplx(self2%cmat(hind,kind),kind=dp)),dp)
                 end if
             end do
         end do
@@ -361,8 +374,9 @@ contains
     pure function corr_unnorm_serial( self1, self2 ) result( r )
         class(ft_expanded), intent(in) :: self1, self2
         real(dp) :: r
-        r = sum(real(self1%cmat(1,:)*conjg(self2%cmat(1,:))), mask=self1%bandmsk(1,:))
-        r = r + 2.d0*sum(real(self1%cmat(2:self1%flims(1,2),:)*conjg(self2%cmat(2:self1%flims(1,2),:))), mask=self1%bandmsk(2:self1%flims(1,2),:) )
+        r = sum(real(cmplx(self1%cmat(1,:),kind=dp)*conjg(cmplx(self2%cmat(1,:),kind=dp)),dp), mask=self1%bandmsk(1,:))
+        r = r + 2.d0*sum(real(cmplx(self1%cmat(2:self1%flims(1,2),:),kind=dp) &
+            &*conjg(cmplx(self2%cmat(2:self1%flims(1,2),:),kind=dp)),dp), mask=self1%bandmsk(2:self1%flims(1,2),:) )
     end function corr_unnorm_serial
 
     elemental subroutine corr_normalize_sp( self1, self2, corr )
@@ -391,7 +405,7 @@ contains
         class(ft_expanded), intent(inout) :: self           !< is the particle instance
         class(ft_expanded), intent(in)    :: self_reference
         real(dp),           intent(out)   :: denominator
-        logical :: do_alloc
+        logical :: do_alloc, valid
         do_alloc = .true.
         if ( allocated( self%tmp_cmat12 ) ) then
             if ( (ubound(self%tmp_cmat12, 1) == self%flims(1,2)) .and. &
@@ -402,9 +416,19 @@ contains
             end if
         end if
         if( do_alloc ) allocate(self%tmp_cmat12(1:self%flims(1,2),1:self%flims(2,2)))
+        valid = .false.
+        if( ieee_is_finite(self%get_sumsq()) .and. ieee_is_finite(self_reference%get_sumsq()) )then
+            valid = self%get_sumsq() > 0. .and. self_reference%get_sumsq() > 0.
+        endif
+        if( .not. valid )then
+            denominator = 0.d0
+            self%tmp_cmat12 = cmplx(0.d0,0.d0,kind=dp)
+            return
+        endif
         ! fill matrix
-        denominator = dsqrt(real(self_reference%get_sumsq(),dp) * real(self%get_sumsq(),dp))
-        self%tmp_cmat12 = merge(self_reference%cmat * conjg(self%cmat(:,:)), cmplx(0.,0.), self%bandmsk)
+        denominator = dsqrt(self_reference%get_sumsq() * self%get_sumsq())
+        self%tmp_cmat12 = merge(cmplx(self_reference%cmat,kind=dp) * conjg(cmplx(self%cmat(:,:),kind=dp)), &
+            &cmplx(0.d0,0.d0,kind=dp), self%bandmsk)
     end subroutine alloc_and_calc_tmp_cmat12
 
     subroutine dealloc_tmp_cmat12( self )
@@ -419,6 +443,9 @@ contains
         real(dp) :: ch(self%flims(1,1):self%flims(1,2)),sh(self%flims(1,1):self%flims(1,2))
         real(dp) :: r, r1, r2, ck,sk, argh,argk
         integer  :: hind,kind,kkind,kind_shift
+        r = 0.d0
+        if( .not. ieee_is_finite(denominator) ) return
+        if( denominator <= 0.d0 ) return
         do hind=self%flims(1,1),self%flims(1,2)
             argh     = real(ftexp_transfmat(hind,1,1),dp) * shvec(1)
             ch(hind) = cos(argh)
@@ -455,6 +482,9 @@ contains
         real(dp)    :: ch(self%flims(1,1):self%flims(1,2)),sh(self%flims(1,1):self%flims(1,2))
         real(dp)    :: g1(2),g2(2),transf_vec(2), ck,sk, argh,argk
         integer     :: hind,kind,kkind,kind_shift
+        grad = 0.d0
+        if( .not. ieee_is_finite(denominator) ) return
+        if( denominator <= 0.d0 ) return
         do hind = self%flims(1,1),self%flims(1,2)
             argh     = real(ftexp_transfmat(hind,1,1),dp) * shvec(1)
             ch(hind) = cos(argh)
@@ -492,6 +522,10 @@ contains
         real(dp)    :: f1,f2,g1(2),g2(2), transf_vec(2), argh,argk, ck,sk
         real(dp)    :: ch(self%flims(1,1):self%flims(1,2)),sh(self%flims(1,1):self%flims(1,2))
         integer     :: hind,kind,kkind,kind_shift
+        f = 0.d0
+        grad = 0.d0
+        if( .not. ieee_is_finite(denominator) ) return
+        if( denominator <= 0.d0 ) return
         f1 = 0.d0
         f2 = 0.d0
         g1 = 0.d0
@@ -535,6 +569,9 @@ contains
         real(dp),           intent(out) :: curv(2,2)
         real(dp) :: c1(2,2), c2(2,2), transf_vec(2), absval
         integer  :: hind, kind, kkind, kind_shift
+        curv = 0.d0
+        if( .not. ieee_is_finite(denominator) ) return
+        if( denominator <= 0.d0 ) return
         c1 = 0.d0
         c2 = 0.d0
         kind_shift = ftexp_transf_kzero - self%kzero
@@ -567,6 +604,19 @@ contains
         endif
     end subroutine kill
 
+    ! Keep the index-shell band and symmetric Y-Nyquist convention; only
+    ! restrict storage to frequencies representable on each image axis.
+    function band_lims( img, lp ) result( lims )
+        class(image), intent(in) :: img
+        real,         intent(in) :: lp
+        integer :: lims(3,2), ldim(3)
+        ldim = img%get_ldim()
+        lims = img%loop_lims(1,lp)
+        lims(1,2) = min(lims(1,2),ldim(1)/2)
+        lims(2,1) = max(lims(2,1),-ldim(2)/2)
+        lims(2,2) = min(lims(2,2), ldim(2)/2)
+    end function band_lims
+
     ! TRANSFER MATRIX ROUTINES
 
     subroutine ftexp_transfmat_init( img, lp )
@@ -581,7 +631,7 @@ contains
         if( ldim(3) > 1 ) THROW_HARD("In: ftexp_transfmat_init; simple_ft_expanded, 1")
         lp_here = 2.*img%get_smpd()
         if( present(lp) ) lp_here = lp
-        flims = img%loop_lims(1,lp_here)
+        flims = band_lims(img,lp_here)
         ftexp_transf_flims = flims
         do i=1,3
             ftexp_transf_flims(i,2) = ftexp_transf_flims(i,2) - ftexp_transf_flims(i,1) + 1
@@ -596,12 +646,12 @@ contains
         end do
         allocate(ftexp_transfmat(ftexp_transf_flims(1,1):ftexp_transf_flims(1,2),&
                                 &ftexp_transf_flims(2,1):ftexp_transf_flims(2,2), 2), source=0.)
+        ftexp_transf_kzero = 1-flims(2,1)
         !$omp parallel do collapse(2) default(shared) private(h,k,hcnt,kcnt) proc_bind(close) schedule(static)
         do k=flims(2,1),flims(2,2)
             do h=flims(1,1),flims(1,2)
                 hcnt = h-flims(1,1)+1
                 kcnt = k-flims(2,1)+1
-                if( k==0 ) ftexp_transf_kzero = kcnt ! for transfer matrix indexing
                 ftexp_transfmat(hcnt,kcnt,:)  = real([h,k])*shconst
             end do
         end do

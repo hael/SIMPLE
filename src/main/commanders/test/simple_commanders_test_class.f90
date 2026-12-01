@@ -143,6 +143,7 @@ use simple_mrc_validate_tester,              only: run_all_mrc_validate_tests
 use simple_volume_shape_tester,              only: run_all_volume_shape_tests
 use simple_ftiter_tester,                    only: run_all_ftiter_tests
 use simple_ftexp_shsrch_tester,              only: run_all_ftexp_shsrch_tests
+use simple_motion_align_hybrid_tester,       only: run_all_motion_align_hybrid_tests
 use simple_bspline_smoother_tester,          only: run_all_bspline_smoother_tests
 use simple_online_var_tester,                only: run_all_online_var_tests
 use simple_polar_feats_tester,               only: run_all_polar_feats_tests
@@ -347,7 +348,7 @@ type :: unit_suite
     procedure(no_arg_test), pointer, nopass :: run => null()
 end type unit_suite
 
-integer, parameter :: MAX_SUITES = 180   ! must hold every sub-suite of `units`; add_suite stops on overflow
+integer, parameter :: MAX_SUITES = 200   ! must hold every sub-suite of `units`; add_suite stops on overflow
 
 contains
 
@@ -480,6 +481,7 @@ contains
         type(unit_suite), intent(inout) :: s(:)
         integer,          intent(inout) :: n
         call add_suite(s, n, 'motion gain',             run_all_motion_gain_tests)
+        call add_suite(s, n, 'motion alignment',        run_all_motion_align_hybrid_tests)
         call add_suite(s, n, 'motion model',            run_all_motion_model_tests)
         call add_suite(s, n, 'particle extractor',      run_all_particle_extractor_tests)
         call add_suite(s, n, 'fraction dose metadata',  run_all_fractionate_model_tests)

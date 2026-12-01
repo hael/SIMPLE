@@ -1,6 +1,7 @@
 
 !@descr: discrete/continuous hybrid 2D registration to support motion correction
 module simple_motion_align_hybrid
+use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
 use simple_core_module_api
 use simple_image,        only: image
 use simple_parameters,   only: parameters
@@ -47,6 +48,7 @@ type :: motion_align_hybrid
     real                               :: shsrch_tol       = SRCH_TOL          !< tolerance parameter for continuous srch update
     real                               :: smpd             = 0.                !< sampling distance
     real                               :: scale_factor     = 1.                !< local frame scaling
+    real                               :: scale_factors(2) = 1.                !< per-axis crop ratios
     real                               :: scale_movies     = 1.                !< scaling of movies for shift search
     real                               :: trs              = 10.               !< half correlation disrete search bound
     integer                            :: ldim(3)          = 0, ldim_sc(3) = 0 !< frame dimensions
@@ -179,7 +181,8 @@ contains
         else
             self%ldim_sc = [round2even(self%scale_factor*real(self%ldim(1))), box, 1]
         endif
-        self%trs = self%scale_factor*self%trs
+        self%ldim_sc(1:2) = max(2,self%ldim_sc(1:2))
+        self%scale_factors = real(self%ldim_sc(1:2))/real(self%ldim(1:2))
         ! allocate & set
         call self%reference%new(self%ldim_sc,self%smpd,wthreads=.false.)
         call self%reference%zero_and_flag_ft
@@ -255,7 +258,7 @@ contains
         if ( .not. self%existence ) THROW_HARD('not instantiated; simple_motion_align_hybrid: align')
         if (( self%hp < 0. ) .or. ( self%lp < 0.))  THROW_HARD('hp or lp < 0; simple_motion_align_hybrid: align')
         ! deactivating polynomial fitting for low number of frames
-        self%fitshifts = self%fitshifts .and. (self%nframes < 3*POLYDIM)
+        self%fitshifts = self%fitshifts .and. (self%nframes >= 3*POLYDIM)
         ! discrete correlation search
         call self%init_images
         if( self%L_BENCH )then
@@ -268,7 +271,8 @@ contains
             self%rt_coarse   = toc(self%t_coarse)
             self%t_initftexp = tic()
         endif
-        self%opt_shifts = self%opt_shifts / self%scale_factor
+        self%opt_shifts(:,1) = self%opt_shifts(:,1) / self%scale_factors(1)
+        self%opt_shifts(:,2) = self%opt_shifts(:,2) / self%scale_factors(2)
         ! correlation continuous search
         call self%init_ftexps
         if( self%L_BENCH )then
@@ -302,11 +306,12 @@ contains
         if ( .not. self%existence ) THROW_HARD('not instantiated; simple_motion_align_hybrid: align')
         if (( self%hp < 0. ) .or. ( self%lp < 0.))  THROW_HARD('hp or lp < 0; simple_motion_align_hybrid: align')
         ! deactivating polynomial fitting for low number of frames
-        self%fitshifts = self%fitshifts .and. (self%nframes < 3*POLYDIM)
+        self%fitshifts = self%fitshifts .and. (self%nframes >= 3*POLYDIM)
         call self%init_images
         call self%align_dcorr( ini_shifts, frameweights )
         call self%dealloc_images
-        self%opt_shifts = self%opt_shifts / self%scale_factor
+        self%opt_shifts(:,1) = self%opt_shifts(:,1) / self%scale_factors(1)
+        self%opt_shifts(:,2) = self%opt_shifts(:,2) / self%scale_factors(2)
         self%shifts_toplot = self%opt_shifts
     end subroutine align_discrete
 
@@ -335,7 +340,7 @@ contains
         real,                       optional, intent(in) :: ini_shifts(self%nframes,2), frameweights(self%nframes)
         real    :: opt_shifts_prev(self%nframes, 2), rmsd
         integer :: iter, iframe
-        logical :: l_calc_frameweights
+        logical :: l_calc_frameweights, valid(self%nframes)
         ! frameweights
         if( present(frameweights) )then
             l_calc_frameweights = .false.
@@ -349,12 +354,15 @@ contains
         self%lp_updates = 1
         ! init shifts
         self%opt_shifts = 0.
-        if( present(ini_shifts) ) self%opt_shifts = ini_shifts
+        if( present(ini_shifts) )then
+            self%opt_shifts(:,1) = ini_shifts(:,1)*self%scale_factors(1)
+            self%opt_shifts(:,2) = ini_shifts(:,2)*self%scale_factors(2)
+        endif
         if ( self%rand_init_shifts ) then
             ! random initialization
             do iframe = 1, self%nframes
-                self%opt_shifts(iframe,1) = self%opt_shifts(iframe,1) + (ran3()-.5)*SMALLSHIFT*self%scale_factor
-                self%opt_shifts(iframe,2) = self%opt_shifts(iframe,2) + (ran3()-.5)*SMALLSHIFT*self%scale_factor
+                self%opt_shifts(iframe,1) = self%opt_shifts(iframe,1) + (ran3()-.5)*SMALLSHIFT*self%scale_factors(1)
+                self%opt_shifts(iframe,2) = self%opt_shifts(iframe,2) + (ran3()-.5)*SMALLSHIFT*self%scale_factors(2)
             end do
             self%opt_shifts(self%fixed_frame,:) = 0.
         end if
@@ -394,9 +402,10 @@ contains
             if( self%L_BENCH ) self%t = tic()
             !$omp parallel do schedule(static) default(shared) private(iframe) proc_bind(close)
             do iframe = 1,self%nframes
-                call self%calc_shifts(iframe)
+                call self%calc_shifts(iframe, valid(iframe))
             end do
             !$omp end parallel do
+            if( .not. all(valid) ) self%fitshifts = .false.
             if( self%L_BENCH ) self%rt_calc_shift = self%rt_calc_shift + toc(self%t)
             self%corr = sum(self%corrs) / real(self%nframes)
             ! updates weights
@@ -510,7 +519,10 @@ contains
                 frameweights_saved = self%frameweights
                 opt_shifts_saved   = self%opt_shifts
             endif
-            corrfrac = corr_prev / self%corr
+            corrfrac = 1.
+            if( ieee_is_finite(self%corr) )then
+                if( self%corr /= 0. ) corrfrac = corr_prev / self%corr
+            endif
             if( iter >= MINITS_CORR .and. corrfrac > 0.999 .and. rmsd < 0.1 ) exit
         end do
         ! best local optimum
@@ -527,39 +539,60 @@ contains
     end subroutine align_corr
 
     ! identifies interpolated shifts within search range, frame destroyed on exit
-    subroutine calc_shifts( self, iframe )
+    subroutine calc_shifts( self, iframe, valid )
         class(motion_align_hybrid), intent(inout) :: self
         integer,                    intent(in)    :: iframe
+        logical,                    intent(out)   :: valid
         real, pointer :: pcorrs(:,:,:)
-        real          :: sqsum_ref,sqsum_frame
+        real          :: sqsum_ref,sqsum_frame,normalizer
         real          :: dshift(2),alpha,beta,gamma,weight
-        integer       :: pos(2),center(2),trs
+        integer       :: pos(2),center(2),trs(2)
         weight = self%frameweights(iframe)
-        trs    = max(1, min(floor(self%trs),minval(self%ldim_sc(1:2)/2)))
+        ! Reserve the interpolation neighbours on both cropped axes.
+        trs = max(0, min(max(1,floor(self%trs*self%scale_factors)),self%ldim_sc(1:2)/2-2))
         ! correlations
+        valid = .false.
+        self%corrs(iframe) = 0.
         sqsum_frame = self%frames_sh(iframe)%weighted_sqsum(self%weights)
-        if( sqsum_frame < TINY )then
-            self%fitshifts = .false.
+        sqsum_ref = self%reference%weighted_subtr_sqsum(self%frames_sh(iframe), self%weights, weight)
+        if( ieee_is_finite(sqsum_frame) .and. ieee_is_finite(sqsum_ref) )then
+            valid = sqsum_frame >= TINY .and. sqsum_ref > 0.
+        endif
+        if( valid )then
+            normalizer = sqrt(sqsum_frame*sqsum_ref)
+            valid = ieee_is_finite(normalizer)
+            if( valid ) valid = normalizer > 0.
+        endif
+        if( .not. valid )then
             call self%frames_sh(iframe)%zero_and_flag_ft
             return
         endif
-        sqsum_ref = self%reference%weighted_subtr_sqsum(self%frames_sh(iframe), self%weights, weight)
         call self%frames_sh(iframe)%weighted_subtr_corr(self%reference,         self%weights, weight)
         call self%frames_sh(iframe)%ifft
         ! find peak
         call self%frames_sh(iframe)%get_rmat_ptr(pcorrs)
         center = self%ldim_sc(1:2)/2+1
-        pos    = maxloc(pcorrs(center(1)-trs:center(1)+trs, center(2)-trs:center(2)+trs, 1))-trs-1
-        self%corrs(iframe) = maxval(pcorrs(center(1)-trs:center(1)+trs, center(2)-trs:center(2)+trs, 1)) / sqrt(sqsum_frame*sqsum_ref)
+        pos    = maxloc(pcorrs(center(1)-trs(1):center(1)+trs(1), center(2)-trs(2):center(2)+trs(2), 1))-trs-1
+        self%corrs(iframe) = maxval(pcorrs(center(1)-trs(1):center(1)+trs(1), center(2)-trs(2):center(2)+trs(2), 1)) / normalizer
+        valid = ieee_is_finite(self%corrs(iframe))
+        if( .not. valid )then
+            self%corrs(iframe) = 0.
+            call self%frames_sh(iframe)%zero_and_flag_ft
+            return
+        endif
         dshift = real(pos)
         ! interpolate
         beta  = self%frames_sh(iframe)%get([pos(1)+center(1), pos(2)+center(2), 1])
-        alpha = self%frames_sh(iframe)%get([pos(1)+center(1)-1,pos(2)+center(2),1])
-        gamma = self%frames_sh(iframe)%get([pos(1)+center(1)+1,pos(2)+center(2),1])
-        if( alpha<beta .and. gamma<beta ) dshift(1) = dshift(1) + parabolic_peak_offset(alpha, beta, gamma)
-        alpha = self%frames_sh(iframe)%get([pos(1)+center(1),pos(2)+center(2)-1,1])
-        gamma = self%frames_sh(iframe)%get([pos(1)+center(1),pos(2)+center(2)+1,1])
-        if( alpha<beta .and. gamma<beta ) dshift(2) = dshift(2) + parabolic_peak_offset(alpha, beta, gamma)
+        if( self%ldim_sc(1) > 2 )then
+            alpha = self%frames_sh(iframe)%get([pos(1)+center(1)-1,pos(2)+center(2),1])
+            gamma = self%frames_sh(iframe)%get([pos(1)+center(1)+1,pos(2)+center(2),1])
+            if( alpha<beta .and. gamma<beta ) dshift(1) = dshift(1) + parabolic_peak_offset(alpha, beta, gamma)
+        endif
+        if( self%ldim_sc(2) > 2 )then
+            alpha = self%frames_sh(iframe)%get([pos(1)+center(1),pos(2)+center(2)-1,1])
+            gamma = self%frames_sh(iframe)%get([pos(1)+center(1),pos(2)+center(2)+1,1])
+            if( alpha<beta .and. gamma<beta ) dshift(2) = dshift(2) + parabolic_peak_offset(alpha, beta, gamma)
+        endif
         ! update shift
         self%opt_shifts(iframe,:) = self%opt_shifts(iframe,:) + dshift
         ! cleanup

@@ -1,5 +1,6 @@
 !@descr: shift search with L-BFGS-B using expanded Fourier transforms (used in motion_correct)
 module simple_ftexp_shsrch
+use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
 use simple_core_module_api
 use simple_opt_spec,    only: opt_spec
 use simple_optimizer,   only: optimizer
@@ -34,7 +35,6 @@ type :: ftexp_shsrch
     procedure          :: corr_shifted_8 => ftexp_shsrch_corr_shifted_8
     procedure          :: kill           => ftexp_shsrch_kill
     procedure          :: set_shsrch_tol
-    procedure          :: set_factr_pgtol
 end type ftexp_shsrch
 
 contains
@@ -85,32 +85,36 @@ contains
     end subroutine ftexp_shsrch_new
 
     !> Main search routine
-    function ftexp_shsrch_minimize( self, prev_corr, prev_shift ) result( cxy )
+    function ftexp_shsrch_minimize( self, prev_corr ) result( cxy )
         class(ftexp_shsrch), intent(inout)             :: self
-        real,                optional,      intent(in) :: prev_corr, prev_shift(2)
+        real,                optional,      intent(in) :: prev_corr
         real :: cxy(3)
+        logical :: valid
         self%ospec%limits(1,1) = - self%maxHWshift
         self%ospec%limits(1,2) =   self%maxHWshift
         self%ospec%limits(2,1) = - self%maxHWshift
         self%ospec%limits(2,2) =   self%maxHWshift
-        if( present(prev_shift) )then
-            self%ospec%limits(1,:) = self%ospec%limits(1,:) + prev_shift(1)
-            self%ospec%limits(2,:) = self%ospec%limits(2,:) + prev_shift(2)
-        endif
-        if( present(prev_shift) ) then
-            self%ospec%x = prev_shift
-        else
-            self%ospec%x   = 0.
-        end if
+        self%ospec%x = 0.
         self%ospec%x_8 = real(self%ospec%x,dp)
         ! self%kind_shift = self%reference%get_kind_shift()
         ! call self%set_dims_and_alloc()
         ! call self%calc_tmp_cmat12()
         ! the temp matrix is built on the particle only!
         call self%particle%alloc_and_calc_tmp_cmat12(self%reference, self%denominator )
+        valid = .false.
+        if( ieee_is_finite(self%denominator) ) valid = self%denominator > 0.d0
+        if( .not. valid )then
+            cxy = [0., self%ospec%x]
+            self%curv = 0.d0
+            self%ospec%converged = .false.
+            self%ospec%nevals = 0
+            self%ospec%ngevals = 0
+            self%ospec%niter = 0
+            return
+        endif
         ! the Gauss-Newton matrix does not depend on the shift: once per solve
         if( trim(self%solver) == 'lm' ) call self%particle%corr_shifted_curv_8(self%denominator, self%curv)
-        ! set initial solution to previous shift
+        ! Search for an incremental correction from zero.
         call self%opt_obj%minimize(self%ospec, self, cxy(1))
         call self%reference%corr_normalize(self%particle, cxy(1))
         cxy(1)  = -cxy(1) ! correlation
@@ -118,7 +122,6 @@ contains
         if( present(prev_corr) )then
             if( abs(cxy(1)-prev_corr) <= self%shsrch_tol )then
                 cxy(1)  = prev_corr
-                if( present(prev_shift) ) cxy(2:) = prev_shift
             endif
         endif
     end function ftexp_shsrch_minimize
@@ -146,13 +149,6 @@ contains
         real,                intent(in)    :: shsrch_tol
         self%shsrch_tol = shsrch_tol
     end subroutine set_shsrch_tol
-
-    pure subroutine set_factr_pgtol( self, factr, pgtol )
-        class(ftexp_shsrch), intent(inout) :: self
-        real(dp),            intent(in)    :: factr, pgtol
-        self%ospec%factr = factr
-        self%ospec%pgtol = pgtol
-    end subroutine set_factr_pgtol
 
     ! Correlation
     real(dp) function ftexp_shsrch_corr_shifted_8( self, shvec )
