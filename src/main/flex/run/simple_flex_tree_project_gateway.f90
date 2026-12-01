@@ -358,7 +358,7 @@ contains
         use simple_string_utils,    only: int2str
         use simple_imghead,         only: find_img_smpd
         use simple_refine3D_fnames, only: refine3D_state_halfvol_fname
-        use simple_state_tree,      only: state_d2
+        use simple_variance_mask,   only: state_d2
         use simple_hac,             only: hac
         type(string), intent(in) :: fit_project
         integer, allocatable :: lab(:), st(:), pres(:), grp(:), g(:), pinds(:), med(:), pairs(:,:)
