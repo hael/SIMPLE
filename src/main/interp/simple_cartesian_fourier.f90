@@ -183,7 +183,7 @@ contains
         real,    intent(in)  :: loc(3)
         complex, intent(out) :: value, dvalue_dloc(3)
         logical, intent(out) :: inside
-        complex :: f(3), fx, fdx, fy(3), fdy(3), fxdy(3)
+        complex :: f(3), anchor, fx, fdx, fy(3), fdy(3), fxdy(3)
         real    :: t(3), wx(3), wy(3), wz(3), dx(3), dy(3), dz(3)
         integer :: di, dj, dk, hh(3), kk(3), mm(3), ph(3), pk(3), pm(3), pkc(3), pmc(3), ny, nz, i0(3)
         logical :: l_direct(3), l_run
@@ -216,6 +216,12 @@ contains
         pm  =  mm + 1; where(  mm < 0 ) pm  = pm  + nz
         pkc = -kk + 1; where( -kk < 0 ) pkc = pkc + ny
         pmc = -mm + 1; where( -mm < 0 ) pmc = pmc + nz
+        ! Remove the common coefficient before the derivative's cancelling sums.
+        if( l_direct(2) )then
+            anchor = cmat(ph(2),pk(2),pm(2))
+        else
+            anchor = conjg(cmat(ph(2),pkc(2),pmc(2)))
+        endif
         ! separable contraction: x, then y, then z
         do dk = 1, 3
             fy(dk)   = cmplx(0.,0.)
@@ -233,6 +239,7 @@ contains
                         endif
                     end do
                 endif
+                f   = f - anchor
                 fx  = wx(1)*f(1) + wx(2)*f(2) + wx(3)*f(3)
                 fdx = dx(1)*f(1) + dx(2)*f(2) + dx(3)*f(3)
                 fy(dk)   = fy(dk)   + wy(dj)*fx
@@ -240,7 +247,7 @@ contains
                 fxdy(dk) = fxdy(dk) + wy(dj)*fdx
             end do
         end do
-        value          = wz(1)*fy(1)   + wz(2)*fy(2)   + wz(3)*fy(3)
+        value          = anchor + (wz(1)*fy(1) + wz(2)*fy(2) + wz(3)*fy(3))
         dvalue_dloc(1) = wz(1)*fxdy(1) + wz(2)*fxdy(2) + wz(3)*fxdy(3)
         dvalue_dloc(2) = wz(1)*fdy(1)  + wz(2)*fdy(2)  + wz(3)*fdy(3)
         dvalue_dloc(3) = dz(1)*fy(1)   + dz(2)*fy(2)   + dz(3)*fy(3)

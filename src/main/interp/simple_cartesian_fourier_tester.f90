@@ -40,6 +40,8 @@ contains
         call test_fused_bspline3_gather_oracle()
         write(*,'(A)') 'test_array_bspline3_gather'
         call test_array_bspline3_gather()
+        write(*,'(A)') 'test_bspline3_constant_offset'
+        call test_bspline3_constant_offset()
         write(*,'(A)') 'test_neutral_extract'
         call run_neutral_extract()
     end subroutine run_all_cartesian_fourier_tests
@@ -223,6 +225,54 @@ subroutine test_array_bspline3_gather()
     call assert_true(values(NFIX+1) == cmplx(0.,0.) .and. dx(NFIX+1) == cmplx(0.,0.), &
         &'the array B-spline gather gives zeros off the wrap table')
 end subroutine test_array_bspline3_gather
+
+!> A constant has zero derivative; adding a representable real offset preserves every stencil difference.
+subroutine test_bspline3_constant_offset()
+    integer,  parameter :: NLOCS = 7
+    real(sp), parameter :: LEVELS(3) = [3.1e-6_sp, 1._sp, 2.7e5_sp], BACKGROUND = 1048576._sp
+    real(sp), parameter :: LOCS(3,NLOCS) = reshape([&
+        & 2.17_sp, -1.23_sp,  0.31_sp, &
+        &-3.37_sp,  2.18_sp, -0.29_sp, &
+        & 7.45_sp, -7.49_sp,  6.20_sp, &
+        & 0.4999_sp, 1.20_sp, -2.10_sp, &
+        & 0.5001_sp, 1.20_sp, -2.10_sp, &
+        &-0.5001_sp,-1.20_sp,  2.10_sp, &
+        & 0.00_sp,  1.00_sp, -2.00_sp], [3,NLOCS])
+    complex :: cmat(BOXPD/2+1,BOXPD,BOXPD), shifted(BOXPD/2+1,BOXPD,BOXPD)
+    complex :: value, gradient(3), shifted_value, shifted_gradient(3)
+    integer :: i, j, k, ilevel, iloc, wrap(-BOXPD-2:BOXPD+2)
+    logical :: inside, shifted_inside
+    do i = lbound(wrap,1), ubound(wrap,1)
+        wrap(i) = modulo(i+BOXPD/2,BOXPD)-BOXPD/2
+    enddo
+    do ilevel = 1, size(LEVELS)
+        cmat = cmplx(LEVELS(ilevel),0._sp)
+        do iloc = 1, NLOCS
+            call gather_packed_bspline3_window_grad(cmat,lbound(wrap,1),wrap,LOCS(:,iloc),value,gradient,inside)
+            call assert_true(inside, 'the constant B-spline fixture is inside the wrap table')
+            call assert_true(value == cmplx(LEVELS(ilevel),0._sp), 'the B-spline gather preserves a constant exactly')
+            call assert_true(all(gradient == cmplx(0._sp,0._sp)), 'a constant B-spline field has exactly zero gradient')
+        enddo
+    enddo
+    ! Integer coefficients retain their differences exactly after adding BACKGROUND, including Friedel mates.
+    do k = 1, BOXPD
+        do j = 1, BOXPD
+            do i = 1, BOXPD/2+1
+                cmat(i,j,k) = cmplx(real(100*i+3*j+k),real(-2*i+j-4*k))
+            enddo
+        enddo
+    enddo
+    shifted = cmat + BACKGROUND
+    do iloc = 1, NLOCS
+        call gather_packed_bspline3_window_grad(cmat,lbound(wrap,1),wrap,LOCS(:,iloc),value,gradient,inside)
+        call gather_packed_bspline3_window_grad(shifted,lbound(wrap,1),wrap,LOCS(:,iloc),&
+            &shifted_value,shifted_gradient,shifted_inside)
+        call assert_true(inside .and. shifted_inside, 'both offset B-spline fixtures are inside the wrap table')
+        call assert_true(all(gradient == shifted_gradient), 'a common real offset leaves the B-spline gradient unchanged')
+        call assert_true(abs(shifted_value - value - BACKGROUND) <= spacing(BACKGROUND),&
+            &'a common real offset is restored to the B-spline value within one ulp')
+    enddo
+end subroutine test_bspline3_constant_offset
 
 !> Report whether all real and imaginary vector components are finite.
 pure logical function complex_vector_is_finite(values) result(finite)
