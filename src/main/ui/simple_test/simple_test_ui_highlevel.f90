@@ -480,8 +480,9 @@ contains
         ! parameter input/output
         call simulated_workflow%add_input(UI_PARM, 'suite', 'multi', 'Molecular suite', &
             &'The simulated system: 6vxx (SARS-CoV-2 spike, c3) or 1jxy (beta-galactosidase, d2); '//&
-            &'list prints the accepted names(6vxx|1jxy|list)', '', .true., '', &
-            &choices=ui_choices([character(len=4) :: '6vxx', '1jxy', 'list']))
+            &'refinement_loop isolates shifts and orientations in iterative polar refinement; '//&
+            &'list prints the accepted names(6vxx|1jxy|refinement_loop|list)', '', .true., '', &
+            &choices=ui_choices([character(len=15) :: '6vxx', '1jxy', 'refinement_loop', 'list']))
         call simulated_workflow%add_input(UI_PARM, 'picker', 'multi', 'Picker under test', &
             &'Particle picker used by the simulated workflow(segdiam|new){segdiam}','', .false., 'segdiam', &
         &choices=ui_choices([character(len=7) :: 'segdiam', 'new']), preserve_default=.true.)

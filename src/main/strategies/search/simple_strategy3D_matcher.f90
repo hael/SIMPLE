@@ -719,7 +719,7 @@ contains
                         allocate(strategy3D_greedy_sub         :: strategy3Dsrch(iptcl_batch)%ptr)
                     case('greedy')
                         allocate(strategy3D_greedy             :: strategy3Dsrch(iptcl_batch)%ptr)
-                    case('greedy_inpl')
+                    case('greedy_inpl','shift')
                         allocate(strategy3D_greedy_inpl        :: strategy3Dsrch(iptcl_batch)%ptr)
                     case('prob','prob_neigh')
                         allocate(strategy3D_prob               :: strategy3Dsrch(iptcl_batch)%ptr)

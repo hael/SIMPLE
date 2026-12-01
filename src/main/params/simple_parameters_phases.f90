@@ -1195,6 +1195,11 @@ contains
             self%trs = 0.
             self%l_doshift = .false.
         endif
+        if( trim(self%refine) == 'shift' )then
+            if( trim(self%prg%to_char()) /= 'refine3D' ) THROW_HARD('refine=shift is a base refine3D diagnostic')
+            if( .not. self%l_doshift ) THROW_HARD('refine=shift requires trs > 0')
+            if( trim(self%pose_cont) == 'yes' ) THROW_HARD('refine=shift cannot use pose_cont: orientations are fixed')
+        endif
         if( self%l_cont_view .and. .not. self%l_doshift ) THROW_HARD('cont_view refines the drawn pose with its shift: trs > 0')
         ! the polar shift map: a positive prior width is the key (the default), under the Euclidean objective, whose
         ! posterior the map draws (an explicit key under cc is refused); a run centres with it when its mode searches

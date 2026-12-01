@@ -81,7 +81,8 @@ contains
             euler(3)   = resolve_inplane_e3(inpl, inpl_coord, inpl_valid, &
                 &s%continuous_active, s%b_ptr%pftc%get_dang())
         endif
-        call s%b_ptr%spproj_field%set_euler(s%iptcl, euler)
+        ! Translation-only refinement must not round-trip the stored Euler angles.
+        if( s%refine /= 'shift' ) call s%b_ptr%spproj_field%set_euler(s%iptcl, euler)
         ! shift
         shvec_incr = 0.
         if( s%doshift ) shvec_incr = sh

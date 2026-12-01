@@ -676,6 +676,19 @@ contains
         call assert_true(joint_angle_err < grid_angle_err - 1.d-4, 'the joint solve improves the angle over the grid')
         call assert_true(shift_rms <= 0.25d0, 'the joint solve recovers the known shift within 0.25 px rms')
         write(*,'(A,3F9.4)') '  grid/joint angle error (deg), shift rms (px): ', grid_angle_err, joint_angle_err, shift_rms
+        ! A translation-only loop uses this same float32 objective with a collapsed
+        ! angular bound, including a non-grid in-plane angle.
+        corr = modulo(-TRUTH_ANGLE,360.) / b%pftc%get_dang() + 1.
+        joint_limits(3,:) = corr
+        call joint_search%new_joint(b, joint_limits, 100)
+        call joint_search%set_indices(1, 1)
+        cxy = joint_search%minimize_joint(joint_index, [0.,0.], sh_rot=.false., rotind_frac=joint_coord, &
+            &evaluation_valid=valid, improved=improved, irot_in=igrid, rotind_seed=corr)
+        call assert_true(valid .and. improved, 'translation-only joint objective improves the shifted seed')
+        call assert_true(abs(joint_coord-real(corr,dp)) < 1.d-6, 'a collapsed angular bound holds the fractional angle')
+        call assert_true(sqrt(sum((real(cxy(2:3),dp)-expected)**2)/2.d0) <= 0.25d0, &
+            &'translation-only joint objective recovers the planted shift within 0.25 px rms')
+        call joint_search%kill
         ! (f) stress: cavgs-like near-noiseless shell-dependent sigma2; assigning the spectra refreshes the
         !     shell weights and the memoised self-terms (memoize_sigma2_weights), then re-memoising changes nothing
         do k = p%kfromto(1), p%kfromto(2)

@@ -973,7 +973,13 @@ contains
         self%cur_inpl_idx    = irot
         self%cur_inpl_rotind = seed_coord
         joint_lims(1:ndim,:) = self%ospec%limits
-        joint_lims(3,:) = [seed_coord-2., seed_coord+2.]
+        ! A collapsed angular domain explicitly requests translation-only refinement.
+        ! Otherwise keep the selected cell's usual local angular neighbourhood.
+        if( joint_lims(3,1) == joint_lims(3,2) )then
+            joint_lims(3,:) = seed_coord
+        else
+            joint_lims(3,:) = [seed_coord-2., seed_coord+2.]
+        endif
         call self%set_limits(joint_lims(1:ndim,:))
         if( self%search_mode == SHSRCH_JOINT_VIEW )then
             ! the drawn pose: its cell, its shift and the reference's own view

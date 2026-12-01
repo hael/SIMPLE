@@ -1003,7 +1003,7 @@ contains
     pure logical function labels_may_change( params ) result( l_may )
         type(parameters), intent(in) :: params
         select case(trim(params%refine))
-            case('sigma','eval','cont')
+            case('sigma','eval','cont','shift')
                 l_may = .false.
             case DEFAULT
                 l_may = .true.
@@ -1253,6 +1253,7 @@ contains
         ! Initial orientation parameters; a Cartesian pass continues from existing poses (C11)
         if( params%l_cart_refine ) call check_cont_seeds(build%spproj_field)
         if( build%spproj%is_virgin_field(params%oritype) )then
+            if( trim(params%refine) == 'shift' ) THROW_HARD('refine=shift requires stored orientations')
             call build%spproj_field%rnd_oris
             l_proj_dirty = .true.
         endif
@@ -1676,6 +1677,7 @@ contains
             ! a Cartesian pass continues from existing poses (C11)
             if( params%l_cart_refine ) call check_cont_seeds(build%spproj_field)
             if( build%spproj%is_virgin_field(params%oritype) )then
+                if( trim(params%refine) == 'shift' ) THROW_HARD('refine=shift requires stored orientations')
                 call build%spproj_field%rnd_oris
                 call build%spproj%write_segment_inside(params%oritype)
             endif

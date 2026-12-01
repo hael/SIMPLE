@@ -2046,10 +2046,10 @@ contains
         if( cline%defined('refine') )then
             refine_arg = cline%get_carg('refine')
             select case(trim(refine_arg%to_char()))
-                case('shc','neigh','greedy','greedy_inpl','eval','prob','prob_neigh','sigma','cont')
+                case('shc','neigh','greedy','greedy_inpl','eval','prob','prob_neigh','sigma','cont','shift')
                 case DEFAULT
                     errmsg = 'refine3D refine='//trim(refine_arg%to_char())//&
-                        &' unsupported; one of shc|neigh|greedy|greedy_inpl|eval|prob|prob_neigh|sigma|cont'
+                        &' unsupported; one of shc|neigh|greedy|greedy_inpl|eval|prob|prob_neigh|sigma|cont|shift'
                     THROW_HARD(trim(errmsg))
             end select
             call refine_arg%kill

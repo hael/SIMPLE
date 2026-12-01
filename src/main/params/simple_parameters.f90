@@ -317,7 +317,7 @@ type :: parameters
     ! class-average quality model preset(chunk100mics|sieve|pool){chunk100mics}
     character(len=STDLEN)     :: quality_model = 'chunk100mics'
     character(len=STDLEN)     :: real_filter   = ''
-    character(len=STDLEN)     :: refine        = 'shc'     !< refinement mode; 3D (shc|neigh|greedy|prob|prob_neigh|cont); 2D (snhc|snhc_smpl|snhc_smpl_many|prob|prob_neigh){shc}
+    character(len=STDLEN)     :: refine        = 'shc'     !< refinement mode; 3D (shc|neigh|greedy|prob|prob_neigh|cont|shift); shift holds Euler angles and refines translations against the nearest polar direction; 2D (snhc|snhc_smpl|snhc_smpl_many|prob|prob_neigh){shc}
     character(len=STDLEN)     :: retrain       = ''        !< particle_sieving_2: comma-separated greedy rounds after which the class student is trained again
     character(len=STDLEN)     :: select_flag   = 'cluster' !< which flag to use for cluster selection (cluster|class){cluster}
     character(len=STDLEN)     :: sort          = ''        !< key to sort oris on

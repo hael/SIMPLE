@@ -155,6 +155,10 @@ end type commander_test_identity
 
 interface
 
+    module subroutine run_polar_refinement_loop( cline )
+        class(cmdline), intent(inout) :: cline
+    end subroutine run_polar_refinement_loop
+
     module subroutine exec_test_nightly( self, cline )
         class(commander_test_nightly), intent(inout) :: self
         class(cmdline),                intent(inout) :: cline

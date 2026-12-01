@@ -2,7 +2,8 @@
 module simple_strategy3D_greedy_inpl
 use simple_core_module_api
 use simple_strategy3D_alloc, only: s3D
-use simple_strategy3D_utils, only: extract_peak_ori
+use simple_strategy3D_utils, only: extract_peak_ori, assign_ori
+use simple_ori_utils,       only: euler_about_cell
 use simple_parameters,       only: parameters
 use simple_oris,             only: oris
 use simple_strategy3D_pftc,   only: strategy3D_pftc
@@ -37,11 +38,35 @@ contains
         class(strategy3D_greedy_inpl), intent(inout) :: self
         class(oris),                   intent(inout) :: os
         integer,                       intent(in)    :: ithr
+        real     :: euler(3), local_euler(3), coord, lims(3,2), cxy(3)
+        real(dp) :: refined_coord
+        integer  :: irot
+        logical  :: valid
         if( os%get_state(self%s%iptcl) > 0 )then
             ! set thread index
             self%s%ithr = ithr
             ! prep
             call self%s%prep4srch
+            if( self%s%refine == 'shift' )then
+                ! Constrained diagnostic: retain the stored pose and state. References use the
+                ! nearest bank direction, so exact-direction simulations isolate translations.
+                euler = os%get_euler(self%s%iptcl)
+                local_euler = euler_about_cell(euler, self%s%b_ptr%eulspace%get_euler(self%s%prev_proj))
+                coord = modulo(360. - local_euler(3), 360.) / self%s%b_ptr%pftc%get_dang() + 1.
+                lims(1:2,1) = -self%s%p_ptr%trs
+                lims(1:2,2) =  self%s%p_ptr%trs
+                lims(3,:)   = coord
+                call self%s%joint_inpl_optimizer%set_limits(lims)
+                call self%s%joint_inpl_optimizer%set_indices(self%s%prev_ref, self%s%iptcl)
+                cxy = self%s%joint_inpl_optimizer%minimize_joint(irot, [0.,0.], sh_rot=.true., &
+                    &rotind_frac=refined_coord, evaluation_valid=valid, irot_in=self%s%prev_roind, rotind_seed=coord)
+                if( .not. valid ) cxy(2:3) = 0.
+                self%s%nrefs_eval = 1
+                call assign_ori(self%s, self%s%prev_ref, self%s%prev_roind, cxy(1), cxy(2:3))
+                call os%set(self%s%iptcl, 'dist', 0.)
+                call os%set(self%s%iptcl, 'dist_inpl', 0.)
+                return
+            endif
             ! the single reference is the whole search space
             self%s%nrefs_eval = self%s%nrefs
             ! shift search of previous best reference

@@ -40,6 +40,7 @@ contains
         call test_mirr_proj_binding()
         call test_sigma2_anneal_defaults()
         call test_cont_view()
+        call test_shift_only()
         call leave_fixture(saved, root, nfail0)
         ! The constructor must not leave directory globals pointing into the removed fixture.
         if( allocated(CWD_GLOB) ) deallocate(CWD_GLOB)
@@ -153,6 +154,35 @@ contains
             call child%destroy
         end subroutine view_case
     end subroutine test_cont_view
+
+    subroutine test_shift_only()
+        use simple_parameters, only: parameters
+        type(parameters_child)         :: child
+        class(cmdline),    allocatable :: cline
+        class(parameters), allocatable :: params
+        write(*,'(A)') 'test_shift_only'
+        allocate(cline, params)
+        call base_cline(cline)
+        call cline%set('prg', 'refine3D')
+        call cline%set('refine', 'shift')
+        call cline%set('objfun', 'euclid')
+        call cline%set('trs', 3.)
+        call params%new(cline, silent=.true.)
+        call assert_true(params%l_doshift, 'translation-only refinement searches shifts')
+        call assert_char('yes', trim(params%inpl_cont), 'translation-only refinement uses the joint objective')
+        call cline%set('trs', 0.)
+        call child%start(name=string('SHIFT_ONLY_ZERO_BOUND'), cline=cline)
+        call child%await_final_status()
+        call assert_int(FORK_STATUS_FAILED, child%status(), 'translation-only refinement refuses a zero shift bound')
+        call child%destroy
+        call cline%set('trs', 3.)
+        call cline%set('pose_cont', 'yes')
+        call child%start(name=string('SHIFT_ONLY_FOLLOWUP'), cline=cline)
+        call child%await_final_status()
+        call assert_int(FORK_STATUS_FAILED, child%status(), 'translation-only refinement refuses an angular follow-up')
+        call child%destroy
+        call cline%kill
+    end subroutine test_shift_only
 
     !> the command line every test here starts from
     subroutine base_cline( cline )

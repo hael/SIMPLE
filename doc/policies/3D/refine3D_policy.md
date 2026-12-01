@@ -56,6 +56,15 @@ entries of empty states (section 11.2).
 
 ## 2. Entry Points and Execution Mode
 
+`refine=shift` is a constrained diagnostic on the base `refine3D` command:
+it retains stored Euler angles and state and refines translations with the
+normal polar joint objective at a collapsed angular bound. It requires
+`trs > 0` and rejects `pose_cont=yes`. The reference is the nearest polar
+bank direction; exact bank directions are needed to isolate translation
+accuracy from view discretization. It does not use the shift-map draw.
+The simulated `refinement_loop` suite pairs this control with fixed-shift
+and unconstrained probabilistic loops, including gridding and sigma2 feedback.
+
 The public command is `refine3D`, registered in `simple_ui_refine3D.f90` and
 routed by `simple_exec_refine3D.f90`.
 

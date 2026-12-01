@@ -75,6 +75,9 @@ resuming an old command or experiment.
 
 ## Completed investigations and reference material
 
+- [Polar refinement-loop isolation](completed/polar_refinement_loop_isolation.md): known-pose shift-only,
+  fixed-shift and coupled CPU loops, 20-seed profile, and a matched comparison with `54ce3e098` (2026-12-01).
+
 | Topic | Entry point | Retained follow-up |
 | --- | --- | --- |
 | PFTC float32 robustness | [Diagnosis and CPU precision policy](completed/float32_precision_diagnosis.md) | Common-energy and narrow-width failure mechanisms isolated with negative controls; centered float32 scoring and moments, compensated reductions, independent oracles, fast gate and shared/two-part simulated workflow pass. Historical PfCRT attribution and actual GPU qualification remain open. |

@@ -138,6 +138,11 @@ module subroutine exec_test_simulated_workflow( self, cline )
         write(logfhandle,'(a)') 'Available suites for simulated_workflow:'
         write(logfhandle,'(a)') '  6vxx'
         write(logfhandle,'(a)') '  1jxy'
+        write(logfhandle,'(a)') '  refinement_loop'
+        return
+    endif
+    if( system_name == 'refinement_loop' )then
+        call run_polar_refinement_loop(cline)
         return
     endif
     workflow_picker = 'segdiam'
