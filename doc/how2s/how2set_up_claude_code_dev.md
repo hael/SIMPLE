@@ -55,7 +55,8 @@ To work in VS Code, install the Claude Code extension. It uses the same
   then reuses the compatible `.deps/numerics/` cache across clean build trees)
 - FFTW 3.3 with its double, single and threaded builds
 - libcurl and libTIFF
-- GTK 3 development files and pkg-config (SIMPLE builds its pinned gtk-fortran)
+- GTK 3 development files and pkg-config (SIMPLE builds its pinned gtk-fortran) for the viewer
+  `simple_viewer`; a host without them builds with `--exclude-gtk` (`cmake -DUSE_GTK=OFF`)
 - Python 3.7 or newer for the build scripts and the fast gate
 
 Install `ripgrep` (`rg`) too: the repository instructions search with it.

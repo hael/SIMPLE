@@ -13,7 +13,8 @@ README.
 - FFTW 3.3 or newer, with double, single, and threaded builds
 - libcurl 7 or newer
 - libTIFF 4 or newer
-- GTK 3 development files and pkg-config; SIMPLE builds its pinned gtk-fortran itself
+- GTK 3 development files and pkg-config, for the viewer `simple_viewer`; SIMPLE builds its pinned
+  gtk-fortran itself. Optional: see *Building Without GTK (HPC Clusters)* below
 - jbigkit 2 or newer, optional
 - Python 3.7 or newer for the core build; NICE currently requires Python 3.10-3.13
 
@@ -22,7 +23,8 @@ in the build folder; the verified source archive and the installed static librar
 archive under the gitignored `.deps/downloads/` (checked against its pinned SHA-256), the library under
 `.deps/numerics/`. System BLAS and LAPACK libraries, including macOS Accelerate, are not selected.
 
-SIMPLE also builds its pinned gtk-fortran release, the Fortran interface to GTK 3, with its own gfortran:
+With GTK on (`USE_GTK=ON`, the default), SIMPLE also builds its pinned gtk-fortran release, the Fortran
+interface to GTK 3, with its own gfortran:
 gfortran module files do not load across compiler versions. The verified source archive sits under
 `.deps/downloads/`, the installed library and module files under `.deps/gtk/`. GTK 3 itself comes from the
 system through pkg-config; it is GTK 3 rather than 4 because Enterprise Linux 8 packages no GTK 4.
@@ -132,6 +134,28 @@ For instance, on MacOS such locations could be:
 - Homebrew:   FC=/usr/local/bin/gfortran FFTW_DIR=/usr/local/
 
 For more advanced FFTW installations, see *Installation of FFTW* below.
+
+## Building Without GTK (HPC Clusters)
+
+GTK 3 is needed only by `simple_viewer`, the desktop viewer that runs the `select2D` and `pick_positions`
+windows. A host without the GTK 3 development files, such as a cluster login node, builds SIMPLE without it:
+
+```shell
+cmake -DUSE_GTK=OFF ..
+make -j install
+```
+
+or `--exclude-gtk` with any of the `compile_*.sh` scripts (`./compile_clean.sh --exclude-gtk`).
+`compile_csbclust.sh` builds without GTK by default and takes `--include-gtk` to build the viewer. Without
+GTK, configure needs neither pkg-config nor GTK 3, and gtk-fortran is not downloaded or built;
+`simple_viewer` is not built, `simple_test_exec test=gtk` reports that it was skipped, and no executable
+links GTK, so compute nodes need no GTK libraries either. Every other program is the same as in a build with
+GTK. With GTK on (the default), a host without GTK 3 stops at configure with a message that names this
+option.
+
+The first configure still downloads the pinned OpenBLAS archive, whatever `USE_GTK` says. On a host without
+internet access, copy the verified archives in `.deps/downloads/` from a checkout on a connected machine
+first; a cached archive is checked against its pinned SHA-256 and not downloaded again.
 
 ## Developer Installation and Updates
 

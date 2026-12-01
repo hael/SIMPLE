@@ -151,6 +151,19 @@ if(NOT BUILD_TESTS)
     list(FILTER SIMPLE_ALL_SOURCES EXCLUDE REGEX "_tester\\.[Ff]90$")
 endif()
 
+# GTK code (USE_GTK=OFF, cmake/Dependencies.cmake): src/main/gtk, the commanders of simple_viewer
+# (main/commanders/viewer) and its router (main/exec/simple_viewer_*) are left out, and
+# production/CMakeLists.txt builds no simple_viewer. The GTK tester stays: without USE_GTK it reports
+# that it was skipped (simple_gtk_tester.f90). Every other source is GTK-free and built either way.
+if(NOT USE_GTK)
+    set(SIMPLE_GTK_SOURCES ${SIMPLE_ALL_SOURCES})
+    list(FILTER SIMPLE_GTK_SOURCES INCLUDE REGEX "/main/(gtk|commanders/viewer)/|/main/exec/simple_viewer_[^/]*\\.[Ff]90$")
+    list(FILTER SIMPLE_GTK_SOURCES EXCLUDE REGEX "_tester\\.[Ff]90$")
+    if(SIMPLE_GTK_SOURCES)
+        list(REMOVE_ITEM SIMPLE_ALL_SOURCES ${SIMPLE_GTK_SOURCES})
+    endif()
+endif()
+
 # ------------------------------------------------------------------------------
 # Library target
 # ------------------------------------------------------------------------------
@@ -210,7 +223,9 @@ if(USE_COARRAYS)
             $<INSTALL_INTERFACE:include>
             $<BUILD_INTERFACE:${SIMPLE_GEN_DIR}>
     )
-    target_include_directories(${SIMPLE_COARRAYLIB} PRIVATE "${SIMPLE_GTK_FORTRAN_MODULE_DIR}")
+    if(USE_GTK)
+        target_include_directories(${SIMPLE_COARRAYLIB} PRIVATE "${SIMPLE_GTK_FORTRAN_MODULE_DIR}")
+    endif()
 endif()
 
 target_include_directories(${SIMPLELIB}
@@ -221,7 +236,9 @@ target_include_directories(${SIMPLELIB}
         $<BUILD_INTERFACE:${SIMPLE_GEN_DIR}>
 )
 # the module files of the pinned gtk-fortran build (cmake/Dependencies.cmake), for src/main/gtk
-target_include_directories(${SIMPLELIB} PRIVATE "${SIMPLE_GTK_FORTRAN_MODULE_DIR}")
+if(USE_GTK)
+    target_include_directories(${SIMPLELIB} PRIVATE "${SIMPLE_GTK_FORTRAN_MODULE_DIR}")
+endif()
 
 # ------------------------------------------------------------------------------
 # Installation

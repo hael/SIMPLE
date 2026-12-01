@@ -1,8 +1,10 @@
 !@descr: platform test of GTK 3 through gtk-fortran: an 8-bit tile painted with cairo, and a window that opens, draws and closes
 ! The tile takes the path of the image grid (real image -> 8-bit -> cairo surface, simple_gtk_draw) and is
 ! checked offscreen, without a display; the window (simple_gtk_utils' application run) needs one, otherwise
-! it is skipped, and closes itself WINDOW_MS after its first draw.
+! it is skipped, and closes itself WINDOW_MS after its first draw. In a build without GTK (cmake -DUSE_GTK=OFF)
+! only the two entry points compile, and they report that the suite was skipped (as simple_openmp_offload_tester).
 module simple_gtk_tester
+#ifdef USE_GTK
 use, intrinsic :: iso_c_binding, only: c_ptr, c_int, c_int32_t, c_double, c_null_char, c_null_ptr, &
     c_funloc, c_loc, c_f_pointer, c_associated
 use gtk,               only: gtk_application_window_new, gtk_window_set_title, gtk_window_set_default_size, &
@@ -18,11 +20,13 @@ use cairo,             only: cairo_image_surface_create, cairo_surface_destroy, 
 use simple_gtk_utils,  only: gtkui_display_available, gtkui_run_app, gtkui_margins
 use simple_gtk_draw,   only: gtkui_gray_surface, gtkui_surface_pixels
 use simple_test_utils, only: assert_true, assert_int
+#endif
 use simple_defs,       only: logfhandle
 implicit none
 
 public :: run_all_gtk_tile_tests, run_all_gtk_window_tests
 private
+#ifdef USE_GTK
 
 integer(c_int), parameter :: TILE_BOX  = 128_c_int  ! side of the synthetic tile, pixels
 integer,        parameter :: MARGIN    = 12         ! window padding, pixels
@@ -40,19 +44,29 @@ type :: gtk_run
     integer        :: height     = 0
     logical        :: activated  = .false.
 end type gtk_run
+#endif
 
 contains
 
     subroutine run_all_gtk_tile_tests()
+#ifdef USE_GTK
         write(logfhandle,'(a)') '**** running all gtk tile tests ****'
         call test_tile_pixels
         call test_tile_paint
+#else
+        write(logfhandle,'(a)') '>>> gtk tile: skipped, this build has no GTK (USE_GTK=OFF)'
+#endif
     end subroutine run_all_gtk_tile_tests
 
     subroutine run_all_gtk_window_tests()
+#ifdef USE_GTK
         write(logfhandle,'(a)') '**** running all gtk window tests ****'
         call test_window
+#else
+        write(logfhandle,'(a)') '>>> gtk window: skipped, this build has no GTK (USE_GTK=OFF)'
+#endif
     end subroutine run_all_gtk_window_tests
+#ifdef USE_GTK
 
     ! ---- tests -------------------------------------------------------------
 
@@ -274,5 +288,6 @@ contains
         type(c_ptr), value :: button, window
         call gtk_widget_destroy(window)
     end subroutine close_window
+#endif
 
 end module simple_gtk_tester

@@ -1,14 +1,19 @@
 #!/bin/bash
 # Tests are built by default (simple_test_exec and the *_tester modules) and the fast
 # gate runs before installation; --exclude-tests builds the library and executables only.
+# This cluster build is without GTK 3 by default (no simple_viewer; cmake -DUSE_GTK=OFF);
+# --include-gtk builds simple_viewer, --exclude-gtk is accepted and changes nothing.
 BUILD_TESTS=ON
+USE_GTK=OFF
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 source "$ROOT/scripts/simple_build_jobs.sh" || exit $?
 for arg in "$@"; do
     case "$arg" in
         --exclude-tests) BUILD_TESTS=OFF ;;
+        --exclude-gtk) USE_GTK=OFF ;;
+        --include-gtk) USE_GTK=ON ;;
         -h|--help)
-            echo "usage: $(basename "$0") [--exclude-tests]"
+            echo "usage: $(basename "$0") [--exclude-tests] [--exclude-gtk|--include-gtk]"
             echo "Default jobs: available CPUs, or CMAKE_BUILD_PARALLEL_LEVEL when set."
             exit 0
             ;;
@@ -24,7 +29,7 @@ module load gcc/$gccversion
 rm -r build_gcc$gccversion
 mkdir build_gcc$gccversion
 cd build_gcc$gccversion
-cmake -DBUILD_TESTS=${BUILD_TESTS} -D USE_ARCHOPT=OFF ..
+cmake -DBUILD_TESTS=${BUILD_TESTS} -DUSE_GTK=${USE_GTK} -D USE_ARCHOPT=OFF ..
 make -j"$JOBS" || exit $?
 # Unless --exclude-tests is given, the build-time test gate (scripts/run_fast_gate.sh)
 # runs between build and install: a failed gate is a failed build and

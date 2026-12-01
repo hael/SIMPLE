@@ -56,7 +56,8 @@ Silent ones first: nothing reports these.
 
 `simple/simple_commander_base.f90`; a wrapper, `simple_commanders_rec_distr.f90`; a strategy object,
 `exec_calc_pspec`; controllers, `exec_solve3D` and `exec_refine3D_workflow`. `single/`: SINGLE
-programs (skill `simple-main-nano`).
+programs (skill `simple-main-nano`). `viewer/`: `simple_viewer`'s commanders (GTK windows), left out of
+builds with `USE_GTK=OFF`; a new GTK commander goes here, never in `simple/`.
 
 ## Tests
 

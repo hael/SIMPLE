@@ -88,7 +88,7 @@ https://zenodo.org/records/18789533
 -   FFTW ≥ 3.3 (double + single + threaded builds)
 -   libcurl ≥ 7 
 -   libTIFF ≥ 4 
--   GTK 3 development files and pkg-config (SIMPLE downloads and builds its pinned gtk-fortran)
+-   GTK 3 development files and pkg-config, for the viewer `simple_viewer` (SIMPLE downloads and builds its pinned gtk-fortran); optional: `cmake -DUSE_GTK=OFF` or `./compile_*.sh --exclude-gtk` builds without them, e.g. on an HPC cluster
 -   jbigkit ≥ 2 (optional)
 -   Python ≥ 3.10
 
