@@ -48,7 +48,7 @@ contains
         type(ptcl_read_counts)           :: reads0
         type(ptcl_read_session)          :: reads
         integer(timer_int_kind)          :: t, t0
-        real(timer_int_kind)             :: rt_init, rt_prep, rt_grid
+        real(timer_int_kind)             :: rt_init, rt_prep, rt_grid, rt_setup, rt_write
         if( nptcls < 1 ) return
         if( L_BENCH_GLOB )then
             t0     = tic()
@@ -77,9 +77,11 @@ contains
         if( present(extra) ) l_extra = extra%nptcls > 0
         if( l_extra .and. params%box_crop < params%box ) shift_scale = real(params%box_crop) / real(params%box)
         if( L_BENCH_GLOB )then
-            rt_init = toc(t)
-            rt_prep = 0.
-            rt_grid = 0.
+            rt_init  = toc(t)
+            rt_prep  = 0.
+            rt_grid  = 0.
+            rt_setup = 0.
+            rt_write = 0.
         endif
         do state = 1,params%nstates
             if( state_eo_offsets(2*state+1) <= state_eo_offsets(2*state-1) )then
@@ -88,7 +90,9 @@ contains
             endif
             do eo = 0,1
                 group = state_eo_group(state, eo)
+                if( L_BENCH_GLOB ) t = tic()
                 call init_state_half_rec(params, build, recvol)
+                if( L_BENCH_GLOB ) rt_setup = rt_setup + toc(t)
                 do ibatch = state_eo_offsets(group),state_eo_offsets(group+1)-1,MAXIMGBATCHSZ
                     batchlims = [ibatch, min(state_eo_offsets(group+1)-1, ibatch+MAXIMGBATCHSZ-1)]
                     batchsz   = batchlims(2) - batchlims(1) + 1
@@ -126,29 +130,37 @@ contains
                 enddo
                 ! Preserve the paired Cartesian partial contract even when a
                 ! populated state has no particles in one half.
+                if( L_BENCH_GLOB ) t = tic()
                 call write_state_half_partial(params, recvol, state, eo)
+                if( L_BENCH_GLOB )then
+                    rt_write = rt_write + toc(t)
+                    t        = tic()
+                endif
                 call kill_state_half_rec(recvol)
+                if( L_BENCH_GLOB ) rt_setup = rt_setup + toc(t)
             enddo
         enddo
         call reads%kill
         call cleanup_rec_buffers(build, fpls)
         if( allocated(crop_imgs) ) call dealloc_imgarr(crop_imgs)
         if( L_BENCH_GLOB ) call write_rec3D_bench(params, 'gridding', nptcls, size(grouped_pinds), &
-            &ptcl_read_counts_since(reads0), rt_init, rt_prep, rt_grid, toc(t0), &
+            &ptcl_read_counts_since(reads0), rt_init, rt_prep, rt_setup, rt_grid, rt_write, toc(t0), &
             &nposes=count_inserted_poses(grouped_pinds, extra))
         deallocate(grouped_pinds, state_eo_offsets)
         if( allocated(grouped_w) ) deallocate(grouped_w)
     end subroutine calc_3Drec
 
-    !> Appends one reconstruction pass to the partition's REC3D bench file: reading, preparation and
-    !! accumulation (gridding or PCG) timed apart, with the pass's read counts
-    subroutine write_rec3D_bench( params, backend, nptcls, nimgs, reads, rt_init, rt_prep, rt_accum, rt_tot, nposes )
+    !> Appends one reconstruction pass to the partition's REC3D bench file, the same phases for gridding and PCG:
+    !! reading, preparation, the accumulators' set-up and tear-down, the insertion alone (accumulation) and the
+    !! write of the part's accumulators, with the pass's read counts
+    subroutine write_rec3D_bench( params, backend, nptcls, nimgs, reads, rt_init, rt_prep, rt_setup, rt_accum, rt_write, &
+        &rt_tot, nposes )
         use simple_bench_io, only: open_bench_report
         class(parameters),      intent(in) :: params
         character(len=*),       intent(in) :: backend
         integer,                intent(in) :: nptcls, nimgs
         type(ptcl_read_counts), intent(in) :: reads
-        real(timer_int_kind),   intent(in) :: rt_init, rt_prep, rt_accum, rt_tot
+        real(timer_int_kind),   intent(in) :: rt_init, rt_prep, rt_setup, rt_accum, rt_write, rt_tot
         integer(int64),         intent(in) :: nposes   !< the poses inserted, the extras' included
         integer :: fnr
         call open_bench_report(fnr, 'REC3D', iter=params%which_iter, part=params%part, numlen=params%numlen)
@@ -171,11 +183,13 @@ contains
         write(fnr,'(a,1x,f0.3)') 'rec3D initialisation                :', rt_init
         write(fnr,'(a,1x,f0.3)') 'rec3D particle reading              :', reads%rt_read
         write(fnr,'(a,1x,f0.3)') 'rec3D particle preparation          :', rt_prep
+        write(fnr,'(a,1x,f0.3)') 'rec3D accumulator set-up            :', rt_setup
         write(fnr,'(a,1x,f0.3)') 'rec3D accumulation                  :', rt_accum
+        write(fnr,'(a,1x,f0.3)') 'rec3D partial write                 :', rt_write
         write(fnr,'(a,1x,f0.3)') 'rec3D total time                    :', rt_tot
         if( rt_tot > 0. )then
             write(fnr,'(a,1x,f0.2)') 'rec3D % accounted for               :', &
-                &((rt_init + reads%rt_read + rt_prep + rt_accum) / rt_tot) * 100.
+                &((rt_init + reads%rt_read + rt_prep + rt_setup + rt_accum + rt_write) / rt_tot) * 100.
         endif
         call fclose(fnr)
     end subroutine write_rec3D_bench

@@ -307,14 +307,16 @@ contains
         logical                 :: l_sigma_loaded
         type(ptcl_read_counts)  :: reads0, reads
         type(ptcl_read_session) :: rsess
-        integer(timer_int_kind) :: t0, t_half
-        real(timer_int_kind)    :: rt_init, rt_half, rt_prep
+        integer(timer_int_kind) :: t0, t_ph
+        real(timer_int_kind)    :: rt_init, rt_prep, rt_setup, rt_accum, rt_write
 
         if( L_BENCH_GLOB )then
-            t0      = tic()
-            reads0  = ptcl_read_counts_now()
-            rt_half = 0.
-            rt_prep = 0.
+            t0       = tic()
+            reads0   = ptcl_read_counts_now()
+            rt_prep  = 0.
+            rt_setup = 0.
+            rt_accum = 0.
+            rt_write = 0.
         endif
         nimgs  = 0
         nposes = 0_int64
@@ -352,9 +354,7 @@ contains
                 n_half = size(half_pinds)
                 nimgs  = nimgs + n_half
                 nposes = nposes + count_inserted_poses(half_pinds, extra)
-                if( L_BENCH_GLOB ) t_half = tic()
                 call accumulate_worker_state_half(state, eo, half_pinds, provenance)
-                if( L_BENCH_GLOB ) rt_half = rt_half + toc(t_half)
                 deallocate(half_pinds)
                 if( allocated(half_w) ) deallocate(half_w)
                 if( DEBUG )then
@@ -368,7 +368,7 @@ contains
         if( L_BENCH_GLOB )then
             reads = ptcl_read_counts_since(reads0)
             call write_rec3D_bench(params, 'pcg', size(selected_pinds), nimgs, &
-                &reads, rt_init, rt_prep, rt_half - reads%rt_read - rt_prep, toc(t0), nposes)
+                &reads, rt_init, rt_prep, rt_setup, rt_accum, rt_write, toc(t0), nposes)
         endif
 
     contains
@@ -407,29 +407,37 @@ contains
             type(reconstructor_pcg) :: pcgop
             type(string)            :: fname
 
+            if( L_BENCH_GLOB ) t_ph = tic()
             call pcgop%new(params%box_crop, params%smpd_crop, PCG_LAMBDA)
+            if( L_BENCH_GLOB ) rt_setup = rt_setup + toc(t_ph)
             fname = refine3D_pcg_raw_accum_fname(state_here, params%part, params%numlen, &
                 &merge('odd ', 'even', eo_here == 1))
+            if( size(pinds) > 0 )then
+                if( l_weighted )then
+                    call accumulate_pcg_state_half(params, build, rsess, eo_here, pinds, pcgop, rt_prep, half_w, &
+                        &extra=extra, rt_setup=rt_setup, rt_accum=rt_accum)
+                else
+                    call accumulate_pcg_state_half(params, build, rsess, eo_here, pinds, pcgop, rt_prep, &
+                        &extra=extra, rt_setup=rt_setup, rt_accum=rt_accum)
+                endif
+            endif
+            if( L_BENCH_GLOB ) t_ph = tic()
             if( size(pinds) == 0 )then
                 call pcgop%write_raw_accum(fname, state_here, eo_here, params%part, &
                     &params%nparts, 0, provenance_here, mass=0._dp, wset_id=wset_id)
-                call pcgop%kill
-                call fname%kill
-                return
-            endif
-            if( l_weighted )then
-                call accumulate_pcg_state_half(params, build, rsess, eo_here, pinds, pcgop, rt_prep, half_w, extra=extra)
-            else
-                call accumulate_pcg_state_half(params, build, rsess, eo_here, pinds, pcgop, rt_prep, extra=extra)
-            endif
-            if( l_weighted )then
+            else if( l_weighted )then
                 call pcgop%write_raw_accum(fname, state_here, eo_here, params%part, &
                     &params%nparts, size(pinds), provenance_here, mass=sum(real(half_w,dp)), wset_id=wset_id)
             else
                 call pcgop%write_raw_accum(fname, state_here, eo_here, params%part, &
                     &params%nparts, size(pinds), provenance_here)
             endif
+            if( L_BENCH_GLOB )then
+                rt_write = rt_write + toc(t_ph)
+                t_ph     = tic()
+            endif
             call pcgop%kill
+            if( L_BENCH_GLOB ) rt_setup = rt_setup + toc(t_ph)
             call fname%kill
         end subroutine accumulate_worker_state_half
 
@@ -441,23 +449,29 @@ contains
     !! PCG worker publishes and reconstruct3D_wave's start finalizes. weights: the state weights, an inverse
     !! noise scale that multiplies the B term and |T|^2 alike. extra (the weighted insertion, topk > 1): a particle
     !! with an entry enters at its committed pose with its committed weight and at each extra pose as one more
-    !! entry from the same observation (pcg_extra_entries), as the gridding insertion has it
-    subroutine accumulate_pcg_state_half( params, build, rsess, eo_here, pinds, pcgop, rt_prep, weights, extra )
-        class(parameters),                 intent(in)           :: params
-        class(builder),                    intent(inout)        :: build
-        class(ptcl_read_session),          intent(inout)        :: rsess
-        integer,                           intent(in)           :: eo_here, pinds(:)
-        class(reconstructor_pcg),          intent(inout)        :: pcgop
-        real(timer_int_kind),              intent(inout)        :: rt_prep
-        real,                              optional, intent(in) :: weights(:)
-        type(prob_insert_poses),           optional, intent(in) :: extra
+    !! entry from the same observation (pcg_extra_entries), as the gridding insertion has it. rt_setup, rt_accum
+    !! (L_BENCH_GLOB): the wall time before the first batch and of the insertions, added to the caller's
+    subroutine accumulate_pcg_state_half( params, build, rsess, eo_here, pinds, pcgop, rt_prep, weights, extra, &
+        &rt_setup, rt_accum )
+        class(parameters),                 intent(in)              :: params
+        class(builder),                    intent(inout)           :: build
+        class(ptcl_read_session),          intent(inout)           :: rsess
+        integer,                           intent(in)              :: eo_here, pinds(:)
+        class(reconstructor_pcg),          intent(inout)           :: pcgop
+        real(timer_int_kind),              intent(inout)           :: rt_prep
+        real,                              optional, intent(in)    :: weights(:)
+        type(prob_insert_poses),           optional, intent(in)    :: extra
+        real(timer_int_kind),              optional, intent(inout) :: rt_setup, rt_accum
         type(oris)               :: selection, entries
         type(image), allocatable :: obs(:)
         complex,     allocatable :: y_batch(:,:,:), y_x(:,:,:)
         real,        allocatable :: inv_sig2(:), wbase(:), wts(:)
         integer,     allocatable :: xptcl(:), xfirst(:)
         integer                  :: lims2(2,2), R, batchlims(2), batchsz, ibatch, nthr, n, nxmax
-        logical                  :: l_extra
+        integer(timer_int_kind)  :: t_ph
+        logical                  :: l_extra, l_time
+        l_time = L_BENCH_GLOB .and. present(rt_setup) .and. present(rt_accum)
+        if( l_time ) t_ph = tic()
         call pcgop%set_sym(build%pgrpsyms)
         lims2 = pcgop%get_lims2()
         R     = lims2(1,2)
@@ -502,13 +516,16 @@ contains
         nthr = 1
         !$ nthr = omp_get_max_threads()
         call alloc_imgarr(nthr, [params%box_crop,params%box_crop,1], params%smpd_crop, obs)
+        if( l_time ) rt_setup = rt_setup + toc(t_ph)
         do ibatch = 1, size(pinds), MAXIMGBATCHSZ
             batchlims = [ibatch, min(size(pinds),ibatch+MAXIMGBATCHSZ-1)]
             batchsz   = batchlims(2) - batchlims(1) + 1
             ! the search's records of a cropped pass are the batch's observations, else the batch is read
             call read_rec_obs_batch(params, build, rsess, pinds, batchlims, obs, lims2, R*R, y_batch, rt_prep)
+            if( l_time ) t_ph = tic()
             call pcgop%accumulate_batch(y_batch, batchsz, batchlims(1))
             if( l_extra ) call accumulate_pcg_extras(pcgop, y_batch, batchlims, n, xptcl, xfirst, y_x)
+            if( l_time ) rt_accum = rt_accum + toc(t_ph)
         enddo
         call dealloc_imgarr(obs)
         call selection%kill
@@ -2123,7 +2140,7 @@ contains
     !> one record per distributed PCG master assembly in BENCH/PCG_ASSEMBLE_BENCH.txt: the phases are
     !! wall-clock and disjoint, the split timings are parts of them
     subroutine write_pcg_assemble_bench( params, bench )
-        use simple_bench_io, only: open_bench_report
+        use simple_bench_io, only: open_bench_report, write_rec3D_assembly_common
         type(parameters),         intent(in) :: params
         type(pcg_assemble_bench), intent(in) :: bench
         real(dp) :: rt_accounted
@@ -2188,6 +2205,10 @@ contains
         write(fnr,'(a,1x,f0.3)') 'pcg_assemble nu filter objective        :', bench%nu%objective
         write(fnr,'(a,1x,f0.3)') 'pcg_assemble nu filter optimisation     :', bench%nu%optimise
         write(fnr,'(a,1x,f0.3)') 'pcg_assemble nu filter composition      :', bench%nu%compose
+        call write_rec3D_assembly_common(fnr, bench%rt_read + bench%rt_sum, bench%rt_chain, &
+            &bench%rt_support + bench%rt_op_setup + sum(bench%rt_finalize) + sum(bench%rt_solve) + &
+            &bench%rt_prior_resolve + bench%rt_finish + bench%rt_fsc + bench%rt_map_output, &
+            &bench%rt_nu_filter + bench%rt_nu_handoff, bench%rt_proj_write, bench%rt_tot)
         call fclose(fnr)
     end subroutine write_pcg_assemble_bench
 

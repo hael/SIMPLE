@@ -12,7 +12,8 @@ use simple_qsys_env,             only: qsys_env
 use simple_matcher_3Drec,        only: calc_3Drec
 use simple_volassemble_strategy, only: run_volassemble, filter_pcg_nonuniform_maps
 use simple_refine3D_fnames,      only: refine3D_fsc_fname, refine3D_state_vol_fname
-use simple_rec3D_pcg_strategy,   only: execute_rec3D_pcg_worker, execute_rec3D_pcg_distributed_master, remove_pcg_raw_files
+use simple_rec3D_pcg_strategy,   only: execute_rec3D_pcg_worker, execute_rec3D_pcg_distributed_master, remove_pcg_raw_files, &
+    &pcg_assemble_bench, write_pcg_assemble_bench
 use simple_sigma2_files,         only: load_sigma2
 use simple_state_weight_set,     only: state_weight_set, STATE_WEIGHTS_KIND_PARTITION
 implicit none
@@ -336,19 +337,29 @@ contains
     end subroutine assemble_gridding
 
     !> The PCG master: reduce the parts' raw accumulators and solve; with nonuniform filtering also the
-    !! NU competition and the matching low-pass handoff, so the outputs equal a refinement iteration's
+    !! NU competition and the matching low-pass handoff, so the outputs equal a refinement iteration's.
+    !! Appends the master's PCG_ASSEMBLE bench record (L_BENCH_GLOB)
     subroutine assemble_pcg( params, build, cline )
         type(parameters), intent(inout) :: params
         type(builder),    intent(inout) :: build
         class(cmdline),   intent(inout) :: cline
-        real, allocatable :: nu_align_lps(:)
+        type(pcg_assemble_bench) :: bench
+        integer(timer_int_kind)  :: t_tot, t_handoff
+        real, allocatable        :: nu_align_lps(:)
+        if( L_BENCH_GLOB ) t_tot = tic()
         if( params%l_nonuniform )then
             allocate(nu_align_lps(params%nstates), source=0.0)
-            call execute_rec3D_pcg_distributed_master(params, build, cline, nu_align_lps=nu_align_lps)
+            call execute_rec3D_pcg_distributed_master(params, build, cline, nu_align_lps=nu_align_lps, bench=bench)
+            if( L_BENCH_GLOB ) t_handoff = tic()
             call filter_pcg_nonuniform_maps(params, build, nu_align_lps)
+            if( L_BENCH_GLOB ) bench%rt_nu_handoff = toc(t_handoff)
             deallocate(nu_align_lps)
         else
-            call execute_rec3D_pcg_distributed_master(params, build, cline)
+            call execute_rec3D_pcg_distributed_master(params, build, cline, bench=bench)
+        endif
+        if( L_BENCH_GLOB )then
+            bench%rt_tot = toc(t_tot)
+            call write_pcg_assemble_bench(params, bench)
         endif
     end subroutine assemble_pcg
 

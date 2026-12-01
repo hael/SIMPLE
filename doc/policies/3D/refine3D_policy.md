@@ -2035,7 +2035,7 @@ iteration and partition (3,104 for a solve3D run of 94 refine3D iterations).
 | `REFINE3D_BENCH_PARTppp.txt` | each 3D search partition | one per iteration |
 | `REC3D_BENCH_PARTppp.txt` | each partition's reconstruction (gridding or PCG) | one per pass |
 | `VOLASSEMBLE_BENCH.txt` | volume assembly | one per iteration |
-| `PCG_ASSEMBLE_BENCH.txt` | the distributed PCG master (`rec_backend=pcg`) | one per iteration |
+| `PCG_ASSEMBLE_BENCH.txt` | the PCG master (`rec_backend=pcg`), in refine3D and in `reconstruct3D` | one per assembly |
 | `SIGMA2_COMMIT_BENCH.txt` | the sigma2 commit | one per commit |
 | `SOLVE3D_BENCH.txt` | `solve3D`, `solve3D_addon` | one per run |
 | `REFINE2D_STRATEGY_BENCH.txt`, `REFINE2D_BENCH_PARTppp.txt` | the refine2D strategy; each 2D search partition | one per iteration |
@@ -2072,6 +2072,24 @@ summary table, a long table of every record, a text report and the figure;
 for refine2D iterations also their critical path (`bench_iterations2D.csv`,
 `bench_profile2D.svg`).
 
+`REC3D_BENCH_PARTppp.txt` has the same timings with the same meaning for both
+backends (`write_rec3D_bench`): initialisation, particle reading, particle
+preparation, accumulator set-up (making, zeroing and releasing each state
+half's accumulators; for PCG also the poses' set-up), accumulation (the
+insertion alone: `update_state_half_rec`, or `accumulate_batch` with the extra
+poses), partial write (the part's accumulators to disk), total and
+`% accounted for`. Compare the backends' workers line by line.
+
+Both assembly records end with a section `BACKEND-COMMON TIMINGS (s)`
+(`write_rec3D_assembly_common`): the same six phases under the same labels,
+each the sum of the record's own timings. They are `rec3D assembly read and
+sum of parts`, `trailing chain`, `solve, fsc and maps` (gridding: the pair and
+merged restorations with their FSC and map writes; PCG: support, operator
+setup and finalize, the solves, solve finish, FSC and cFAR, map output),
+`nonuniform filter` (PCG: with the low-pass handoff), `project write`, `other`
+(the rest of the total) and `total time`. Gridding times its restoration, FSC
+and map writes as one, so the common section does not split them.
+
 `VOLASSEMBLE_BENCH.txt` has, after its `% accounted for` line, a section
 `SPLIT TIMINGS (s)`: the nonuniform filter split into candidate filtering,
 objective, label optimisation and composition, and per state the restore and
@@ -2080,8 +2098,8 @@ accounted total. The summary script adds the filter split as columns of
 `bench_iterations.csv`.
 
 `PCG_ASSEMBLE_BENCH.txt` is the PCG backend's counterpart, written by
-`assemble_refine3D_pcg` around `execute_rec3D_pcg_distributed_master` and the
-NU low-pass handoff. Its `TIMINGS (s)` are disjoint wall-clock phases summed
+`assemble_refine3D_pcg` and by `reconstruct3D`'s `assemble_pcg` around
+`execute_rec3D_pcg_distributed_master` and the NU low-pass handoff. Its `TIMINGS (s)` are disjoint wall-clock phases summed
 over states and halves: init, solve support, operator setup, raw read (I/O,
 headers and validation of the partitions' accumulators, or of a carried
 chain), raw summation, trailing chain (scaling, reading and blending the

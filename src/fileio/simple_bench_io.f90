@@ -1,12 +1,13 @@
 !@descr: benchmark report files: one per family (and partition) in BENCH/, one record appended per report
 module simple_bench_io
+use simple_defs,         only: dp
 use simple_string,       only: string
 use simple_string_utils, only: int2str_pad
 use simple_fileio,       only: fopen
 use simple_syslib,       only: dir_exists, file_exists, simple_mkdir
 implicit none
 
-public :: BENCH_DIR, bench_report_fname, open_bench_report, load_average
+public :: BENCH_DIR, bench_report_fname, open_bench_report, write_rec3D_assembly_common, load_average
 private
 
 character(len=*), parameter :: BENCH_DIR = 'BENCH'
@@ -48,6 +49,23 @@ contains
         if( present(part) ) write(fnr,'(a,i0)') 'record partition : ', part
         call fname%kill
     end subroutine open_bench_report
+
+    !> The section both 3D assembly records (VOLASSEMBLE, PCG_ASSEMBLE) end with: the same phases under the same
+    !! labels, each the sum of the record's own timings that the caller passes; other is the rest of the total
+    subroutine write_rec3D_assembly_common( fnr, rt_reduce, rt_chain, rt_solve, rt_nu, rt_proj, rt_tot )
+        integer,  intent(in) :: fnr
+        real(dp), intent(in) :: rt_reduce, rt_chain, rt_solve, rt_nu, rt_proj, rt_tot
+        write(fnr,'(a)') ''
+        write(fnr,'(a)') '*** BACKEND-COMMON TIMINGS (s) ***'
+        write(fnr,'(a,1x,f0.3)') 'rec3D assembly read and sum of parts  :', rt_reduce
+        write(fnr,'(a,1x,f0.3)') 'rec3D assembly trailing chain         :', rt_chain
+        write(fnr,'(a,1x,f0.3)') 'rec3D assembly solve, fsc and maps    :', rt_solve
+        write(fnr,'(a,1x,f0.3)') 'rec3D assembly nonuniform filter      :', rt_nu
+        write(fnr,'(a,1x,f0.3)') 'rec3D assembly project write          :', rt_proj
+        write(fnr,'(a,1x,f0.3)') 'rec3D assembly other                  :', &
+            &max(0._dp, rt_tot - rt_reduce - rt_chain - rt_solve - rt_nu - rt_proj)
+        write(fnr,'(a,1x,f0.3)') 'rec3D assembly total time             :', rt_tot
+    end subroutine write_rec3D_assembly_common
 
     !> the one-minute load average (-1 when unavailable), written beside a benchmark's timings
     real function load_average()

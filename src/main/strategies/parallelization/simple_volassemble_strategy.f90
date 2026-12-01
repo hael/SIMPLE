@@ -1355,7 +1355,7 @@ contains
         end subroutine cleanup_context
 
         subroutine write_benchmark()
-            use simple_bench_io, only: open_bench_report
+            use simple_bench_io, only: open_bench_report, write_rec3D_assembly_common
             integer :: fnr, istate
             if( .not. L_BENCH_GLOB ) return
             rt_tot = toc(t_tot)
@@ -1403,6 +1403,10 @@ contains
                 write(fnr,'(a,i2.2,a,1x,f0.2)') 'volassemble state ', istate, ' nonuniform filter :', &
                     &rt_state_nu(istate)
             enddo
+            call write_rec3D_assembly_common(fnr, real(rt_reduce_partials, dp), &
+                &real(rt_trail_blend_accums + rt_trail_frac, dp), &
+                &real(rt_sum_eos + rt_restore_eos_and_write_fsc + rt_restore_merged_volume, dp), &
+                &real(rt_nonuniform_filter, dp), real(rt_upd_proj, dp), real(rt_tot, dp))
             call fclose(fnr)
         end subroutine write_benchmark
 
