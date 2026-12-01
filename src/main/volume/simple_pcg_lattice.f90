@@ -12,13 +12,13 @@ implicit none
 private
 #include "simple_local_flags.inc"
 
-public :: pcg_lattice, PCG_FFT_MEASURE_MIN_BOXPD
+public :: pcg_lattice, pcg_fft_measured
 public :: plane_loc, rim_free, win_wraps, win_below_fold, scatter_window, scatter_window_pair
 public :: scatter_window_pair_nowrap, scatter_window_cmplx_nowrap
 public :: slab_count, slab_planes, slab_k_range
 public :: rim_row_start, range_k_interval, scatter_window_pair_range, scatter_window_pair_nowrap_range
 
-!> padded boxes from here get measured FFTW plans for an operator's work image (the size from which the
+!> padded boxes from here may get measured FFTW plans for an operator's work image (the size from which the
 !! image threads its plans); below it the estimate heuristic keeps small fixtures run-to-run identical
 integer, parameter :: PCG_FFT_MEASURE_MIN_BOXPD = 200
 
@@ -71,6 +71,24 @@ type :: pcg_lattice
 end type pcg_lattice
 
 contains
+
+    !> whether an operator's padded work image is planned by measurement: from PCG_FFT_MEASURE_MIN_BOXPD and only
+    !! for a size with a prime factor above 5, where the estimate heuristic picks poor plans; a 5-smooth size
+    !! plans well by estimate, and measuring it costs more than it gains
+    pure logical function pcg_fft_measured( boxpd )
+        integer, intent(in) :: boxpd
+        integer, parameter  :: SMALL_PRIMES(3) = [2, 3, 5]
+        integer :: n, ip
+        pcg_fft_measured = .false.
+        if( boxpd < PCG_FFT_MEASURE_MIN_BOXPD ) return
+        n = boxpd
+        do ip = 1, size(SMALL_PRIMES)
+            do while( mod(n, SMALL_PRIMES(ip)) == 0 )
+                n = n / SMALL_PRIMES(ip)
+            end do
+        end do
+        pcg_fft_measured = n > 1
+    end function pcg_fft_measured
 
     !> The geometry of a solve at box: KB window, colouring stride, padded box, limits, rim radius,
     !! wrap table and deposition envelope. winsz is the KB window's half-width (KBWINSZ, three taps,
@@ -767,7 +785,9 @@ contains
 
     ! RANGE OWNERSHIP: the batch walk of reconstructor_pcg gives each thread a contiguous range of layers along the
     ! second or third index for a whole batch; it adds only the taps inside its range, so the deposits below are
-    ! scatter_window_pair(_nowrap) with the other taps left out, statement for statement
+    ! scatter_window_pair(_nowrap) with the other taps left out, statement for statement. They take the window's
+    ! separable factors (kbinterpol's apod_vecs_3d_fast) and form apod_mat_3d_fast's weight wx(i) * (wy(j) * wz(k))
+    ! per tap, the same value
 
     !> the k-interval [klo, khi] of plane row h (flat section at rot) holding every window that reaches the layers [lo, hi]
     !! along lattice index idx (2 or 3): nint(loc(idx)) - iwinsz in [lo - wdim + 1, hi]. A superset (row_k_interval);
@@ -782,10 +802,10 @@ contains
     end subroutine range_k_interval
 
     !> scatter_window_pair restricted to the taps whose wrapped layer along lattice index idx (2 or 3) lies in [lo, hi]
-    pure subroutine scatter_window_pair_range( self, i0, w, bval, dval, idx, lo, hi, bacc, dacc )
+    pure subroutine scatter_window_pair_range( self, i0, wx, wy, wz, bval, dval, idx, lo, hi, bacc, dacc )
         class(pcg_lattice),       intent(in)    :: self
         integer,                  intent(in)    :: i0(3), idx, lo, hi
-        real,                     intent(in)    :: w(self%wdim,self%wdim,self%wdim), dval
+        real,                     intent(in)    :: wx(self%wdim), wy(self%wdim), wz(self%wdim), dval
         complex,                  intent(in)    :: bval
         complex,                  intent(inout) :: bacc(self%lims3(1,1):self%lims3(1,2),&
                                                        &self%lims3(2,1):self%lims3(2,2),&
@@ -794,6 +814,7 @@ contains
                                                        &self%lims3(2,1):self%lims3(2,2),&
                                                        &self%lims3(3,1):self%lims3(3,2))
         integer :: di, dj, dk, hh, kk, mm
+        real    :: wyz, w
         do dk = 1, self%wdim
             mm = self%wrap(i0(3)+dk-1)
             if( idx == 3 )then
@@ -804,20 +825,22 @@ contains
                 if( idx == 2 )then
                     if( kk < lo .or. kk > hi ) cycle
                 endif
+                wyz = wy(dj) * wz(dk)
                 do di = 1, self%wdim
                     hh = self%wrap(i0(1)+di-1)
-                    bacc(hh,kk,mm) = bacc(hh,kk,mm) + w(di,dj,dk) * bval
-                    dacc(hh,kk,mm) = dacc(hh,kk,mm) + w(di,dj,dk) * dval
+                    w  = wx(di) * wyz
+                    bacc(hh,kk,mm) = bacc(hh,kk,mm) + w * bval
+                    dacc(hh,kk,mm) = dacc(hh,kk,mm) + w * dval
                 end do
             end do
         end do
     end subroutine scatter_window_pair_range
 
     !> scatter_window_pair_nowrap restricted to the taps whose layer along lattice index idx (2 or 3) lies in [lo, hi]
-    pure subroutine scatter_window_pair_nowrap_range( self, i0, w, bval, dval, idx, lo, hi, bacc, dacc )
+    pure subroutine scatter_window_pair_nowrap_range( self, i0, wx, wy, wz, bval, dval, idx, lo, hi, bacc, dacc )
         class(pcg_lattice),       intent(in)    :: self
         integer,                  intent(in)    :: i0(3), idx, lo, hi
-        real,                     intent(in)    :: w(self%wdim,self%wdim,self%wdim), dval
+        real,                     intent(in)    :: wx(self%wdim), wy(self%wdim), wz(self%wdim), dval
         complex,                  intent(in)    :: bval
         complex,                  intent(inout) :: bacc(self%lims3(1,1):self%lims3(1,2),&
                                                        &self%lims3(2,1):self%lims3(2,2),&
@@ -826,6 +849,7 @@ contains
                                                        &self%lims3(2,1):self%lims3(2,2),&
                                                        &self%lims3(3,1):self%lims3(3,2))
         integer :: di, dj, dk, h0, kk, mm, dj_lo, dj_hi, dk_lo, dk_hi
+        real    :: wyz, w
         h0    = i0(1)
         dj_lo = 1
         dj_hi = self%wdim
@@ -841,10 +865,12 @@ contains
         do dk = dk_lo, dk_hi
             mm = i0(3) + dk - 1
             do dj = dj_lo, dj_hi
-                kk = i0(2) + dj - 1
+                kk  = i0(2) + dj - 1
+                wyz = wy(dj) * wz(dk)
                 do di = 1, self%wdim
-                    bacc(h0+di-1,kk,mm) = bacc(h0+di-1,kk,mm) + w(di,dj,dk) * bval
-                    dacc(h0+di-1,kk,mm) = dacc(h0+di-1,kk,mm) + w(di,dj,dk) * dval
+                    w = wx(di) * wyz
+                    bacc(h0+di-1,kk,mm) = bacc(h0+di-1,kk,mm) + w * bval
+                    dacc(h0+di-1,kk,mm) = dacc(h0+di-1,kk,mm) + w * dval
                 end do
             end do
         end do

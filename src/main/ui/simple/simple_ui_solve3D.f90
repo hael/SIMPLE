@@ -99,11 +99,11 @@ contains
         ! parameter input/output
         if( l_include_pcg )then
             call prg%add_input(UI_PARM, 'rec_backend', 'multi', 'Reconstruction backend', &
-            &'Reconstruction backend of stages 7 and 8 and the final map; earlier stages use gridding(gridding|pcg){gridding}', &
-            &'', .false., 'gridding', group="search", &
+            &'Reconstruction backend of every particle stage and the final map; class-average stages use gridding(gridding|pcg){pcg}', &
+            &'', .false., 'pcg', group="search", &
             &choices=ui_choices([character(len=8) :: 'gridding', 'pcg']), visibility=UI_VIS_ADVANCED)
             call prg%add_input(UI_PARM, 'maxits_pcg', 'num', 'PCG maximum iterations', &
-            &'Maximum kernel PCG iterations in stages 7 and 8; the cold original-sampling final reconstruction uses at least 5', &
+            &'Maximum kernel PCG iterations per refinement iteration; the cold original-sampling final reconstruction uses at least 5', &
             &'iterations{2}', .false., 2., group="search", visibility=UI_VIS_ADVANCED, &
             &activation=ui_activation_equals_any('rec_backend', [character(len=3) :: 'pcg']))
             call prg%add_input(UI_PARM, 'maxits_ml', 'num', 'Regularized-solve PCG iterations', &

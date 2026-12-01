@@ -938,6 +938,11 @@ contains
             t_tot       = tic()
             t_phase     = t_tot
         endif
+        ! PCG reconstructs unless the command line says otherwise, set before the manifest records the entry; the
+        ! add-on route reconstructs by gridding only
+        if( .not. cline%defined('addon_manifest') )then
+            if( .not. cline%defined('rec_backend') ) call cline%set('rec_backend', 'pcg')
+        endif
         cline_entry = cline
         l_addon = cline%defined('addon_manifest')
         l_cohort_chain_seeded = .false.

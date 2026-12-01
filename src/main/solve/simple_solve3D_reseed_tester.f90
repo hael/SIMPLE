@@ -421,9 +421,11 @@ contains
         call set_cline_refine3D(params, 6, 1, .false.)
         call assert_false(cline_refine3D%defined('lp'), 'stage 6 removes scheduled lp with plain NU input')
         call assert_string_eq('nonuniform', cline_refine3D%get_carg('filt_mode'), 'stage 6 keeps plain NU half references')
-        call assert_string_eq('gridding', cline_refine3D%get_carg('rec_backend'), 'PCG starts at stage 7')
+        call assert_string_eq('pcg', cline_refine3D%get_carg('rec_backend'), 'stage 6 runs the requested PCG backend')
         call assert_string_eq('no', cline_refine3D%get_carg('automsk'), 'automsk=density: stage 6 keeps spherical support')
         call assert_string_eq('no', cline_refine3D%get_carg('envfsc'), 'automsk=density: stage 6 FSC uses no envelope')
+        call set_cline_refine3D(params, 1, 1, .false.)
+        call assert_string_eq('pcg', cline_refine3D%get_carg('rec_backend'), 'stage 1 runs the requested PCG backend')
         call set_cline_refine3D(params, 7, 1, .false.)
         call assert_string_eq('pcg', cline_refine3D%get_carg('rec_backend'), 'stage 7 runs the requested PCG backend')
         addon%active = .true.

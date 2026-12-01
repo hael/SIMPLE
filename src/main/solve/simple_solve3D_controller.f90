@@ -30,8 +30,7 @@ integer,          parameter :: STICKY_LAST_STAGE       = 4                     !
 integer,          parameter :: TRAILREC_STAGE_SINGLE   = STICKY_LAST_STAGE + 1 ! single state trails from the first freely sampled stage
 integer,          parameter :: NU_FILTER_STAGE         = 5                     ! switch on staged NU filtering (6 until 2026-10-18)
 integer,          parameter :: GOLD_STD_STAGE          = 6                     ! first eligible single-state gold-standard stage
-integer,          parameter :: PCG_START_STAGE         = 7                     ! requested PCG backend, the last two stages (6 until 2026-11-18); independent of gold_std_stage
-integer,          parameter :: AUTOMSK_START_STAGE     = PCG_START_STAGE       ! a requested automsk acts in the last two stages, spherical before
+integer,          parameter :: AUTOMSK_START_STAGE     = 7                     ! a requested automsk acts in the last two stages, spherical before
 integer,          parameter :: PROB_NEIGH_REFINE_STAGE = 6                     ! prob_neigh refinement stages 6-8, single and multi-state
 integer,          parameter :: NSTAGES_INDEPENDENT     = 5                     ! default last stage of independent multi-state solve3D
 real,             parameter :: FRACSRCH_SCAN_EXIT      = 95.                   ! multi-state shc stage 2 also ends above this mean % scanned
@@ -417,15 +416,14 @@ contains
         l_sticky = istage >= first_stage .and. istage <= STICKY_LAST_STAGE
     end function holds_sticky_subset
 
+    !> the requested backend in every particle stage; the class-average stages reconstruct by gridding
     subroutine set_refine3D_backend_policy( cfg, params, istage, l_cavgs )
         type(refine3D_stage_cfg), intent(inout) :: cfg
         class(parameters),        intent(in)    :: params
         integer,                  intent(in)    :: istage
         logical,                  intent(in)    :: l_cavgs
         cfg%rec_backend = 'gridding'
-        if( .not. l_cavgs .and. istage >= PCG_START_STAGE )then
-            cfg%rec_backend = trim(params%rec_backend)
-        endif
+        if( .not. l_cavgs ) cfg%rec_backend = trim(params%rec_backend)
     end subroutine set_refine3D_backend_policy
 
     subroutine set_refine3D_balance_policy( cfg, params )

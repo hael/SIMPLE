@@ -146,12 +146,13 @@ Stage policy includes:
 - single-state gold-standard matching from stage 6 by default (`gold_std_stage` overrides the start)
 - spherical support (`automsk=no`, `envfsc=no`), except that a user-given
   `automsk=density|nu|order` turns on that reference mask and the
-  envelope-corrected FSC in the last two stages, 7 and 8 (`AUTOMSK_START_STAGE`,
-  tied to `PCG_START_STAGE`; spherical throughout until 2026-11-20), on either
+  envelope-corrected FSC in the last two stages, 7 and 8 (`AUTOMSK_START_STAGE`;
+  spherical throughout until 2026-11-20), on either
   backend
-- a requested PCG backend (`rec_backend=pcg`) in the last two stages, 7
-  and 8 (`PCG_START_STAGE`; 6 until 2026-11-18), gridding before; changing
-  `gold_std_stage` does not retime this backend switch
+- the PCG backend (`rec_backend=pcg`, the default since 2026-12-01) in every particle stage;
+  `rec_backend=gridding` selects gridding throughout. The class-average stages of `cavg_ini`
+  reconstruct by gridding. Until 2026-12-01 PCG ran only from `PCG_START_STAGE` (7; 6 until
+  2026-11-18), gridding before
 - no in-plane posterior insertion: removed from 3D on 2026-11-17 by the maintainer (refine3D policy,
   "In-plane posterior insertion: removed from 3D"); every stage inserts each pose at its own angle with
   the table's pose weights, on gridding and on the PCG backend alike
@@ -312,7 +313,8 @@ program takes any project with 3D orientations, it is also the standalone
 test for this stage (`simple_exec prg=bootstrap_rec3D projfile=... pgrp=...
 mskdiam=... nparts=... nthr=... rec_backend=...`), so failures in the final
 reconstruction can be reproduced in minutes rather than after a full run.
-Its bootstrap map is a gridding assembly that carries the last stage's
+Its bootstrap map is an assembly on the workflow's backend (gridding until 2026-12-01; on PCG at the
+default refinement budget, `maxits_pcg` 2) that carries the last stage's
 `filt_mode` and `automsk` (the residual sigmas depend on the
 regularization of the reference they are scored against, so that reference is
 regularized like the last stage's matching references); the shipped map is

@@ -31,6 +31,7 @@ type :: kbinterpol
     procedure          :: apod_mat_2d_fast
     procedure          :: apod_mat_3d
     procedure          :: apod_mat_3d_fast
+    procedure          :: apod_vecs_3d_fast
     procedure          :: instr
 end type kbinterpol
 
@@ -299,14 +300,30 @@ contains
         real(sp),          intent(in)  :: loc(3)
         integer,           intent(in)  :: iwinsz, wdim
         real(sp),          intent(out) :: kbw(wdim,wdim,wdim)
-        integer  :: win_lo(3)
-        real(sp) :: base(3), ww(3)
         real(sp) :: wx(wdim), wy(wdim), wz(wdim)
         integer  :: i, j
+        call self%apod_vecs_3d_fast(loc, iwinsz, wx, wy, wz)
+        do j = 1, wdim
+            do i = 1, wdim
+                kbw(:,i,j) = wx(:) * (wy(i) * wz(j))
+            end do
+        end do
+    end subroutine apod_mat_3d_fast
+
+    !> The normalized 1-D factors of apod_mat_3d_fast, kbw(i,j,k) = wx(i) * (wy(j) * wz(k)), for callers that
+    !! keep the window separable; the caller owns the buffers (size wdim), so a call allocates nothing
+    pure subroutine apod_vecs_3d_fast(self, loc, iwinsz, wx, wy, wz)
+        class(kbinterpol), intent(in)  :: self
+        real(sp),          intent(in)  :: loc(3)
+        integer,           intent(in)  :: iwinsz
+        real(sp),          intent(out) :: wx(:), wy(:), wz(:)
+        integer  :: win_lo(3)
+        real(sp) :: base(3), ww(3)
+        integer  :: i
         win_lo = nint(loc) - iwinsz
         base   = real(win_lo, sp) - loc
-        do i = 1, wdim
-            ww    = self%apod_fast(base + real(i-1))
+        do i = 1, size(wx)
+            ww    = apod_fast(self, base + real(i-1))
             wx(i) = ww(1)
             wy(i) = ww(2)
             wz(i) = ww(3)
@@ -314,12 +331,7 @@ contains
         wx = wx * (1.0_sp / sum(wx))
         wy = wy * (1.0_sp / sum(wy))
         wz = wz * (1.0_sp / sum(wz))
-        do j = 1, wdim
-            do i = 1, wdim
-                kbw(:,i,j) = wx(:) * (wy(i) * wz(j))
-            end do
-        end do
-    end subroutine apod_mat_3d_fast
+    end subroutine apod_vecs_3d_fast
 
     !>  \brief  is the Kaiser-Bessel instrument function
     elemental function instr( self, x ) result( r )

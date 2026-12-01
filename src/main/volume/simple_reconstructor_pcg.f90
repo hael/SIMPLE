@@ -15,7 +15,7 @@ use simple_ctf,               only: ctf
 use simple_cartesian_fourier, only: gather_packed_window
 use simple_gridding,          only: kb_stencil_centered_crop_inv_envelope_1d
 use simple_pcg_lattice,       only: pcg_lattice, plane_loc, rim_free, win_wraps, win_below_fold, scatter_window, &
-    &scatter_window_pair, scatter_window_pair_nowrap, slab_count, slab_planes, slab_k_range, PCG_FFT_MEASURE_MIN_BOXPD, &
+    &scatter_window_pair, scatter_window_pair_nowrap, slab_count, slab_planes, slab_k_range, pcg_fft_measured, &
     &rim_row_start, range_k_interval, scatter_window_pair_range, scatter_window_pair_nowrap_range
 use simple_pcg_atomic_prior,  only: pcg_atomic_prior
 use simple_pcg_solver,        only: pcg_operator, pcg_solver_options, pcg_solver_outcome, pcg_solve, &
@@ -36,11 +36,11 @@ integer, parameter :: PCG_OP_MATRIXFREE = 0 !< reference operator: exact, cost ~
 integer, parameter :: PCG_OP_KERNEL     = 1 !< kernelized Toeplitz operator: cost independent of nptcls
 !> 3: the payload is the h >= 0 half of every m-slice, the wrapped Nyquist mate (lims3(1,1)) as its
 !! last row; 2 added the applied weight mass and the state weight set identity to the header
-integer,           parameter :: PCG_RAW_ACCUM_VERSION = 3
+integer,           parameter :: PCG_RAW_ACCUM_VERSION = 4
 integer,           parameter :: PCG_RAW_PROV_LEN      = 256
 real,              parameter :: PCG_SUPPORT_DIV_MIN   = 0.1 !< window floor of the x/window warm-start conversion, see window_div
 real,              parameter :: PCG_RHO_SAMPLED_FRAC  = 0.1 !< density below this fraction of its shell's measured mean is unmeasured, see finalize_density_accum
-character(len=16), parameter :: PCG_RAW_ACCUM_MAGIC   = 'SIMPLE_PCG_RAW03'
+character(len=16), parameter :: PCG_RAW_ACCUM_MAGIC   = 'SIMPLE_PCG_RAW04'
 ! The batch walk (accumulate_walk): a chunk's prepared plane values take at most this many bytes
 integer(int64),    parameter :: PCG_ACC_CHUNK_BYTES = 268435456_int64
 
@@ -146,8 +146,9 @@ type, extends(pcg_lattice) :: reconstructor_pcg
     procedure          :: add_raw_accum
     procedure          :: add_raw_accum_weighted
     procedure          :: scale_raw_accum
-    procedure, private :: pack_half_slice
-    procedure, private :: add_half_slice
+    procedure, private :: pack_raw_slice
+    procedure, private :: add_raw_slice
+    procedure, private :: read_add_raw_payload
     procedure, private :: accumulate_rhs_density
     procedure, private :: accumulate_walk
     procedure, private :: range_layout
@@ -571,7 +572,7 @@ contains
         if( self%wimg_exists ) return
         call self%wimg%new([self%boxpd,self%boxpd,self%boxpd], self%smpd, &
             &wthreads=self%fft_nthreads > 1, fft_nthreads=self%fft_nthreads, &
-            &fft_measure=self%boxpd >= PCG_FFT_MEASURE_MIN_BOXPD .and. .not. has_global_seed())
+            &fft_measure=pcg_fft_measured(self%boxpd) .and. .not. has_global_seed())
         self%wimg_exists = .true.
     end subroutine ensure_wimg
 
@@ -1191,7 +1192,7 @@ contains
 
     !> atomically publishes one worker's raw B and D (no folding, deapodization, flooring or solve
     !! before this); header = manifest, .tmp promoted after close. The payload is the half the fold
-    !! reads (pack_half_slice); nptcls counts the contributors, mass is their applied weight mass
+    !! reads, one record per m-slice (pack_raw_slice); nptcls counts the contributors, mass is their applied weight mass
     !! (nptcls under hard labels) and wset_id the generation and layout digest of the state weight
     !! set (zero under hard labels)
     subroutine write_raw_accum( self, fname, state, eo, part, nparts, nptcls, provenance, mass, wset_id )
@@ -1203,9 +1204,10 @@ contains
         integer(int64),            optional, intent(in) :: wset_id(2)
         type(string)                    :: tmpfname
         character(len=PCG_RAW_PROV_LEN) :: prov_fixed
-        complex, allocatable            :: bhalf(:,:)
-        real,    allocatable            :: dhalf(:,:)
-        integer                         :: funit, ierr, m
+        complex, allocatable            :: bpack(:)
+        real,    allocatable            :: dpack(:)
+        integer, allocatable            :: lens(:)
+        integer                         :: funit, ierr, m, ntot
         integer(int64)                  :: file_size, id(2)
         real(dp)                        :: mass_here
         if( state < 1 .or. eo < 0 .or. eo > 1 ) THROW_HARD('invalid raw PCG state or half')
@@ -1238,21 +1240,15 @@ contains
         write(funit, iostat=ierr) prov_fixed
         call fileiochk('write_raw_accum writing provenance', ierr)
         if( nptcls > 0 )then
-            allocate(bhalf(0:self%lims3(1,2), self%lims3(2,1):self%lims3(2,2)))
-            allocate(dhalf(0:self%lims3(1,2), self%lims3(2,1):self%lims3(2,2)))
+            allocate(lens(self%lims3(2,1):self%lims3(2,2)))
+            allocate(bpack(size(lens) * (self%lims3(1,2) + 1)), dpack(size(lens) * (self%lims3(1,2) + 1)))
             do m = self%lims3(3,1), self%lims3(3,2)
-                call self%pack_half_slice(m, bhalf=bhalf)
-                write(funit, iostat=ierr) bhalf
+                call self%pack_raw_slice(m, lens, bpack, dpack, ntot)
+                write(funit, iostat=ierr) lens, bpack(1:ntot), dpack(1:ntot)
                 if( ierr /= 0 ) exit
             end do
-            call fileiochk('write_raw_accum writing B', ierr)
-            do m = self%lims3(3,1), self%lims3(3,2)
-                call self%pack_half_slice(m, dhalf=dhalf)
-                write(funit, iostat=ierr) dhalf
-                if( ierr /= 0 ) exit
-            end do
-            call fileiochk('write_raw_accum writing D', ierr)
-            deallocate(bhalf, dhalf)
+            call fileiochk('write_raw_accum writing B and D', ierr)
+            deallocate(lens, bpack, dpack)
         endif
         call fclose(funit)
         file_size = -1_int64
@@ -1273,15 +1269,12 @@ contains
         real(dp),                  optional, intent(out) :: mass
         integer(int64),            optional, intent(out) :: wset_id(2)
         real(dp),                  optional, intent(out) :: rt_sum !< seconds of the slice summation; the rest is read I/O
-        integer(timer_int_kind)         :: tp
         real(dp)                        :: rt_here
         real(dp)                        :: mass_file
         integer(int64)                  :: id_file(2)
         character(len=16)               :: magic
         character(len=PCG_RAW_PROV_LEN) :: prov_file, prov_expected
-        complex, allocatable            :: bslice(:,:)
-        real,    allocatable            :: dslice(:,:)
-        integer                         :: funit, ierr, m, version, state_file, eo_file, part_file
+        integer                         :: funit, ierr, version, state_file, eo_file, part_file
         integer                         :: nparts_file, box_file, boxpd_file, padf_file, lims_file(3,2)
         real                            :: smpd_file
         integer(int64)                  :: file_size, stream_pos
@@ -1327,27 +1320,7 @@ contains
                 &self%reduction_eo /= eo ) THROW_HARD('raw PCG reduction set mismatch')
         endif
         rt_here = 0._dp
-        if( nptcls > 0 )then
-            allocate(bslice(0:self%lims3(1,2), self%lims3(2,1):self%lims3(2,2)))
-            allocate(dslice(0:self%lims3(1,2), self%lims3(2,1):self%lims3(2,2)))
-            do m = self%lims3(3,1), self%lims3(3,2)
-                read(funit, iostat=ierr) bslice
-                if( ierr /= 0 ) exit
-                if( present(rt_sum) ) tp = clock_count()
-                call self%add_half_slice(m, 1.0, self%lims3, bslice=bslice)
-                if( present(rt_sum) ) rt_here = rt_here + clock_seconds_since(tp)
-            end do
-            call fileiochk('add_raw_accum reading B', ierr)
-            do m = self%lims3(3,1), self%lims3(3,2)
-                read(funit, iostat=ierr) dslice
-                if( ierr /= 0 ) exit
-                if( present(rt_sum) ) tp = clock_count()
-                call self%add_half_slice(m, 1.0, self%lims3, dslice=dslice)
-                if( present(rt_sum) ) rt_here = rt_here + clock_seconds_since(tp)
-            end do
-            call fileiochk('add_raw_accum reading D', ierr)
-            deallocate(bslice, dslice)
-        endif
+        if( nptcls > 0 ) call self%read_add_raw_payload(funit, 1.0, self%lims3, rt_here)
         if( present(rt_sum) ) rt_sum = rt_here
         file_size  = -1_int64
         stream_pos = -1_int64
@@ -1360,49 +1333,102 @@ contains
         self%reduction_next_part = part + 1
     end subroutine add_raw_accum
 
-    !> the raw-artifact payload rows of m-slice m: the h >= 0 half the fold reads, the wrapped
-    !! Nyquist mate (stored at lims3(1,1), see fold_lattice_accum) as the last row. The row
-    !! lims3(1,2) of the accumulators is never scattered into, so nothing is lost
-    subroutine pack_half_slice( self, m, bhalf, dhalf )
-        class(reconstructor_pcg), intent(in)            :: self
-        integer,                  intent(in)            :: m
-        complex,                  optional, intent(out) :: bhalf(0:self%lims3(1,2), self%lims3(2,1):self%lims3(2,2))
-        real,                     optional, intent(out) :: dhalf(0:self%lims3(1,2), self%lims3(2,1):self%lims3(2,2))
-        integer :: hlo, hhi
-        hlo = self%lims3(1,1)
-        hhi = self%lims3(1,2)
-        if( present(bhalf) )then
-            bhalf(0:hhi-1,:) = self%b_work(0:hhi-1,:,m)
-            bhalf(hhi,:)     = self%b_work(hlo,:,m)
-        endif
-        if( present(dhalf) )then
-            dhalf(0:hhi-1,:) = self%acc_work(0:hhi-1,:,m)
-            dhalf(hhi,:)     = self%acc_work(hlo,:,m)
-        endif
-    end subroutine pack_half_slice
+    !> the raw-artifact record of m-slice m (lattice lims3): per k-row the h >= 0 half the fold reads, the wrapped
+    !! Nyquist mate (stored at lims3(1,1), see fold_lattice_accum) as its last entry, cut after the last entry
+    !! where B or D is nonzero; lens(k) is the kept length and ntot their sum. A cut entry is +0 and adding it
+    !! leaves a sum as it is, so the reduction is that of the whole half. The row lims3(1,2) of the accumulators
+    !! is never scattered into, so nothing is lost
+    subroutine pack_raw_slice( self, m, lens, bpack, dpack, ntot )
+        class(reconstructor_pcg), intent(in)  :: self
+        integer,                  intent(in)  :: m
+        integer,                  intent(out) :: lens(self%lims3(2,1):self%lims3(2,2)), ntot
+        complex,                  intent(out) :: bpack(:)
+        real,                     intent(out) :: dpack(:)
+        integer :: hlo, hhi, h, k, n, nh
+        hlo  = self%lims3(1,1)
+        hhi  = self%lims3(1,2)
+        ntot = 0
+        do k = self%lims3(2,1), self%lims3(2,2)
+            n = 0
+            if( self%b_work(hlo,k,m) /= cmplx(0.,0.) .or. self%acc_work(hlo,k,m) /= 0. )then
+                n = hhi + 1
+            else
+                do h = hhi - 1, 0, -1
+                    if( self%b_work(h,k,m) /= cmplx(0.,0.) .or. self%acc_work(h,k,m) /= 0. )then
+                        n = h + 1
+                        exit
+                    endif
+                end do
+            endif
+            lens(k) = n
+            nh = min(n, hhi)
+            bpack(ntot+1:ntot+nh) = self%b_work(0:nh-1,k,m)
+            dpack(ntot+1:ntot+nh) = self%acc_work(0:nh-1,k,m)
+            if( n > hhi )then
+                bpack(ntot+n) = self%b_work(hlo,k,m)
+                dpack(ntot+n) = self%acc_work(hlo,k,m)
+            endif
+            ntot = ntot + n
+        end do
+    end subroutine pack_raw_slice
 
-    !> adds weight times the payload rows of one m-slice (pack_half_slice's layout, on the lattice
-    !! lims of the artifact, nested in the current one) back into the open accumulators
-    subroutine add_half_slice( self, m, weight, lims, bslice, dslice )
-        class(reconstructor_pcg), intent(inout)        :: self
-        integer,                  intent(in)           :: m, lims(3,2)
-        real,                     intent(in)           :: weight
-        complex,                  optional, intent(in) :: bslice(0:lims(1,2), lims(2,1):lims(2,2))
-        real,                     optional, intent(in) :: dslice(0:lims(1,2), lims(2,1):lims(2,2))
-        integer :: hlo, hhi, klo, khi
+    !> adds weight times one m-slice record (pack_raw_slice's layout, on the lattice lims of the artifact, nested in
+    !! the current one) into the open accumulators
+    subroutine add_raw_slice( self, m, weight, lims, lens, bpack, dpack )
+        class(reconstructor_pcg), intent(inout) :: self
+        integer,                  intent(in)    :: m, lims(3,2)
+        real,                     intent(in)    :: weight
+        integer,                  intent(in)    :: lens(lims(2,1):lims(2,2))
+        complex,                  intent(in)    :: bpack(:)
+        real,                     intent(in)    :: dpack(:)
+        integer :: hlo, hhi, k, n, nh, i
         hlo = lims(1,1)
         hhi = lims(1,2)
-        klo = lims(2,1)
-        khi = lims(2,2)
-        if( present(bslice) )then
-            self%b_work(0:hhi-1,klo:khi,m) = self%b_work(0:hhi-1,klo:khi,m) + weight * bslice(0:hhi-1,:)
-            self%b_work(hlo,    klo:khi,m) = self%b_work(hlo,    klo:khi,m) + weight * bslice(hhi,:)
-        endif
-        if( present(dslice) )then
-            self%acc_work(0:hhi-1,klo:khi,m) = self%acc_work(0:hhi-1,klo:khi,m) + weight * dslice(0:hhi-1,:)
-            self%acc_work(hlo,    klo:khi,m) = self%acc_work(hlo,    klo:khi,m) + weight * dslice(hhi,:)
-        endif
-    end subroutine add_half_slice
+        i   = 0
+        do k = lims(2,1), lims(2,2)
+            n  = lens(k)
+            nh = min(n, hhi)
+            self%b_work(0:nh-1,k,m)   = self%b_work(0:nh-1,k,m)   + weight * bpack(i+1:i+nh)
+            self%acc_work(0:nh-1,k,m) = self%acc_work(0:nh-1,k,m) + weight * dpack(i+1:i+nh)
+            if( n > hhi )then
+                self%b_work(hlo,k,m)   = self%b_work(hlo,k,m)   + weight * bpack(i+n)
+                self%acc_work(hlo,k,m) = self%acc_work(hlo,k,m) + weight * dpack(i+n)
+            endif
+            i = i + n
+        end do
+    end subroutine add_raw_slice
+
+    !> reads the payload of an open raw artifact (lattice lims, after its header) and adds weight times it into the
+    !! open accumulators; weight 0 only reads past it. rt gains the seconds of the summation
+    subroutine read_add_raw_payload( self, funit, weight, lims, rt )
+        class(reconstructor_pcg), intent(inout) :: self
+        integer,                  intent(in)    :: funit, lims(3,2)
+        real,                     intent(in)    :: weight
+        real(dp),                 intent(inout) :: rt
+        complex, allocatable    :: bpack(:)
+        real,    allocatable    :: dpack(:)
+        integer, allocatable    :: lens(:)
+        integer(timer_int_kind) :: tp
+        integer                 :: m, ierr, ntot
+        allocate(lens(lims(2,1):lims(2,2)))
+        allocate(bpack(size(lens) * (lims(1,2) + 1)), dpack(size(lens) * (lims(1,2) + 1)))
+        ierr = 0
+        do m = lims(3,1), lims(3,2)
+            read(funit, iostat=ierr) lens
+            if( ierr /= 0 ) exit
+            if( any(lens < 0) .or. any(lens > lims(1,2) + 1) ) THROW_HARD('raw PCG accumulator row lengths are corrupt')
+            ntot = sum(lens)
+            read(funit, iostat=ierr) bpack(1:ntot), dpack(1:ntot)
+            if( ierr /= 0 ) exit
+            if( weight > 0.0 )then
+                tp = clock_count()
+                call self%add_raw_slice(m, weight, lims, lens, bpack, dpack)
+                rt = rt + clock_seconds_since(tp)
+            endif
+        end do
+        call fileiochk('reading the raw PCG accumulator payload', ierr)
+        deallocate(lens, bpack, dpack)
+    end subroutine read_add_raw_payload
 
     !> scales an open raw accumulator: the only valid place for the u/f and (1-u)
     !! continuation weights (finalized kernels and maps are not additive)
@@ -1514,15 +1540,12 @@ contains
         integer,                  intent(out)           :: nptcls
         real(dp),                 optional, intent(out) :: mass
         real(dp),                 optional, intent(out) :: rt_sum !< seconds of the weighted slice summation; the rest is read I/O
-        integer(timer_int_kind)         :: tp
         real(dp)                        :: rt_here
         real(dp)                        :: mass_file
         integer(int64)                  :: id_file(2)
         character(len=16)               :: magic
         character(len=PCG_RAW_PROV_LEN) :: prov_file, prov_expected
-        complex, allocatable            :: bslice(:,:)
-        real,    allocatable            :: dslice(:,:)
-        integer                         :: funit, ierr, m, version, state_file, eo_file, part_file
+        integer                         :: funit, ierr, version, state_file, eo_file, part_file
         integer                         :: nparts_file, box_file, boxpd_file, padf_file, lims_file(3,2)
         real                            :: smpd_file, fov_file, fov_self
         integer(int64)                  :: file_size, stream_pos
@@ -1569,41 +1592,7 @@ contains
                 &box_file, ' -> ', self%box, ', CONSTANT-FOV ZERO-EXTENSION)'
         endif
         rt_here = 0._dp
-        if( nptcls > 0 .and. weight > 0.0 )then
-            allocate(bslice(0:lims_file(1,2), lims_file(2,1):lims_file(2,2)))
-            allocate(dslice(0:lims_file(1,2), lims_file(2,1):lims_file(2,2)))
-            do m = lims_file(3,1), lims_file(3,2)
-                read(funit, iostat=ierr) bslice
-                if( ierr /= 0 ) exit
-                if( present(rt_sum) ) tp = clock_count()
-                call self%add_half_slice(m, weight, lims_file, bslice=bslice)
-                if( present(rt_sum) ) rt_here = rt_here + clock_seconds_since(tp)
-            end do
-            call fileiochk('add_raw_accum_weighted reading B', ierr)
-            do m = lims_file(3,1), lims_file(3,2)
-                read(funit, iostat=ierr) dslice
-                if( ierr /= 0 ) exit
-                if( present(rt_sum) ) tp = clock_count()
-                call self%add_half_slice(m, weight, lims_file, dslice=dslice)
-                if( present(rt_sum) ) rt_here = rt_here + clock_seconds_since(tp)
-            end do
-            call fileiochk('add_raw_accum_weighted reading D', ierr)
-            deallocate(bslice, dslice)
-        else if( nptcls > 0 )then
-            allocate(bslice(0:lims_file(1,2), lims_file(2,1):lims_file(2,2)))
-            allocate(dslice(0:lims_file(1,2), lims_file(2,1):lims_file(2,2)))
-            do m = lims_file(3,1), lims_file(3,2)
-                read(funit, iostat=ierr) bslice
-                if( ierr /= 0 ) exit
-            end do
-            call fileiochk('add_raw_accum_weighted skipping B', ierr)
-            do m = lims_file(3,1), lims_file(3,2)
-                read(funit, iostat=ierr) dslice
-                if( ierr /= 0 ) exit
-            end do
-            call fileiochk('add_raw_accum_weighted skipping D', ierr)
-            deallocate(bslice, dslice)
-        endif
+        if( nptcls > 0 ) call self%read_add_raw_payload(funit, weight, lims_file, rt_here)
         if( present(rt_sum) ) rt_sum = rt_here
         file_size  = -1_int64
         stream_pos = -1_int64
@@ -1901,7 +1890,7 @@ contains
         real,                     intent(inout) :: dacc(self%lims3(1,1):self%lims3(1,2),&
                                                        &self%lims3(2,1):self%lims3(2,2),&
                                                        &self%lims3(3,1):self%lims3(3,2))
-        real    :: loc(3), w(self%wdim,self%wdim,self%wdim), rot(3,3)
+        real    :: loc(3), wx(self%wdim), wy(self%wdim), wz(self%wdim), rot(3,3)
         integer :: ib, i, g, h, k, i0(3), klo, khi, ilo, ihi, kmax, kb, iseg, nodd, j
         logical :: l_end
         ! a window that wraps along idx reaches only the wdim - 1 layers at either end of it
@@ -1929,9 +1918,9 @@ contains
                             bloc(:,nodd) = loc
                             cycle
                         endif
-                        call self%kbwin%apod_mat_3d_fast(loc, self%iwinsz, self%wdim, w)
-                        call scatter_window_pair_nowrap_range(self, i0, w, self%padsc * wc(h,k,ib), ac(h,k,ib), idx, lo, hi,&
-                            &bacc, dacc)
+                        call self%kbwin%apod_vecs_3d_fast(loc, self%iwinsz, wx, wy, wz)
+                        call scatter_window_pair_nowrap_range(self, i0, wx, wy, wz, self%padsc * wc(h,k,ib), ac(h,k,ib),&
+                            &idx, lo, hi, bacc, dacc)
                     end do
                 end do
                 do j = 1, nodd
@@ -1939,9 +1928,9 @@ contains
                     k   = bk(j)
                     loc = bloc(:,j)
                     i0  = nint(loc) - self%iwinsz
-                    call self%kbwin%apod_mat_3d_fast(loc, self%iwinsz, self%wdim, w)
-                    call scatter_window_pair_nowrap_range(self, i0, w, self%padsc * wc(h,k,ib), ac(h,k,ib), idx, lo, hi,&
-                        &bacc, dacc)
+                    call self%kbwin%apod_vecs_3d_fast(loc, self%iwinsz, wx, wy, wz)
+                    call scatter_window_pair_nowrap_range(self, i0, wx, wy, wz, self%padsc * wc(h,k,ib), ac(h,k,ib),&
+                        &idx, lo, hi, bacc, dacc)
                 end do
                 ! the wrapping windows last, the rim in row order (scatter_rim's two segments per row)
                 do h = self%lims2(1,1), self%lims2(1,2)
@@ -1968,9 +1957,9 @@ contains
                             i0  = nint(loc) - self%iwinsz
                             if( .not. win_wraps(self, i0) ) cycle
                             if( win_below_fold(self, i0) ) cycle
-                            call self%kbwin%apod_mat_3d_fast(loc, self%iwinsz, self%wdim, w)
-                            call scatter_window_pair_range(self, i0, w, self%padsc * wc(h,k,ib), ac(h,k,ib), idx, lo, hi,&
-                                &bacc, dacc)
+                            call self%kbwin%apod_vecs_3d_fast(loc, self%iwinsz, wx, wy, wz)
+                            call scatter_window_pair_range(self, i0, wx, wy, wz, self%padsc * wc(h,k,ib), ac(h,k,ib),&
+                                &idx, lo, hi, bacc, dacc)
                         end do
                     end do
                 end do
@@ -2755,11 +2744,13 @@ contains
 
     !> Closed-form regularized map: the base solution's padded Fourier coefficients scaled voxelwise by
     !! (rho+floor)/(rho+floor+P_tau) = 1 - P_tau*precond, the diagonal model's optimum. The residuals against the
-    !! P_tau (replay) system measure the support-crop coupling this omits (diagnostics only). x is window*u in and out.
-    subroutine shrink_by_ml_prior( self, x, rel_resid_l2, rel_resid_m )
+    !! P_tau (replay) system measure the support-crop coupling this omits (diagnostics only; -1 unless residuals,
+    !! default .true.: three padded operator applications). x is window*u in and out.
+    subroutine shrink_by_ml_prior( self, x, rel_resid_l2, rel_resid_m, residuals )
         class(reconstructor_pcg), intent(inout) :: self
         real,                     intent(inout) :: x(self%box,self%box,self%box)
         real,                     intent(out)   :: rel_resid_l2, rel_resid_m
+        logical,        optional, intent(in)    :: residuals
         real, allocatable :: diag(:,:,:), u(:,:,:), r(:,:,:), z(:,:,:), bz(:,:,:)
         real(dp)          :: bnorm, rnorm, bm, rm
         if( .not. self%l_rhs      ) THROW_HARD('end_accum has not been called; shrink_by_ml_prior')
@@ -2769,6 +2760,15 @@ contains
         call self%window_div(u)
         u = self%apply_fourier_diagonal(u, diag)
         deallocate(diag)
+        rel_resid_l2 = -1.0
+        rel_resid_m  = -1.0
+        if( present(residuals) )then
+            if( .not. residuals )then
+                x = u
+                call self%window_mul(x)
+                return
+            endif
+        endif
         ! residual of the closed form against the replay system, diagnostic only
         ! (b is copied out of self before it meets an intent(inout) dummy)
         allocate(r(self%box,self%box,self%box), source=self%b_rhs)
@@ -2927,8 +2927,9 @@ contains
     !> The regularized solve: the closed-form shrink of the base solution, then
     !! maxits_ml coupled PCG iterations from it (rtol=0, exactly that many; an
     !! indefinite stop falls back to the closed form; maxits_ml=0 ships the
-    !! closed form). x_cf receives the closed form when iterations ran. mres_at_exit: see pcg_solver_options.
-    subroutine solve_regularized( pcgop, x, maxits_ml, rel_res_hist, niters, outcome, x_cf, mres_at_exit )
+    !! closed form). x_cf receives the closed form when iterations ran. mres_at_exit: see pcg_solver_options;
+    !! cf_residuals: see shrink_by_ml_prior.
+    subroutine solve_regularized( pcgop, x, maxits_ml, rel_res_hist, niters, outcome, x_cf, mres_at_exit, cf_residuals )
         class(reconstructor_pcg), intent(inout)                   :: pcgop
         real,                     intent(inout)                   :: x(:,:,:)
         integer,                  intent(in)                      :: maxits_ml
@@ -2936,11 +2937,11 @@ contains
         integer,                  intent(out)                     :: niters
         type(pcg_solver_outcome), intent(out)                     :: outcome
         real,                     allocatable,        intent(out) :: x_cf(:,:,:)
-        logical,                  optional,           intent(in)  :: mres_at_exit
+        logical,                  optional,           intent(in)  :: mres_at_exit, cf_residuals
         real    :: rel_l2, rel_m
         integer :: maxits_here
         maxits_here = maxits_ml
-        call pcgop%shrink_by_ml_prior(x, rel_l2, rel_m)
+        call pcgop%shrink_by_ml_prior(x, rel_l2, rel_m, cf_residuals)
         if( maxits_here < 1 )then
             niters = 0
             allocate(rel_res_hist(0))

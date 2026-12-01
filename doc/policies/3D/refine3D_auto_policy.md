@@ -213,7 +213,7 @@ the same density-envelope support as every refinement iteration, with the
 same implied `envfsc=yes` and the same reported `>>> FSC MODE`, rather than
 falling back to the sphere for the map that matters most. The PCG support
 is derived from a reference volume (`build_pcg_state_support`), so the
-final `reconstruct3D` receives `bootstrap_rec3D`'s own gridding bootstrap
+final `reconstruct3D` receives `bootstrap_rec3D`'s own bootstrap
 map as `vol<state>` (2026-09-11); without it the base pair bootstrapped on
 the sphere and the resolution doc reported the gridding wording, "density
 envelope applied post hoc ... phase-randomized correction", for a PCG map

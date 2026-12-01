@@ -1052,56 +1052,32 @@ contains
             else
                 kfrom = 1
                 kto   = self%ldim(3)/2
-                if( self%wthreads )then
-                    !$omp parallel do collapse(3) default(shared) private(rswap,i,j,k)&
-                    !$omp schedule(static) proc_bind(close)
-                    do i=1,self%ldim(1)/2
-                        do j=1,self%ldim(2)/2
-                            do k=1,kto
-                                !(1)
-                                rswap = self%rmat(i,j,k)
-                                self%rmat(i,j,k) = self%rmat(self%ldim(1)/2+i,self%ldim(2)/2+j,self%ldim(3)/2+k)
-                                self%rmat(self%ldim(1)/2+i,self%ldim(2)/2+j,self%ldim(3)/2+k) = rswap
-                                !(2)
-                                rswap = self%rmat(i,self%ldim(2)/2+j,self%ldim(3)/2+k)
-                                self%rmat(i,self%ldim(2)/2+j,self%ldim(3)/2+k) = self%rmat(self%ldim(1)/2+i,j,k)
-                                self%rmat(self%ldim(1)/2+i,j,k) = rswap
-                                !(3)
-                                rswap = self%rmat(self%ldim(1)/2+i,j,self%ldim(3)/2+k)
-                                self%rmat(self%ldim(1)/2+i,j,self%ldim(3)/2+k) = self%rmat(i,self%ldim(2)/2+j,k)
-                                self%rmat(i,self%ldim(2)/2+j,k) = rswap
-                                !(4)
-                                rswap = self%rmat(i,j,self%ldim(3)/2+k)
-                                self%rmat(i,j,self%ldim(3)/2+k) = self%rmat(self%ldim(1)/2+i,self%ldim(2)/2+j,k)
-                                self%rmat(self%ldim(1)/2+i,self%ldim(2)/2+j,k) = rswap
-                            end do
+                ! i innermost: the swaps are disjoint, so the order is free and the column order streams memory
+                !$omp parallel do collapse(2) default(shared) private(rswap,i,j,k)&
+                !$omp schedule(static) proc_bind(close) if(self%wthreads)
+                do k=1,kto
+                    do j=1,self%ldim(2)/2
+                        do i=1,self%ldim(1)/2
+                            !(1)
+                            rswap = self%rmat(i,j,k)
+                            self%rmat(i,j,k) = self%rmat(self%ldim(1)/2+i,self%ldim(2)/2+j,self%ldim(3)/2+k)
+                            self%rmat(self%ldim(1)/2+i,self%ldim(2)/2+j,self%ldim(3)/2+k) = rswap
+                            !(2)
+                            rswap = self%rmat(i,self%ldim(2)/2+j,self%ldim(3)/2+k)
+                            self%rmat(i,self%ldim(2)/2+j,self%ldim(3)/2+k) = self%rmat(self%ldim(1)/2+i,j,k)
+                            self%rmat(self%ldim(1)/2+i,j,k) = rswap
+                            !(3)
+                            rswap = self%rmat(self%ldim(1)/2+i,j,self%ldim(3)/2+k)
+                            self%rmat(self%ldim(1)/2+i,j,self%ldim(3)/2+k) = self%rmat(i,self%ldim(2)/2+j,k)
+                            self%rmat(i,self%ldim(2)/2+j,k) = rswap
+                            !(4)
+                            rswap = self%rmat(i,j,self%ldim(3)/2+k)
+                            self%rmat(i,j,self%ldim(3)/2+k) = self%rmat(self%ldim(1)/2+i,self%ldim(2)/2+j,k)
+                            self%rmat(self%ldim(1)/2+i,self%ldim(2)/2+j,k) = rswap
                         end do
                     end do
-                    !$omp end parallel do
-                else
-                    do i=1,self%ldim(1)/2
-                        do j=1,self%ldim(2)/2
-                            do k=1,kto
-                                !(1)
-                                rswap = self%rmat(i,j,k)
-                                self%rmat(i,j,k) = self%rmat(self%ldim(1)/2+i,self%ldim(2)/2+j,self%ldim(3)/2+k)
-                                self%rmat(self%ldim(1)/2+i,self%ldim(2)/2+j,self%ldim(3)/2+k) = rswap
-                                !(2)
-                                rswap = self%rmat(i,self%ldim(2)/2+j,self%ldim(3)/2+k)
-                                self%rmat(i,self%ldim(2)/2+j,self%ldim(3)/2+k) = self%rmat(self%ldim(1)/2+i,j,k)
-                                self%rmat(self%ldim(1)/2+i,j,k) = rswap
-                                !(3)
-                                rswap = self%rmat(self%ldim(1)/2+i,j,self%ldim(3)/2+k)
-                                self%rmat(self%ldim(1)/2+i,j,self%ldim(3)/2+k) = self%rmat(i,self%ldim(2)/2+j,k)
-                                self%rmat(i,self%ldim(2)/2+j,k) = rswap
-                                !(4)
-                                rswap = self%rmat(i,j,self%ldim(3)/2+k)
-                                self%rmat(i,j,self%ldim(3)/2+k) = self%rmat(self%ldim(1)/2+i,self%ldim(2)/2+j,k)
-                                self%rmat(self%ldim(1)/2+i,self%ldim(2)/2+j,k) = rswap
-                            end do
-                        end do
-                    end do
-                endif
+                end do
+                !$omp end parallel do
             endif
         endif
     end subroutine shift_phorig

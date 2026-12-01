@@ -2171,13 +2171,13 @@ contains
     end subroutine exec_refine3D_distr_worker
 
     !> Sigma2 bootstrap + reconstruction for 3D poses without a consumable sigma2 state (calc_final_rec at a new
-    !! sampling, or standalone): image-power seed, euclid ML gridding bootstrap map, one residual pass (refine=sigma)
+    !! sampling, or standalone): image-power seed, euclid ML bootstrap map, one residual pass (refine=sigma)
     !! committing the next generation, then the shipped euclid ML map. Returns vol1..N and which_iter+1 on cline.
     subroutine exec_bootstrap_rec3D( self, cline )
         use simple_commanders_rec,    only: commander_rec3D
         use simple_commanders_euclid, only: commander_calc_pspec
         use simple_sigma2_bootstrap,  only: prepare_pspec_cline, prepare_residual_sigma2_pass_cline
-        use simple_solve3D_utils,     only: configure_final_pcg_solve_budget, strip_pcg_backend_keys
+        use simple_solve3D_utils,     only: configure_final_pcg_solve_budget
         class(commander_bootstrap_rec3D), intent(inout) :: self
         class(cmdline),                   intent(inout) :: cline
         type(commander_rec3D)      :: xrec3D
@@ -2207,11 +2207,11 @@ contains
         write(logfhandle,'(A,I0)') '>>> BOOTSTRAP_REC3D SIGMA2 FROM PARTICLE POWER SPECTRA, ITERATION ', which_iter
         call xcalc_pspec%execute(cline_pspec)
         call cline_pspec%kill
-        ! 2. Bootstrap map: one euclid ML-regularized gridding assembly on the seed, the residual pass's
-        ! reference; it keeps the caller's filt_mode/automsk, as residual sigmas depend on its regularization.
+        ! 2. Bootstrap map: one euclid ML-regularized assembly on the seed, on the caller's backend, the residual
+        ! pass's reference; it keeps the caller's filt_mode/automsk, as residual sigmas depend on its regularization.
         cline_rec = cline
         call prepare_bootstrap_rec_cline(cline_rec, which_iter, l_final=.false.)
-        write(logfhandle,'(A,I0)') '>>> BOOTSTRAP_REC3D: GRIDDING ML-REGULARIZED BOOTSTRAP MAP ON THE IMAGE-POWER SEED, SIGMA ITERATION ', &
+        write(logfhandle,'(A,I0)') '>>> BOOTSTRAP_REC3D: ML-REGULARIZED BOOTSTRAP MAP ON THE IMAGE-POWER SEED, SIGMA ITERATION ', &
             &which_iter
         call xrec3D%execute(cline_rec)
         call cline_rec%kill
@@ -2256,9 +2256,10 @@ contains
 
     contains
 
-        !> euclid ML-regularized reconstruct3D on the sigma2 of iter. Bootstrap map (l_final=.false.): gridding,
-        !! no postprocess, caller's filt_mode/automsk. Shipped map: caller's backend, postprocess and automsk,
-        !! filt_mode=none unless automsk=nu; on PCG the cold-solve budget and the bootstrap map as lag-one vol.
+        !> euclid ML-regularized reconstruct3D on the sigma2 of iter, on the caller's backend. Bootstrap map
+        !! (l_final=.false.): no postprocess, caller's filt_mode/automsk, on PCG the default refinement budget.
+        !! Shipped map: caller's postprocess and automsk, filt_mode=none unless automsk=nu; on PCG the cold-solve
+        !! budget and the bootstrap map as lag-one vol.
         subroutine prepare_bootstrap_rec_cline( cline_rec, iter, l_final )
             class(cmdline), intent(inout) :: cline_rec
             integer,        intent(in)    :: iter
@@ -2279,9 +2280,9 @@ contains
                         &call configure_final_pcg_solve_budget(cline, cline_rec)
                 endif
             else
-                call strip_pcg_backend_keys(cline_rec)
-                call cline_rec%delete('pcg_mskfile')
-                call cline_rec%set('rec_backend', 'gridding')
+                ! the bootstrap map is a matching reference for the residual pass: the caller's backend at the
+                ! default refinement iteration budget
+                call cline_rec%delete('maxits_pcg')
                 call cline_rec%set('postprocess',       'no')
             endif
             call cline_rec%set('prg',       'reconstruct3D')

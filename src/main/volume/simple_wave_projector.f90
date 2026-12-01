@@ -10,7 +10,7 @@ use simple_sym,               only: sym
 use simple_image,             only: image
 use simple_ctf,               only: ctf
 use simple_gridding,          only: kb_stencil_centered_crop_inv_envelope_1d
-use simple_pcg_lattice,       only: pcg_lattice, PCG_FFT_MEASURE_MIN_BOXPD
+use simple_pcg_lattice,       only: pcg_lattice, pcg_fft_measured
 use simple_wave_imaging,      only: wave_imaging, WAVE_PROJECTION, WAVE_FIRST_BORN, WAVE_RYTOV, WAVE_MSLICE
 use simple_wave_multislice,   only: wave_multislice
 use, intrinsic :: iso_c_binding, only: c_float, c_float_complex
@@ -141,7 +141,7 @@ contains
         ! except under a fixed seed (measured plans defeat exact replay)
         call self%wimg%new([self%boxpd,self%boxpd,self%boxpd], smpd, &
             &wthreads=self%fft_nthreads > 1, fft_nthreads=self%fft_nthreads, &
-            &fft_measure=self%boxpd >= PCG_FFT_MEASURE_MIN_BOXPD .and. .not. has_global_seed())
+            &fft_measure=pcg_fft_measured(self%boxpd) .and. .not. has_global_seed())
         ! the KB deapodisation of the native box, as the PCG backend's (separable, centred crop)
         call kb_stencil_centered_crop_inv_envelope_1d(self%kbwin, self%boxpd, self%box, inv1d)
         allocate(self%invenv(box,box,box))

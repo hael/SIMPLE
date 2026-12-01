@@ -11,7 +11,7 @@
 module simple_pcg_lattice_tester
 use simple_defs,        only: dp, PI
 use simple_image,       only: image
-use simple_pcg_lattice, only: pcg_lattice
+use simple_pcg_lattice, only: pcg_lattice, pcg_fft_measured
 use simple_cartesian_fourier, only: gather_packed_window
 use simple_test_utils,  only: assert_true, fix_test_seed
 !$ use omp_lib,          only: omp_get_max_threads, omp_set_num_threads
@@ -32,7 +32,20 @@ contains
         call test_curvature_phase()
         call test_thread_identity()
         call test_cube()
+        call test_fft_plan_rule()
     end subroutine run_all_pcg_lattice_tests
+
+    !> the measured-plan rule against hand factorizations
+    subroutine test_fft_plan_rule()
+        call assert_true(.not. pcg_fft_measured(130), 'below padded box 200 plans are estimated (130 = 2 5 13)')
+        call assert_true(.not. pcg_fft_measured(199), 'below padded box 200 plans are estimated (199 prime)')
+        call assert_true(.not. pcg_fft_measured(480), '480 = 2^5 3 5 is planned by estimate')
+        call assert_true(.not. pcg_fft_measured(512), '512 = 2^9 is planned by estimate')
+        call assert_true(.not. pcg_fft_measured(600), '600 = 2^3 3 5^2 is planned by estimate')
+        call assert_true(pcg_fft_measured(260), '260 = 2^2 5 13 is planned by measurement')
+        call assert_true(pcg_fft_measured(448), '448 = 2^6 7 is planned by measurement')
+        call assert_true(pcg_fft_measured(422), '422 = 2 211 is planned by measurement')
+    end subroutine test_fft_plan_rule
 
     !> <G x, q> = <x, G^T q> for flat and curved planes, two replicated rotations
     subroutine test_adjoint()

@@ -128,11 +128,13 @@ contains
         &'bootstrap_rec3D',&                                             ! name
         &'bootstrap sigma2 and ML-regularized 3D reconstruction',&       ! summary
         &'complete final-reconstruction sequence for a project with 3D orientations: seeds the sigma2 estimate from particle&
-        & power spectra (calc_pspec) as the given iteration, assembles a gridding ML-regularized bootstrap map on it (with the&
+        & power spectra (calc_pspec) as the given iteration, assembles an ML-regularized bootstrap map on it with the&
+        & requested backend (with the&
         & given filt_mode/automsk, since the residual sigmas depend on the reference regularization), runs one&
         & residual sigma2 pass (refine=sigma, no search) against that map, consolidates the residual groups as the next&
-        & iteration and reconstructs the shipped ML-regularized map on them with the requested backend (PCG gets the cold-solve&
-        & iteration budget); standalone test entry point for the final reconstruction stage of solve3D and refine3D_auto',&
+        & iteration and reconstructs the shipped ML-regularized map on them with the requested backend (on PCG the bootstrap&
+        & map gets the default iteration budget, the shipped map the cold-solve one);&
+        & standalone test entry point for the final reconstruction stage of solve3D and refine3D_auto',&
         &'simple_exec',&                                                 ! executable
         &.true., &
         &display_name='Bootstrap 3D Reconstruction')                                                         ! requires sp_project

@@ -362,8 +362,9 @@ an empty directory, and every final reconstruction at a new sampling. Since
   classify3D_refs,
   calls it and carries no copy of the sequence. It runs standalone on any project with 3D orientations
   and is the test entry point for the final-reconstruction stage. The
-  bootstrap map only serves as the residual reference, so it is always a
-  gridding assembly with ML regularization (one particle pass, no
+  bootstrap map only serves as the residual reference, so it is an
+  assembly on the workflow's backend (gridding until 2026-12-01; on PCG at the default
+  refinement budget) with ML regularization (one particle pass, no
   postprocessing) that keeps the workflow's `filt_mode` and
   `automsk`: the residual sigmas depend on the regularization of the
   reference they are scored against, so that reference is regularized

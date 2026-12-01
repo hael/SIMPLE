@@ -1191,3 +1191,39 @@ whole rows below a slope of 1e-3; a probe with the same rotations agrees with `i
 The wider margin costs the per-particle loop, no longer the production path, 4 to 5 % (1.9 more samples visited per
 slab and row); a margin one sample tighter, also a proven superset, restored its time in a scratch test and is left
 to the maintainer.
+
+## 2026-12-01 — the distributed assembly's planning, writeback and closed-form residuals
+
+Measured on PorF (18,751 particles, box 240, padded 480, 10 parts x 8 threads, `reconstruct3D rec_backend=pcg`,
+dell `fwl-c143765`, data on rotational storage), against gridding on the same project (5.0 s assembly). The PCG
+assembly took 72 to 88 s in three runs, of which three items were not the estimator:
+(1) the even half's `end_accum` spent 22 s in `FFTW_MEASURE` planning of the 480^3 work image (10 s budget per plan,
+the odd half reused the wisdom); estimated plans ran the padded transforms no slower (1.15-1.29 s per forward
+transform against 1.41 s), so a 5-smooth padded size is now planned by estimate (`pcg_fft_measured`), the radix-13
+case of decision (6) above keeps measured plans. (2) The 20 raw artifacts (13.3 GB) were written back to disk from
+about 30 s after the workers wrote them until the end of the run (`/proc/meminfo` Writeback, 60 s at about
+200 MB/s), and whichever master phase opened a file in that window stalled 9 to 28 s (the project write, the FSC
+write, the diagnostics); the master now deletes each artifact as soon as it has added it, so they leave the page
+cache unwritten. (3) The closed-form regularized pair's replay residuals (diagnostics only) cost three padded
+operator applications per half; refinement no longer computes them (`cf_residuals`, as `mres_at_exit`). After (1)
+and (2), four alternating runs (two with `SIMPLE_SEED`): assembly 35.1-37.1 s, wall 63.8-65.9 s against 114 s,
+the same FSC (4.52/4.00 A) and cFAR (0.37). Left: the workers' accumulation (16.3 s against gridding's 6.0 s per
+part, peak 2.5 GB against 0.95 GB) and the artifact volume itself (666 MB per part and half against 83 MB).
+
+## 2026-12-01 — PCG as solve3D's backend in every stage
+
+Same PorF set-up as the entry above. Five changes, the first four byte-identical on a seeded run (`SIMPLE_SEED=1`,
+`cmp` of the merged and half maps against the reference run):
+(1) `shift_phorig` looped its 3D phase origin with the slowest index innermost and `fwd_ft` scaled the transform
+in a `workshare`; both now loop in memory order across the team. PCG profile per iteration 6.2 to 1.7 s, assembly
+35 to 20 s. (2) The master reduces the two halves' raw artifacts concurrently (raw read and sum 5.2 to 2.8 s).
+(3) The batch walk forms the KB weights from their separable factors per tap (`apod_vecs_3d_fast`, the product
+`wx*(wy*wz)` of `apod_mat_3d_fast`), not a 27-weight window per sample: the walk of `pcg_accum_bench` 1.02 to
+0.92 s (box 240, 500 planes, 8 threads). (4) Raw artifact version 4 cuts each row after its last nonzero entry:
+13.3 to 7.1 GB per run, raw read 1.45 to 0.64 s, wall 48 to 43 s. (5) solve3D defaults to `rec_backend=pcg` in every
+particle stage (`PCG_START_STAGE` removed; `AUTOMSK_START_STAGE` stays 7) and `bootstrap_rec3D`'s bootstrap map runs
+on the caller's backend at the default budget (2 iterations) instead of gridding. A solve3D run with PCG in every
+stage (before (2)-(4), bootstrap map at 5 iterations) took 2701 s against 2708-3059 s for the gridding runs, final
+FSC 4.46/4.00 A as on gridding; the standalone `bootstrap_rec3D` at iteration 117 now takes 105 s against 141 s,
+bootstrap map and shipped map at the same FSC (4.52/4.05 A) and cFAR (0.374/0.375) as with 5 iterations. Left: the
+worker accumulation (about 16 s per part against gridding's 6 s).

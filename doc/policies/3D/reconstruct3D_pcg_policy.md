@@ -47,18 +47,25 @@ once into its state/half accumulation and is never reread during PCG iterations.
 In distributed execution, each worker atomically publishes one versioned raw
 artifact per `(state,half,part)`. It contains the unfolded complex `B`, real
 `D`, contributor count, applied weight mass, weight-set identity, geometry, and
-provenance. The format is version 3 (magic `SIMPLE_PCG_RAW03`, 2026-10-26). Its
+provenance. The format is version 4 (magic `SIMPLE_PCG_RAW04`, 2026-12-01). Its
 header carries the applied mass as a 64-bit real beside the integer contributor
 count; under hard labels the mass is the count. It also carries the identity of
 the state weight set the part was built under, its generation and layout
 digest, both zero under hard labels. The payload, present only when the
-contributor count is positive, is the half of each accumulator the fold reads:
-for every `m`-slice the rows `h = 0 .. lims3(1,2)-1` followed by the wrapped
-Nyquist mate stored at `h = lims3(1,1)` (the row `lims3(1,2)` is never
-scattered into); version 2 wrote the full both-sign-`h` lattice. No reader of
+contributor count is positive, is the half of each accumulator the fold reads,
+one record per `m`-slice: for every `k`-row the entries `h = 0 .. lims3(1,2)-1`
+followed by the wrapped Nyquist mate stored at `h = lims3(1,1)` (the row
+`lims3(1,2)` is never scattered into), cut after the row's last entry where `B`
+or `D` is nonzero; the record leads with the kept length of every row. A cut
+entry is +0 and adding it leaves a sum unchanged, so the reduction is the
+same bytes as that of the whole half (version 3 wrote the whole half, about
+twice the volume at box 240; version 2 the full both-sign-`h` lattice). No reader of
 an earlier version is kept: a chain of an earlier version is stale and re-seeded.
 The master validates and adds these artifacts in ascending part-number order,
-and stops when a part's weight-set identity differs from its own. Only after
+and stops when a part's weight-set identity differs from its own. It deletes
+each artifact as soon as it has added it (nothing reads it again): on one node
+the page cache then drops it before writeback instead of flushing some 13 GB at
+box 240 to disk while the solves run. Only after
 the complete state/half reduction does it fold the RHS, calculate rho floors,
 finalize `Khat`, or solve. Empty partitions publish a valid header-only artifact so the
 association order and completeness check do not depend on particle balance.
@@ -309,7 +316,8 @@ base preconditioners; unmeasured voxels where the prior acts and everything
 beyond the data sphere get factor 0 (the base map holds only support-leaked noise there,
 which the factor 1 used to ship as a layer of power at Nyquist). The closed form is shipped as is (`maxits_ml=0`,
 the default; `ITS=0`, `STOP=closed_form`, `RESID`/`MRES` its residuals
-against the replay system). `maxits_ml>0` runs that many coupled PCG
+against the replay system; in refinement, where they cost three padded
+operator applications per half and iteration, they are not computed and read -1). `maxits_ml>0` runs that many coupled PCG
 iterations of the regularized system FROM the closed form (`rtol=0`, no
 start rejection, an indefinite stop falls back to the closed form) and adds
 a `CF MRES a -> b` line with the FSC between the start and the solved map
@@ -873,9 +881,12 @@ place on the image's buffers through `get_rmat_ptr`/`get_cmat_ptr`
 (`embed_fft`, `ifft_crop`, the folds, `finalize_khat`): no copy in or out.
 From `PCG_FFT_MEASURE_MIN_BOXPD` (200 in `simple_pcg_lattice`, the size from
 which the image threads its plans) the work image's plans are measured
-(`FFTW_MEASURE` under the image's time budget) instead of estimated, and the
+(`FFTW_MEASURE` under the image's time budget) instead of estimated when the
+padded size has a prime factor above 5 (`pcg_fft_measured`), and the
 measured plan's wisdom serves every later operator of the same size in the
-process, so a run pays the planning once per crop. A measured plan is chosen
+process, so a run pays the planning once per crop. A 5-smooth size is planned
+by estimate: at padded box 480 measuring took 22 s per process and the
+estimated plans were no slower. A measured plan is chosen
 by timing, so the rounding of a solve is fixed within a process but may
 differ between processes; small fixtures stay on the estimate heuristic and
 remain run-to-run identical. The wave projector's work image follows the
@@ -888,12 +899,12 @@ full both-sign-h lattice (section 4).
 A `rec_backend=gridding` versus `rec_backend=pcg` comparison in solve3D
 is meaningful because the two paths share everything but the estimator:
 
-- stages 1-6 are gridding on both (`PCG_START_STAGE=7` since 2026-11-18, 6 from 2026-11-08,
-  3 before); the stage
+- every particle stage runs the requested backend (PCG is solve3D's default since 2026-12-01; before it
+  `PCG_START_STAGE` kept stages 1-6 on gridding: 7 from 2026-11-18, 6 from 2026-11-08, 3 before); the stage
   ladder, the FSC=0.5 promotion, the uncapped NU-stage handoff, early
-  stopping, the sigma2 handling, the matching references and the final
-  bootstrap_rec3D sequence (gridding bootstrap map, residual sigma pass)
-  are backend-agnostic; only the final map's solver differs;
+  stopping, the sigma2 handling and the final
+  bootstrap_rec3D sequence (bootstrap map on the run's backend, residual sigma pass)
+  are shared; the estimator of every map differs;
 - the worker-side particle preparation is the same (noise normalization
   against the same mask, edge taper, FFT), the same sigma2 weights and CTF
   parameters enter both accumulations, and the KB stencil and its

@@ -610,8 +610,9 @@ contains
 
     !> Distributed master: reduce raw worker B,D artifacts in ascending part
     !! order, then perform all folding, finalization and PCG locally. For each
-    !! even/odd pair, construction and teardown stay serial while the two fully
-    !! prepared PCG solves execute concurrently with disjoint thread budgets.
+    !! even/odd pair, set-up, finalization and teardown stay serial while the two
+    !! halves' raw reductions, and then their fully prepared PCG solves, execute
+    !! concurrently (the solves with disjoint thread budgets).
     !! refinement: a solve at fixed iterations skips the exit iteration's preconditioner application, which
     !! only serves MRES (reported for the iteration before); the final reconstruction calls without it.
     subroutine execute_rec3D_pcg_distributed_master( params, build, cline, nu_align_lps, bench, refinement )
@@ -630,6 +631,9 @@ contains
             integer           :: prior_npositive    = 0
             character(len=8)  :: half               = '', solve_kind = ''
             real(dp)          :: time_reduce        = 0.0_dp, time_finalize = 0.0_dp, time_solve = 0.0_dp
+            real(dp)          :: time_sum           = 0.0_dp  !< the reduction's slice summation; the rest is read I/O
+            integer(int64)    :: raw_bytes          = 0_int64 !< bench: the raw bytes the reduction read
+            integer           :: nraw               = 0       !< bench: the raw files the reduction read
             real              :: prior_positive_min = 0.0, prior_positive_max = 0.0
             real              :: prior_to_khat_l1   = 0.0, prior_to_khat_rms = 0.0
             logical           :: l_ml_solve         = .false., ready = .false., l_concurrent = .false.
@@ -1029,8 +1033,7 @@ contains
             bt%rt_proj_write = toc(t_bench)
             t_bench = tic()
         endif
-        ! Delete raw artifacts only after every state has completed. Until this
-        ! point they remain a restart/debug boundary for a failed master solve.
+        ! raw artifacts are deleted as they are reduced; this removes those of states that were not
         do state = 1, params%nstates
             do eo = 0, 1
                 do part = 1, params%nparts
@@ -1630,6 +1633,9 @@ contains
                     &THROW_HARD('distributed PCG base solve cannot take replay warm starts')
                 call prepare_distributed_half_job(state_here, 0, 'even', solve_kind, even_job)
                 call prepare_distributed_half_job(state_here, 1, 'odd', solve_kind, odd_job)
+                call reduce_distributed_half_pair(even_job, odd_job)
+                call close_distributed_half_job(even_job)
+                call close_distributed_half_job(odd_job)
             endif
             n_even_here = even_job%nptcls
             n_odd_here  = odd_job%nptcls
@@ -1703,10 +1709,11 @@ contains
             if( L_BENCH_GLOB ) bt%rt_finish = bt%rt_finish + toc(t_pair)
         end subroutine reduce_solve_state_pair
 
-        ! Preparation is deliberately serial. It owns mask memoization, FFTW
-        ! planning, raw-accumulator I/O, trail writes, prior attachment and
-        ! initial-guess construction. Only fully prepared, half-owned operators
-        ! cross the OpenMP sections boundary below.
+        ! Set-up, trail writes, finalization, prior attachment and initial-guess construction are deliberately
+        ! serial: they own mask memoization, FFTW planning and the log. Only the raw reduction of the base pair
+        ! (reduce_distributed_half_pair) and fully prepared, half-owned operators cross an OpenMP sections
+        ! boundary. The regularized pair is prepared whole here; the base pair is set up here, reduced, then
+        ! closed by close_distributed_half_job.
         subroutine prepare_distributed_half_job( state_here, eo_here, half, solve_kind, job, &
                 &fsc_prior, warm_start )
             integer,                    intent(in)             :: state_here, eo_here
@@ -1714,14 +1721,7 @@ contains
             type(distributed_half_job), intent(inout)          :: job
             real,                       optional,   intent(in) :: fsc_prior(:)
             type(image),                optional, intent(in)   :: warm_start
-            type(string)            :: fname
-            integer                 :: part_here, n_part, n_full_half
-            real(dp)                :: part_mass
-            integer(int64)          :: part_wset_id(2)
-            integer(timer_int_kind) :: t_phase, t_bench_half
-            real(dp)                :: rt_sum_part, rt_sum_half
-            real                    :: realized_fraction, update_weight, current_scale
-            logical                 :: l_chain_exists, l_seed_chain
+            integer(timer_int_kind) :: t_bench_half
 
             job%state = state_here
             job%eo = eo_here
@@ -1757,35 +1757,89 @@ contains
             call set_pcg_solve_support(job%pcgop, params, state_support_msk, l_state_support)
             call job%pcgop%begin_reduction
             if( L_BENCH_GLOB ) bt%rt_op_setup = bt%rt_op_setup + toc(t_bench_half)
+        end subroutine prepare_distributed_half_job
+
+        !> the base pair's raw reductions, the two halves concurrently when the master has the threads: each
+        !! reads its own artifacts into its own accumulators in ascending part order, so the sums do not change
+        subroutine reduce_distributed_half_pair( even, odd )
+            type(distributed_half_job), intent(inout) :: even, odd
+            integer(timer_int_kind) :: t_pair
+            real(dp) :: rt_pair, rt_busy
+            if( L_BENCH_GLOB ) t_pair = tic()
+            if( pcg_master_nthreads >= 2 )then
+                !$omp parallel sections num_threads(2) default(shared)
+                !$omp section
+                call reduce_distributed_half_job(even)
+                !$omp section
+                call reduce_distributed_half_job(odd)
+                !$omp end parallel sections
+            else
+                call reduce_distributed_half_job(even)
+                call reduce_distributed_half_job(odd)
+            endif
+            if( L_BENCH_GLOB )then
+                rt_pair = real(toc(t_pair),dp)
+                ! the pair's wall time, split between summation and read I/O as the halves spent theirs
+                rt_busy = even%time_reduce + odd%time_reduce
+                if( rt_busy > 0._dp )then
+                    bt%rt_sum  = bt%rt_sum  + rt_pair * (even%time_sum + odd%time_sum) / rt_busy
+                    bt%rt_read = bt%rt_read + rt_pair * max(0._dp, 1._dp - (even%time_sum + odd%time_sum) / rt_busy)
+                endif
+                bt%raw_bytes = bt%raw_bytes + even%raw_bytes + odd%raw_bytes
+                bt%nraw      = bt%nraw      + even%nraw      + odd%nraw
+            endif
+        end subroutine reduce_distributed_half_pair
+
+        !> one half's raw reduction (a carried chain, else the parts' artifacts); touches only job and files of its half
+        subroutine reduce_distributed_half_job( job )
+            type(distributed_half_job), intent(inout) :: job
+            type(string)            :: fname
+            integer                 :: part_here, n_part
+            real(dp)                :: part_mass, rt_sum_part
+            integer(int64)          :: part_wset_id(2)
+            integer(timer_int_kind) :: t_phase
             ! the reduction's summation and scaling are timed apart from its read I/O
-            rt_sum_half = 0._dp
+            job%time_sum  = 0._dp
+            job%raw_bytes = 0_int64
+            job%nraw      = 0
             t_phase = tic()
             if( params%l_trail_rec .and. l_chain_carry )then
                 ! a carried chain is the whole of this iteration's data
-                fname = refine3D_pcg_trail_accum_fname(state_here, half)
-                if( L_BENCH_GLOB ) call add_raw_read_size(fname)
-                call job%pcgop%add_raw_accum_weighted(fname, state_here, eo_here, 1, 1, &
-                    &chain_provenance, 1.0, job%nptcls, mass=job%mass, rt_sum=rt_sum_half)
+                fname = refine3D_pcg_trail_accum_fname(job%state, job%half)
+                if( L_BENCH_GLOB ) call add_raw_read_size(fname, job)
+                call job%pcgop%add_raw_accum_weighted(fname, job%state, job%eo, 1, 1, &
+                    &chain_provenance, 1.0, job%nptcls, mass=job%mass, rt_sum=job%time_sum)
                 call fname%kill
             else
                 do part_here = 1, params%nparts
-                    fname = refine3D_pcg_raw_accum_fname(state_here, part_here, params%numlen, half)
-                    if( L_BENCH_GLOB ) call add_raw_read_size(fname)
-                    call job%pcgop%add_raw_accum(fname, state_here, eo_here, part_here, params%nparts, &
+                    fname = refine3D_pcg_raw_accum_fname(job%state, part_here, params%numlen, job%half)
+                    if( L_BENCH_GLOB ) call add_raw_read_size(fname, job)
+                    call job%pcgop%add_raw_accum(fname, job%state, job%eo, part_here, params%nparts, &
                         &provenance, n_part, mass=part_mass, wset_id=part_wset_id, rt_sum=rt_sum_part)
                     if( any(part_wset_id /= wset_id) ) THROW_HARD('a raw PCG part belongs to another state weight set')
-                    job%nptcls = job%nptcls + n_part
-                    job%mass   = job%mass   + part_mass
-                    rt_sum_half = rt_sum_half + rt_sum_part
+                    ! read once (the regularized pair reuses the operator): deleted now, a node's page cache
+                    ! drops it before writeback instead of flushing gigabytes to disk under the solves
+                    call del_file(fname)
+                    job%nptcls   = job%nptcls   + n_part
+                    job%mass     = job%mass     + part_mass
+                    job%time_sum = job%time_sum + rt_sum_part
                     call fname%kill
                 enddo
             endif
             job%time_reduce = real(toc(t_phase),dp)
-            if( L_BENCH_GLOB )then
-                bt%rt_sum  = bt%rt_sum  + rt_sum_half
-                bt%rt_read = bt%rt_read + max(0._dp, job%time_reduce - rt_sum_half)
-                t_bench_half = tic()
-            endif
+        end subroutine reduce_distributed_half_job
+
+        !> the base half after its reduction: the trailing chain, finalization and the zero start
+        subroutine close_distributed_half_job( job )
+            type(distributed_half_job), intent(inout) :: job
+            type(string)            :: fname
+            integer                 :: n_part, n_full_half, state_here, eo_here
+            integer(timer_int_kind) :: t_phase, t_bench_half
+            real                    :: realized_fraction, update_weight, current_scale
+            logical                 :: l_chain_exists, l_seed_chain
+            state_here = job%state
+            eo_here    = job%eo
+            if( L_BENCH_GLOB ) t_bench_half = tic()
             if( job%nptcls == 0 )then
                 call job%pcgop%kill
                 return
@@ -1801,7 +1855,7 @@ contains
                     if( n_full_half < job%nptcls ) &
                         &THROW_HARD('PCG current half population exceeds its full population')
                 endif
-                fname = refine3D_pcg_trail_accum_fname(state_here, half)
+                fname = refine3D_pcg_trail_accum_fname(state_here, job%half)
                 l_chain_exists = file_exists(fname)
                 if( params%l_trail_rec )then
                     if( realized_fraction <= 0.0 ) &
@@ -1820,7 +1874,7 @@ contains
                     if( .not. l_chain_exists .or. 1.0-update_weight <= 0.01 ) &
                         &call job%pcgop%scale_raw_accum(realized_fraction)
                     write(logfhandle,'(A,I0,A,A,A,F8.4,A,F8.4)') '>>> PCG TRAIL | STATE=', state_here, &
-                        &' | HALF=', trim(half), ' | F=', realized_fraction, ' | U=', update_weight
+                        &' | HALF=', trim(job%half), ' | F=', realized_fraction, ' | U=', update_weight
                 else if( l_seed_chain )then
                     call write_chain_half(job%pcgop, fname, state_here, eo_here)
                 endif
@@ -1850,7 +1904,7 @@ contains
             allocate(job%x(params%box_crop,params%box_crop,params%box_crop), source=0.0)
             job%l_nonzero = .false.
             job%ready = .true.
-        end subroutine prepare_distributed_half_job
+        end subroutine close_distributed_half_job
 
         !> The regularized pair is its base pair's operator, kept by finish_distributed_half_job and
         !! regularized: the support in force now, P_tau from the base pair's FSC, the preconditioner
@@ -1886,14 +1940,15 @@ contains
             job%ready = .true.
         end subroutine prepare_regularized_half_job
 
-        !> bench: one raw accumulator about to be read and its size
-        subroutine add_raw_read_size( fname )
-            class(string), intent(in) :: fname
+        !> bench: one raw accumulator about to be read into job's reduction, and its size
+        subroutine add_raw_read_size( fname, job )
+            class(string),              intent(in)    :: fname
+            type(distributed_half_job), intent(inout) :: job
             integer(int64) :: nbytes
             nbytes = -1_int64
             inquire(file=fname%to_char(), size=nbytes)
-            bt%raw_bytes = bt%raw_bytes + max(0_int64, nbytes)
-            bt%nraw      = bt%nraw + 1
+            job%raw_bytes = job%raw_bytes + max(0_int64, nbytes)
+            job%nraw      = job%nraw + 1
         end subroutine add_raw_read_size
 
         subroutine solve_distributed_half_pair( even, odd )
@@ -1932,7 +1987,8 @@ contains
             if( job%l_ml_solve )then
                 ! closed form, then maxits_ml coupled iterations from it (always fixed iterations)
                 call job%pcgop%solve_regularized(job%x, params%maxits_ml, job%rel_res_hist, &
-                    &job%niters, job%result, job%x_cf, mres_at_exit=.not. l_refinement)
+                    &job%niters, job%result, job%x_cf, mres_at_exit=.not. l_refinement, &
+                    &cf_residuals=.not. l_refinement)
             else if( job%l_atm_solve )then
                 call job%pcgop%solve_with_cold_restart(job%x, job%l_nonzero, params%maxits_atm, params%rtol_atm, &
                     &job%rel_res_hist, job%niters, job%result, mres_at_exit=.not.(l_refinement .and. params%rtol_atm <= 0.))

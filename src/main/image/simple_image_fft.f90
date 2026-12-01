@@ -11,17 +11,23 @@ contains
 
     module subroutine fwd_ft(self)
         class(image), intent(inout) :: self
+        real    :: rn
+        integer :: k
         if( self%ft ) return
         call self%shift_phorig
         call fftwf_execute_dft_r2c(self%plan_fwd,self%rmat,self%cmat)
         ! now scale the values so that a ifft() of the output yields the
         ! original image back following FFTW
+        rn = real(product(self%ldim))
         if( self%wthreads )then
-            !$omp parallel workshare proc_bind(close)
-            self%cmat = self%cmat/real(product(self%ldim))
-            !$omp end parallel workshare
+            ! an explicit loop: gfortran may run a workshare construct on one thread
+            !$omp parallel do default(shared) private(k) schedule(static) proc_bind(close)
+            do k = 1, self%array_shape(3)
+                self%cmat(:,:,k) = self%cmat(:,:,k)/rn
+            end do
+            !$omp end parallel do
         else
-            self%cmat = self%cmat/real(product(self%ldim))
+            self%cmat = self%cmat/rn
         endif
         self%ft = .true.
     end subroutine fwd_ft
