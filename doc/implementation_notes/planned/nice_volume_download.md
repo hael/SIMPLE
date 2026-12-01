@@ -153,7 +153,8 @@ All decisions are dated 2026-12-01. M marks a maintainer ruling, D a default.
     - The main `<a download>` follows the select's `change` event, which
       `applyVolumeSelection()` already dispatches.
     - A caret menu ("displayed volume (.mrc)", "all volumes (.zip)") appears only when
-      the viewer lists more than one volume.
+      the viewer lists more than one volume. (Menu entries amended the same day by a
+      maintainer ruling: one entry per volume type, see the last Progress entry.)
     - Only classes already in the compiled `nice_lite.css` are used. This was checked,
       so `rounded-l`, `rounded-r` and `border-l` are avoided.
 16. (D) The ZIP entry is a POST form rendered by the server (`csrf_token`, one hidden
@@ -569,3 +570,62 @@ claims; it does not claim the browser checks passed.
   feature remains uncommitted and the plan stays in `planned/`.
 - Cleanup/final preservation evidence: `/Users/maityd2/SIMPLE/codex_logs/nice_volume_download/status_after.txt` and
   `preservation_check.txt`; the scratch `base_tree` is removed at close.
+
+**Amendment, 2026-12-01 (after `fdeec9094`): one menu entry per volume type.**
+
+- **Ruling (M).** The caret menu lists every volume type of the displayed state
+  ("raw (.mrc)", "lowpass (.mrc)", "postprocessed (.mrc)", "postprocessed mirror
+  (.mrc)", whichever exist), then "all volumes (.zip)". The ZIP keeps decision 1
+  (every state × kind the viewer lists), and the split button's main half still
+  saves the displayed volume. "displayed volume (.mrc)" is gone; the displayed type
+  is marked instead.
+- **How.** The template renders one `data-volume-download-item` per volume, in the
+  `volume_outputs` order, with its own `nice_lite:volume_download` href, its state
+  and kind, and its label from `volume_kinds`; other states' items start `hidden`.
+  `initializeVolumeDownload` shows only the displayed option's state and marks its
+  kind (`font-medium text-streamtext`, `aria-current`), on the same `change` event.
+  Decision 3 holds: items never read `option.value`, and their hrefs are never
+  rewritten. No Python, route or server change.
+- **Files:** `_cls3D_volume_viewer.html`, `molstar_volume_viewer.js`,
+  `test_template_integrations.py` (one test updated, one added, one extended).
+- **Met in the sandbox (Linux, Python 3.10, Django 5.2.5 copied from the build
+  venv):** NICE suite 271 tests, the same 13 failures and 2 errors as `HEAD`
+  (270 tests); the five volume-viewer template tests pass; `node --check` OK; a
+  DOM-stub run of the real `initializeVolumeDownload` follows state and kind
+  changes; all 45 classes of the control are in the compiled CSS.
+- **Browser, not yet checked:** on a multistate page the menu lists only the shown
+  state's types and follows the state tile and kind buttons.
+
+**Fix, 2026-12-01: the caret did nothing (maintainer, batch solve3D page).**
+
+- **Cause.** `initializeVolumeDownload` looked up its control with
+  `root.querySelector("[data-volume-download]")`, but every `<option>` of the hidden
+  volume select carries `data-volume-download` (its URL) and comes first. The lookup
+  returned the first option, so since `fdeec9094`, on every page, the caret had no
+  handler, the main link never followed the displayed volume (it kept the first
+  volume's URL), and the ZIP form was never pointed at the hidden frame. The
+  automated gates missed it: the template tests read markup, and the sandbox
+  DOM stub handed the script its elements directly.
+- **Fix.** The control is `data-volume-download-control`. The Mol* viewport also
+  gets `isolation:isolate` (inline; `isolate` is not in the compiled CSS), so Mol*'s
+  own z-indexes stay under the menu; this one is a precaution, as Mol*'s stylesheet
+  could not be read from the sandbox.
+- **Test.** `test_volume_download_script_selectors_each_find_one_element` checks that
+  every `querySelector("[…]")` name in the download script matches exactly one
+  element of the rendered viewer. Against the pre-fix code it fails (3 matches).
+- **Met in the sandbox:** NICE suite 272 tests, the same 13 failures and 2 errors as
+  `HEAD`; `node --check` OK. The real script, run on a DOM parsed from the rendered
+  `batchview.html` (two stages, two states, one and four types) with real attribute
+  lookups, failed "caret click opens the menu" before the fix and passes after: the
+  caret opens and an outside click closes the menu, the main link and the menu follow
+  each of the volumes, picking a type closes the menu, and the ZIP form targets the
+  hidden frame with every path.
+- **Browser, not yet checked:** the batch solve3D page and the two stream pages.
+
+**Fix, 2026-12-01: menu entries looked disabled (maintainer).** The entries carried
+`text-streamicon` (`#d4d4d4`, the icon grey), copied from the panel-header status
+menu, and the amendment above set only the displayed type in `text-streamtext`, so
+the other types read as greyed out. Every entry, the ZIP included, is now
+`text-streamtext`; the displayed type is `font-medium bg-streamring/20`, the
+toolbar's selected-kind look. Tests assert both; suite and batch-page DOM run as
+above, 45 classes present.

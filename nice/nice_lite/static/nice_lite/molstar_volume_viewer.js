@@ -325,8 +325,9 @@ async function initializeMolstarVolumeViewer(root) {
 }
 
 // Download control (see _cls3D_volume_viewer.html). Downloads always fetch the
-// SIMPLE job's own file named by the option's data-volume-download, never the
-// compact Mol* copy behind its value, so they do not wait for Mol* to load.
+// SIMPLE job's own file named by the option's data-volume-download (or a menu
+// item's href, rendered from the same path), never the compact Mol* copy behind
+// the option's value, so they do not wait for Mol* to load.
 const VOLUME_DOWNLOAD_ERROR_MS = 6000;
 const volumeDownloadErrorTimers = new WeakMap();
 let volumeDownloadFrame = null;
@@ -379,11 +380,14 @@ function volumeDownloadFrameName() {
 
 function initializeVolumeDownload(root) {
     const sourceSelect = root.querySelector("[data-volume-source]");
-    const control = root.querySelector("[data-volume-download]");
+    // Not "[data-volume-download]": every option carries that attribute (its URL)
+    // and comes first, so the control has a name of its own.
+    const control = root.querySelector("[data-volume-download-control]");
     if (!sourceSelect || !control) {
         return;
     }
     const links = control.querySelectorAll("[data-volume-download-link]");
+    const items = control.querySelectorAll("[data-volume-download-item]");
     const toggle = control.querySelector("[data-volume-download-toggle]");
     const menu = control.querySelector("[data-volume-download-menu]");
     const form = control.querySelector("[data-volume-download-all]");
@@ -399,6 +403,22 @@ function initializeVolumeDownload(root) {
             link.href = url;
             link.title = title;
         }
+        // The menu offers each volume type of the displayed state; each item keeps
+        // its own server-rendered href, and the displayed type is marked the way the
+        // toolbar marks the selected kind button.
+        for (const item of items) {
+            const sameState = item.dataset.volumeDownloadState === option.dataset.volumeState;
+            const displayed = sameState
+                && item.dataset.volumeDownloadKind === option.dataset.volumeKind;
+            item.classList.toggle("hidden", !sameState);
+            item.classList.toggle("font-medium", displayed);
+            item.classList.toggle("bg-streamring/20", displayed);
+            if (displayed) {
+                item.setAttribute("aria-current", "true");
+            } else {
+                item.removeAttribute("aria-current");
+            }
+        }
     };
 
     const setMenuOpen = (open) => {
@@ -413,7 +433,7 @@ function initializeVolumeDownload(root) {
         event.stopPropagation();
         setMenuOpen(menu.classList.contains("hidden"));
     });
-    for (const link of links) {
+    for (const link of [...links, ...items]) {
         link.addEventListener("click", () => setMenuOpen(false));
     }
     if (form) {

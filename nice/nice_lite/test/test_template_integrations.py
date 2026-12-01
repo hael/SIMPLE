@@ -1208,13 +1208,13 @@ class TemplateIntegrationTests(SimpleTestCase):
         self.assertNotIn("molstar@5.11.0", default_off)
 
     @staticmethod
-    def _volume_output(kind, name):
+    def _volume_output(kind, name, state=1):
         return {
             "path": f"/workspace/9_solve3D/{name}",
             "cache_version": "123-456",
             "name": name,
             "stage": "stage1",
-            "state": 1,
+            "state": state,
             "kind": kind,
             "width": 64,
             "height": 64,
@@ -1223,6 +1223,17 @@ class TemplateIntegrationTests(SimpleTestCase):
             "minimum": -2.0,
             "maximum": 8.0,
         }
+
+    @staticmethod
+    def _volume_download_items(rendered):
+        """Return (attributes, class tokens, text) for each per-volume download menu item."""
+        items = []
+        for attributes, text in re.findall(
+            r"<a\b([^>]*\bdata-volume-download-item\b[^>]*)>(.*?)</a>", rendered, re.S,
+        ):
+            classes = re.search(r'\bclass="([^"]*)"', attributes).group(1).split()
+            items.append((attributes, classes, " ".join(text.split())))
+        return items
 
     def test_volume_viewer_downloads_name_the_original_files(self):
         outputs = [
@@ -1249,7 +1260,28 @@ class TemplateIntegrationTests(SimpleTestCase):
 
         first_download = reverse("nice_lite:volume_download", args=[outputs[0]["path"]])
         self.assertEqual(rendered.count(f'href="{first_download}"'), 2)
+
+        # The menu offers each volume type as its own original file; the displayed one is marked.
+        # Its only other entry is the ZIP.
+        self.assertEqual(rendered.count('role="menuitem"'), len(outputs) + 1)
+        items = self._volume_download_items(rendered)
+        self.assertEqual(len(items), len(outputs))
+        for (attributes, classes, text), output, label in zip(items, outputs, ("raw", "lowpass")):
+            href = re.search(r'\bhref="([^"]*)"', attributes).group(1)
+            self.assertEqual(href, reverse("nice_lite:volume_download", args=[output["path"]]))
+            self.assertIn(f'data-volume-download-state="{output["state"]}"', attributes)
+            self.assertIn(f'data-volume-download-kind="{output["kind"]}"', attributes)
+            self.assertIn("download", attributes.split())
+            self.assertEqual(text, f"{label} (.mrc)")
+            self.assertNotIn("hidden", classes)
+            # Every type reads as clickable (not the pale icon grey); the displayed one is tinted.
+            self.assertIn("text-streamtext", classes)
+            self.assertNotIn("text-streamicon", classes)
+        self.assertTrue({"font-medium", "bg-streamring/20"} <= set(items[0][1]))
+        self.assertFalse({"font-medium", "bg-streamring/20"} & set(items[1][1]))
+
         self.assertIn(f'action="{reverse("nice_lite:volume_zip")}"', rendered)
+        self.assertIn("all volumes (.zip)", rendered)
         self.assertEqual(rendered.count('name="src"'), len(outputs))
         for output in outputs:
             self.assertIn(f'<input type="hidden" name="src" value="{output["path"]}">', rendered)
@@ -1261,6 +1293,33 @@ class TemplateIntegrationTests(SimpleTestCase):
             self._read_template("includes/_cls3D_viewer.html"),
         )
 
+    def test_volume_viewer_menu_lists_the_displayed_states_volume_types(self):
+        outputs = [
+            self._volume_output("volpath", "recvol_state01.mrc", state=1),
+            self._volume_output("lppath", "recvol_state01_lp.mrc", state=1),
+            self._volume_output("volpath", "recvol_state02.mrc", state=2),
+            self._volume_output("lppath", "recvol_state02_lp.mrc", state=2),
+        ]
+        rendered = render_to_string("includes/_cls3D_volume_viewer.html", {
+            "volume_outputs": outputs,
+            "volume_kinds": [{"key": "volpath", "label": "raw"}, {"key": "lppath", "label": "lowpass"}],
+        })
+
+        # One item per state and type; only the first (displayed) state's types start visible.
+        items = self._volume_download_items(rendered)
+        self.assertEqual(len(items), len(outputs))
+        for (attributes, classes, text), output in zip(items, outputs):
+            href = re.search(r'\bhref="([^"]*)"', attributes).group(1)
+            self.assertEqual(href, reverse("nice_lite:volume_download", args=[output["path"]]))
+            self.assertIn(f'data-volume-download-state="{output["state"]}"', attributes)
+            self.assertEqual("hidden" in classes, output["state"] != 1)
+        self.assertEqual([text for _a, _c, text in items], ["raw (.mrc)", "lowpass (.mrc)"] * 2)
+
+        # "all volumes" still archives every state and type the viewer lists.
+        self.assertEqual(rendered.count('name="src"'), len(outputs))
+        for output in outputs:
+            self.assertIn(f'<input type="hidden" name="src" value="{output["path"]}">', rendered)
+
     def test_volume_viewer_with_one_volume_offers_only_the_download_button(self):
         rendered = render_to_string("includes/_cls3D_volume_viewer.html", {
             "volume_outputs": [self._volume_output("volpath", "recvol_state01.mrc")],
@@ -1270,7 +1329,31 @@ class TemplateIntegrationTests(SimpleTestCase):
         self.assertIn("data-volume-download-link", rendered)
         self.assertNotIn("data-volume-download-toggle", rendered)
         self.assertNotIn("data-volume-download-menu", rendered)
+        self.assertNotIn("data-volume-download-item", rendered)
         self.assertNotIn(reverse("nice_lite:volume_zip"), rendered)
+
+    def test_volume_download_script_selectors_each_find_one_element(self):
+        # Every option carries data-volume-download (its URL), so a querySelector on that
+        # name found the first option instead of the control and the caret never opened.
+        script = (
+            Path(__file__).resolve().parents[1] / "static" / "nice_lite" / "molstar_volume_viewer.js"
+        ).read_text(encoding="utf-8")
+        download_section = script[script.index("// Download control"):script.index("// Hidden stage panels")]
+        selectors = set(re.findall(r'querySelector\("\[([\w-]+)\]"\)', download_section))
+        self.assertIn("data-volume-download-control", selectors)
+
+        rendered = render_to_string("includes/_cls3D_volume_viewer.html", {
+            "volume_outputs": [
+                self._volume_output("volpath", "recvol_state01.mrc"),
+                self._volume_output("lppath", "recvol_state01_lp.mrc"),
+            ],
+            "volume_kinds": [{"key": "volpath", "label": "raw"}, {"key": "lppath", "label": "lowpass"}],
+        })
+        tags = re.findall(r"<[a-zA-Z][^>]*>", rendered)
+        for attribute in sorted(selectors):
+            with self.subTest(attribute=attribute):
+                matches = [tag for tag in tags if re.search(rf"\s{attribute}(?=[\s=/>])", tag)]
+                self.assertEqual(len(matches), 1, matches)
 
     def test_volume_download_script_never_uses_the_viewer_copy(self):
         script_path = (
@@ -1282,6 +1365,9 @@ class TemplateIntegrationTests(SimpleTestCase):
         download_control = script[start:script.index("// Hidden stage panels", start)]
 
         self.assertIn("dataset.volumeDownload", download_control)
+        # Menu items follow the displayed option's state and kind, not its Mol* URL.
+        self.assertIn("dataset.volumeDownloadState === option.dataset.volumeState", download_control)
+        self.assertIn("dataset.volumeDownloadKind === option.dataset.volumeKind", download_control)
         self.assertNotIn("option.value", download_control)
         self.assertNotIn("sourceSelect.value", download_control)
         self.assertNotIn("Blob", script)

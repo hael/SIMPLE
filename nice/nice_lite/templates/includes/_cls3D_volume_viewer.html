@@ -9,11 +9,13 @@
   `path`, served via the project-scoped nice_lite:volume route.
   The download control saves the SIMPLE job's original file at that same `path`
   (nice_lite:volume_download, per option in `data-volume-download`), never the
-  compact Mol* copy behind the option's value; with more than one volume a menu
-  also posts every `path` to nice_lite:volume_zip. Optional
+  compact Mol* copy behind the option's value. With more than one volume a caret
+  menu lists one original-file link per volume, labelled with its kind from
+  `volume_kinds`, and shows only the displayed state's links (the displayed kind
+  marked); its last entry posts every `path` to nice_lite:volume_zip. Optional
   `volume_download_label` (the batch stage key) goes into the ZIP's name.
-  initializeVolumeDownload() in molstar_volume_viewer.js keeps the link on the
-  displayed volume.
+  initializeVolumeDownload() in molstar_volume_viewer.js keeps the main link and
+  the menu on the displayed volume.
 {% endcomment %}
 <style>
     [data-basic-3d-viewer] > .msp-plugin {
@@ -67,7 +69,7 @@
         <div class="flex flex-row items-center">
             <div class="mr-2 text-[11px] text-streamlabel">iso surface</div>
             {% include 'includes/_slider.html' with range_min=0 range_max=1 range_step=0.001 range_value=0.3 range_id='volume_isovalue' range_class='w-48' range_data_attribute='data-volume-isovalue' range_aria_label='iso surface' text_min=0 text_max=1 text_step=0.001 text_id='volume_isovalue_text' text_class='w-20 pl-[5px] text-[11px] bg-transparent text-right' text_data_attribute='data-volume-isovalue-text' text_aria_label='iso surface value' %}
-            <div data-volume-download class="relative ml-3 flex flex-row items-center">
+            <div data-volume-download-control class="relative ml-3 flex flex-row items-center">
                 <div class="flex flex-row items-stretch overflow-hidden rounded border border-streamline">
                     <a data-volume-download-link href="{% url 'nice_lite:volume_download' volume_outputs.0.path %}" download
                        title="download the displayed volume (.mrc)"
@@ -89,18 +91,24 @@
                 {% if volume_outputs|length > 1 %}
                 <div data-volume-download-menu role="menu"
                      class="hidden absolute right-0 top-full mt-1 z-30 min-w-[110px] bg-streambar border border-streamline rounded-lg shadow-lg py-1">
-                    <a data-volume-download-link role="menuitem" href="{% url 'nice_lite:volume_download' volume_outputs.0.path %}" download
-                       class="w-full flex items-center gap-2 px-3 py-1.5 whitespace-nowrap text-[11px] text-streamicon hover:bg-streamsurface">
-                        displayed volume (.mrc)
+                    {% for volume in volume_outputs %}
+                    <a data-volume-download-item role="menuitem" href="{% url 'nice_lite:volume_download' volume.path %}" download
+                       data-volume-download-state="{{ volume.state }}"
+                       data-volume-download-kind="{{ volume.kind }}"
+                       title="download state {{ volume.state }} ({% for kind in volume_kinds %}{% if kind.key == volume.kind %}{{ kind.label }}{% endif %}{% empty %}{{ volume.kind }}{% endfor %}) (.mrc)"
+                       class="w-full flex items-center gap-2 px-3 py-1.5 whitespace-nowrap text-[11px] text-streamtext hover:bg-streamsurface{% if forloop.first %} font-medium bg-streamring/20{% endif %}{% if volume.state != volume_outputs.0.state %} hidden{% endif %}">
+                        {% for kind in volume_kinds %}{% if kind.key == volume.kind %}{{ kind.label }}{% endif %}{% empty %}{{ volume.kind }}{% endfor %} (.mrc)
                     </a>
-                    <form data-volume-download-all method="post" action="{% url 'nice_lite:volume_zip' %}">
+                    {% endfor %}
+                    <form data-volume-download-all method="post" action="{% url 'nice_lite:volume_zip' %}"
+                          class="mt-1 border-t border-streamline">
                         {% csrf_token %}
                         {% for volume in volume_outputs %}
                         <input type="hidden" name="src" value="{{ volume.path }}">
                         {% endfor %}
                         <input type="hidden" name="label" value="{{ volume_download_label|default:'' }}">
                         <button type="submit" role="menuitem"
-                                class="w-full flex items-center gap-2 px-3 py-1.5 whitespace-nowrap text-left text-[11px] text-streamicon hover:bg-streamsurface">
+                                class="w-full flex items-center gap-2 px-3 py-1.5 whitespace-nowrap text-left text-[11px] text-streamtext hover:bg-streamsurface">
                             all volumes (.zip)
                         </button>
                     </form>
@@ -114,9 +122,10 @@
         </div>
     </div>
 
+    {# isolation keeps Mol*'s own z-indexes inside the viewport, under the download menu. #}
     <div data-volume-viewport
          class="relative min-h-0 min-w-0 flex-1 overflow-hidden rounded-md bg-white"
-         style="min-height:22rem">
+         style="min-height:22rem;isolation:isolate">
         <div data-volume-molstar data-basic-3d-viewer role="region"
              class="absolute inset-0"
              aria-label="Interactive Mol* 3D volume viewer; drag to rotate and scroll to zoom"></div>
