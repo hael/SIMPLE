@@ -73,8 +73,8 @@ jobs:
         if: matrix.os == 'ubuntu-26.04'
         run: |
              sudo apt-get update
-             echo "Install Basic Dependencies (no GTK: this leg builds with --exclude-gtk)"
-             sudo apt-get install -y gcc gfortran cmake make liblzma-dev libtiff-dev libwebp-dev libfftw3-dev libjpeg-dev gnuplot sqlite3 openmpi-bin libopenmpi-dev libcoarrays-openmpi-dev libcurl4-openssl-dev pkg-config
+             echo "Install Basic Dependencies (including GTK for simple_viewer)"
+             sudo apt-get install -y gcc gfortran cmake make liblzma-dev libtiff-dev libwebp-dev libfftw3-dev libjpeg-dev gnuplot sqlite3 openmpi-bin libopenmpi-dev libcoarrays-openmpi-dev libcurl4-openssl-dev libgtk-3-dev pkg-config
 
       - name: Install dependencies (macOS)
         if: matrix.os == 'macos-latest'
@@ -90,11 +90,10 @@ jobs:
              brew install pkgconf
              brew install curl
 
-      # the Linux leg proves the build without GTK 3 (USE_GTK=OFF), with no GTK package installed
-      - name: Build SIMPLE with coarrays, without GTK (Linux)
+      - name: Build SIMPLE with coarrays and GTK (Linux)
         if: matrix.os == 'ubuntu-26.04'
         run: |
-             ./compile_coarrays.sh --exclude-gtk
+             ./compile_coarrays.sh
 
       - name: Build SIMPLE with coarrays (MacOS)
         if: matrix.os == 'macos-latest'
