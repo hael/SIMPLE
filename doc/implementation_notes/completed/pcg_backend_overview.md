@@ -324,7 +324,12 @@ PCG master phase is ~16 s per refinement iteration against gridding's
 workers write the raw accumulators. On a 133-iteration solve3D that is
 7460 s against 4820 s. Iterations of CG themselves are cheap (~1 s per
 half per iteration under the kernel operator); the cost is the
-accumulation and the master's reduction, not the solve.
+accumulation and the master's reduction, not the solve. Since 2026-11-30
+the accumulation threads across each batch of particles instead of within
+each particle (decision log): on a 16-core Linux machine a batch takes 0.49
+of its former time at sixteen threads, and the reconstruction stage of
+`reconstruct3D`, with the parallel zeroing and the worker's FFT planning
+removed in the same change, 0.42 to 0.69, with identical outputs.
 
 ## 9. Tests
 

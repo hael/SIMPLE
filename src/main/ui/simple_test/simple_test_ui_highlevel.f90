@@ -18,6 +18,7 @@ type(ui_program),          target    :: class_student
 type(ui_program),          target    :: particle_sieving_2
 type(ui_program),          target    :: polar_matching_bench
 type(ui_program),          target    :: rec_insert_bench
+type(ui_program),          target    :: pcg_accum_bench
 type(ui_program),          target    :: multistate_workflows
 type(ui_program),          target    :: state_fixture
 type(ui_program),          target    :: pcg_recon
@@ -53,6 +54,7 @@ contains
         call new_particle_sieving_2(tsttab)
         call new_polar_matching_bench(tsttab)
         call new_rec_insert_bench(tsttab)
+        call new_pcg_accum_bench(tsttab)
         call new_multistate_workflows(tsttab)
         call new_state_fixture(tsttab)
         call new_simulated_workflow(tsttab)
@@ -88,6 +90,7 @@ contains
         write(logfhandle,'(A)') particle_sieving_2%name%to_char()
         write(logfhandle,'(A)') polar_matching_bench%name%to_char()
         write(logfhandle,'(A)') rec_insert_bench%name%to_char()
+        write(logfhandle,'(A)') pcg_accum_bench%name%to_char()
         write(logfhandle,'(A)') multistate_workflows%name%to_char()
         write(logfhandle,'(A)') state_fixture%name%to_char()
         write(logfhandle,'(A)') simulated_workflow%name%to_char()
@@ -385,6 +388,41 @@ contains
         ! add to ui_hash
         call add_ui_program('rec_insert_bench', rec_insert_bench, tsttab, UI_CATEGORY)
     end subroutine new_rec_insert_bench
+
+    subroutine new_pcg_accum_bench( tsttab )
+        class(ui_hash), intent(inout) :: tsttab
+        ! PROGRAM SPECIFICATION
+        call pcg_accum_bench%new(&
+        &'pcg_accum_bench',&                        ! name
+        &'time the PCG reconstructor''s batch accumulation per team',&
+        &'Synthetic planes (random complex values, one weight per plane, a noise spectrum, one CTF, random shifts, '//&
+        &'fixed seed) of one orientation fixture accumulated into the PCG reconstructor''s right-hand side and '//&
+        &'density by accumulate_batch, two arms alternating within each round: the per-particle loop (plane) and the '//&
+        &'batch walk by its rule (batch, its range count and lattice index reported); per fixture, box and point '//&
+        &'group, at the team nthr: a warm round, then niter timed rounds; each round''s bytes are compared word for '//&
+        &'word with the first arm at one thread. Pin the team with taskset. A measurement with no thresholds and no '//&
+        &'CTest entry: rows are appended to ./pcg_accum_bench.tsv in rec_insert_bench''s columns '//&
+        &'(doc/implementation_notes/planned/pcg_batch_accumulation.md)',&
+        &'simple_test_exec',&                       ! executable
+        &.false., display_name='PCG Accumulation Benchmark')                                     ! requires sp_project
+        call pcg_accum_bench%add_input(UI_PARM, 'suite', 'str', 'Orientation fixture', &
+            &'Run one fixture of plane normals: uniform (uniformly random), top (within 10 degrees of the third lattice '//&
+            &'axis), side (within 10 degrees of the plane across it), tilt (a single-axis series from -60 to 60 degrees) '//&
+            &'or cube (three clusters within 10 degrees of the lattice axes); list prints them. Default runs all five', &
+            &'', .false., '')
+        call pcg_accum_bench%add_input(UI_PARM, 'box', 'num', 'Box', &
+            &'Run one box (even, at least 16). Default runs 96, 160 and 256', 'pixels', .false., 0.)
+        call pcg_accum_bench%add_input(UI_PARM, 'pgrp', 'str', 'Point group', &
+            &'Run one point group. Default runs c1, c4 and d2', '', .false., '')
+        call pcg_accum_bench%add_input(UI_PARM, 'nptcls', 'num', 'Planes', &
+            &'Planes per batch', '# planes{500}', .false., 500.)
+        call pcg_accum_bench%add_input(UI_PARM, 'niter', 'num', 'Timed rounds', &
+            &'Timed rounds after the warm one; the median, minimum and maximum are written', &
+            &'# rounds{7; 3 at one thread}', .false., 7.)
+        call pcg_accum_bench%add_input(UI_COMP, nthr, required_override=.false.)
+        ! add to ui_hash
+        call add_ui_program('pcg_accum_bench', pcg_accum_bench, tsttab, UI_CATEGORY)
+    end subroutine new_pcg_accum_bench
 
     subroutine new_multistate_workflows( tsttab )
         class(ui_hash), intent(inout) :: tsttab

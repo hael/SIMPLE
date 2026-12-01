@@ -16,6 +16,7 @@ public :: pcg_lattice, PCG_FFT_MEASURE_MIN_BOXPD
 public :: plane_loc, rim_free, win_wraps, win_below_fold, scatter_window, scatter_window_pair
 public :: scatter_window_pair_nowrap, scatter_window_cmplx_nowrap
 public :: slab_count, slab_planes, slab_k_range
+public :: rim_row_start, range_k_interval, scatter_window_pair_range, scatter_window_pair_nowrap_range
 
 !> padded boxes from here get measured FFTW plans for an operator's work image (the size from which the
 !! image threads its plans); below it the estimate heuristic keeps small fixtures run-to-run identical
@@ -623,38 +624,49 @@ contains
         shi = min(slo + self%wdim - 1, self%wlims(2))
     end subroutine slab_planes
 
-    !> the k-interval [klo, khi] of plane row h (flat section at rot, loc = padf [h,k,0] rot) whose
-    !! windows start in the planes [slo, shi]: nint(loc(3)) - iwinsz in [slo, shi]. The interval is
-    !! widened by one sample at either end (the caller applies the exact test) and clipped to the
-    !! disk; klo > khi when the row misses the slab
+    !> the k-interval [klo, khi] of plane row h (flat section at rot, loc = padf [h,k,0] rot) holding
+    !! every window that starts in the planes [slo, shi]: nint(loc(3)) - iwinsz in [slo, shi]. A superset
+    !! (row_k_interval), the caller applies the exact test; klo > khi when the row misses the slab
     pure subroutine slab_k_range( self, h, rot, slo, shi, klo, khi )
         class(pcg_lattice), intent(in)  :: self
         integer,            intent(in)  :: h, slo, shi
         real,               intent(in)  :: rot(3,3)
         integer,            intent(out) :: klo, khi
-        real    :: a, b, lo, hi, t1, t2, tmax
-        integer :: kmax
+        call row_k_interval(self, h, rot, 3, real(slo + self%iwinsz) - 0.5, real(shi + self%iwinsz) + 0.5, klo, khi)
+    end subroutine slab_k_range
+
+    !> the k-interval [klo, khi] of plane row h holding every sample whose loc(idx) lies in [flo, fhi], clipped to the
+    !! disk: the computed loc departs from the line a + b k by its rounding, so the interval is widened by that in
+    !! k-steps, and is the whole row when the slope is lost in it; klo > khi when the row misses
+    pure subroutine row_k_interval( self, h, rot, idx, flo, fhi, klo, khi )
+        class(pcg_lattice), intent(in)  :: self
+        integer,            intent(in)  :: h, idx
+        real,               intent(in)  :: rot(3,3), flo, fhi
+        integer,            intent(out) :: klo, khi
+        real    :: a, b, t1, t2, tmax, tol
+        integer :: kmax, m
         klo = 1
         khi = 0
         if( h*h > self%sqlp ) return
         kmax = int(sqrt(real(self%sqlp - h*h)))
-        a    = real(self%padf) * real(h) * rot(1,3)
-        b    = real(self%padf) * rot(2,3)
-        lo   = real(slo + self%iwinsz) - 0.5
-        hi   = real(shi + self%iwinsz) + 0.5
-        if( b == 0.0 )then
-            ! the whole row lies in one plane
-            if( a < lo - 0.5 .or. a > hi + 0.5 ) return
+        a    = real(self%padf) * real(h) * rot(1,idx)
+        b    = real(self%padf) * rot(2,idx)
+        ! a few spacings of the largest |loc| (unit-norm columns)
+        tol  = 4.0 * spacing(real(self%padf * self%Rnat))
+        if( a + abs(b) * real(kmax) + tol < flo - 0.5 .or. a - abs(b) * real(kmax) - tol > fhi + 0.5 ) return
+        if( abs(b) * real(2 * kmax + 2) <= tol )then
+            ! zero for an axis-aligned plane
             klo = -kmax
             khi =  kmax
             return
         endif
         tmax = real(kmax) + 2.0
-        t1   = max(-tmax, min(tmax, (lo - a) / b))
-        t2   = max(-tmax, min(tmax, (hi - a) / b))
-        klo  = max(-kmax, floor(min(t1, t2)) - 1)
-        khi  = min( kmax, ceiling(max(t1, t2)) + 1)
-    end subroutine slab_k_range
+        t1   = max(-tmax, min(tmax, (flo - a) / b))
+        t2   = max(-tmax, min(tmax, (fhi - a) / b))
+        m    = 1 + ceiling(tol / abs(b))
+        klo  = max(-kmax, floor(min(t1, t2)) - m)
+        khi  = min( kmax, ceiling(max(t1, t2)) + m)
+    end subroutine row_k_interval
 
     !> KB-weighted scatter of one complex value into the full-range accumulator
     pure subroutine scatter_window( self, i0, w, val, vol_accum )
@@ -752,5 +764,90 @@ contains
             end do
         end do
     end subroutine scatter_window_cmplx_nowrap
+
+    ! RANGE OWNERSHIP: the batch walk of reconstructor_pcg gives each thread a contiguous range of layers along the
+    ! second or third index for a whole batch; it adds only the taps inside its range, so the deposits below are
+    ! scatter_window_pair(_nowrap) with the other taps left out, statement for statement
+
+    !> the k-interval [klo, khi] of plane row h (flat section at rot) holding every window that reaches the layers [lo, hi]
+    !! along lattice index idx (2 or 3): nint(loc(idx)) - iwinsz in [lo - wdim + 1, hi]. A superset (row_k_interval);
+    !! klo > khi when the row misses the range
+    pure subroutine range_k_interval( self, h, rot, idx, lo, hi, klo, khi )
+        class(pcg_lattice), intent(in)  :: self
+        integer,            intent(in)  :: h, idx, lo, hi
+        real,               intent(in)  :: rot(3,3)
+        integer,            intent(out) :: klo, khi
+        call row_k_interval(self, h, rot, idx, real(lo - self%wdim + 1 + self%iwinsz) - 0.5, real(hi + self%iwinsz) + 0.5,&
+            &klo, khi)
+    end subroutine range_k_interval
+
+    !> scatter_window_pair restricted to the taps whose wrapped layer along lattice index idx (2 or 3) lies in [lo, hi]
+    pure subroutine scatter_window_pair_range( self, i0, w, bval, dval, idx, lo, hi, bacc, dacc )
+        class(pcg_lattice),       intent(in)    :: self
+        integer,                  intent(in)    :: i0(3), idx, lo, hi
+        real,                     intent(in)    :: w(self%wdim,self%wdim,self%wdim), dval
+        complex,                  intent(in)    :: bval
+        complex,                  intent(inout) :: bacc(self%lims3(1,1):self%lims3(1,2),&
+                                                       &self%lims3(2,1):self%lims3(2,2),&
+                                                       &self%lims3(3,1):self%lims3(3,2))
+        real,                     intent(inout) :: dacc(self%lims3(1,1):self%lims3(1,2),&
+                                                       &self%lims3(2,1):self%lims3(2,2),&
+                                                       &self%lims3(3,1):self%lims3(3,2))
+        integer :: di, dj, dk, hh, kk, mm
+        do dk = 1, self%wdim
+            mm = self%wrap(i0(3)+dk-1)
+            if( idx == 3 )then
+                if( mm < lo .or. mm > hi ) cycle
+            endif
+            do dj = 1, self%wdim
+                kk = self%wrap(i0(2)+dj-1)
+                if( idx == 2 )then
+                    if( kk < lo .or. kk > hi ) cycle
+                endif
+                do di = 1, self%wdim
+                    hh = self%wrap(i0(1)+di-1)
+                    bacc(hh,kk,mm) = bacc(hh,kk,mm) + w(di,dj,dk) * bval
+                    dacc(hh,kk,mm) = dacc(hh,kk,mm) + w(di,dj,dk) * dval
+                end do
+            end do
+        end do
+    end subroutine scatter_window_pair_range
+
+    !> scatter_window_pair_nowrap restricted to the taps whose layer along lattice index idx (2 or 3) lies in [lo, hi]
+    pure subroutine scatter_window_pair_nowrap_range( self, i0, w, bval, dval, idx, lo, hi, bacc, dacc )
+        class(pcg_lattice),       intent(in)    :: self
+        integer,                  intent(in)    :: i0(3), idx, lo, hi
+        real,                     intent(in)    :: w(self%wdim,self%wdim,self%wdim), dval
+        complex,                  intent(in)    :: bval
+        complex,                  intent(inout) :: bacc(self%lims3(1,1):self%lims3(1,2),&
+                                                       &self%lims3(2,1):self%lims3(2,2),&
+                                                       &self%lims3(3,1):self%lims3(3,2))
+        real,                     intent(inout) :: dacc(self%lims3(1,1):self%lims3(1,2),&
+                                                       &self%lims3(2,1):self%lims3(2,2),&
+                                                       &self%lims3(3,1):self%lims3(3,2))
+        integer :: di, dj, dk, h0, kk, mm, dj_lo, dj_hi, dk_lo, dk_hi
+        h0    = i0(1)
+        dj_lo = 1
+        dj_hi = self%wdim
+        dk_lo = 1
+        dk_hi = self%wdim
+        if( idx == 3 )then
+            dk_lo = max(1, lo - i0(3) + 1)
+            dk_hi = min(self%wdim, hi - i0(3) + 1)
+        else
+            dj_lo = max(1, lo - i0(2) + 1)
+            dj_hi = min(self%wdim, hi - i0(2) + 1)
+        endif
+        do dk = dk_lo, dk_hi
+            mm = i0(3) + dk - 1
+            do dj = dj_lo, dj_hi
+                kk = i0(2) + dj - 1
+                do di = 1, self%wdim
+                    bacc(h0+di-1,kk,mm) = bacc(h0+di-1,kk,mm) + w(di,dj,dk) * bval
+                    dacc(h0+di-1,kk,mm) = dacc(h0+di-1,kk,mm) + w(di,dj,dk) * dval
+                end do
+            end do
+        end do
+    end subroutine scatter_window_pair_nowrap_range
 
 end module simple_pcg_lattice

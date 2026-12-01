@@ -100,6 +100,12 @@ type, extends(commander_base) :: commander_test_rec_insert_bench
     procedure :: execute      => exec_test_rec_insert_bench
 end type commander_test_rec_insert_bench
 
+!> the PCG reconstructor's batch accumulation timed per team on synthetic planes (measure only)
+type, extends(commander_base) :: commander_test_pcg_accum_bench
+  contains
+    procedure :: execute      => exec_test_pcg_accum_bench
+end type commander_test_pcg_accum_bench
+
 type, extends(commander_base) :: commander_test_flex_pca_blobs
   contains
     procedure :: execute      => exec_test_flex_pca_blobs
@@ -263,6 +269,11 @@ interface
         class(commander_test_rec_insert_bench), intent(inout) :: self
         class(cmdline),                         intent(inout) :: cline
     end subroutine exec_test_rec_insert_bench
+
+    module subroutine exec_test_pcg_accum_bench( self, cline )
+        class(commander_test_pcg_accum_bench), intent(inout) :: self
+        class(cmdline),                        intent(inout) :: cline
+    end subroutine exec_test_pcg_accum_bench
 
     module subroutine exec_test_flex_pca_blobs( self, cline )
         class(commander_test_flex_pca_blobs), intent(inout) :: self

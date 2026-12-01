@@ -1144,3 +1144,50 @@ first failed a tolerance drawn from one low calibration seed (its error is the f
 about 1e-9); the two together passed (14.9 %) and were adopted by the run's ruling R11 over that tolerance. The arm
 patches (`P1.patch`, `P2.patch`, `diag_control.patch`), the capture patch with its commands and the evidence are kept
 with the run's scratch (`scratch/keep/patches/`, `scratch/keep/precond/`).
+
+## 2026-11-30 — the accumulation threaded across the batch (run `pcg_slabs`)
+
+`accumulate_batch` now runs a batch walk (`accumulate_walk`): each thread owns a contiguous range of layers of `B` and
+`D` along the second or the third lattice index for a whole chunk of the batch (at most 256 MiB of prepared plane
+values, 338 particles at box 256), adds only the window taps inside its range, and replays the per-particle loop's
+order restricted to its elements (even-slab windows, odd-slab windows, wrapping windows, per particle and symmetry
+copy), so `B` and `D` are that loop's word for word at every team. What forced it: the per-particle loop
+(`accumulate_rhs_density`, slab ownership) meets its team 1 + 3 x symmetry copies times per particle (13 in d2); on
+dell2 it scaled three to five times on sixteen cores, and on the M5 Ultra not past four threads. The loop stays
+unchanged as the reference (`nranges=0`). On dell2 (`pcg_accum_bench`, 270 cells, one range per thread) the walk takes
+0.91 of the loop's time at one thread and 0.49 at sixteen (geometric means) and is faster in every cell, and the
+reconstruction stage, with the two changes below, 0.42 to 0.69 of the base's at sixteen threads on the three
+production sets, with every reproducible output identical. The layout was picked by a protocol frozen before it ran
+(six alternating passes, teams 4, 8 and 16): equal estimated work with one range per thread under a static schedule
+(0.2509 s, geometric mean). Two ranges per thread under a dynamic schedule lost by 1.3 % (4.4 % faster on the four
+performance cores, 2.3 % slower on the eight efficiency cores and 6.3 % on all sixteen; inferred: twice the ranges
+sweep every row twice as often, which pays only where the cores are few and fast); equal thickness with two per thread
+lost by 5.4 %, 22.5 % on the `cube` fixture, whose deposits crowd into a few layers that equal thickness gives to few
+threads. Not built, because no cell needed them: a fallback to the loop for unbalanced partitions and a minimum team.
+Beside it, by the maintainer's rulings and with their own numbers: `begin_reduction` zeroes the accumulators in
+parallel (beta-galactosidase at sixteen threads, `begin_accum` 0.14 s against 1.12 s), and `prep_particles` no longer
+makes the work image, so a distributed worker plans no FFT (unseeded, at sixteen threads, `prep_particles` 0.24 s
+against 18.35 s at box 256). Plan and report: `doc/implementation_notes/planned/pcg_batch_accumulation*.md`; the Mac
+read of the plan's decision 13 (2026-12-01, M5 Ultra) found identical bytes and the walk faster in every cell, 0.89
+of the loop's time at one thread and 0.62 at ten (geometric means), but 0.70 to 0.75 in the keep rule's cell where
+the rule asked for at most 0.50; the maintainer ruled to keep it with the miss on record.
+
+## 2026-11-30 — the accumulation's k-intervals made supersets (run `pcg_slabs`, ruling R8)
+
+The per-particle loop's `slab_k_range` predicted each slab's k-interval of a plane row in single precision with one
+sample of margin, and took the whole row only for an exactly zero slope. When `rot(2,3)` is tiny but not zero (an
+in-plane angle of 180 degrees in single precision gives 8.7e-8) and a row's constant part lies within a few spacings
+of a slab boundary, the rounding of `loc` decides which slab a window falls in far from where the predicted line
+crosses the boundary, and some windows were claimed by no slab: they were missing from both accumulators. Found in
+review of the batch walk; fixed on the maintainer's ruling: `slab_k_range` and the walk's `range_k_interval` now take
+their interval from one rule, `row_k_interval` (widened by the rounding of `loc` in k-steps, the whole row when the
+slope is lost in that rounding), and both are now the complete accumulation (every row walked whole) word for word in
+the tester, in every benchmark row and in production. **The bytes of particles with such rotations change.** In the
+data measured none was affected: 0 of 1.75e9 windows were dropped over the benchmark's 45 cells, streptavidin,
+simulated 6VXX, beta-galactosidase and a `refine3D refine=prob` iteration whose in-plane angles include 180 degrees,
+so all of them kept their bytes; a constructed tester case fails on the old code (48 of 475 checks). The gridding
+reconstructor's `insert_planes_slabs` cannot drop windows this way (double-precision line, a quarter layer of margin,
+whole rows below a slope of 1e-3; a probe with the same rotations agrees with `insert_plane_oversamp` word for word).
+The wider margin costs the per-particle loop, no longer the production path, 4 to 5 % (1.9 more samples visited per
+slab and row); a margin one sample tighter, also a proven superset, restored its time in a scratch test and is left
+to the maintainer.

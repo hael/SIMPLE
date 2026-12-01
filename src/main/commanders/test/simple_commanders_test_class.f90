@@ -104,6 +104,7 @@ use simple_pcg_halfset_tester,               only: run_all_pcg_halfset_tests
 use simple_pcg_sparse_tester,                only: run_all_pcg_sparse_tests
 use simple_pcg_atomic_prior,                 only: run_all_pcg_atomic_prior_tests
 use simple_pcg_lattice_tester,               only: run_all_pcg_lattice_tests
+use simple_reconstructor_pcg,                only: run_all_reconstructor_pcg_tests
 use simple_wave_field_tester,                only: run_all_wave_field_tests
 use simple_wave_imaging_tester,              only: run_all_wave_imaging_tests
 use simple_wave_multislice_tester,           only: run_all_wave_multislice_tests
@@ -530,6 +531,7 @@ contains
         call add_suite(s, n, 'state assignment rules',    run_all_state_assignment_tests)
         call add_suite(s, n, 'atomic prior',              run_all_pcg_atomic_prior_tests)
         call add_suite(s, n, 'PCG lattice',               run_all_pcg_lattice_tests)
+        call add_suite(s, n, 'PCG batch accumulation',    run_all_reconstructor_pcg_tests)
         call add_suite(s, n, 'wave field',                run_all_wave_field_tests)
         call add_suite(s, n, 'wave imaging',              run_all_wave_imaging_tests)
         call add_suite(s, n, 'wave multislice',           run_all_wave_multislice_tests)

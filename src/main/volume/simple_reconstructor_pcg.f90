@@ -15,7 +15,8 @@ use simple_ctf,               only: ctf
 use simple_cartesian_fourier, only: gather_packed_window
 use simple_gridding,          only: kb_stencil_centered_crop_inv_envelope_1d
 use simple_pcg_lattice,       only: pcg_lattice, plane_loc, rim_free, win_wraps, win_below_fold, scatter_window, &
-    &scatter_window_pair, scatter_window_pair_nowrap, slab_count, slab_planes, slab_k_range, PCG_FFT_MEASURE_MIN_BOXPD
+    &scatter_window_pair, scatter_window_pair_nowrap, slab_count, slab_planes, slab_k_range, PCG_FFT_MEASURE_MIN_BOXPD, &
+    &rim_row_start, range_k_interval, scatter_window_pair_range, scatter_window_pair_nowrap_range
 use simple_pcg_atomic_prior,  only: pcg_atomic_prior
 use simple_pcg_solver,        only: pcg_operator, pcg_solver_options, pcg_solver_outcome, pcg_solve, &
     &PCG_STOP_INDEFINITE, PCG_XTOL, PCG_RESID_REPLACE, PCG_RHO_FLOOR_FRAC
@@ -27,6 +28,7 @@ public :: PCG_OP_MATRIXFREE, PCG_OP_KERNEL
 public :: pcg_raw_accum_compatible, read_pcg_raw_accum_header
 public :: measure_closed_form_agreement, handle_cold_restart_outcome, report_pcg_solve, report_closed_form_agreement
 public :: write_closed_form_diagnostics, validate_solved_map
+public :: run_all_reconstructor_pcg_tests
 private
 #include "simple_local_flags.inc"
 
@@ -39,6 +41,8 @@ integer,           parameter :: PCG_RAW_PROV_LEN      = 256
 real,              parameter :: PCG_SUPPORT_DIV_MIN   = 0.1 !< window floor of the x/window warm-start conversion, see window_div
 real,              parameter :: PCG_RHO_SAMPLED_FRAC  = 0.1 !< density below this fraction of its shell's measured mean is unmeasured, see finalize_density_accum
 character(len=16), parameter :: PCG_RAW_ACCUM_MAGIC   = 'SIMPLE_PCG_RAW03'
+! The batch walk (accumulate_walk): a chunk's prepared plane values take at most this many bytes
+integer(int64),    parameter :: PCG_ACC_CHUNK_BYTES = 268435456_int64
 
 real,             parameter, public :: PCG_LAMBDA = 1.0e-3 !< the Tikhonov coefficient of production reconstructions
 !> a nonzero start whose initial relative residual exceeds this is discarded
@@ -145,6 +149,9 @@ type, extends(pcg_lattice) :: reconstructor_pcg
     procedure, private :: pack_half_slice
     procedure, private :: add_half_slice
     procedure, private :: accumulate_rhs_density
+    procedure, private :: accumulate_walk
+    procedure, private :: range_layout
+    procedure, private :: walk_range
     procedure, private :: finalize_density_accum
     procedure, private :: finalize_khat
     procedure          :: set_lambda_relative
@@ -222,6 +229,12 @@ type, extends(pcg_operator) :: reconstructor_pcg_adapter
     procedure :: precond => reconstruction_vector_precond
     procedure :: dot     => reconstruction_vector_dot
 end type reconstructor_pcg_adapter
+
+interface
+    !> white-box tests (submodule simple_reconstructor_pcg_tester, built only with BUILD_TESTS=ON)
+    module subroutine run_all_reconstructor_pcg_tests()
+    end subroutine run_all_reconstructor_pcg_tests
+end interface
 
 contains
 
@@ -717,7 +730,6 @@ contains
             self%wts      = weights
             self%sqrt_wts = sqrt(weights)
         endif
-        call self%ensure_wimg
     end subroutine prep_particles
 
     !> point-group operators for coordinate replication: each plane pixel is
@@ -1112,16 +1124,24 @@ contains
     !! adding worker artifacts, workers use begin_accum after prep_particles
     subroutine begin_reduction( self )
         class(reconstructor_pcg), intent(inout) :: self
+        integer :: m
         if( allocated(self%acc_work) ) deallocate(self%acc_work)
         if( allocated(self%b_work)   ) deallocate(self%b_work)
         if( allocated(self%b_rhs)    ) deallocate(self%b_rhs)
         if( allocated(self%b_rhs_nosupp) ) deallocate(self%b_rhs_nosupp)
         allocate(self%acc_work(self%lims3(1,1):self%lims3(1,2),&
                               &self%lims3(2,1):self%lims3(2,2),&
-                              &self%lims3(3,1):self%lims3(3,2)), source=0.0)
+                              &self%lims3(3,1):self%lims3(3,2)))
         allocate(self%b_work(self%lims3(1,1):self%lims3(1,2),&
                             &self%lims3(2,1):self%lims3(2,2),&
-                            &self%lims3(3,1):self%lims3(3,2)), source=cmplx(0.,0.))
+                            &self%lims3(3,1):self%lims3(3,2)))
+        ! zeroed by the team, layer by layer, so that no single thread touches every page first
+        !$omp parallel do default(shared) private(m) schedule(static) proc_bind(close)
+        do m = self%lims3(3,1), self%lims3(3,2)
+            self%acc_work(:,:,m) = 0.0
+            self%b_work(:,:,m)   = cmplx(0.,0.)
+        end do
+        !$omp end parallel do
         self%l_accum = .true.
         self%l_rhs   = .false.
         self%reduction_next_part = 1
@@ -1130,26 +1150,43 @@ contains
         self%reduction_eo        = -1
     end subroutine begin_reduction
 
-    !> accumulates one batch (particles ifrom .. ifrom+nb-1 of the selection) into both accumulators
-    subroutine accumulate_batch( self, y_batch, nb, ifrom )
+    !> accumulates one batch (particles ifrom .. ifrom+nb-1 of the selection) into both accumulators by the batch walk;
+    !! nranges = 0 takes the per-particle loop (accumulate_rhs_density), the same bytes; ranges_used and index_used
+    !! report the walk's ranges and lattice index of the first chunk (zero for the per-particle loop)
+    subroutine accumulate_batch( self, y_batch, nb, ifrom, nranges, ranges_used, index_used )
         class(reconstructor_pcg), intent(inout) :: self
         integer,                  intent(in)    :: nb, ifrom
         complex,                  intent(in)    :: y_batch(self%lims2(1,1):self%lims2(1,2),&
                                                           &self%lims2(2,1):self%lims2(2,2), nb)
+        integer,        optional, intent(in)    :: nranges
+        integer,        optional, intent(out)   :: ranges_used, index_used
         complex, allocatable :: bacc(:,:,:)
         real,    allocatable :: dacc(:,:,:)
+        integer :: nr_used, idx_used
+        logical :: l_loop
         if( .not. self%l_accum ) THROW_HARD('begin_accum has not been called; accumulate_batch')
-        if( nb < 1 ) return
-        if( ifrom < 1 .or. ifrom + nb - 1 > self%nptcls )then
-            THROW_HARD('batch range outside the particle selection; accumulate_batch')
+        nr_used  = 0
+        idx_used = 0
+        if( nb >= 1 )then
+            if( ifrom < 1 .or. ifrom + nb - 1 > self%nptcls )then
+                THROW_HARD('batch range outside the particle selection; accumulate_batch')
+            endif
+            l_loop = .false.
+            if( present(nranges) ) l_loop = nranges == 0
+            if( l_loop )then
+                ! move_alloc detaches the accumulators from self before they are passed
+                ! next to intent(inout) self (an aliasing the standard lets compilers exploit)
+                call move_alloc(self%b_work, bacc)
+                call move_alloc(self%acc_work, dacc)
+                call self%accumulate_rhs_density(y_batch, nb, ifrom, bacc, dacc)
+                call move_alloc(bacc, self%b_work)
+                call move_alloc(dacc, self%acc_work)
+            else
+                call self%accumulate_walk(y_batch, nb, ifrom, nranges=nranges, nr_used=nr_used, idx_used=idx_used)
+            endif
         endif
-        ! move_alloc detaches the accumulators from self before they are passed
-        ! next to intent(inout) self (an aliasing the standard lets compilers exploit)
-        call move_alloc(self%b_work, bacc)
-        call move_alloc(self%acc_work, dacc)
-        call self%accumulate_rhs_density(y_batch, nb, ifrom, bacc, dacc)
-        call move_alloc(bacc, self%b_work)
-        call move_alloc(dacc, self%acc_work)
+        if( present(ranges_used) ) ranges_used = nr_used
+        if( present(index_used)  ) index_used  = idx_used
     end subroutine accumulate_batch
 
     !> atomically publishes one worker's raw B and D (no folding, deapodization, flooring or solve
@@ -1654,6 +1691,292 @@ contains
         !$omp end parallel
         deallocate(weighted, absT2)
     end subroutine accumulate_rhs_density
+
+    !> the batch walk: per chunk of the batch (its prepared plane values at most PCG_ACC_CHUNK_BYTES) the values
+    !! (prepare_fused_planes), the ranges (range_layout, or idx_force and bounds_force) and their walk (walk_range);
+    !! nranges > 0 sets the rule's range count and chunk_max the particles of a chunk; the bytes do not depend on any
+    subroutine accumulate_walk( self, y_batch, nb, ifrom, nranges, idx_force, bounds_force, chunk_max, nr_used, idx_used )
+        class(reconstructor_pcg), intent(inout) :: self
+        integer,                  intent(in)    :: nb, ifrom
+        complex,                  intent(in)    :: y_batch(self%lims2(1,1):self%lims2(1,2),&
+                                                          &self%lims2(2,1):self%lims2(2,2), nb)
+        integer,        optional, intent(in)    :: nranges, idx_force, bounds_force(:), chunk_max
+        integer,        optional, intent(out)   :: nr_used, idx_used
+        complex, allocatable :: bacc(:,:,:), wc(:,:,:)
+        real,    allocatable :: dacc(:,:,:), ac(:,:,:), bloc(:,:,:)
+        integer, allocatable :: bounds(:), bh(:,:), bk(:,:)
+        integer(int64) :: n2
+        integer        :: nthr, ithr, ncmax, nc, c0, ifc, ib, nr, idx, ir
+        if( present(nr_used)  ) nr_used  = 0
+        if( present(idx_used) ) idx_used = 0
+        if( nb < 1 ) return
+        if( present(bounds_force) )then
+            if( .not. present(idx_force) ) THROW_HARD('forced ranges need their index; accumulate_walk')
+            if( idx_force /= 2 .and. idx_force /= 3 ) THROW_HARD('the range index is the second or the third; accumulate_walk')
+            if( size(bounds_force) < 2 ) THROW_HARD('no range; accumulate_walk')
+            if( bounds_force(1) /= self%wlims(1) .or. bounds_force(size(bounds_force)) /= self%wlims(2) + 1 )then
+                THROW_HARD('the ranges do not cover the lattice; accumulate_walk')
+            endif
+            if( any(bounds_force(2:) <= bounds_force(:size(bounds_force)-1)) ) THROW_HARD('a range without a layer; accumulate_walk')
+        endif
+        nthr = 1
+        !$ nthr = omp_get_max_threads()
+        n2 = int(self%lims2(1,2) - self%lims2(1,1) + 1, int64) * int(self%lims2(2,2) - self%lims2(2,1) + 1, int64)
+        ncmax = int(max(1_int64, PCG_ACC_CHUNK_BYTES / (12_int64 * n2)))
+        if( present(chunk_max) ) ncmax = max(1, chunk_max)
+        ncmax = min(ncmax, nb)
+        nr = nthr
+        if( present(nranges) )then
+            if( nranges > 0 ) nr = nranges
+        endif
+        allocate(wc(self%lims2(1,1):self%lims2(1,2), self%lims2(2,1):self%lims2(2,2), ncmax))
+        allocate(ac(self%lims2(1,1):self%lims2(1,2), self%lims2(2,1):self%lims2(2,2), ncmax))
+        ! each thread's odd-slab windows of one symmetry copy, in row order
+        allocate(bh(n2,nthr), bk(n2,nthr), bloc(3,n2,nthr))
+        ! move_alloc as in accumulate_batch: the accumulators are not passed next to intent(inout) self
+        call move_alloc(self%b_work, bacc)
+        call move_alloc(self%acc_work, dacc)
+        do c0 = 0, nb - 1, ncmax
+            nc  = min(ncmax, nb - c0)
+            ifc = ifrom + c0
+            ! the plane values by prepare_fused_planes itself, its work-sharing loop across each plane, as the
+            ! per-particle loop makes them
+            !$omp parallel default(shared) private(ib) proc_bind(close)
+            do ib = 1, nc
+                call self%prepare_fused_planes(ifc + ib - 1, y_batch(:,:,c0+ib), wc(:,:,ib), ac(:,:,ib))
+            end do
+            !$omp end parallel
+            if( present(bounds_force) )then
+                idx    = idx_force
+                bounds = bounds_force
+            else
+                call self%range_layout(nc, ifc, wc, ac, nr, idx, bounds)
+            endif
+            if( c0 == 0 )then
+                if( present(nr_used)  ) nr_used  = size(bounds) - 1
+                if( present(idx_used) ) idx_used = idx
+            endif
+            ! one task per range; a thread adds only inside its range, so no two threads write one element
+            !$omp parallel do default(shared) private(ir,ithr) schedule(static) proc_bind(close)
+            do ir = 1, size(bounds) - 1
+                ithr = 1
+                !$ ithr = omp_get_thread_num() + 1
+                call self%walk_range(nc, ifc, wc, ac, idx, bounds(ir), bounds(ir+1) - 1, bh(:,ithr), bk(:,ithr),&
+                    &bloc(:,:,ithr), bacc, dacc)
+            end do
+            !$omp end parallel do
+        end do
+        call move_alloc(bacc, self%b_work)
+        call move_alloc(dacc, self%acc_work)
+        deallocate(wc, ac, bh, bk, bloc, bounds)
+    end subroutine accumulate_walk
+
+    !> a chunk's ranges: at most nr of them along the second or the third lattice index, whichever has the lighter
+    !! heaviest range (the third on a tie); the estimate is the samples per layer by their window's centre from every
+    !! third row and column, a range costing the samples whose window reaches it and a third of its window layers
+    subroutine range_layout( self, nc, ifc, wc, ac, nr, idx, bounds )
+        class(reconstructor_pcg), intent(in)  :: self
+        integer,                  intent(in)  :: nc, ifc, nr
+        complex,                  intent(in)  :: wc(self%lims2(1,1):self%lims2(1,2), self%lims2(2,1):self%lims2(2,2), nc)
+        real,                     intent(in)  :: ac(self%lims2(1,1):self%lims2(1,2), self%lims2(2,1):self%lims2(2,2), nc)
+        integer,                  intent(out) :: idx
+        integer, allocatable,     intent(out) :: bounds(:)
+        integer(int64), allocatable :: hist(:,:,:), ph(:), pc(:)
+        integer,        allocatable :: first(:), lo_try(:,:)
+        integer(int64) :: blo, bhi, bmid, heavy(2)
+        integer        :: n, nthr, ithr, ib, i, g, h, k, i0(3), a, c, l, ns(2), ireach
+        real           :: loc(3), rot(3,3)
+        n = self%wlims(2) - self%wlims(1) + 1
+        if( nr <= 1 )then
+            idx    = 3
+            bounds = [self%wlims(1), self%wlims(2) + 1]
+            return
+        endif
+        nthr = 1
+        !$ nthr = omp_get_max_threads()
+        ireach = self%wdim - 1 - self%iwinsz
+        allocate(hist(n,2,nthr), source=0_int64)
+        ! balance only, never bytes: the deposited samples by the layer of their window's centre, one column per thread
+        !$omp parallel do default(shared) schedule(dynamic,1) proc_bind(close) private(ib,ithr,i,g,rot,h,k,loc,i0,a,c)
+        do ib = 1, nc
+            ithr = 1
+            !$ ithr = omp_get_thread_num() + 1
+            i = ifc + ib - 1
+            do g = 1, self%nsym
+                rot = matmul(self%rotmats(:,:,i), self%symmats(:,:,g))
+                do h = self%lims2(1,1), self%lims2(1,2), 3
+                    do k = self%lims2(2,1), self%lims2(2,2), 3
+                        if( h*h + k*k > self%sqlp ) cycle
+                        if( ac(h,k,ib) == 0. .and. wc(h,k,ib) == cmplx(0.,0.) ) cycle
+                        loc = plane_loc(self, h, k, rot, 0.)
+                        i0  = nint(loc) - self%iwinsz
+                        if( win_below_fold(self, i0) ) cycle
+                        do a = 2, 3
+                            c = min(max(nint(loc(a)) - self%wlims(1) + 1, 1), n)
+                            hist(c,a-1,ithr) = hist(c,a-1,ithr) + 1_int64
+                        end do
+                    end do
+                end do
+            end do
+        end do
+        !$omp end parallel do
+        allocate(ph(0:n), pc(0:n), first(n+1), lo_try(n+1,2))
+        do a = 1, 2
+            ! prefix sums of the samples by centre (ph) and of the samples whose window covers a layer (pc)
+            ph(0) = 0_int64
+            do l = 1, n
+                ph(l) = ph(l-1) + sum(hist(l,a,:))
+            end do
+            pc(0) = 0_int64
+            do l = 1, n
+                pc(l) = pc(l-1) + ph(min(n, l + self%iwinsz)) - ph(max(0, l - ireach - 1))
+            end do
+            ! the heaviest range as light as possible: bisection on the bound and a greedy fill
+            blo = 0_int64
+            do l = 1, n
+                blo = max(blo, cost3(l, l))
+            end do
+            bhi = max(blo, cost3(1, n))
+            do while( blo < bhi )
+                bmid = blo + (bhi - blo) / 2_int64
+                if( fill(bmid) <= nr )then
+                    bhi = bmid
+                else
+                    blo = bmid + 1_int64
+                endif
+            end do
+            ns(a) = fill(blo)
+            lo_try(1:ns(a),a) = first(1:ns(a))
+            heavy(a) = blo
+        end do
+        a = 2
+        if( heavy(1) < heavy(2) ) a = 1
+        idx = a + 1
+        allocate(bounds(ns(a)+1))
+        bounds(1:ns(a)) = self%wlims(1) + lo_try(1:ns(a),a) - 1
+        bounds(ns(a)+1) = self%wlims(2) + 1
+        deallocate(hist, ph, pc, first, lo_try)
+
+    contains
+
+        ! three times the cost of the range of layers p to q (indices 1 to n)
+        integer(int64) function cost3( p, q )
+            integer, intent(in) :: p, q
+            cost3 = 3_int64 * (ph(min(n, q + self%iwinsz)) - ph(max(0, p - ireach - 1))) + (pc(q) - pc(p - 1))
+        end function cost3
+
+        ! the ranges a greedy fill under bound bnd needs, their first layers in first
+        integer function fill( bnd )
+            integer(int64), intent(in) :: bnd
+            integer :: p, q
+            fill = 0
+            p    = 1
+            do while( p <= n )
+                q = p
+                do while( q < n )
+                    if( cost3(p, q + 1) > bnd ) exit
+                    q = q + 1
+                end do
+                fill = fill + 1
+                first(fill) = p
+                p = q + 1
+            end do
+        end function fill
+
+    end subroutine range_layout
+
+    !> one range [lo, hi] along lattice index idx: per particle and symmetry copy the windows of even slabs, of odd
+    !! slabs (kept in bh, bk, bloc) and the wrapping ones, taps inside the range only; an element's windows of one phase
+    !! start in one slab, so this is accumulate_rhs_density's order restricted to the range (pcg_lattice, SLAB OWNERSHIP)
+    subroutine walk_range( self, nc, ifc, wc, ac, idx, lo, hi, bh, bk, bloc, bacc, dacc )
+        class(reconstructor_pcg), intent(in)    :: self
+        integer,                  intent(in)    :: nc, ifc, idx, lo, hi
+        complex,                  intent(in)    :: wc(self%lims2(1,1):self%lims2(1,2), self%lims2(2,1):self%lims2(2,2), nc)
+        real,                     intent(in)    :: ac(self%lims2(1,1):self%lims2(1,2), self%lims2(2,1):self%lims2(2,2), nc)
+        integer,                  intent(inout) :: bh(:), bk(:)
+        real,                     intent(inout) :: bloc(:,:)
+        complex,                  intent(inout) :: bacc(self%lims3(1,1):self%lims3(1,2),&
+                                                       &self%lims3(2,1):self%lims3(2,2),&
+                                                       &self%lims3(3,1):self%lims3(3,2))
+        real,                     intent(inout) :: dacc(self%lims3(1,1):self%lims3(1,2),&
+                                                       &self%lims3(2,1):self%lims3(2,2),&
+                                                       &self%lims3(3,1):self%lims3(3,2))
+        real    :: loc(3), w(self%wdim,self%wdim,self%wdim), rot(3,3)
+        integer :: ib, i, g, h, k, i0(3), klo, khi, ilo, ihi, kmax, kb, iseg, nodd, j
+        logical :: l_end
+        ! a window that wraps along idx reaches only the wdim - 1 layers at either end of it
+        l_end = lo <= self%wlims(1) + self%wdim - 2 .or. hi >= self%wlims(2) - self%wdim + 2
+        do ib = 1, nc
+            i = ifc + ib - 1
+            do g = 1, self%nsym
+                rot  = matmul(self%rotmats(:,:,i), self%symmats(:,:,g))
+                nodd = 0
+                do h = self%lims2(1,1), self%lims2(1,2)
+                    call range_k_interval(self, h, rot, idx, lo, hi, klo, khi)
+                    do k = klo, khi
+                        if( h*h + k*k > self%sqlp ) cycle
+                        if( ac(h,k,ib) == 0. .and. wc(h,k,ib) == cmplx(0.,0.) ) cycle
+                        loc = plane_loc(self, h, k, rot, 0.)
+                        i0  = nint(loc) - self%iwinsz
+                        if( win_wraps(self, i0) ) cycle
+                        if( i0(idx) > hi .or. i0(idx) + self%wdim - 1 < lo ) cycle
+                        if( win_below_fold(self, i0) ) cycle
+                        if( mod((i0(3) - self%wlims(1)) / self%wdim, 2) == 1 )then
+                            ! an odd slab's window: after every even slab's
+                            nodd       = nodd + 1
+                            bh(nodd)   = h
+                            bk(nodd)   = k
+                            bloc(:,nodd) = loc
+                            cycle
+                        endif
+                        call self%kbwin%apod_mat_3d_fast(loc, self%iwinsz, self%wdim, w)
+                        call scatter_window_pair_nowrap_range(self, i0, w, self%padsc * wc(h,k,ib), ac(h,k,ib), idx, lo, hi,&
+                            &bacc, dacc)
+                    end do
+                end do
+                do j = 1, nodd
+                    h   = bh(j)
+                    k   = bk(j)
+                    loc = bloc(:,j)
+                    i0  = nint(loc) - self%iwinsz
+                    call self%kbwin%apod_mat_3d_fast(loc, self%iwinsz, self%wdim, w)
+                    call scatter_window_pair_nowrap_range(self, i0, w, self%padsc * wc(h,k,ib), ac(h,k,ib), idx, lo, hi,&
+                        &bacc, dacc)
+                end do
+                ! the wrapping windows last, the rim in row order (scatter_rim's two segments per row)
+                do h = self%lims2(1,1), self%lims2(1,2)
+                    if( h*h > self%sqlp ) cycle
+                    kmax = int(sqrt(real(self%sqlp - h*h)))
+                    kb   = rim_row_start(self, h, 0.)
+                    ilo  = -kmax
+                    ihi  =  kmax
+                    ! an inner range is reached only by windows that do not wrap along idx: its own k-interval
+                    if( .not. l_end ) call range_k_interval(self, h, rot, idx, lo, hi, ilo, ihi)
+                    do iseg = 1, 2
+                        if( iseg == 1 )then
+                            klo = max(-kmax, ilo)
+                            khi = min(-kb, ihi)
+                        else
+                            klo = max(kb, -kb + 1, ilo)
+                            khi = min(kmax, ihi)
+                        endif
+                        do k = klo, khi
+                            if( h*h + k*k > self%sqlp   ) cycle
+                            if( rim_free(self, h, k, 0.) ) cycle
+                            if( ac(h,k,ib) == 0. .and. wc(h,k,ib) == cmplx(0.,0.) ) cycle
+                            loc = plane_loc(self, h, k, rot, 0.)
+                            i0  = nint(loc) - self%iwinsz
+                            if( .not. win_wraps(self, i0) ) cycle
+                            if( win_below_fold(self, i0) ) cycle
+                            call self%kbwin%apod_mat_3d_fast(loc, self%iwinsz, self%wdim, w)
+                            call scatter_window_pair_range(self, i0, w, self%padsc * wc(h,k,ib), ac(h,k,ib), idx, lo, hi,&
+                                &bacc, dacc)
+                        end do
+                    end do
+                end do
+            end do
+        end do
+    end subroutine walk_range
 
     !> closes accumulation: folds the RHS once, derives preconditioner and optionally Khat;
     !! with d_raw the raw density is handed out instead of freed and the RHS is also kept

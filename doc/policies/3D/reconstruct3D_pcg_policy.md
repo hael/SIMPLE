@@ -188,8 +188,9 @@ particle-image I/O. Peak image/plane memory is therefore constant in particle
 count.
 
 Streaming accumulation fuses those two updates. For each particle it evaluates
-the CTF, rotated coordinate, and KB interpolation window once, then updates
-both accumulators in the same coloured OpenMP traversal. The monolithic RHS
+the CTF once per sample and the rotated coordinate and KB interpolation window
+once per range of the batch walk that the window reaches (section 4), then
+updates both accumulators with the same window. The monolithic RHS
 and density routines remain the monolithic test oracle; the streaming-versus-
 monolithic gate covers both single-batch and multi-batch fused accumulation.
 It gates `B` and the `D`-derived kernel directly at `1e-6` relative error. The
@@ -492,15 +493,45 @@ removing edge artefacts where deapodization amplifies hardest, it shrinks the
 problem: at `mskdiam` 180 in a 256 box the sphere is ~18% of the volume. Edge
 profile is production's `cosedge_r2_3d`.
 
-**Scatter reproducibility.** The production accumulation
-(`accumulate_rhs_density`) is parallelized by slab
-ownership (`pcg_lattice`, `slab_count`/`slab_planes`/`slab_k_range`): the
-accumulator's third axis, its slowest in memory, is cut into slabs `wdim`
-planes thick, a window belongs to the slab its first plane lies in, even
-slabs are scattered before odd ones and each slab by one thread, which walks
-only the `k`-intervals of each plane row that reach its slabs. Concurrent
-windows are a whole plane apart — no race and no shared cache line — and
-every element receives its windows in one fixed order at any thread count.
+**Scatter reproducibility.** The production accumulation (`accumulate_batch`)
+threads across a batch of particles: the batch walk (`accumulate_walk`,
+2026-11-30). Each thread owns a contiguous range of layers of both accumulators
+along the second or the third lattice index for a whole chunk of the batch and
+adds only the window taps inside its range (`scatter_window_pair_range`,
+`scatter_window_pair_nowrap_range` in `pcg_lattice`), so no two threads write one
+element; the team meets once per particle while it prepares a chunk's plane
+values and never inside the walk (the reference loop meets 1 + 3 x symmetry
+copies times per particle). Every element receives its windows in the order of
+the per-particle reference loop (`accumulate_rhs_density`, run with
+`nranges=0`), whose slab ownership defines it: the third axis, the
+slowest in memory, is cut into slabs `wdim` planes thick, a window belongs to the
+slab its first plane lies in, and per particle and symmetry copy the windows of
+even slabs come before those of odd slabs, then the windows that wrap around the
+lattice's edge, each in the plane's row order. Within one parity the windows that
+reach an element all start in one slab, so a thread that sweeps each row once over
+its range's k-interval, deposits even-slab windows at once, keeps odd-slab windows
+in row order until the sweep ends and then visits the rim adds to each of its
+elements in exactly that order. `B` and `D` are therefore the reference loop's word
+for word at any team and any range layout, and do not depend on the team.
+
+A chunk holds the particles whose prepared plane values (`prepare_fused_planes`:
+the weighted, shifted, whitened value and `|T|^2`, 12 bytes per sample) fit in
+`PCG_ACC_CHUNK_BYTES` (256 MiB, 338 particles at box 256); a cut changes no byte.
+Per chunk the ranges are placed for equal estimated work, one per thread under a
+static schedule: a histogram of the chunk's samples per layer from every third
+row and column, a range costing the samples whose window reaches it plus a third
+of the window layers they put inside it, the contiguous partition whose heaviest
+range is lightest; the index whose heaviest range is lighter is taken, the third
+on a tie. Only `nranges=0` (the tester and the benchmark) takes the reference
+loop. The k-intervals of both (`slab_k_range`, `range_k_interval`) come from one
+rule, `row_k_interval`: widened by the rounding of the computed `loc` in k-steps,
+the whole row when the slope is lost in that rounding, so an interval holds every
+window the exact ownership test accepts. Before 2026-11-30 the reference loop's
+interval had one sample of margin and could drop windows of rotations whose
+`rot(2,3)` is tiny but not zero (an in-plane angle of 180 degrees in single
+precision), from both accumulators; no benchmark or production set measured then
+lost a window, but a particle with such a rotation has different bytes since.
+
 The lattice's generic scatters (`scatter_plane`, `scatter_cube`, the
 matrix-free reference, flex) keep h-strided colouring, whose separation
 guarantee holds on *unwrapped* coordinates only, with stride
@@ -509,16 +540,19 @@ one axis under any rotation, and far enough apart that the concurrent rows of
 one sweep do not share cache lines along the contiguous axis (at half the
 stride they do for a sixth of the orientations, and the scatter runs three
 times slower, 2026-10-26). The accumulator is periodic, so windows that reach
-the wrap boundary can collide after folding under either scheme. All scatter
-sites therefore split: the parallel pass skips any window `win_wraps`
-(in `pcg_lattice`) flags, and a serial pass handles the rim (pre-filtered by `sq_rim`, a radius
-below which wrapping is provably impossible). Serial, not `atomic` — an atomic
-would fix the race but leave summation order thread-dependent, and bitwise
-run-to-run reproducibility is what makes a residual trace usable as a regression
-signal. The rim is a thin outer shell, so the serial cost is small.
+the wrap boundary can collide after folding under colouring and slab
+ownership. Those scatter sites therefore split: the parallel pass skips any
+window `win_wraps` (in `pcg_lattice`) flags, and a serial pass handles the rim
+(pre-filtered by `sq_rim`, a radius below which wrapping is provably
+impossible). Serial, not `atomic` — an atomic would fix the race but leave
+summation order thread-dependent, and bitwise run-to-run reproducibility is what
+makes a residual trace usable as a regression signal. The rim is a thin outer
+shell, so the serial cost is small. The batch walk needs no serial pass: each
+range owner visits the rim after its parity sweeps and adds the wrapped taps
+that land in its range.
 
 **Half-lattice accumulation of Hermitian planes.** The `B` and `D` accumulators
-of the production route (`accumulate_rhs_density`) are
+of the production route (`accumulate_batch`) are
 read only as their `h >= 0` half plus the wrapped Nyquist mate at
 `lims3(1,1)` (`fold_and_ifft`, `finalize_density_accum`). The planes they
 deposit are Hermitian (central sections of real images, real even `|T|^2`), so
@@ -605,8 +639,8 @@ and FSC; a similar operator is not enough.
 Point-group symmetry is applied by **coordinate replication** inside the
 operator: each plane pixel is gathered and scattered at all `M` orientations
 `R_i . S_g`. Replication is applied to `H` (`apply_normal_matrixfree` and the `D`
-of `accumulate_rhs_density`) and to `b` (`apply_adjoint_all`, through `scatter_plane`
-of `pcg_lattice`, and the `B` of `accumulate_rhs_density`), so the system solved is
+of `accumulate_batch`) and to `b` (`apply_adjoint_all`, through `scatter_plane`
+of `pcg_lattice`, and the `B` of `accumulate_batch`), so the system solved is
 consistently symmetrized.
 
 **Composition order is production's.** `matmul(R_i, S_g)` in the row-vector
@@ -742,7 +776,15 @@ operator's gather (`gather_plane`) of `phantom/env`, the envelope-free sections 
 prepares images), so every solve targets the phantom itself; stage 6 gates the envelope
 correction. The adjoint pair `gather_plane`/`scatter_plane` is gated in `unit_reconstruction`
 (`simple_pcg_lattice_tester.f90`), the envelope and its inverse factors in `unit_cart_align3D`
-(`simple_cartesian_fourier_tester.f90`).
+(`simple_cartesian_fourier_tester.f90`). The batch walk is gated in `unit_reconstruction`
+(`suite=pcg_batch_accumulation`, `simple_reconstructor_pcg_tester.f90`), word for word at teams of
+one and four: the walk at forced range layouts along both indices, chunk cuts, the layout rule and a
+batch given in two calls against the reference loop (c1 and d2); the reference loop, the walk at
+three layouts per index and the rule against the complete accumulation (every plane row walked
+whole), with rotations where rounding decides a window's slab, Euler angles on 90-degree grids and
+random ones (c1, c4 and d2); a planted control (the batch in reverse) must differ.
+`simple_test_exec test=pcg_accum_bench` times the walk
+against the reference loop and compares their words (measure-only, test policy section 1.3).
 
 Matrix-free is the oracle for kernel development. Any change to kernel
 construction, scale, masks, symmetry, resolution limiting, weights,
@@ -824,7 +866,9 @@ implemented and tested here rather than repurposed from production gridding.
 
 The operator's `boxpd^3` work image is made on first use by the routines
 that transform (`ensure_wimg`); a worker, which only accumulates and
-publishes raw artifacts, never allocates it. Every padded transform runs in
+publishes raw artifacts, never allocates it (`prep_particles` makes no work
+image since 2026-11-30: a distributed worker plans no FFT, and a shared-memory
+`reconstruct3D` pays the measured planning once, at the master's `end_accum`). Every padded transform runs in
 place on the image's buffers through `get_rmat_ptr`/`get_cmat_ptr`
 (`embed_fft`, `ifft_crop`, the folds, `finalize_khat`): no copy in or out.
 From `PCG_FFT_MEASURE_MIN_BOXPD` (200 in `simple_pcg_lattice`, the size from
