@@ -244,6 +244,8 @@ contains
     end subroutine plot_phrand_fsc
 
     subroutine plot_fsc_area_score( result, fbody )
+        use simple_string_utils, only: posix_quote
+        use simple_fileio,       only: fname_size
         type(fsc_area_score_result), intent(in) :: result
         character(len=*),            intent(in) :: fbody
         type(string)               :: title
@@ -338,11 +340,17 @@ contains
         call CPlot2D__SetYAxisTitle(plot2D, title%to_char())
         call CPlot2D__OutputPostScriptPlot(plot2D, trim(fname_eps)//C_NULL_CHAR)
         call CPlot2D__delete(plot2D)
+        if( file_exists(trim(fname_png)) ) call del_file(fname_png)
         ps2png_cmd = 'gs -q -sDEVICE=png16m -dNOPAUSE -dBATCH -dSAFER -dEPSCrop -r144 '&
-            &//'-dGraphicsAlphaBits=4 -dTextAlphaBits=4 -sOutputFile='//trim(fname_png)//' '//trim(fname_eps)
+            &//'-dGraphicsAlphaBits=4 -dTextAlphaBits=4 -sOutputFile='//posix_quote(trim(fname_png))&
+            &//' - < '//posix_quote(trim(fname_eps))
         call exec_cmdline(ps2png_cmd, suppress_errors=.true., exitstat=iostat)
-        if( iostat == 0 ) call del_file(fname_eps)
-        write(logfhandle,'(A,1X,A)') '>>> FSC area score plot:', trim(fname_png)
+        if( iostat == 0 .and. fname_size(string(trim(fname_png))) > 0 )then
+            call del_file(fname_eps)
+            write(logfhandle,'(A,1X,A)') '>>> FSC area score plot:', trim(fname_png)
+        else
+            THROW_WARN('FSC area score PNG conversion failed; EPS and numerical tables retained')
+        endif
         deallocate(freq, mean, stdev, minv, maxv, lower, upper, crossings, valid_shell)
     contains
         subroutine add_invisible_bounds

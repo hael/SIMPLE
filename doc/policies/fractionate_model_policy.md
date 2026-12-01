@@ -67,8 +67,9 @@ partition invocations are worker executions, not equivalent public runs.
 
 The master is the sole writer of each assembled project. Each reconstruction
 owns a separate project copy and runs as a nested, complete `reconstruct3D`
-program on it, through its strategy routine (`run_rec3D` in
-`simple_rec3D_strategy`) with its own freshly parsed parameters and builder. The master's own `parameters` object is never edited
+program on it, through `commander_rec3D%execute` in
+`simple_commanders_rec`. The commander delegates to the shared `run_rec3D`
+strategy entry, which creates its own freshly parsed parameters and builder. The master's own `parameters` object is never edited
 or copied for a reconstruction. Heavy stored components and imports follow the
 [compile-time policy](compile_time_policy.md).
 
@@ -184,7 +185,7 @@ fixed settings:
 
 ```text
 objfun=cc ml_reg=no cc_emit_sigma=no rec_backend=gridding
-filt_mode=none automsk=no postprocess=yes bfac=0 mirr=no unfil_unmasked=yes
+filt_mode=nonuniform automsk=no postprocess=yes bfac=0 mirr=no unfil_unmasked=yes
 m_estimator=no update_frac=1 trail_rec=no
 ```
 
@@ -214,6 +215,15 @@ FSC calculation remain active. Write the `_unfil` half-map exports before
 spherical support; standard half maps and the merged reconstruction retain
 that support and the supplied symmetry/mask size.
 
+Volume assembly also runs the existing nonuniform filter after saving the base
+maps and computing their FSC. For each populated interval/state it writes
+`recvol_stateNN_even_nu_filt.mrc`, `recvol_stateNN_odd_nu_filt.mrc`,
+`recvol_stateNN_nu_filt.mrc`, and `recvol_stateNN_nu_locres.mrc` in the
+reconstruction directory. With `ml_reg=no` the filter uses the unregularized
+half pair, with spherical support from `mskdiam` and no density automask.
+These derived products leave the saved unfiltered maps, base FSCs and cFAR
+inputs unchanged.
+
 After reconstruction, run the existing classical postprocessing with explicit
 `bfac=0` to bypass automatic B-factor estimation and disable sharpening.
 It writes `recvol_stateNN_pproc.mrc` with FSC amplitude weighting
@@ -223,6 +233,19 @@ mask is applied when its support provenance is present. The native
 `recvol_stateNN_lp.mrc` companion is also written. With zero B-factor it
 contains the same filtered map. Explicit `mirr=no` suppresses the mirrored
 postprocessed volume. Existing unmasked half exports are unchanged.
+
+After each populated interval/state reconstruction, call the existing
+`commander_fsc_area_score%execute` implementation on `recvol_stateNN_odd_unfil.mrc` and
+`recvol_stateNN_even_unfil.mrc`, before partial-file cleanup. Use the native
+sampling, supplied `mskdiam`, `automsk=no`, and run thread count. The
+diagnostic applies its ordinary soft spherical mask to in-memory copies;
+it does not filter or rewrite the saved half maps. Retain the diagnostic's
+defaults of 256 cone axes, a 20-degree half-angle and a 0.143 threshold.
+Write `fsc_area_score_summary.txt`, `fsc_area_score_curves.csv`,
+`fsc_area_score_directions.csv`, and `fsc_area_score_plot.png` directly in
+each `rec_frames_aa-bb/` folder for single-state runs. Multi-state runs keep
+the same default filenames under `rec_frames_aa-bb/stateNN/` for each
+populated state. Do not create a nested numbered execution directory.
 
 Run each interval as a nested `reconstruct3D` program on its own project copy:
 a sparse command line carrying the fixed settings, symmetry, mask diameter and
@@ -298,7 +321,7 @@ partial directories are not resumable checkpoints under the current contract.
 ## Dose-series half maps and manifest
 
 The manifest producer tag is `# program fractionate_model`. The shared Fortran
-reader/writer and Python analysis scripts use that exact program name.
+reader/writer uses that exact program name.
 
 Every populated state's `recvol_stateNN_even_unfil.mrc` and
 `recvol_stateNN_odd_unfil.mrc` contains the density-corrected, deapodized,
@@ -395,7 +418,7 @@ accumulated map products. It
 does not preprocess SNR, select fitting points, fit decay or critical-exposure
 models, or generate fitted parameters, predictions, residuals or new dose
 weights. No fitting-coverage or dose-compatibility gate may reject the raw
-output. Existing standalone Python analysis scripts remain independent.
+output.
 
 ## Cross-fraction merged-map FSC diagnostics
 
@@ -470,66 +493,6 @@ state-1 output in multistate runs.
 
 No total map or mask is fabricated for an entirely unpopulated state. This
 step belongs to execution, outside finalization, and does not run for `ptcl2D`.
-
-## Standalone voxel feature export
-
-`scripts/export_fraction_voxel_features.py` exports one TSV row per voxel
-centre inside the hard spherical selection `mskdiam/(2*smpd)`, centred at the
-zero-based origin voxel `N//2` on each axis. Include both envelope and solvent
-voxels. Coordinates are zero-based XYZ indices, rows are ordered with X
-fastest, and the signed total-mask distances are converted from Å to voxel
-units by division by the native isotropic sampling.
-
-Column order is fixed: X, Y, Z, signed distance, binary envelope membership,
-then all raw even intervals, all raw odd intervals, all filtered even
-intervals and all filtered odd intervals. Sort each group by interval end,
-then start, preserving overlaps; this is increasing cumulative exposure.
-Keep native intensities without normalization. Raw features use the saved
-unfiltered/unmasked halves. Generate each filtered half independently from
-its own raw half with the native soft sphere, the interval's saved FSC
-amplitude weights and Butterworth cutoff at FSC=0.143; no sharpening or
-masking by the density envelope. Never substitute the merged `_pproc` map or
-mislabel the native spherical-only half maps as FSC-filtered.
-
-Read the chosen state's envelope and distance volume from `rec_frames_total`.
-Validate dimensions, sampling, axis order, origin and grid starts across all
-inputs. The matrix includes one group entry per discovered interval; missing
-maps/FSCs are errors. Require finite features and signed distances consistent
-with the binary envelope in the selected region. Stream TSV rows and keep
-only one half-map FFT in memory; derived half maps use temporary disk storage.
-Preserve input files and publish the TSV only on success. A JSON sidecar
-records feature names, sources, units, geometry and processing choices. This
-is an offline Python analysis tool and adds no Python dependency to the native
-`fractionate_model` workflow.
-
-The companion `scripts/analyze_fraction_voxel_features.py` currently analyses
-filtered values only. Comment out the unfiltered GROUPS entry to suspend its
-analysis and outputs; do not parse or require unfiltered intensity columns.
-Preserve existing unfiltered files without updating or deleting them.
-
-Keep the filtered even/odd Pearson, average-tied-rank Spearman, paired-sum
-population variance, histogram and three-panel distance-scatter outputs.
-Add filtered Pearson/Spearman p-value maps, retaining full source geometry.
-Background voxels in both correlation and both p-value maps must be -1,
-including unwritten coordinates while streaming. Constant-series coefficients
-and p-values remain NaN; background variance remains zero. Header statistics
-include the finite -1 background. Preserve the existing 65,536-row default, direct per-chunk
-MRC writes/flushes/statistics, incremental figures and progress JSON, signed
-distance convention and bounded uniform scatter sampling. Only complete status
-certifies a finished run; failures leave marked partial outputs.
-
-Pearson uses its two-sided beta null (independent bivariate normal pairs), with
-p=1 for N=2. Spearman uses an absolute-tail pairing permutation null: exact all
-N! permutations for N<=8, correctly retaining tied-value multiplicities;
-otherwise fixed-seed 9,999 Monte Carlo permutations with (count+1)/(B+1),
-configurable via --spearman-resamples. Reuse conditional nulls by sorted rank
-tie patterns with bounded caching. Results must be chunk-independent.
-
-Record that p-values are nominal, uncorrected across voxels, and conditional
-on independence/exchangeability assumptions. Record interval overlap and the
-potential violations from shared frames, temporal dependence and shared
-FSC-based filtering. Exact small-sample enumeration does not correct these
-violations. Do not interpret NaNs or absent voxels as significant zeros.
 
 ## Current limitations
 

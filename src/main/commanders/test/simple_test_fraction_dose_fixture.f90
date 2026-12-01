@@ -145,6 +145,8 @@ contains
             call assert_true(file_exists(stacks(i)), 'fraction export '//name//': extracted stack retained')
             directory = arm//'/rec_frames_'//int2str_pad(ranges(1,i),2)//'-'//int2str_pad(ranges(2,i),2)
             call check_cross_fraction_export(directory, ranges, i, nstates, params%box, .not. changed_state)
+            call check_fraction_cfar(directory, nstates, params%box, params%smpd, params%mskdiam)
+            call check_fraction_nu(directory, nstates, params%box, params%smpd)
             call assert_true(file_exists(directory//'/recvol_state01_even_unfil.mrc'), 'fraction export '//name//': raw even half')
             call assert_true(file_exists(directory//'/recvol_state01_odd_unfil.mrc'), 'fraction export '//name//': raw odd half')
             call assert_true(file_exists(directory//'/recvol_state01_pproc.mrc'), &
@@ -186,6 +188,117 @@ contains
         call simple_chdir(root)
         CWD_GLOB = root%to_char()
     end subroutine check_fraction_dose_export
+
+    !> NU products retain native geometry and a merged map consistent with their half pair.
+    subroutine check_fraction_nu(directory, nstates, box, smpd)
+        type(string), intent(in) :: directory
+        integer,      intent(in) :: nstates, box
+        real,         intent(in) :: smpd
+        character(len=20), parameter :: suffixes(4) = [character(len=20) :: &
+            &'_even_nu_filt.mrc', '_odd_nu_filt.mrc', '_nu_filt.mrc', '_nu_locres.mrc']
+        class(image), allocatable :: maps(:)
+        type(string) :: tag, fname
+        real, pointer :: pixels(:,:,:), even(:,:,:), odd(:,:,:), merged(:,:,:)
+        real :: tolerance
+        integer :: state, product
+        logical :: complete
+        allocate(maps(4))
+        do state = 1, nstates
+            tag = directory//'/recvol_state'//int2str_pad(state,2)
+            if( .not. file_exists(tag//'_even_unfil.mrc') ) cycle
+            complete = .true.
+            do product = 1, size(maps)
+                fname = tag//trim(suffixes(product))
+                call assert_true(file_exists(fname), 'fraction NU: derived product retained in volume folder')
+                if( .not. file_exists(fname) )then
+                    complete = .false.
+                    cycle
+                endif
+                call maps(product)%new([box,box,box], smpd)
+                call maps(product)%read(fname)
+                call assert_true(all(maps(product)%get_ldim() == box), 'fraction NU: native box')
+                call assert_true(abs(maps(product)%get_smpd()-smpd) <= epsilon(smpd)*smpd, 'fraction NU: native sampling')
+                call maps(product)%get_rmat_ptr(pixels)
+                call assert_true(all(ieee_is_finite(pixels)), 'fraction NU: finite voxels')
+            enddo
+            if( complete )then
+                call maps(1)%get_rmat_ptr(even)
+                call maps(2)%get_rmat_ptr(odd)
+                call maps(3)%get_rmat_ptr(merged)
+                tolerance = 16.*epsilon(smpd)*max(maxval(abs(even)),maxval(abs(odd)))
+                call assert_true(maxval(abs(merged-0.5*(even+odd))) <= tolerance, &
+                    &'fraction NU: merged map is the mean of filtered halves')
+                call maps(4)%get_rmat_ptr(pixels)
+                call assert_true(maxval(pixels) > 0., 'fraction NU: populated local-resolution map')
+            endif
+            do product = 1, size(maps)
+                call maps(product)%kill
+            enddo
+        enddo
+    end subroutine check_fraction_nu
+
+    !> The complete directional export must describe the saved unfiltered pair for each state.
+    subroutine check_fraction_cfar(directory, nstates, box, smpd, mskdiam)
+        use simple_fsc, only: fsc_area_score_result
+        use simple_math, only: round2even
+        type(string), intent(in) :: directory
+        integer, intent(in) :: nstates, box
+        real, intent(in) :: smpd, mskdiam
+        class(image), allocatable :: even, odd
+        type(fsc_area_score_result) :: expected
+        type(string) :: output_dir, fname, tag
+        character(len=4096) :: header
+        real :: values(256), resolution
+        integer :: state, unit, ios, k, shell
+        logical :: valid(256)
+        allocate(even, odd)
+        call even%new([box,box,box], smpd)
+        call odd%new([box,box,box], smpd)
+        do state = 1, nstates
+            tag = 'recvol_state'//int2str_pad(state,2)
+            if( .not. file_exists(directory//'/'//tag//'_even_unfil.mrc') ) cycle
+            output_dir = directory
+            if( nstates > 1 ) output_dir = directory//'/state'//int2str_pad(state,2)
+            call assert_true(file_exists(output_dir//'/fsc_area_score_summary.txt'), 'fraction cFAR: default summary retained')
+            call assert_true(file_exists(output_dir//'/fsc_area_score_directions.csv'), 'fraction cFAR: default directions retained')
+            call assert_true(file_exists(output_dir//'/fsc_area_score_plot.png'), 'fraction cFAR: default plot retained')
+            call even%set_ft(.false.)
+            call odd%set_ft(.false.)
+            call even%read(directory//'/'//tag//'_even_unfil.mrc')
+            call odd%read(directory//'/'//tag//'_odd_unfil.mrc')
+            ! The standalone parameter parser rounds the requested radius to an even pixel count.
+            call even%mask3D_soft(real(round2even(mskdiam/(2.*smpd))))
+            call odd%mask3D_soft(real(round2even(mskdiam/(2.*smpd))))
+            call expected%new(even, 256, 20., 0.143, 1)
+            call expected%calc_fsc_area_score(even, odd)
+            fname = output_dir//'/fsc_area_score_curves.csv'
+            open(newunit=unit, file=fname%to_char(), status='old', action='read', iostat=ios)
+            call assert_int(0, ios, 'fraction cFAR: default curves readable in volume folder')
+            if( ios /= 0 ) cycle
+            read(unit,'(A)',iostat=ios) header
+            call assert_int(0, ios, 'fraction cFAR: curve header readable')
+            call assert_int(257, count([(header(k:k) == ',', k=1,len_trim(header))]), &
+                &'fraction cFAR: resolution columns and 256 default cone axes')
+            do k = 1, box/2
+                read(unit,*,iostat=ios) shell, resolution, values
+                call assert_int(0, ios, 'fraction cFAR: complete native shell grid')
+                if( ios /= 0 ) exit
+                call assert_int(k, shell, 'fraction cFAR: native shell index')
+                call assert_true(abs(resolution-expected%res(k)) <= 1.e-4, 'fraction cFAR: native sampling')
+                valid = expected%counts(k,:) >= expected%min_count
+                call assert_true(all(ieee_is_finite(pack(values,valid))), 'fraction cFAR: measured cones are finite')
+                call assert_true(all(abs(pack(values-expected%cfsc(k,:),valid)) <= 1.e-6), &
+                    &'fraction cFAR: exported curves use unfiltered halves and the supplied spherical mask')
+                call assert_true(all(.not. ieee_is_finite(pack(values,.not. valid))), 'fraction cFAR: sparse cones stay missing')
+            enddo
+            read(unit,'(A)',iostat=ios) header
+            call assert_true(ios < 0, 'fraction cFAR: no extra frequency shells')
+            close(unit)
+            call expected%kill
+        enddo
+        call even%kill
+        call odd%kill
+    end subroutine check_fraction_cfar
 
     !> Identical input intervals must correlate at unity, independently of their half-map FSC.
     subroutine check_cross_fraction_export(directory, ranges, reference_index, nstates, box, identical)

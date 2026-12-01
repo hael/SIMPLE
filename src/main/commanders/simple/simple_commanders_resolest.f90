@@ -5,7 +5,6 @@ use simple_pftc_srch_api
 use simple_fsc
 use simple_commanders_euclid, only: commander_calc_pspec
 use simple_refine3D_fnames,  only: refine3D_fsc_fbody, refine3D_fsc_fname
-use simple_string_utils,     only: fmt_dec, log_item
 use simple_fileio,           only: strip_fext
 implicit none
 #include "simple_local_flags.inc"
@@ -555,6 +554,7 @@ contains
 
     !> calculates a CryoSPARC-like conical FSC area ratio from Even/Odd Volume pairs
     subroutine exec_fsc_area_score( self, cline )
+        use simple_string_utils, only: fmt_dec, log_item
         class(commander_fsc_area_score), intent(inout) :: self
         class(cmdline),                  intent(inout) :: cline
         type(parameters)             :: params

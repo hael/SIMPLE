@@ -172,7 +172,7 @@ contains
         &'fractionate_model', &                                                         ! name
         &'Generate 2D class averages or 3D reconstructions of particle fractions',& ! summary
         &'Re-extract non-dose-weighted particle fractions using saved motion, then generate class averages from&
-        & ptcl2D metadata or reconstruct each interval from ptcl3D poses and export raw FSC diagnostics',& ! descr long
+        & ptcl2D metadata or reconstruct each interval from ptcl3D poses, with NU-filtered maps and raw FSC diagnostics',& ! descr long
         &'simple_exec',&                                                        ! executable
         &.true., &
         &visibility=UI_VIS_STANDARD, display_name='Fractionate Model') ! requires sp_project
