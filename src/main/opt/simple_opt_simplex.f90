@@ -96,6 +96,7 @@ contains
              !> \brief  initializes the simplex using randomized bounds
             subroutine init( limits )
                 real, intent(in) :: limits(spec%ndim,2)
+                real    :: vtx(spec%ndim)
                 integer :: i, j
                 ! first vertex is the best-so-far solution solution
                 self%p(1,:) = self%pb
@@ -107,7 +108,8 @@ contains
                 end do
                 ! calculate costs
                 do i=1,spec%ndim + 1
-                    self%y(i) = spec%costfun(fun_self, self%p(i,:), spec%ndim)
+                    vtx       = self%p(i,:) ! a row of p is strided
+                    self%y(i) = spec%costfun(fun_self, vtx, spec%ndim)
                     spec%nevals = spec%nevals + 1
                 end do
             end subroutine init

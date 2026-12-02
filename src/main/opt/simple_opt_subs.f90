@@ -29,7 +29,7 @@ contains
         procedure(costfun), pointer :: func
         real, parameter            :: tiny=1.0e-10
         integer                    :: ihi,ndim
-        real, dimension(size(p,2)) :: psum
+        real, dimension(size(p,2)) :: psum, pvtx
         call amoeba_private
 
         contains
@@ -83,7 +83,8 @@ contains
                             p(:,:)=0.5*(p(:,:)+spread(p(ilo,:),1,size(p,1))) ! better contract around the lowest (best) point
                             do i=1,ndim+1
                                 if(i /= ilo)then
-                                    y(i)=func(fun_self,p(i,:),ndim)
+                                    pvtx=p(i,:) ! a row of p is strided
+                                    y(i)=func(fun_self,pvtx,ndim)
                                     nevals = nevals+1
                                 endif
                             end do

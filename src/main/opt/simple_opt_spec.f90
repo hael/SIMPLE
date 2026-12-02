@@ -275,7 +275,7 @@ contains
     !>  \brief  sets the optimizer limits
     subroutine set_limits( self, lims )
         class(opt_spec),    intent(inout) :: self              !< instance
-        real,               intent(in)    :: lims(self%ndim,2) !< new limits
+        real,               intent(in)    :: lims(:,:)         !< new limits (ndim,2); a section is not copied
         integer  :: i
         do i=1,self%ndim
             if(lims(i,2) >= lims(i,1)) then
@@ -287,7 +287,7 @@ contains
             endif
         end do
         if( allocated(self%limits) ) deallocate(self%limits)
-        allocate( self%limits(self%ndim,2), source=lims )
+        allocate( self%limits(self%ndim,2), source=lims(1:self%ndim,1:2) )
     end subroutine set_limits
 
     !>  \brief  sets the limits for initialisation (randomized bounds)

@@ -299,7 +299,7 @@ contains
 
     subroutine set_limits( self, lims )
         class(pftc_shsrch_grad), intent(inout) :: self                    !< instance
-        real,                    intent(in)    :: lims(self%ospec%ndim,2) !< new limits
+        real,                    intent(in)    :: lims(:,:)               !< new limits (ndim,2)
         call self%ospec%set_limits(lims)
     end subroutine set_limits
 

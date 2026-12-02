@@ -260,6 +260,7 @@ contains
         real                                   :: step_map(NSHIFTMAPS)
         real                                   :: scr_xy(2,self%nrefs,nthr_glob), scr_loss(self%nrefs,nthr_glob) !< per thread: the screen's coarse optima and losses
         real                                   :: scr_sdev(self%nrefs,nthr_glob)                                 !< per thread: the screen's posterior widths
+        real                                   :: scr_dist(self%nrefs,nthr_glob), scr_pdist(self%nrefs,nthr_glob) !< per thread: the origin row's distances, and in the pool's order
         integer                                :: scr_irot(self%nrefs,nthr_glob)
         integer                                :: kscreen
         logical                                :: l_map
@@ -603,16 +604,20 @@ contains
                 &self%b_ptr%pftc%wsqsum_ptcl_band(iptcl_loc, kscreen), self%b_ptr%pftc%get_pftsz()), dp)
             t0 = omp_get_wtime()
             ! the screen: the coarse map at the origin's best references, each keeping its coarse optimum
-            pool  = minnloc(rows_batch(:,i_loc)%dist, self%nrefs)
-            npool = min(self%nrefs, max(2 * projs_ns, screen_pool_size(rows_batch(pool,i_loc)%dist, self%nrefs, temp_i)))
+            scr_dist(:,ithr_loc) = rows_batch(:,i_loc)%dist
+            pool = minnloc(scr_dist(:,ithr_loc), self%nrefs)
+            do k_loc = 1, self%nrefs
+                scr_pdist(k_loc,ithr_loc) = scr_dist(pool(k_loc),ithr_loc)
+            enddo
+            npool = min(self%nrefs, max(2 * projs_ns, screen_pool_size(scr_pdist(:,ithr_loc), self%nrefs, temp_i)))
             if( self%nstates > 1 )then
                 ! the pool's size divided over the blocks, each block's best at the origin
                 nblk = min(self%p_ptr%nspace, (npool + self%nstates - 1) / self%nstates)
                 deallocate(pool)
                 allocate(pool(nblk * self%nstates))
                 do si_loc = 1, self%nstates
-                    pool((si_loc-1)*nblk+1:si_loc*nblk) = minnloc(rows_batch((si_loc-1)*self%p_ptr%nspace+1:&
-                        &si_loc*self%p_ptr%nspace,i_loc)%dist, nblk) + (si_loc - 1) * self%p_ptr%nspace
+                    pool((si_loc-1)*nblk+1:si_loc*nblk) = minnloc(scr_dist((si_loc-1)*self%p_ptr%nspace+1:&
+                        &si_loc*self%p_ptr%nspace,ithr_loc), nblk) + (si_loc - 1) * self%p_ptr%nspace
                 enddo
                 npool = nblk * self%nstates
             endif
@@ -1271,14 +1276,15 @@ contains
         type(prob_candidate)                  :: candidate
         logical,                  allocatable :: l_refined(:), l_ref_entry(:)
         integer,                  allocatable :: ref_states(:)
-        real,                     allocatable :: w(:)
+        real,                     allocatable :: w(:), row_dist(:)
         integer                               :: i, j, iref, iref_best, which, assigned_iref, nrefined, maxref
         real                                  :: score, score_best, dist, temp, invalid_dist
         logical                               :: l_neff_row
         if( .not. self%l_assign_open ) THROW_HARD('no open assignment; eul_prob_tab%assign_rows')
         invalid_dist = 0.1 * huge(invalid_dist)
         maxref = self%max_refined()
-        allocate(row(self%nrefs), refined(max(1,maxref)), w(self%nrefs), l_refined(i_first:i_last), l_ref_entry(self%nrefs))
+        allocate(row(self%nrefs), refined(max(1,maxref)), w(self%nrefs), row_dist(self%nrefs), &
+            &l_refined(i_first:i_last), l_ref_entry(self%nrefs))
         allocate(ref_states(self%nrefs))
         do iref = 1,self%nrefs
             ref_states(iref) = self%ref_state(iref)
@@ -1286,11 +1292,12 @@ contains
         l_refined = .false.
         do i = i_first,i_last
             call self%get_row(i, row, refined, nrefined)
+            row_dist = row%dist ! contiguous, for the callees' explicit-shape dummies
             ! the row mode over all states: the readouts' mode, and the reference of a row without a valid distance
             iref_best  = 1
-            score_best = valid_score(row(1)%dist)
+            score_best = valid_score(row_dist(1))
             do iref = 2,self%nrefs
-                score = valid_score(row(iref)%dist)
+                score = valid_score(row_dist(iref))
                 if( score < score_best )then
                     score_best = score
                     iref_best  = iref
@@ -1299,14 +1306,14 @@ contains
             call count_row_validity
             ! the n_eff readout takes the rows it wants in particle order
             l_neff_row = self%neff%wanted(i)
-            if( l_neff_row ) call self%neff%offer(self%nrefs, row(:)%dist, self%temps(i))
+            if( l_neff_row ) call self%neff%offer(self%nrefs, row_dist, self%temps(i))
             temp = self%p_ptr%prob_beta * self%temps(i)
             if( .not. (temp > 0.) )then
                 ! no temperature from the fill: the argmin, as the particle has no scale to draw at
                 self%ntemp_missing = self%ntemp_missing + 1
                 temp = huge(temp)
             endif
-            call draw_posterior_row(self%nrefs, row(:)%dist, temp, w, &
+            call draw_posterior_row(self%nrefs, row_dist, temp, w, &
                 &rnd_keyed(rnd_draw_key(self%rnd_scope, self%pinds(i), RND_FAM_ASSIGN)), which, dist)
             if( which < 1 )then
                 assigned_iref = iref_best ! no valid distance in the row: its first reference
@@ -1321,7 +1328,7 @@ contains
                     do j = 1,nrefined
                         l_ref_entry(refined(j)%ri) = .true.
                     enddo
-                    call self%state_rd%offer(self%nrefs, ref_states, row(:)%dist, l_ref_entry, self%temps(i), &
+                    call self%state_rd%offer(self%nrefs, ref_states, row_dist, l_ref_entry, self%temps(i), &
                         &self%p_ptr%prob_beta)
                 endif
             endif
