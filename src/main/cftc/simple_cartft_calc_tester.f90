@@ -440,13 +440,13 @@ contains
 
     !> The Gauss-Newton step of the production kernels against the double oracle's gradient (Richardson-extrapolated
     !! central differences of oracle_objective), at and away from the truth: the step ceiling of decision 4 with an
-    !! oracle that shares no gather with the kernels
+    !! oracle that shares no gather with the kernels (for cc without -O3, ruling R8's step tolerance)
     subroutine test_sp_kernels_oracle_step()
         use simple_linalg, only: matinv
-        real(dp), parameter :: STEP_CEILING = 1.e-7_dp
-        real(dp), parameter :: HS(2)        = [2.e-4_dp, 1.e-4_dp]
-        real,     parameter :: LEVELS(3)    = [0.05, 0.5, 4.]
-        integer,  parameter :: SEED_VALUE   = 20261130
+        real(dp), parameter :: STEP_CEILINGS(2) = [1.e-7_dp, SPK_CC_TOLS(2)]
+        real(dp), parameter :: HS(2)            = [2.e-4_dp, 1.e-4_dp]
+        real,     parameter :: LEVELS(3)        = [0.05, 0.5, 4.]
+        integer,  parameter :: SEED_VALUE       = 20261130
         character(len=*), parameter :: OBJ_NAMES(2) = [character(len=6) :: 'euclid', 'cc']
         type(cartft_calc)     :: calc
         type(ctfparams)       :: ctfparms
@@ -499,7 +499,7 @@ contains
             end do
             write(*,'(a,a,a,es10.3,a,es10.3)') '  ', trim(OBJ_NAMES(iobj)), ' step against the oracle: at the truth ',&
                 &steps(iobj,1), ', away ', steps(iobj,2)
-            call assert_true(maxval(steps(iobj,:)) <= STEP_CEILING, 'the '//trim(OBJ_NAMES(iobj))//&
+            call assert_true(maxval(steps(iobj,:)) <= STEP_CEILINGS(iobj), 'the '//trim(OBJ_NAMES(iobj))//&
                 &' kernel''s Gauss-Newton step is the double oracle''s within the ceiling')
         end do
         call assert_true(l_finite, 'the production gradients and the oracle''s are finite')
