@@ -1,5 +1,10 @@
 # One walk for the lattice accumulations
 
+Status, 2026-12-02: **superseded before launch** by `planned/pcg_worker_accumulation.md` (class: superseded). The
+maintainer's goal became to remove `rec_backend=gridding` and to take the PCG to a GPU, so the phases that
+invested in gridding (2) and in flex on the gridding container (1, 3) were closed, and Phase 4 went on as that
+plan's Phase 3. Nothing of this note was built or run. The text below is as ruled on 2026-12-01.
+
 Status, 2026-12-01: planned. Decisions 1 to 14 ruled as recommended by the maintainer on 2026-12-01
 ("As recommended"); amendment 7a (a premise corrected after the ruling) ruled in the same day ("Yes, include
 it"); not launched.
