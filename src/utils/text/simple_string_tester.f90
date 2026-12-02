@@ -3,7 +3,7 @@ module simple_string_tester
 use simple_test_utils
 use simple_string
 use simple_defs
-use simple_string_utils, only: list_of_ints2arr, fmt_dec, log_item, LOG_LABEL_LEN
+use simple_string_utils, only: list_of_ints2arr, fmt_dec, fmt_sci, log_item, LOG_LABEL_LEN
 use simple_ansi_ctrls
 implicit none
 private
@@ -538,6 +538,8 @@ contains
         call assert_char('-0.50',  fmt_dec(-0.5, 2),   'fmt_dec: leading zero kept for a negative value')
         call assert_char('12.346', fmt_dec(12.3456, 3), 'fmt_dec: rounded to its decimals')
         call assert_char('7',      fmt_dec(7.2, 0),    'fmt_dec: no decimals')
+        call assert_char('1.235E-02', fmt_sci(0.012345, 3), 'fmt_sci: rounded to its decimals')
+        call assert_char('-1.000E+00', fmt_sci(-1.0, 3),    'fmt_sci: a negative value')
         line = log_item('LABEL', 'text')
         call assert_char('>>> LABEL', line(1:9), 'log_item: the prefix and the label')
         call assert_int(LOG_LABEL_LEN + 5, index(line, 'text'), 'log_item: the text at the label column')

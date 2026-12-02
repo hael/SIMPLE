@@ -461,6 +461,18 @@ contains
         str = trim(adjustl(buf))
     end function fmt_dec
 
+    !> a real in scientific notation with ndec decimals (1.234E-02), no padding
+    pure function fmt_sci( rval, ndec ) result( str )
+        real,    intent(in) :: rval
+        integer, intent(in) :: ndec
+        character(len=:), allocatable :: str
+        character(len=48)             :: buf
+        character(len=16)             :: fmt
+        write(fmt,'(A,I0,A,I0,A)') '(ES', ndec + 8, '.', max(0, ndec), ')'
+        write(buf,fmt) rval
+        str = trim(adjustl(buf))
+    end function fmt_sci
+
     !> one line of an iteration's readout: '>>> ', the label padded to LOG_LABEL_LEN, then the text
     pure function log_item( label, text ) result( line )
         character(len=*), intent(in) :: label, text

@@ -2030,7 +2030,6 @@ contains
         use simple_eul_prob_tab_utils, only: prob_beta_at
         use simple_defs,               only: PROB_BETA_TAIL
         use simple_sigma2_anchor,      only: sigma2_stage_weight
-        use simple_string_utils,       only: fmt_dec, log_item
         class(commander_refine3D), intent(inout) :: self
         class(cmdline),            intent(inout) :: cline
         class(refine3D_strategy), allocatable :: strategy
@@ -2112,7 +2111,6 @@ contains
                 params%sigma2_weight = sigma2_stage_weight(niters, nits_sigma2_ramp, &
                     &params%sigma2_weight_start, params%sigma2_weight_end)
                 call cline%set('sigma2_weight', params%sigma2_weight)
-                write(logfhandle,'(A)') log_item('SIGMA2 ANNEAL', 'weight '//fmt_dec(params%sigma2_weight, 3))
             endif
             ! the probability tables' posterior draws: the iteration's tempering factor, on the command line for the
             ! workers (check_conv3D reports it as POSTERIOR DRAW BETA). A run with prob_beta_end searches flat at

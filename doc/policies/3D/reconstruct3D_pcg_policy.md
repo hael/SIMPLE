@@ -439,7 +439,7 @@ existing behavior.
 
 `report_beyond_band_excess` (module-level in the strategy, both execution
 paths) compares the RMS of shells beyond the matching band with the band-edge
-shell and logs `>>> PCG BEYOND-BAND EXCESS` at ratio >= 10. It is the
+shell and logs `>>> PCG BAND EXCESS` at ratio >= 10. It is the
 regression signal for solver defects that park energy above the matched band,
 where a later stage transition would expose them to euclid matching. The
 structural mitigation is the closed-form regularized pair (the voxelwise

@@ -9,6 +9,7 @@ use, intrinsic :: iso_fortran_env, only: int64
 use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
 use, intrinsic :: iso_c_binding,   only: c_float, c_float_complex
 use simple_core_module_api
+use simple_string_utils,      only: log_item, fmt_dec, fmt_sci
 use simple_image,             only: image
 use simple_timer,             only: clock_count, clock_seconds_since
 use simple_ctf,               only: ctf
@@ -1605,8 +1606,8 @@ contains
         endif
         if( prov_file /= prov_expected ) THROW_HARD('weighted raw PCG accumulator provenance mismatch')
         if( box_file /= self%box .and. nptcls > 0 .and. weight > 0.0 )then
-            write(logfhandle,'(A,I0,A,I0,A)') '>>> PCG TRAIL: EMBEDDING PREVIOUS-CROP CHAIN (box ', &
-                &box_file, ' -> ', self%box, ', CONSTANT-FOV ZERO-EXTENSION)'
+            write(logfhandle,'(A)') log_item('PCG TRAIL', 'embedding the previous-crop chain (box '//&
+                &int2str(box_file)//' -> '//int2str(self%box)//', constant-FOV zero-extension)')
         endif
         rt_here = 0._dp
         if( nptcls > 0 ) call self%read_add_raw_payload(funit, weight, lims_file, rt_here)
@@ -2116,8 +2117,8 @@ contains
         end do
         if( nscale < 1 .or. dsum <= 0.0_dp ) THROW_HARD('cannot derive PCG data scale from empty D')
         if( scale_shell > base_shell )then
-            write(logfhandle,'(A,I0)') &
-                &'>>> PCG DATA SCALE: LOW BAND EMPTY; EXTENDED THROUGH NATIVE SHELL ', scale_shell
+            write(logfhandle,'(A)') log_item('PCG DATA SCALE', 'low band empty; extended through native shell '//&
+                &int2str(scale_shell))
         endif
         self%data_scale = real(dsum / real(nscale,dp)) * self%padsc**2
         if( .not. ieee_is_finite(self%data_scale) .or. self%data_scale <= 0.0 )then
@@ -3027,25 +3028,25 @@ contains
         character(len=256) :: error_message
         logical            :: l_restarted
         if( outcome%start_rejected )then
-            write(logfhandle,'(A,ES10.3,A)') '>>> PCG '//trim(context)//' ('//trim(half)//'/'//&
-                &trim(solve_kind)//'): start worse than zero (INIT=', outcome%rejected_start_initial, &
-                &'); discarded, solved from zero'
+            write(logfhandle,'(A)') log_item('PCG '//trim(context), trim(half)//' '//trim(solve_kind)//&
+                &': start worse than zero (INIT='//fmt_sci(outcome%rejected_start_initial, 3)//&
+                &'); discarded, solved from zero')
         endif
         l_restarted = outcome%cold_restart_used
         if( l_restarted )then
-            write(logfhandle,'(A,I0,A,ES12.4,A)') '>>> PCG '//trim(context)//' ('//trim(half)//'/'//&
-                &trim(solve_kind)//'): CG from the nonzero start lost positive-definiteness at iteration ', &
-                &outcome%restart_trigger_iteration, ' (dot(p,Hp)=', outcome%restart_trigger_curvature, &
-                &'); restarted from zero'
+            write(logfhandle,'(A)') log_item('PCG '//trim(context), trim(half)//' '//trim(solve_kind)//&
+                &': CG from the nonzero start lost positive-definiteness at iteration '//&
+                &int2str(outcome%restart_trigger_iteration)//' (dot(p,Hp)='//&
+                &fmt_sci(real(outcome%restart_trigger_curvature), 4)//'); restarted from zero')
         endif
         if( trim(outcome%stop_reason) /= PCG_STOP_INDEFINITE ) return
         if( l_restarted )then
             error_message = 'PCG lost positive-definiteness from the cold restart as well; '//&
                 &trim(context)//'/'//trim(half)//'/'//trim(solve_kind)
         else
-            write(logfhandle,'(A,I0,A,ES12.4,A)') '>>> PCG '//trim(context)//' ('//trim(half)//'/'//&
-                &trim(solve_kind)//'): cold CG lost positive-definiteness at iteration ', &
-                &outcome%failure_iteration, ' (dot(p,Hp)=', outcome%failure_curvature, ')'
+            write(logfhandle,'(A)') log_item('PCG '//trim(context), trim(half)//' '//trim(solve_kind)//&
+                &': cold CG lost positive-definiteness at iteration '//int2str(outcome%failure_iteration)//&
+                &' (dot(p,Hp)='//fmt_sci(real(outcome%failure_curvature), 4)//')')
             error_message = 'PCG lost positive-definiteness from a cold start; '//trim(context)//'/'//&
                 &trim(half)//'/'//trim(solve_kind)
         endif
@@ -3080,17 +3081,20 @@ contains
         integer,                  intent(in) :: state, nptcls, niters
         real(dp),                 intent(in) :: solve_time
         type(pcg_solver_outcome), intent(in) :: outcome
-        character(len=4)  :: half_label, kind_label
-        character(len=16) :: mres_label
-        half_label = adjustl(half)
-        kind_label = adjustl(solve_kind)
-        mres_label = ' | MRES='
-        if( mres_before_exit(outcome) ) mres_label = ' | MRES(it-1)='
-        write(logfhandle,'(4A,I2,A,A4,A,A4,A,I6,A,I2,A,ES10.3,A,ES10.3,A,ES10.3,A,F7.2,2A)') &
-            &'>>> PCG ', trim(execution_mode), ' | ', 'STATE=', state, ' | HALF=', half_label, &
-            &' | KIND=', kind_label, ' | N=', nptcls, ' | ITS=', niters, ' | INIT=', outcome%initial_rel_residual, &
-            &' | RESID=', outcome%final_rel_residual, trim(mres_label), outcome%final_rel_residual_m, ' | TIME=', &
-            &solve_time, ' s | STOP=', trim(outcome%stop_reason)
+        character(len=:), allocatable :: head, tail, mres_tag
+        head = 'state '//int2str(state)//' '//trim(half)//' '//trim(solve_kind)//', '//int2str(nptcls)//' particles, '
+        tail = fmt_dec(real(solve_time), 2)//' s'
+        if( trim(outcome%stop_reason) == 'closed_form' )then
+            ! no iterations: the residual fields hold sentinels
+            write(logfhandle,'(A)') log_item('PCG '//trim(execution_mode), head//'closed form, '//tail)
+        else
+            mres_tag = 'MRES'
+            if( mres_before_exit(outcome) ) mres_tag = 'MRES(it-1)'
+            write(logfhandle,'(A)') log_item('PCG '//trim(execution_mode), head//int2str(niters)//' its, residual '//&
+                &fmt_sci(outcome%initial_rel_residual, 3)//' -> '//fmt_sci(outcome%final_rel_residual, 3)//', '//&
+                &mres_tag//' '//fmt_sci(outcome%final_rel_residual_m, 3)//', '//tail//', stop '//&
+                &trim(outcome%stop_reason))
+        endif
         call flush(logfhandle)
     end subroutine report_pcg_solve
 
@@ -3101,17 +3105,15 @@ contains
         character(len=*),         intent(in) :: execution_mode, half
         integer,                  intent(in) :: state
         type(pcg_solver_outcome), intent(in) :: result
-        character(len=4)  :: half_label
-        character(len=12) :: arrow
+        character(len=:), allocatable :: mres_tag
         if( result%closed_form_band_shell < 1 ) return
-        half_label = adjustl(half)
-        arrow = ' ->'
-        if( mres_before_exit(result) ) arrow = ' -> (it-1)'
-        write(logfhandle,'(4A,I2,A,A4,A,ES10.3,A,ES10.3,A,F5.3,A,F5.2,A)') &
-            &'>>> PCG ', trim(execution_mode), ' | ', 'STATE=', state, ' | HALF=', half_label, &
-            &' | KIND=ml   | CF MRES=', result%closed_form_rel_residual_m, trim(arrow)//' ', &
-            &result%final_rel_residual_m, ' | FSC(cf,solved) in band >= ', result%closed_form_min_fsc_inband, &
-            &', 0.5 at ', result%closed_form_fsc05_res, ' A'
+        mres_tag = 'MRES'
+        if( mres_before_exit(result) ) mres_tag = 'MRES(it-1)'
+        write(logfhandle,'(A)') log_item('PCG '//trim(execution_mode), 'state '//int2str(state)//' '//trim(half)//&
+            &' ml, closed form to solved '//mres_tag//' '//fmt_sci(result%closed_form_rel_residual_m, 3)//' -> '//&
+            &fmt_sci(result%final_rel_residual_m, 3)//&
+            &', FSC(cf,solved) in band >= '//&
+            &fmt_dec(result%closed_form_min_fsc_inband, 3)//', 0.5 at '//fmt_dec(result%closed_form_fsc05_res, 2)//' A')
         call flush(logfhandle)
     end subroutine report_closed_form_agreement
 

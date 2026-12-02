@@ -2,6 +2,7 @@
 module simple_rec3D_pcg_strategy
 use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
 use simple_core_module_api
+use simple_string_utils,        only: log_item, fmt_dec, fmt_sci
 use simple_builder,             only: builder
 use simple_cmdline,             only: cmdline
 use simple_parameters,          only: parameters
@@ -97,10 +98,8 @@ contains
             call evaluate_halfmap_pair(params, state_here, even, odd, avg, diagnostics, 'pcg', &
                 &l_pair_support_constrained=l_pair_support_constrained, support_kind=support_kind, mask_kind='none')
         endif
-        write(logfhandle,'(A,I0,A,F8.3)') '>>> PCG '//trim(context)//': STATE ', state_here, &
-            &' FSC=0.500 RESOLUTION = ', diagnostics%res_fsc05
-        write(logfhandle,'(A,I0,A,F8.3)') '>>> PCG '//trim(context)//': STATE ', state_here, &
-            &' FSC=0.143 RESOLUTION = ', diagnostics%res_fsc0143
+        write(logfhandle,'(A)') log_item('PCG '//trim(context), 'state '//int2str(state_here)//', resolution '//&
+            &fmt_dec(diagnostics%res_fsc05, 2)//' A at FSC=0.5, '//fmt_dec(diagnostics%res_fsc0143, 2)//' A at FSC=0.143')
     end subroutine calculate_pcg_state_diagnostics
 
     !> The resolution document's name, as gridding's volassemble names it: an
@@ -171,8 +170,8 @@ contains
         if( params%pcg_mskfile%is_allocated() )then
             if( len_trim(params%pcg_mskfile%to_char()) > 0 )then
                 call support%read_and_crop(params%pcg_mskfile, params%smpd, params%box_crop, params%smpd_crop)
-                write(logfhandle,'(A,I0,A)') '>>> PCG SOLVE SUPPORT: STATE ', state_here, &
-                    &', explicit pcg_mskfile '//params%pcg_mskfile%to_char()//' constrains base and replay'
+                write(logfhandle,'(A)') log_item('PCG SUPPORT', 'state '//int2str(state_here)//&
+                    &', explicit pcg_mskfile '//params%pcg_mskfile%to_char()//' constrains base and replay')
                 l_have = .true.
                 support_kind = 'explicit'
                 return
@@ -180,8 +179,8 @@ contains
         endif
         ! without automsk every solve runs on the sphere
         if( .not. pcg_density_support_enabled(params) )then
-            write(logfhandle,'(A,I0,A)') '>>> PCG SOLVE SUPPORT: STATE ', state_here, &
-                &', spherical support for base and replay (automsk=no; density envelope disabled)'
+            write(logfhandle,'(A)') log_item('PCG SUPPORT', 'state '//int2str(state_here)//&
+                &', spherical support for base and replay (automsk=no; density envelope disabled)')
             return
         endif
         if( .not. params%l_envfsc ) &
@@ -211,8 +210,8 @@ contains
 
         subroutine handle_missing_reference( why )
             character(len=*), intent(in) :: why
-            write(logfhandle,'(A,I0,A)') '>>> PCG SOLVE SUPPORT: STATE ', state_here, &
-                &' has '//trim(why)//'; bootstrap base uses the sphere and replay support derives from its density fallback'
+            write(logfhandle,'(A)') log_item('PCG SUPPORT', 'state '//int2str(state_here)//&
+                &' has '//trim(why)//'; bootstrap base uses the sphere and replay support derives from its density fallback')
         end subroutine handle_missing_reference
 
     end subroutine build_pcg_state_support
@@ -267,9 +266,9 @@ contains
         type(image_msk),   intent(inout) :: support
         character(len=*),  intent(in)    :: source
         call support%automask3D(params, volume, .false., lp_override=params%envmsklp, l_report=.false.)
-        write(logfhandle,'(A,I0,A,F6.1,A,A,A)') '>>> PCG SOLVE SUPPORT: STATE ', state_here, &
-            &', conservative density envelope at ', params%envmsklp, ' A from ', trim(source), &
-            &' (replaces the spherical support)'
+        write(logfhandle,'(A)') log_item('PCG SUPPORT', 'state '//int2str(state_here)//&
+            &', conservative density envelope at '//fmt_dec(params%envmsklp, 1)//' A from '//trim(source)//&
+            &' (replaces the spherical support)')
     end subroutine build_pcg_density_support
 
     !> Master-phase thread budget of both backends: on local execution the
@@ -359,8 +358,8 @@ contains
                 deallocate(half_pinds)
                 if( allocated(half_w) ) deallocate(half_w)
                 if( DEBUG )then
-                    write(logfhandle,'(A,I0,A,I0,A,I0,A,I0)') '>>> PCG RAW WORKER: PART ', params%part, &
-                        &' STATE ', state, ' HALF ', eo, ' PARTICLES ', n_half
+                    write(logfhandle,'(A)') log_item('PCG RAW WORKER', 'part '//int2str(params%part)//' state '//&
+                        &int2str(state)//' half '//int2str(eo)//', '//int2str(n_half)//' particles')
                 endif
             enddo
         enddo
@@ -707,8 +706,8 @@ contains
         !$ pcg_master_nthreads = omp_get_max_threads()
         pcg_half_nthreads = max(1, pcg_master_nthreads / 2)
         if( pcg_master_nthreads >= 2 )then
-            write(logfhandle,'(A,I0,A,I0,A)') '>>> PCG DISTRIBUTED: EVEN/ODD SOLVES RUN CONCURRENTLY (', &
-                &pcg_half_nthreads, ' THREADS PER HALF; ', pcg_master_nthreads, ' MASTER THREADS AVAILABLE)'
+            write(logfhandle,'(A)') log_item('PCG THREADS', 'even and odd solves run concurrently, '//&
+                &int2str(pcg_half_nthreads)//' threads per half of '//int2str(pcg_master_nthreads)//' master threads')
         endif
         if( present(nu_align_lps) )then
             if( size(nu_align_lps) /= params%nstates ) &
@@ -785,8 +784,8 @@ contains
                             &'directory to carry forward; distributed PCG'
                         THROW_HARD(errmsg)
                     endif
-                    write(logfhandle,'(A,I0,A)') '>>> PCG DISTRIBUTED: STATE ', state, &
-                        &' HAS NO PARTICLES; DROPPING AND CARRYING PREVIOUS VOLUME FORWARD'
+                    write(logfhandle,'(A)') log_item('PCG', 'state '//int2str(state)//&
+                        &' has no particles; dropped, previous volume carried forward')
                     state_carried(state) = .true.
                     cycle
                 endif
@@ -812,12 +811,12 @@ contains
                 if( n_sampled_state > 0 .and. realized_fractions(state) < 0.001 )then
                     if( .not. l_sample_seed )then
                         l_chain_carry = .true.
-                        write(logfhandle,'(A,I0,A)') '>>> PCG DISTRIBUTED: STATE ', state, &
-                            &' HAS NO SAMPLE; TRAILING CHAIN CARRIED UNCHANGED'
+                        write(logfhandle,'(A)') log_item('PCG', 'state '//int2str(state)//&
+                            &' has no sample; trailing chain carried unchanged')
                     else if( previous_state_maps_exist(state) )then
                         ! nothing to restore: the previous maps stay as they are on disk
-                        write(logfhandle,'(A,I0,A)') '>>> PCG DISTRIBUTED: STATE ', state, &
-                            &' HAS NO SAMPLE AND NO TRAILING CHAIN; CARRYING PREVIOUS VOLUME FORWARD'
+                        write(logfhandle,'(A)') log_item('PCG', 'state '//int2str(state)//&
+                            &' has no sample and no trailing chain; previous volume carried forward')
                         state_carried(state) = .true.
                         cycle
                     else
@@ -830,9 +829,9 @@ contains
                     call set_chain_blend_weights(state)
                 endif
                 if( l_sample_seed .and. n_sampled_state > 0 )then
-                    write(logfhandle,'(A,I0,A,F12.2,A)') &
-                        &'>>> PCG DISTRIBUTED: SEEDED FULL-MASS TRAILING CHAIN, STATE ', state, &
-                        &', REPRESENTED POPULATION ', rnrep(state), '; THIS ITERATION USES THE CURRENT SAMPLE ONLY'
+                    write(logfhandle,'(A)') log_item('PCG', 'state '//int2str(state)//&
+                        &', trailing chain seeded at full mass, represented population '//fmt_dec(rnrep(state), 2)//&
+                        &'; this iteration uses the current sample only')
                 endif
             endif
             ! one solve support per state (build_pcg_state_support)
@@ -864,8 +863,8 @@ contains
                 endif
             endif
             if( n_even == 0 .and. n_odd == 0 )then
-                write(logfhandle,'(A,I0,A)') '>>> PCG DISTRIBUTED: STATE ', state, &
-                    &' HAS NO SELECTED PARTICLES; SKIPPING'
+                write(logfhandle,'(A)') log_item('PCG', 'state '//int2str(state)//&
+                    &' has no selected particles; skipped')
                 cycle
             endif
             if( n_even < 1 .or. n_odd < 1 )then
@@ -874,8 +873,8 @@ contains
                 ! state; gridding assembles a zero half instead and continues as well
                 if( params%l_trail_rec .or. .not. previous_state_maps_exist(state) )&
                     &THROW_HARD('distributed PCG requires both halfsets')
-                write(logfhandle,'(A,I0,A)') '>>> PCG DISTRIBUTED: STATE ', state, &
-                    &' HAS PARTICLES IN ONE HALFSET ONLY; CARRYING PREVIOUS VOLUME FORWARD'
+                write(logfhandle,'(A)') log_item('PCG', 'state '//int2str(state)//&
+                    &' has particles in one halfset only; previous volume carried forward')
                 state_carried(state) = .true.
                 cycle
             endif
@@ -1086,10 +1085,11 @@ contains
             call population_blend_weights(rnrep(state_here), rnsmp(state_here), mrep, &
                 &current_scales(state_here), chain_weights(state_here), mnew, ufrac=update_weights(state_here))
             nnew = count_first_time(state_here)
-            write(logfhandle,'(A,I0,A,F8.4,A,F8.4,A,F8.4,A,4F12.2,A,I9)') '>>> PCG TRAILING BLEND, STATE ', state_here, &
-                &', PREVIOUS-CHAIN WEIGHT ', chain_weights(state_here), ', CURRENT SCALE ', current_scales(state_here), &
-                &', FORMER WEIGHT 1-U ', 1.0 - update_weights(state_here), ', N n M MNEW', rnrep(state_here), &
-                &rnsmp(state_here), mrep, mnew, ', FIRST-TIME', nnew
+            write(logfhandle,'(A)') log_item('PCG TRAIL BLEND', 'state '//int2str(state_here)//&
+                &', previous-chain weight '//fmt_dec(chain_weights(state_here), 4)//', current scale '//&
+                &fmt_dec(current_scales(state_here), 4)//', former weight 1-U '//fmt_dec(1.0 - update_weights(state_here), 4)//&
+                &', N n M MNEW '//fmt_dec(rnrep(state_here), 2)//' '//fmt_dec(rnsmp(state_here), 2)//' '//&
+                &fmt_dec(mrep, 2)//' '//fmt_dec(mnew, 2)//', first-time '//int2str(nnew))
         end subroutine set_chain_blend_weights
 
         !> first-time rows (updatecnt = 1) of the current sample of a state
@@ -1132,8 +1132,8 @@ contains
                 if( l_odd_here  ) call del_file(odd_fname)
                 even_fname = refine3D_pcg_trail_manifest_fname(state_here)
                 call del_file(even_fname)
-                write(logfhandle,'(A,I0,A)') '>>> PCG DISTRIBUTED: DISCARDING STALE TRAILING CHAIN, STATE ', &
-                    &state_here, ' (GEOMETRY/IDENTITY CHANGE); RE-SEEDING FROM THE CURRENT SAMPLE'
+                write(logfhandle,'(A)') log_item('PCG', 'state '//int2str(state_here)//&
+                    &', stale trailing chain discarded (geometry or identity change); re-seeding from the current sample')
             endif
             call even_fname%kill
             call odd_fname%kill
@@ -1347,24 +1347,28 @@ contains
             atm_lambda_rel = lambda_rel_est
             if( params%lambda_atm > 0. ) atm_lambda_rel = params%lambda_atm
             astats = atm_prior%get_stats()
-            write(logfhandle,'(A,I0,A,I0,A,I0,A,I0,A,I0,A)') '>>> PCG ATOMIC PRIOR: STATE ', state_here, ', ', &
-                &astats%natoms, ' of ', astats%natoms_in, ' atoms (', astats%ndup, ' duplicates, ', astats%noutside, &
-                &' off the support)'
+            write(logfhandle,'(A)') log_item('PCG ATOMIC PRIOR', 'state '//int2str(state_here)//', '//&
+                &int2str(astats%natoms)//' of '//int2str(astats%natoms_in)//' atoms ('//int2str(astats%ndup)//&
+                &' duplicates, '//int2str(astats%noutside)//' off the support)')
             if( astats%fitted_model )then
-                write(logfhandle,'(A,3F8.3,A,F7.4,A,ES11.3)') '>>> PCG ATOMIC PRIOR: fitted B min/mean/max ', &
-                    &astats%bfac_model_min, astats%bfac_model_mean, astats%bfac_model_max, &
-                    &' A^2, mean occupancy ', astats%occupancy_mean, ', mean posterior intensity ', astats%intensity_mean
+                write(logfhandle,'(A)') log_item('PCG ATOMIC PRIOR', 'fitted B min/mean/max '//&
+                    &fmt_dec(astats%bfac_model_min, 3)//' '//fmt_dec(astats%bfac_model_mean, 3)//' '//&
+                    &fmt_dec(astats%bfac_model_max, 3)//' A^2, mean occupancy '//fmt_dec(astats%occupancy_mean, 4)//&
+                    &', mean posterior intensity '//fmt_sci(astats%intensity_mean, 3))
             elseif( astats%atom_widths )then
-                write(logfhandle,'(A,3F8.3,A)') '>>> PCG ATOMIC PRIOR: per-atom B min/mean/max ', astats%bfac_model_min, &
-                    &astats%bfac_model_mean, astats%bfac_model_max, ' A^2, amplitudes free'
+                write(logfhandle,'(A)') log_item('PCG ATOMIC PRIOR', 'per-atom B min/mean/max '//&
+                    &fmt_dec(astats%bfac_model_min, 3)//' '//fmt_dec(astats%bfac_model_mean, 3)//' '//&
+                    &fmt_dec(astats%bfac_model_max, 3)//' A^2, amplitudes free')
             else
-                write(logfhandle,'(A,F8.3,A,F8.3,A,I0,A,F6.3,A,I0)') '>>> PCG ATOMIC PRIOR: B_min ', astats%bfac_min, &
-                    &' A^2 + B_data ', astats%bfac_data, ' A^2 (fit over ', nsh, ' shells), sigma ', astats%sigma_vox, &
-                    &' voxels, footprint radius ', astats%foot_rad
+                write(logfhandle,'(A)') log_item('PCG ATOMIC PRIOR', 'B_min '//fmt_dec(astats%bfac_min, 3)//&
+                    &' A^2 + B_data '//fmt_dec(astats%bfac_data, 3)//' A^2 (fit over '//int2str(nsh)//&
+                    &' shells), sigma '//fmt_dec(astats%sigma_vox, 3)//' voxels, footprint radius '//&
+                    &int2str(astats%foot_rad))
             endif
-            write(logfhandle,'(A,4ES11.3,A,F7.4,A,F9.5,A)') '>>> PCG ATOMIC PRIOR: N S E C^2 ', astats%noise, &
-                &astats%signal, astats%explained, astats%c2, ' -> lambda_rel estimate ', astats%lambda_rel_est, &
-                &' (merged-map ratio ', astats%lambda_rel_merged, ')'
+            write(logfhandle,'(A)') log_item('PCG ATOMIC PRIOR', 'N S E C^2 '//fmt_sci(astats%noise, 3)//' '//&
+                &fmt_sci(astats%signal, 3)//' '//fmt_sci(astats%explained, 3)//' '//fmt_dec(astats%c2, 4)//&
+                &' -> lambda_rel estimate '//fmt_dec(astats%lambda_rel_est, 5)//' (merged-map ratio '//&
+                &fmt_dec(astats%lambda_rel_merged, 5)//')')
             ! amplitudes per half through its own operator, before the prior is attached (it vanishes on span(G))
             allocate(atm_c(atm_prior%get_natoms(),2), source=0._dp)
             call fit_amplitudes_pair
@@ -1377,15 +1381,16 @@ contains
             call atm_res%new([params%box_crop,params%box_crop,params%box_crop], params%smpd_crop)
             call atm_res%set_rmat(xb - model_map, .false.)
             deallocate(xb, model_map)
-            write(logfhandle,'(A,2(I0,A,ES10.3,A))') '>>> PCG ATOMIC PRIOR: free amplitudes fitted for diagnostics, even ', &
-                &atm_amp_nits(1), ' iterations (residual ', atm_amp_rres(1), '), odd ', atm_amp_nits(2), &
-                &' iterations (residual ', atm_amp_rres(2), ')'
+            write(logfhandle,'(A)') log_item('PCG ATOMIC PRIOR', 'free amplitudes fitted for diagnostics, even '//&
+                &int2str(atm_amp_nits(1))//' iterations (residual '//fmt_sci(atm_amp_rres(1), 3)//'), odd '//&
+                &int2str(atm_amp_nits(2))//' iterations (residual '//fmt_sci(atm_amp_rres(2), 3)//')')
             call even_job%pcgop%set_atomic_prior(atm_prior, atm_lambda_rel)
             call odd_job%pcgop%set_atomic_prior(atm_prior, atm_lambda_rel)
             atm_lambda_abs = [even_job%pcgop%get_atomic_lambda(), odd_job%pcgop%get_atomic_lambda()]
-            write(logfhandle,'(A,F9.5,A,2ES11.3,A,2ES11.3)') '>>> PCG ATOMIC PRIOR: lambda_rel ', atm_lambda_rel, &
-                &' | lambda_A even/odd ', atm_lambda_abs, ' | realspace diagonal even/odd ', &
-                &even_job%pcgop%get_realspace_diagonal(), odd_job%pcgop%get_realspace_diagonal()
+            write(logfhandle,'(A)') log_item('PCG ATOMIC PRIOR', 'lambda_rel '//fmt_dec(atm_lambda_rel, 5)//&
+                &', lambda_A even/odd '//fmt_sci(atm_lambda_abs(1), 3)//' '//fmt_sci(atm_lambda_abs(2), 3)//&
+                &', realspace diagonal even/odd '//fmt_sci(even_job%pcgop%get_realspace_diagonal(), 3)//' '//&
+                &fmt_sci(odd_job%pcgop%get_realspace_diagonal(), 3))
         end subroutine prepare_atomic_prior_on_pair
 
         !> The per-atom table beside the PDB carries the density model of detect_atoms (atomic_density_model.md): for
@@ -1449,13 +1454,14 @@ contains
             call fclose(funit)
             if( any(.not. ieee_is_finite(bfacs)) .or. any(.not. ieee_is_finite(occupancies)) .or. &
                 &any(.not. ieee_is_finite(prior_intensities)) ) THROW_HARD('fitted atomic model fields must be finite')
-            if( nzero > 0 ) write(logfhandle,'(A,I0,A)') '>>> PCG ATOMIC PRIOR: ', nzero, ' atoms of the table have zero fitted intensity'
+            if( nzero > 0 ) write(logfhandle,'(A)') log_item('PCG ATOMIC PRIOR', int2str(nzero)//&
+                &' atoms of the table have zero fitted intensity')
             found_widths = .true.
             found_model  = col_int > 0
             if( found_model )then
-                write(logfhandle,'(A)') '>>> PCG ATOMIC PRIOR: fitted model read from '//csvfile%to_char()
+                write(logfhandle,'(A)') log_item('PCG ATOMIC PRIOR', 'fitted model read from '//csvfile%to_char())
             else
-                write(logfhandle,'(A)') '>>> PCG ATOMIC PRIOR: per-atom widths read from '//csvfile%to_char()
+                write(logfhandle,'(A)') log_item('PCG ATOMIC PRIOR', 'per-atom widths read from '//csvfile%to_char())
             endif
         end subroutine read_species_prior_fields
 
@@ -1595,8 +1601,9 @@ contains
             write(funit,'(A,ES14.6)') 'rtol_atm=',           params%rtol_atm
             call fclose(funit)
             call fname%kill
-            write(logfhandle,'(A,I0,A)') '>>> PCG ATOMIC PRIOR: STATE ', state_here, ', prior-free pair written '//&
-                &'under _base (the FSC is theirs), residual to the active atom model under _res, prior''d pair ships'
+            write(logfhandle,'(A)') log_item('PCG ATOMIC PRIOR', 'state '//int2str(state_here)//&
+                &', prior-free pair written under _base (the FSC is theirs), residual to the active atom model '//&
+                &'under _res, prior''d pair ships')
         end subroutine write_atomic_prior_products
 
         function atomic_prior_provenance() result( prov )
@@ -1881,8 +1888,8 @@ contains
                     call write_chain_half(job%pcgop, fname, state_here, eo_here)
                     if( .not. l_chain_exists .or. 1.0-update_weight <= 0.01 ) &
                         &call job%pcgop%scale_raw_accum(realized_fraction)
-                    write(logfhandle,'(A,I0,A,A,A,F8.4,A,F8.4)') '>>> PCG TRAIL | STATE=', state_here, &
-                        &' | HALF=', trim(job%half), ' | F=', realized_fraction, ' | U=', update_weight
+                    write(logfhandle,'(A)') log_item('PCG TRAIL', 'state '//int2str(state_here)//' '//trim(job%half)//&
+                        &', realized fraction '//fmt_dec(realized_fraction, 4)//', update weight '//fmt_dec(update_weight, 4))
                 else if( l_seed_chain )then
                     call write_chain_half(job%pcgop, fname, state_here, eo_here)
                 endif
@@ -2178,9 +2185,8 @@ contains
         if( n_edge < 1 .or. n_beyond < 1 .or. sumsq_edge <= 0.0_dp ) return
         ratio = real(sqrt( (sumsq_beyond / real(n_beyond,dp)) / (sumsq_edge / real(n_edge,dp)) ))
         if( ratio >= EXCESS_REPORT_RATIO )then
-            write(logfhandle,'(A,I0,A,A,A,A,A,I0,A,ES9.2)') '>>> PCG BEYOND-BAND EXCESS: STATE ', state, &
-                &' | HALF=', trim(half), ' | KIND=', trim(solve_kind), ' | BAND EDGE k=', kstop, &
-                &' | BEYOND/EDGE RMS RATIO=', ratio
+            write(logfhandle,'(A)') log_item('PCG BAND EXCESS', 'state '//int2str(state)//' '//trim(half)//' '//trim(solve_kind)//&
+                &', beyond/edge rms ratio '//fmt_dec(ratio, 1)//' at band edge k='//int2str(kstop))
         endif
     end subroutine report_beyond_band_excess
 
