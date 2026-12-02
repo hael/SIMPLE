@@ -74,7 +74,7 @@ add_custom_target(nice_src ALL
 # Python virtual environment
 # ------------------------------------------------------------------------------
 set(NICE_PY_PACKAGES
-  django==5.2.5
+  django==5.2.20
   mrcfile==1.5.4
   numpy==2.2.6
   Pillow==12.3.0
