@@ -28,6 +28,15 @@ distributed HPC environments.
 
 ------------------------------------------------------------------------
 
+## 🤝 Development and Support
+
+Development of SIMPLE is a collaboration between the Elmlund lab at the
+National Institutes of Health (NIH) and Susan Lea's lab at St. Jude
+Children's Research Hospital. It is supported by the Anthropic AI for
+Science program.
+
+------------------------------------------------------------------------
+
 ## 🏗️  Build Status
 [![Build SIMPLE)](https://github.com/hael/SIMPLE/actions/workflows/ci_build.yml/badge.svg?branch=master)](https://github.com/hael/SIMPLE/actions/workflows/ci_build.yml)
 
