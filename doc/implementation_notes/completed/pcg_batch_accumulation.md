@@ -4,7 +4,8 @@ Status, 2026-12-01: decisions 1 to 15 ruled as recommended by the maintainer; th
 dell2 was launched on 2026-11-30 at the base `df7810e2f`; run on dell2 done (Phases 0 to 4, Progress; ruling R8
 applied in Phase 3); the Mac read (decision 13) of 2026-12-01 found identical bytes but missed its speed limit
 (0.70 to 0.75 against 0.50), and the maintainer ruled the same day to keep the change (Progress, last entry);
-report `pcg_batch_accumulation_report.md`.
+committed as `d1354c82f`; report `pcg_batch_accumulation_report.md`. Moved from `planned/` to `completed/` on
+2026-12-01; paths in the dated sections below are as they were.
 Base: the PCG code was checked at `211c6a24d`. The run's base is a later commit that must hold the diff of
 `batch_threaded_plane_insertion.md` (run `rec_slabs`, in the working tree on 2026-11-29) and, by decision 12,
 the diff of `float32_kernels_and_pcg_precond.md` (run `f32_pcg`). The launch copies the checkout and Phase 0

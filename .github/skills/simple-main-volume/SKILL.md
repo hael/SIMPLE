@@ -32,6 +32,12 @@ Silent ones first: nothing reports these.
   carries an inline copy of the window weights, so a change of the per-plane arithmetic is made in both,
   and the tester's word-for-word cases (`weighted_insertion`) decide. No module state in
   `reconstructor_pcg`: the master solves both halves at once (nested sections).
+- PCG `accumulate_batch` runs the batch walk (`accumulate_walk`), which must give the per-particle loop's
+  bytes (`accumulate_rhs_density`, reached only with `nranges=0`: the tester's and the benchmark's reference)
+  word for word at every team. Both take their k-intervals from `row_k_interval` and their windows, weights
+  and deposits from the lattice's routines: change the arithmetic there, and `suite=pcg_batch_accumulation`
+  (against the complete accumulation) decides. Inside the walk's parallel regions: no allocation, no string,
+  no module state.
 - One accumulator per (state, half); it does not know its half. Planes are whitened by their half's
   sigma2; PCG `prep_particles` takes one spectrum: one half per call, or the others are whitened
   wrongly. CTF at `smpd_crop`, shifts in `box_crop` pixels, planes padded by `OSMPL_PAD_FAC`.
@@ -68,7 +74,10 @@ Call orders (callers `calc_3Drec`, `restore_state_from_parts`, `accumulate_pcg_s
 ## Tests
 
 - `build/bin/simple_test_exec test=unit_reconstruction` (about 7 s; `suite=list`, e.g.
-  `weighted_insertion`, `frozen_accumulator`); `test=unit_image suite=trailing_reconstruction_blend`.
+  `weighted_insertion`, `pcg_batch_accumulation`, `frozen_accumulator`); `test=unit_image
+  suite=trailing_reconstruction_blend`.
+- `test=pcg_accum_bench` (measure-only: the walk against the per-particle loop, bytes and seconds; pin the team
+  with `taskset` where there is one); `test=rec_insert_bench` is the gridding insertion's.
 - `test=pcg_recon` (14 gated stages; 13 the fixed-iteration solve without the exit application, 14
   `dot_real_volume`'s line partials, added in double): a change to the PCG kernel, scale, masks, symmetry, weights,
   preconditioner or box conversion adds a kernel-versus-matrix-free gate there.

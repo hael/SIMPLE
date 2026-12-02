@@ -367,7 +367,7 @@ contains
         &'round, then niter timed rounds; each round''s bytes are compared word for word with the per-plane loop at one '//&
         &'thread. Pin the team with taskset. A measurement with no '//&
         &'thresholds and no CTest entry: rows are appended to ./rec_insert_bench.tsv '//&
-        &'(doc/implementation_notes/planned/batch_threaded_plane_insertion.md)',&
+        &'(doc/implementation_notes/completed/batch_threaded_plane_insertion.md)',&
         &'simple_test_exec',&                       ! executable
         &.false., display_name='Plane Insertion Benchmark')                                      ! requires sp_project
         call rec_insert_bench%add_input(UI_PARM, 'suite', 'str', 'Orientation fixture', &
@@ -402,7 +402,7 @@ contains
         &'group, at the team nthr: a warm round, then niter timed rounds; each round''s bytes are compared word for '//&
         &'word with the first arm at one thread. Pin the team with taskset. A measurement with no thresholds and no '//&
         &'CTest entry: rows are appended to ./pcg_accum_bench.tsv in rec_insert_bench''s columns '//&
-        &'(doc/implementation_notes/planned/pcg_batch_accumulation.md)',&
+        &'(doc/implementation_notes/completed/pcg_batch_accumulation.md)',&
         &'simple_test_exec',&                       ! executable
         &.false., display_name='PCG Accumulation Benchmark')                                     ! requires sp_project
         call pcg_accum_bench%add_input(UI_PARM, 'suite', 'str', 'Orientation fixture', &

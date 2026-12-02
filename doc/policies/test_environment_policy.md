@@ -191,7 +191,7 @@ fixtures, boxes 96, 160 and 256 and point groups c1, c4 and d2 unless one is giv
 batch insertion with its slab count and axis, the batch insertion once per plane), per arm the median,
 minimum and maximum seconds of the batch and the words of the numerator and of the density that differ from
 the per-plane loop at one thread, no thresholds;
-`doc/implementation_notes/planned/batch_threaded_plane_insertion.md`),
+`doc/implementation_notes/completed/batch_threaded_plane_insertion.md`),
 `pcg_accum_bench` (the PCG reconstructor's batch accumulation, `accumulate_batch`, on synthetic planes with
 one CTF, random shifts, one weight per plane and a noise spectrum: the fixtures, boxes and point groups of
 `rec_insert_bench`, 500 planes, at the team `nthr=` that the caller pins with `taskset`; two arms alternating in
@@ -199,7 +199,7 @@ one process, `plane` (the per-particle loop, `nranges=0`) and `batch` (the batch
 count and lattice index); per arm the median, minimum and maximum seconds of the batch and the words of the
 right-hand side and of the density that differ from the per-particle loop at one thread, in `rec_insert_bench`'s
 columns, no thresholds;
-`doc/implementation_notes/planned/pcg_batch_accumulation.md`),
+`doc/implementation_notes/completed/pcg_batch_accumulation.md`),
 and the input generators `solve3D_addon_snapshots`, `write_state_weights_labels`
 and `write_state_weights_mixed` (tools for manual runs). `pcg_frac_update`,
 which needed a user's project, builds its own from the multi-state test fixture

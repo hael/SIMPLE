@@ -1167,7 +1167,7 @@ threads. Not built, because no cell needed them: a fallback to the loop for unba
 Beside it, by the maintainer's rulings and with their own numbers: `begin_reduction` zeroes the accumulators in
 parallel (beta-galactosidase at sixteen threads, `begin_accum` 0.14 s against 1.12 s), and `prep_particles` no longer
 makes the work image, so a distributed worker plans no FFT (unseeded, at sixteen threads, `prep_particles` 0.24 s
-against 18.35 s at box 256). Plan and report: `doc/implementation_notes/planned/pcg_batch_accumulation*.md`; the Mac
+against 18.35 s at box 256). Plan and report: `doc/implementation_notes/completed/pcg_batch_accumulation*.md`; the Mac
 read of the plan's decision 13 (2026-12-01, M5 Ultra) found identical bytes and the walk faster in every cell, 0.89
 of the loop's time at one thread and 0.62 at ten (geometric means), but 0.70 to 0.75 in the keep rule's cell where
 the rule asked for at most 0.50; the maintainer ruled to keep it with the miss on record.

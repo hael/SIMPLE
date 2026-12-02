@@ -106,7 +106,7 @@ of the other callers and the reference the batch insertion is tested against.
 On a 16-core machine of three kinds of core the per-plane loop is slower on all
 16 cores than on 12, and the batch insertion takes about half its time there;
 the measurements are in
-`doc/implementation_notes/planned/batch_threaded_plane_insertion.md`.
+`doc/implementation_notes/completed/batch_threaded_plane_insertion.md`.
 
 ## PCG backend (opt-in)
 

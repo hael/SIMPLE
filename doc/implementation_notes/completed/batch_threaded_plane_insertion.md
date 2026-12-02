@@ -1,8 +1,9 @@
 # Batch-threaded plane insertion for the gridding reconstructor
 
 Status, 2026-11-29: run on dell2 done (`rec_slabs`, Phases 0 to 4, rulings R1 to R6); the Mac read of decision 12
-made the same day and the change kept on the maintainer's ruling (Progress, "The Mac read"); in the working tree for
-him to commit. Decisions 1 to 15 ruled by Hans 2026-11-28, all as recommended.
+made the same day and the change kept on the maintainer's ruling (Progress, "The Mac read"); committed as
+`7c54d3599`. Decisions 1 to 15 ruled by Hans 2026-11-28, all as recommended. Moved from `planned/` to `completed/`
+on 2026-12-01; paths in the dated sections below are as they were.
 Report: `batch_threaded_plane_insertion_report.md`, beside this note.
 Base: `3de5b0295` (the commit that adds this plan sits on top; the launch copies the checkout at that commit
 and Phase 0 records the base it got). Phase 0 got `0267ace9e`, which adds only this note to `3de5b0295`
