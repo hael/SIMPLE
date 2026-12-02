@@ -1258,6 +1258,33 @@ contains
         call tmpfname%kill
     end subroutine write_raw_accum
 
+    ! gfortran's filename lookup can race with an OPEN or CLOSE on another unit (PR118935).
+    ! Share this lock with the master's filename inquiries and deletions. Stream reads use separate units.
+    subroutine open_raw_accum_input( fname, funit )
+        class(string), intent(in)  :: fname
+        integer,       intent(out) :: funit
+        integer :: ierr
+        character(len=STDLEN) :: message
+        !$omp critical(pcg_raw_file_access)
+        open(newunit=funit, file=fname%to_char(), status='old', action='read', access='stream', iostat=ierr, iomsg=message)
+        !$omp end critical(pcg_raw_file_access)
+        if( ierr /= 0 ) THROW_HARD('cannot open raw PCG accumulator '//fname%to_char()//': '//trim(message))
+    end subroutine open_raw_accum_input
+
+    subroutine close_raw_accum_input( fname, funit )
+        class(string), intent(in) :: fname
+        integer,       intent(in) :: funit
+        integer(int64) :: file_size, stream_pos
+        file_size  = -1_int64
+        stream_pos = -1_int64
+        !$omp critical(pcg_raw_file_access)
+        inquire(unit=funit, size=file_size, pos=stream_pos)
+        close(funit)
+        !$omp end critical(pcg_raw_file_access)
+        if( stream_pos-1_int64 /= file_size ) &
+            &THROW_HARD('raw PCG accumulator has trailing or missing bytes: '//fname%to_char())
+    end subroutine close_raw_accum_input
+
     !> adds one raw worker artifact to the open reduction; parts arrive in ascending
     !! order (reproducible association), slices are streamed
     subroutine add_raw_accum( self, fname, state, eo, part, nparts, provenance, nptcls, mass, wset_id, rt_sum )
@@ -1277,17 +1304,14 @@ contains
         integer                         :: funit, ierr, version, state_file, eo_file, part_file
         integer                         :: nparts_file, box_file, boxpd_file, padf_file, lims_file(3,2)
         real                            :: smpd_file
-        integer(int64)                  :: file_size, stream_pos
         if( .not. self%l_accum ) THROW_HARD('master PCG reduction is not open')
         if( part /= self%reduction_next_part ) THROW_HARD('raw PCG parts must be reduced in ascending order')
-        if( .not. file_exists(fname) ) THROW_HARD('raw PCG accumulator artifact is missing')
         prov_expected = ' '
         if( len_trim(provenance) > 0 )then
             prov_expected(1:min(len_trim(provenance),PCG_RAW_PROV_LEN)) = &
                 &provenance(1:min(len_trim(provenance),PCG_RAW_PROV_LEN))
         endif
-        call fopen(funit, file=fname, status='OLD', action='READ', access='STREAM', iostat=ierr)
-        call fileiochk('add_raw_accum opening artifact', ierr)
+        call open_raw_accum_input(fname, funit)
         read(funit, iostat=ierr) magic, version
         call fileiochk('add_raw_accum reading magic', ierr)
         read(funit, iostat=ierr) state_file, eo_file, part_file, nparts_file, nptcls
@@ -1322,11 +1346,7 @@ contains
         rt_here = 0._dp
         if( nptcls > 0 ) call self%read_add_raw_payload(funit, 1.0, self%lims3, rt_here)
         if( present(rt_sum) ) rt_sum = rt_here
-        file_size  = -1_int64
-        stream_pos = -1_int64
-        inquire(unit=funit, size=file_size, pos=stream_pos)
-        call fclose(funit)
-        if( stream_pos-1_int64 /= file_size ) THROW_HARD('raw PCG accumulator has trailing or missing bytes')
+        call close_raw_accum_input(fname, funit)
         self%reduction_nparts    = nparts
         self%reduction_state     = state
         self%reduction_eo        = eo
@@ -1548,17 +1568,14 @@ contains
         integer                         :: funit, ierr, version, state_file, eo_file, part_file
         integer                         :: nparts_file, box_file, boxpd_file, padf_file, lims_file(3,2)
         real                            :: smpd_file, fov_file, fov_self
-        integer(int64)                  :: file_size, stream_pos
         if( .not. self%l_accum ) THROW_HARD('raw PCG accumulator is not open; add_raw_accum_weighted')
         if( .not. ieee_is_finite(weight) .or. weight < 0.0 ) THROW_HARD('invalid weighted raw PCG contribution')
-        if( .not. file_exists(fname) ) THROW_HARD('weighted raw PCG accumulator artifact is missing')
         prov_expected = ' '
         if( len_trim(provenance) > 0 )then
             prov_expected(1:min(len_trim(provenance),PCG_RAW_PROV_LEN)) = &
                 &provenance(1:min(len_trim(provenance),PCG_RAW_PROV_LEN))
         endif
-        call fopen(funit, file=fname, status='OLD', action='READ', access='STREAM', iostat=ierr)
-        call fileiochk('add_raw_accum_weighted opening artifact', ierr)
+        call open_raw_accum_input(fname, funit)
         read(funit, iostat=ierr) magic, version
         call fileiochk('add_raw_accum_weighted reading magic', ierr)
         read(funit, iostat=ierr) state_file, eo_file, part_file, nparts_file, nptcls
@@ -1594,11 +1611,7 @@ contains
         rt_here = 0._dp
         if( nptcls > 0 ) call self%read_add_raw_payload(funit, weight, lims_file, rt_here)
         if( present(rt_sum) ) rt_sum = rt_here
-        file_size  = -1_int64
-        stream_pos = -1_int64
-        inquire(unit=funit, size=file_size, pos=stream_pos)
-        call fclose(funit)
-        if( stream_pos-1_int64 /= file_size ) THROW_HARD('weighted raw PCG accumulator has trailing or missing bytes')
+        call close_raw_accum_input(fname, funit)
     end subroutine add_raw_accum_weighted
 
     !> accumulates the weighted RHS B and the density D in one traversal: same

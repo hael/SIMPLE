@@ -31,6 +31,8 @@ contains
         call test_zeroed_accumulators()
         write(*,'(A)') 'test_no_work_image'
         call test_no_work_image()
+        write(*,'(A)') 'test_raw_half_reductions'
+        call test_raw_half_reductions()
     end subroutine run_all_reconstructor_pcg_tests
 
     !> the walk against the per-particle loop on a second operator, word for word: forced ranges along both indices,
@@ -327,6 +329,58 @@ contains
         call os%kill
         deallocate(op)
     end subroutine test_no_work_image
+
+    !> Two readers stream distinct halves concurrently, summing their parts in order on separate units.
+    subroutine test_raw_half_reductions()
+        integer,          parameter :: BOX = 8, NPARTS = 2
+        character(len=*), parameter :: PROVENANCE = 'reconstructor_pcg_tester'
+        character(len=4), parameter :: HALVES(2) = ['even', 'odd ']
+        class(reconstructor_pcg), allocatable :: source, even, odd
+        type(string) :: fnames(NPARTS,2)
+        complex      :: rhs
+        integer      :: half, part, repeat, counts(NPARTS,2)
+        allocate(source, even, odd)
+        call source%new(BOX, TW_SMPD)
+        call source%begin_reduction
+        do half = 1, 2
+            do part = 1, NPARTS
+                fnames(part,half) = string('tmp_pcg_raw_')//trim(HALVES(half))//'_'//int2str(part)//'.bin'
+                rhs = cmplx(half * part, -half * part)
+                source%b_work(0,0,0) = rhs
+                source%acc_work(0,0,0) = 2. * real(rhs)
+                call source%write_raw_accum(fnames(part,half), 1, half-1, part, NPARTS, half, PROVENANCE)
+            enddo
+        enddo
+        call source%kill
+        call even%new(BOX, TW_SMPD)
+        call odd%new(BOX, TW_SMPD)
+        do repeat = 1, 16
+            call even%begin_reduction
+            call odd%begin_reduction
+            !$omp parallel sections num_threads(2) default(shared) private(part)
+            !$omp section
+            do part = 1, NPARTS
+                call even%add_raw_accum(fnames(part,1), 1, 0, part, NPARTS, PROVENANCE, counts(part,1))
+            enddo
+            !$omp section
+            do part = 1, NPARTS
+                call odd%add_raw_accum(fnames(part,2), 1, 1, part, NPARTS, PROVENANCE, counts(part,2))
+            enddo
+            !$omp end parallel sections
+            call assert_true(all(counts(:,1) == 1) .and. all(counts(:,2) == 2), 'concurrent reads keep the part counts by half')
+            call assert_true(even%b_work(0,0,0) == cmplx(3.,-3.) .and. even%acc_work(0,0,0) == 6., &
+                &'concurrent reduction sums the even half RHS and density')
+            call assert_true(odd%b_work(0,0,0) == cmplx(6.,-6.) .and. odd%acc_work(0,0,0) == 12., &
+                &'concurrent reduction sums the odd half RHS and density')
+        enddo
+        do half = 1, 2
+            do part = 1, NPARTS
+                call del_file(fnames(part,half))
+            enddo
+        enddo
+        call even%kill
+        call odd%kill
+    end subroutine test_raw_half_reductions
 
     ! ---- helpers ----
 

@@ -5,6 +5,7 @@ use simple_core_module_api
 use simple_builder,             only: builder
 use simple_cmdline,             only: cmdline
 use simple_parameters,          only: parameters
+use simple_timer,               only: clock_count, clock_seconds_since
 use simple_reconstructor_pcg,   only: reconstructor_pcg, pcg_solver_outcome, PCG_OP_KERNEL, PCG_LAMBDA, &
     &pcg_raw_accum_compatible, measure_closed_form_agreement, handle_cold_restart_outcome, report_pcg_solve, &
     &report_closed_form_agreement, write_closed_form_diagnostics, validate_solved_map, read_pcg_raw_accum_header
@@ -1790,7 +1791,8 @@ contains
             endif
         end subroutine reduce_distributed_half_pair
 
-        !> one half's raw reduction (a carried chain, else the parts' artifacts); touches only job and files of its half
+        !> One half's raw reduction (a carried chain, else the parts' artifacts). File lookup and unit changes
+        !! share the raw reader's lock; each half streams and sums its payload on its own unit.
         subroutine reduce_distributed_half_job( job )
             type(distributed_half_job), intent(inout) :: job
             type(string)            :: fname
@@ -1802,31 +1804,37 @@ contains
             job%time_sum  = 0._dp
             job%raw_bytes = 0_int64
             job%nraw      = 0
-            t_phase = tic()
+            t_phase = clock_count()
             if( params%l_trail_rec .and. l_chain_carry )then
                 ! a carried chain is the whole of this iteration's data
+                !$omp critical(pcg_raw_file_access)
                 fname = refine3D_pcg_trail_accum_fname(job%state, job%half)
                 if( L_BENCH_GLOB ) call add_raw_read_size(fname, job)
+                !$omp end critical(pcg_raw_file_access)
                 call job%pcgop%add_raw_accum_weighted(fname, job%state, job%eo, 1, 1, &
                     &chain_provenance, 1.0, job%nptcls, mass=job%mass, rt_sum=job%time_sum)
                 call fname%kill
             else
                 do part_here = 1, params%nparts
+                    !$omp critical(pcg_raw_file_access)
                     fname = refine3D_pcg_raw_accum_fname(job%state, part_here, params%numlen, job%half)
                     if( L_BENCH_GLOB ) call add_raw_read_size(fname, job)
+                    !$omp end critical(pcg_raw_file_access)
                     call job%pcgop%add_raw_accum(fname, job%state, job%eo, part_here, params%nparts, &
                         &provenance, n_part, mass=part_mass, wset_id=part_wset_id, rt_sum=rt_sum_part)
                     if( any(part_wset_id /= wset_id) ) THROW_HARD('a raw PCG part belongs to another state weight set')
                     ! read once (the regularized pair reuses the operator): deleted now, a node's page cache
                     ! drops it before writeback instead of flushing gigabytes to disk under the solves
+                    !$omp critical(pcg_raw_file_access)
                     call del_file(fname)
+                    !$omp end critical(pcg_raw_file_access)
                     job%nptcls   = job%nptcls   + n_part
                     job%mass     = job%mass     + part_mass
                     job%time_sum = job%time_sum + rt_sum_part
                     call fname%kill
                 enddo
             endif
-            job%time_reduce = real(toc(t_phase),dp)
+            job%time_reduce = clock_seconds_since(t_phase)
         end subroutine reduce_distributed_half_job
 
         !> the base half after its reduction: the trailing chain, finalization and the zero start

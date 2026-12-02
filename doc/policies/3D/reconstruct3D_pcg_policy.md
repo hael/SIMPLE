@@ -64,10 +64,12 @@ an earlier version is kept: a chain of an earlier version is stale and re-seeded
 The master validates and adds these artifacts in ascending part-number order,
 and stops when a part's weight-set identity differs from its own. It deletes
 each artifact as soon as it has added it (nothing reads it again): on one node
-the page cache then drops it before writeback instead of flushing some 13 GB at
-box 240 to disk while the solves run. Only after
-the complete state/half reduction does it fold the RHS, calculate rho floors,
-finalize `Khat`, or solve. Empty partitions publish a valid header-only artifact so the
+the page cache can then drop it before writeback and avoid flushing gigabytes
+of raw artifacts to disk while the solves run. The two halves stream and sum their
+payloads concurrently. They serialize file lookup, open, close and deletion
+to avoid GNU Fortran's unit lookup race ([GCC PR118935](https://gnu.googlesource.com/gcc/+/bcf14085d8270f173ee6f1f4f9ae8352959e5ca1)).
+Only after the complete state/half reduction does the master fold the RHS,
+calculate rho floors, finalize `Khat`, or solve. Empty partitions publish a valid header-only artifact so the
 association order and completeness check do not depend on particle balance.
 
 Box cropping is supported under the constant-field-of-view contract
