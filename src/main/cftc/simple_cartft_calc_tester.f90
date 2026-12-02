@@ -5,7 +5,7 @@
 ! noisy particles) and the canonical sigma2 round trip. Test ids (E*, N*) are those of the
 ! pose_cont refactoring plan, section 10.
 submodule (simple_cartft_calc) simple_cartft_calc_tester
-use, intrinsic :: iso_fortran_env, only: real32
+use, intrinsic :: iso_fortran_env, only: real32, compiler_options
 use simple_test_cftc_fixture, only: objective_gradient
 use simple_defs,            only: DPI
 use simple_core_module_api, only: euler2m, del_file
@@ -56,9 +56,13 @@ integer,  parameter :: SPK_BOX = 96, SPK_KTO = 46, SPK_NPOSES = 3
 integer,  parameter :: SPK_NBLOCKS(4)      = [64, 256, 1024, huge(1)]
 real,     parameter :: SPK_NOISE_LEVELS(2) = [0.5, 4.]
 integer,  parameter :: SPK_BANDS(2,2)      = reshape([2, SPK_KTO, 0, SPK_KTO], [2,2])
-! decision 4 of cont_cc_residual_kernel.md: the float32 cc kernel's tolerances against the double kernel (objective,
-! gradient step, Gauss-Newton), twice the largest errors of a 20-seed calibration at the production block, capped
-real(dp), parameter :: SPK_CC_TOLS(3)      = [5.12e-8_dp, 1.e-7_dp, 1.73e-7_dp]
+! the float32 cc kernel's tolerances against the double kernel (objective, gradient step, Gauss-Newton), twice the
+! largest errors of a 20-seed calibration at the production block: decision 4 of cont_cc_residual_kernel.md for -O3
+! (capped), ruling R8 without it (the simd sums then run serially and unfused, so they round differently)
+real(dp), parameter :: SPK_CC_TOLS_O3(3)    = [5.12e-8_dp, 1.e-7_dp, 1.73e-7_dp]
+real(dp), parameter :: SPK_CC_TOLS_NOOPT(3) = [1.142e-7_dp, 2.644e-7_dp, 5.336e-7_dp]
+logical,  parameter :: SPK_CC_O3            = index(compiler_options(), '-O3') > 0
+real(dp), parameter :: SPK_CC_TOLS(3)       = merge(SPK_CC_TOLS_O3, SPK_CC_TOLS_NOOPT, SPK_CC_O3)
 
 contains
 
@@ -305,6 +309,11 @@ contains
         end do
         write(*,'(a,es10.3,a,es10.3,a)') '  cc pose the objective''s error leaves unresolved at the truth: ', resolution(1),&
             &' rad, ', resolution(2), ' px'
+        if( SPK_CC_O3 )then
+            write(*,'(a)') '  cc tolerances of the -O3 build'
+        else
+            write(*,'(a)') '  cc tolerances of a build without -O3'
+        endif
         call assert_true(l_finite, 'the single-precision and double cc kernels return finite terms')
         call assert_true(l_same_prod, 'pose_normal_terms of a cc slot is the single-precision cc kernel at its block')
         call assert_true(err_max(1) <= SPK_CC_TOLS(1), 'the single-precision cc kernel''s '//trim(MEASURES(1))//&

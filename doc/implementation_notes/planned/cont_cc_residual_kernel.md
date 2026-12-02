@@ -776,3 +776,38 @@ report.
   `scratch/keep/` holds what the report points to: the base build `build_base`, the frozen installs, the benchmark
   runs and their tables, the patches (`negctl.patch`, `naive_cc.patch`, the calibration and diagnostic patches), the
   logs and the scripts in `tools/`.
+- **2026-12-01, ruling R8 (Hans, on `unit_cart_align3D` failing in the Debug build: "Calibrate Debug tolerances").**
+  The Mac's Debug build (`-O0`, the gate `./compile_debug.sh` runs) failed three assertions on the judged seeds.
+  The cc step at the perturbed poses was 1.56e-7 and 1.27e-7, and the scale-invariance step and Gauss-Newton matrix
+  were 1.07e-7 and 2.20e-7. A Release build of the same commit on the same Mac passed with 8.5e-8, 6.6e-8, 6.1e-8 and
+  1.51e-7. At `-O0` the `!$omp simd` reductions sum serially and nothing is contracted to FMA, so the float32 partials
+  round differently. Decision 4's tolerances remain the tolerances of the `-O3` build. A build without `-O3` takes
+  its own tolerances, written here before the calibration runs:
+  - The kernel is unchanged; this is a tester-only change.
+  - The seeds are 20266001 to 20266020, never run before. The calibration runs in a scratch Debug build of
+    `2edcf3de0`, with both cc tests looping over those seeds and their assertions ignored.
+  - Each tolerance is twice the largest error at block 64 over the 20 seeds. Scale invariance uses the largest error
+    of both tests.
+  - Decision 4's ceilings do not cap these tolerances: the ruling accepts a step above 1e-7 in an unoptimised build.
+  - The judged seeds stay 20261130 and 20261131. Their Debug values above were seen before this calibration, but
+    they do not enter it.
+- **2026-12-01, ruling R8 applied: the Debug calibration and its verdict. DONE.** Mac, gfortran 16, a scratch Debug
+  build of `2edcf3de0` with the calibration patch. Only the 33 tolerance assertions failed in the run. Largest
+  errors at block 64 over seeds 20266001 to 20266020, with medians in brackets:
+
+  | test | objective | step at the truth | step at the perturbed poses | Gauss-Newton |
+  |---|---|---|---|---|
+  | `test_cc_kernel_single_precision` | 5.71e-8 (3.6e-8) | 1.322e-7 (7.7e-8) | 1.267e-7 (9.6e-8) | 1.793e-7 (1.39e-7) |
+  | `test_cc_kernel_scale_invariance` | 1.03e-8 (6.4e-9) | 1.280e-7 (1.00e-7), all poses | | 2.668e-7 (2.11e-7) |
+
+  **Frozen tolerances without `-O3`:** objective 1.142e-7, gradient step 2.644e-7, Gauss-Newton matrix 5.336e-7 of
+  its diagonal. Each is twice the largest error over both tests.
+
+  The tester takes `SPK_CC_TOLS` from `compiler_options()`: decision 4's set when the options hold `-O3`, R8's set
+  otherwise. On the judged seeds:
+  - Debug (`build/`, 1,407 of 1,407 in `unit_cart_align3D`): step away 1.56e-7 and 1.27e-7; Gauss-Newton 1.60e-7
+    and 1.25e-7; scale invariance 1.07e-7 and 2.20e-7.
+  - Release (scratch build, same 1,407): unchanged from the start of this entry, with decision 4's tolerances.
+
+  Linux Debug (`-fcheck=all`) has not been run against R8's set. A miss there would mean recalibrating on that
+  platform, not widening these tolerances by hand.
