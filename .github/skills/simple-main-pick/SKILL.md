@@ -60,7 +60,7 @@ Silent ones first: nothing reports these.
   stores `thumb_den` only when a picker returned one.
 - `simple_segdiam_bin_picker.f90` (header has the lifecycle); its caller
   `stream/stages/simple_stream_stage_initial_analysis.f90`.
-- `doc/algorithms/particle_picking.md` (both pickers), `doc/policies/stream/reference_generation_policy.md`,
+- `docs/algorithms/particle_picking.md` (both pickers), `doc/policies/stream/reference_generation_policy.md`,
   `doc/policies/segdiampick_mics_policy.md` (`mini_stream`'s estimate).
 
 ## Tests

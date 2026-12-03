@@ -80,4 +80,4 @@ Silent ones first: nothing reports these.
 ## See also
 
 `doc/policies/motion_gain_analysis_policy.md`, `doc/policies/fractionate_model_policy.md`,
-`doc/algorithms/motion_correction.md`; skills `simple-main-ctf`, `simple-main-pick`, `simple-main-stream`.
+`docs/algorithms/motion_correction.md`; skills `simple-main-ctf`, `simple-main-pick`, `simple-main-stream`.

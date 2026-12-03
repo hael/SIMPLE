@@ -51,7 +51,7 @@ Silent ones first.
   class student over its shortlist (`simple_class_student_align`), the pose student over the cone's directions and
   their mirrors against the training set's map (`simple_pose_student_align`). The pose student's training and
   predicted particles are centred by the solve2D before solve3D (in the stream the class student's alignment gives
-  the 2D shifts); predicting on raw picks was measured and rejected (`doc/algorithms/pose_student.md`).
+  the 2D shifts); predicting on raw picks was measured and rejected (`docs/algorithms/pose_student.md`).
 - `predict_poses`' distributed master bootstraps sigma2 in its own process (`nparts` off that command line): a
   bootstrap over the parts sums the spectra in another order, and the master no longer equals shared memory.
 - Do not import a concrete commander module into a strategy module beyond those the policy's section 8 lists.
@@ -68,7 +68,7 @@ Silent ones first.
 - `simple_rec3D_*`: reconstruct3D (strategy, service, PCG, wave; PCG is the only 3D reconstruction). Preprocessing strategies share one pattern:
   mic-row part documents merged by `merge_algndocs`; extract-type steps assemble part projects.
 - `simple_strategy_*_student.f90` and `simple_strategy_student_common.f90`: the class and pose students' learn
-  and predict passes (network in `learn/`); `doc/algorithms/class_student.md`, `doc/algorithms/pose_student.md`.
+  and predict passes (network in `learn/`); `docs/algorithms/class_student.md`, `docs/algorithms/pose_student.md`.
 
 ## Tests
 

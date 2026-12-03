@@ -21,7 +21,7 @@ editing code.**
 - Workflow skills: `simple-solve2d`, `simple-refine3d`,
   `simple-solve3d-importance-sampling`, `simple-cluster-cavgs-quality`,
   `simple-frac-update-trailing`, `simple-nonuniform-regularization`,
-  `simple-dead-code`.
+  `simple-dead-code`, `simple-docs-site`.
 - Folder guides: `simple-main-<folder>` for most `src/main` folders, with
   `strategies` split into `-parallelization`, `-search` and `-probabilistic`;
   `preprocess` is in `motion`, `image_processing` in `image`, `quality` and
@@ -44,6 +44,8 @@ Routing:
   `simple-cluster-cavgs-quality`.
 - Calling code dead, unused or test-only, or making it private, deleting or
   renaming it → `simple-dead-code` (a search is not proof).
+- Writing or moving a page of the published site (`docs/`), or renaming or
+  removing something a `docs/` page names → `simple-docs-site`.
 
 Do not guess ownership from filenames. Follow the flow:
 `ui -> exec -> commander -> strategy/domain object`.
@@ -84,6 +86,8 @@ living docs and leave the old ones in dated history docs.
 - `doc/`: architecture, policy, and refactoring notes — often more current than
   code comments. Check `doc/policies/*.md` and `doc/refactoring_notes/*.md`
   before refactors.
+- `docs/`: the published MkDocs site (algorithm chapters, guides, command
+  reference, tutorials), moved out of `doc/` on 2026-12-03 → `simple-docs-site`.
 - `nice/`: optional web/UI layer.
 
 ## Engineering defaults

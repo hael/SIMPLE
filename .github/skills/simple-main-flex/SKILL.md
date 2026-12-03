@@ -94,5 +94,5 @@ Silent ones first: nothing reports these.
 
 ## See also
 
-`src/main/flex/README.md` (module map), `doc/algorithms/heterogeneity_analysis/flex_pca.md`;
+`src/main/flex/README.md` (module map), `docs/algorithms/heterogeneity_analysis/flex_pca.md`;
 skills `simple-refine3d`, `simple-main-volume`, `simple-main-opt`.

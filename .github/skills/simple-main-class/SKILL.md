@@ -65,4 +65,4 @@ Silent ones first.
 
 `doc/policies/2D/solve2D_policy.md` (ownership, carry-over), `doc/policies/2D/particle_cache_policy.md`,
 `doc/policies/sieving_and_rejection/class_compatibility_policy.md`,
-`doc/algorithms/refine2d_class_averaging.md`; skills `simple-solve2d`, `simple-cluster-cavgs-quality`.
+`docs/algorithms/refine2d_class_averaging.md`; skills `simple-solve2d`, `simple-cluster-cavgs-quality`.

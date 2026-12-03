@@ -17,6 +17,7 @@ Select the narrowest applicable skill before editing code:
 - `simple-frac-update-trailing`: reference contract for fractional updates, the particle buffer and cropped records feeding partial reconstruction, and the per-state trailing accumulator chain with its population blend.
 - `simple-nonuniform-regularization`: `filt_mode=nonuniform|nonuniform_lpset`, `_nu_filt`/`_nu_locres` products, spherical NU support, the NU matching low-pass handoff, ML-regularized auxiliary coupling, and the `simple_nu_filter` lifecycle.
 - `simple-cluster-cavgs-quality`: `model_cavgs_rejection` and the class-average quality backend.
+- `simple-docs-site`: the published MkDocs site in `docs/` (algorithm chapters, guides, command reference, tutorials): where a page goes, links out of `docs/`, math and code-span style, keeping pages current when code is renamed, and the site checks.
 - `simple-main-*`: subsystem guidance for `src/main` areas such as `ui`, `root`,
   `commanders`, `strategies`, `project`, `ori`, `pftc`, `image`, `params`,
   `nu_filt`, `volume`, and related modules.
@@ -36,6 +37,8 @@ read `simple-main-stream` and the matching policy in `doc/policies/stream/`
 (reference generation, 3D ingestion, pool 2D, IPC, restart) before changing that
 contract. For `model_cavgs_rejection` and the
 class-average quality backend, read `simple-cluster-cavgs-quality`.
+For pages of the published site (`docs/`), or a change that renames or removes
+something a `docs/` page names, read `simple-docs-site`.
 
 `solve3D` is de novo map determination (ab initio 3D reconstruction coupled
 with initial 3D refinement); `solve2D` is its 2D equivalent. Before 2026-10-03
@@ -114,6 +117,7 @@ not follow it yet; do not add to that list.
 - `src/main/solve`: the solve2D/solve3D stage controllers.
 - `src/main/nu_filt`: nonuniform filtering implementation used by volume assembly.
 - `doc/`: architecture, policy, and refactoring notes that may be more current than comments.
+- `docs/`: the published MkDocs site, moved out of `doc/` on 2026-12-03; see `simple-docs-site`.
 
 ## Fortran Conventions
 
