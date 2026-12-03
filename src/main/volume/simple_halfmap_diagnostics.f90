@@ -1,10 +1,10 @@
-!@descr: backend-neutral half-map FSC, cFAR, and resolution diagnostics shared by the gridding and PCG reconstruction paths
+!@descr: half-map FSC, cFAR and resolution diagnostics of the reconstruction, and the support-provenance sidecar
 module simple_halfmap_diagnostics
 use simple_core_module_api
 use simple_parameters, only: parameters
 use simple_image,      only: image
 use simple_image_msk,  only: image_msk
-use simple_fsc,        only: phase_rand_fsc, fsc_area_score_result
+use simple_fsc,        only: fsc_area_score_result
 use simple_string_utils, only: fmt_dec, log_item
 implicit none
 
@@ -20,8 +20,7 @@ integer, parameter :: CFAR_NDIRS               = 256
 real,    parameter :: CFAR_CONE_HALF_ANGLE_DEG = 20.
 real,    parameter :: CFAR_FSC_THRESHOLD       = 0.143
 integer, parameter :: CFAR_MIN_COUNT           = 1
-character(len=*), parameter :: FSC_MODE_UNKNOWN = &
-    &'backend=unknown support=unknown posthoc_mask=none phase_randomization=no'
+character(len=*), parameter :: FSC_MODE_UNKNOWN = 'support=unknown'
 
 type :: halfmap_diagnostics_result
     real, allocatable  :: fsc(:)
@@ -57,30 +56,25 @@ contains
         call odd%kill
     end subroutine write_base_halfmap_fsc
 
-    !> Evaluate the half-map FSC, cFAR, and Nyquist-clamped FSC=0.5/0.143
-    !! resolutions for one explicitly prepared real-space pair, with explicit
-    !! backend/support/mask provenance. Gridding may apply the selected density
-    !! or NU envelope post hoc and phase-randomize; PCG never does either
-    !! because its envelope belongs inside the estimator. Caller-owned inputs
-    !! are never modified. Density mode returns the generated mask through the
-    !! optional envmask; NU mode requires the caller to supply envmask.
-    subroutine evaluate_halfmap_pair( params, state, even, odd, average, diagnostics, backend, envmask, &
+    !> Evaluate the half-map FSC, cFAR, and Nyquist-clamped FSC=0.5/0.143 resolutions of one real-space
+    !! pair, on the support it was solved on: no post-hoc mask, no phase randomization (the envelope belongs
+    !! inside the estimator). Inputs are never modified. Density mode returns the density envelope of the
+    !! average through the optional envmask; NU mode requires the caller to supply envmask.
+    subroutine evaluate_halfmap_pair( params, state, even, odd, average, diagnostics, envmask, &
         &l_pair_support_constrained, support_kind, mask_kind )
         class(parameters),                intent(in)              :: params
         integer,                          intent(in)              :: state
         class(image),                     intent(in)              :: even, odd, average
         type(halfmap_diagnostics_result), intent(out)             :: diagnostics
-        character(len=*),                 intent(in)              :: backend
         class(image),                     optional, intent(inout) :: envmask
         logical,                          optional, intent(in)    :: l_pair_support_constrained
         character(len=*),                 optional, intent(in)    :: support_kind, mask_kind
         type(image)                 :: work_even, work_odd
         type(image_msk)             :: envmask_work
         type(fsc_area_score_result) :: cones
-        real, allocatable           :: fsc_t(:), fsc_n(:), res(:)
+        real, allocatable           :: res(:)
         integer                     :: nyq
-        character(len=16)           :: support_kind_here, mask_kind_here, posthoc_kind
-        logical                     :: l_phase_randomization
+        character(len=16)           :: support_kind_here, mask_kind_here
         nyq = even%get_filtsz()
         support_kind_here = 'sphere'
         mask_kind_here    = 'none'
@@ -89,11 +83,6 @@ contains
         if( present(l_pair_support_constrained) )then
             if( l_pair_support_constrained .and. .not. present(support_kind) ) support_kind_here = 'envelope'
         endif
-        select case(trim(backend))
-            case('gridding','pcg')
-            case default
-                THROW_HARD('half-map diagnostics backend must be gridding or pcg')
-        end select
         select case(trim(mask_kind_here))
             case('none')
             case('density')
@@ -101,51 +90,24 @@ contains
                 if( present(envmask) ) call envmask%copy(envmask_work)
             case('nu')
                 if( .not. present(envmask) ) THROW_HARD('NU FSC mask was selected but not supplied')
-                call envmask_work%copy(envmask)
             case default
                 THROW_HARD('unsupported half-map FSC mask kind')
         end select
-        ! Phase-randomized solvent correction is deliberately gridding-only.
-        ! PCG reports the FSC of the estimate formed on its installed support.
-        l_phase_randomization = trim(backend) == 'gridding' .and. trim(mask_kind_here) /= 'none'
-        posthoc_kind = 'none'
-        if( l_phase_randomization ) posthoc_kind = mask_kind_here
-        diagnostics%fsc_mode = 'backend='//trim(backend)//' support='//trim(support_kind_here)//&
-            &' posthoc_mask='//trim(posthoc_kind)//&
-            &' phase_randomization='//merge('yes', 'no ', l_phase_randomization)
-        if( l_phase_randomization )then
-            call phase_rand_fsc(even, odd, envmask_work, state, nyq, diagnostics%fsc, fsc_t, fsc_n)
-            call work_even%copy(even)
-            call work_odd%copy(odd)
-            call work_even%zero_env_background(envmask_work)
-            call work_odd%zero_env_background(envmask_work)
-            call work_even%mul(envmask_work)
-            call work_odd%mul(envmask_work)
-            deallocate(fsc_t, fsc_n)
-            call envmask_work%kill_bimg
-        else
-            call envmask_work%kill_bimg
-            call work_even%copy(even)
-            call work_odd%copy(odd)
-            allocate(diagnostics%fsc(nyq), source=0.)
-        endif
+        call envmask_work%kill_bimg
+        diagnostics%fsc_mode = 'support='//trim(support_kind_here)
+        call work_even%copy(even)
+        call work_odd%copy(odd)
+        allocate(diagnostics%fsc(nyq), source=0.)
         ! calc_fsc_area_score converts the work maps to Fourier space in place,
         ! so the radial FSC below reads the same representation
         call cones%new(work_even, CFAR_NDIRS, CFAR_CONE_HALF_ANGLE_DEG, CFAR_FSC_THRESHOLD, &
             &CFAR_MIN_COUNT)
         call cones%calc_fsc_area_score(work_even, work_odd)
         diagnostics%cfar = cones%cfar
-        ! the FSC's mode and the cFAR on one line
-        if( l_phase_randomization )then
-            write(logfhandle,'(A)') log_item('FSC (STATE '//int2str(state)//')', trim(backend)//', '//&
-                &trim(support_kind_here)//' support, '//trim(posthoc_kind)//' mask, phase randomization, cFAR '//&
-                &fmt_dec(cones%cfar, 4))
-        else
-            write(logfhandle,'(A)') log_item('FSC (STATE '//int2str(state)//')', trim(backend)//', '//&
-                &trim(support_kind_here)//' support, no mask, no phase randomization, cFAR '//fmt_dec(cones%cfar, 4))
-        endif
+        write(logfhandle,'(A)') log_item('FSC (STATE '//int2str(state)//')', &
+            &trim(support_kind_here)//' support, cFAR '//fmt_dec(cones%cfar, 4))
         call cones%kill
-        if( .not. l_phase_randomization ) call work_even%fsc(work_odd, diagnostics%fsc)
+        call work_even%fsc(work_odd, diagnostics%fsc)
         res = get_resarr(params%box_crop, params%smpd_crop)
         call get_resolution(diagnostics%fsc, res, diagnostics%res_fsc05, diagnostics%res_fsc0143)
         diagnostics%res_fsc05   = max(diagnostics%res_fsc05,   2. * params%smpd_crop)
@@ -155,8 +117,7 @@ contains
         deallocate(res)
     end subroutine evaluate_halfmap_pair
 
-    !> Write the half-map resolution text report to an explicit filename. The
-    !! writer contains no backend-specific policy; filename selection stays
+    !> Write the half-map resolution text report to an explicit filename; filename selection stays
     !! with the workflow caller.
     subroutine write_halfmap_diagnostics( diagnostics, box, smpd, fname )
         class(halfmap_diagnostics_result), intent(in) :: diagnostics
@@ -182,13 +143,13 @@ contains
 
     ! DIAGNOSTIC LIFECYCLE
 
-    !> Support-provenance sidecar of a shipped state volume (<vol>_pcg_support.txt, also for gridding):
-    !! the pair's support and solve kind. Postprocess skips its mask for any sidecar and its FSC weighting
-    !! for the ML-regularized kinds, whose prior already did it.
+    !> Support-provenance sidecar of a shipped state volume (<vol>_support.txt):
+    !! the pair's support and solve kind. Postprocess skips its FSC weighting for the regularized kind,
+    !! whose prior already did it.
     function support_provenance_fname( volname ) result( fname )
         type(string), intent(in) :: volname
         type(string) :: fname
-        fname = swap_suffix(add2fbody(volname, MRC_EXT, '_pcg_support'), TXT_EXT, MRC_EXT)
+        fname = swap_suffix(add2fbody(volname, MRC_EXT, '_support'), TXT_EXT, MRC_EXT)
     end function support_provenance_fname
 
     subroutine write_support_provenance( volname, l_constrained, solve_kind, support_kind, atomic_prior )
@@ -201,7 +162,7 @@ contains
         character(len=16) :: support_kind_here
         integer           :: funit
         select case( trim(solve_kind) )
-            case( 'base', 'regularized', 'gridding', 'gridding_regularized' )
+            case( 'base', 'regularized' )
             case default
                 THROW_HARD('invalid solve kind for the support provenance sidecar')
         end select

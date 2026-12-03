@@ -88,7 +88,6 @@ type :: parameters
     character(len=3)          :: mirr                   = 'no'   !< mirror(no|x|y){no}
     character(len=3)          :: mirr_proj              = 'no'   !< generate paired 3D references by mirroring(no|yes){no}
     character(len=3)          :: mkdir                  = 'no'   !< make auto-named execution directory(yes|no){no}
-    character(len=3)          :: unfil_unmasked         = 'no'   !< internal: export unmasked unfiltered half maps(yes|no){no}
     character(len=3)          :: ml_reg                 = 'yes'  !< apply ML regularization to class averages or volume(yes|no){yes}
     character(len=3)          :: ml_reg_chunk           = 'no'   !< apply ML regularization to class averages or volume in chunks(yes|no){no}
     character(len=3)          :: ml_reg_pool            = 'no'   !< apply ML regularization to class averages or volume in pool(yes|no){no}
@@ -195,7 +194,7 @@ type :: parameters
     type(string)              :: fname                !< file name
     type(string)              :: frcs                 !< binary file with per-class/proj Fourier Ring Correlations(.bin)
     type(string)              :: fsc                  !< binary file with FSC info{fsc_state01.bin}
-    type(string)              :: pcg_mskfile          !< real-space [0,1] mask volume constraining the PCG solve (hard support projection P H P; experimental focused/support mode, pcg_priors_history.md dev item 5); accepted on both backends; spherical mskdiam support when absent
+    type(string)              :: mskfile          !< real-space [0,1] mask volume constraining the PCG solve (hard support projection P H P; experimental focused/support mode, pcg_priors_history.md dev item 5); accepted on both backends; spherical mskdiam support when absent
     type(string)              :: gainref              !< gain reference for movie alignment
     type(string)              :: import_dir           !< dir to import .star files from for import_starproject
     type(string)              :: infile               !< file with inputs(.txt)
@@ -292,9 +291,7 @@ type :: parameters
     character(len=3)              :: inpl_cont          = 'yes'              !< joint continuous in-plane refinement; internal, not a command-line key (no only under refine=cont)
     character(len=4)              :: pose_cont          = 'no'               !< continuous Cartesian pose refinement(no|yes){no}
     character(len=STDLEN)         :: oritype            = 'ptcl3D'           !< SIMPLE project orientation type(stk|ptcl2D|cls2D|cls3D|ptcl3D)
-    character(len=STDLEN)         :: rec_backend        = 'gridding'         !< 3D reconstruction backend(gridding|pcg){gridding}
     character(len=STDLEN)         :: m_estimator        = 'no'               !< reconstruction M-estimator: flex weighs particles by the project's state weight set(no|flex){no}
-    character(len=STDLEN)         :: rec_states_backend = 'gridding'         !< flex_pca final state-map backend; independent of rec_backend, which governs the M-step(gridding|pcg){gridding}
     character(len=STDLEN)         :: mode               = 'single'           !< flex_pca: one fit, or the FLEX state tree(single|tree){single}
     character(len=STDLEN)         :: state_placement    = 'kcenter'          !< flex_pca state targets at state_axis=0: diffusion k-center or equal-occupancy path(kcenter|equal_occ){kcenter}
     character(len=STDLEN)         :: pcontrast          = 'black'            !< particle contrast(black|white){black}
@@ -371,7 +368,7 @@ type :: parameters
     integer :: kfromto(2)
     integer :: ldim(3)               = 0
     integer :: maxits                = 100                 !< maximum # iterations
-    integer :: maxits_pcg            = 2                   !< maximum # PCG reconstruction iterations{2}
+    integer :: maxits_rec            = 2                   !< maximum # PCG reconstruction iterations{2}
     integer :: maxits_atm            = 30                  !< cap of the PCG iterations of the atomicity-prior solve{30}
     integer :: maxits_ml             = 0                   !< coupled PCG iterations of the regularized system from the closed-form start; 0 = closed form only{0}
     integer :: maxits_glob           = 100                 !< maximum # iterations, global
@@ -601,7 +598,7 @@ type :: parameters
     real    :: regpass_fsc          = 0.143                        !< refine3D_auto: FSC value of the startup pair defining the registration-pass band{0.143}
     real    :: res_target           = 3.                           !< resolution target in A
     real    :: res_threshold        = -1.                          !< resolution threshold in A (-1 means no threshold)
-    real    :: rtol                 = 0.                           !< PCG relative residual tolerance; <=0 runs exactly maxits_pcg{0}
+    real    :: rtol                 = 0.                           !< PCG relative residual tolerance; <=0 runs exactly maxits_rec{0}
     real    :: lambda_atm           = 0.                           !< atomicity prior strength relative to the data precision per voxel; 0 = the moment estimate{0}
     real    :: bfac_data            = 0.                           !< atomicity prior: B (A^2) added to the narrowest kernel; fitted on the base map when not given
     real    :: rtol_atm             = 0.                           !< atomicity-prior solve: stop at this true L2 relative residual; <=0 runs exactly maxits_atm{0}

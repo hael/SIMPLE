@@ -41,7 +41,7 @@ the rules around each term.
 | --- | --- |
 | `box`, `smpd` | Image side length in pixels, and the sampling distance (pixel size) in Ångström per pixel |
 | `box_crop`, `smpd_crop` | The same for the Fourier-cropped (downscaled) images and volumes a search or reconstruction works on; `box*smpd == box_crop*smpd_crop` |
-| `box_croppd`, `OSMPL_PAD_FAC` | The padded box of gridding (oversampling factor `OSMPL_PAD_FAC`) |
+| `box_croppd`, `OSMPL_PAD_FAC` | The padded box of the reconstruction lattice and the particle planes (oversampling factor `OSMPL_PAD_FAC`) |
 | `ldim` | Image dimensions `[nx, ny, nz]` (`nz` = 1 for 2D) |
 | `lp`, `hp` | Low-pass and high-pass limits in Ångström |
 | `kfromto` | The band of Fourier shells (indices) a search uses: `kfromto(1)` (from `hp`) to `kfromto(2)` (from `lp`) |
@@ -86,5 +86,5 @@ the rules around each term.
 | `l_` | A logical flag (`l_distr_worker_glob`, `params%l_update_frac`) |
 | `_glob` | A process-wide module variable (`nthr_glob`, `CWD_GLOB`) |
 | `new` / `kill` | Constructor and destructor of a type; every `new` has its `kill` |
-| `_exec` | A step on the caller's `(params, build)` (`refine3D_exec`, `volassemble_exec`) |
+| `_exec` | A step on the caller's `(params, build)` (`refine3D_exec`, `cavgassemble_exec`) |
 | generic and specific | A type-bound generic (`set`, `add`) dispatches by argument types to specifics named by what distinguishes them (`set_real`, `add_img`) |

@@ -31,7 +31,7 @@ labels.
 | label | entries | when | what |
 | --- | --- | --- | --- |
 | `fast` | 15 area suites `unit_<area>` | every `compile_*.sh` build (unless `--exclude-tests`), before installation | unit tests of the library: hermetic, in-process, one thread, seconds |
-| `library` | 5 library suites `lib_<area>` and the PCG entries `pcg_recon` and `pcg_frac_update` | nightly | longer numerical tests on generated data: realistic sizes, minutes |
+| `library` | 5 library suites `lib_<area>` and the PCG entries `rec3D_solve` and `rec3D_frac_update` | nightly | longer numerical tests on generated data: realistic sizes, minutes |
 | `highlevel` | 23 high-level gates | explicit CTest command only | long simulated pipelines and commander integrations, including independent molecular and nanoparticle suites |
 | `platform` | `forked_process` (with the test dispatcher's own tests), plus `gtk` (a GTK window, skipped without a display; registered with `USE_GTK`, the default), `coarrays`, `openmp_offload` when CMake finds the capability | by hand, nightly where the machine has the capability, and `coarrays` during `compile_coarrays.sh` | tests that need child processes, a launcher, a device or a display; `coarrays` is the capability-gated two-image synchronization suite |
 
@@ -104,16 +104,16 @@ tester module (section 4.1).
 | --- | --- |
 | `unit_core` | ANSI formatting, string, syslib, fileio, EPU XML (the beam shift of EPU metadata), stack I/O, class sample I/O, character hash, hash, value-reference hash, linked list, record list, command line, parameters |
 | `unit_ori` | orientation, orientation collection, symmetry, Euler shift |
-| `unit_image` | image, mrc2jpeg, mrc validate, image header, Fourier iterator, B-spline smoother, masks, nano mask, volume shape, binary image, segmentation, trailing-reconstruction blend, CTF, image serialisation, reference picking correlation (the reference picker's batched correlation against a brute force, a team of three against one thread) |
+| `unit_image` | image, mrc2jpeg, mrc validate, image header, Fourier iterator, B-spline smoother, masks, nano mask, volume shape, binary image, segmentation, CTF, image serialisation, reference picking correlation (the reference picker's batched correlation against a brute force, a team of three against one thread) |
 | `unit_numerics` | online variance, random draws, affinity propagation, hierarchical clustering, k-means, k-center, Gaussian mixture, extreme deconvolution, statistics, linear algebra, Kaiser-Bessel kernel, `search, sort, locate`, decay schedules, cavg quality relations, cavg quality selection, cavg quality nano, quality logistic, optimisers, nonlinear conjugate gradient (the engine of `reconstruct3D_wave` on analytic objectives), low-pass stages, dose series, dose curve, shift search, truth metrics (state matching, adjusted Rand index, the null accuracy, map matching, discrimination, the frame, hand and point-group conventions of poses), class student alignment (the class student's alignment after prediction: a planted rotation and shift beyond the window recovered over the disk, the planted class kept from any place in the list, a team of four as one thread) |
-| `unit_project` | STAR file, STAR project, STAR stream export, binoris, project records, project merge, class compatibility, particle sieve, micrograph import, micrograph selection, micrograph subset, particle subset, optics groups, optics maps, solve3D manifest, project superset, solve3D addon report, solve3D chunks plan, state weight set, cavgs work project, eo partition |
+| `unit_project` | STAR file, STAR project, STAR stream export, binoris, project records, project merge, class compatibility, particle sieve, micrograph import, micrograph selection, micrograph subset, particle subset, optics groups, optics maps, solve3D manifest, project superset, solve3D addon report, state weight set, cavgs work project, eo partition |
 | `unit_motion` | motion gain, motion alignment, motion model, particle extractor, fraction dose metadata |
 | `unit_ui` | UI JSON, GUI metadata, GUI assembler, UI hash, UI visibility |
 | `unit_ipc` | IPC TCP socket, HTTP POST, persistent worker message, persistent worker server, stream pipe (localhost only) |
-| `unit_reconstruction` | rec3D backend, observation noise, class-average carry-over, class-average in-plane entries (the weighted accumulation of one particle plane at several in-plane angles), trailing chain identity, refine3D provenance, dose series manifest, frozen accumulator, weighted insertion, volume pair metrics, FSC phase repeatability, nonuniform filtering, half-map enhancement, order mask, solve3D_cavgs stage rules, state assignment rules, atomic prior, PCG lattice (the gather and scatter of planes on the Ewald paraboloid and of a particle's spectrum cube), wave field, wave imaging, wave multislice, wave projector (the wave operators of `reconstruct3D_wave` and `simulate_scattering`: adjoint and finite-difference checks, the weak-phase identity, the curvature's sign and size, specter's golden images, thread identity at 1, 11, 16 and 24 threads; `doc/policies/3D/wave_model_policy.md`), wave simulation (the wave mode of `simulate_particles`: its weak-signal limit against the Fourier-projection particle, the second order, per-particle B-factors, the detector's noise statistics) |
+| `unit_reconstruction` | rec3D backend, observation noise, class-average carry-over, class-average in-plane entries (the weighted accumulation of one particle plane at several in-plane angles), trailing chain identity, refine3D provenance, dose series manifest, frozen accumulator, volume pair metrics, FSC phase repeatability, nonuniform filtering, half-map enhancement, order mask, solve3D_cavgs stage rules, state assignment rules, atomic prior, rec lattice (the gather and scatter of planes on the Ewald paraboloid and of a particle's spectrum cube), wave field, wave imaging, wave multislice, wave projector (the wave operators of `reconstruct3D_wave` and `simulate_scattering`: adjoint and finite-difference checks, the weak-phase identity, the curvature's sign and size, specter's golden images, thread identity at 1, 11, 16 and 24 threads; `doc/policies/3D/wave_model_policy.md`), wave simulation (the wave mode of `simulate_particles`: its weak-signal limit against the Fourier-projection particle, the second order, per-particle B-factors, the detector's noise statistics) |
 | `unit_pftc_align2D3D` | polar correlation, polar shift map, polar shift map kernel, continuous in-plane, refine3D in-plane state, 2D probability table, 3D probability table, matcher memory, sigma2 state, sigma2 bootstrap, cavg registration, cavgs state match, solve2D stage rules |
 | `unit_cart_align3D` | local startup, local staging, startup state, Cartesian Fourier, cart calculator, pose optimizer, pose strategy, pose statistics |
-| `unit_heterogeneity` | flex PCA, flex PCG operator, flex cls_expansion, flex cls_expansion kernel |
+| `unit_heterogeneity` | flex PCA, flex coupled operator (with the model gather's adjoint, bitwise and team checks), flex cls_expansion, flex cls_expansion kernel |
 | `unit_parallel` | qsys control, qsys environment, test tools (the profile statistics, packing, identity rules and the registry of the suite runner) |
 | `unit_single` | atoms, cif2mrc, C-alpha finder, species, density (the atomic density fitting primitives of `detect_atoms`: kernels, the transfer's kernel table against the closed-form notch, rendering, per-atom fit, profile regression, noise and atom-set lifecycle), tracking denoise (rectangular Fourier preservation, noise reduction and temporal-window bounds) |
 | `unit_stream` | preprocessing, optics assignment, initial analysis, reference picking, particle sieving, pool 2D, pool 2D object, solve 3D (the steps of the stream stages, without a queue or waits), stream master, job sets, meta plots, stream watcher |
@@ -125,14 +125,14 @@ convenience and deliberately not a CTest entry.
 
 | entry | label | what it runs |
 | --- | --- | --- |
-| `lib_reconstruction` | library | PCG half-set: independent half-set PCG solves against gridding; PCG sparse sampling: an atomic phantom from a tilt series, a preferred orientation and a dense control, PCG at two iterations against gridding; addon report docking: the solve3D_addon report docks a map rotated by 90 degrees and recovers the rotation; truth map docking: a map docked in both hands onto a truth made from its mirror, and every particle's pose and shift carried into the truth's frame; postprocess_pdb (PDB-masked sharpening): identical and opposite half-maps give FSC +1 and -1 and retain or suppress the output accordingly; fractional reconstruction; symmetry trailing handoff: a turned C2 map forces a pose-frame change, the full symmetric reconstruction replaces the old chain, and the next fractional map matches a clean restart in the transformed frame, while the surviving old-frame chain (the negative control) gives another map; a next stage that does not trail leaves no chain; fraction dose export: reconstructions of motion-model frame fractions written to a dose-series manifest, refused for a missing dose or changed state membership; dose filter3D: `dose_filter3D` on a reconstructed fraction dose series; wave reconstruction: a phantom imaged by multislice at 100 kV and reconstructed by `reconstruct3D_wave` with Rytov, which must beat its flat start and the opposite curvature sign against the truth beyond the curvature limit (about five minutes); volume programs: `symaxis_search` aligns a turned D2 phantom to a map invariant under D2, `dock_volpair` docks a turned and shifted copy back, `centervol` brings a displaced phantom's centre of mass back within a voxel (each with the unmoved input as its control) |
+| `lib_reconstruction` | library | half-set: independent half-set PCG solves against the truth; sparse sampling: an atomic phantom from a tilt series, a preferred orientation and a dense control, PCG at two iterations keeping the power beyond Nyquist small; addon report docking: the solve3D_addon report docks a map rotated by 90 degrees and recovers the rotation; truth map docking: a map docked in both hands onto a truth made from its mirror, and every particle's pose and shift carried into the truth's frame; postprocess_pdb (PDB-masked sharpening): identical and opposite half-maps give FSC +1 and -1 and retain or suppress the output accordingly; fractional reconstruction; symmetry trailing handoff: a turned C2 map forces a pose-frame change, the full symmetric reconstruction replaces the old chain, and the next fractional map matches a clean restart in the transformed frame, while the surviving old-frame chain (the negative control) gives another map; a next stage that does not trail leaves no chain; fraction dose export: reconstructions of motion-model frame fractions written to a dose-series manifest, refused for a missing dose or changed state membership; dose filter3D: `dose_filter3D` on a reconstructed fraction dose series; wave reconstruction: a phantom imaged by multislice at 100 kV and reconstructed by `reconstruct3D_wave` with Rytov, which must beat its flat start and the opposite curvature sign against the truth beyond the curvature limit (about five minutes); volume programs: `symaxis_search` aligns a turned D2 phantom to a map invariant under D2, `dock_volpair` docks a turned and shifted copy back, `centervol` brings a displaced phantom's centre of mass back within a voxel (each with the unmoved input as its control) |
 | `lib_cart_align3D` | library | pose 1JYX recovery: 1 000 simulated 1JYX particles perturbed by 10 degrees and 2 pixels (inside the 15° rotation bound), refined by the Cartesian 3D strategy (`strategy3D_cont`) under `objfun=cc` and `euclid` at 8 and 4 A, gated on the ground-truth orientations |
-| `lib_heterogeneity` | library | flex PCA two-state phantom, flex PCA deconvolution 20k (20 000 particles), flex PCG operator 64 (the PCG operator at box 64), flex PCG solve sweep |
+| `lib_heterogeneity` | library | flex PCA two-state phantom, flex PCA deconvolution 20k (20 000 particles), flex coupled operator 64 (the coupled operator and the model gather at box 64), flex coupled solve sweep |
 | `lib_single` | library | pdb2mrc coverage of the built-in molecular models; density particles (the full fit of rendered nanoparticles with known and measured transfer, uniform and varying widths, noise, profile recovery and repeat/thread identity); prep4tracking (batched tracking images, metadata and original-input preservation) |
 | `lib_stream` | library | optics assignment, picking references, pick and extract, and solve 3D reference docking |
 | `stream_chains` | highlevel | worker-backed sieve-to-3D and p01-p07 movie-to-3D chains; both compare recovered state maps with planted two-state truth, and the movie route covers initial analysis |
-| `pcg_recon` | library | gated stages of the PCG reconstruction operator on generated data, each stage's decision a row of its table; in process, so a library entry (it was a high-level one until 2026-10-18) |
-| `pcg_frac_update` | library | the PCG fractional-update gates (additivity of the reconstruction sums, the continuation weighting, full-mass preservation, replay) on a project of 600 blob particles at their true poses that the multi-state fixture builds |
+| `rec3D_solve` | library | gated stages of the PCG reconstruction operator on generated data, each stage's decision a row of its table; in process, so a library entry (it was a high-level one until 2026-10-18) |
+| `rec3D_frac_update` | library | the PCG fractional-update gates (additivity of the reconstruction sums, the continuation weighting, full-mass preservation, replay) on a project of 600 blob particles at their true poses that the multi-state fixture builds |
 | `mini_stream_6vxx`, `mini_stream_1jxy` | highlevel | independent embedded-model mini-stream validations |
 | `simulated_workflow_6vxx` | highlevel | simulated particles in movies (160 particles in 16 movies from 100 reprojections at SNR 1.0) through import, motion correction, CTF, picking, extraction, `solve2D`, `solve3D`, converting only its own embedded atomic model; it exercises the C1-to-C3 symmetry-axis route. The truth correlation, FSC=0.143 resolution, median pair-pose error and pair fraction within 5 degrees are correctness gates. It reseeds the whole workflow with the root seed 20260923, printed in the log. `simulated_workflow_1jxy` (beta-galactosidase, D2, with a second `solve3D` over two worker processes) was removed on 2026-11-17: its pose recovery split in two groups in about a third of seeds; no registered entry runs solve3D distributed since then |
 | `single_workflow_fcc`, `single_workflow_alloy`, `single_workflow_wurtzite` | highlevel | independent SINGLE pipelines on simulated FCC Pt, random-site FCC Pt/Ni and wurtzite CdSe nanoparticles (fcc through `trajectory_solve3D`, whose gates may lose at most 5% of the frames, alloy and wurtzite by hand with the atomicity-prior refinement); the poses are judged by their median rotation error against the truth after one docking of the `autorefine3D_nano` map, up to the rotations of the lattice's group (O for FCC and the alloy, D6 for wurtzite), since these near-symmetric particles are posed only up to them |
@@ -154,9 +154,7 @@ convenience and deliberately not a CTest entry.
 ### 1.3 Programs that are not registered
 
 A few programs are reachable through `simple_test_exec` but are not CTest
-entries: `rec3D_backends` (gridding against PCG on a user's project; a
-measurement without thresholds, a developer tool in the sense of section 3.4),
-`cont_refine3D_bench` (the `refine=cont` benchmark on simulated 1JYX particles:
+entries: `cont_refine3D_bench` (the `refine=cont` benchmark on simulated 1JYX particles:
 timings, work counts and pose errors, no thresholds; owner decision
 2026-10-19, `doc/implementation_notes/completed/cont_lm_acceleration.md`),
 `polar_matching_bench` (on synthetic polar data at production sizes: the
@@ -170,7 +168,7 @@ reproducible output and is the one that writes the shift maps' identity files
 for comparing builds; measured planning uses no wisdom file and is reported
 separately from the timed loops;
 `doc/implementation_notes/completed/polar_matching_layout_bench.md`),
-`pcg_precond_bench` (the PCG preconditioner's comparison: per synthetic system,
+`rec3D_precond_bench` (the PCG preconditioner's comparison: per synthetic system,
 or per set of raw accumulators a reconstruction wrote, the solves of 2 and 5
 iterations from zero through the production calls, never longer since the PCG
 overfits from about ten, their seconds, the engine's and the true relative
@@ -185,23 +183,15 @@ team, the prediction throughput and the step's thread identity, the kernels'
 arithmetic rates from operation counts of their shapes, the step's chunks
 against the team and the blocks' other kernels at one thread, no thresholds;
 `doc/algorithms/pose_student.md`),
-`rec_insert_bench` (the gridding reconstructor's plane insertion on synthetic planes: five orientation
-fixtures, boxes 96, 160 and 256 and point groups c1, c4 and d2 unless one is given, 500 planes, at the team
-`nthr=` that the caller pins with `taskset`; three arms alternating in one process (the per-plane loop, the
-batch insertion with its slab count and axis, the batch insertion once per plane), per arm the median,
-minimum and maximum seconds of the batch and the words of the numerator and of the density that differ from
-the per-plane loop at one thread, no thresholds;
-`doc/implementation_notes/completed/batch_threaded_plane_insertion.md`),
-`pcg_accum_bench` (the PCG reconstructor's batch accumulation, `accumulate_batch`, on synthetic planes with
-one CTF, random shifts, one weight per plane and a noise spectrum: the fixtures, boxes and point groups of
-`rec_insert_bench`, 500 planes, at the team `nthr=` that the caller pins with `taskset`; two arms alternating in
+`rec3D_accum_bench` (the PCG reconstructor's batch accumulation, `accumulate_batch`, on synthetic planes with
+one CTF, random shifts, one weight per plane and a noise spectrum: five orientation fixtures, boxes 96, 160
+and 256 and point groups c1, c4 and d2 unless one is given, 500 planes, at the team `nthr=` that the caller pins with `taskset`; two arms alternating in
 one process, `plane` (the per-particle loop, `nranges=0`) and `batch` (the batch walk by its rule, with its range
 count and lattice index); per arm the median, minimum and maximum seconds of the batch and the words of the
-right-hand side and of the density that differ from the per-particle loop at one thread, in `rec_insert_bench`'s
-columns, no thresholds;
+right-hand side and of the density that differ from the per-particle loop at one thread, no thresholds;
 `doc/implementation_notes/completed/pcg_batch_accumulation.md`),
 and the input generators `solve3D_addon_snapshots`, `write_state_weights_labels`
-and `write_state_weights_mixed` (tools for manual runs). `pcg_frac_update`,
+and `write_state_weights_mixed` (tools for manual runs). `rec3D_frac_update`,
 which needed a user's project, builds its own from the multi-state test fixture
 when run without `projfile=` and is the library entry of that name. No new
 program joins this list without a reason: a diagnostic that runs on a user's
@@ -721,8 +711,8 @@ only the public interface stays a module (both forms are current, by need):
 `simple_flex_cls_kernel_tester` and `simple_ptcl_sieve_tester` are models. A
 self-test that must stay in the production module's scope is declared there
 and implemented in the submodule, with an out-argument per check that a tester
-asserts by name (`test_flex_pcg_operator` in `simple_flex_pca_pcg`, implemented
-in `simple_flex_pca_pcg_tester`). Every other
+asserts by name (`test_flex_coupled_operator` in `simple_flex_pca_coupled_op`, implemented
+in `simple_flex_pca_coupled_op_tester`). Every other
 self-test belongs in a tester: the review moved the self-tests of
 `image`, `imghead`, `atoms`, `oris`, `ftiter`, `ftexp_shsrch`,
 `bspline_smoother`, `online_var` and `aff_prop`, the flex PCA, UI hash,
@@ -1121,7 +1111,7 @@ Mac yet; the Mac's values of 2026-10-17 are recorded in the plan's Phase 8 entry
   lattice and model gates, then only the kept frames denoised and refined), and its gates may lose at most
   5% of the 300 frames (`../implementation_notes/completed/trajectory_solve3D.md`, ruling 8; no planted junk). alloy and wurtzite run the stages by
   hand: denoising, `analysis2D_nano`, and `autorefine3D_nano` with the atomicity-prior loop
-  (`rec_backend=pcg atm_prior=yes`), so both forms stay covered.
+  (`atm_prior=yes`), so both forms stay covered.
 - Checks: the fraction of frames the gates lose (fcc); the frozen 71-Ni/214-Pt FCC site mask (alloy); the
   products of the atomicity-prior loop (alloy and wurtzite); the transfer table; the map's box and sampling, its correlation with the simulated map (floor 0.90) and FSC
   (ceiling 5 Å); the median rotation error of the particles in the truth's frame, after one
@@ -1418,7 +1408,7 @@ Mac yet; the Mac's values of 2026-10-17 are recorded in the plan's Phase 8 entry
   state of the project in its own directory, each truth-matched child's map within
   `STATE_REFINE_MARGIN` of the direct run of its state and mode, the merged parent's labels, its map
   and FSC entries naming the children's files, its state weight set (weighted), a relative
-  `pcg_mskfile` resolved against the entry directory in every child, the input project unchanged;
+  `mskfile` resolved against the entry directory in every child, the input project unchanged;
   the chain from each merged parent (`refine3D_local` without `state=`): every rebound reference record
   valid for the merged parent and its state, the copies of the masks of states 2 and up with their
   originals' bytes, every state refined, each truth-matched local map within `STATE_REFINE_MARGIN` of
@@ -1557,7 +1547,7 @@ written as `sub-suite` (entry).
 | `clustering` | deleted; it called `affinity propagation` (`unit_numerics`) |
 | `cmdline` | `command line` (`unit_core`) |
 | `coarrays` | the capability-gated platform suite `coarrays`; the coarray-linked private executable runs two images through initial and final synchronization barriers |
-| `continuous_3D_pcg_reconstruction` | `observation noise` (`unit_reconstruction`) and `PCG half-set` (`lib_reconstruction`) |
+| `continuous_3D_pcg_reconstruction` | `observation noise` (`unit_reconstruction`) and `half-set` (`lib_reconstruction`) |
 | `continuous_inplane_cc_grad`, `continuous_inplane_hybrid_grad`, `continuous_inplane_rotation2D_stage1_validation`, `continuous_inplane_rotation2D_route_identity` | `continuous in-plane` (`unit_pftc_align2D3D`) |
 | `continuous_inplane_refine3D` | `refine3D in-plane state` and `continuous in-plane` (`unit_pftc_align2D3D`) |
 | `continuous_inplane_rotation2D`, `continuous_inplane_rotation2D_metadata` | deleted (a shell driver; a post-run scan of a user project) |
@@ -1575,7 +1565,7 @@ written as `sub-suite` (entry).
 | `extr_frac` | `decay schedules` (`unit_numerics`) |
 | `flex_gpu` | deleted with the flex GPU implementation |
 | `flex_pca` | `flex PCA` (`unit_heterogeneity`) |
-| `flex_pcg` | `flex PCG operator` (`unit_heterogeneity`), `flex PCG operator 64` and `flex PCG solve sweep` (`lib_heterogeneity`) |
+| `flex_pcg` | `flex coupled operator` (`unit_heterogeneity`), `flex coupled operator 64` and `flex coupled solve sweep` (`lib_heterogeneity`) |
 | `forked_process` | the platform entry `forked_process` |
 | `ft_expanded` | `shift search` (`unit_numerics`) |
 | `gencorrs_fft` | `polar correlation` (`unit_pftc_align2D3D`) |
@@ -1604,9 +1594,9 @@ written as `sub-suite` (entry).
 | `oris`, `oris_test` | `orientation collection` (`unit_ori`) |
 | `otsu`, `otsu_test`, `peak_thres_fdr` | `segmentation` (`unit_image`) |
 | `pca_all`, `pca_imgvar` | `PCA` (`unit_numerics`); deleted 2026-11-02 with `src/main/pca` |
-| `pcg_frac_update` | the library entry `pcg_frac_update` |
-| `rec3D_backends` | by hand, `simple_test_exec test=rec3D_backends` |
-| `pcg_recon` | the library entry `pcg_recon` |
+| `pcg_frac_update` | the library entry `rec3D_frac_update` |
+| `rec3D_backends` | deleted 2026-12-02 with the gridding reconstruction |
+| `pcg_recon` | the library entry `rec3D_solve` |
 | `pdb2mrc` | `pdb2mrc` (`lib_single`) |
 | `phase_rand_fsc` | deleted; `simple_exec prg=fsc` |
 | `phasecorr`, `ptcl_center`, `rotate_ref`, `uniform_euler`, `uniform_rot`, `eval_polarftcc` | deleted; the image basics `ptcl_center` touched are in `image` (`unit_image`), `rotate_ref_8` is in `polar correlation` (`unit_pftc_align2D3D`) |
@@ -1633,7 +1623,7 @@ written as `sub-suite` (entry).
 | `stream_initial_analysis` | deleted |
 | `stringmatch` | `string` (`unit_core`) |
 | `subproject_distr`, `ptcls_ppca_subproject_distr` | deleted with the subproject scheduling code, which had no other caller |
-| `trail_rec_blend` | `trailing-reconstruction blend` (`unit_image`) |
+| `trail_rec_blend` | deleted 2026-12-02 with the gridding reconstruction |
 | `ui_hash_test` | `UI hash` (`unit_ui`) |
 | `units` | `simple_test_exec test=units` (all fifteen area suites, not a CTest entry) |
 | the `unit_<area>` suites | unchanged names, CTest label `fast` |

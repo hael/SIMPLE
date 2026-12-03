@@ -50,7 +50,7 @@ contains
         call fname%kill
     end subroutine open_bench_report
 
-    !> The section both 3D assembly records (VOLASSEMBLE, PCG_ASSEMBLE) end with: the same phases under the same
+    !> The section the 3D assembly record (REC_ASSEMBLE) ends with: the phases under fixed
     !! labels, each the sum of the record's own timings that the caller passes; other is the rest of the total
     subroutine write_rec3D_assembly_common( fnr, rt_reduce, rt_chain, rt_solve, rt_nu, rt_proj, rt_tot )
         integer,  intent(in) :: fnr

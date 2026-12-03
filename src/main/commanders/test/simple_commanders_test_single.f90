@@ -2022,7 +2022,6 @@ subroutine exec_test_single_workflow( self, cline )
         call cline_aref3Dnano%set('nspace',                     NSPACE)
         ! the atomicity-prior loop of autorefine3D_nano is covered here: the fcc suite runs trajectory_solve3D, which
         ! refines without it
-        call cline_aref3Dnano%set('rec_backend', 'pcg')
         call cline_aref3Dnano%set('atm_prior',   'yes')
         call cline_aref3Dnano%set('maxits_atm',      2)
         call xaref3Dnano%execute(cline_aref3Dnano)

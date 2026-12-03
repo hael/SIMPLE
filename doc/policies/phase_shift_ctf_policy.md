@@ -201,7 +201,7 @@ generation. Noise weighting and ML regularization retain their existing
 ownership outside this identity.
 
 There is no phase-plate-specific Wiener filter, reconstructor mode,
-postprocessing branch, or FSC correction. `volassemble`, FSC calculation,
+postprocessing branch, or FSC correction. Volume assembly, FSC calculation,
 automasking, and nonuniform filtering remain device-agnostic.
 
 ## 7. Fitting and UI policy
@@ -287,7 +287,7 @@ distributed execution where the fitting workflow supports both.
 | STAR unit conversion and interoperability | `src/main/star` |
 | fitting controls and typed parameters | `src/main/ui` and `src/main/params` |
 | distributed propagation | the corresponding execution strategy |
-| 2D and 3D restoration orchestration | existing matcher, class-averager, reconstructor, and `volassemble` owners |
+| 2D and 3D restoration orchestration | existing matcher, class-averager, PCG reconstructor and PCG master owners |
 
 No module-global phase-plate state may be introduced. Workflow policy belongs
 in typed parameters and existing orchestration objects; numerical phase travels

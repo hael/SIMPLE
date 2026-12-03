@@ -167,11 +167,11 @@ contains
         integer                     :: i
         fname = 'support_roundtrip.mrc'
         do i = 1, size(KINDS)
-            call write_support_provenance(fname, .false., 'gridding', support_kind=trim(KINDS(i)))
+            call write_support_provenance(fname, .false., 'base', support_kind=trim(KINDS(i)))
             call read_support_provenance(fname, constrained, found, solve, kind_found, kind)
             call assert_true(found .and. kind_found, 'support: record and solve kind are present')
             call assert_char(trim(KINDS(i)), trim(kind), 'support: exact kind survives a rewrite')
-            call assert_char('gridding', trim(solve), 'support: solve kind survives a rewrite')
+            call assert_char('base', trim(solve), 'support: solve kind survives a rewrite')
             call assert_true(constrained .eqv. (i > 2), 'support: none and sphere are not envelope constrained')
         enddo
         call remove_support_provenance(fname)

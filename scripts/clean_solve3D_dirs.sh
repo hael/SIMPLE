@@ -25,7 +25,7 @@ KEEP=(
   'recvol_state??_lp.mrc'
   'recvol_state??_pproc.mrc'
   'recvol_state??_pproc_mirr.mrc'
-  'recvol_state??_pcg_support.txt'
+  'recvol_state??_support.txt'
   'recvol_state??_iter*_lp.mrc'
   'recvol_state??_iter*_pproc.mrc'
   'recvol_state??_stage*_lp.mrc'
@@ -33,7 +33,7 @@ KEEP=(
   'rec_final_state??_lp.mrc'
   'rec_final_state??_pproc.mrc'
   'rec_final_state??_pproc_mirr.mrc'
-  'rec_final_state??_pcg_support.txt'
+  'rec_final_state??_support.txt'
 )
 
 execute=0

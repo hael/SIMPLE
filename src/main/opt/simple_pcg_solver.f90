@@ -8,13 +8,14 @@ private
 #include "simple_local_flags.inc"
 
 public :: pcg_operator, pcg_solver_options, pcg_solver_outcome, pcg_solve
-public :: PCG_STOP_INDEFINITE, PCG_XTOL, PCG_RESID_REPLACE, PCG_RHO_FLOOR_FRAC
+public :: PCG_STOP_INDEFINITE, PCG_XTOL, PCG_RESID_REPLACE, PCG_RHO_FLOOR_FRAC, PCG_RHO_SAMPLED_FRAC
 
-character(len=*), parameter :: PCG_STOP_INDEFINITE = 'indefinite'
-real,             parameter :: PCG_XTOL            = 1.5e-2
-integer,          parameter :: PCG_RESID_REPLACE   = 25
-real,             parameter :: PCG_RHO_FLOOR_FRAC  = 1.0e-2
-integer,          parameter :: PCG_VEC_PAR_MIN     = 32768  !< vectors at least this long update with a team
+character(len=*), parameter :: PCG_STOP_INDEFINITE  = 'indefinite'
+real,             parameter :: PCG_XTOL             = 1.5e-2
+integer,          parameter :: PCG_RESID_REPLACE    = 25
+real,             parameter :: PCG_RHO_FLOOR_FRAC   = 1.0e-2
+real,             parameter :: PCG_RHO_SAMPLED_FRAC = 0.1    !< density below this fraction of its shell's measured mean is unmeasured
+integer,          parameter :: PCG_VEC_PAR_MIN      = 32768  !< vectors at least this long update with a team
 
 !> A client exposes its natural operator through contiguous rank-1 views. The
 !! engine owns only Krylov vectors; it never copies the caller's solution.

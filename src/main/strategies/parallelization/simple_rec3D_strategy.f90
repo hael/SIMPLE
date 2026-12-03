@@ -1,4 +1,4 @@
-!@descr: reconstruct3D execution strategies (shared memory, kernel PCG, distributed master) around the reconstruction service
+!@descr: reconstruct3D execution strategies (shared memory, distributed master) around the reconstruction service
 ! A strategy parses the parameters, partitions even/odd, prepares the canonical sigma2 state, samples
 ! the particle rows and hands them to simple_rec3D_service, which reconstructs, assembles, post-processes
 ! and registers the state maps.
@@ -8,12 +8,12 @@ use simple_builder,           only: builder
 use simple_parameters,        only: parameters
 use simple_cmdline,           only: cmdline
 use simple_eo_partition,      only: ensure_field_halves
-use simple_rec3D_service,     only: rec3D_service, rec3D_request, rec3D_backend_id, REC3D_BACKEND_GRIDDING, &
-    &REC3D_BACKEND_PCG, REC3D_DISPATCH_INPROC, REC3D_DISPATCH_QUEUE, REC3D_WEIGHTS_HARD, REC3D_WEIGHTS_SET
+use simple_rec3D_service,     only: rec3D_service, rec3D_request, REC3D_DISPATCH_INPROC, REC3D_DISPATCH_QUEUE, &
+    &REC3D_WEIGHTS_HARD, REC3D_WEIGHTS_SET
 implicit none
 
 public :: rec3D_strategy, rec3D_inmem_strategy, rec3D_distr_strategy
-public :: rec3D_pcg_inmem_strategy, run_rec3D
+public :: run_rec3D
 public :: run_all_rec3D_strategy_tests
 public :: create_rec3D_strategy
 private
@@ -31,7 +31,7 @@ contains
     procedure(cleanup_interface), deferred :: cleanup
 end type rec3D_strategy
 
-! Shared-memory gridding
+! Shared memory: the distributed route in one process (this process is the only worker, then the master)
 type, extends(rec3D_strategy) :: rec3D_inmem_strategy
 contains
     procedure :: initialize => inmem_initialize
@@ -39,14 +39,7 @@ contains
     procedure :: cleanup    => inmem_cleanup
 end type rec3D_inmem_strategy
 
-! Shared-memory kernel PCG: the distributed route in one process (this
-! process is the only worker, then the master), on the in-memory lifecycle
-type, extends(rec3D_inmem_strategy) :: rec3D_pcg_inmem_strategy
-contains
-    procedure :: execute => pcg_inmem_execute
-end type rec3D_pcg_inmem_strategy
-
-! Distributed-memory master (gridding or kernel PCG)
+! Distributed-memory master
 type, extends(rec3D_strategy) :: rec3D_distr_strategy
     integer :: nthr_master = 1
 contains
@@ -93,44 +86,20 @@ contains
     ! Strategy selection
     ! --------------------------------------------------------------------
 
+    !> the distributed master when nparts > 1 is given without part, else this process (a worker part included)
     function create_rec3D_strategy(cline) result(strategy)
         class(cmdline), intent(in) :: cline
         class(rec3D_strategy), allocatable :: strategy
-        type(string)                       :: backend
-        backend = string('gridding')
-        if( cline%defined('rec_backend') ) backend = cline%get_carg('rec_backend')
-        select case(rec3D_backend_id(backend%to_char()))
-            case(REC3D_BACKEND_GRIDDING)
-                ! Distributed master iff: nparts defined AND part not defined.
-                ! Keep this branch identical to the pre-selector strategy choice.
-                if( cline%defined('nparts') .and. (.not.cline%defined('part')) )then
-                    allocate(rec3D_distr_strategy :: strategy)
-                    if( L_VERBOSE_GLOB ) write(logfhandle,'(A)') &
-                        &'>>> DISTRIBUTED-MEMORY REC3D EXECUTION (gridding)'
-                else
-                    allocate(rec3D_inmem_strategy :: strategy)
-                    if( L_VERBOSE_GLOB ) write(logfhandle,'(A)') &
-                        &'>>> SHARED-MEMORY REC3D EXECUTION (gridding)'
-                endif
-            case(REC3D_BACKEND_PCG)
-                if( cline%defined('nparts') .and. (.not.cline%defined('part')) )then
-                    if( cline%get_iarg('nparts') > 1 )then
-                        allocate(rec3D_distr_strategy :: strategy)
-                        if( L_VERBOSE_GLOB ) write(logfhandle,'(A)') &
-                            &'>>> DISTRIBUTED-MEMORY REC3D EXECUTION (kernel PCG)'
-                    else
-                        allocate(rec3D_pcg_inmem_strategy :: strategy)
-                    endif
-                else
-                    allocate(rec3D_pcg_inmem_strategy :: strategy)
-                endif
-                if( L_VERBOSE_GLOB .and. .not. cline%defined('nparts') )then
-                    write(logfhandle,'(A)') '>>> SHARED-MEMORY REC3D EXECUTION (kernel PCG)'
-                endif
-            case DEFAULT
-                THROW_HARD('rec_backend must be gridding or pcg')
-        end select
-        call backend%kill
+        logical :: l_distr
+        l_distr = cline%defined('nparts') .and. .not. cline%defined('part')
+        if( l_distr ) l_distr = cline%get_iarg('nparts') > 1
+        if( l_distr )then
+            allocate(rec3D_distr_strategy :: strategy)
+            if( L_VERBOSE_GLOB ) write(logfhandle,'(A)') '>>> DISTRIBUTED-MEMORY REC3D EXECUTION'
+        else
+            allocate(rec3D_inmem_strategy :: strategy)
+            if( L_VERBOSE_GLOB ) write(logfhandle,'(A)') '>>> SHARED-MEMORY REC3D EXECUTION'
+        endif
     end function create_rec3D_strategy
 
     ! =====================================================================
@@ -151,10 +120,10 @@ contains
         call build%spproj%write_segment_inside(params%oritype)
         call ensure_canonical_sigma_state(params, build, cline)
         if( .not. allocated(self%service) ) allocate(self%service)
-        call self%service%new(params, build, cline, REC3D_DISPATCH_INPROC, params%nthr)
+        call self%service%new(params, build, cline, REC3D_DISPATCH_INPROC)
     end subroutine inmem_initialize
 
-    !> gridding in this process; the outputs are not registered in the project
+    !> the reconstruction in this process; the outputs are registered when the run has its own directory
     subroutine inmem_execute(self, params, build, cline)
         class(rec3D_inmem_strategy), intent(inout) :: self
         type(parameters),            intent(inout) :: params
@@ -162,27 +131,11 @@ contains
         class(cmdline),              intent(inout) :: cline
         type(rec3D_request) :: request
         call sample_rows(params, build, [params%fromp,params%top], request%pinds)
-        request%backend  = REC3D_BACKEND_GRIDDING
-        request%weights  = merge(REC3D_WEIGHTS_SET, REC3D_WEIGHTS_HARD, params%l_m_estimator_flex)
-        request%dispatch = REC3D_DISPATCH_INPROC
-        request%register = .false.
-        call self%service%execute(params, build, cline, request)
-    end subroutine inmem_execute
-
-    !> kernel PCG in this process; the outputs are registered when the run has its own directory
-    subroutine pcg_inmem_execute(self, params, build, cline)
-        class(rec3D_pcg_inmem_strategy), intent(inout) :: self
-        type(parameters),                intent(inout) :: params
-        type(builder),                   intent(inout) :: build
-        class(cmdline),                  intent(inout) :: cline
-        type(rec3D_request) :: request
-        call sample_rows(params, build, [params%fromp,params%top], request%pinds)
-        request%backend  = REC3D_BACKEND_PCG
         request%weights  = merge(REC3D_WEIGHTS_SET, REC3D_WEIGHTS_HARD, params%l_m_estimator_flex)
         request%dispatch = REC3D_DISPATCH_INPROC
         request%register = params%mkdir.eq.'yes'
         call self%service%execute(params, build, cline, request)
-    end subroutine pcg_inmem_execute
+    end subroutine inmem_execute
 
     subroutine inmem_cleanup(self, params, build, cline)
         use simple_qsys_funs, only: qsys_declare_part_finished
@@ -236,7 +189,7 @@ contains
         call ensure_canonical_sigma_state(params, build, cline)
         ! the queue rounds: partitions balance the particles with state > 0
         if( .not. allocated(self%service) ) allocate(self%service)
-        call self%service%new(params, build, cline, REC3D_DISPATCH_QUEUE, self%nthr_master)
+        call self%service%new(params, build, cline, REC3D_DISPATCH_QUEUE)
     end subroutine distr_initialize
 
     !> the parts reconstruct their range of the sampled rows; the outputs are registered when the run
@@ -248,7 +201,6 @@ contains
         class(cmdline),              intent(inout) :: cline
         type(rec3D_request) :: request
         call sample_rows(params, build, [1,build%spproj_field%get_noris()], request%pinds)
-        request%backend  = rec3D_backend_id(params%rec_backend)
         request%weights  = merge(REC3D_WEIGHTS_SET, REC3D_WEIGHTS_HARD, params%l_m_estimator_flex)
         request%dispatch = REC3D_DISPATCH_QUEUE
         request%register = params%mkdir.eq.'yes'
@@ -322,7 +274,6 @@ contains
         type(builder)                      :: build
         if( .not. cline%defined('mkdir')       ) call cline%set('mkdir', 'yes')
         if( .not. cline%defined('trs')         ) call cline%set('trs', 5.)     ! to assure that shifts are being used
-        if( .not. cline%defined('rec_backend') ) call cline%set('rec_backend', 'gridding')
         call cline%set('oritype', 'ptcl3D')
         call cline%delete('refine')
         strategy = create_rec3D_strategy(cline)

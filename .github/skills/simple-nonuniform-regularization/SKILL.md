@@ -1,15 +1,14 @@
 ---
 name: simple-nonuniform-regularization
-description: Use when working on SIMPLE's nonuniform filtering and volume-domain regularization path, including filt_mode=nonuniform or nonuniform_lpset, simple_nu_filter and simple_nu_state_filter, spherical NU support, _nu_filt/_nu_locres outputs, the NU matching low-pass handoff, ML-regularized auxiliary member coupling, or NU postprocessing in volume assembly (volassemble_exec) and the PCG master.
+description: Use when working on SIMPLE's nonuniform filtering and volume-domain regularization path, including filt_mode=nonuniform or nonuniform_lpset, simple_nu_filter and simple_nu_state_filter, spherical NU support, _nu_filt/_nu_locres outputs, the NU matching low-pass handoff, ML-regularized auxiliary member coupling, or NU postprocessing in volume assembly (the PCG master).
 ---
 
 # SIMPLE Nonuniform Regularization
 
 Use this skill for SIMPLE's nonuniform volume regularization/filtering path.
 Treat it as a volume-domain postprocessing feature: particle search and matchers
-consume filtered references, but volume assembly (gridding `volassemble_exec`
-and the PCG master, through `nonuniform_filter_state` in
-`simple_nu_state_filter`) owns generation of the nonuniform even/odd and merged
+consume filtered references, but volume assembly (the PCG master, through
+`nonuniform_filter_state` in `simple_nu_state_filter`) owns generation of the nonuniform even/odd and merged
 reference volumes.
 
 ## Quick Start
@@ -19,11 +18,9 @@ reference volumes.
 2. Identify which layer the task touches:
    - User option and staging policy: `filt_mode`,
      `src/main/params`, `simple_solve3D_controller`.
-   - Assembly orchestration: `volassemble_exec` in
-     `simple_volassemble_strategy.f90` (run by the distributed `refine3D`
-     master on its own builder; `commander_volassemble` is a thin wrapper for
-     command-line callers), the PCG master in `simple_rec3D_pcg_strategy.f90`
-     (project handoff `filter_pcg_nonuniform_maps`), and the shared per-state
+   - Assembly orchestration: the PCG master in `simple_rec3D_exec.f90`
+     (run by the `refine3D` master on its own builder through
+     `assemble_refine3D_rec`; project handoff `filter_rec_nonuniform_maps`), and the shared per-state
      `nonuniform_filter_state` in `src/main/volume/simple_nu_state_filter.f90`.
    - Mask artifact compatibility: `simple_vol_pproc_policy.f90`.
    - Spherical NU support: `src/main/nu_filt/simple_nu_filter_bank.f90`.
@@ -47,9 +44,8 @@ reference volumes.
 - Keep the density automask independent of NU support: assembly generates it
   for `envfsc` and, under active `automsk`, for the filter-field background and
   reference mask; `state_mask_is_compatible` checks reused artifacts.
-- Preserve parity across execution modes and both reconstruction backends by
-  changing the shared `nonuniform_filter_state` (or `volassemble_exec`), not
-  one caller.
+- Preserve parity across execution modes by changing the shared
+  `nonuniform_filter_state`, not one caller.
 - Treat `simple_nu_filter` as stateful during a call sequence. The required
   lifecycle is `setup_nu_dmats`, `optimize_nu_cutoff_finds`,
   `nu_filter_vols(vol_even_nu, vol_odd_nu, vol_src_even, vol_src_odd)`, and
@@ -96,7 +92,7 @@ Read:
 - `doc/policies/3D/automasking_policy.md`
 - `src/main/volume/simple_vol_pproc_policy.f90` (`state_mask_is_compatible`)
 - `src/main/volume/simple_nu_state_filter.f90`
-- `src/main/strategies/parallelization/simple_volassemble_strategy.f90`
+- `src/main/strategies/parallelization/simple_rec3D_exec.f90`
 
 For NU support changes, preserve the spherical-only `setup_nu_dmats` API unless
 an explicit policy change includes a statistically valid null estimator and a
@@ -121,7 +117,7 @@ filtering it and the composition filters the source pair again. The level loop
 reuses the setup's `dmats_mask` and `norms_mask`, the Potts sweeps walk packed
 per-colour voxel lists, and the tent smoothing skips zero lines and is held bit
 for bit to a reference by its unit test. Read the filter's split in the
-`VOLASSEMBLE` bench report (filtering, objective, optimisation with level
+`REC_ASSEMBLE` bench report (filtering, objective, optimisation with level
 smoothings and Potts sweeps, composition) before and after.
 
 ### Modify matcher consumption of filtered references
@@ -133,7 +129,7 @@ The intended behavior is:
 - in plain `nonuniform`, try `_nu_filt` even/odd files first
 - in `nonuniform_lpset` with LP-set matching, prefer the merged `_nu_filt`
   registration reference
-- fall back to regular references before the first `volassemble` has generated
+- fall back to regular references before the first assembly has generated
   filtered products
 - avoid applying another normal low-pass filter when `l_nonuniform_mode` is active
   and the `_nu_filt` references exist; the raw half-map fallback gets the
@@ -143,8 +139,8 @@ The intended behavior is:
 
 `automsk=order` derives a guarded order weight from current NU evidence on the
 observed density core. The density envelope supplies the background median,
-FSC mask and PCG support. Test the array-level `order_mask` suite and compare
-both reconstruction backends. `nu_filt3D automsk=order` is the offline path.
+FSC mask and PCG support. Test the array-level `order_mask` suite and a refinement
+run. `nu_filt3D automsk=order` is the offline path.
 
 ## Language To Prefer
 

@@ -69,9 +69,9 @@ preparation, and reconstruction all read the full-size originals; a cropped
 `refine3D` reconstruction takes the observations its own search made from
 them, in memory, see `particle_read_path_policy.md`; the
 `refine3D` execution strategies throw on `cache=yes`), the one-off
-starting-volume `reconstruct3D`, `volassemble` (no particle reads), streaming
+starting-volume `reconstruct3D`, the PCG master (no particle reads), streaming
 2D variants (long-lived processes over changing particle sets would thrash
-the validity fingerprint), and the flex / offload reconstruction paths.
+the validity fingerprint), and the flex reconstruction paths.
 `flex_pca` keeps a cache of its own that shares this module's machinery
 (Section 9).
 

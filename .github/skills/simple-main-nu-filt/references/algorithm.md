@@ -55,7 +55,7 @@ the stashed pair. The source pair is the setup pair.
   skirt median before applying it. The order artifact is a reference mask, never an FSC or PCG support.
 - The NU-evidence envelope (`nu_envmask3D_stateNN.mrc`, `write_nu_evidence_envmask`) is a
   diagnostic under `automsk=density`; under `automsk=nu`, when valid, it is the clamp and reference mask
-  and its lag-one file the gridding `envfsc` mask (density fallback). It is never NU support and never
+  and the `vol_msk` the final reconstruction registers (`simple_final_rec.f90`; density fallback). It is never NU support and never
   the PCG solve support. Which mask plays which role is decided in `nonuniform_filter_state`.
 - An envelope-constrained base pair (PCG density support) gets a Euclidean null shell
   (`set_nu_evidence_null_shell`: labels free on the density envelope, null statistics on its
@@ -77,5 +77,5 @@ the stashed pair. The source pair is the setup pair.
 
 Under `L_BENCH_GLOB` the sequence accumulates `nu_rt_filtering`, `_objective`, `_optimise` (of it
 `_opt_levels` and `_opt_potts`) and `_compose`, reset in `init_nu_filter`; `get_nu_filter_timings`
-feeds `nu_state_filter_timings` and the `VOLASSEMBLE` report. `set_nu_filter_report` and
+feeds `nu_state_filter_timings` and the `REC_ASSEMBLE` report. `set_nu_filter_report` and
 `NU_DEV_OUTPUT` persist across sequences.

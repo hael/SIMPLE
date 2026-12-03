@@ -1,17 +1,16 @@
 !@descr: frozen accumulator store of one solve3D_addon run: run context, per-box sets, writers and validated adds into a reduction
-! Raw frozen-particle accumulators (gridding even/odd S/rho), one set per state and box, added with
-! coefficient one before any restoration or prior; nothing here scales or restores. Add-on chains
-! reconstruct by gridding only, so the context and every set record the gridding backend.
-! Sets are bound to the run context (run id, states, row counts, weighting, and the state
-! weight set identity of the loading reconstruction, zero under hard labels) and
-! validated against it and the consumer grid before any payload is read; defects are fatal.
+! Raw frozen-particle accumulators (the even and odd raw (B,D) reductions of the reconstruction), one
+! set per state and box, added with coefficient one before any finalization or prior; nothing here
+! scales or solves. Sets are bound to the run context (run id, states, row counts, weighting, and the
+! state weight set identity of the loading reconstruction, zero under hard labels) and validated
+! against it and the consumer grid before any payload is read; defects are fatal.
 ! A carried store holds the union's raw sums an add-on publishes for the next add-on of its chain
 ! (carried_* names), with the rows they contain and a bundle manifest (carried_bundle), validated by
 ! headers, sizes and lineage, never by reading the payload.
 ! Contract: doc/policies/3D/solve3D_addon_policy.md sec. 5, 7 and 8.
 module simple_frozen_accum
 use simple_core_module_api
-use simple_reconstructor,     only: reconstructor
+use simple_reconstructor, only: reconstructor
 use simple_fileio,            only: fname_size
 use simple_refine3D_fnames,   only: refine3D_frozen_rec_fbody, refine3D_carried_rec_fbody, &
     &refine3D_carried_membership_fname
@@ -24,11 +23,8 @@ private
 
 character(len=*), parameter :: FROZEN_CONTEXT_SCHEMA = 'solve3D_addon_frozen_context'
 character(len=*), parameter :: FROZEN_SET_SCHEMA     = 'solve3D_addon_frozen_set'
-integer,          parameter :: FROZEN_SCHEMA_VERSION = 4   ! 4: set components carry the density (rho) header
-character(len=*), parameter :: FROZEN_BACKEND        = 'gridding'
 real,             parameter :: SMPD_RELTOL           = 1.e-5
 character(len=*), parameter :: BUNDLE_SCHEMA         = 'solve3D_addon_carried_bundle'
-integer,          parameter :: BUNDLE_SCHEMA_VERSION = 1
 
 !> one add-on run's frozen contribution: its identity (the run context) and
 !! the per-box accumulator sets bound to it
@@ -54,14 +50,15 @@ type :: frozen_accum
     procedure          :: set_weighting
     procedure, private :: set_dir
     procedure          :: get_nfrozen_state
-    ! gridding sets
+    ! sets
     procedure, private :: component
     procedure, private :: set_manifest
     procedure, private :: write_set_manifest
-    procedure          :: write_gridding_set
-    procedure, private :: gridding_set_status
-    procedure          :: add_gridding_set
-    procedure          :: import_gridding_set
+    procedure          :: write_set_half
+    procedure          :: publish_set
+    procedure          :: set_status
+    procedure          :: add_set_half
+    procedure          :: import_set
     procedure          :: kill
 end type frozen_accum
 
@@ -133,9 +130,8 @@ contains
         call del_file(tmpname)
         call fopen(funit, file=tmpname, status='REPLACE', action='WRITE', iostat=io_stat)
         call fileiochk('frozen_accum%write opening '//tmpname%to_char(), io_stat)
-        write(funit,'(A,1X,I0)') FROZEN_CONTEXT_SCHEMA, FROZEN_SCHEMA_VERSION
+        write(funit,'(A)')       FROZEN_CONTEXT_SCHEMA
         write(funit,'(A,1X,A)')  'run_id',  trim(self%run_id)
-        write(funit,'(A,1X,A)')  'backend', FROZEN_BACKEND
         write(funit,'(A,1X,I0)') 'nstates', self%nstates
         write(funit,'(A,1X,I0)') 'nrows',   self%nrows
         write(funit,'(A,1X,I0)') 'nrows_frozen', self%nrows_frozen
@@ -156,16 +152,15 @@ contains
         integer,             intent(out)   :: status
         character(len=*),    intent(out)   :: msg
         character(len=XLONGSTRLEN) :: line
-        character(len=64)          :: key, schema, backend
-        integer                    :: funit, io_stat, version, s, cnt, nseen
-        logical                    :: l_end, l_seen(6)
+        character(len=64)          :: key
+        integer                    :: funit, io_stat, s, cnt, nseen
+        logical                    :: l_end, l_seen(5)
         call self%kill
         status = 1
         msg    = ''
         l_end  = .false.
         l_seen = .false.
         nseen  = 0
-        backend = ''
         if( .not. file_exists(fname) )then
             msg = 'frozen context file is missing: '//fname%to_char()
             return
@@ -176,14 +171,8 @@ contains
             return
         endif
         read(funit,'(A)',iostat=io_stat) line
-        if( io_stat == 0 ) read(line,*,iostat=io_stat) schema, version
-        if( io_stat /= 0 .or. trim(schema) /= FROZEN_CONTEXT_SCHEMA )then
+        if( io_stat /= 0 .or. trim(line) /= FROZEN_CONTEXT_SCHEMA )then
             msg = 'not a frozen context file'
-            call fclose(funit)
-            return
-        endif
-        if( version /= FROZEN_SCHEMA_VERSION )then
-            msg = 'unsupported frozen context schema version'
             call fclose(funit)
             return
         endif
@@ -197,26 +186,23 @@ contains
                 case('run_id')
                     read(line,*,iostat=io_stat) key, self%run_id
                     l_seen(1) = .true.
-                case('backend')
-                    read(line,*,iostat=io_stat) key, backend
-                    l_seen(2) = .true.
                 case('nstates')
                     read(line,*,iostat=io_stat) key, self%nstates
                     if( io_stat == 0 .and. self%nstates >= 1 .and. self%nstates <= MAXS )then
                         allocate(self%nfrozen_state(self%nstates), source=-1)
-                        l_seen(3) = .true.
+                        l_seen(2) = .true.
                     else
                         io_stat = 1
                     endif
                 case('nrows')
                     read(line,*,iostat=io_stat) key, self%nrows
-                    l_seen(4) = .true.
+                    l_seen(3) = .true.
                 case('nrows_frozen')
                     read(line,*,iostat=io_stat) key, self%nrows_frozen
-                    l_seen(6) = .true.
+                    l_seen(5) = .true.
                 case('nfrozen')
                     read(line,*,iostat=io_stat) key, self%nfrozen
-                    l_seen(5) = .true.
+                    l_seen(4) = .true.
                 case('nfrozen_state')
                     read(line,*,iostat=io_stat) key, s, cnt
                     if( io_stat == 0 )then
@@ -247,8 +233,6 @@ contains
             msg = 'truncated frozen context file'
         else if( .not. all(l_seen) )then
             msg = 'incomplete frozen context file'
-        else if( trim(backend) /= FROZEN_BACKEND )then
-            msg = 'frozen context backend '//trim(backend)//' is not gridding: add-on chains reconstruct by gridding only'
         else if( nseen /= self%nstates .or. any(self%nfrozen_state < 0) )then
             msg = 'frozen context state counts are incomplete'
         else if( self%nrows < 1 .or. self%nfrozen < 1 .or. sum(self%nfrozen_state) /= self%nfrozen )then
@@ -343,29 +327,25 @@ contains
         call self%dir%kill
     end subroutine kill
 
-    ! GRIDDING SETS
+    ! SETS
 
-    !> one of the four components of the set of state at box, in the store's directory
-    function component( self, state, box, ifile ) result( fname )
+    !> one of the two components (eo 0: even, 1: odd) of the set of state at box, in the store's directory
+    function component( self, state, box, eo ) result( fname )
         class(frozen_accum), intent(in) :: self
-        integer,             intent(in) :: state, box, ifile
+        integer,             intent(in) :: state, box, eo
         type(string) :: fname, fbody
         if( self%l_carried )then
             fbody = refine3D_carried_rec_fbody(state, box)
         else
             fbody = refine3D_frozen_rec_fbody(state, box)
         endif
-        select case(ifile)
+        select case(eo)
+            case(0)
+                fname = fbody//'_even'//BIN_EXT
             case(1)
-                fname = fbody//'_even'//MRC_EXT
-            case(2)
-                fname = string('rho_')//fbody//'_even'//MRC_EXT
-            case(3)
-                fname = fbody//'_odd'//MRC_EXT
-            case(4)
-                fname = string('rho_')//fbody//'_odd'//MRC_EXT
+                fname = fbody//'_odd'//BIN_EXT
             case DEFAULT
-                THROW_HARD('invalid frozen gridding component index')
+                THROW_HARD('invalid frozen set half')
         end select
         if( self%dir%is_allocated() ) fname = self%dir//'/'//fname
         call fbody%kill
@@ -384,44 +364,49 @@ contains
         if( self%dir%is_allocated() ) fname = self%dir//'/'//fname
     end function set_manifest
 
-    !> Publish the frozen even/odd accumulators of one state at the accumulators'
-    !! own box as one artifact set: the manifest is removed first and written
-    !! last with every component's byte size, so an interrupted write leaves no
-    !! valid set.
-    subroutine write_gridding_set( self, state, even_rec, odd_rec )
-        class(frozen_accum),  intent(in)    :: self
-        integer,              intent(in)    :: state
-        class(reconstructor), intent(inout) :: even_rec, odd_rec
-        type(string)    :: manifest
-        integer(kind=8) :: sizes(4)
-        integer         :: ldim(3), ifile
-        real            :: smpd
-        if( state < 1 .or. state > self%nstates ) THROW_HARD('frozen gridding set state is outside the context layout')
-        ldim = even_rec%get_ldim()
-        smpd = even_rec%get_smpd()
-        if( any(odd_rec%get_ldim() /= ldim) ) THROW_HARD('frozen gridding pair dimensions do not match')
-        manifest = self%set_manifest(state, ldim(1))
+    !> One half of the set of state at box: rec's open raw reduction, written as part 1 of 1 with its
+    !! contributors and applied mass. The set's manifest is removed here and written by publish_set
+    !! after both halves, so an interrupted write leaves no valid set.
+    subroutine write_set_half( self, state, box, eo, rec, nptcls, mass, provenance )
+        class(frozen_accum),      intent(in) :: self
+        integer,                  intent(in) :: state, box, eo, nptcls
+        class(reconstructor), intent(in) :: rec
+        real(dp),                 intent(in) :: mass
+        character(len=*),         intent(in) :: provenance
+        type(string) :: manifest
+        if( state < 1 .or. state > self%nstates ) THROW_HARD('frozen set state is outside the context layout')
+        manifest = self%set_manifest(state, box)
         call del_file(manifest)
-        call even_rec%write_raw_accum(self%component(state, ldim(1), 1), self%component(state, ldim(1), 2))
-        call odd_rec%write_raw_accum( self%component(state, ldim(1), 3), self%component(state, ldim(1), 4))
-        do ifile = 1, 4
-            sizes(ifile) = fname_size(self%component(state, ldim(1), ifile))
-        enddo
-        call self%write_set_manifest(state, ldim(1), smpd, sizes)
-        if( self%l_carried )then
-            write(logfhandle,'(A,I0,A,I0)') '>>> CARRIED GRIDDING SET WRITTEN, STATE ', state, ', BOX ', ldim(1)
-        else
-            write(logfhandle,'(A,I0,A,I0)') '>>> FROZEN GRIDDING SET WRITTEN, STATE ', state, ', BOX ', ldim(1)
-        endif
+        call rec%write_raw_accum(self%component(state, box, eo), state, eo, 1, 1, nptcls, provenance, &
+            &mass=mass, wset_id=self%wset_id)
         call manifest%kill
-    end subroutine write_gridding_set
+    end subroutine write_set_half
+
+    !> publish the set of state at (box, smpd) whose two halves write_set_half wrote
+    subroutine publish_set( self, state, box, smpd )
+        class(frozen_accum), intent(in) :: self
+        integer,             intent(in) :: state, box
+        real,                intent(in) :: smpd
+        integer(kind=8) :: sizes(2)
+        integer         :: eo
+        do eo = 0, 1
+            sizes(eo+1) = fname_size(self%component(state, box, eo))
+        enddo
+        if( any(sizes <= 0_8) ) THROW_HARD('a frozen set half is missing; publish_set')
+        call self%write_set_manifest(state, box, smpd, sizes)
+        if( self%l_carried )then
+            write(logfhandle,'(A,I0,A,I0)') '>>> CARRIED SET WRITTEN, STATE ', state, ', BOX ', box
+        else
+            write(logfhandle,'(A,I0,A,I0)') '>>> FROZEN SET WRITTEN, STATE ', state, ', BOX ', box
+        endif
+    end subroutine publish_set
 
     !> the manifest of the set of state at box, bound to this store, through a temporary name
     subroutine write_set_manifest( self, state, box, smpd, sizes )
         class(frozen_accum), intent(in) :: self
         integer,             intent(in) :: state, box
         real,                intent(in) :: smpd
-        integer(kind=8),     intent(in) :: sizes(4)
+        integer(kind=8),     intent(in) :: sizes(2)
         type(string) :: manifest, tmpname
         integer      :: funit, io_stat
         manifest = self%set_manifest(state, box)
@@ -429,9 +414,8 @@ contains
         call del_file(tmpname)
         call fopen(funit, file=tmpname, status='REPLACE', action='WRITE', iostat=io_stat)
         call fileiochk('frozen_accum%write_set_manifest opening '//tmpname%to_char(), io_stat)
-        write(funit,'(A,1X,I0)')     FROZEN_SET_SCHEMA, FROZEN_SCHEMA_VERSION
+        write(funit,'(A)')           FROZEN_SET_SCHEMA
         write(funit,'(A,1X,A)')      'run_id',  trim(self%run_id)
-        write(funit,'(A,1X,A)')      'backend', FROZEN_BACKEND
         write(funit,'(A,1X,I0)')     'state',   state
         write(funit,'(A,1X,I0)')     'nstates', self%nstates
         write(funit,'(A,1X,I0)')     'box',     box
@@ -440,7 +424,7 @@ contains
         write(funit,'(A,1X,I0)')     'nfrozen_state', self%nfrozen_state(state)
         write(funit,'(A,1X,A)')      'weighting', trim(merge(self%weighting, 'none    ', len_trim(self%weighting) > 0))
         write(funit,'(A,2(1X,I0))')  'wset',    self%wset_id
-        write(funit,'(A,4(1X,I0))')  'sizes',   sizes
+        write(funit,'(A,2(1X,I0))')  'sizes',   sizes
         write(funit,'(A)')           'end'
         call fclose(funit)
         call simple_rename(tmpname, manifest)
@@ -451,69 +435,68 @@ contains
     !> The set of state at (box, smpd) of another store (a carried bundle), validated against that
     !! store, becomes this store's set: its components are copied under this store's names and its
     !! manifest is bound to this store (run, rows, counts, weighting). No component is decoded.
-    subroutine import_gridding_set( self, src, state, box, smpd )
+    subroutine import_set( self, src, state, box, smpd )
         class(frozen_accum), intent(in) :: self
         class(frozen_accum), intent(in) :: src
         integer,             intent(in) :: state, box
         real,                intent(in) :: smpd
         character(len=STDLEN) :: msg
-        integer(kind=8)       :: sizes(4)
-        integer               :: status, ifile
-        if( state < 1 .or. state > self%nstates ) THROW_HARD('imported gridding set state is outside the context layout')
+        integer(kind=8)       :: sizes(2)
+        integer               :: status, eo
+        if( state < 1 .or. state > self%nstates ) THROW_HARD('imported set state is outside the context layout')
         if( self%nfrozen_state(state) /= src%nfrozen_state(state) ) &
-            &THROW_HARD('an imported gridding set must keep its particle count')
+            &THROW_HARD('an imported set must keep its particle count')
         if( trim(self%weighting) /= trim(src%weighting) .or. any(self%wset_id /= src%wset_id) ) &
-            &THROW_HARD('an imported gridding set must keep its weighting and state weight set')
-        call src%gridding_set_status(state, box, smpd, status, msg)
+            &THROW_HARD('an imported set must keep its weighting and state weight set')
+        call src%set_status(state, box, smpd, status, msg)
         if( status /= 0 ) THROW_HARD(trim(msg))
         call del_file(self%set_manifest(state, box))
-        do ifile = 1, 4
-            call simple_copy_file(src%component(state, box, ifile), self%component(state, box, ifile))
-            sizes(ifile) = fname_size(self%component(state, box, ifile))
+        do eo = 0, 1
+            call simple_copy_file(src%component(state, box, eo), self%component(state, box, eo))
+            sizes(eo+1) = fname_size(self%component(state, box, eo))
         enddo
         call self%write_set_manifest(state, box, smpd, sizes)
-        write(logfhandle,'(A,I0,A,I0,A,I0,A)') '>>> CARRIED GRIDDING SET ADOPTED, STATE ', state, ', BOX ', box, ' (', &
+        write(logfhandle,'(A,I0,A,I0,A,I0,A)') '>>> CARRIED SET ADOPTED, STATE ', state, ', BOX ', box, ' (', &
             &self%nfrozen_state(state), ' PARTICLES, NO PARTICLE READ)'
-    end subroutine import_gridding_set
+    end subroutine import_set
 
-    !> Validate the gridding set a consumer at (box, smpd) would read for state:
-    !! the manifest must be complete and bound to the context, the grid must be
-    !! exactly the consumer's and every component must have its recorded size.
-    subroutine gridding_set_status( self, state, box, smpd, status, msg )
+    !> Validate the set a consumer at (box, smpd) would read for state: the manifest must be
+    !! complete and bound to the context, the grid must be exactly the consumer's and both
+    !! components must have their recorded sizes.
+    subroutine set_status( self, state, box, smpd, status, msg )
         class(frozen_accum), intent(in)  :: self
         integer,             intent(in)  :: state, box
         real,                intent(in)  :: smpd
         integer,             intent(out) :: status
         character(len=*),    intent(out) :: msg
         character(len=XLONGSTRLEN) :: line
-        character(len=64)          :: key, schema, run_id, backend, weighting
+        character(len=64)          :: key, run_id, weighting
         type(string)               :: manifest
-        integer(kind=8)            :: sizes(4), wset_set(2)
-        integer                    :: funit, io_stat, version, state_set, nstates_set, box_set, nrows_set, nfrozen_set, ifile
+        integer(kind=8)            :: sizes(2), wset_set(2)
+        integer                    :: funit, io_stat, state_set, nstates_set, box_set, nrows_set, nfrozen_set, eo
         real                       :: smpd_set
         logical                    :: l_end
         status = 1
         msg    = ''
         l_end  = .false.
-        run_id = ''; backend = ''; weighting = ''
+        run_id = ''; weighting = ''
         state_set = -1; nstates_set = -1; box_set = -1; nrows_set = -1; nfrozen_set = -1; smpd_set = -1.; sizes = -2
         wset_set = -1_8
         manifest = self%set_manifest(state, box)
         if( .not. file_exists(manifest) )then
-            msg = 'frozen gridding set is missing: '//manifest%to_char()
+            msg = 'frozen set is missing: '//manifest%to_char()
             call manifest%kill
             return
         endif
         call fopen(funit, file=manifest, status='OLD', action='READ', iostat=io_stat)
         if( io_stat /= 0 )then
-            msg = 'frozen gridding manifest is unreadable'
+            msg = 'frozen set manifest is unreadable'
             call manifest%kill
             return
         endif
         read(funit,'(A)',iostat=io_stat) line
-        if( io_stat == 0 ) read(line,*,iostat=io_stat) schema, version
-        if( io_stat /= 0 .or. trim(schema) /= FROZEN_SET_SCHEMA .or. version /= FROZEN_SCHEMA_VERSION )then
-            msg = 'not a frozen gridding set manifest of the supported schema'
+        if( io_stat /= 0 .or. trim(line) /= FROZEN_SET_SCHEMA )then
+            msg = 'not a frozen set manifest'
             call fclose(funit)
             call manifest%kill
             return
@@ -526,7 +509,6 @@ contains
             if( io_stat /= 0 ) exit
             select case(trim(key))
                 case('run_id');        read(line,*,iostat=io_stat) key, run_id
-                case('backend');       read(line,*,iostat=io_stat) key, backend
                 case('state');         read(line,*,iostat=io_stat) key, state_set
                 case('nstates');       read(line,*,iostat=io_stat) key, nstates_set
                 case('box');           read(line,*,iostat=io_stat) key, box_set
@@ -547,81 +529,53 @@ contains
         call fclose(funit)
         call manifest%kill
         if( io_stat /= 0 .or. .not. l_end )then
-            msg = 'corrupt or truncated frozen gridding manifest'
+            msg = 'corrupt or truncated frozen set manifest'
         else if( trim(run_id) /= trim(self%run_id) )then
-            msg = 'frozen gridding set belongs to another add-on run'
-        else if( trim(backend) /= FROZEN_BACKEND )then
-            msg = 'frozen set backend is not gridding'
+            msg = 'frozen set belongs to another add-on run'
         else if( state_set /= state .or. nstates_set /= self%nstates )then
-            msg = 'frozen gridding set state layout mismatch'
+            msg = 'frozen set state layout mismatch'
         else if( box_set /= box )then
-            msg = 'frozen gridding set box differs from the consuming grid'
+            msg = 'frozen set box differs from the consuming grid'
         else if( abs(smpd_set - smpd) > SMPD_RELTOL * smpd )then
-            msg = 'frozen gridding set sampling differs from the consuming grid'
+            msg = 'frozen set sampling differs from the consuming grid'
         else if( nrows_set /= self%nrows )then
-            msg = 'frozen gridding set particle index space mismatch'
+            msg = 'frozen set particle index space mismatch'
         else if( nfrozen_set /= self%nfrozen_state(state) )then
-            msg = 'frozen gridding set frozen count differs from the run context'
+            msg = 'frozen set frozen count differs from the run context'
         else if( trim(weighting) /= trim(merge(self%weighting, 'none    ', len_trim(self%weighting) > 0)) )then
-            msg = 'frozen gridding set was accumulated with another objective-function weighting'
+            msg = 'frozen set was accumulated with another objective-function weighting'
         else if( any(wset_set /= self%wset_id) )then
-            msg = 'frozen gridding set was accumulated under another state weight set'
+            msg = 'frozen set was accumulated under another state weight set'
         else
             status = 0
-            do ifile = 1, 4
-                if( fname_size(self%component(state, box, ifile)) /= sizes(ifile) )then
-                    msg    = 'frozen gridding set component size mismatch (incomplete or mixed set)'
+            do eo = 0, 1
+                if( fname_size(self%component(state, box, eo)) /= sizes(eo+1) )then
+                    msg    = 'frozen set component size mismatch (incomplete or mixed set)'
                     status = 1
                     exit
                 endif
             enddo
         endif
-    end subroutine gridding_set_status
+    end subroutine set_status
 
-    !> Add the validated frozen set of state into the consumer's even/odd
-    !! accumulators with coefficient one; read_even/read_odd are scratch
-    !! accumulators on the same grid. A missing or invalid set is fatal.
-    subroutine add_gridding_set( self, state, even_rec, odd_rec, read_even, read_odd )
-        use simple_imgfile, only: imgfile
-        class(frozen_accum),  intent(in)    :: self
-        integer,              intent(in)    :: state
-        class(reconstructor), intent(inout) :: even_rec, odd_rec, read_even, read_odd
+    !> Add half eo of the validated set of state at (box, smpd) into rec's open raw reduction with
+    !! coefficient one; nadded and mass_added are the set's contributors and applied mass.
+    !! A missing or invalid set is fatal.
+    subroutine add_set_half( self, state, box, smpd, eo, rec, provenance, nadded, mass_added )
+        class(frozen_accum),      intent(in)    :: self
+        integer,                  intent(in)    :: state, box, eo
+        real,                     intent(in)    :: smpd
+        class(reconstructor), intent(inout) :: rec
+        character(len=*),         intent(in)    :: provenance
+        integer,                  intent(out)   :: nadded
+        real(dp),                 intent(out)   :: mass_added
         character(len=STDLEN) :: msg
-        type(imgfile)         :: ioimg
-        type(string)          :: fname
-        integer               :: ldim(3), status, funit, ierr
-        real                  :: smpd
-        ldim = even_rec%get_ldim()
-        smpd = even_rec%get_smpd()
-        if( any(odd_rec%get_ldim() /= ldim) .or. any(read_even%get_ldim() /= ldim) .or. &
-            &any(read_odd%get_ldim() /= ldim) ) THROW_HARD('frozen add requires accumulators on one grid')
-        call self%gridding_set_status(state, ldim(1), smpd, status, msg)
+        integer               :: status
+        call self%set_status(state, box, smpd, status, msg)
         if( status /= 0 ) THROW_HARD(trim(msg))
-        call read_one(read_even, 1)
-        call read_one(read_odd,  3)
-        call even_rec%sum_reduce(read_even)
-        call odd_rec%sum_reduce(read_odd)
-        call fname%kill
-
-    contains
-
-        subroutine read_one( rec, ifile )
-            class(reconstructor), intent(inout) :: rec
-            integer,              intent(in)    :: ifile
-            call rec%reset
-            fname = self%component(state, ldim(1), ifile)
-            call ioimg%open(fname, ldim, smpd, formatchar='M', readhead=.false., rwaction='read')
-            call rec%read_raw_mrc(ioimg)
-            call ioimg%close
-            fname = self%component(state, ldim(1), ifile+1)
-            call fopen(funit, file=fname, status='OLD', action='READ', access='STREAM', iostat=ierr)
-            call fileiochk('frozen_accum%add_gridding_set opening '//fname%to_char(), ierr)
-            call rec%check_rho_header(funit, fname)
-            call rec%read_raw_rho(funit)
-            call fclose(funit)
-        end subroutine read_one
-
-    end subroutine add_gridding_set
+        call rec%add_raw_accum_weighted(self%component(state, box, eo), state, eo, 1, 1, provenance, 1.0, &
+            &nadded, mass=mass_added)
+    end subroutine add_set_half
 
     ! CARRIED BUNDLE
 
@@ -637,11 +591,10 @@ contains
         call del_file(tmpname)
         call fopen(funit, file=tmpname, status='REPLACE', action='WRITE', iostat=io_stat)
         call fileiochk('carried_bundle%write opening '//tmpname%to_char(), io_stat)
-        write(funit,'(A,1X,I0)')     BUNDLE_SCHEMA, BUNDLE_SCHEMA_VERSION
+        write(funit,'(A)')           BUNDLE_SCHEMA
         write(funit,'(A,1X,A)')      'run_id',     trim(self%run_id)
         write(funit,'(A,1X,A)')      'parent_run', trim(self%parent_run)
         write(funit,'(A,1X,A)')      'route',      trim(self%route)
-        write(funit,'(A,1X,A)')      'backend',    FROZEN_BACKEND
         write(funit,'(A,1X,I0)')     'nstates',    self%nstates
         write(funit,'(A,1X,I0)')     'nrows',      self%nrows
         write(funit,'(A,1X,A)')      'weighting',  trim(self%weighting)
@@ -665,8 +618,8 @@ contains
         integer,               intent(out)   :: status
         character(len=*),      intent(out)   :: msg
         character(len=XLONGSTRLEN) :: line
-        character(len=64)          :: key, schema, backend
-        integer                    :: funit, io_stat, version, s, cnt, nboxes, nseen
+        character(len=64)          :: key
+        integer                    :: funit, io_stat, s, cnt, nboxes, nseen
         logical                    :: l_end, l_states, l_boxes, l_smpds
         call self%kill
         l_states = .false.
@@ -675,7 +628,6 @@ contains
         status  = 1
         msg     = ''
         l_end   = .false.
-        backend = ''
         nseen   = 0
         if( .not. file_exists(fname) )then
             msg = 'carried bundle manifest is missing: '//fname%to_char()
@@ -687,9 +639,8 @@ contains
             return
         endif
         read(funit,'(A)',iostat=io_stat) line
-        if( io_stat == 0 ) read(line,*,iostat=io_stat) schema, version
-        if( io_stat /= 0 .or. trim(schema) /= BUNDLE_SCHEMA .or. version /= BUNDLE_SCHEMA_VERSION )then
-            msg = 'not a carried bundle manifest of the supported schema'
+        if( io_stat /= 0 .or. trim(line) /= BUNDLE_SCHEMA )then
+            msg = 'not a carried bundle manifest'
             call fclose(funit)
             return
         endif
@@ -703,7 +654,6 @@ contains
                 case('run_id');            read(line,*,iostat=io_stat) key, self%run_id
                 case('parent_run');        read(line,*,iostat=io_stat) key, self%parent_run
                 case('route');             read(line,*,iostat=io_stat) key, self%route
-                case('backend');           read(line,*,iostat=io_stat) key, backend
                 case('smpds')
                     if( l_boxes .and. .not. l_smpds )then
                         l_smpds = .true.
@@ -758,8 +708,6 @@ contains
         call fclose(funit)
         if( io_stat /= 0 .or. .not. l_end )then
             msg = 'corrupt or truncated carried bundle manifest'
-        else if( trim(backend) /= FROZEN_BACKEND )then
-            msg = 'carried bundle backend '//trim(backend)//' is not gridding'
         else if( len_trim(self%run_id) == 0 .or. self%nrows < 1 .or. .not. l_states .or. .not. l_boxes .or. &
             &.not. l_smpds .or. self%sigma2_generation < 1_8 )then
             msg = 'incomplete carried bundle manifest'
@@ -801,7 +749,7 @@ contains
         store = self%store(dir)
         do s = 1, self%nstates
             do b = 1, size(self%boxes)
-                call store%gridding_set_status(s, self%boxes(b), self%smpds(b), status, msg)
+                call store%set_status(s, self%boxes(b), self%smpds(b), status, msg)
                 if( status /= 0 )then
                     msg = 'carried bundle: '//trim(msg)
                     call store%kill

@@ -10,7 +10,7 @@ use simple_sym,               only: sym
 use simple_image,             only: image
 use simple_ctf,               only: ctf
 use simple_gridding,          only: kb_stencil_centered_crop_inv_envelope_1d
-use simple_pcg_lattice,       only: pcg_lattice, pcg_fft_measured
+use simple_rec_lattice,       only: rec_lattice, rec_fft_measured
 use simple_wave_imaging,      only: wave_imaging, WAVE_PROJECTION, WAVE_FIRST_BORN, WAVE_RYTOV, WAVE_MSLICE
 use simple_wave_multislice,   only: wave_multislice
 use, intrinsic :: iso_c_binding, only: c_float, c_float_complex
@@ -32,7 +32,7 @@ end type pass_work
 !> The image p_i = -g ihat_i / nat^2 a wave model predicts of each particle of a selection from a potential in volts,
 !! its derivative and exact transpose, the misfit 1/2 sum w |y - p|^2 and its gradient; it runs its own parallel
 !! regions, results independent of the threads (wave_model_policy.md, sections 3, 5 and 7)
-type, extends(pcg_lattice) :: wave_projector
+type, extends(rec_lattice) :: wave_projector
     private
     integer              :: model        = 0
     integer              :: kappa        = 0      !< -1, 0, +1 for ewald=neg, no, pos (projection: 0)
@@ -141,7 +141,7 @@ contains
         ! except under a fixed seed (measured plans defeat exact replay)
         call self%wimg%new([self%boxpd,self%boxpd,self%boxpd], smpd, &
             &wthreads=self%fft_nthreads > 1, fft_nthreads=self%fft_nthreads, &
-            &fft_measure=pcg_fft_measured(self%boxpd) .and. .not. has_global_seed())
+            &fft_measure=rec_fft_measured(self%boxpd) .and. .not. has_global_seed())
         ! the KB deapodisation of the native box, as the PCG backend's (separable, centred crop)
         call kb_stencil_centered_crop_inv_envelope_1d(self%kbwin, self%boxpd, self%box, inv1d)
         allocate(self%invenv(box,box,box))
@@ -318,7 +318,7 @@ contains
         class(wave_projector), intent(inout) :: self
         real,                  intent(out)   :: g(self%box,self%box,self%box)
         if( .not. self%l_grad ) THROW_HARD('begin_grad has not been called; wave_projector%get_grad')
-        g = self%pcg_lattice%fold_lattice_accum(self%gacc, self%wimg, .true.)
+        g = self%rec_lattice%fold_lattice_accum(self%gacc, self%wimg, .true.)
         g = g * self%invenv / real(self%boxpd)**3
     end subroutine get_grad
 

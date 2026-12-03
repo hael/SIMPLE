@@ -33,10 +33,6 @@ contains
         & sections for particle image matching', 'input volume e.g. vol.mrc', .false., 'vol1.mrc', &
         &visibility=UI_VIS_ADVANCED)
         ! parameter input/output
-        call refine3D%add_input(UI_PARM, 'rec_backend', 'multi', 'Reconstruction backend', &
-        &'Reconstruction backend for per-iteration half-map assembly(gridding|pcg){gridding}', &
-        &'', .false., 'gridding', group="search", &
-        &choices=ui_choices([character(len=8) :: 'gridding', 'pcg']), visibility=UI_VIS_ADVANCED)
         call refine3D%add_input(UI_PARM, 'box_crop', 'num', 'Refinement box', &
         &'Even Fourier-cropped refinement box; native project geometry remains authoritative', &
         &'pixels{native box}', .false., 0.0, group="search", visibility=UI_VIS_ADVANCED)
@@ -154,19 +150,16 @@ contains
         &visibility=UI_VIS_ADVANCED)
         call refine3D%add_input(UI_FILT, ml_reg, group="filter", &
         &visibility=UI_VIS_ADVANCED)
-        call refine3D%add_input(UI_FILT, 'maxits_pcg', 'num', 'PCG maximum iterations', &
+        call refine3D%add_input(UI_FILT, 'maxits_rec', 'num', 'PCG maximum iterations', &
         &'Maximum kernel PCG iterations; independent of refine3D outer maxits', 'iterations{2}', &
-        &.false., 2., group="filter", visibility=UI_VIS_ADVANCED, &
-        &activation=ui_activation_equals_any('rec_backend', [character(len=3) :: 'pcg']))
+        &.false., 2., group="filter", visibility=UI_VIS_ADVANCED)
         call refine3D%add_input(UI_FILT, 'maxits_ml', 'num', 'Regularized-solve PCG iterations', &
         &'Coupled PCG iterations of the ML-regularized system from the closed-form Wiener start; 0 = closed form only', 'iterations{0}', &
-        &.false., 0., group="filter", visibility=UI_VIS_ADVANCED, &
-        &activation=ui_activation_equals_any('rec_backend', [character(len=3) :: 'pcg']))
-        call refine3D%add_input(UI_FILT, 'pcg_mskfile', 'file', 'PCG support-constraint mask volume', &
+        &.false., 0., group="filter", visibility=UI_VIS_ADVANCED)
+        call refine3D%add_input(UI_FILT, 'mskfile', 'file', 'PCG support-constraint mask volume', &
         &'Real-space [0,1] mask volume installed as the hard support constraint of every PCG solve (the projected '//&
         &'system P H P; experimental focused/support mode); spherical mskdiam support when absent', &
-        &'e.g. focusmask.mrc', .false., '', group="filter", visibility=UI_VIS_ADVANCED, &
-        &activation=ui_activation_equals_any('rec_backend', [character(len=3) :: 'pcg']))
+        &'e.g. focusmask.mrc', .false., '', group="filter", visibility=UI_VIS_ADVANCED)
         call refine3D%add_input(UI_FILT, combine_eo, group="filter", &
         &visibility=UI_VIS_ADVANCED)
         ! mask controls
@@ -299,11 +292,6 @@ contains
         & for particle matching', 'input starting volume e.g. vol.mrc', .false., '', &
         &visibility=UI_VIS_ADVANCED)
         ! parameter input/output
-        call prg%add_input(UI_PARM, 'rec_backend', 'multi', 'Reconstruction backend', &
-        &'Reconstruction backend for per-iteration half-map assembly, forwarded to the refine3D child and the '//&
-        &'bootstrap/final reconstructions; PCG estimates the maps on the automask(gridding|pcg){pcg}', &
-        &'', .false., 'pcg', group="search", &
-        &choices=ui_choices([character(len=8) :: 'gridding', 'pcg']), visibility=UI_VIS_ADVANCED)
         call prg%add_input(UI_PARM, 'state', 'num', 'State to refine', &
         &'Refine this state alone, on a copy of the project that holds it as its only state; the project '//&
         &'itself is not written. With m_estimator=flex the copy holds the state''s members (a particle is a '//&
@@ -350,15 +338,13 @@ contains
         & 'Low-pass limit for NU evidence envelope generation in Angstroms', &
         &'low-pass limit in Angstroms', .false., 8., group="filter", &
         &visibility=UI_VIS_ADVANCED)
-        call prg%add_input(UI_FILT, 'maxits_pcg', 'num', 'PCG maximum iterations', &
+        call prg%add_input(UI_FILT, 'maxits_rec', 'num', 'PCG maximum iterations', &
         &'Maximum kernel PCG iterations during refinement; the cold original-sampling final reconstruction uses at least 5', &
         &'iterations{2}', &
-        &.false., 2., group="filter", visibility=UI_VIS_ADVANCED, &
-        &activation=ui_activation_equals_any('rec_backend', [character(len=3) :: 'pcg']))
+        &.false., 2., group="filter", visibility=UI_VIS_ADVANCED)
         call prg%add_input(UI_FILT, 'maxits_ml', 'num', 'Regularized-solve PCG iterations', &
         &'Coupled PCG iterations of the ML-regularized system from the closed-form Wiener start; 0 = closed form only', 'iterations{0}', &
-        &.false., 0., group="filter", visibility=UI_VIS_ADVANCED, &
-        &activation=ui_activation_equals_any('rec_backend', [character(len=3) :: 'pcg']))
+        &.false., 0., group="filter", visibility=UI_VIS_ADVANCED)
         call prg%add_input(UI_FILT, envfsc, group="filter", &
         &visibility=UI_VIS_ADVANCED)
         call prg%add_input(UI_FILT, envmsklp, group="filter", &

@@ -76,13 +76,11 @@ The route fixes:
 A different user value of `filt_mode`, `automsk`, `envfsc`, `combine_eo`,
 `trail_rec` or `objfun` is refused, and so are
 `m_estimator` other than `no`, `nsample`, `update_frac`, `sticky_sampling`,
-`trail_seed`, `pcg_mskfile`, `vol1..volN`, `multivol_mode` and
+`trail_seed`, `mskfile`, `vol1..volN`, `multivol_mode` and
 `prob_neigh_mode`.
 
 When unset, it supplies:
 
-- `rec_backend=pcg` (`gridding` is accepted as an override and then applies to
-  every reconstruction of the run, `flex_pca` included)
 - `pose_policy=global`
 - `ml_reg=yes`
 - `lpstart=10`, `lpstop=6`
@@ -138,7 +136,6 @@ policy:
 
 | Setting | Value |
 | --- | --- |
-| `rec_backend`, `rec_states_backend` | the run's backend, `pcg` by default |
 | `box_crop` | the native box |
 | `lp` | `lpstart` |
 | `vol1` (mean map) | the pose-seeding checkpoint map, copied to `refine3D_states_cavgs_mean.mrc` |
@@ -220,14 +217,14 @@ state is reset first.
 User-side validation must cover:
 
 - the `flex_pca` initialization on the class averages (both fits with at
-  least 100 rows, the PCG backend, the native box, `lp=lpstart`, the
+  least 100 rows, PCG, the native box, `lp=lpstart`, the
   checkpoint map as mean) and the labels path;
 - full-batch coverage and the counter reset after pose seeding;
 - the better-row pick and the logged even/odd overlap;
 - preservation of `cluster` and `accept` in `cls3D` and of all of `cls2D`;
 - a forced empty state, which must not fail the run;
 - particle `refine3D_states` starting on the output from the handed-back labels;
-- state recovery against the planted truth on the phantom, with both backends.
+- state recovery against the planted truth on the phantom.
 
 The automated gate is a stage of the registered high-level test `flex_pca_blobs`
 (`simple_test_exec test=flex_pca_blobs`):

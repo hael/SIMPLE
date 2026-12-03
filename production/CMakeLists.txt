@@ -291,18 +291,18 @@ if(BUILD_TESTS)
   # are the separate high-level stream_chains entry below.
   simple_add_test(lib_stream library 7200 1 RUN_SERIAL
     COMMAND $<TARGET_FILE:${SIMPLE_TEST_EXE}> test=lib_stream)
-  # pcg_recon: the gated stages of the PCG reconstruction operator on a phantom (operator identities,
+  # rec3D_solve: the gated stages of the PCG reconstruction operator on a phantom (operator identities,
   # kernels, streamed and raw accumulation, envelope, symmetry, mass, crop, ML prior, observation
   # parity, support): a library suite of seconds, relabelled from highlevel by the test-suite truth
   # plan (2026-10-18), not a workflow.
-  simple_add_test(pcg_recon library 3600 8 RUN_SERIAL
-    COMMAND $<TARGET_FILE:${SIMPLE_TEST_EXE}> test=pcg_recon)
-  # pcg_frac_update: the PCG fractional-update gates (additivity of the reconstruction sums, the
+  simple_add_test(rec3D_solve library 3600 8 RUN_SERIAL
+    COMMAND $<TARGET_FILE:${SIMPLE_TEST_EXE}> test=rec3D_solve)
+  # rec3D_frac_update: the PCG fractional-update gates (additivity of the reconstruction sums, the
   # continuation weighting, full-mass preservation, replay) on a project of known inputs the
   # multi-state fixture builds; it needed a user's project before the test-suite truth plan
   # (2026-10-18) made it hermetic.
-  simple_add_test(pcg_frac_update library 3600 8 RUN_SERIAL
-    COMMAND $<TARGET_FILE:${SIMPLE_TEST_EXE}> test=pcg_frac_update nthr=8)
+  simple_add_test(rec3D_frac_update library 3600 8 RUN_SERIAL
+    COMMAND $<TARGET_FILE:${SIMPLE_TEST_EXE}> test=rec3D_frac_update nthr=8)
 
   # ---- high-level gates (explicit CTest runs only) --------------------------
   # These workflows use generated data and quantitative output gates. The

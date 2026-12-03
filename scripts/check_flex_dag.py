@@ -15,11 +15,12 @@ LAYERS = {
     "simple_flex_pca_artifacts": 0,
     "simple_flex_pca_rounds": 0,
     "simple_flex_pca_run_types": 0,
+    "simple_flex_lattice_volume": 0,
     # L1: leaves, codecs and project I/O.
     "simple_flex_pca_plane_cache": 1,
     "simple_flex_pca_planes": 1,
     "simple_flex_reconstructor_latent_ops": 1,
-    "simple_flex_pca_pcg": 1,
+    "simple_flex_pca_coupled_op": 1,
     "simple_flex_pca_polar": 1,
     "simple_flex_pca_crossfsc": 1,
     "simple_flex_pca_deconv": 1,

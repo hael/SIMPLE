@@ -8,7 +8,7 @@
 module simple_flex_pca_fit_types
 use simple_core_module_api, only: dp, fplane_type, simple_exception, string
 use simple_image,             only: image
-use simple_reconstructor,     only: reconstructor, exp_samples
+use simple_rec_samples,       only: rec_samples
 use simple_flex_pca_polar,    only: flex_polar_bank
 use simple_flex_pca_crossfsc, only: crossfsc_file
 use simple_flex_pca_mstep,    only: flex_fit_mstep
@@ -67,8 +67,8 @@ type :: flex_fit_diag
     real(dp), allocatable :: gam_dbg(:,:)
     real(dp), allocatable :: sec_bank_thr(:), sec_ring_thr(:), sec_exact_thr(:), sec_solve_thr(:)
     ! ---- cross-fit-FSC (crossfsc) per-fit hooks; the driver (xfsc_ctx_t) owns every decision ----
-    ! fit_iter_finish harvests the writer payloads when l_xf_harvest is set (H before any ridge touches rho)
-    ! and applies xf_invtau2 (record t-1, xfsc_prep_iter) to the rho_e/rho_o diagonals before the solves, once.
+    ! fit_iter_finish harvests the writer payloads when l_xf_harvest is set (H from kpk_e/kpk_o) and sets
+    ! xf_invtau2 (record t-1, xfsc_prep_iter) as the operator's ridge before the solves, once.
     logical               :: l_xf_harvest = .false.
     real,     allocatable :: xf_h_e(:,:), xf_h_o(:,:)  !< (filtsz,ncomp) per-shell H, pre-ridge
     real,     allocatable :: xf_invtau2(:,:)           !< (ncomp,filtsz) ridge from record t-1
@@ -90,24 +90,20 @@ type :: flex_fit_iter
     real(dp)                       :: nll_tot = 0.d0
     integer                        :: nval    = 0
     type(fplane_type), allocatable :: basis_fpls(:,:), mean_fpl(:)
-    type(exp_samples), allocatable :: mean_es(:)   !< per-thread sample sets of the E-step's mean projection
+    type(rec_samples), allocatable :: mean_es(:)   !< per-thread sample sets of the E-step's projections
   contains
     procedure :: kill => flex_fit_iter_kill
 end type flex_fit_iter
 
 !> One probe iteration's distributed payload: what a worker ships and a master folds. NOT fit
-!! state: the numerators are the part's own copies of the even/odd Y_q lattices; the coupled
-!! densities, Gamma, the PCG kernels/right-hand sides and the mixture buffers are BORROWED
+!! state: Gamma, the packed pair kernels and right-hand sides and the mixture buffers are BORROWED
 !! from the fit around the codec call (probe_part_borrow / probe_part_restore, by move_alloc,
 !! never a copy) so the value describes exactly what the codec reads or writes.
 type :: flex_probe_part
     integer               :: ncomp          = 0, nval = 0
     real(dp)              :: nll_sum        = 0.d0
-    complex,  allocatable :: cmat_e(:,:,:,:), cmat_o(:,:,:,:)                        !< even/odd numerators (cmat_exp lattices)
-    real,     allocatable :: rho_ex(:,:,:,:), rho_ox(:,:,:,:)                        !< even/odd numerator densities
-    real,     allocatable :: rho_e(:,:,:,:), rho_o(:,:,:,:)                          !< coupled per-voxel densities (packed pairs)
     real(dp), allocatable :: gam_sum(:)                                              !< Gamma numerator (summed, divided by the reduced nval)
-    real,     allocatable :: kpk_e(:,:), kpk_o(:,:)                                  !< packed PCG pair kernels (rec_backend=pcg)
+    real,     allocatable :: kpk_e(:,:), kpk_o(:,:)                                  !< packed PCG pair kernels
     complex,  allocatable :: rpk_e(:,:), rpk_o(:,:)                                  !< packed PCG right-hand sides
     real(dp), allocatable :: mix_sr(:), mix_sm(:,:), mix_smm(:,:,:), mix_sainv(:,:)  !< MCFA additive statistics
     real(dp), allocatable :: z_sub(:,:)                                              !< writer: this part's latent subsample; reader: the pool
@@ -311,9 +307,9 @@ contains
         self%nll_tot = 0.d0; self%nval = 0
     end subroutine flex_fit_iter_kill
 
-    !> Hand the fit's reducible accumulators to the payload value without copying: the coupled
-    !! densities, Gamma, the PCG kernels and right-hand sides, the scalars, and (on a reducing
-    !! master) the mixture reduce buffers. probe_part_restore gives them back.
+    !> Hand the fit's reducible sums to the payload value without copying: Gamma, the packed kernels and
+    !! right-hand sides, the scalars, and (on a reducing master) the mixture reduce buffers.
+    !! probe_part_restore gives them back.
     subroutine probe_part_borrow( part, fit, l_mix_buffers )
         type(flex_probe_part), intent(inout) :: part
         class(flex_fit),       intent(inout) :: fit
@@ -321,8 +317,6 @@ contains
         part%ncomp   = fit%model%ncomp
         part%nval    = fit%iter%nval
         part%nll_sum = fit%iter%nll_tot
-        call move_alloc(fit%mstep%rho_e,   part%rho_e)
-        call move_alloc(fit%mstep%rho_o,   part%rho_o)
         call move_alloc(fit%iter%gam_sum,  part%gam_sum)
         call move_alloc(fit%mstep%kpk_e,   part%kpk_e)
         call move_alloc(fit%mstep%kpk_o,   part%kpk_o)
@@ -344,8 +338,6 @@ contains
         class(flex_fit),       intent(inout) :: fit
         fit%iter%nval    = part%nval
         fit%iter%nll_tot = part%nll_sum
-        call move_alloc(part%rho_e,   fit%mstep%rho_e)
-        call move_alloc(part%rho_o,   fit%mstep%rho_o)
         call move_alloc(part%gam_sum, fit%iter%gam_sum)
         call move_alloc(part%kpk_e,   fit%mstep%kpk_e)
         call move_alloc(part%kpk_o,   fit%mstep%kpk_o)
@@ -365,12 +357,6 @@ contains
     subroutine probe_part_kill( self )
         class(flex_probe_part), intent(inout) :: self
         if( self%l_mix_borrowed ) THROW_HARD('probe_part_kill: borrowed mixture buffers were never restored')
-        if( allocated(self%cmat_e) )    deallocate(self%cmat_e)
-        if( allocated(self%cmat_o) )    deallocate(self%cmat_o)
-        if( allocated(self%rho_ex) )    deallocate(self%rho_ex)
-        if( allocated(self%rho_ox) )    deallocate(self%rho_ox)
-        if( allocated(self%rho_e) )     deallocate(self%rho_e)
-        if( allocated(self%rho_o) )     deallocate(self%rho_o)
         if( allocated(self%gam_sum) )   deallocate(self%gam_sum)
         if( allocated(self%kpk_e) )     deallocate(self%kpk_e)
         if( allocated(self%kpk_o) )     deallocate(self%kpk_o)

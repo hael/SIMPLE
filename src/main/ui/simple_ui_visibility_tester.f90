@@ -385,7 +385,7 @@ contains
     subroutine test_mirrored_references_contract()
         character(len=24), parameter :: PROGRAMS(*) = [character(len=24) :: &
             'refine3D', 'refine3D_auto', 'refine3D_states', 'refine3D_states_cavgs', &
-            'solve3D', 'solve3D_cavgs', 'solve3D_addon', 'solve3D_chunks']
+            'solve3D', 'solve3D_cavgs', 'solve3D_addon']
         type(string) :: choices
         logical      :: found
         integer      :: i
@@ -407,8 +407,8 @@ contains
     end subroutine test_mirrored_references_contract
 
     subroutine test_solve3D_trs_contract()
-        character(len=16), parameter :: OTHER_PROGRAMS(3) = &
-            &[character(len=16) :: 'solve3D_cavgs', 'solve3D_addon', 'solve3D_chunks']
+        character(len=16), parameter :: OTHER_PROGRAMS(2) = &
+            &[character(len=16) :: 'solve3D_cavgs', 'solve3D_addon']
         character(len=16) :: default_value
         logical           :: found
         integer           :: i
@@ -432,8 +432,6 @@ contains
             if( associated(registered_prg) ) call assert_false(program_has_key(registered_prg, 'trs'), &
                 &trim(OTHER_PROGRAMS(i))//' does not offer the particle shift override')
         enddo
-        call assert_registered_search_cli_summary('solve3D_chunks', 'balance', &
-            &'Fractional-update sampling units (none|class|cavg){class}')
     end subroutine test_solve3D_trs_contract
 
     subroutine test_fractionate_model_contract()

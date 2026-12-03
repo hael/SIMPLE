@@ -55,13 +55,10 @@ Silent ones first.
 - Preparation records each particle's mask (`note_obs_mask`); class sums and 3D reconstruction normalise
   under the same one (`obs_on_box`). A cropped 3D record (`put_record` in `polarize_batch_particles3D`) is
   the reconstruction's observation bit for bit (`prep_rec_observation`): change both together.
-  The 3D partial reconstruction, the reconstruction's state halves (`rec_state_half`, also PCG's) and the
+  The 3D partial reconstruction's state halves (`rec_state_half`) and the
   batch scoring take each used particle's half from `oris%get_half`, which stops on an `eo = -1`
   particle (in no half; serially, before the parallel regions); only an invalid state is skipped with a
   count.
-- `update_state_half_rec` hands each batch to `insert_planes_batch` through `plane_batch`: a particle's
-  plane, then its extra poses' planes re-shifted into the pool, in that order. The order is the
-  reconstruction's bytes; a pool flush may cut the batch anywhere between particles.
 - An empty partition still writes its sigma2 range, its orientations, zero PCG accumulators (3D), empty class
   sums (2D), a zero readout record (`prob*`, `write_empty_readout`) and `JOB_FINISHED`; without them the
   master's `merge_algndocs`, sigma2 commit or `merge_prob_readouts` stops.

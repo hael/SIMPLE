@@ -276,7 +276,7 @@ the population rule with `u = rho_k`
 ([Refine2D](refine2d_class_averaging.md)).
 
 **3D trailing reconstruction.** A persistent chain stores, per state and
-half, the unregularized Fourier numerator and sampling density at the mass of
+half, the raw PCG accumulators (right-hand side and sampling density) at the mass of
 the population it represents. With `f` the realized fraction of the state
 (`rho_k` above) and `u` the desired update weight (`u = f` unless
 overridden), the blend in the accumulator domain is
@@ -289,11 +289,10 @@ applied identically to the numerator and the density. The factor `u/f`
 rescales the partial sums so that the current data carry weight `u` while
 the total sampling mass is that of the represented population:
 `(u/f)(f D) + (1-u)(N/M) M d = D` for a per-particle density `d` and
-`D = N d`. One density division after the blend therefore restores a
-correctly normalized map. Blending the accumulators rather than restored
-volumes keeps the FSC computed on the blended halves valid, because both
-halves are still ratios of sums; finished, restored half maps are never
-blended.
+`D = N d`. One PCG solve of the blended accumulators therefore gives a
+correctly normalized map. Blending the accumulators rather than solved
+volumes keeps the FSC computed on the blended halves valid; finished half
+maps are never blended.
 
 When a blend is due but no chain exists yet, the iteration does not blend.
 The chain is seeded with the current partial sums scaled by `1/f`, so that it
@@ -324,9 +323,8 @@ on its own would be too noisy to align against.
   `src/main/strategies/search/simple_view_partition_sampling.f90`.
 - Probability tables and assignment:
   `src/main/strategies/search/probabilistic/simple_eul_prob_tab*.f90`.
-- Trailing blend: `src/main/commanders/simple/simple_commanders_rec_distr.f90`;
-  the distributed PCG chain in
-  `src/main/strategies/parallelization/simple_rec3D_pcg_strategy.f90`.
+- Trailing blend: the PCG master's chain in
+  `src/main/strategies/parallelization/simple_rec3D_exec.f90`.
 - The batch pipeline (the rows, the draws and the commit per batch):
   `src/main/strategies/search/simple_strategy3D_matcher.f90` and
   `simple_strategy2D_matcher.f90`; the master's sample draw:

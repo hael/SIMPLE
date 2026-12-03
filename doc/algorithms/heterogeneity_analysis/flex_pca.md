@@ -33,6 +33,13 @@ probabilistic PCA with a per-observation linear operator `a_i C_i S_i P_i`, and
 it is fitted by expectation-maximization. The projection and CTF operators
 appear inside the E-step rather than being treated as missing pixels.
 
+The projection `P_i` is one operator `S` for every step: the Kaiser-Bessel
+gather of the volume's transform on the padded reconstruction lattice, after the
+volume is divided by the lattice's deposition envelope, so `S u` is the exact
+sample of `u`'s transform. It is the transpose of the M-step's right-hand side
+(the deposit of the planes on the same lattice), so the E-step and the M-step
+see one forward model.
+
 ## Algorithm
 
 **Mean.** A consensus map `V_mean` is loaded from `vol1`, or taken from the
@@ -42,8 +49,8 @@ Kaiser-Bessel conventions as [reconstruction](../reconstruction.md).
 
 **Initial basis.** The starting subspace is data-free: the lowest-frequency
 Fourier lattice points admitted by the band, chosen greedily with a minimum
-separation so they are not neighbors, each realized as a band-limited, masked,
-deapodized cosine/sine pair, then orthonormalized. Two calibration scalars
+separation so they are not neighbors, each realized as a band-limited, masked
+cosine/sine pair, then orthonormalized. Two calibration scalars
 are estimated from the data before iterating: the whitened noise level
 `sigma2` from high-frequency shells and an initial prior variance `Gamma^0`,
 deliberately over-estimated so the first-iteration prior is weak. Starting
@@ -72,11 +79,14 @@ Y_q = sum_i E[z_iq] backproject_i(r_i),   solved against sum_i E[z_i z_i'] (x) D
 ```
 
 then re-orthonormalized into the next basis, and `Gamma` is set from the
-posterior second moment. By default (`rec_backend=pcg`) the coupled solve is
-a support-constrained PCG solve of `maxits_pcg=4` iterations, warm-started
-from the per-voxel (gridding) solution; `rec_backend=gridding` keeps the
-per-voxel solution. Even and odd particle halves maintain separate
-half-bases so that agreement between them can be measured.
+posterior second moment. The coupled solve is a support-constrained PCG solve
+of `maxits_rec` iterations (the common default, 2) from zero on the padded
+lattice's pair kernels and right-hand sides, the only sums the M-step
+accumulates. Its preconditioner is the per-voxel `r x r` inverse of the same
+kernels' density, with the shell floor, the Tikhonov term and the cross-fit
+ridge, leaving unmeasured voxels out as the single-volume reconstruction does.
+Even and odd particle halves maintain separate half-bases so that agreement
+between them can be measured.
 
 **Iterations.** Two fits run on disjoint particle halves, each for
 `n_probe_iters` EM iterations (default 4). Their bases are frame-aligned and
@@ -138,8 +148,7 @@ bandwidth cross-validation and the merge) come from SIMPLE's reconstruction
 service, called in the FLEX process with the weight columns as a caller-owned
 table, at the covariance box, raw (no filter, mask or trailing chain).
 Because weights in `[0, 1]` make the sampling density sparse and irregular,
-the service applies a shell-relative density floor before the gridding
-division. The delivered weights are published as the project's state weight
+the reconstruction's preconditioner floors the density per shell. The delivered weights are published as the project's state weight
 set, the maximum-weight state becomes each particle's hard label (unweighted
 particles stay at state 0), and the delivered maps are an ordinary
 `reconstruct3D m_estimator=flex` from that set at the native box (each state

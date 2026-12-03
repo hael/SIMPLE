@@ -68,7 +68,7 @@ resuming an old command or experiment.
 | Performance follow-up | [Multi-state run record](completed/multistate_speed_run_completed.md), [speed-week closeout](completed/single_state_speed_week_closeout.md), [architecture proposals](planned/speed_architecture_proposals.md) | Keep applicable measurements open; dispose explicitly of acceptance criteria for retired search policies. The multi-state run's unfinished split was removed on 2026-11-04; its open items are stated in the run record's status. The original speed-week checklist is archived below. |
 | Testing and benchmarks | [Order of work](planned/testing_and_benchmarking_plan.md) | Dataset work, benchmarks and remaining extensions stay planned; the delivered truth-suite implementation and report are archived below. Current rules live in the test policy. |
 | Batch completion | [Diagnostics and timeout](planned/qsys_scheduler_completion_bug_report_unfinished.md) | Exit-code/lost-job handling delivered; periodic reporting and hung-job backstop remain. |
-| Chunked solve3D | [solve3D_chunks open validation](completed/solve3D_chunks_completed.md) | Three validation runs remain (its section 9): the whole-stack ribosome rerun, the boundary cases, the published project. |
+| Chunked solve3D | [solve3D_chunks open validation](completed/solve3D_chunks_completed.md) | Void: the program was removed on 2026-12-03. |
 | Deferred NU atom support | [C-alpha mask](planned/next_release/calpha_nu_evidence_mask.md) | Next-release proposal. |
 | Deferred optics | [CTF, aberrations and Ewald](planned/next_release/ctf_refinement_aberrations_ewald_plan.md) | Next-release survey and agreed order of work. |
 

@@ -2,12 +2,9 @@
 module simple_gridding
 use simple_core_module_api
 use simple_image,     only: image
-use simple_projector, only: projector
 implicit none
 
-public :: prep2D_inv_instrfun4mul, prep3D_inv_kbenvelope4mul
-public :: kb_stencil_envelope_1d, kb_stencil_inv_envelope_1d
-public :: kb_stencil_centered_crop_inv_envelope_1d, deapodize3D_inplace
+public :: prep2D_inv_instrfun4mul, kb_stencil_envelope_1d, kb_stencil_centered_crop_inv_envelope_1d
 private
 #include "simple_local_flags.inc"
 
@@ -62,7 +59,7 @@ contains
 
     !=============================================================
     ! 3D gridding deapodization: the envelope is the inverse transform of the per-axis normalized
-    ! KB stencil at the insertion lattice period (box_crop native; box_croppd for PCG), not the
+    ! KB stencil at the insertion lattice period (box_croppd, the padded reconstruction lattice), not the
     ! continuous instrument function (doc/implementation_notes/completed/drop_legacy_box_division.md S2.1)
     !=============================================================
 
@@ -99,24 +96,6 @@ contains
         deallocate(w)
     end subroutine kb_stencil_envelope_1d
 
-    !> Guarded reciprocal of kb_stencil_envelope_1d for the production KB window
-    subroutine kb_stencil_inv_envelope_1d( n, inv1d )
-        integer,           intent(in)               :: n
-        real,              allocatable, intent(out) :: inv1d(:)
-        real, parameter   :: EPS_DIV = 1.0e-8
-        type(kbinterpol)  :: kbwin
-        real, allocatable :: env1d(:)
-        integer           :: i
-        kbwin = kbinterpol(KBWINSZ, KBALPHA)
-        call kb_stencil_envelope_1d(kbwin, n, env1d)
-        if( allocated(inv1d) ) deallocate(inv1d)
-        allocate(inv1d(n), source=0.)
-        do i = 1, n
-            if( abs(env1d(i)) >= EPS_DIV ) inv1d(i) = 1.0 / env1d(i)
-        end do
-        deallocate(env1d)
-    end subroutine kb_stencil_inv_envelope_1d
-
     !> Guarded reciprocal of the padded-period KB envelope at the centered
     !! native-volume indices. The returned factors have native_box elements.
     subroutine kb_stencil_centered_crop_inv_envelope_1d( kbwin, padded_box, native_box, inv1d )
@@ -138,54 +117,5 @@ contains
         end do
         deallocate(padded_env)
     end subroutine kb_stencil_centered_crop_inv_envelope_1d
-
-    !> Multiplies a real-space cubic volume in place by the separable product
-    !! inv1d(i)*inv1d(j)*inv1d(k)
-    subroutine deapodize3D_inplace( vol, inv1d )
-        class(image), intent(inout) :: vol
-        real,         intent(in)    :: inv1d(:)
-        real, pointer :: rmat(:,:,:) => null()
-        integer       :: ldim(3), i, j, k, n
-        ldim = vol%get_ldim()
-        n    = ldim(1)
-        if( ldim(2) /= n .or. ldim(3) /= n ) THROW_HARD('deapodize3D_inplace: volume must be cubic')
-        if( size(inv1d) /= n ) THROW_HARD('deapodize3D_inplace: envelope/volume size mismatch')
-        if( vol%is_ft() ) THROW_HARD('deapodize3D_inplace: volume must be in real space')
-        call vol%get_rmat_ptr(rmat)
-        !$omp parallel do collapse(3) default(shared) private(i,j,k) schedule(static) proc_bind(close)
-        do k = 1, n
-            do j = 1, n
-                do i = 1, n
-                    rmat(i,j,k) = rmat(i,j,k) * (inv1d(i) * inv1d(j) * inv1d(k))
-                end do
-            end do
-        end do
-        !$omp end parallel do
-        nullify(rmat)
-    end subroutine deapodize3D_inplace
-
-    !> Inverse envelope volume (period ldim_crop(1)) for multiplication, for
-    !! callers that finalize a bare reconstructor themselves (flex paths)
-    function prep3D_inv_kbenvelope4mul( ldim_crop, smpd_crop ) result( img )
-        integer, intent(in) :: ldim_crop(3)
-        real,    intent(in) :: smpd_crop
-        type(image)         :: img
-        real, allocatable   :: inv1d(:)
-        integer             :: i, j, k, n
-        n = ldim_crop(1)
-        if( ldim_crop(2) /= n .or. ldim_crop(3) /= n )then
-            THROW_HARD('prep3D_inv_kbenvelope4mul: ldim_crop must be cube (n x n x n)')
-        end if
-        call kb_stencil_inv_envelope_1d(n, inv1d)
-        call img%new(ldim_crop, smpd_crop)
-        do k = 1, n
-            do j = 1, n
-                do i = 1, n
-                    call img%set([i, j, k], inv1d(i) * inv1d(j) * inv1d(k))
-                end do
-            end do
-        end do
-        deallocate(inv1d)
-    end function prep3D_inv_kbenvelope4mul
 
 end module simple_gridding

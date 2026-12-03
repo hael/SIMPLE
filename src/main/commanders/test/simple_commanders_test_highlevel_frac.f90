@@ -8,12 +8,12 @@ contains
 !> On the reconstruct3D project projfile= names, or, without one, on a project of known inputs the
 !! multi-state test fixture builds in the working directory (600 particles of one blob phantom at
 !! their true poses, objfun=cc): a hermetic test (test-suite truth plan, Phase 5)
-module subroutine exec_test_pcg_frac_update( self, cline )
+module subroutine exec_test_rec3D_frac_update( self, cline )
     use simple_builder,    only: builder
     use simple_parameters, only: parameters
     use simple_eo_partition, only: ensure_field_halves
     use simple_test_state_fixture, only: state_fixture, FIX_KNOWN
-    class(commander_test_pcg_frac_update),  intent(inout) :: self
+    class(commander_test_rec3D_frac_update),  intent(inout) :: self
     class(cmdline),                         intent(inout) :: cline
     class(parameters), allocatable :: params
     class(builder),    allocatable :: build
@@ -37,29 +37,29 @@ module subroutine exec_test_pcg_frac_update( self, cline )
     call build%init_params_and_build_general_tbox(cline, params)
     call build%build_strategy3D_tbox(params)
     call ensure_field_halves(build%spproj, params%oritype, params%projfile)
-    call validate_rec3D_pcg_fractional_updates(params, build, cline)
+    call validate_rec3D_rec_fractional_updates(params, build, cline)
     call build%esig%kill
     call build%kill_strategy3D_tbox
     call build%kill_general_tbox
-    call simple_end('**** SIMPLE_TEST_PCG_FRAC_UPDATE NORMAL STOP ****', print_simple=.false.)
-end subroutine exec_test_pcg_frac_update
+    call simple_end('**** SIMPLE_TEST_REC3D_FRAC_UPDATE NORMAL STOP ****', print_simple=.false.)
+end subroutine exec_test_rec3D_frac_update
 
 !> Project-backed pre-integration gate for accumulator-domain fractional
 !! updates. The caller supplies exactly the reconstruction project and
 !! geometry; complementary subsets, realized fractions and continuation
 !! artifacts are generated deterministically here.
-subroutine validate_rec3D_pcg_fractional_updates( params, build, cline )
+subroutine validate_rec3D_rec_fractional_updates( params, build, cline )
     use simple_builder,            only: builder
     use simple_parameters,         only: parameters
     use simple_image,              only: image
-    use simple_reconstructor_pcg,  only: reconstructor_pcg, pcg_solver_outcome, PCG_OP_KERNEL, PCG_LAMBDA
+    use simple_reconstructor,  only: reconstructor, pcg_solver_outcome, REC_OP_KERNEL, REC_LAMBDA
     use simple_pcg_solver,         only: PCG_STOP_INDEFINITE
-    use simple_rec3D_pcg_strategy, only: validate_pcg_common
+    use simple_rec3D_exec, only: validate_rec_common
     use simple_matcher_ptcl_io,    only: prepimgbatch, ptcl_read_session, killimgbatch, prep_rec_observation
     use simple_cartesian_fourier,  only: extract_native_fourier_plane
     use simple_sigma2_files,       only: load_sigma2
     use simple_euclid_sigma2,      only: sigma2_half
-    use simple_test_pcg_fixture,   only: compare_raw
+    use simple_test_rec_fixture,   only: compare_raw
     class(parameters), intent(inout) :: params
     class(builder),    intent(inout) :: build
     class(cmdline),    intent(inout) :: cline
@@ -75,8 +75,8 @@ subroutine validate_rec3D_pcg_fractional_updates( params, build, cline )
     integer              :: funit
     type(string)         :: diag_fname
 
-    call validate_pcg_common(params)
-    if( cline%defined('part') ) THROW_HARD('pcg_frac_update cannot run as a worker part')
+    call validate_rec_common(params)
+    if( cline%defined('part') ) THROW_HARD('rec3D_frac_update cannot run as a worker part')
     nselected = 0
     call build%spproj_field%sample4rec([params%fromp,params%top], nselected, selected_pinds)
     if( nselected < 1 ) THROW_HARD('no active particles selected for PCG fractional-update validation')
@@ -86,13 +86,13 @@ subroutine validate_rec3D_pcg_fractional_updates( params, build, cline )
         if( .not. l_sigma_loaded ) THROW_HARD('PCG fractional-update validation requires sigma2 for objfun=euclid')
     endif
     call prepimgbatch(params, build, MAXIMGBATCHSZ)
-    diag_fname = 'pcg_fractional_update_validation.txt'
+    diag_fname = 'rec_fractional_update_validation.txt'
     call fopen(funit, file=diag_fname, status='replace', action='write')
-    write(funit,'(A)') 'test=pcg_frac_update'
+    write(funit,'(A)') 'test=rec3D_frac_update'
     write(funit,'(A,I0)') 'selected_particles=', nselected
     write(funit,'(A,I0)') 'box_crop=', params%box_crop
     write(funit,'(A,F12.6)') 'smpd_crop=', params%smpd_crop
-    write(funit,'(A,I0)') 'maxits_pcg=', params%maxits_pcg
+    write(funit,'(A,I0)') 'maxits_rec=', params%maxits_rec
     write(funit,'(A,ES14.6)') 'rtol=', params%rtol
     nhalves_tested = 0
 
@@ -196,8 +196,8 @@ contains
         integer,          intent(in) :: state_here, eo_here, full_pinds(:), pinds1(:), pinds2(:), unit
         character(len=*), intent(in) :: half_here
         real,             intent(in) :: f1, f2
-        type(reconstructor_pcg) :: op_full, op_subset, op_sum, op_ref
-        type(reconstructor_pcg) :: op_blend, op_oracle, op_replay, op_ensemble
+        type(reconstructor) :: op_full, op_subset, op_sum, op_ref
+        type(reconstructor) :: op_blend, op_oracle, op_replay, op_ensemble
         type(string)            :: f_full, f_sub1, f_sub2, f_chain1, f_chain2
         real, allocatable       :: x_direct(:,:,:), x_replay(:,:,:), x_full(:,:,:), hist(:)
         character(len=256)      :: provenance
@@ -207,7 +207,7 @@ contains
         provenance = 'pcg-frac-update-v1'
         u  = 0.5
         if( params%l_ufrac_trec_defined ) u = params%ufrac_trec
-        if( .not. (u > 0.0 .and. u <= 1.0) ) THROW_HARD('pcg_frac_update requires 0 < ufrac_trec <= 1')
+        if( .not. (u > 0.0 .and. u <= 1.0) ) THROW_HARD('rec3D_frac_update requires 0 < ufrac_trec <= 1')
         f_full   = frac_fname(state_here, half_here, 'full')
         f_sub1   = frac_fname(state_here, half_here, 'subset1')
         f_sub2   = frac_fname(state_here, half_here, 'subset2')
@@ -321,7 +321,7 @@ contains
 
     subroutine accumulate_raw( pinds, eo_here, op )
         integer,                 intent(in)    :: pinds(:), eo_here
-        type(reconstructor_pcg), intent(inout) :: op
+        type(reconstructor), intent(inout) :: op
         type(oris)              :: selection
         type(ori)               :: orientation
         type(ctfparams)         :: ctfparms
@@ -332,7 +332,7 @@ contains
         integer                 :: i, ii, iptcl, ibatch
         real                    :: shift(2), crop_factor
         type(ptcl_read_session) :: reads
-        call op%new(params%box_crop, params%smpd_crop, PCG_LAMBDA)
+        call op%new(params%box_crop, params%smpd_crop, REC_LAMBDA)
         call op%set_sym(build%pgrpsyms)
         call op%set_window_sphere(params%msk_crop)
         lims2 = op%get_lims2()
@@ -383,14 +383,14 @@ contains
     end subroutine accumulate_raw
 
     subroutine new_reduction( op )
-        type(reconstructor_pcg), intent(inout) :: op
-        call op%new(params%box_crop, params%smpd_crop, PCG_LAMBDA)
+        type(reconstructor), intent(inout) :: op
+        call op%new(params%box_crop, params%smpd_crop, REC_LAMBDA)
         call op%set_window_sphere(params%msk_crop)
         call op%begin_reduction
     end subroutine new_reduction
 
     subroutine load_weighted( op, fname, state_here, eo_here, part, nparts, provenance, weight )
-        type(reconstructor_pcg), intent(inout) :: op
+        type(reconstructor), intent(inout) :: op
         class(string),           intent(in)    :: fname
         integer,                 intent(in)    :: state_here, eo_here, part, nparts
         character(len=*),        intent(in)    :: provenance
@@ -400,7 +400,7 @@ contains
     end subroutine load_weighted
 
     subroutine add_weighted( op, fname, state_here, eo_here, part, nparts, provenance, weight )
-        type(reconstructor_pcg), intent(inout) :: op
+        type(reconstructor), intent(inout) :: op
         class(string),           intent(in)    :: fname
         integer,                 intent(in)    :: state_here, eo_here, part, nparts
         character(len=*),        intent(in)    :: provenance
@@ -414,20 +414,20 @@ contains
         integer,                 intent(in)    :: subset_part, state_here, eo_here
         real,                    intent(in)    :: frac, u
         character(len=*),        intent(in)    :: provenance
-        type(reconstructor_pcg), intent(inout) :: op
+        type(reconstructor), intent(inout) :: op
         call load_weighted(op, f_subset, state_here, eo_here, subset_part, 2, provenance, u/frac)
         call add_weighted(op, f_full, state_here, eo_here, 1, 1, provenance, 1.0-u)
     end subroutine build_blend
 
     subroutine finalize_and_solve( op, x, history, niters )
-        type(reconstructor_pcg), intent(inout)                  :: op
+        type(reconstructor), intent(inout)                  :: op
         real,                    allocatable,       intent(out) :: x(:,:,:), history(:)
         integer,                 intent(out)                    :: niters
         type(pcg_solver_outcome) :: outcome
         allocate(x(params%box_crop,params%box_crop,params%box_crop), source=0.0)
         call op%end_accum(.true.)
-        call op%set_op_mode(PCG_OP_KERNEL)
-        call op%solve_accum(x, maxits=params%maxits_pcg, rtol=params%rtol, rel_res_hist=history, &
+        call op%set_op_mode(REC_OP_KERNEL)
+        call op%solve_accum(x, maxits=params%maxits_rec, rtol=params%rtol, rel_res_hist=history, &
             &niters=niters, outcome=outcome)
         if( trim(outcome%stop_reason) == PCG_STOP_INDEFINITE ) &
             &THROW_HARD('PCG lost positive-definiteness in the harness solve')
@@ -467,9 +467,9 @@ contains
         integer,          intent(in) :: state_here
         character(len=*), intent(in) :: half_here, tag
         type(string) :: fname
-        fname = 'pcg_frac_state'//int2str_pad(state_here,2)//'_'//trim(half_here)//'_'//trim(tag)//'.raw'
+        fname = 'rec_frac_state'//int2str_pad(state_here,2)//'_'//trim(half_here)//'_'//trim(tag)//'.raw'
     end function frac_fname
 
-end subroutine validate_rec3D_pcg_fractional_updates
+end subroutine validate_rec3D_rec_fractional_updates
 
 end submodule simple_commanders_test_highlevel_frac

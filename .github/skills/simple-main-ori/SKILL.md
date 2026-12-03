@@ -77,7 +77,7 @@ against RELION: the table in `doc/implementation_notes/completed/ghostbuster_ope
 - `build/bin/simple_test_exec test=unit_ori` (about 1.5 s; `suite=` orientation,
   orientation_collection, symmetry, euler_shift).
 - Slots: `test=unit_project suite=binoris`; halves: `suite=eo_partition`; pose frame, hand and
-  point-group conventions: `test=unit_numerics suite=truth_metrics`; sampling: `test=pcg_frac_update`.
+  point-group conventions: `test=unit_numerics suite=truth_metrics`; sampling: `test=rec3D_frac_update`.
 - Pose or label behaviour: `test=simulated_workflow` (map correlation is a robustness profile: one run
   shows breakage, not improvement) and `test=multistate_workflows suite=states`.
 

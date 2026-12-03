@@ -147,15 +147,14 @@ Stage policy includes:
 - spherical support (`automsk=no`, `envfsc=no`), except that a user-given
   `automsk=density|nu|order` turns on that reference mask and the
   envelope-corrected FSC in the last two stages, 7 and 8 (`AUTOMSK_START_STAGE`;
-  spherical throughout until 2026-11-20), on either
-  backend
-- the PCG backend (`rec_backend=pcg`, the default since 2026-12-01) in every particle stage;
-  `rec_backend=gridding` selects gridding throughout. The class-average stages of `cavg_ini`
-  reconstruct by gridding. Until 2026-12-01 PCG ran only from `PCG_START_STAGE` (7; 6 until
-  2026-11-18), gridding before
+  spherical throughout until 2026-11-20)
+- PCG, the one reconstruction, in every stage; the class-average stages of `cavg_ini` and of
+  `solve3D_cavgs` reconstruct by PCG as well since 2026-12-02 (by gridding before). Until
+  2026-12-01 PCG ran only from `REC_START_STAGE` (7; 6 until 2026-11-18), gridding before;
+  gridding was removed on 2026-12-02
 - no in-plane posterior insertion: removed from 3D on 2026-11-17 by the maintainer (refine3D policy,
   "In-plane posterior insertion: removed from 3D"); every stage inserts each pose at its own angle with
-  the table's pose weights, on gridding and on the PCG backend alike
+  the table's pose weights
 
 The downscaled particle cache is a 2D-only feature: `solve3D` rejects
 `cache=yes`, and each stage uses its own crop from the low-pass/downscaling
@@ -311,15 +310,15 @@ residual sigma pass (`refine=sigma`) against that map, canonical commit of the
 residual generation, and the shipped euclid ML reconstruction on it. Because the
 program takes any project with 3D orientations, it is also the standalone
 test for this stage (`simple_exec prg=bootstrap_rec3D projfile=... pgrp=...
-mskdiam=... nparts=... nthr=... rec_backend=...`), so failures in the final
+mskdiam=... nparts=... nthr=...`), so failures in the final
 reconstruction can be reproduced in minutes rather than after a full run.
-Its bootstrap map is an assembly on the workflow's backend (gridding until 2026-12-01; on PCG at the
-default refinement budget, `maxits_pcg` 2) that carries the last stage's
+Its bootstrap map is a PCG assembly (gridding until 2026-12-01) at the
+default refinement budget, `maxits_rec` 2, that carries the last stage's
 `filt_mode` and `automsk` (the residual sigmas depend on the
 regularization of the reference they are scored against, so that reference is
 regularized like the last stage's matching references); the shipped map is
 classical (`filt_mode=none`, except that `automsk=nu|order` keeps the caller's NU
-`filt_mode`) and runs on the workflow's backend with the PCG cold-solve budget
+`filt_mode`) and runs by PCG with the cold-solve budget
 applied inside `bootstrap_rec3D` (2026-09-07).
 Whether the final reconstruction refreshes its sigmas at native sampling is
 decided by the registration-box rule: a registration box different from the
@@ -391,11 +390,11 @@ On the main particle `solve3D` interface, an explicitly positive `trs` replaces
 `trslim` in every planned stage before the existing scale-information rows are
 printed; it has no separate planner banner. Omission and `trs=0` retain the
 automatic limits. The stage controller still emits `trs=0` for stages 1 and 2,
-which do not search shifts. The class-average and chunked interfaces do not
+which do not search shifts. The class-average and add-on interfaces do not
 expose the override. `shift_sigma` (the polar shift map, `refine3D_policy.md`)
 is on by default (the parameter's 10 A; `shift_sigma=0` is the window search
-in every stage) for solve3D and for solve3D_cavgs, solve3D_addon and
-solve3D_chunks alike, and goes to every stage with a shift
+in every stage) for solve3D and for solve3D_cavgs and solve3D_addon
+alike, and goes to every stage with a shift
 search (3-8, dense and neighbourhood tables alike), where the tables centre
 each particle as it needs: the disk of 3 sigma for one not yet centred in the
 workflow or whose shift posterior is wider than a third of the stage's window,
@@ -896,13 +895,13 @@ searches no axis (`pgrp_start = pgrp`: every c1 run and the input-volume,
 stages of a `cavg_ini` run enter at stage 4 and run it to its full budget
 (section 5). `solve3D_symsrch_stage`
 returns the block's last stage for either case; the final-reconstruction rule
-(section 9) and the `solve3D_chunks` refusal follow it.
+(section 9) follows it.
 
 At the symmetry-search stage, symmetry-axis search is state-local for
 multi-state runs. Each active state determines its own axis from its current
 map and applies that transform only to orientations assigned to that state.
 The alignment changes the particle frame and the point group, so every
-trailing chain built before it (gridding and PCG, with its provenance records)
+trailing chain built before it (with its provenance records)
 is deleted right after the axis search. The following full symmetric
 reconstruction seeds a new chain through `trail_seed` only when the stage it
 feeds trails (`solve3D_stage_trails`, the same rule that emits `trail_rec`);
@@ -927,7 +926,7 @@ Staged `solve3D` uses the same static-ladder NU competition as
 (`mskdiam`) by default: every stage runs `automsk=no` and `envfsc=no`. A
 user-given `automsk=density|nu|order` acts in stages 7 and 8 with
 `envfsc=yes`: the PCG solve support is the density envelope of the previous
-iteration's prior-free pair (`reconstruct3D_pcg_policy.md`, section 3), and
+iteration's prior-free pair (`reconstruct3D_policy.md`, section 3), and
 the matching references carry the selected mask (`automasking_policy.md`).
 Add-on registration stays spherical. A run that ends before stage 7 warns and
 runs `automsk=no`, which the manifest records. `automsk=nu|order` also requires
@@ -1040,7 +1039,7 @@ uses the committed sigma2 store of the workflow's particles: one noise spectrum
 per even/odd half. A missing or incompatible store is rebuilt through the one
 rebuild entry before the regularized map is produced.
 
-On the PCG backend, a final ML-regularized stage uses the ordinary `P_tau`
+A final ML-regularized stage uses the ordinary `P_tau`
 replay in `bootstrap_rec3D`; the `Q_NU` prior, its calibration pass and its
 controllers were removed on 2026-09-06.
 The final reconstruction does not apply fractional-update sampling or trailing

@@ -2,7 +2,7 @@
 
 ## Scope
 
-Use this note when the task involves volume assembly (`volassemble_exec`),
+Use this note when the task involves volume assembly (the PCG master),
 automasking, FSC-mask consumption, or nonuniform filtering.
 
 ## Current Policy Boundary
@@ -12,10 +12,9 @@ refine3D execution mode.
 
 That includes:
 
-- reduction of partition-local Cartesian partial reconstructions
+- reduction of the parts' raw PCG accumulators
 - trailing reconstruction in the accumulator domain
-- even/odd handling and restoration (gridding correction, sampling-density
-  correction, ML regularization)
+- the PCG solve of the even/odd pair (base pair, ML regularization)
 - FSC, cFAR and resolution fields on the shipped halves
 - merged-volume creation
 - density automask generation (`envfsc=yes`)
@@ -31,16 +30,12 @@ volumes it writes.
 
 ## Main Code Paths
 
-- `src/main/strategies/parallelization/simple_volassemble_strategy.f90`
-  `volassemble_exec` on a caller's `(params, build)` (the distributed master's
-  own, with `write=.false.`), `run_volassemble` for command-line callers
-  (`commander_volassemble`), `restore_state_from_parts` for one state, and
-  `filter_pcg_nonuniform_maps` for the PCG master's NU handoff.
-- `src/main/strategies/parallelization/simple_rec3D_pcg_strategy.f90`
-  The PCG backend's master (`execute_rec3D_pcg_distributed_master`), called
-  through `assemble_refine3D_pcg` in the refine3D strategy.
+- `src/main/strategies/parallelization/simple_rec3D_exec.f90`
+  The PCG master (`rec3D_master_exec`) on a caller's
+  `(params, build)`, called through `assemble_refine3D_rec` in the refine3D
+  strategy, and `filter_rec_nonuniform_maps` for its NU handoff.
 - `src/main/volume/simple_nu_state_filter.f90`
-  The shared NU competition of both backends.
+  The NU competition of a state.
 - `src/main/volume/simple_vol_pproc_policy.f90`
   `state_mask_is_compatible`: box and sampling equality of a state mask.
 - `src/main/volume/simple_halfmap_diagnostics.f90`
@@ -60,8 +55,8 @@ volumes it writes.
 - `automsk=tight` is a real policy value (Otsu tightness) and should not be
   silently collapsed away; NU refinement rejects it.
 - The NU source halves are the restored halves kept in memory as written.
-- Every gridding assembly writes the `_unfil` half pair beside its map.
-- A state without partial reconstructions in a multi-state run is dropped and
+- Every PCG assembly writes the base pair as `recvol_stateNN_{even,odd}_unfil.mrc` beside its map.
+- A state without particles in a multi-state run is dropped and
   its previous volume, halves and FSC are carried forward unchanged.
 - Assembly records `res`, `res05`, `cfar`, `lp` (NU handoff) and `lp_est` in
   the particle field; on the distributed master they stay in memory for the
@@ -74,11 +69,10 @@ volumes it writes.
 
 ## Architecture Guardrails
 
-- Keep `volassemble_exec` (and the PCG master) as the executors of
-  assembled-volume work; keep `commander_volassemble` a thin wrapper.
-- Route changes to ML ordering, sampling-density correction, FSC handling,
-  trailing reconstruction or LP-set behavior through `restore_state_from_parts`
-  rather than duplicated branches.
+- Keep the PCG master as the executor of assembled-volume work.
+- Route changes to ML ordering, FSC handling, trailing reconstruction or LP-set
+  behavior through the PCG master's per-state path rather than duplicated
+  branches.
 - Keep FSC-mask consumption logic consistent with mask-production compatibility checks.
 - Preserve state-specific artifacts and naming conventions.
 

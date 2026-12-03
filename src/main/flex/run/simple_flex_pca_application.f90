@@ -23,15 +23,13 @@ use simple_flex_pca_project_gateway, only: validate_covariance_inputs, load_and_
     &write_state_weight_set, write_discrete_state_project, deliver_state_maps, register_embedding_artifact
 use simple_flex_pca_stages,          only: flex_stage_request, PCA_STAGE_EMBED, PCA_STAGE_PROBE, PCA_STAGE_FULLSET
 use simple_flex_pca_run_types,       only: flex_run_session
-use simple_flex_pca_pcg,             only: flex_pcg_environment
-use simple_flex_pca_mstep,           only: init_basis_reconstructor
+use simple_flex_pca_coupled_op,             only: flex_support_environment
 use simple_flex_pca_basis,           only: estimate_covariance_mean, &
     &align_basis_to_reference, save_probe_state
 use simple_flex_pca_embed,           only: embed_latents_with_contrast
 use simple_flex_pca_fit_driver,      only: run_flex_pca_paired, probe_worker_pass, embed_worker_pass
 use simple_image,                    only: image
 use simple_parameters,               only: parameters
-use simple_reconstructor,            only: reconstructor
 use simple_flex_pca_merge,           only: two_gate_state_merge
 use simple_flex_pca_weights,         only: build_covariance_state_weights
 use simple_flex_pca_targets,         only: component_reliability_proxy
@@ -49,7 +47,7 @@ character(len=*), parameter :: TRIAL_PREFIX = 'flex_pca_trial'
 type :: flex_pca_application
     type(flex_run_session),     allocatable :: sess
     type(flex_plane_store),     allocatable :: plane_store
-    type(flex_pcg_environment), allocatable :: pcg_env
+    type(flex_support_environment), allocatable :: rec_env
   contains
     procedure          :: run        => app_run
     procedure          :: run_worker => execute_worker_stage
@@ -75,8 +73,8 @@ contains
         class(cmdline),              intent(inout) :: cline
         if( .not. allocated(self%sess) ) allocate(self%sess)
         if( .not. allocated(self%plane_store) ) allocate(self%plane_store)
-        if( .not. allocated(self%pcg_env) ) allocate(self%pcg_env)
-        call self%pcg_env%new(params%rec_backend, params%pcg_mskfile, params%box, params%smpd, &
+        if( .not. allocated(self%rec_env) ) allocate(self%rec_env)
+        call self%rec_env%new(params%mskfile, params%box, params%smpd, &
             &params%mskdiam, params%box_crop, params%smpd_crop)
         call self%prepare(params, build, cline, rounds)
         call self%obtain_embedding(params, build, rounds)
@@ -88,9 +86,9 @@ contains
 
     subroutine app_kill( self )
         class(flex_pca_application), intent(inout) :: self
-        if( allocated(self%pcg_env) )then
-            call self%pcg_env%kill
-            deallocate(self%pcg_env)
+        if( allocated(self%rec_env) )then
+            call self%rec_env%kill
+            deallocate(self%rec_env)
         endif
         if( allocated(self%plane_store) )then
             call self%plane_store%kill
@@ -185,7 +183,7 @@ contains
                 ! infile= re-runs only that stage
                 call self%resume_from_cache(params)
             else
-                call estimate_covariance_mean(params, build, self%plane_store, sess%model%mean_rec, &
+                call estimate_covariance_mean(params, build, self%plane_store, sess%model%mean_vol, &
                     &sess%sel%pinds, sess%sel%nptcls, rounds=rounds)
                 ! two disjoint mod-4-half fits advanced by one shared loop, merged, axis-weighted
                 ! and refit over the full set (combine-then-refit: no restart, frozen rank and axes). The
@@ -195,7 +193,7 @@ contains
                         &rounds%nparts(), ' parts, one part per worker per iteration'
                     call flush(logfhandle)
                 endif
-                call run_flex_pca_paired(params, build, self%plane_store, self%pcg_env, sess%sel, sess%col_sep, &
+                call run_flex_pca_paired(params, build, self%plane_store, self%rec_env, sess%sel, sess%col_sep, &
                     &sess%neigs_req, sess%model, rounds=rounds)
                 sess%l_paired_states = .true.
                 call sess%clamp_state_axis
@@ -386,7 +384,7 @@ contains
                 ! Collapse indistinct states. Needs the half maps above.
                 t_blk = tic()
                 allocate(merge_label(sess%states%nstates))
-                call two_gate_state_merge(params, self%pcg_env, sess%pviews, sess%states, TRIAL_PREFIX, merge_label, &
+                call two_gate_state_merge(params, self%rec_env, sess%pviews, sess%states, TRIAL_PREFIX, merge_label, &
                     &nstates_merged)
                 call delete_state_halves(TRIAL_PREFIX, sess%states%nstates)
                 if( nstates_merged < sess%states%nstates )then
@@ -485,17 +483,17 @@ contains
             case(PCA_STAGE_PROBE, PCA_STAGE_FULLSET, PCA_STAGE_EMBED)
                 call self%plane_store%adopt_cache(params, build, sel%pinds, sel%nptcls)
                 ! the mean's scale comes from the master's cache
-                call estimate_covariance_mean(params, build, self%plane_store, model%mean_rec, &
+                call estimate_covariance_mean(params, build, self%plane_store, model%mean_vol, &
                     &sel%pinds, sel%nptcls, rounds=rounds)
                 if( params%stage == PCA_STAGE_EMBED )then
                     call embed_worker_pass(params, build, self%plane_store, model, sel, rounds=rounds)
                 else
-                    if( .not. allocated(self%pcg_env) ) allocate(self%pcg_env)
-                    call self%pcg_env%new(params%rec_backend, params%pcg_mskfile, params%box, params%smpd, &
+                    if( .not. allocated(self%rec_env) ) allocate(self%rec_env)
+                    call self%rec_env%new(params%mskfile, params%box, params%smpd, &
                         &params%mskdiam, params%box_crop, params%smpd_crop)
-                    call probe_worker_pass(params, build, self%plane_store, self%pcg_env, model, sel, rounds=rounds)
+                    call probe_worker_pass(params, build, self%plane_store, self%rec_env, model, sel, rounds=rounds)
                 endif
-                call model%mean_rec%dealloc_rho; call model%mean_rec%kill
+                call model%mean_vol%kill
             case default
                 THROW_HARD('unknown flex_pca worker stage')
         end select

@@ -1,4 +1,4 @@
-!@descr: unit tests of the pcg_lattice plane gather and scatter: adjoint, Ewald curvature, thread identity
+!@descr: unit tests of the rec_lattice plane gather and scatter: adjoint, Ewald curvature, thread identity
 ! box 24 (padded 48). The scatter is the transpose of the gather to 1e-5 relative, flat and curved, with
 ! point-group replication. The curved gather sits at the paraboloid's location padf [h, k, kz] R to 1e-5
 ! (against the KB interpolation at the location the formula gives, identity and random rotation). A
@@ -8,16 +8,16 @@
 ! 1, 11, 16 and 24 threads, each run twice. The cube of multislice: its scatter is the transpose of its gather
 ! to 1e-5 with point-group replication, its plane l = 0 is the flat plane gather bitwise, and both are bitwise
 ! identical at 1, 11, 16 and 24 threads, twice each.
-module simple_pcg_lattice_tester
+module simple_rec_lattice_tester
 use simple_defs,        only: dp, PI
 use simple_image,       only: image
-use simple_pcg_lattice, only: pcg_lattice, pcg_fft_measured
+use simple_rec_lattice, only: rec_lattice, rec_fft_measured
 use simple_cartesian_fourier, only: gather_packed_window
 use simple_test_utils,  only: assert_true, fix_test_seed
 !$ use omp_lib,          only: omp_get_max_threads, omp_set_num_threads
 implicit none
 private
-public :: run_all_pcg_lattice_tests
+public :: run_all_rec_lattice_tests
 
 integer, parameter :: BOX     = 24
 real,    parameter :: SMPD    = 1.0
@@ -25,7 +25,7 @@ real,    parameter :: WL_TEST = 0.7     !< a wavelength in pixels large enough t
 
 contains
 
-    subroutine run_all_pcg_lattice_tests()
+    subroutine run_all_rec_lattice_tests()
         write(*,'(A)') '**** running all PCG lattice gather/scatter tests ****'
         call fix_test_seed()
         call test_adjoint()
@@ -33,23 +33,23 @@ contains
         call test_thread_identity()
         call test_cube()
         call test_fft_plan_rule()
-    end subroutine run_all_pcg_lattice_tests
+    end subroutine run_all_rec_lattice_tests
 
     !> the measured-plan rule against hand factorizations
     subroutine test_fft_plan_rule()
-        call assert_true(.not. pcg_fft_measured(130), 'below padded box 200 plans are estimated (130 = 2 5 13)')
-        call assert_true(.not. pcg_fft_measured(199), 'below padded box 200 plans are estimated (199 prime)')
-        call assert_true(.not. pcg_fft_measured(480), '480 = 2^5 3 5 is planned by estimate')
-        call assert_true(.not. pcg_fft_measured(512), '512 = 2^9 is planned by estimate')
-        call assert_true(.not. pcg_fft_measured(600), '600 = 2^3 3 5^2 is planned by estimate')
-        call assert_true(pcg_fft_measured(260), '260 = 2^2 5 13 is planned by measurement')
-        call assert_true(pcg_fft_measured(448), '448 = 2^6 7 is planned by measurement')
-        call assert_true(pcg_fft_measured(422), '422 = 2 211 is planned by measurement')
+        call assert_true(.not. rec_fft_measured(130), 'below padded box 200 plans are estimated (130 = 2 5 13)')
+        call assert_true(.not. rec_fft_measured(199), 'below padded box 200 plans are estimated (199 prime)')
+        call assert_true(.not. rec_fft_measured(480), '480 = 2^5 3 5 is planned by estimate')
+        call assert_true(.not. rec_fft_measured(512), '512 = 2^9 is planned by estimate')
+        call assert_true(.not. rec_fft_measured(600), '600 = 2^3 3 5^2 is planned by estimate')
+        call assert_true(rec_fft_measured(260), '260 = 2^2 5 13 is planned by measurement')
+        call assert_true(rec_fft_measured(448), '448 = 2^6 7 is planned by measurement')
+        call assert_true(rec_fft_measured(422), '422 = 2 211 is planned by measurement')
     end subroutine test_fft_plan_rule
 
     !> <G x, q> = <x, G^T q> for flat and curved planes, two replicated rotations
     subroutine test_adjoint()
-        class(pcg_lattice), allocatable :: lat
+        class(rec_lattice), allocatable :: lat
         complex,            allocatable :: cmat(:,:,:), accum(:,:,:), plane(:,:), q(:,:)
         real                            :: rots(3,3,2), curv
         real(dp)                        :: lhs, rhs
@@ -92,7 +92,7 @@ contains
     !! error in the size by 0.055 rad at the rim
     subroutine test_curvature_phase()
         integer,            parameter   :: Z0 = 5, X0 = 5
-        class(pcg_lattice), allocatable :: lat
+        class(rec_lattice), allocatable :: lat
         complex,            allocatable :: cz(:,:,:), cx(:,:,:), c0(:,:,:), pflat(:,:), pcurv(:,:), px(:,:), p0(:,:)
         real                            :: ident(3,3), rot(3,3), curv, kz, s, loc(3), w(15,15,15), dphase, err_loc, err_phase
         complex                         :: expected
@@ -166,7 +166,7 @@ contains
     !> gather and scatter on the paraboloid at 1, 11, 16 and 24 threads, twice each: bitwise equal
     subroutine test_thread_identity()
         integer,            parameter   :: NTHR(4) = [1, 11, 16, 24]
-        class(pcg_lattice), allocatable :: lat
+        class(rec_lattice), allocatable :: lat
         complex,            allocatable :: cmat(:,:,:), q(:,:), plane(:,:), plane_ref(:,:), accum(:,:,:), accum_ref(:,:,:)
         real                            :: rots(3,3,3), curv
         integer                         :: it, irep, nthr0
@@ -210,7 +210,7 @@ contains
     !> the cube of multislice: adjoint, central plane, thread identity
     subroutine test_cube()
         integer,            parameter   :: NTHR(4) = [1, 11, 16, 24]
-        class(pcg_lattice), allocatable :: lat
+        class(rec_lattice), allocatable :: lat
         complex, allocatable :: cmat(:,:,:), cube(:,:,:), q(:,:,:), cube_ref(:,:,:), plane(:,:), accum(:,:,:), &
             &accum_ref(:,:,:)
         real     :: rots(3,3,2), re
@@ -281,7 +281,7 @@ contains
 
     !> the packed transform of a random real volume on the padded lattice
     function random_lattice( lat ) result( cmat )
-        class(pcg_lattice), intent(in) :: lat
+        class(rec_lattice), intent(in) :: lat
         complex, allocatable :: cmat(:,:,:)
         type(image)          :: vol
         real,    allocatable :: r(:,:,:)
@@ -296,7 +296,7 @@ contains
 
     !> the packed transform of a unit point at voxel offset off from the padded lattice's centre
     function point_lattice( lat, off ) result( cmat )
-        class(pcg_lattice), intent(in) :: lat
+        class(rec_lattice), intent(in) :: lat
         integer,            intent(in) :: off(3)
         complex, allocatable :: cmat(:,:,:)
         type(image)          :: vol
@@ -313,7 +313,7 @@ contains
     end function point_lattice
 
     function random_plane( lat ) result( q )
-        class(pcg_lattice), intent(in) :: lat
+        class(rec_lattice), intent(in) :: lat
         complex, allocatable :: q(:,:)
         real,    allocatable :: re(:,:), im(:,:)
         integer              :: h, k
@@ -343,7 +343,7 @@ contains
     end function random_rotation
 
     real(dp) function plane_dot( lat, a, b )
-        class(pcg_lattice), intent(in) :: lat
+        class(rec_lattice), intent(in) :: lat
         complex,            intent(in) :: a(lat%lims2(1,1):,lat%lims2(2,1):), b(lat%lims2(1,1):,lat%lims2(2,1):)
         plane_dot = sum(real(conjg(a)*b, dp))
     end function plane_dot
@@ -351,7 +351,7 @@ contains
     !> Re <x_hat, accum> over the full-range lattice, x_hat unpacked from the half-complex cmat by
     !! Friedel symmetry (an independent reading of the packed layout)
     real(dp) function lattice_dot( lat, cmat, accum )
-        class(pcg_lattice), intent(in) :: lat
+        class(rec_lattice), intent(in) :: lat
         complex,            intent(in) :: cmat(:,:,:)
         complex,            intent(in) :: accum(lat%lims3(1,1):,lat%lims3(2,1):,lat%lims3(3,1):)
         complex :: xv
@@ -372,4 +372,4 @@ contains
         end do
     end function lattice_dot
 
-end module simple_pcg_lattice_tester
+end module simple_rec_lattice_tester

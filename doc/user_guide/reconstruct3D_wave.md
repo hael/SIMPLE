@@ -52,11 +52,11 @@ Required: `projfile` (particles with poses, states, CTF parameters `dfx`, `dfy`,
   refinement or reconstruction registered; without them the program stops. `objfun=cc` weights every frequency
   alike and needs none, as in the example.
 - `maxits` (default 4): nonlinear conjugate-gradient iterations per half, one pass over its particles each.
-- `pcg_mskfile`: a real-space mask volume whose nonzero voxels are the solve's support; without it the
+- `mskfile`: a real-space mask volume whose nonzero voxels are the solve's support; without it the
   `mskdiam` sphere is the support. `automsk` is refused.
 - `box_crop`: reconstruct at a Fourier-cropped box, as in `reconstruct3D`.
-- `maxits_pcg`, `maxits_ml`: the flat start solve, as for `reconstruct3D rec_backend=pcg`. `tau` (default 1),
-  the strength of the PCG backend's prior, is accepted on the command line though the program's interface does
+- `maxits_rec`, `maxits_ml`: the flat start solve, as for `reconstruct3D`. `tau` (default 1),
+  the strength of the PCG reconstruction's prior, is accepted on the command line though the program's interface does
   not list it.
 - `winsz` (default 1.5): the Kaiser-Bessel window of the operator's lattice; 3 gives seven taps and ten times
   smaller interpolation errors at about 1.4 times the run time. The default is far below a particle's noise.
@@ -69,7 +69,7 @@ For every state:
 
 1. The particles are read once into memory when they fit (the log reports `particle buffer: filled`); otherwise
    every pass reads them from the stacks. The even and odd halves are the project's.
-2. Each half is reconstructed with SIMPLE's flat PCG (preconditioned conjugate gradients) backend; the FSC of
+2. Each half is reconstructed with SIMPLE's flat PCG (preconditioned conjugate gradients) reconstruction; the FSC of
    the two maps sets the per-shell maximum-likelihood prior; each half's map is regularised
    with it. These flat maps are the starting point and are written as `recvol_stateNN_even_flat.mrc` and
    `_odd_flat.mrc`: the flat model under the same prior and support, the fair comparison for the wave maps.

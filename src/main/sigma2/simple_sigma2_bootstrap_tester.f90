@@ -216,7 +216,6 @@ contains
         call cl%set('trail_rec',   'yes')
         call cl%set('trail_seed',  'yes')
         call cl%set('frozen_rec',  '/abs/run/frozen_context.txt')
-        call cl%set('rec_backend', 'pcg')
         call cl%set('vol1',        'recvol_state01.mrc')
         call cl%set('which_iter',  7)
     end subroutine make_template
@@ -251,8 +250,8 @@ contains
         call assert_string_eq('yes',cl%get_carg('sigma2_anneal'),'bootstrap saves the anchor before any residual pass')
         call assert_false(cl%defined('sigma2_weight'),'bootstrap inherits no scoring weight')
         call assert_false(cl%defined('update_frac') .or. cl%defined('trail_rec') .or. cl%defined('trail_seed') &
-            &.or. cl%defined('frozen_rec') .or. cl%defined('rec_backend') .or. cl%defined('vol1') &
-            &.or. cl%defined('box_crop') .or. cl%defined('lp'), 'no sampling, trailing, frozen, backend or map key')
+            &.or. cl%defined('frozen_rec') .or. cl%defined('vol1') &
+            &.or. cl%defined('box_crop') .or. cl%defined('lp'), 'no sampling, trailing, frozen or map key')
         call tmpl%kill
         call cl%kill
         call sval%kill

@@ -1,6 +1,6 @@
 ---
 name: simple-main-flex
-description: Use when working in SIMPLE's src/main/flex subsystem, including flex_pca heterogeneity analysis (the projection-aware low-rank latent volume model: paired probe EM over mod-4 halves, gridding or PCG M-step, MAP embedding, latent deconvolution, state placement, kernel weights, two-gate merge), its application, rounds, plane cache and project gateway (state weight set, hard ptcl3D labels, delivered state maps), and the PPCA kernels of cls_expansion and trajectory_denoise.
+description: Use when working in SIMPLE's src/main/flex subsystem, including flex_pca heterogeneity analysis (the projection-aware low-rank latent volume model: paired probe EM over mod-4 halves, the model gather and the M-step on the PCG lattice, MAP embedding, latent deconvolution, state placement, kernel weights, two-gate merge), its application, rounds, plane cache and project gateway (state weight set, hard ptcl3D labels, delivered state maps), and the PPCA kernels of cls_expansion and trajectory_denoise.
 ---
 
 # `src/main/flex`: the flex_pca heterogeneity model and its PPCA kernels
@@ -28,6 +28,14 @@ Silent ones first: nothing reports these.
 - `min_state_frac > 0` (the population floor) places exactly `npreimages` hard states: the weight set
   is one-hot. refine3D_states wants that (`l_pop_floor`); the weighted sweep (`m_estimator=flex`)
   must not have it and refuses the key.
+- One forward operator: the model gather `S` (`flex_lattice_volume`: `u / dep` on the padded lattice,
+  `padf^3` times the KB gather) is the transpose of the M-step's `accumulate_rhs` + `finalize_rhs`, up to
+  `padf^2 box^3`. Change both sides together; `suite=flex_coupled_operator` checks the identity (G), its
+  conjugate-dropped control (H), `gather_plane` bit for bit (I) and a forced team (J). Every plane sample set
+  caps its disc at the lattice's `R^2`, on both sides.
+- The M-step preconditioner follows `reconstructor`'s rule: unmeasured components and voxels off the band
+  list are out of the Krylov space. Giving them `1/ridge` stalls every ridged solve (the cross-FSC ridge is
+  near zero just past the plane band).
 - `ml_reg` is a phase switch: `load_and_validate_sigma` turns it on (the fit whitens its planes by
   `params%l_ml_reg`), `infer_states` turns it off before any trial map.
 - The embedding cache holds raw latents: write it before `apply_latent_deconvolution`, or a resume
@@ -62,19 +70,20 @@ Silent ones first: nothing reports these.
 - `run/simple_flex_pca_application.f90` (phase order, the worker's one stage),
   `run/simple_flex_pca_project_gateway.f90` (every project read and write),
   `fit/simple_flex_probe_fit.f90` (bodies in `_estep`, `_update`, `_engine`, `_crossfsc`).
-- `fit/simple_flex_pca_pcg.f90`: `flex_pcg_t` extends `volume/simple_pcg_lattice`, solves with
-  `opt/simple_pcg_solver`. `rec_backend` (commander default pcg, `maxits_pcg=4`; `<=0` ships gridding)
-  is the basis M-step only; the state maps follow `rec_states_backend` (gridding).
+- `fit/simple_flex_lattice_volume.f90`: the mean and every basis volume (`u`, its padded transform for the
+  gather `S`, one `volume/simple_rec_samples` set per thread). `fit/simple_flex_pca_coupled_op.f90`:
+  `flex_coupled_op` extends `volume/simple_rec_lattice`, accumulates the pair kernels and right-hand sides
+  whose transpose `S` is, and solves from zero with `opt/simple_pcg_solver` at `maxits_rec` (default 2).
 - Particle reads use `strategies/search/simple_matcher_ptcl_io.f90` and `simple_matcher_3Drec.f90`
   (`prep_imgs4rec`), a known deviation (layering policy, section 8).
 
 ## Tests
 
-- `build/bin/simple_test_exec test=unit_heterogeneity` (2 s; `suite=` `flex_pca`, `flex_probe_fit`, `flex_pcg_operator`,
+- `build/bin/simple_test_exec test=unit_heterogeneity` (2 s; `suite=` `flex_pca`, `flex_probe_fit`, `flex_coupled_operator`,
   `flex_cls_expansion`, `flex_cls_expansion_kernel`); `python3 scripts/check_flex_dag.py . --verbose`.
 - `test=lib_heterogeneity` (nightly, 35 s; `suite=` `flex_pca_two_state_phantom`,
-  `flex_pca_deconvolution_20k`, `flex_pcg_operator_64`, `flex_pcg_solve_sweep`); with a
-  `pcg_lattice` or `pcg_solver` change also `unit_reconstruction suite=pcg_lattice`.
+  `flex_pca_deconvolution_20k`, `flex_coupled_operator_64`, `flex_coupled_solve_sweep`); with a
+  `rec_lattice` or `pcg_solver` change also `unit_reconstruction suite=rec_lattice`.
 - `test=flex_pca_blobs nthr=4` (7 min, 8.4 GiB): shared memory and two workers, label accuracy
   floor 0.60 (profile median 0.99); its `cls_expansion` route is a profile at chance level, not a gate.
   Flex initializing `refine3D_states`: `test=multistate_workflows suite=states`.

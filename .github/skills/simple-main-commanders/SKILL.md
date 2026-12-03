@@ -1,6 +1,6 @@
 ---
 name: simple-main-commanders
-description: Use when working in SIMPLE's src/main/commanders subsystem, including the abstract commander_base interface (execute(cline) only), the SIMPLE, SINGLE and test commander families that own CLI program behavior, command-line normalization before params%new and child command lines, controllers that run whole programs as stages (solve3D, solve2D, refine3D_auto/local/states, solve3D_chunks), thin wrappers of strategy routines, worker shells, the unit-suite tables and the high-level test registry of simple_test_exec.
+description: Use when working in SIMPLE's src/main/commanders subsystem, including the abstract commander_base interface (execute(cline) only), the SIMPLE, SINGLE and test commander families that own CLI program behavior, command-line normalization before params%new and child command lines, controllers that run whole programs as stages (solve3D, solve2D, refine3D_auto/local/states), thin wrappers of strategy routines, worker shells, the unit-suite tables and the high-level test registry of simple_test_exec.
 ---
 
 # `src/main/commanders`: the command objects of the CLI programs
@@ -8,7 +8,7 @@ description: Use when working in SIMPLE's src/main/commanders subsystem, includi
 One `commander_<x>` per program, reached from the `exec/` routers and, for workers, from
 `simple_private_exec`. A commander normalizes and validates `cline`, makes the one `params`, calls a
 routine and ends; controllers (`exec_solve3D`, `exec_solve2D`, `exec_refine3D_workflow`,
-`refine3D_states`, `solve3D_chunks`) sequence whole programs. Not here: a part of a stage
+`refine3D_states`) sequence whole programs. Not here: a part of a stage
 another workflow runs (`strategies/parallelization`: `<x>_exec(params, build, ...)` with
 `run_<x>(cline)`), stage ladders (`solve/`), numerics (domain folders), `commanders/stream` (skill
 `simple-main-stream`). Rules: `doc/policies/layering_and_project_ownership_policy.md`.
@@ -36,8 +36,8 @@ Silent ones first: nothing reports these.
 - One `params%new` per execution path, after the cline is final and validated: `exec_refine3D`
   refuses an unknown `refine=` before `create_refine3D_strategy`, so a master never waits on workers
   that stopped. A strategy-object program makes `params` in the strategy's `initialize`.
-- A master step's commander is one call to `run_<x>` (`commander_volassemble`,
-  `commander_cavgassemble`, `commander_commit_sigma2`). No typed entry beside `execute`: they were
+- A master step's commander is one call to `run_<x>` (`commander_cavgassemble`,
+  `commander_commit_sigma2`). No typed entry beside `execute`: they were
   deleted and stay deleted. The probabilistic alignment has no master step and no commander: it runs
   inside the matchers (skill `simple-main-strategies-probabilistic`).
 - A worker program is a shell: `params` and builder, the body, part finished
@@ -54,7 +54,7 @@ Silent ones first: nothing reports these.
 
 ## Where to start
 
-`simple/simple_commander_base.f90`; a wrapper, `simple_commanders_rec_distr.f90`; a strategy object,
+`simple/simple_commander_base.f90`; a wrapper, `commander_commit_sigma2` (`simple_commanders_euclid.f90`); a strategy object,
 `exec_calc_pspec`; controllers, `exec_solve3D` and `exec_refine3D_workflow`. `single/`: SINGLE
 programs (skill `simple-main-nano`). `viewer/`: `simple_viewer`'s commanders (GTK windows), left out of
 builds with `USE_GTK=OFF`; a new GTK commander goes here, never in `simple/`.

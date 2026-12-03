@@ -488,7 +488,6 @@ contains
         call sigma2_state_digest_text(hash, params%noise_norm)
         call hash_reals(hash, [params%mskdiam])
         if( kind == 'sigma' ) return
-        call sigma2_state_digest_text(hash, params%rec_backend)
         call sigma2_state_digest_text(hash, params%pgrp)
         call sigma2_state_digest_text(hash, params%m_estimator)
         if( kind == 'chain' ) return
@@ -544,7 +543,7 @@ contains
             &identity%observation_digest, identity%lineage_digest, settings
         name = simple_abspath(params%projfile, check_exists=.false.)
         if( status == 0 ) write(unit,'(A)',iostat=status) name%to_char()
-        if( status == 0 ) write(unit,*,iostat=status) trim(params%rec_backend), ' ', trim(params%pgrp), ' ', &
+        if( status == 0 ) write(unit,*,iostat=status) trim(params%pgrp), ' ', &
             &trim(params%filt_mode), ' ', params%ml_reg, ' ', params%envfsc, ' ', params%noise_norm, &
             &params%mskdiam, params%tau, params%amsklp, params%envmsklp, params%nu_msk_sig, &
             &params%binwidth, params%edge

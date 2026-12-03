@@ -877,9 +877,7 @@ contains
                 call cline_rec%set('oritype',       'ptcl3D')
                 call cline_rec%set('objfun',        'cc')
                 call cline_rec%set('ml_reg',        'no')
-                call cline_rec%set('unfil_unmasked','yes')
                 call cline_rec%set('cc_emit_sigma', 'no')
-                call cline_rec%set('rec_backend',   'gridding')
                 call cline_rec%set('filt_mode',     'nonuniform')
                 call cline_rec%set('automsk',       'no')
                 call cline_rec%set('postprocess',   'yes')
@@ -1109,7 +1107,7 @@ contains
     !> Remove a validated interval's partial reconstruction volumes; retain its stacks and projects.
     subroutine remove_fraction_partials(cwd, frames, rec_dir, nstates, nparts)
         use simple_syslib, only: simple_rmfile
-        use simple_refine3D_fnames, only: refine3D_partial_rec_fname, refine3D_partial_rho_fname
+        use simple_refine3D_fnames, only: refine3D_rec_raw_accum_fname
         class(string), intent(in) :: cwd, rec_dir
         integer,       intent(in) :: frames(2), nstates, nparts
         character(len=4), parameter :: HALVES(2)=[character(len=4) :: 'even','odd']
@@ -1124,16 +1122,14 @@ contains
         reconstruction_dir=simple_abspath(rec_dir,status=status)
         if( status/=0 ) THROW_HARD('Cannot resolve reconstruction directory for cleanup')
         if( reconstruction_dir/=expected_path ) THROW_HARD('Unexpected reconstruction directory for cleanup')
-        allocate(partials(4*nstates*nparts))
+        allocate(partials(2*nstates*nparts))
         numlen=len(int2str(nparts))
         j=0
         do state=1,nstates
             do part=1,nparts
                 do half=1,2
                     j=j+1
-                    partials(j)=filepath(reconstruction_dir,refine3D_partial_rec_fname(state,part,numlen,trim(HALVES(half))))
-                    j=j+1
-                    partials(j)=filepath(reconstruction_dir,refine3D_partial_rho_fname(state,part,numlen,trim(HALVES(half))))
+                    partials(j)=filepath(reconstruction_dir,refine3D_rec_raw_accum_fname(state,part,numlen,trim(HALVES(half))))
                 enddo
             enddo
         enddo
@@ -1216,15 +1212,15 @@ contains
             enddo
             fname = filepath(total_dir, refine3D_state_halfvol_fname(state, 'even', unfil=.true.))
             call even%write(fname)
-            call write_support_provenance(fname, .false., 'gridding', support_kind='none')
+            call write_support_provenance(fname, .false., 'base', support_kind='sphere')
             fname = filepath(total_dir, refine3D_state_halfvol_fname(state, 'odd', unfil=.true.))
             call odd%write(fname)
-            call write_support_provenance(fname, .false., 'gridding', support_kind='none')
+            call write_support_provenance(fname, .false., 'base', support_kind='sphere')
             call merged%copy(even)
             call merged%add(odd)
             fname = filepath(total_dir, refine3D_state_vol_suffix_fname(state, '_unfil'))
             call merged%write(fname)
-            call write_support_provenance(fname, .false., 'gridding', support_kind='none')
+            call write_support_provenance(fname, .false., 'base', support_kind='sphere')
             call envelope%automask3D(params, merged, .false., lp_override=FRACTIONATE_MASK_LP, &
                 &binwidth_override=FRACTIONATE_MASK_BINWIDTH, edge_override=FRACTIONATE_MASK_EDGE)
             fname = filepath(total_dir, AUTOMASK_FBODY//int2str_pad(state,2)//MRC_EXT)

@@ -142,8 +142,7 @@ source pointers confined to the last section.
    bounded Levenberg-Marquardt fit against Cartesian central sections, with no
    projection grid.
 10. [3D reconstruction](reconstruction.md). The fixed-pose inverse problem by
-    Kaiser-Bessel gridding, or by preconditioned conjugate gradients on the
-    exact normal equations.
+    preconditioned conjugate gradients on the exact normal equations.
 
 **Resolution as a local quantity.**
 

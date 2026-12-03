@@ -12,7 +12,7 @@ For normal 3D refinement, the high-level call chain is:
 2. `src/main/strategies/parallelization/simple_refine3D_strategy.f90`
 3. `src/main/strategies/search/simple_strategy3D_matcher.f90` (under `refine=prob*` with
    the tables of `src/main/strategies/search/probabilistic/`)
-4. `src/main/strategies/parallelization/simple_volassemble_strategy.f90`
+4. `src/main/strategies/parallelization/simple_rec3D_exec.f90`
 5. `src/main/strategies/parallelization/simple_strategy_sigma2.f90`
 
 Read them in that order unless the task is tightly scoped.
@@ -27,8 +27,6 @@ For public workflow policy, read `doc/policies/3D/refine3D_policy.md` first.
   Entry point, defaults, automatic workflow, and execution-strategy selection
   through `create_refine3D_strategy` (`nparts` without `part`: distributed
   master; otherwise shared memory).
-- `simple_commanders_rec_distr.f90`
-  `commander_volassemble`: a thin wrapper that calls `run_volassemble`.
 - `simple_commanders_euclid.f90`
   `commander_commit_sigma2`: a thin wrapper that calls `run_commit_sigma2`.
 
@@ -41,20 +39,16 @@ For public workflow policy, read `doc/policies/3D/refine3D_policy.md` first.
   the iteration's sample draw (`sample_ptcls4prob3D` under `refine=prob*`,
   `master_draws_sample3D` otherwise), the run seed (`adopt_run_seed`), the
   merge of the parts' readout records (`merge_prob_readouts`), matcher dispatch,
-  the `pose_cont=yes` follow-up pass, assembly dispatch (gridding or
-  `assemble_refine3D_pcg`), the matching low-pass refresh, convergence and the
+  the `pose_cont=yes` follow-up pass, assembly dispatch
+  (`assemble_refine3D_rec`), the matching low-pass refresh, convergence and the
   sigma2 commit.
-- `simple_volassemble_strategy.f90`
-  `volassemble_exec` (gridding assembly on a caller's `(params, build)`),
-  `run_volassemble` (its command-line form) and `filter_pcg_nonuniform_maps`
-  (the PCG master's NU low-pass handoff). `restore_state_from_parts` owns the
-  per-state restoration: partial reduction, trailing chain, ML ordering,
-  sampling-density correction, FSC, merged map, NU inputs.
+- `simple_rec3D_exec.f90`
+  The PCG worker (`rec3D_worker_exec`) and master
+  (`rec3D_master_exec`: raw reduction, trailing chain,
+  solve3D_addon frozen sets, base and ML solves, FSC, merged map, NU inputs)
+  and `filter_rec_nonuniform_maps` (the NU low-pass handoff).
 - `simple_strategy_sigma2.f90`
   `prepare_canonical_sigma_update` and `commit_sigma2_exec`.
-- `simple_rec3D_pcg_strategy.f90`
-  PCG workers and the distributed PCG master
-  (`execute_rec3D_pcg_distributed_master`).
 
 ### Matcher/Search Layer
 
@@ -67,7 +61,7 @@ For public workflow policy, read `doc/policies/3D/refine3D_policy.md` first.
   under a dynamic OpenMP schedule, closes the assignment after the batches
   (`close_assignment`; a part writes its readout record), writes orientations and sigma2 ranges,
   releases the model at the assignment barrier, then writes partial
-  reconstructions (`write_partial_recs`: `calc_3Drec` or the PCG worker).
+  reconstructions (`write_partial_recs`: the PCG worker).
 - `simple_matcher_refvol_utils.f90`
   Reference preparation and the reprojection model files
   (`materialize_reprojection_model_from_volumes`, `read_reprojection_model`,
@@ -118,15 +112,15 @@ For public workflow policy, read `doc/policies/3D/refine3D_policy.md` first.
   project, and writes the final products and orthogonal reprojections. No
   workflow carries its own copy of this sequence.
 - `simple_matcher_3Drec.f90`
-  Partial reconstruction written by the matcher: groups the sample by
-  `(state, half)` (or by weights under `m_estimator=flex`), one standalone
-  half-map reconstructor at a time.
+  The reconstruction planes (`init_rec`, `prep_imgs4rec`, `gen_rec_plane`)
+  and the reconstruction pass's bench record; the PCG worker groups the
+  sample by `(state, half)` (or by weights under `m_estimator=flex`).
 - `src/main/volume/simple_vol_pproc_policy.f90`
   `state_mask_is_compatible` (box and sampling equality of a state mask).
 - `src/main/volume/simple_nu_state_filter.f90`
-  The NU competition shared by gridding assembly and the PCG master.
+  The NU competition of the PCG master.
 - `src/main/volume/simple_halfmap_diagnostics.f90`
-  Backend-neutral half-map FSC/cFAR/resolution evaluator.
+  Half-map FSC/cFAR/resolution evaluator.
 
 ## Current Artifact Contracts
 
@@ -140,9 +134,9 @@ For public workflow policy, read `doc/policies/3D/refine3D_policy.md` first.
   `cart_refvols_{even,odd}.bin`. `remove_ref_section_files` deletes both sets.
 - Multi-state references are state-major: state `s` occupies
   `(s-1)*nspace+1 : s*nspace`; a dense row holds the active states' references only.
-- Cartesian matcher work writes partition-local partial reconstructions;
-  stale partials are removed before each matcher iteration. Volume assembly
-  reduces them into state/even/odd volumes and does not touch matcher
+- Cartesian matcher work writes partition-local raw PCG accumulators
+  (`rec_raw_stateNN_{even,odd}_partPP.bin`); stale ones are removed before each
+  matcher iteration. The PCG master reduces and solves them into state/even/odd volumes and does not touch matcher
   references.
 - The pass buffer lives for one pass in one process: filled before the search
   batches, copied into the reconstruction's batches after the assignment
@@ -150,10 +144,9 @@ For public workflow policy, read `doc/policies/3D/refine3D_policy.md` first.
 - Multi-state `solve3D` point-group activation is state-local at the
   symmetry-search stage: each current state map supplies its own axis search,
   and the resulting orientation transform applies only to that state.
-- Every gridding assembly leaves a `recvol_stateNN_even_unfil.mrc` /
+- Every PCG assembly leaves a `recvol_stateNN_even_unfil.mrc` /
   `_odd_unfil.mrc` pair that belongs to the map it accompanies: the
-  unregularized halves under ML regularization, copies of the halves
-  otherwise. `postprocess_nu` consumes that pair, and postprocessing ignores a
+  unregularized base pair (copies of the shipped halves without a prior). `postprocess_nu` consumes that pair, and postprocessing ignores a
   pair whose box differs from the map.
 
 ## Questions To Ask Before Editing

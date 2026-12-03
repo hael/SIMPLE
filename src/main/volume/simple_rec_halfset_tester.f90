@@ -1,30 +1,24 @@
-!@descr: library tests of independent half-set PCG reconstruction against gridding (simple_reconstructor_pcg)
+!@descr: library tests of independent half-set PCG reconstruction (simple_reconstructor)
 ! Two disjoint half sets of a deterministic asymmetric phantom (simulate_particles path, seeded noise)
-! are reconstructed with matrix-free PCG (fixed soft support) and production gridding. Pinned: half
-! ownership, realised SNR and noise independence, solve determinism, the half-map FSC contract, strong
-! noiseless recovery, (48 views) a lambda sweep bracketing a noisy-error optimum that beats gridding, and
-! the noise model of one accumulation call: one spectrum of its half with a weight per particle.
+! are reconstructed with matrix-free PCG (fixed soft support). Pinned: half ownership, realised SNR and
+! noise independence, solve determinism, the half-map FSC contract, strong noiseless recovery, (48 views)
+! a lambda sweep bracketing a noisy-error optimum, and the noise model of one accumulation call: one
+! spectrum of its half with a weight per particle.
 ! Both solve tests have enough views per half (96, 48) that the noiseless bar tests the solver, not the sampling.
-module simple_pcg_halfset_tester
+module simple_rec_halfset_tester
 use simple_defs,              only: dp, OSMPL_PAD_FAC
 use simple_image,             only: image
-use simple_fplane_grid,       only: fplane_grid
 use simple_ori,               only: ori
 use simple_oris,              only: oris
 use simple_projector,         only: projector
-use simple_reconstructor_pcg, only: reconstructor_pcg
+use simple_reconstructor, only: reconstructor
 use simple_cartesian_fourier, only: center_embed_real3d, extract_native_fourier_plane
-use simple_reconstructor,     only: reconstructor
-use simple_parameters,        only: parameters
-use simple_sp_project,        only: sp_project
-use simple_sym,               only: sym
-use simple_memoize_ft_maps,   only: forget_ft_maps, memoize_ft_maps
-use simple_type_defs,         only: CTFFLAG_NO, ctfparams, fplane_type
+use simple_type_defs,         only: CTFFLAG_NO, ctfparams
 use simple_test_utils,        only: assert_true, set_fixed_seed
 use ieee_arithmetic,          only: ieee_is_finite
 implicit none
 private
-public :: run_all_pcg_halfset_tests
+public :: run_all_rec_halfset_tests
 
 integer, parameter :: TRUTH_VOLUME_BOX = 24
 integer, parameter :: BOX              = TRUTH_VOLUME_BOX
@@ -56,18 +50,18 @@ real(dp), parameter :: FSC_BOUND_SLACK    = 1.e-5_dp
 
 contains
 
-    subroutine run_all_pcg_halfset_tests()
-        write(*,'(A)') '**** running all pcg_halfset tests ****'
+    subroutine run_all_rec_halfset_tests()
+        write(*,'(A)') '**** running all rec_halfset tests ****'
         call test_truth_volume_fixture()
         call test_independent_observations()
         call test_halfset_fsc_96()
         call test_halfset_matrix_48()
         call test_half_spectrum_weights()
-    end subroutine run_all_pcg_halfset_tests
+    end subroutine run_all_rec_halfset_tests
 
     ! ---- fixture ---------------------------------------------------------------
 
-    !> the asymmetric deterministic Gaussian-blob truth shared with test=pcg_recon
+    !> the asymmetric deterministic Gaussian-blob truth shared with test=rec3D_solve
     subroutine build_truth_volume( volume )
         real, allocatable, intent(out) :: volume(:,:,:)
         real    :: ctr, dx, dy, dz
@@ -118,7 +112,7 @@ contains
     !! clip) and seeded white noise at the requested SNR; planes are native PCG observations
     subroutine build_observations( sampler, orientations, seed, snr, planes, clean_planes, &
                                   &clean_images, noisy_images, noise, realized_snr )
-        class(reconstructor_pcg), intent(in)                   :: sampler
+        class(reconstructor), intent(in)                   :: sampler
         type(oris),               intent(inout)                :: orientations
         integer,                  intent(in)                   :: seed
         real,                     intent(in)                   :: snr
@@ -195,23 +189,23 @@ contains
         integer,           intent(in)               :: maxits
         real,              allocatable, intent(out) :: reconstruction(:,:,:)
         integer,           intent(out)              :: niters
-        type(reconstructor_pcg) :: pcgop
-        call pcgop%new(BOX, SMPD, lambda)
-        if( mskrad > 0. ) call pcgop%set_window_sphere(mskrad)
-        call pcgop%prep_particles(orientations, use_ctf=.false.)
-        call accumulate_planes(pcgop, planes)
+        type(reconstructor) :: recop
+        call recop%new(BOX, SMPD, lambda)
+        if( mskrad > 0. ) call recop%set_window_sphere(mskrad)
+        call recop%prep_particles(orientations, use_ctf=.false.)
+        call accumulate_planes(recop, planes)
         allocate(reconstruction(BOX,BOX,BOX), source=0.)
-        call pcgop%solve_accum(reconstruction, maxits=maxits, rtol=0., niters=niters)
-        call pcgop%kill()
+        call recop%solve_accum(reconstruction, maxits=maxits, rtol=0., niters=niters)
+        call recop%kill()
     end subroutine reconstruct_half
 
     !> the right-hand side and preconditioner of the planes, through the production accumulation
-    subroutine accumulate_planes( pcgop, planes )
-        class(reconstructor_pcg), intent(inout) :: pcgop
+    subroutine accumulate_planes( recop, planes )
+        class(reconstructor), intent(inout) :: recop
         complex,                  intent(in)    :: planes(-BOX/2:,-BOX/2:,:)
-        call pcgop%begin_accum
-        call pcgop%accumulate_batch(planes, size(planes,3), 1)
-        call pcgop%end_accum(.false.)
+        call recop%begin_accum
+        call recop%accumulate_batch(planes, size(planes,3), 1)
+        call recop%end_accum(.false.)
     end subroutine accumulate_planes
 
     !> matched clean and noisy solves of one half with one operator and residuals ||Ax-y||/||y||
@@ -224,25 +218,25 @@ contains
         real,              allocatable, intent(out) :: clean_rec(:,:,:), noisy_rec(:,:,:)
         integer,           intent(out)              :: niters(2)
         real(dp),          intent(out)              :: residuals(2)
-        type(reconstructor_pcg) :: pcgop
-        call pcgop%new(BOX, SMPD, lambda)
-        call pcgop%set_window_sphere(MSKRAD)
-        call pcgop%prep_particles(orientations, use_ctf=.false.)
+        type(reconstructor) :: recop
+        call recop%new(BOX, SMPD, lambda)
+        call recop%set_window_sphere(MSKRAD)
+        call recop%prep_particles(orientations, use_ctf=.false.)
         allocate(clean_rec(BOX,BOX,BOX), source=0.)
         allocate(noisy_rec(BOX,BOX,BOX), source=0.)
-        call accumulate_planes(pcgop, clean_planes)
-        call pcgop%solve_accum(clean_rec, maxits=maxits, rtol=0., niters=niters(1))
-        call accumulate_planes(pcgop, noisy_planes)
-        call pcgop%solve_accum(noisy_rec, maxits=maxits, rtol=0., niters=niters(2))
-        call forward_residual(pcgop, orientations, clean_planes, clean_rec, residuals(1))
-        call forward_residual(pcgop, orientations, noisy_planes, noisy_rec, residuals(2))
-        call pcgop%kill()
+        call accumulate_planes(recop, clean_planes)
+        call recop%solve_accum(clean_rec, maxits=maxits, rtol=0., niters=niters(1))
+        call accumulate_planes(recop, noisy_planes)
+        call recop%solve_accum(noisy_rec, maxits=maxits, rtol=0., niters=niters(2))
+        call forward_residual(recop, orientations, clean_planes, clean_rec, residuals(1))
+        call forward_residual(recop, orientations, noisy_planes, noisy_rec, residuals(2))
+        call recop%kill()
     end subroutine reconstruct_half_pair
 
     !> ||A x - y|| / ||y|| over the lims2 disk with the operator's gather (A x: the lattice gather of
     !! x's padded transform)
-    subroutine forward_residual( pcgop, orientations, planes, volume, rel_resid )
-        class(reconstructor_pcg), intent(inout) :: pcgop
+    subroutine forward_residual( recop, orientations, planes, volume, rel_resid )
+        class(reconstructor), intent(inout) :: recop
         type(oris),               intent(inout) :: orientations
         complex,                  intent(in)    :: planes(-BOX/2:,-BOX/2:,:)
         real,                     intent(in)    :: volume(BOX,BOX,BOX)
@@ -254,8 +248,8 @@ contains
         integer              :: h, i, k
         allocate(predicted(-BOX/2:BOX/2,-BOX/2:BOX/2))
         call o%new(.false.)
-        call padded%new([pcgop%boxpd,pcgop%boxpd,pcgop%boxpd], SMPD, wthreads=.false.)
-        call padded%set_rmat(center_embed_real3d(volume, pcgop%boxpd), .false.)
+        call padded%new([recop%boxpd,recop%boxpd,recop%boxpd], SMPD, wthreads=.false.)
+        call padded%set_rmat(center_embed_real3d(volume, recop%boxpd), .false.)
         call padded%fft()
         cmat = padded%get_cmat()
         call padded%kill()
@@ -263,7 +257,7 @@ contains
         den = 0._dp
         do i = 1, orientations%get_noris()
             call orientations%get_ori(i, o)
-            call pcgop%gather_plane(cmat, o%get_mat(), 0., predicted)
+            call recop%gather_plane(cmat, o%get_mat(), 0., predicted)
             do k = -BOX/2, BOX/2
                 do h = -BOX/2, BOX/2
                     if( h*h + k*k > (BOX/2)**2 ) cycle
@@ -284,78 +278,19 @@ contains
         real,                 intent(in)               :: mskrad
         real,                 allocatable, intent(out) :: recs(:,:,:,:)
         integer,              allocatable, intent(out) :: niters(:)
-        type(reconstructor_pcg) :: pcgop
+        type(reconstructor) :: recop
         integer                 :: i
-        call pcgop%new(BOX, SMPD, LAMBDA)
-        if( mskrad > 0. ) call pcgop%set_window_sphere(mskrad)
-        call pcgop%prep_particles(orientations, use_ctf=.false.)
-        call accumulate_planes(pcgop, planes)
+        call recop%new(BOX, SMPD, LAMBDA)
+        if( mskrad > 0. ) call recop%set_window_sphere(mskrad)
+        call recop%prep_particles(orientations, use_ctf=.false.)
+        call accumulate_planes(recop, planes)
         allocate(recs(BOX,BOX,BOX,size(its)), source=0.)
         allocate(niters(size(its)), source=0)
         do i = 1, size(its)
-            call pcgop%solve_accum(recs(:,:,:,i), maxits=its(i), rtol=0., niters=niters(i))
+            call recop%solve_accum(recs(:,:,:,i), maxits=its(i), rtol=0., niters=niters(i))
         enddo
-        call pcgop%kill()
+        call recop%kill()
     end subroutine reconstruct_half_trajectory
-
-    !> one half through production gridding (KB insertion, no CTF), the A/B control
-    subroutine reconstruct_half_gridding( orientations, observations, reconstruction )
-        type(oris),        intent(inout)            :: orientations
-        real,              intent(in)               :: observations(:,:,:)
-        real,              allocatable, intent(out) :: reconstruction(:,:,:)
-        type(ctfparams)                        :: ctfparms
-        type(fplane_type)                      :: fplane
-        type(fplane_grid)                      :: grid
-        type(image)                            :: observation, observation_padded, restored
-        type(ori)                              :: o
-        class(parameters), allocatable, target :: params
-        type(reconstructor)                    :: gridder
-        class(sp_project), allocatable         :: project
-        type(sym)                              :: c1sym
-        integer                                :: i
-        allocate(params, project)
-        params%box        = BOX
-        params%box_crop   = BOX
-        params%box_croppd = OSMPL_PAD_FAC * BOX
-        params%smpd_crop  = SMPD
-        params%nstates    = 1
-        params%numlen     = 1
-        params%oritype    = 'cls3D'   ! class-volume field: no project dependency
-        call gridder%new_accumulator(params, project, expand=.true., wthreads=.false.)
-        call gridder%set_ft(.true.)
-        call restored%new([BOX,BOX,BOX], SMPD, wthreads=.false.)
-        call observation%new([BOX,BOX,1], SMPD, wthreads=.false.)
-        call observation_padded%new([OSMPL_PAD_FAC*BOX,OSMPL_PAD_FAC*BOX,1], SMPD, wthreads=.false.)
-        call grid%new(OSMPL_PAD_FAC*BOX)
-        call o%new(.false.)
-        call c1sym%new('c1')
-        call memoize_ft_maps([OSMPL_PAD_FAC*BOX,OSMPL_PAD_FAC*BOX,1], SMPD)
-        ctfparms%smpd    = SMPD
-        ctfparms%ctfflag = CTFFLAG_NO
-        do i = 1, orientations%get_noris()
-            call orientations%get_ori(i, o)
-            call observation%set_rmat(observations(:,:,i:i), .false.)
-            call observation%pad(observation_padded, backgr=0., antialiasing=.false.)
-            call observation_padded%fft()
-            call observation_padded%gen_fplane4rec(SMPD, ctfparms, [0.,0.], fplane, grid)
-            call gridder%insert_plane_oversamp(c1sym, o, fplane)
-        enddo
-        call gridder%compress_exp()
-        call gridder%restore_final(restored)
-        reconstruction = restored%get_rmat()
-        if( allocated(fplane%cmplx_plane)    ) deallocate(fplane%cmplx_plane)
-        if( allocated(fplane%ctfsq_plane)    ) deallocate(fplane%ctfsq_plane)
-        if( allocated(fplane%transfer_plane) ) deallocate(fplane%transfer_plane)
-        call forget_ft_maps()
-        call grid%kill
-        call c1sym%kill()
-        call o%kill()
-        call restored%kill()
-        call observation_padded%kill()
-        call observation%kill()
-        call gridder%kill()
-        call project%kill()
-    end subroutine reconstruct_half_gridding
 
     ! ---- measures --------------------------------------------------------------
 
@@ -435,7 +370,7 @@ contains
         call assert_true(minval(phantom) >= 0., 'the Gaussian phantom is non-negative')
         total = sum(real(phantom,dp))
         sumsq = sum(real(phantom,dp)**2)
-        ! fingerprints of the established PCG fixture (also test=pcg_recon)
+        ! fingerprints of the established PCG fixture (also test=rec3D_solve)
         call assert_true(abs(total - 460.9012_dp) < 1.e-2_dp, 'phantom sum 460.90')
         call assert_true(abs(sumsq - 127.6201_dp) < 1.e-2_dp, 'phantom squared norm 127.62')
         call assert_true(abs(real(maxval(phantom),dp) - 0.910925_dp) < 1.e-4_dp, 'phantom maximum 0.9109')
@@ -450,7 +385,7 @@ contains
     !! and leaves the other half's data untouched
     subroutine test_independent_observations()
         type(oris)              :: even_oris, odd_oris
-        type(reconstructor_pcg) :: sampler
+        type(reconstructor) :: sampler
         complex, allocatable    :: even_planes(:,:,:), even_clean(:,:,:), even_snapshot(:,:,:)
         complex, allocatable    :: odd_planes(:,:,:), odd_clean(:,:,:)
         real,    allocatable    :: ec_img(:,:,:), en_img(:,:,:), oc_img(:,:,:), on_img(:,:,:)
@@ -474,21 +409,20 @@ contains
         call odd_oris%kill()
     end subroutine test_independent_observations
 
-    !> 96 views per half, a well-determined system: PCG halves versus gridding halves, the
-    !! FSC contract, noiseless recovery (24 views left the solve under-determined: 0.82)
+    !> 96 views per half, a well-determined system: the PCG halves, the FSC contract, noiseless recovery
+    !! (24 views left the solve under-determined: 0.82)
     subroutine test_halfset_fsc_96()
         integer, parameter      :: NHALF       = 96
         integer, parameter      :: TRAJ_ITS(6) = [1, 2, 4, 8, 16, 40]
         type(oris)              :: even_oris, odd_oris
-        type(reconstructor_pcg) :: sampler
+        type(reconstructor) :: sampler
         complex, allocatable    :: even_planes(:,:,:), even_clean(:,:,:), odd_planes(:,:,:), odd_clean(:,:,:)
         real,    allocatable    :: ec_img(:,:,:), en_img(:,:,:), oc_img(:,:,:), on_img(:,:,:)
-        real,    allocatable    :: even_noise(:,:,:), odd_noise(:,:,:), truth(:,:,:), fsc(:), grid_fsc(:)
+        real,    allocatable    :: even_noise(:,:,:), odd_noise(:,:,:), truth(:,:,:), fsc(:)
         real,    allocatable    :: even_clean_vol(:,:,:), odd_clean_vol(:,:,:), even_vol(:,:,:), odd_vol(:,:,:)
         real,    allocatable    :: traj_even(:,:,:,:), traj_odd(:,:,:,:)
-        real,    allocatable    :: g_even_clean(:,:,:), g_odd_clean(:,:,:), g_even(:,:,:), g_odd(:,:,:)
         integer, allocatable    :: even_ids(:), odd_ids(:), traj_even_niters(:), traj_odd_niters(:)
-        real(dp)                :: even_snr, odd_snr, low, high, glow, ghigh
+        real(dp)                :: even_snr, odd_snr, low, high
         real(dp)                :: traj_corr(2,6)
         integer                 :: ec_n, oc_n, e_n, o_n, i
         write(*,'(A)') 'test_halfset_fsc_96'
@@ -515,14 +449,6 @@ contains
         call assert_true(rel_l2_error(traj_even(:,:,:,6), even_clean_vol) < 1.e-5_dp .and. &
             &rel_l2_error(traj_odd(:,:,:,6), odd_clean_vol) < 1.e-5_dp, &
             &'a fresh operator at 40 iterations reproduces the baseline solve (rel L2 < 1e-5)')
-        ! gridding control on the same real-space observations
-        call reconstruct_half_gridding(even_oris, ec_img, g_even_clean)
-        call reconstruct_half_gridding(odd_oris,  oc_img, g_odd_clean)
-        call reconstruct_half_gridding(even_oris, en_img, g_even)
-        call reconstruct_half_gridding(odd_oris,  on_img, g_odd)
-        call assert_true(all(ieee_is_finite(g_even)) .and. all(ieee_is_finite(g_odd)) .and. &
-            &all(ieee_is_finite(g_even_clean)) .and. all(ieee_is_finite(g_odd_clean)), 'gridding half maps are finite')
-        call assert_true(any(g_even /= g_odd), 'gridding half maps differ')
         ! the constrained solve x = P u is assessed against P x_truth
         call build_truth_volume(truth)
         call apply_support(truth)
@@ -534,29 +460,23 @@ contains
         call assert_true(maxval(traj_corr(1,:)) > CLEAN_CORR_MIN .and. maxval(traj_corr(2,:)) > CLEAN_CORR_MIN, &
             &'96-view noiseless PCG halves recover the supported truth (corr > 0.97)')
         call calc_fsc(even_vol, odd_vol, fsc)
-        call apply_support(g_even)
-        call apply_support(g_odd)
-        call calc_fsc(g_even, g_odd, grid_fsc)
         call assert_true(size(fsc) >= N_LOW_SHELLS + N_HIGH_SHELLS, 'FSC has enough shells')
-        call assert_true(all(ieee_is_finite(fsc)) .and. all(ieee_is_finite(grid_fsc)), 'FSC curves are finite')
+        call assert_true(all(ieee_is_finite(fsc)), 'the FSC curve is finite')
         call assert_true(all(real(fsc,dp) >= -1._dp - FSC_BOUND_SLACK) .and. all(real(fsc,dp) <= 1._dp + FSC_BOUND_SLACK), &
             &'FSC lies in [-1,1]')
         call fsc_low_high(fsc, low, high)
-        call fsc_low_high(grid_fsc, glow, ghigh)
         call assert_true(low > LOW_FSC_MIN, 'noisy half maps agree at low frequency (FSC > 0.4)')
         call assert_true(low - high > FSC_LOW_HIGH_GAP, 'FSC decays from low to high frequency')
         write(*,'(A,2(ES12.4,1X))') '  realised even/odd SNR:        ', even_snr, odd_snr
         write(*,'(A,6(F7.4,1X))')   '  clean even corr vs iterations:', traj_corr(1,:)
         write(*,'(A,6(F7.4,1X))')   '  clean odd  corr vs iterations:', traj_corr(2,:)
         write(*,'(A,2(F7.4,1X))')   '  PCG low/high FSC:             ', low, high
-        write(*,'(A,2(F7.4,1X))')   '  gridding low/high FSC:        ', glow, ghigh
         call even_oris%kill()
         call odd_oris%kill()
     end subroutine test_halfset_fsc_96
 
-    !> 48 views per half: iteration trajectories with and without support, the lambda sweep,
-    !! and the gridding control; the noisy raw-L2 optimum must be interior to the sweep and
-    !! beat gridding
+    !> 48 views per half: iteration trajectories with and without support and the lambda sweep; the noisy
+    !! raw-L2 optimum must be interior to the sweep
     subroutine test_halfset_matrix_48()
         integer, parameter :: NHALF       = 48
         integer, parameter :: TRAJ_ITS(6) = [1, 2, 4, 8, 16, 40]
@@ -565,18 +485,17 @@ contains
         integer, parameter      :: NLAMBDA          = 6
         real,    parameter      :: LAMBDAS(NLAMBDA) = [0.1, 1., 3., 10., 30., 100.]
         type(oris)              :: even_oris, odd_oris
-        type(reconstructor_pcg) :: sampler
+        type(reconstructor) :: sampler
         complex, allocatable    :: even_planes(:,:,:), even_clean(:,:,:), odd_planes(:,:,:), odd_clean(:,:,:)
         real,    allocatable    :: ec_img(:,:,:), en_img(:,:,:), oc_img(:,:,:), on_img(:,:,:)
         real,    allocatable    :: even_noise(:,:,:), odd_noise(:,:,:), truth(:,:,:), fsc(:)
         real,    allocatable    :: ce_traj(:,:,:,:), co_traj(:,:,:,:), ne_traj(:,:,:,:), no_traj(:,:,:,:)
         real,    allocatable    :: oce(:,:,:,:), oco(:,:,:,:), one(:,:,:,:), ono(:,:,:,:)
         real,    allocatable    :: ce(:,:,:), co(:,:,:), ne(:,:,:), no(:,:,:)
-        real,    allocatable    :: g_ce(:,:,:), g_co(:,:,:), g_ne(:,:,:), g_no(:,:,:)
         integer, allocatable    :: even_ids(:), odd_ids(:), n1(:), n2(:), n3(:), n4(:), m1(:), m2(:), m3(:), m4(:)
         real(dp)                :: even_snr, odd_snr, noise_corr, traj_corr(4,6), open_corr(4,3), traj_fsc(2,6), open_fsc(2,3)
         real(dp)                :: lambda_corr(4,NLAMBDA), lambda_resid(4,NLAMBDA), lambda_err(4,NLAMBDA), lambda_fsc(2,NLAMBDA)
-        real(dp)                :: grid_corr(4), grid_err(4), grid_fsc(2), e_res(2), o_res(2)
+        real(dp)                :: e_res(2), o_res(2)
         integer                 :: i, e_n(2), o_n(2), best(2)
         logical                 :: its_ok
         write(*,'(A)') 'test_halfset_matrix_48'
@@ -630,34 +549,18 @@ contains
             call fsc_low_high(fsc, lambda_fsc(1,i), lambda_fsc(2,i))
         enddo
         call assert_true(its_ok, 'every lambda-sweep solve ran exactly 40 iterations')
-        ! gridding control
-        call reconstruct_half_gridding(even_oris, ec_img, g_ce)
-        call reconstruct_half_gridding(odd_oris,  oc_img, g_co)
-        call reconstruct_half_gridding(even_oris, en_img, g_ne)
-        call reconstruct_half_gridding(odd_oris,  on_img, g_no)
-        call apply_support(g_ce)
-        call apply_support(g_co)
-        call apply_support(g_ne)
-        call apply_support(g_no)
-        grid_corr = [corr3(g_ce,truth), corr3(g_co,truth), corr3(g_ne,truth), corr3(g_no,truth)]
-        grid_err  = [rel_l2_error(g_ce,truth), rel_l2_error(g_co,truth), rel_l2_error(g_ne,truth), rel_l2_error(g_no,truth)]
-        call calc_fsc(g_ne, g_no, fsc)
-        call fsc_low_high(fsc, grid_fsc(1), grid_fsc(2))
         best(1) = minloc(lambda_err(3,:), dim=1)
         best(2) = minloc(lambda_err(4,:), dim=1)
         ! the contract
         call assert_true(all(ieee_is_finite(traj_corr)) .and. all(ieee_is_finite(traj_fsc)) .and. &
             &all(ieee_is_finite(open_corr)) .and. all(ieee_is_finite(open_fsc)) .and. &
             &all(ieee_is_finite(lambda_corr)) .and. all(ieee_is_finite(lambda_resid)) .and. &
-            &all(ieee_is_finite(lambda_err)) .and. all(ieee_is_finite(lambda_fsc)) .and. &
-            &all(ieee_is_finite(grid_corr)) .and. all(ieee_is_finite(grid_err)) .and. all(ieee_is_finite(grid_fsc)), &
+            &all(ieee_is_finite(lambda_err)) .and. all(ieee_is_finite(lambda_fsc)), &
             &'every matrix statistic is finite')
         call assert_true(maxval(traj_corr(1,:)) > CLEAN_CORR_MIN .and. maxval(traj_corr(2,:)) > CLEAN_CORR_MIN, &
             &'48-view noiseless PCG halves recover the supported truth (corr > 0.97)')
         call assert_true(interior_minimum(lambda_err(3,:)) .and. interior_minimum(lambda_err(4,:)), &
             &'the noisy raw-L2 lambda optimum is bracketed by the sweep')
-        call assert_true(lambda_err(3,best(1)) < grid_err(3) .and. lambda_err(4,best(2)) < grid_err(4), &
-            &'the best PCG lambda beats the gridding control on noisy raw L2 error')
         write(*,'(A,2(ES12.4,1X),A,ES12.4)') '  realised SNR: ', even_snr, odd_snr, ' noise corr: ', noise_corr
         do i = 1, 6
             write(*,'(A,I3,A,4(F7.4,1X),A,2(F7.4,1X))') '  its ', TRAJ_ITS(i), ' corr ce/co/ne/no: ', traj_corr(:,i), &
@@ -671,8 +574,6 @@ contains
             write(*,'(A,ES9.2,A,4(F7.4,1X),A,4(F7.4,1X),A,2(F7.4,1X))') '  lambda ', LAMBDAS(i), ' corr: ', lambda_corr(:,i), &
                 &' rel L2: ', lambda_err(:,i), ' FSC: ', lambda_fsc(:,i)
         enddo
-        write(*,'(A,4(F7.4,1X),A,4(F7.4,1X),A,2(F7.4,1X))') '  gridding corr: ', grid_corr, ' rel L2: ', grid_err, &
-            &' FSC: ', grid_fsc
         write(*,'(A,2(ES9.2,1X))') '  best noisy lambda even/odd: ', LAMBDAS(best)
         call even_oris%kill()
         call odd_oris%kill()
@@ -685,7 +586,7 @@ contains
         integer, parameter :: NP = 6
         ! not derived (global_sigma2_only.md)
         real(dp), parameter     :: RELTOL = 1.e-4_dp
-        type(reconstructor_pcg) :: pcgop, single
+        type(reconstructor) :: recop, single
         type(oris)              :: even_oris, odd_oris, one
         type(ori)               :: o
         type(ctfparams)         :: ctfp
@@ -708,18 +609,18 @@ contains
             call o%set_shift([0.3*real(i), -0.2*real(i)])
             call even_oris%set_ori(i, o)
         enddo
-        call pcgop%new(BOX, SMPD, LAMBDA)
-        call build_observations(pcgop, even_oris, EVEN_SEED, OBS_SNR, planes, clean_planes, clean_images, &
+        call recop%new(BOX, SMPD, LAMBDA)
+        call build_observations(recop, even_oris, EVEN_SEED, OBS_SNR, planes, clean_planes, clean_images, &
             &noisy_images, noise, realized_snr)
-        lims2 = pcgop%get_lims2()
+        lims2 = recop%get_lims2()
         R     = lims2(1,2)
         allocate(sig2(0:R))
         sig2 = [(1. + 0.1*real(i), i = 0, R)]
         w    = [(0.5 + 0.25*real(i), i = 1, NP)]
-        call pcgop%prep_particles(even_oris, use_ctf=.true., inv_sig2=1.0/sig2, weights=w)
-        call pcgop%begin_accum
-        call pcgop%accumulate_batch(planes, NP, 1)
-        call pcgop%get_raw_accum(b, d)
+        call recop%prep_particles(even_oris, use_ctf=.true., inv_sig2=1.0/sig2, weights=w)
+        call recop%begin_accum
+        call recop%accumulate_batch(planes, NP, 1)
+        call recop%get_raw_accum(b, d)
         call one%new(1, .false.)
         do i = 1, NP
             call single%new(BOX, SMPD, LAMBDA)
@@ -742,11 +643,11 @@ contains
             &'one spectrum per half with weights accumulates the right-hand side of per-particle spectra')
         call assert_true(maxval(abs(d - dsum)) <= RELTOL*maxval(abs(dsum)), &
             &'one spectrum per half with weights accumulates the density of per-particle spectra')
-        call pcgop%kill()
+        call recop%kill()
         call o%kill()
         call one%kill()
         call even_oris%kill()
         call odd_oris%kill()
     end subroutine test_half_spectrum_weights
 
-end module simple_pcg_halfset_tester
+end module simple_rec_halfset_tester

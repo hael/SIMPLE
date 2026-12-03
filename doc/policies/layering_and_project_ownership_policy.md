@@ -236,11 +236,10 @@ write-and-reread around the `prob_align` step) are gone from the list.
   (`simple_solve3D_utils`, `simple_refine3D_states_controller`,
   `simple_external_reference_pose_initialization`, `simple_sigma2_bootstrap`,
   `simple_flex_pca_project_gateway`, `simple_ptcl_sieve2`).
-- **The PCG master writes the project.** `execute_rec3D_pcg_distributed_master`
-  writes the particle field once per call, with no `write` flag like the
-  gridding path has (`simple_rec3D_pcg_strategy.f90`, after the `res`, `res05`,
-  `cfar` update), so a distributed `rec_backend=pcg` iteration writes the field
-  once more than `3D/refine3D_policy.md` section 4 counts.
+- **The PCG master writes the project.** `rec3D_master_exec`
+  writes the particle field once per call, with no `write` flag
+  (`simple_rec3D_exec.f90`, after the `res`, `res05`, `cfar` update),
+  so a distributed refine3D iteration writes the field once more than `3D/refine3D_policy.md` section 4 counts.
 - **A domain module imports a strategy module.** `ptcl_read_session` lives in
   `strategies/search/simple_matcher_ptcl_io.f90` but `class/`, `volume/` and
   `flex/` use it.

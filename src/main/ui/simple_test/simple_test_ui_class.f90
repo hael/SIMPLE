@@ -107,7 +107,7 @@ contains
         &'simple_test_exec',&
         &.false., display_name='Unit Tests: Images')
         call unit_image%add_input(UI_PARM, 'suite', 'str', 'Run one sub-suite', &
-            &'One sub-suite of this area to run alone (image, mrc2jpeg, mrc_validate, image_header, fourier_iterator, b_spline_smoother, masks, nano_mask, volume_shape, binary_image, segmentation, trailing_reconstruction_blend, ctf, image_serialisation, reference_picking_correlation, manual_picking)', '', .false., '')
+            &'One sub-suite of this area to run alone (image, mrc2jpeg, mrc_validate, image_header, fourier_iterator, b_spline_smoother, masks, nano_mask, volume_shape, binary_image, segmentation, ctf, image_serialisation, reference_picking_correlation, manual_picking)', '', .false., '')
         call add_ui_program('unit_image', unit_image, tsttab, UI_CATEGORY)
     end subroutine new_unit_image
 
@@ -133,7 +133,7 @@ contains
         &'simple_test_exec',&
         &.false., display_name='Unit Tests: Projects')
         call unit_project%add_input(UI_PARM, 'suite', 'str', 'Run one sub-suite', &
-            &'One sub-suite of this area to run alone (star_file, star_project, star_stream_export, binoris, project_records, project_merge, class_compatibility, particle_sieve, particle_sieve2, micrograph_import, micrograph_selection, micrograph_subset, particle_subset, optics_groups, optics_maps, solve3d_manifest, project_superset, solve3d_addon_report, solve3d_chunks_plan, state_weight_set, class_candidates, cavgs_work_project, eo_partition, select2d_save)', '', .false., '')
+            &'One sub-suite of this area to run alone (star_file, star_project, star_stream_export, binoris, project_records, project_merge, class_compatibility, particle_sieve, particle_sieve2, micrograph_import, micrograph_selection, micrograph_subset, particle_subset, optics_groups, optics_maps, solve3d_manifest, project_superset, solve3d_addon_report, state_weight_set, class_candidates, cavgs_work_project, eo_partition, select2d_save)', '', .false., '')
         call add_ui_program('unit_project', unit_project, tsttab, UI_CATEGORY)
     end subroutine new_unit_project
 
@@ -186,9 +186,9 @@ contains
         &.false., display_name='Unit Tests: Reconstruction')
         call unit_reconstruction%add_input(UI_PARM, 'suite', 'str', 'Run one sub-suite', &
             &'One sub-suite of this area to run alone (rec3d_backend, observation_noise, class_average_carry_over, class_average_in_plane_entries, &
-            &trailing_chain_identity, refine3d_provenance, dose_series_manifest, frozen_accumulator, weighted_insertion, volume_pair_metrics, symmetry_axis_candidates, fsc_phase_repeatability, &
-            &nonuniform_filtering, half_map_enhancement, order_mask, solve3d_cavgs_stage_rules, state_assignment_rules, atomic_prior, pcg_lattice, &
-            &pcg_batch_accumulation, wave_field, wave_imaging, wave_multislice, wave_projector, wave_simulation)', '', .false., '')
+            &trailing_chain_identity, refine3d_provenance, dose_series_manifest, frozen_accumulator, volume_pair_metrics, symmetry_axis_candidates, fsc_phase_repeatability, &
+            &nonuniform_filtering, half_map_enhancement, order_mask, solve3d_cavgs_stage_rules, state_assignment_rules, atomic_prior, rec_lattice, &
+            &batch_accumulation, wave_field, wave_imaging, wave_multislice, wave_projector, wave_simulation)', '', .false., '')
         call add_ui_program('unit_reconstruction', unit_reconstruction, tsttab, UI_CATEGORY)
     end subroutine new_unit_reconstruction
 
@@ -201,7 +201,7 @@ contains
         &'simple_test_exec',&
         &.false., display_name='Library Tests: Reconstruction')
         call lib_reconstruction%add_input(UI_PARM, 'suite', 'str', 'Run one sub-suite', &
-            &'One sub-suite of this suite to run alone (pcg_half_set, pcg_sparse_sampling, addon_report_docking, truth_map_docking, postprocess_pdb, fractional_reconstruction, symmetry_trailing_handoff, fraction_dose_export, dose_filter3d, wave_reconstruction, volume_programs)', '', .false., '')
+            &'One sub-suite of this suite to run alone (half_set, sparse_sampling, addon_report_docking, truth_map_docking, postprocess_pdb, fractional_reconstruction, symmetry_trailing_handoff, fraction_dose_export, dose_filter3d, wave_reconstruction, volume_programs)', '', .false., '')
         call add_ui_program('lib_reconstruction', lib_reconstruction, tsttab, UI_CATEGORY)
     end subroutine new_lib_reconstruction
 
@@ -320,7 +320,7 @@ contains
         &'simple_test_exec',&
         &.false., display_name='Unit Tests: Heterogeneity')
         call unit_heterogeneity%add_input(UI_PARM, 'suite', 'str', 'Run one sub-suite', &
-            &'One sub-suite of this area to run alone (flex_pca, flex_probe_fit, flex_pcg_operator, flex_cls_expansion, flex_cls_expansion_kernel)', '', .false., '')
+            &'One sub-suite of this area to run alone (flex_pca, flex_probe_fit, flex_coupled_operator, flex_cls_expansion, flex_cls_expansion_kernel)', '', .false., '')
         call add_ui_program('unit_heterogeneity', unit_heterogeneity, tsttab, UI_CATEGORY)
     end subroutine new_unit_heterogeneity
 
@@ -337,7 +337,7 @@ contains
         &.false., display_name='Library Tests: Heterogeneity')
         call lib_heterogeneity%add_input(UI_PARM, 'suite', 'str', 'Run one sub-suite', &
             &'One sub-suite of this suite to run alone (flex_pca_two_state_phantom, &
-            &flex_pca_deconvolution_20k, flex_pcg_operator_64, flex_pcg_solve_sweep)', &
+            &flex_pca_deconvolution_20k, flex_coupled_operator_64, flex_coupled_solve_sweep)', &
             &'', .false., '')
         call add_ui_program('lib_heterogeneity', lib_heterogeneity, tsttab, UI_CATEGORY)
     end subroutine new_lib_heterogeneity

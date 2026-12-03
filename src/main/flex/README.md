@@ -30,7 +30,7 @@ the production-module layers, and runs before the fast test gate.
   `delivery_3d`, `state_service`).
 - `fit/`: the probe fit (`simple_flex_probe_fit` and its four submodule files),
   its state (`fit_types`), backends and kernels (`mstep`, `posterior`,
-  `pcg` with its self-test submodule `pcg_tester`, `polar`,
+  `pcg` with its self-test submodule `rec_tester`, `polar`,
   `reconstructor_latent_ops`, `plane_cache`, `planes`, `crossfsc`), and the
   services around it (`basis`, `embed`, `pairmerge`, `fit_driver`).
 - `states/`: state inference (`weights`, `gmm`, `targets`, `deconv`, `merge`).
@@ -114,7 +114,8 @@ clustering). There is no `doc/policies/flex_pca_policy.md`.
    from and restored to the fit without copies); `simple_flex_pca_mstep.f90`
    owns the M-step backend (`flex_fit_mstep`: begin_iteration /
    accumulate_batch / reduce_local / apply_ridge / solve_halves /
-   snapshot_for_pair_merge / kill_iteration, gridding or PCG storage);
+   snapshot_for_pair_merge / kill_iteration: the packed pair kernels and
+   right-hand sides of the coupled operator, the solved halves);
    `simple_flex_pca_posterior.f90` is the posterior inference (SPD solves,
    fixed-contrast latent moments and the MCFA mixture).
 4. `simple_flex_probe_fit.f90` is the probe fit: `flex_probe_fit` (the fit
@@ -165,15 +166,16 @@ clustering). There is no `doc/policies/flex_pca_policy.md`.
    imgkind `flex_embedding`; a resumed run reads its
    noise scale from the artifact.
 9. `simple_flex_pca_polar.f90` (the allocatable per-fit polar E-step bank),
-   `simple_flex_pca_pcg.f90` (the coupled PCG operator of the M-step, on the
-   padded-lattice geometry and support it shares with `simple_reconstructor_pcg`,
-   `../volume/simple_pcg_lattice.f90`, and the application-owned, once-resampled
+   `simple_flex_pca_coupled_op.f90` (the coupled PCG operator of the M-step, on the
+   padded-lattice geometry and support it shares with `simple_reconstructor`,
+   `../volume/simple_rec_lattice.f90`, and the application-owned, once-resampled
    support environment copied into resident fits) and
    `simple_flex_reconstructor_latent_ops.f90` (the projection-aware latent
-   model: the projected mean and basis through `simple_reconstructor`'s
-   projection and multi-volume gather, particle preparation through
-   `prep_imgs4rec`, the coupled M-step solve; insertion is
-   `simple_reconstructor`'s `insert_planes_multi`).
+   model: the projected mean and basis through the model volumes'
+   (`fit/simple_flex_lattice_volume.f90`) KB gather on the PCG lattice, the
+   M-step operator's `S`, one `../volume/simple_rec_samples.f90` sample set per
+   thread; particle preparation through `prep_imgs4rec`). The M-step
+   accumulates only the operator's packed kernels and right-hand sides.
    `simple_flex_pca_plane_cache.f90` owns the disk cache (directory, run token
    and space budget shared with the particle cache; built under a temporary
    name and renamed into place); `simple_flex_pca_planes.f90` owns the
@@ -189,7 +191,7 @@ clustering). There is no `doc/policies/flex_pca_policy.md`.
    at module scope. The application allocates its session, and all stateful
    FLEX objects have explicit lifecycle ownership; the scoped production tree
    retains no mutable run state at module scope.
-   Both the coupled rank-4 solve and `simple_reconstructor_pcg` use the rank-1
+   Both the coupled rank-4 solve and `simple_reconstructor` use the rank-1
    recurrence and outcome in `../opt/simple_pcg_solver.f90`; small client adapters
    remap contiguous storage and retain each domain's operator and preconditioner.
 
@@ -202,15 +204,15 @@ for `nstates>1`. This lets the embedding and its state assignment be judged with
 plain `simple_exec prg=reconstruct3D projfile=<projfile> nstates=<n>`.
 
 Self-contained tests live in `simple_flex_pca_tester.f90`,
-`simple_flex_pcg_tester.f90` (asserting the checks of the white-box self-test in
-`fit/simple_flex_pca_pcg_tester.f90`) and `run/simple_flex_pca_application_tester.f90`, whose
+`simple_flex_coupled_op_tester.f90` (asserting the checks of the white-box self-test in
+`fit/simple_flex_pca_coupled_op_tester.f90`) and `run/simple_flex_pca_application_tester.f90`, whose
 two-state phantom is `../commanders/test/simple_test_flex_phantom_fixture.f90` (suites registered in
 `../commanders/test/simple_commanders_test_class.f90`) and require no data.
 
 Other integration points: `../exec/simple_exec_denoise.f90`,
 `../apis/simple_private_exec_api.f90` and `../ui/simple/simple_ui_heterogeneity.f90`
-register the public and worker command; `../volume/simple_reconstructor.f90` is
-the shared reconstruction implementation.
+register the public and worker command; `../volume/simple_rec_lattice.f90` is
+the lattice the model gather and the M-step share with the reconstruction.
 
 ## `cls_expansion`
 

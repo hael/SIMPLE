@@ -284,9 +284,9 @@ contains
         class(parameters), intent(inout) :: params
         class(sp_project), intent(inout) :: project
         type(trail_chain_manifest) :: manifest
-        type(string)               :: files(5), anchor
-        integer(int64)             :: sizes(4), digests(5)
-        integer                    :: backend, ncomponents, i, status
+        type(string)               :: files(3), anchor
+        integer(int64)             :: sizes(4), digests(3)
+        integer                    :: ncomponents, i, status
         logical                    :: valid
         character(len=256)         :: message
         write(*,'(A)') 'test_chain_staging'
@@ -307,50 +307,36 @@ contains
         call project%os_ptcl3D%set(1, 'updatecnt', 1)
         call project%os_ptcl3D%set_euler(1, [0.,0.,0.])
         call project%os_ptcl3D%set_shift(1, [0.,0.])
-        do backend = 1,2
-            if( backend == 1 )then
-                params%rec_backend = 'gridding'
-                files(1) = refine3D_trail_manifest_fname(1)
-                files(2) = refine3D_trail_rec_fname(1, 'even')
-                files(3) = refine3D_trail_rho_fname(1, 'even')
-                files(4) = refine3D_trail_rec_fname(1, 'odd')
-                files(5) = refine3D_trail_rho_fname(1, 'odd')
-                ncomponents = 4
-            else
-                params%rec_backend = 'pcg'
-                files(1) = refine3D_pcg_trail_manifest_fname(1)
-                files(2) = refine3D_pcg_trail_accum_fname(1, 'even')
-                files(3) = refine3D_pcg_trail_accum_fname(1, 'odd')
-                ncomponents = 2
-            endif
-            sizes = 0_int64
-            do i = 1,ncomponents
-                call arr2file([real(i),0.], files(i+1))
-                inquire(file=files(i+1)%to_char(), size=sizes(i))
-            enddo
-            call manifest%new(BOX, SMPD, 1, 1, 1, 1, sizes, 1., 1, [0_int64,0_int64])
-            call manifest%write(files(1), status)
-            call assert_int(0, status, 'startup chain: fixture manifest published')
-            call publish_reuse_provenance(params, project, project%os_ptcl3D, 'chain', files(1), files(:ncomponents+1))
-            valid = reuse_provenance_matches(params, project, project%os_ptcl3D, 'chain', &
-                &files(1), files(:ncomponents+1), message)
-            call assert_true(valid, 'startup chain: fixture provenance is consumable: '//trim(message))
-            if( .not. valid ) cycle
-            do i = 1,ncomponents+1
-                digests(i) = sigma2_state_digest_file(files(i))
-            enddo
-            anchor = 'ownership.mrc'
-            valid = stage_refine3D_local_chain(params, project, anchor, BOX, SMPD)
-            call assert_true(valid, 'startup chain: compatible in-place chain accepted')
-            do i = 1,ncomponents+1
-                call assert_true(sigma2_state_digest_file(files(i)) == digests(i), 'startup chain: in-place file bytes unchanged')
-            enddo
-            call project%os_ptcl3D%set_euler(1, [1.,0.,0.])
-            valid = stage_refine3D_local_chain(params, project, anchor, BOX, SMPD)
-            call assert_false(valid, 'startup chain: changed producer poses reject reuse')
-            call project%os_ptcl3D%set_euler(1, [0.,0.,0.])
-            call assert_false(file_exists(params%projfile), 'startup chain: no project file read or write needed')
+        files(1) = refine3D_rec_trail_manifest_fname(1)
+        files(2) = refine3D_rec_trail_accum_fname(1, 'even')
+        files(3) = refine3D_rec_trail_accum_fname(1, 'odd')
+        ncomponents = 2
+        sizes = 0_int64
+        do i = 1,ncomponents
+            call arr2file([real(i),0.], files(i+1))
+            inquire(file=files(i+1)%to_char(), size=sizes(i))
         enddo
+        call manifest%new(BOX, SMPD, 1, 1, 1, 1, sizes, 1., 1, [0_int64,0_int64])
+        call manifest%write(files(1), status)
+        call assert_int(0, status, 'startup chain: fixture manifest published')
+        call publish_reuse_provenance(params, project, project%os_ptcl3D, 'chain', files(1), files(:ncomponents+1))
+        valid = reuse_provenance_matches(params, project, project%os_ptcl3D, 'chain', &
+            &files(1), files(:ncomponents+1), message)
+        call assert_true(valid, 'startup chain: fixture provenance is consumable: '//trim(message))
+        do i = 1,ncomponents+1
+            digests(i) = sigma2_state_digest_file(files(i))
+        enddo
+        anchor = 'ownership.mrc'
+        valid = stage_refine3D_local_chain(params, project, anchor, BOX, SMPD)
+        call assert_true(valid, 'startup chain: compatible in-place chain accepted')
+        do i = 1,ncomponents+1
+            call assert_true(sigma2_state_digest_file(files(i)) == digests(i), 'startup chain: in-place file bytes unchanged')
+        enddo
+        call project%os_ptcl3D%set_euler(1, [1.,0.,0.])
+        valid = stage_refine3D_local_chain(params, project, anchor, BOX, SMPD)
+        call assert_false(valid, 'startup chain: changed producer poses reject reuse')
+        call project%os_ptcl3D%set_euler(1, [0.,0.,0.])
+        call assert_false(file_exists(params%projfile), 'startup chain: no project file read or write needed')
         call manifest%kill()
     end subroutine test_chain_staging
 

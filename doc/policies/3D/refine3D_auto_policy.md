@@ -44,8 +44,6 @@ It also supplies overridable defaults when the user has not provided them:
 - `prob_inpl=yes`
 - `nsample=25000`
 - `autoscale=yes`
-- `rec_backend=pcg` (set by the commander, as for `refine3D_local`: automasking
-  is supported sensibly only where the density envelope is the solve support)
 - `filt_mode=nonuniform`
 - `automsk=density`
 - `envfsc=yes`
@@ -65,18 +63,17 @@ authoritative -- except that active automasking (`yes` or `nu`) implies
 `envfsc=yes`, so with the default `automsk=density` envfsc cannot be switched off.
 It generates a density/Otsu envelope from the current merged half maps,
 low-pass filtered at `envmsklp` and dilated by at least `ENVMSKWIDTH_A_MIN`
-(7.5 A). Gridding applies phase-randomized FSC correction with density for
-`automsk=density`; `automsk=nu` prefers the lagged NU mask and falls back to
-density. On PCG the selected mask supports both the base and regularized
-solves, and FSC is reported without post-hoc correction or phase randomization
-(the `>>> FSC MODE` line says which). `envmsklp`
+(7.5 A). `automsk=nu` prefers the lagged NU mask and falls back to density.
+The selected mask supports both the base and regularized PCG solves, and FSC is
+reported without post-hoc correction or phase randomization (the
+`>>> FSC MODE` line says which). `envmsklp`
 defaults to `ENVMSKLP_DEFAULT` (20 A), while `amsklp` remains the separate
-NU-evidence smoothing scale. On PCG its null is designated on the density
+NU-evidence smoothing scale. Its null is designated on the density
 envelope's dilation ring rather than estimated from the constrained pair.
 
 With `automsk=density`, the conservative density envelope is the support of the
 signal model (policy 2026-09-13). Outside it there is no signal to filter --
-unreconstructed under the PCG support projection, solvent on gridding -- so
+unreconstructed under the PCG support projection -- so
 the filter field takes the coarsest bank candidate there, fixed before
 adaptive candidates are challenged, and the `_nu_filt` matching references
 are multiplied by the envelope after filtering. The NU evidence envelope
@@ -124,9 +121,9 @@ bootstrap references and the matching-lp handoff before the first matcher
 pass, from the same static ladder as every later iteration (the auxiliary
 member requires `ml_reg=yes`).
 
-Under `rec_backend=pcg` the startup reconstruction runs the same NU
-competition inside the PCG master and produces the same `_nu_filt` bootstrap
-references and matching-lp handoff as gridding (policy 2026-09-06). The
+The startup reconstruction runs the same NU competition inside the PCG master
+and produces the same `_nu_filt` bootstrap references and matching-lp handoff
+(policy 2026-09-06). The
 initial volume (external `vol1` or the compatible project volume) is passed
 to it as `vol1` (2026-09-11), so its PCG base pair is envelope-constrained
 from the start instead of bootstrapping on the sphere.
@@ -208,16 +205,17 @@ After refinement, it runs a final `reconstruct3D` pass from all particle
 images. Final reconstruction sets `postprocess=yes` and
 turns `filt_mode` back to `none` when the refinement used NU filtering
 (kept under `automsk=nu`, which is valid only in an NU mode).
-`automsk` is inherited (2026-09-09): on PCG the shipped map is estimated on
+`automsk` is inherited (2026-09-09): the shipped map is estimated on
 the same density-envelope support as every refinement iteration, with the
 same implied `envfsc=yes` and the same reported `>>> FSC MODE`, rather than
 falling back to the sphere for the map that matters most. The PCG support
-is derived from a reference volume (`build_pcg_state_support`), so the
+is derived from a reference volume (`build_rec_state_support`), so the
 final `reconstruct3D` receives `bootstrap_rec3D`'s own bootstrap
 map as `vol<state>` (2026-09-11); without it the base pair bootstrapped on
 the sphere and the resolution doc reported the gridding wording, "density
 envelope applied post hoc ... phase-randomized correction", for a PCG map
-(bgal). The base pair and the reported FSC are now envelope-constrained.
+(bgal; gridding was removed on 2026-12-02). The base pair and the reported FSC
+are now envelope-constrained.
 
 Final-map postprocessing is classical global FSC/B-factor postprocessing. NU
 filtering is a refinement-reference feature, not a separate final-map

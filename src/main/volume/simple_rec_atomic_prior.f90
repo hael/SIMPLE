@@ -2,7 +2,7 @@
 ! The map model is x = G c + e with a free amplitude per atom; per-atom widths (B) may shape the kernels. A fitted
 ! model supplies B, occupancy and intensity per atom and restricts the unpenalized subspace to the global scale of
 ! that model. G^T G is sparse and solved in double precision.
-module simple_pcg_atomic_prior
+module simple_rec_atomic_prior
 use simple_core_module_api, only: dp, PI, simple_exception
 use simple_pcg_solver,      only: pcg_operator
 use simple_image,           only: image
@@ -10,8 +10,8 @@ implicit none
 private
 #include "simple_local_flags.inc"
 
-public :: pcg_atomic_prior, pcg_atomic_prior_stats
-public :: run_all_pcg_atomic_prior_tests
+public :: rec_atomic_prior, rec_atomic_prior_stats
+public :: run_all_rec_atomic_prior_tests
 
 real,     parameter :: SIGMA_MIN_VOX       = 1.0        !< width of the narrowest kernel (B_min), voxels: the lattice samples it
 real,     parameter :: FOOT_NSIGMA         = 3.0        !< footprint half-width in kernel widths
@@ -29,7 +29,7 @@ real,     parameter :: C2_MAX              = 0.98       !< cap of the explained 
 real,     parameter :: SIGNAL_FLOOR        = 1.0e-3     !< signal power floor of the strength estimate, in noise units
 
 !> what the prior was built from and the moments of its strength estimate
-type :: pcg_atomic_prior_stats
+type :: rec_atomic_prior_stats
     integer :: natoms_in         = 0       !< atoms given
     integer :: natoms            = 0       !< atoms kept
     integer :: ndup              = 0       !< dropped as duplicates (closer than MIN_SEP_A)
@@ -54,9 +54,9 @@ type :: pcg_atomic_prior_stats
     real    :: intensity_mean    = 0.      !< mean posterior-weighted model intensity
     logical :: atom_widths       = .false. !< every kernel has its atom's B (amplitudes free unless fitted_model)
     logical :: fitted_model      = .false. !< B, occupancy and intensity define the active one-vector subspace
-end type pcg_atomic_prior_stats
+end type rec_atomic_prior_stats
 
-type :: pcg_atomic_prior
+type :: rec_atomic_prior
     private
     integer                      :: box         = 0
     integer                      :: natoms      = 0
@@ -77,7 +77,7 @@ type :: pcg_atomic_prior
     real(dp), allocatable        :: gval(:)             !< CSR values
     real(dp), allocatable        :: gdiag(:)            !< diagonal of G^T G
     real(dp)                     :: model_norm2 = 0._dp !< |G model_coeff|^2
-    type(pcg_atomic_prior_stats) :: stats
+    type(rec_atomic_prior_stats) :: stats
     logical                      :: exists      = .false.
   contains
     procedure          :: new
@@ -103,12 +103,12 @@ type :: pcg_atomic_prior
     procedure, private :: overlap
     procedure, private :: scatter_add
     procedure, private :: model_map
-end type pcg_atomic_prior
+end type rec_atomic_prior
 
 interface
-    !> white-box tests (submodule simple_pcg_atomic_prior_tester, built only with BUILD_TESTS=ON)
-    module subroutine run_all_pcg_atomic_prior_tests()
-    end subroutine run_all_pcg_atomic_prior_tests
+    !> white-box tests (submodule simple_rec_atomic_prior_tester, built only with BUILD_TESTS=ON)
+    module subroutine run_all_rec_atomic_prior_tests()
+    end subroutine run_all_rec_atomic_prior_tests
 end interface
 
 contains
@@ -118,7 +118,7 @@ contains
     !! atom's B when bfacs is given: alone, the amplitudes stay free; with occupancies and intensities, the
     !! fitted model fixes them up to one global scale
     subroutine new( self, box, smpd, pos_vox, support, amps, bfacs, occupancies, intensities )
-        class(pcg_atomic_prior), intent(inout)        :: self
+        class(rec_atomic_prior), intent(inout)        :: self
         integer,                 intent(in)           :: box
         real,                    intent(in)           :: smpd
         real,                    intent(in)           :: pos_vox(:,:)
@@ -250,7 +250,7 @@ contains
     !> Kernels of width B (A^2): exp(-r^2/(2 sigma^2)), B = 8 pi^2 sigma^2, scaled by the column scale and
     !! clipped to the support and the box; then the Gram matrix
     subroutine build( self, bfac )
-        class(pcg_atomic_prior), intent(inout) :: self
+        class(rec_atomic_prior), intent(inout) :: self
         real,                    intent(in)    :: bfac
         integer :: a, di, dj, dk, i, j, k, l
         real    :: d2, two_sig2, sigma_here, sigma_max
@@ -313,7 +313,7 @@ contains
 
     !> G^T G in CSR from a cell grid of the footprint side: footprints of atoms more than one cell apart are disjoint
     subroutine build_gram( self )
-        class(pcg_atomic_prior), intent(inout) :: self
+        class(rec_atomic_prior), intent(inout) :: self
         integer, allocatable :: head(:,:,:), next(:), cnt(:)
         integer              :: a, b, c(3), ncell, i, j, k, nz
         ncell = self%box / self%nside + 3
@@ -391,7 +391,7 @@ contains
 
     !> <g_a, g_b> over the intersection of the two footprint cubes, in a fixed spatial order (exactly symmetric)
     real(dp) function overlap( self, a, b )
-        class(pcg_atomic_prior), intent(in) :: self
+        class(rec_atomic_prior), intent(in) :: self
         integer,                 intent(in) :: a, b
         integer :: off(3), lo(3), hi(3), di, dj, dk, la, lb
         off = self%corner(:,b) - self%corner(:,a)
@@ -411,7 +411,7 @@ contains
 
     !> G^T x
     function gather( self, x ) result( y )
-        class(pcg_atomic_prior), intent(in) :: self
+        class(rec_atomic_prior), intent(in) :: self
         real,                    intent(in) :: x(:,:,:)
         real(dp), allocatable :: y(:)
         real(dp)              :: s
@@ -440,7 +440,7 @@ contains
 
     !> y = y + alpha G c; serial, so concurrent half solves share the prior and the sum order is fixed
     subroutine scatter_add( self, c, alpha, y )
-        class(pcg_atomic_prior), intent(in)    :: self
+        class(rec_atomic_prior), intent(in)    :: self
         real(dp),                intent(in)    :: c(:)
         real,                    intent(in)    :: alpha
         real,                    intent(inout) :: y(:,:,:)
@@ -467,7 +467,7 @@ contains
 
     !> G c on the box
     function scatter( self, c ) result( x )
-        class(pcg_atomic_prior), intent(in) :: self
+        class(rec_atomic_prior), intent(in) :: self
         real(dp),                intent(in) :: c(:)
         real, allocatable :: x(:,:,:)
         allocate(x(self%box,self%box,self%box), source=0.)
@@ -476,7 +476,7 @@ contains
 
     !> q = (G^T G + eps D) p, D the diagonal of G^T G
     subroutine gram_matvec( self, p, q )
-        class(pcg_atomic_prior), intent(in)  :: self
+        class(rec_atomic_prior), intent(in)  :: self
         real(dp),                intent(in)  :: p(:)
         real(dp),                intent(out) :: q(:)
         integer  :: a, nz
@@ -494,7 +494,7 @@ contains
 
     !> c = (G^T G + eps D)^-1 y by Jacobi-preconditioned CG in double precision, serial dots (reproducible)
     subroutine solve_gram( self, y, c, niters, rel_resid )
-        class(pcg_atomic_prior), intent(in)                 :: self
+        class(rec_atomic_prior), intent(in)                 :: self
         real(dp),                intent(in)                 :: y(:)
         real(dp),                allocatable,   intent(out) :: c(:)
         integer,                 optional,      intent(out) :: niters
@@ -532,7 +532,7 @@ contains
 
     !> Active projection: onto all free atom amplitudes, or onto the global scale of the fitted B/q/intensity model
     function project( self, x ) result( px )
-        class(pcg_atomic_prior), intent(in) :: self
+        class(rec_atomic_prior), intent(in) :: self
         real,                    intent(in) :: x(:,:,:)
         real,     allocatable :: px(:,:,:)
         real(dp), allocatable :: c(:), gx(:)
@@ -549,7 +549,7 @@ contains
 
     !> hp = hp + lambda (p - P_G p), the prior's term of the normal operator
     subroutine apply( self, lambda, p, hp )
-        class(pcg_atomic_prior), intent(in)    :: self
+        class(rec_atomic_prior), intent(in)    :: self
         real,                    intent(in)    :: lambda
         real,                    intent(in)    :: p(:,:,:)
         real,                    intent(inout) :: hp(:,:,:)
@@ -578,7 +578,7 @@ contains
     !> Amplitudes fitted to the data, c = argmin |A G c - b|^2: CG in atom space on G^T H G c = G^T b with the
     !! reconstructor's normal operator H (op) and gathered right-hand side gb = G^T b; Jacobi on diag(G^T G)
     subroutine amplitudes( self, op, gb, c, maxits, rtol, niters, rel_resid )
-        class(pcg_atomic_prior), intent(in)                 :: self
+        class(rec_atomic_prior), intent(in)                 :: self
         class(pcg_operator),     intent(inout)              :: op
         real(dp),                intent(in)                 :: gb(:)
         real(dp),                allocatable,   intent(out) :: c(:)
@@ -637,7 +637,7 @@ contains
     !! WIDTH_FIT_CORR or more; K is discarded, B_data clamped at zero; 0 with nshells < WIDTH_FIT_MINSHELLS. m is
     !! simulated at FIT_SIGMA_VOX with a FIT_NSIGMA footprint, so neither aliasing nor truncation bends its spectrum
     subroutine fit_width( self, x, bfac_data, nshells )
-        class(pcg_atomic_prior), intent(inout) :: self
+        class(rec_atomic_prior), intent(inout) :: self
         real,                    intent(in)    :: x(:,:,:)
         real,                    intent(out)   :: bfac_data
         integer,                 intent(out)   :: nshells
@@ -706,7 +706,7 @@ contains
 
     !> sum of unit Gaussians of width sigma_vox at the atoms, footprint half-width rad, on the support
     subroutine model_map( self, sigma_vox, rad, m )
-        class(pcg_atomic_prior), intent(in)                     :: self
+        class(rec_atomic_prior), intent(in)                     :: self
         real,                    intent(in)                     :: sigma_vox
         integer,                 intent(in)                     :: rad
         real,                    allocatable,       intent(out) :: m(:,:,:)
@@ -732,7 +732,7 @@ contains
     !! E' = max(mean((P_G xb)^2) - N natoms/|V|, 0), C^2 = min(E'/S, C2_MAX); returns (2N/S)/(1-C^2), the ratio for a
     !! half solve (half-map noise 2N); the merged ratio (N/S)/(1-C^2) is kept in the statistics
     real function estimate_lambda( self, xb, xe, xo ) result( lambda_rel )
-        class(pcg_atomic_prior), intent(inout) :: self
+        class(rec_atomic_prior), intent(inout) :: self
         real,                    intent(in)    :: xb(:,:,:), xe(:,:,:), xo(:,:,:)
         real, allocatable :: pgx(:,:,:)
         real(dp)          :: nv, dmean, d2, xb2, e2, n_noise, s_sig, e_exp, ep, c2
@@ -774,45 +774,45 @@ contains
     end function estimate_lambda
 
     function get_stats( self ) result( stats )
-        class(pcg_atomic_prior), intent(in) :: self
-        type(pcg_atomic_prior_stats) :: stats
+        class(rec_atomic_prior), intent(in) :: self
+        type(rec_atomic_prior_stats) :: stats
         stats = self%stats
     end function get_stats
 
     pure integer function get_natoms( self )
-        class(pcg_atomic_prior), intent(in) :: self
+        class(rec_atomic_prior), intent(in) :: self
         get_natoms = self%natoms
     end function get_natoms
 
     pure integer function get_box( self )
-        class(pcg_atomic_prior), intent(in) :: self
+        class(rec_atomic_prior), intent(in) :: self
         get_box = self%box
     end function get_box
 
     !> B of the current kernels (A^2)
     pure real function get_bfac( self )
-        class(pcg_atomic_prior), intent(in) :: self
+        class(rec_atomic_prior), intent(in) :: self
         get_bfac = self%bfac
     end function get_bfac
 
     !> B of the narrowest kernel, a Gaussian of SIGMA_MIN_VOX voxels
     pure real function get_bfac_min( self )
-        class(pcg_atomic_prior), intent(in) :: self
+        class(rec_atomic_prior), intent(in) :: self
         get_bfac_min = 8. * PI * PI * (SIGMA_MIN_VOX * self%smpd)**2
     end function get_bfac_min
 
     pure logical function uses_fitted_model( self )
-        class(pcg_atomic_prior), intent(in) :: self
+        class(rec_atomic_prior), intent(in) :: self
         uses_fitted_model = allocated(self%model_coeff)
     end function uses_fitted_model
 
     pure logical function is_built( self )
-        class(pcg_atomic_prior), intent(in) :: self
+        class(rec_atomic_prior), intent(in) :: self
         is_built = self%exists .and. allocated(self%gdiag)
     end function is_built
 
     subroutine kill( self )
-        class(pcg_atomic_prior), intent(inout) :: self
+        class(rec_atomic_prior), intent(inout) :: self
         if( allocated(self%pos)     ) deallocate(self%pos)
         if( allocated(self%amp)     ) deallocate(self%amp)
         if( allocated(self%bfac_atom) ) deallocate(self%bfac_atom)
@@ -832,8 +832,8 @@ contains
         self%bfac   = 0.
         self%sigma  = 0.
         self%model_norm2 = 0._dp
-        self%stats  = pcg_atomic_prior_stats()
+        self%stats  = rec_atomic_prior_stats()
         self%exists = .false.
     end subroutine kill
 
-end module simple_pcg_atomic_prior
+end module simple_rec_atomic_prior

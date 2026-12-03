@@ -1,12 +1,12 @@
 !@descr: PCG test fixtures: the relative differences of two open raw accumulators, and synthetic PCG systems (phantom, view sets with CTF, noisy planes)
-module simple_test_pcg_fixture
+module simple_test_rec_fixture
 use simple_core_module_api,   only: dp
 use simple_error,             only: simple_exception
-use simple_reconstructor_pcg, only: reconstructor_pcg
+use simple_reconstructor, only: reconstructor
 use simple_oris,              only: oris
 implicit none
 private
-public :: compare_raw, pcg_bench_phantom, pcg_bench_views, pcg_bench_planes
+public :: compare_raw, rec_bench_phantom, rec_bench_views, rec_bench_planes
 #include "simple_local_flags.inc"
 
 ! the synthetic systems: Gaussian atoms of strong Nyquist content on a jittered grid (as the sparse-sampling
@@ -28,7 +28,7 @@ contains
     !> relative L2 differences of two open raw accumulators over the rows the fold reads (h >= 0 and the
     !! wrapped Nyquist mate at the lower h bound), the rows a persisted accumulator carries
     subroutine compare_raw( op, other, b_relerr, d_relerr )
-        class(reconstructor_pcg), intent(in)  :: op, other
+        class(reconstructor), intent(in)  :: op, other
         real,                     intent(out) :: b_relerr, d_relerr
         complex, allocatable :: b(:,:,:), b_other(:,:,:)
         real,    allocatable :: d(:,:,:), d_other(:,:,:)
@@ -51,7 +51,7 @@ contains
 
     !> a deterministic phantom, origin at voxel box/2+1: 'blobs', two Gaussian blobs (scaled with the box from
     !! 2.5 and 2.0 px at box 32), or 'atoms', Gaussian atoms on a jittered grid within ATOM_RADFRAC of the box
-    subroutine pcg_bench_phantom( kind, box, vol )
+    subroutine rec_bench_phantom( kind, box, vol )
         character(len=*),  intent(in)  :: kind
         integer,           intent(in)  :: box
         real, allocatable, intent(out) :: vol(:,:,:)
@@ -92,7 +92,7 @@ contains
                     end do
                 end do
             case default
-                THROW_HARD('unknown phantom; pcg_bench_phantom')
+                THROW_HARD('unknown phantom; rec_bench_phantom')
         end select
 
     contains
@@ -110,12 +110,12 @@ contains
             end do
         end subroutine add_atom
 
-    end subroutine pcg_bench_phantom
+    end subroutine rec_bench_phantom
 
     !> five CTF groups, no shifts: 'control', 4 box normals on a golden-angle hemisphere spiral; 'dense', 'cone'
     !! (20 degrees), 'tilt' (-65 to +64 degrees), the sparse-sampling tester's 400, 200, 34 views at box 32 scaled
     !! with the box. ihalf 1 or 2 keeps the odd or even members, 0 all
-    subroutine pcg_bench_views( kind, box, smpd, ihalf, os )
+    subroutine rec_bench_views( kind, box, smpd, ihalf, os )
         use simple_ori,       only: ori
         use simple_type_defs, only: ctfparams
         character(len=*), intent(in)    :: kind
@@ -154,9 +154,9 @@ contains
                     call allviews%set_euler(i, [0., -65. + real(i-1) * 129. / real(n-1), 0.])
                 end do
             case default
-                THROW_HARD('unknown view set; pcg_bench_views')
+                THROW_HARD('unknown view set; rec_bench_views')
         end select
-        if( ihalf < 0 .or. ihalf > 2 ) THROW_HARD('ihalf is 0, 1 or 2; pcg_bench_views')
+        if( ihalf < 0 .or. ihalf > 2 ) THROW_HARD('ihalf is 0, 1 or 2; rec_bench_views')
         nkeep = n
         if( ihalf > 0 ) nkeep = (n + 2 - ihalf) / 2
         call os%new(nkeep, .false.)
@@ -183,18 +183,18 @@ contains
         end do
         call e%kill
         call allviews%kill
-    end subroutine pcg_bench_views
+    end subroutine rec_bench_views
 
     !> the planes of vol under op's own forward model, its KB envelope divided out so that the deapodized
     !! solve targets vol: the gather of the padded transform times each view's transfer (CTF and shift), plus
     !! complex Gaussian noise at the signal-to-noise power ratio snr over the plane disk (none for snr <= 0)
-    subroutine pcg_bench_planes( op, vol, os, snr, planes )
+    subroutine rec_bench_planes( op, vol, os, snr, planes )
         use simple_ori,               only: ori
         use simple_image,             only: image
         use simple_rnd,               only: gasdev
         use simple_cartesian_fourier, only: center_embed_real3d
         use simple_gridding,          only: kb_stencil_centered_crop_inv_envelope_1d
-        class(reconstructor_pcg), intent(inout) :: op
+        class(reconstructor), intent(inout) :: op
         real,                     intent(in)    :: vol(:,:,:)
         class(oris),              intent(inout) :: os
         real,                     intent(in)    :: snr
@@ -262,6 +262,6 @@ contains
                 end do
             end do
         end do
-    end subroutine pcg_bench_planes
+    end subroutine rec_bench_planes
 
-end module simple_test_pcg_fixture
+end module simple_test_rec_fixture

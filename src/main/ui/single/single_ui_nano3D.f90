@@ -77,10 +77,6 @@ subroutine new_solve3D_nano( prgtab )
         call autorefine3D_nano%add_input(UI_PARM, smpd, &
         &visibility=UI_VIS_STANDARD)
         ! no element: the loop builds species-agnostic models (atomic_density_model.md); species are called afterwards
-        call autorefine3D_nano%add_input(UI_PARM, 'rec_backend', 'multi', 'Reconstruction backend', &
-        &'Reconstruction backend for each refinement stage; the detected-model loop requires PCG(gridding|pcg){gridding}', &
-        &'', .false., 'gridding', choices=ui_choices([character(len=8) :: 'gridding', 'pcg']), &
-        &visibility=UI_VIS_ADVANCED)
         ! <empty>
         ! search controls
         call autorefine3D_nano%add_input(UI_SRCH, nspace, &
@@ -112,8 +108,7 @@ subroutine new_solve3D_nano( prgtab )
         call autorefine3D_nano%add_input(UI_FILT, 'atm_prior', 'binary', 'Detected-atom reconstruction loop', &
         &'Run the first stage without a model, detect atoms, then use each detected model as the atomicity prior of the next PCG reconstruction; '//&
         &'atom detection and FSC continue to use the prior-free base half maps(yes|no){no}', '', .false., 'no', &
-        &choices=ui_choices([character(len=3) :: 'yes', 'no']), visibility=UI_VIS_ADVANCED, &
-        &activation=ui_activation_equals_any('rec_backend', [character(len=3) :: 'pcg']))
+        &choices=ui_choices([character(len=3) :: 'yes', 'no']), visibility=UI_VIS_ADVANCED)
         call autorefine3D_nano%add_input(UI_FILT, 'lambda_atm', 'num', 'Atomicity prior strength', &
         &'Strength relative to the data precision per voxel; 0 = the moment estimate of the base pair', 'coefficient{0}', &
         &.false., 0., visibility=UI_VIS_ADVANCED, &
@@ -252,7 +247,7 @@ subroutine new_solve3D_nano( prgtab )
         call refine_tomo%new(&
         &'refine_tomo',&                                                                                ! name
         &'Refine the projection poses of an atomic electron tomography tilt series',&                   ! summary
-        &'is a workflow that reconstructs by gridding, masks the density, reconstructs by masked PCG and refines '//&
+        &'is a workflow that reconstructs on the sphere, masks the density, reconstructs on that mask and refines '//&
         &'every projection''s rotation and shift continuously in a short pass at a fixed low-pass limit',& ! help
         &'single_exec',&                                                                                ! executable
         &.true., visibility=UI_VIS_STANDARD, display_name='Refine Tilt Series')                          ! requires sp_project
@@ -289,7 +284,7 @@ subroutine new_solve3D_nano( prgtab )
         call refine_tomo%add_input(UI_FILT, 'nstages', 'num', 'Number of stages', &
         &'Number of low-pass stages, geometrically spaced from lpstart to lpstop', '# stages{1}', .false., 1., &
         &visibility=UI_VIS_ADVANCED)
-        call refine_tomo%add_input(UI_FILT, 'maxits_pcg', 'num', 'PCG iterations', &
+        call refine_tomo%add_input(UI_FILT, 'maxits_rec', 'num', 'PCG iterations', &
         &'Iterations of every masked PCG reconstruction', '# iterations{5}', .false., 5., &
         &visibility=UI_VIS_ADVANCED)
         ! mask controls

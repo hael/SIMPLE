@@ -21,9 +21,7 @@ Silent ones first: nothing reports these.
   parameter. An input whose key the program does not read is accepted and ignored, and nothing checks
   that (`trajectory_graphene_subtr` offered `stk_traj`/`stk_backgr` and read `stk`/`stk2`, fixed
   2026-11-05); `scripts/check_cli_chain.py` fails the gate only on an input that is no accepted key.
-- Exception: `solve3D_addon` and `solve3D_chunks` refuse keys their descriptor lacks
-  (`ui_program%accepts`), and `solve3D_chunks` forwards to the add-on only what `solve3D_addon`
-  accepts, dropping the rest without a word.
+- Exception: `solve3D_addon` refuses keys its descriptor lacks (`ui_program%accepts`).
 - `ui_program%new` arguments are behaviour: `executable` decides which binary may run the program;
   `sp_required` makes `params%new` find the project in the cwd and, under `mkdir=yes`, copy it into
   the execution directory, so the run writes the copy.

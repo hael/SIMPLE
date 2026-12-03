@@ -1,10 +1,10 @@
-!@descr: unit tests of the PCG atomicity prior (simple_pcg_atomic_prior) and its hook in simple_reconstructor_pcg
+!@descr: unit tests of the PCG atomicity prior (simple_rec_atomic_prior) and its hook in simple_reconstructor
 ! The projector onto the atom kernels on a synthetic box, the prior term, the width fit, and in the reconstructor:
 ! strength zero bit-identical, the term identical in both operator modes, amplitudes fitted through the data.
 ! Tolerances follow from single-precision maps (~1e-7) and the relative Gram ridge (1e-7), not from a run.
-submodule (simple_pcg_atomic_prior) simple_pcg_atomic_prior_tester
+submodule (simple_rec_atomic_prior) simple_rec_atomic_prior_tester
 use simple_oris,              only: oris
-use simple_reconstructor_pcg, only: reconstructor_pcg, PCG_OP_KERNEL, PCG_OP_MATRIXFREE, PCG_LAMBDA
+use simple_reconstructor, only: reconstructor, REC_OP_KERNEL, REC_OP_MATRIXFREE, REC_LAMBDA
 use simple_cartesian_fourier, only: extract_native_fourier_plane
 use simple_test_utils,        only: assert_true
 use ieee_arithmetic,          only: ieee_is_finite
@@ -24,17 +24,17 @@ real,     parameter :: WIDTH_TOL    = 0.05       !< width fit on a noise-free ma
 integer,  parameter :: RBOX         = 32
 real,     parameter :: RSMPD        = 0.4
 real,     parameter :: R_ATOM_RAD   = 7.0        !< atoms and their footprints stay inside the support
-real,     parameter :: R_SUPPORT    = 12.0       !< four voxels from the box edge, the interior margin of test=pcg_recon
+real,     parameter :: R_SUPPORT    = 12.0       !< four voxels from the box edge, the interior margin of test=rec3D_solve
 integer,  parameter :: R_NATOMS     = 25
 real,     parameter :: R_SIGMA_VOX  = 1.2        !< phantom atom width = kernel width of the amplitude test
 real(dp), parameter :: MODE_TOL     = 1.0e-5_dp  !< the prior term is the same in both operator modes, relative
-real(dp), parameter :: INTERIOR_TOL = 5.0e-2_dp  !< kernel vs matrix-free with the prior on (EPS_INTERIOR of test=pcg_recon)
+real(dp), parameter :: INTERIOR_TOL = 5.0e-2_dp  !< kernel vs matrix-free with the prior on (EPS_INTERIOR of test=rec3D_solve)
 real(dp), parameter :: AMP_CORR_MIN = 0.99_dp    !< fitted against true amplitudes, dense noise-free views
 
 contains
 
-    module subroutine run_all_pcg_atomic_prior_tests()
-        write(*,'(A)') '**** running all pcg_atomic_prior tests ****'
+    module subroutine run_all_rec_atomic_prior_tests()
+        write(*,'(A)') '**** running all rec_atomic_prior tests ****'
         call test_projector()
         call test_apply_symmetric()
         call test_column_scaling()
@@ -45,7 +45,7 @@ contains
         call test_reconstructor_zero_strength()
         call test_reconstructor_operator_modes()
         call test_reconstructor_amplitudes()
-    end subroutine run_all_pcg_atomic_prior_tests
+    end subroutine run_all_rec_atomic_prior_tests
 
     ! ---- fixtures --------------------------------------------------------------
 
@@ -126,7 +126,7 @@ contains
 
     !> the prior on the BOX fixture with kernels of width sigma_vox, optional column scales
     subroutine new_fixture_prior( prior, sigma_vox, amps )
-        class(pcg_atomic_prior), intent(inout)        :: prior
+        class(rec_atomic_prior), intent(inout)        :: prior
         real,                    intent(in)           :: sigma_vox
         real,                    optional, intent(in) :: amps(:)
         real, allocatable :: pos(:,:)
@@ -155,7 +155,7 @@ contains
 
     !> P_G is a projector: P_G G = G, P_G^2 = P_G, symmetric
     subroutine test_projector()
-        class(pcg_atomic_prior), allocatable :: prior
+        class(rec_atomic_prior), allocatable :: prior
         real,                    allocatable :: gc(:,:,:), pgc(:,:,:), a(:,:,:), b(:,:,:), pa(:,:,:), pb(:,:,:), ppa(:,:,:)
         real(dp)                             :: err_span, err_idem, err_sym
         write(*,'(A)') 'test_projector'
@@ -182,7 +182,7 @@ contains
     !> lambda (I - P_G) is symmetric, positive semi-definite and zero on span(G)
     subroutine test_apply_symmetric()
         real,                    parameter   :: LAMBDA = 2.5
-        class(pcg_atomic_prior), allocatable :: prior
+        class(rec_atomic_prior), allocatable :: prior
         real,                    allocatable :: a(:,:,:), b(:,:,:), aa(:,:,:), ab(:,:,:), gc(:,:,:), agc(:,:,:)
         real(dp)                             :: err_sym, quad, err_null
         write(*,'(A)') 'test_apply_symmetric'
@@ -208,7 +208,7 @@ contains
 
     !> P_G does not change when the columns of G are rescaled
     subroutine test_column_scaling()
-        class(pcg_atomic_prior), allocatable :: p1, p2
+        class(rec_atomic_prior), allocatable :: p1, p2
         real(dp),                allocatable :: amps(:)
         real,                    allocatable :: x(:,:,:), px1(:,:,:), px2(:,:,:)
         real(dp)                             :: err
@@ -229,8 +229,8 @@ contains
 
     !> fitted B shapes the kernels, while occupancy times model intensity fixes their relative weights up to one scale
     subroutine test_fitted_model_projector()
-        class(pcg_atomic_prior), allocatable :: p1, p2, p3, p4
-        type(pcg_atomic_prior_stats)         :: stats
+        class(rec_atomic_prior), allocatable :: p1, p2, p3, p4
+        type(rec_atomic_prior_stats)         :: stats
         real,                    allocatable :: pos(:,:), supp(:,:,:), q(:), q2(:), inten(:), inten2(:), b(:), b2(:)
         real, allocatable :: model(:,:,:), pmodel(:,:,:), probe(:,:,:), pp1(:,:,:), pp2(:,:,:), pp3(:,:,:), pp4(:,:,:),&
             &amodel(:,:,:)
@@ -289,8 +289,8 @@ contains
     !! active subspace (where the fitted model with the same B holds one direction only), the B factors change the
     !! subspace, and equal B factors give the position-only prior built at that B
     subroutine test_atom_widths_projector()
-        class(pcg_atomic_prior), allocatable :: pw, pw2, pfit, pu, pref
-        type(pcg_atomic_prior_stats)         :: stats
+        class(rec_atomic_prior), allocatable :: pw, pw2, pfit, pu, pref
+        type(rec_atomic_prior_stats)         :: stats
         real,                    allocatable :: pos(:,:), supp(:,:,:), b(:), b2(:), bu(:), q(:), inten(:)
         real,                    allocatable :: model(:,:,:), amodel(:,:,:), probe(:,:,:), pp1(:,:,:), pp2(:,:,:), ppu(:,:,:), ppr(:,:,:)
         real(dp),                allocatable :: c(:)
@@ -349,7 +349,7 @@ contains
 
     !> the Gram solve returns a known solution of G^T G c = y
     subroutine test_gram_solve()
-        class(pcg_atomic_prior), allocatable :: prior
+        class(rec_atomic_prior), allocatable :: prior
         real(dp),                allocatable :: c_true(:), c(:), y(:)
         real(dp)                             :: err, rres
         integer                              :: nit
@@ -368,7 +368,7 @@ contains
     !> a noise-free map of wider, untruncated atoms: the fit returns their B less the narrowest kernel's
     subroutine test_width_fit()
         real,                    parameter   :: SIGMA_TRUE = 1.6
-        class(pcg_atomic_prior), allocatable :: prior
+        class(rec_atomic_prior), allocatable :: prior
         real,                    allocatable :: pos(:,:), x(:,:,:), supp(:,:,:)
         real(dp),                allocatable :: c(:)
         real                                 :: bdata, bexpect
@@ -428,9 +428,9 @@ contains
 
     !> an accumulated reconstructor on the RBOX fixture (kernel built, sphere support) from views of kind
     !! tilt (single-axis, -60 to +60) or dense (spiral), and the fixture's atom positions
-    subroutine new_fixture_reconstructor( kind, pcgop, pos, c_true )
+    subroutine new_fixture_reconstructor( kind, recop, pos, c_true )
         character(len=*),         intent(in)                      :: kind
-        class(reconstructor_pcg), intent(inout)                   :: pcgop
+        class(reconstructor), intent(inout)                   :: recop
         real,                     allocatable,        intent(out) :: pos(:,:)
         real(dp),                 allocatable,    intent(out)     :: c_true(:)
         type(oris)           :: os
@@ -452,109 +452,109 @@ contains
                 call os%new(n, .false.)
                 call os%spiral()
         end select
-        call pcgop%new(RBOX, RSMPD, PCG_LAMBDA)
-        lims2 = pcgop%get_lims2()
+        call recop%new(RBOX, RSMPD, REC_LAMBDA)
+        lims2 = recop%get_lims2()
         allocate(planes(lims2(1,1):lims2(1,2),lims2(2,1):lims2(2,2),n))
         call proj%new([RBOX,RBOX,1], RSMPD, wthreads=.false.)
         do i = 1, n
             call project_atoms(pos, c_true, os%get_mat(i), img(:,:,1))
             call proj%set_rmat(img, .false.)
             call proj%fft()
-            planes(:,:,i) = extract_native_fourier_plane(proj, lims2, pcgop%sqlp)
+            planes(:,:,i) = extract_native_fourier_plane(proj, lims2, recop%sqlp)
         end do
         call proj%kill()
-        call pcgop%set_window_sphere(R_SUPPORT)
-        call pcgop%prep_particles(os, use_ctf=.false.)
-        call pcgop%begin_accum
-        call pcgop%accumulate_batch(planes, n, 1)
-        call pcgop%end_accum(.true.)
-        call pcgop%set_op_mode(PCG_OP_KERNEL)
+        call recop%set_window_sphere(R_SUPPORT)
+        call recop%prep_particles(os, use_ctf=.false.)
+        call recop%begin_accum
+        call recop%accumulate_batch(planes, n, 1)
+        call recop%end_accum(.true.)
+        call recop%set_op_mode(REC_OP_KERNEL)
         call os%kill()
     end subroutine new_fixture_reconstructor
 
-    subroutine new_fixture_reconstructor_prior( pcgop, pos, prior )
-        class(reconstructor_pcg), intent(in)    :: pcgop
+    subroutine new_fixture_reconstructor_prior( recop, pos, prior )
+        class(reconstructor), intent(in)    :: recop
         real,                     intent(in)    :: pos(:,:)
-        class(pcg_atomic_prior),  intent(inout) :: prior
+        class(rec_atomic_prior),  intent(inout) :: prior
         real, allocatable :: supp(:,:,:)
-        call pcgop%get_solve_support(supp)
+        call recop%get_solve_support(supp)
         call prior%new(RBOX, RSMPD, pos, supp)
         call prior%build(bfac_of_sigma(R_SIGMA_VOX, RSMPD))
     end subroutine new_fixture_reconstructor_prior
 
     !> strength zero leaves the solve bit for bit as without the prior
     subroutine test_reconstructor_zero_strength()
-        class(reconstructor_pcg), allocatable         :: pcgop
-        class(pcg_atomic_prior),  allocatable, target :: prior
+        class(reconstructor), allocatable         :: recop
+        class(rec_atomic_prior),  allocatable, target :: prior
         real,                     allocatable         :: pos(:,:), x0(:,:,:), x1(:,:,:)
         real(dp),                 allocatable         :: c_true(:)
         write(*,'(A)') 'test_reconstructor_zero_strength'
-        allocate(pcgop, prior)
-        call new_fixture_reconstructor('tilt', pcgop, pos, c_true)
+        allocate(recop, prior)
+        call new_fixture_reconstructor('tilt', recop, pos, c_true)
         allocate(x0(RBOX,RBOX,RBOX), x1(RBOX,RBOX,RBOX), source=0.)
-        call pcgop%solve_accum(x0, maxits=6, rtol=0.)
-        call new_fixture_reconstructor_prior(pcgop, pos, prior)
-        call pcgop%set_atomic_prior(prior, 0.)
-        call pcgop%solve_accum(x1, maxits=6, rtol=0.)
-        call assert_true(pcgop%get_atomic_lambda() == 0., 'strength zero attaches no prior')
+        call recop%solve_accum(x0, maxits=6, rtol=0.)
+        call new_fixture_reconstructor_prior(recop, pos, prior)
+        call recop%set_atomic_prior(prior, 0.)
+        call recop%solve_accum(x1, maxits=6, rtol=0.)
+        call assert_true(recop%get_atomic_lambda() == 0., 'strength zero attaches no prior')
         call assert_true(all(x1 == x0), 'strength zero reproduces the prior-free solve bit for bit')
-        call pcgop%kill
+        call recop%kill
         call prior%kill
     end subroutine test_reconstructor_zero_strength
 
     !> with the prior on, the kernel and matrix-free operators agree as without it, and differ by the same amount
     subroutine test_reconstructor_operator_modes()
-        class(reconstructor_pcg), allocatable         :: pcgop
-        class(pcg_atomic_prior),  allocatable, target :: prior
+        class(reconstructor), allocatable         :: recop
+        class(rec_atomic_prior),  allocatable, target :: prior
         real,                     allocatable         :: pos(:,:), probe(:,:,:), hm(:,:,:), hk(:,:,:), hm0(:,:,:), hk0(:,:,:)
         real(dp),                 allocatable         :: c_true(:)
         real(dp)                                      :: err_mode, err_kern
         write(*,'(A)') 'test_reconstructor_operator_modes'
-        allocate(pcgop, prior)
-        call new_fixture_reconstructor('tilt', pcgop, pos, c_true)
-        call new_fixture_reconstructor_prior(pcgop, pos, prior)
+        allocate(recop, prior)
+        call new_fixture_reconstructor('tilt', recop, pos, c_true)
+        call new_fixture_reconstructor_prior(recop, pos, prior)
         probe = probe_map(RBOX, 6)
-        call pcgop%set_op_mode(PCG_OP_MATRIXFREE)
-        hm0 = pcgop%apply_normal(probe)
-        call pcgop%set_op_mode(PCG_OP_KERNEL)
-        hk0 = pcgop%apply_normal(probe)
-        call pcgop%set_atomic_prior(prior, 1.)
-        call assert_true(pcgop%get_atomic_lambda() > 0., 'a positive strength attaches the prior')
-        call pcgop%set_op_mode(PCG_OP_MATRIXFREE)
-        hm = pcgop%apply_normal(probe)
-        call pcgop%set_op_mode(PCG_OP_KERNEL)
-        hk = pcgop%apply_normal(probe)
+        call recop%set_op_mode(REC_OP_MATRIXFREE)
+        hm0 = recop%apply_normal(probe)
+        call recop%set_op_mode(REC_OP_KERNEL)
+        hk0 = recop%apply_normal(probe)
+        call recop%set_atomic_prior(prior, 1.)
+        call assert_true(recop%get_atomic_lambda() > 0., 'a positive strength attaches the prior')
+        call recop%set_op_mode(REC_OP_MATRIXFREE)
+        hm = recop%apply_normal(probe)
+        call recop%set_op_mode(REC_OP_KERNEL)
+        hk = recop%apply_normal(probe)
         err_mode = normv((hk - hm) - (hk0 - hm0)) / normv(hm)
         err_kern = normv(hk - hm) / normv(hm)
         write(*,'(A,2ES11.3)') '  mode difference change, kernel vs matrix-free (relative): ', err_mode, err_kern
         call assert_true(err_mode <= MODE_TOL,     'the prior term is the same in both operator modes')
         call assert_true(err_kern <= INTERIOR_TOL, 'kernel and matrix-free operators agree with the prior on')
-        call pcgop%kill
+        call recop%kill
         call prior%kill
     end subroutine test_reconstructor_operator_modes
 
     !> amplitudes fitted through the normal operator track the true amplitudes on dense noise-free views
     subroutine test_reconstructor_amplitudes()
-        class(reconstructor_pcg), allocatable :: pcgop
-        class(pcg_atomic_prior),  allocatable :: prior
+        class(reconstructor), allocatable :: recop
+        class(rec_atomic_prior),  allocatable :: prior
         real,                     allocatable :: pos(:,:)
         real(dp),                 allocatable :: c_true(:), c(:)
         real(dp)                              :: corr
         real                                  :: rres
         integer                               :: nit
         write(*,'(A)') 'test_reconstructor_amplitudes'
-        allocate(pcgop, prior)
-        call new_fixture_reconstructor('dense', pcgop, pos, c_true)
-        call new_fixture_reconstructor_prior(pcgop, pos, prior)
-        call pcgop%fit_atom_amplitudes(prior, c, 50, 1.e-4, nit, rres)
+        allocate(recop, prior)
+        call new_fixture_reconstructor('dense', recop, pos, c_true)
+        call new_fixture_reconstructor_prior(recop, pos, prior)
+        call recop%fit_atom_amplitudes(prior, c, 50, 1.e-4, nit, rres)
         corr = sum((c - sum(c)/size(c)) * (c_true - sum(c_true)/size(c_true))) / &
             &sqrt(sum((c - sum(c)/size(c))**2) * sum((c_true - sum(c_true)/size(c_true))**2))
         write(*,'(A,I0,A,ES11.3,A,F8.5,A,F8.4)') '  iterations ', nit, ', residual ', rres, &
             &', correlation with the truth ', corr, ', mean amplitude ', sum(c)/size(c)
         call assert_true(all(ieee_is_finite(c)), 'the fitted amplitudes are finite')
         call assert_true(corr >= AMP_CORR_MIN, 'amplitudes fitted to the data track the true amplitudes')
-        call pcgop%kill
+        call recop%kill
         call prior%kill
     end subroutine test_reconstructor_amplitudes
 
-end submodule simple_pcg_atomic_prior_tester
+end submodule simple_rec_atomic_prior_tester

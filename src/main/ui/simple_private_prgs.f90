@@ -274,17 +274,6 @@ contains
         call push_opt('outfile')
         call push_opt('oritype')
 
-        ! VOLASSEMBLE, for asssembling subvolumes generated in distributed execution
-        call add_private_prg('volassemble')
-        ! required keys
-        call push_req('nparts')
-        call push_req('projfile')
-        call push_req('mskdiam')
-        ! optional keys
-        call push_opt('nthr')
-        call push_opt('nstates')
-        call push_opt('which_iter')
-
         ! CALC_PSPEC, for asssembling power spectra for refine3D
         call add_private_prg('calc_pspec')
         ! required keys

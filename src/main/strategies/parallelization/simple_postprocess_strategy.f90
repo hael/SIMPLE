@@ -89,10 +89,9 @@ contains
 
     !> Isotropic postprocess: cutoff = FSC=0.143 (FSC file, else the _unfil pair); Guinier B (lp < 5 A) from
     !! the _unfil pair average, capped at the cutoff shell; sqrt(2FSC/(1+FSC)) unless provenance says ML-shrunk;
-    !! Butterworth at the cutoff; no mask if the support is already in the map. pair_stem: _unfil pair stem.
+    !! Butterworth at the cutoff; no mask (every map carries its support). pair_stem: _unfil pair stem.
     subroutine postprocess_volume_from_files( fname_vol, fname_fsc, box, smpd, params, cline, state, pair_stem )
         use simple_butterworth, only: butterworth_filter
-        use simple_vol_pproc_policy,    only: state_mask_is_compatible
         use simple_halfmap_diagnostics, only: read_support_provenance
         use simple_image_msk,           only: image_msk
         class(string),   intent(in)           :: fname_vol, fname_fsc
@@ -103,14 +102,14 @@ contains
         integer,         intent(in)           :: state
         class(string),   optional, intent(in) :: pair_stem
         real, allocatable :: fsc(:), res(:), bwfilter(:), optlp(:)
-        type(string)      :: fname_mirr, fname_pproc, fname_lp, fname_envmsk
+        type(string)      :: fname_mirr, fname_pproc, fname_lp
         type(string)      :: fname_even_unfil, fname_odd_unfil
-        type(image)       :: vol_bfac, vol_no_bfac, vol_envmsk, vol_unfil, vol_unfil_odd
+        type(image)       :: vol_bfac, vol_no_bfac, vol_unfil, vol_unfil_odd
         type(image_msk)   :: bfac_envmsk
         real              :: fsc0143, fsc05, lplim, cap_gain
         integer           :: ldim(3), ldim_unfil(3), nptcls_unfil, lp_find
-        logical           :: has_fsc, do_envfsc, msk_exists, msk_compatible, l_unfil_pair
-        logical           :: l_support_at_source, l_prov_constrained, l_prov_found, l_prov_kind, l_ml_shrunk
+        logical           :: has_fsc, l_unfil_pair
+        logical           :: l_prov_constrained, l_prov_found, l_prov_kind, l_ml_shrunk
         character(len=32) :: prov_solve_kind, prov_support_kind
         character(len=32) :: cutoff_text, bfac_text, gain_text
         if( .not.file_exists(fname_vol) )then
@@ -126,7 +125,6 @@ contains
         call vol_bfac%read(fname_vol)
         ! protocol and its measurements: doc/policies/3D/refine3D_policy.md section 11
         has_fsc   = .false.
-        do_envfsc = .false.
         res = vol_bfac%get_res()
         ! the unfiltered (unregularized, unpriored) pair beside the map: the
         ! B-factor's source, and the cutoff's when no FSC file is given
@@ -177,7 +175,6 @@ contains
         endif
         if( has_fsc )then
             lplim     = fsc0143
-            do_envfsc = params%l_envfsc
             ! no shell reaches FSC=0.143 (a state without signal): cut at the first shell
             if( lplim < TINY ) lplim = res(1)
         else
@@ -220,8 +217,7 @@ contains
         prov_solve_kind = ''
         call read_support_provenance(fname_vol, l_prov_constrained, l_prov_found, &
             &solve_kind=prov_solve_kind, l_kind_found=l_prov_kind, support_kind=prov_support_kind)
-        l_ml_shrunk = l_prov_kind .and. (trim(prov_solve_kind) == 'regularized' .or. &
-            &trim(prov_solve_kind) == 'gridding_regularized')
+        l_ml_shrunk = l_prov_kind .and. trim(prov_solve_kind) == 'regularized'
         call vol_bfac%fft()
         call vol_no_bfac%copy(vol_bfac)
         call vol_bfac%apply_bfac(params%bfac)
@@ -266,30 +262,7 @@ contains
         ! write low-pass filtered without B-factor or mask & read the original back in
         call vol_no_bfac%ifft
         call vol_no_bfac%write(fname_lp)
-        ! An explicit unmasked record overrides the backend's usual support convention.
-        l_support_at_source = trim(params%rec_backend) == 'pcg'
-        if( l_prov_found ) l_support_at_source = trim(prov_support_kind) /= 'none'
         call vol_bfac%ifft()
-        if( l_support_at_source )then
-            ! no post-hoc mask: the support is already in the map
-        else if( do_envfsc )then
-            ! enveloppe mask from FSC
-            fname_envmsk = AUTOMASK_FBODY//trim(adjustl(int2str_pad(state,2)))//MRC_EXT
-            call state_mask_is_compatible(fname_envmsk, box, smpd, msk_exists, msk_compatible)
-            if( msk_exists .and. msk_compatible )then
-                call vol_envmsk%new(ldim, smpd)
-                call vol_envmsk%read(fname_envmsk)
-                call vol_bfac%zero_env_background(vol_envmsk)
-                call vol_bfac%mul(vol_envmsk)
-            else
-                THROW_WARN('enveloppe mask: '//fname_envmsk%to_char()//' has different dimensions&
-                & or sampling than volume; using spherical mask instead')
-                call vol_bfac%mask3D_soft(params%msk_crop)
-            endif
-        else
-            ! spherical mask
-            call vol_bfac%mask3D_soft(params%msk_crop)
-        endif
         ! output in cwd
         call vol_bfac%write(fname_pproc)
         ! also output mirrored by default (unless otherwise stated on command line)
@@ -300,11 +273,9 @@ contains
         ! destruct
         call vol_bfac%kill
         call vol_no_bfac%kill
-        call vol_envmsk%kill
         call fname_mirr%kill
         call fname_pproc%kill
         call fname_lp%kill
-        call fname_envmsk%kill
         call fname_even_unfil%kill
         call fname_odd_unfil%kill
     end subroutine postprocess_volume_from_files

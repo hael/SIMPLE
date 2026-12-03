@@ -21,14 +21,10 @@ contains
         type(flex_probe_fit),   intent(inout) :: fits(2)
         type(flex_probe_part)   :: acc(2)
         type(string)            :: fname
-        integer                 :: ipart, funit, f, q
+        integer                 :: ipart, funit, f
         integer(timer_int_kind) :: t_red
         t_red = tic()
         do f = 1, 2
-            associate( es => fits(f)%mstep%es, nc => fits(f)%model%ncomp )
-                allocate(acc(f)%cmat_e(es(1),es(2),es(3),nc), acc(f)%cmat_o(es(1),es(2),es(3),nc), source=(0.,0.))
-                allocate(acc(f)%rho_ex(es(1),es(2),es(3),nc), acc(f)%rho_ox(es(1),es(2),es(3),nc), source=0.)
-            end associate
             if( fits(f)%spec%l_mix_req )then
                 ! a rank change between iterations leaves these at the old ncomp; the part files carry
                 ! the new one, and buffers sized from stale arrays misalign every read that follows
@@ -60,10 +56,6 @@ contains
         end do
         do f = 1, 2
             call probe_part_restore(acc(f), fits(f))
-            do q = 1, fits(f)%model%ncomp
-                fits(f)%mstep%Yeven(q)%cmat_exp = acc(f)%cmat_e(:,:,:,q); fits(f)%mstep%Yeven(q)%rho_exp = acc(f)%rho_ex(:,:,:,q)
-                fits(f)%mstep%Yodd(q)%cmat_exp  = acc(f)%cmat_o(:,:,:,q); fits(f)%mstep%Yodd(q)%rho_exp  = acc(f)%rho_ox(:,:,:,q)
-            end do
             call acc(f)%kill
         end do
         write(logfhandle,'(A,I0,A,I0,A,I0,A,F8.1)') '>>> FLEX_PCA reduced paired parts=', &
@@ -110,59 +102,19 @@ contains
         call fileiochk('open_probe_part_write; header', io_stat)
     end subroutine open_probe_part_write
 
-    !> One fit's block: sub-header, band-packed accumulators and packed PCG arrays.
+    !> One fit's block: sub-header (rank, pair count, valid count, mixture size), Gamma and likelihood
+    !! sums, the mixture statistics, the packed pair kernels and right-hand sides.
     module subroutine write_probe_part_fit( funit, part )
         integer,               intent(in) :: funit
         type(flex_probe_part), intent(in) :: part
-        integer              :: io_stat, subhdr(7), q, kmix_w, t, pnnz
-        logical, allocatable :: pm(:,:,:)
-        integer, allocatable :: pii(:), pjj(:), pkk(:)
-        complex, allocatable :: gce(:), gco(:)
-        real,    allocatable :: gre(:), gro(:), gpe(:,:), gpo(:,:)
+        integer :: io_stat, subhdr(4), kmix_w
         kmix_w = 0
         if( allocated(part%mix_sr) ) kmix_w = size(part%mix_sr)
-        subhdr = [part%ncomp, size(part%cmat_e,1), size(part%cmat_e,2), size(part%cmat_e,3), size(part%rho_e,1), part%nval, kmix_w]
+        subhdr = [part%ncomp, size(part%kpk_e,1), part%nval, kmix_w]
         write(funit, iostat=io_stat) subhdr
         call fileiochk('write_probe_part_fit; sub-header', io_stat)
-        ! the coupled rho rows must live on the SAME lattice as the basis accumulators, otherwise
-        ! one index list cannot describe both and the gathered payload would be mis-scattered
-        if( size(part%rho_e,2) /= size(part%cmat_e,1) .or. size(part%rho_e,3) /= size(part%cmat_e,2) .or. &
-            &size(part%rho_e,4) /= size(part%cmat_e,3) ) &
-            &THROW_HARD('probe part coupled and basis lattices differ')
-        ! index list of every populated lattice point, unioned over the six shipped arrays
-        allocate(pm(size(part%cmat_e,1),size(part%cmat_e,2),size(part%cmat_e,3)), source=.false.)
-        call pk_mask_c1(part%cmat_e, pm)
-        call pk_mask_r1(part%rho_ex, pm)
-        call pk_mask_c1(part%cmat_o, pm)
-        call pk_mask_r1(part%rho_ox, pm)
-        call pk_mask_r2(part%rho_e,  pm)
-        call pk_mask_r2(part%rho_o,  pm)
-        call pk_mask_to_idx(pm, pii, pjj, pkk, pnnz)
-        deallocate(pm)
-        write(funit, iostat=io_stat) pnnz
-        call fileiochk('write_probe_part_fit; index count', io_stat)
-        write(funit, iostat=io_stat) pii, pjj, pkk
-        call fileiochk('write_probe_part_fit; index list', io_stat)
-        allocate(gce(pnnz), gco(pnnz), gre(pnnz), gro(pnnz))
-        do q = 1, part%ncomp
-            do t = 1, pnnz
-                gce(t) = part%cmat_e(pii(t),pjj(t),pkk(t),q)
-                gre(t) = part%rho_ex(pii(t),pjj(t),pkk(t),q)
-                gco(t) = part%cmat_o(pii(t),pjj(t),pkk(t),q)
-                gro(t) = part%rho_ox(pii(t),pjj(t),pkk(t),q)
-            end do
-            write(funit, iostat=io_stat) gce, gre, gco, gro
-            call fileiochk('write_probe_part_fit; basis payload', io_stat)
-        end do
-        deallocate(gce, gco, gre, gro)
-        allocate(gpe(size(part%rho_e,1),pnnz), gpo(size(part%rho_o,1),pnnz))
-        do t = 1, pnnz
-            gpe(:,t) = part%rho_e(:,pii(t),pjj(t),pkk(t))
-            gpo(:,t) = part%rho_o(:,pii(t),pjj(t),pkk(t))
-        end do
-        write(funit, iostat=io_stat) gpe, gpo, part%gam_sum, part%nll_sum
-        call fileiochk('write_probe_part_fit; coupled payload', io_stat)
-        deallocate(gpe, gpo, pii, pjj, pkk)
+        write(funit, iostat=io_stat) part%gam_sum, part%nll_sum
+        call fileiochk('write_probe_part_fit; gamma and loglik', io_stat)
         if( kmix_w > 0 )then
             write(funit, iostat=io_stat) part%mix_sr, part%mix_sm, part%mix_smm, part%mix_sainv
             call fileiochk('write_probe_part_fit; mixture payload', io_stat)
@@ -177,78 +129,6 @@ contains
         call write_probe_part_kernels(funit, part%kpk_e, part%kpk_o, part%rpk_e, part%rpk_o, 'write_probe_part_fit')
     end subroutine write_probe_part_fit
 
-    ! ---- index-list packing --------------------------------------------------------------------
-    ! Part payloads are nonzero only inside the covariance band, so only the populated lattice points
-    ! ship: one index list per fit from the union of the shipped arrays' nonzeros (omitted voxels are
-    ! exact zeros, so the fold is bit-identical). The PCG kernels and rhs ship packed on the band list.
-
-    subroutine pk_mask_r2( a, m )
-        real,    intent(in)    :: a(:,:,:,:)
-        logical, intent(inout) :: m(:,:,:)
-        integer :: i, j, k
-        do k = 1, size(a,4)
-            do j = 1, size(a,3)
-                do i = 1, size(a,2)
-                    if( any(a(:,i,j,k) /= 0.) ) m(i,j,k) = .true.
-                end do
-            end do
-        end do
-    end subroutine pk_mask_r2
-
-    subroutine pk_mask_c1( a, m )
-        complex, intent(in)    :: a(:,:,:,:)
-        logical, intent(inout) :: m(:,:,:)
-        integer :: i, j, k
-        !$omp parallel do collapse(3) default(shared) private(i,j,k) schedule(static)
-        do k = 1, size(a,3)
-            do j = 1, size(a,2)
-                do i = 1, size(a,1)
-                    if( any(a(i,j,k,:) /= (0.,0.)) ) m(i,j,k) = .true.
-                end do
-            end do
-        end do
-        !$omp end parallel do
-    end subroutine pk_mask_c1
-
-    subroutine pk_mask_r1( a, m )
-        real,    intent(in)    :: a(:,:,:,:)
-        logical, intent(inout) :: m(:,:,:)
-        integer :: i, j, k
-        !$omp parallel do collapse(3) default(shared) private(i,j,k) schedule(static)
-        do k = 1, size(a,3)
-            do j = 1, size(a,2)
-                do i = 1, size(a,1)
-                    if( any(a(i,j,k,:) /= 0.) ) m(i,j,k) = .true.
-                end do
-            end do
-        end do
-        !$omp end parallel do
-    end subroutine pk_mask_r1
-
-    !> flatten the union mask into the three coordinate lists the payload is gathered on.
-    !! An empty mask keeps ONE voxel so every extent stays positive; folding one zero is a no-op.
-    subroutine pk_mask_to_idx( m, ii, jj, kk, nnz )
-        logical,              intent(in)               :: m(:,:,:)
-        integer,              allocatable, intent(out) :: ii(:), jj(:), kk(:)
-        integer,              intent(out)              :: nnz
-        integer :: i, j, k, t
-        nnz = count(m)
-        if( nnz == 0 )then
-            allocate(ii(1), jj(1), kk(1)); ii = 1; jj = 1; kk = 1; nnz = 1
-            return
-        endif
-        allocate(ii(nnz), jj(nnz), kk(nnz))
-        t = 0
-        do k = 1, size(m,3)
-            do j = 1, size(m,2)
-                do i = 1, size(m,1)
-                    if( m(i,j,k) )then
-                        t = t + 1; ii(t) = i; jj(t) = j; kk(t) = k
-                    endif
-                end do
-            end do
-        end do
-    end subroutine pk_mask_to_idx
 
     !> trailing PCG kernel block of one fit: the pair count (0 when the fit does not solve by PCG), then
     !! the packed even and odd kernel sums
@@ -364,68 +244,19 @@ contains
         real(dp), allocatable :: gbuf(:), zbuf(:,:)
         real(dp), allocatable :: msr(:), msm(:,:), msmm(:,:,:), msai(:,:)
         real(dp)              :: nllbuf
-        integer               :: io_stat, subhdr(7), q, nz_part, t, pnnz
-        integer,  allocatable :: pii(:), pjj(:), pkk(:)
-        complex,  allocatable :: gce(:), gco(:)
-        real,     allocatable :: gre(:), gro(:), gpe(:,:), gpo(:,:)
+        integer               :: io_stat, subhdr(4), q, nz_part
         read(funit, iostat=io_stat) subhdr
         call fileiochk('fold_probe_part_fit; sub-header', io_stat)
         if( subhdr(1) /= part%ncomp ) THROW_HARD('probe part per-fit ncomp mismatch')
-        if( subhdr(5) /= size(part%rho_e,1) ) THROW_HARD('probe part per-fit npairs mismatch')
-        ! the lattice dims MUST be validated, not just ncomp/npairs: a part written on a different
-        ! expanded lattice yields an in-range index list whose voxels land at the wrong addresses,
-        ! i.e. silently misplaced mass instead of a loud failure
-        if( subhdr(2) /= size(part%cmat_e,1) .or. subhdr(3) /= size(part%cmat_e,2) .or. &
-            &subhdr(4) /= size(part%cmat_e,3) ) &
-            &THROW_HARD('probe part per-fit lattice mismatch')
-        ! index list of the populated lattice points (see "index-list packing"): the part carries
-        ! only these voxels; every omitted one was an exact zero on the write side, so the fold is
-        ! bit-identical to adding the full array
-        read(funit, iostat=io_stat) pnnz
-        call fileiochk('fold_probe_part_fit; index count', io_stat)
-        if( pnnz < 1 .or. pnnz > product(subhdr(2:4)) ) &
-            &THROW_HARD('probe part index count is outside the lattice extent')
-        allocate(pii(pnnz), pjj(pnnz), pkk(pnnz))
-        read(funit, iostat=io_stat) pii, pjj, pkk
-        call fileiochk('fold_probe_part_fit; index list', io_stat)
-        if( minval(pii) < 1 .or. maxval(pii) > size(part%cmat_e,1) .or. &
-            &minval(pjj) < 1 .or. maxval(pjj) > size(part%cmat_e,2) .or. &
-            &minval(pkk) < 1 .or. maxval(pkk) > size(part%cmat_e,3) ) &
-            &THROW_HARD('probe part index list outside the basis lattice')
-        allocate(gce(pnnz), gco(pnnz), gre(pnnz), gro(pnnz))
+        if( subhdr(2) /= size(part%kpk_e,1) ) THROW_HARD('probe part per-fit npairs mismatch')
         allocate(gbuf(size(part%gam_sum)))
-        do q = 1, part%ncomp
-            read(funit, iostat=io_stat) gce, gre, gco, gro
-            call fileiochk('fold_probe_part_fit; basis payload', io_stat)
-            !$omp parallel do default(shared) private(t) schedule(static)
-            do t = 1, pnnz
-                part%cmat_e(pii(t),pjj(t),pkk(t),q) = part%cmat_e(pii(t),pjj(t),pkk(t),q) + gce(t)
-                part%rho_ex(pii(t),pjj(t),pkk(t),q) = part%rho_ex(pii(t),pjj(t),pkk(t),q) + gre(t)
-                part%cmat_o(pii(t),pjj(t),pkk(t),q) = part%cmat_o(pii(t),pjj(t),pkk(t),q) + gco(t)
-                part%rho_ox(pii(t),pjj(t),pkk(t),q) = part%rho_ox(pii(t),pjj(t),pkk(t),q) + gro(t)
-            end do
-            !$omp end parallel do
-        end do
-        deallocate(gce, gco, gre, gro)
-        allocate(gpe(size(part%rho_e,1),pnnz), gpo(size(part%rho_o,1),pnnz))
-        read(funit, iostat=io_stat) gpe, gpo
-        call fileiochk('fold_probe_part_fit; coupled payload', io_stat)
-        !$omp parallel do default(shared) private(t) schedule(static)
-        do t = 1, pnnz
-            part%rho_e(:,pii(t),pjj(t),pkk(t)) = part%rho_e(:,pii(t),pjj(t),pkk(t)) + gpe(:,t)
-            part%rho_o(:,pii(t),pjj(t),pkk(t)) = part%rho_o(:,pii(t),pjj(t),pkk(t)) + gpo(:,t)
-        end do
-        !$omp end parallel do
-        deallocate(gpe, gpo)
-        read(funit, iostat=io_stat) gbuf
-        call fileiochk('fold_probe_part_fit; gamma', io_stat)
+        read(funit, iostat=io_stat) gbuf, nllbuf
+        call fileiochk('fold_probe_part_fit; gamma and loglik', io_stat)
         part%gam_sum = part%gam_sum + gbuf
-        read(funit, iostat=io_stat) nllbuf
-        call fileiochk('fold_probe_part_fit; loglik', io_stat)
         part%nll_sum = part%nll_sum + nllbuf
-        part%nval    = part%nval + subhdr(6)
+        part%nval    = part%nval + subhdr(3)
         if( allocated(part%mix_sr) )then
-            if( subhdr(7) /= size(part%mix_sr) ) THROW_HARD('probe part per-fit kmix mismatch')
+            if( subhdr(4) /= size(part%mix_sr) ) THROW_HARD('probe part per-fit kmix mismatch')
             if( size(part%mix_sm,1) /= part%ncomp .or. size(part%mix_smm,1) /= part%ncomp .or. size(part%mix_sainv,1) /= part%ncomp ) &
                 &THROW_HARD('probe part mixture accumulators have stale rank')
             allocate(msr(size(part%mix_sr)), msm(size(part%mix_sm,1),size(part%mix_sm,2)), &
@@ -455,10 +286,10 @@ contains
                 deallocate(zbuf)
             endif
         else
-            if( subhdr(7) /= 0 ) THROW_HARD('probe part carries an unexpected mixture block')
+            if( subhdr(4) /= 0 ) THROW_HARD('probe part carries an unexpected mixture block')
         endif
         call fold_probe_part_kernels(funit, part%kpk_e, part%kpk_o, part%rpk_e, part%rpk_o, 'fold_probe_part_fit')
-        deallocate(gbuf, pii, pjj, pkk)
+        deallocate(gbuf)
     end subroutine fold_probe_part_fit
 
     module subroutine close_probe_part_read( funit, fname )
@@ -473,7 +304,7 @@ contains
     !! orthonormalize the refined probe volumes into the next basis. The single-fit entry: the
     !! caller's mean and basis handles are hoisted into one fit, iterated by the shared engine
     !! (fit_engine_iterate), and handed back.
-    module subroutine probe_subspace_iteration( params, build, plane_store, pcg_env, model, sel, niters, it_glob, &
+    module subroutine probe_subspace_iteration( params, build, plane_store, rec_env, model, sel, niters, it_glob, &
         &niters_glob, fprefix, meta_fname, rounds )
         type(flex_fit_model),        intent(inout), target :: model  !< mean in; basis, prior variances, rank refined in place
         type(flex_selection),        intent(in)            :: sel
@@ -481,7 +312,7 @@ contains
         class(parameters),           intent(inout)         :: params
         type(builder),               intent(inout)         :: build
         class(flex_plane_store),     intent(inout)         :: plane_store
-        class(flex_pcg_environment), intent(in)            :: pcg_env
+        class(flex_support_environment), intent(in)            :: rec_env
         integer,                     intent(in)            :: niters
         !> master's global-iteration stamp, passed by a distributed probe worker whose own loop
         !! runs once per relaunch; absent (or 0) in shared-memory runs and on the master itself
@@ -498,13 +329,13 @@ contains
         if( present(meta_fname) ) meta_l = trim(meta_fname)
         call fits(1)%new(0, pfx_l, meta_l, sel)
         allocate(fits(1)%mstep%env)
-        call fits(1)%mstep%env%copy_from(pcg_env)
-        call move_alloc(model%basis_recs, fits(1)%model%basis_recs)
+        call fits(1)%mstep%env%copy_from(rec_env)
+        call move_alloc(model%basis_vols, fits(1)%model%basis_vols)
         call move_alloc(model%eigvals,    fits(1)%model%eigvals)
         fits(1)%model%ncomp    = model%ncomp
         fits(1)%model%sig2_eff = model%sig2_eff
         fits(1)%model%sig2     = max(model%sig2_eff, DTINY)
-        means(1)%p => model%mean_rec
+        means(1)%p => model%mean_vol
         ! The probe pass uses every selected particle.
         call cov_stage_subsample(build%spproj_field, fits(1)%spec%sel%pinds, fits(1)%spec%sel%nptcls, 1, 0, 'PROBE', &
             &fits(1)%spec%ppinds, fits(1)%spec%npp)
@@ -514,7 +345,7 @@ contains
         if( present(niters_glob) ) niters_glob_l = niters_glob
         call fit_engine_iterate(params, build, plane_store, fits, means, 1, niters, it_glob_l, niters_glob_l, .false., rounds)
         ! hoisted model handles back to the caller's arguments; everything else the fit holds is freed
-        call move_alloc(fits(1)%model%basis_recs, model%basis_recs)
+        call move_alloc(fits(1)%model%basis_vols, model%basis_vols)
         call move_alloc(fits(1)%model%eigvals,    model%eigvals)
         model%ncomp = fits(1)%model%ncomp
         call fits(1)%kill
@@ -593,7 +424,7 @@ contains
             if( it_glob > 0 ) it_eff = it_glob
             t_it = tic()
             do f = 1, nfits
-                call fits(f)%iter_begin(params, build, means(f)%p, it_eff, niters_eff, nthr)
+                call fits(f)%iter_begin(params, means(f)%p, it_eff, niters_eff, nthr)
                 fits(f)%model%z = 0.d0
             end do
             ! ---- ACCUMULATE: distributed when the master has parts, in-process otherwise ----
@@ -634,7 +465,7 @@ contains
                 ! solves the numerators in place / frees the accumulators. Every iteration
                 ! overwrites -- any iteration can turn out to be the last.
                 if( l_merge_stash ) call fits(f)%merge_stash
-                call fits(f)%iter_finish(params, build, it_eff, nthr)
+                call fits(f)%iter_finish(params, it_eff, nthr)
                 if( nfits == 2 )then
                     write(logfhandle,'(A,A,A,I0,A,I0,A,ES12.4)') '>>> FLEX_PCA PAIRED FIT ', &
                         &merge('A','B',f==1), ' it=', it_eff, '  refined dim=', fits(f)%model%ncomp, &
@@ -711,11 +542,6 @@ contains
         type(flex_probe_fit),   intent(inout) :: fit
         class(flex_pca_rounds), intent(inout) :: rounds
         type(flex_probe_part) :: part
-        integer               :: q
-        allocate(part%cmat_e(fit%mstep%es(1),fit%mstep%es(2),fit%mstep%es(3),fit%model%ncomp), &
-            &part%cmat_o(fit%mstep%es(1),fit%mstep%es(2),fit%mstep%es(3),fit%model%ncomp), source=(0.,0.))
-        allocate(part%rho_ex(fit%mstep%es(1),fit%mstep%es(2),fit%mstep%es(3),fit%model%ncomp), &
-            &part%rho_ox(fit%mstep%es(1),fit%mstep%es(2),fit%mstep%es(3),fit%model%ncomp), source=0.)
         if( fit%spec%l_mix_req )then
             if( allocated(fit%history%dm_sm) )then
                 if( size(fit%history%dm_sm,1) /= fit%model%ncomp .or. size(fit%history%dm_sr) /= fit%spec%kmix ) &
@@ -736,10 +562,6 @@ contains
                 &fit%spec%kmix,'  pooled latent subsample rows=',fit%history%dm_nz
             call flush(logfhandle)
         endif
-        do q = 1, fit%model%ncomp
-            fit%mstep%Yeven(q)%cmat_exp = part%cmat_e(:,:,:,q); fit%mstep%Yeven(q)%rho_exp = part%rho_ex(:,:,:,q)
-            fit%mstep%Yodd(q)%cmat_exp  = part%cmat_o(:,:,:,q); fit%mstep%Yodd(q)%rho_exp  = part%rho_ox(:,:,:,q)
-        end do
         call part%kill
     end subroutine reduce_single_fit_parts
 
@@ -752,18 +574,10 @@ contains
         class(flex_pca_rounds), intent(inout) :: rounds
         type(flex_probe_part) :: part
         type(string)          :: pfname, tmp_fname
-        integer               :: f, q, funit
+        integer               :: f, funit
         pfname = rounds%part_fname('probe', params%part, params%numlen)
         call open_probe_part_write(pfname, nfits, funit, tmp_fname)
         do f = 1, nfits
-            allocate(part%cmat_e(fits(f)%mstep%es(1),fits(f)%mstep%es(2),fits(f)%mstep%es(3),fits(f)%model%ncomp), &
-                &part%cmat_o(fits(f)%mstep%es(1),fits(f)%mstep%es(2),fits(f)%mstep%es(3),fits(f)%model%ncomp))
-            allocate(part%rho_ex(fits(f)%mstep%es(1),fits(f)%mstep%es(2),fits(f)%mstep%es(3),fits(f)%model%ncomp), &
-                &part%rho_ox(fits(f)%mstep%es(1),fits(f)%mstep%es(2),fits(f)%mstep%es(3),fits(f)%model%ncomp))
-            do q = 1, fits(f)%model%ncomp
-                part%cmat_e(:,:,:,q) = fits(f)%mstep%Yeven(q)%cmat_exp; part%rho_ex(:,:,:,q) = fits(f)%mstep%Yeven(q)%rho_exp
-                part%cmat_o(:,:,:,q) = fits(f)%mstep%Yodd(q)%cmat_exp;  part%rho_ox(:,:,:,q) = fits(f)%mstep%Yodd(q)%rho_exp
-            end do
             fits(f)%iter%nll_tot = sum(fits(f)%iter%nll_thr)
             if( fits(f)%spec%l_mix_req ) call probe_part_mixture_from_threads(part, fits(f), nthr, MIX_ZSUB_MAX)
             call probe_part_borrow(part, fits(f), l_mix_buffers=.false.)

@@ -298,13 +298,12 @@ contains
         call cline_rec%set('oritype',     'ptcl3D')
         call cline_rec%set('nstates',     nstates)
         call cline_rec%set('m_estimator', 'flex')
-        call cline_rec%set('rec_backend', trim(params%rec_states_backend))
         call cline_rec%set('mskdiam',     params%mskdiam)
         call cline_rec%set('pgrp',        trim(params%pgrp))
         call cline_rec%set('objfun',      trim(params%objfun))
         call cline_rec%set('nthr',        params%nthr)
         ! the run's solver controls carry over to its delivered maps
-        call cline_rec%set('maxits_pcg',  params%maxits_pcg)
+        call cline_rec%set('maxits_rec',  params%maxits_rec)
         call cline_rec%set('rtol',        params%rtol)
         write(logfhandle,'(A,I0,A)') '>>> FLEX_PCA DELIVERED STATE MAPS: reconstruct3D m_estimator=flex nstates=', nstates, &
             &' from the published state weight set'

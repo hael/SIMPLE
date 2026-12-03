@@ -1,6 +1,11 @@
 # automsk=order: the order weight as a reference mask on both backends
 
-Status, 2026-11-21: implemented locally; real-data validation outstanding. Rulings: section 3.
+Status, 2026-12-02: the gridding backend is deleted (`doc/refactoring_notes/planned/pcg_only_reconstruction.md`):
+every gridding arm, `volassemble` step and `rec_backend` setting below is void, and the PCG master
+(`rec3D_master_exec`, `simple_rec3D_exec.f90`) is the one assembly the order mask would serve. Re-read against
+that tree before running any phase.
+
+Status as written, 2026-11-21: implemented locally; real-data validation outstanding. Rulings: section 3.
 Base: `f9fd7ca21` (tree clean). Supersedes:
 [the PCG order prior](../rejected/pcg_order_prior.md), moved to `rejected/` during Phase 4. Depends on:
 the NU evidence margin and label field (validated: yes, in production since `7e81790da`); the density

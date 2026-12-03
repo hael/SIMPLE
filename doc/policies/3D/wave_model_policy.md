@@ -21,7 +21,7 @@ Terms used throughout:
   `N^3`, voxel size `a` (`smpd`), in volts.
 - **Padded lattice**: the `2N` grid on which SIMPLE's PCG (preconditioned
   conjugate gradients) reconstruction does every Fourier operation
-  (`pcg_lattice`). The unknown stays on the native box.
+  (`rec_lattice`). The unknown stays on the native box.
 - **Gather and scatter**: the Kaiser-Bessel (KB) interpolation that reads the
   volume's transform at a 3D point, and its exact transpose.
 - **Ewald paraboloid**: the surface of the volume's transform that an image of a
@@ -39,7 +39,7 @@ Fixed by the maintainer (rulings of 2026-10-23, in the plan):
 
 - `reconstruct3D_wave` is a standalone shared-memory program. `reconstruct3D`,
   `refine3D`, the reconstruction service and their strategies do not use the
-  wave operators; `rec_backend=wave` is reserved for that later integration.
+  wave operators; a wave reconstruction mode is reserved for that later integration.
   `nparts` is refused.
 - Alignment stays on SIMPLE's flat references. Poses and CTF are inputs.
 - No tomography.
@@ -64,11 +64,11 @@ domain module imports a strategy.
 | `src/utils/math/simple_math_ctf.f90` | `electron_wavelength(kv)`, `electron_interaction_constant(kv)` and `electron_scale_link(total_dose, kv, smpd, box)`, the one home of each (the CTF's wavelength; the scale link of section 5) |
 | `src/utils/math/simple_rnd.f90` | `poisson_rnd`, the detector's Poisson sampler |
 | `src/main/ctf/simple_ctf.f90` | public `eval_phase`, the CTF's aberration phase including the phase shift (a required argument), used for the lens transfer |
-| `src/main/volume/simple_pcg_lattice.f90` | the padded lattice shared with the PCG backend: `gather_plane` and `scatter_plane` with the curvature (`ewald_curv`, `plane_loc`, `rim_free`, `win_wraps`), `fold_lattice_accum` (with the Hermitian option for the two-cap planes of the curved models), and `gather_cube` and `scatter_cube`, a particle's rotated spectrum cube for multislice; the scatters' serial rim passes visit only each row's outer segments |
+| `src/main/volume/simple_rec_lattice.f90` | the padded lattice shared with the PCG backend: `gather_plane` and `scatter_plane` with the curvature (`ewald_curv`, `plane_loc`, `rim_free`, `win_wraps`), `fold_lattice_accum` (with the Hermitian option for the two-cap planes of the curved models), and `gather_cube` and `scatter_cube`, a particle's rotated spectrum cube for multislice; the scatters' serial rim passes visit only each row's outer segments |
 | `src/main/image/simple_wave_field.f90` | `wave_field`: a 2D complex field with its own c2c FFTW plans, the native-disk embedding into the twice-finer grid and the crop back, each with its transpose; an optional real field with r2c and c2r plans and the crop of its transform and the transpose (section 3.1) |
 | `src/main/image/simple_wave_imaging.f90` | `wave_imaging`: one thread's 2D chain of one particle (exponential or linear exit wave, lens, intensity, crop) with its linearisation and adjoint; the lens and detection of a given exit wave for multislice; `detect_intensity`, the shot and detector noise of `simulate_scattering` and `simulate_particles`; the model constants `WAVE_PROJECTION`, `WAVE_FIRST_BORN`, `WAVE_RYTOV`, `WAVE_MSLICE` |
 | `src/main/volume/simple_wave_multislice.f90` | `wave_multislice`: one thread's multislice of a particle from its rotated cube's spectrum, with its linearisation and the adjoint sweep |
-| `src/main/volume/simple_wave_projector.f90` | `wave_projector extends pcg_lattice`: the operator over a particle set (the volume's padded transform, the particles' geometry and optics, one `wave_imaging` and one `wave_multislice` per thread); loss and gradient, curvature along a direction, line losses, linearised planes, predictions, exit waves, the terms of the fitted gain; a lens B-factor per particle; `plane_to_image`, a predicted plane as the relative intensity of the native box; per-thread work buffers |
+| `src/main/volume/simple_wave_projector.f90` | `wave_projector extends rec_lattice`: the operator over a particle set (the volume's padded transform, the particles' geometry and optics, one `wave_imaging` and one `wave_multislice` per thread); loss and gradient, curvature along a direction, line losses, linearised planes, predictions, exit waves, the terms of the fitted gain; a lens B-factor per particle; `plane_to_image`, a predicted plane as the relative intensity of the native box; per-thread work buffers |
 | `src/main/opt/simple_nlcg_solver.f90` | `nlcg_objective` (abstract) and `nlcg_solve`: preconditioned Polak-Ribiere nonlinear conjugate gradients with a Gauss-Newton step refined by a parabola, generic for later CTF and pose refinement |
 | `src/main/strategies/search/simple_matcher_ptcl_io.f90` | the observation-batch frame of reconstruction (`rec_state_half`, `rec_obs_oris`, `rec_obs_inv_sig2`, `read_rec_obs_batch`), one copy shared by the PCG worker and the wave objective |
 | `src/main/strategies/parallelization/simple_rec3D_wave_strategy.f90` | `exec_rec3D_wave(params, build)`, the program body, and `rec3D_wave_objective extends nlcg_objective`, whose passes run on the caller's `params` and `build` |
@@ -227,7 +227,7 @@ Per state, in shared memory:
    (`fill_pass_buffer`) when it fits the memory budget, and every later pass
    copies from it; otherwise (the log reports the buffer's status) every pass
    reads the stacks.
-2. **Start**: each half's flat PCG solve (`maxits_pcg`), the ML prior from the
+2. **Start**: each half's flat PCG solve (`maxits_rec`), the ML prior from the
    FSC of the pair
    (`tau`, `hp`), the regularised flat map in closed form (`maxits_ml` coupled
    iterations on top). It is written as `recvol_stateNN_<half>_flat.mrc`.
@@ -235,7 +235,7 @@ Per state, in shared memory:
    (default 4) iterations: preconditioner the PCG backend's, step length from
    the exact slope and the Gauss-Newton curvature `||J d||^2` on a subset (every
    k-th particle of the half, 5% with at least 256 and at most 1000 particles),
-   refined by a parabola through the subset's loss. Support: `pcg_mskfile` when
+   refined by a parabola through the subset's loss. Support: `mskfile` when
    given, else the `mskdiam` sphere.
 4. **Outputs**: the regularised halves `recvol_stateNN_even.mrc`, `_odd.mrc`,
    their mean `recvol_stateNN.mrc`; the unfiltered halves `_even_unfil.mrc`,
@@ -330,7 +330,7 @@ Sub-suites (one tester module each; no CTest entry of their own, so
 
 The tolerances are the plan's measured ones (section 8 of the plan, with their
 evidence); they are not loosened to pass. A change to the operators reruns
-`unit_reconstruction`, `unit_numerics`, `lib_reconstruction` and `pcg_recon`,
+`unit_reconstruction`, `unit_numerics`, `lib_reconstruction` and `rec3D_solve`,
 the PCG identity case, and the thread checks at 1, 11, 16 and 24 threads.
 
 ## 9. Known limits
@@ -361,11 +361,11 @@ the PCG identity case, and the thread checks at 1, 11, 16 and 24 threads.
 
 ## 10. What waits for integration
 
-`rec_backend=wave` in `reconstruct3D` and `refine3D` through the
+A wave reconstruction mode in `reconstruct3D` and `refine3D` through the
 reconstruction service; distributed execution (workers publishing gradient and
 curvature sums, the master stepping); the nonuniform (NU) filter, trailing chains, state
-weight sets and fractional updates; Ewald correction in the PCG and gridding
-backends; CTF and pose refinement; tomography. The objective's particle pass is
+weight sets and fractional updates; Ewald correction in the PCG
+reconstruction; CTF and pose refinement; tomography. The objective's particle pass is
 the piece a worker would run, and `nlcg_solve` needs only gradient sums and
 subset curvatures.
 

@@ -685,7 +685,7 @@ contains
             call average%copy(even)
             call average%add(odd)
             call average%mul(0.5)
-            call evaluate_halfmap_pair(params, 1, even, odd, average, diagnostics, 'gridding', mask_kind='density')
+            call evaluate_halfmap_pair(params, 1, even, odd, average, diagnostics, mask_kind='density')
             call density_envelope%automask3D(params, average, .false., lp_override=params%envmsklp, &
                 &l_report=.false., core=density_core)
             call setup_nu_dmats(even, odd, params%mskdiam, [real ::], fsc_res=diagnostics%res_fsc0143)

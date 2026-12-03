@@ -226,7 +226,6 @@ contains
         type(commander_learn_class_student)     :: xlearn_class_student
         type(commander_predict_classes)         :: xpredict_classes
         ! RECONSTRUCTION PROGRAMS
-        type(commander_volassemble)             :: xvolassemble
         type(commander_rec3D_worker)            :: xrec3D
         ! CHECKER PROGRAMS
         type(commander_check_box)               :: xcheck_box
@@ -330,8 +329,6 @@ contains
             ! RECONSTRUCTION PROGRAMS
             case( 'reconstruct3D' )
                 call xrec3D%execute(cline)
-            case( 'volassemble' )
-                call xvolassemble%execute(cline)
             ! CHECKER PROGRAMS
             case( 'check_box' )
                 call xcheck_box%execute(cline)

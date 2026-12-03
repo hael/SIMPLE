@@ -2,7 +2,7 @@
 module simple_commanders_flex_pca
 use simple_commanders_api, only: autoscale, builder, cmdline, commander_base, file_exists, image, logfhandle, &
     &parameters, simple_end, simple_exception, sp_project, simple_abspath, string
-use simple_defs_flex,      only: COV_LP_OVER_NYQUIST, COV_LP_DEFAULT, COV_MINBOX, FLEX_PCG_MAXITS_DEFAULT, FLEX_PCG_RTOL_DEFAULT
+use simple_defs_flex,      only: COV_LP_OVER_NYQUIST, COV_LP_DEFAULT, COV_MINBOX
 implicit none
 
 #include "simple_local_flags.inc"
@@ -85,30 +85,20 @@ contains
         call derive_flex_pca_sampling(cline)
         call derive_flex_pca_band(cline)
         if( .not.cline%defined('objfun') )      call cline%set('objfun','euclid')
-        call apply_flex_pca_pcg_defaults(cline)
+        call apply_flex_pca_rec_defaults(cline)
     end subroutine apply_flex_pca_defaults
 
-    !> rec_backend=pcg defaults: the coupled M-step on the PCG operator, warm-started from the gridding solution
-    !! and capped at maxits_pcg; maxits_pcg=0 ships the gridding solution unchanged. The state maps follow
-    !! rec_states_backend (default gridding), not rec_backend.
-    subroutine apply_flex_pca_pcg_defaults( cline )
+    !> the coupled M-step on the PCG operator, from zero at the common maxits_rec budget (at least one iteration)
+    subroutine apply_flex_pca_rec_defaults( cline )
         class(cmdline), intent(inout) :: cline
-        type(string) :: backend
-        ! the masked PCG M-step is the default basis estimator; gridding stays an option
-        if( .not.cline%defined('rec_backend') ) call cline%set('rec_backend', 'pcg')
-        backend = cline%get_carg('rec_backend')
-        if( trim(backend%to_char()) /= 'pcg' )then
-            call backend%kill
-            return
-        endif
-        call backend%kill
         ! the solvent mask is a user input (the support the basis is solved on), never derived here;
         ! without one the PCG solve runs on the spherical mskdiam support
-        if( .not.cline%defined('pcg_mskfile') ) write(logfhandle,'(A)') '>>> FLEX_PCA rec_backend=pcg without pcg_mskfile: &
-            &the basis is solved on the spherical mskdiam support (pass pcg_mskfile=<solvent mask> for the envelope)'
-        if( .not.cline%defined('maxits_pcg') ) call cline%set('maxits_pcg', FLEX_PCG_MAXITS_DEFAULT)
-        if( .not.cline%defined('rtol') )       call cline%set('rtol', FLEX_PCG_RTOL_DEFAULT)
-    end subroutine apply_flex_pca_pcg_defaults
+        if( .not.cline%defined('mskfile') ) write(logfhandle,'(A)') '>>> FLEX_PCA without mskfile: &
+            &the basis is solved on the spherical mskdiam support (pass mskfile=<solvent mask> for the envelope)'
+        if( cline%defined('maxits_rec') )then
+            if( cline%get_iarg('maxits_rec') < 1 ) THROW_HARD('flex_pca solves the basis with at least one PCG iteration (maxits_rec>=1)')
+        endif
+    end subroutine apply_flex_pca_rec_defaults
 
 
     !> Whether this run lets the data set the state count. Read straight off the cmdline because it

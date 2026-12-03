@@ -580,15 +580,15 @@ contains
             &', null fraction ', state%summary%null_fraction, ', band support ', &
             &(state%summary%supported_fraction(iband), iband=1,state%summary%n_bands)
         if( .not. (NU_DEV_OUTPUT .and. nu_l_report) ) return
-        write(logfhandle,'(A,I0)')   '    pcg_nu_candidate_count=', state%summary%n_candidates
-        write(logfhandle,'(A,F10.6)') '    pcg_nu_observed_fraction=', state%summary%observed_fraction
-        write(logfhandle,'(A,F10.6)') '    pcg_nu_uncertain_fraction=', state%summary%uncertain_fraction
-        write(logfhandle,'(A,ES14.6)') '    pcg_nu_calibration_temperature=', &
+        write(logfhandle,'(A,I0)')   '    rec_nu_candidate_count=', state%summary%n_candidates
+        write(logfhandle,'(A,F10.6)') '    rec_nu_observed_fraction=', state%summary%observed_fraction
+        write(logfhandle,'(A,F10.6)') '    rec_nu_uncertain_fraction=', state%summary%uncertain_fraction
+        write(logfhandle,'(A,ES14.6)') '    rec_nu_calibration_temperature=', &
             &state%summary%calibration_temperature
-        write(logfhandle,'(A,ES14.6)') '    pcg_nu_null_bias_median=', state%summary%null_bias_median
-        write(logfhandle,'(A,ES14.6)') '    pcg_nu_null_bias_mad=', state%summary%null_bias_mad
-        write(logfhandle,'(A,ES14.6)') '    pcg_nu_null_bias_threshold=', state%summary%null_bias_threshold
-        write(logfhandle,'(A,A)') '    pcg_nu_evidence_provenance=', trim(state%summary%provenance)
+        write(logfhandle,'(A,ES14.6)') '    rec_nu_null_bias_median=', state%summary%null_bias_median
+        write(logfhandle,'(A,ES14.6)') '    rec_nu_null_bias_mad=', state%summary%null_bias_mad
+        write(logfhandle,'(A,ES14.6)') '    rec_nu_null_bias_threshold=', state%summary%null_bias_threshold
+        write(logfhandle,'(A,A)') '    rec_nu_evidence_provenance=', trim(state%summary%provenance)
     end subroutine print_nu_evidence_summary
 
     subroutine validate_compact_evidence_state( state )

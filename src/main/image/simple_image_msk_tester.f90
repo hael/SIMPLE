@@ -135,7 +135,7 @@ contains
         call unmemoize_mask_coords ! leave no module state behind
     end subroutine run_all_mask_tests
 
-    !> the density support of the PCG solve (build_pcg_density_support: automask3D, not tight, low-passed at
+    !> the density support of the PCG solve (build_rec_density_support: automask3D, not tight, low-passed at
     !! envmsklp) on two Gaussian blobs off the centre of a 144 A box. The support reaches (binwidth + edge) *
     !! smpd = 10.5 A beyond its binary core, 4.2 sigma of the wider blob, beyond which a 3D Gaussian keeps less
     !! than 5e-4 of its mass: with the blob centres in the core it holds at least 0.999 of the phantom's mass.

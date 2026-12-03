@@ -12,7 +12,7 @@ use simple_cartesian_fourier, only: center_embed_real3d, center_crop_real3d, &
 use simple_gridding,          only: kb_stencil_envelope_1d, kb_stencil_centered_crop_inv_envelope_1d
 use simple_image,             only: image
 use simple_kbinterpol,        only: kbinterpol
-use simple_pcg_lattice,       only: pcg_lattice
+use simple_rec_lattice,       only: rec_lattice
 use simple_test_utils
 implicit none
 private
@@ -493,10 +493,10 @@ end subroutine test_centered_embed_crop
 !! deposition envelope normalised at the centre, its inverse the product of the inverse factors).
 subroutine test_centered_crop_envelope()
     type(kbinterpol)                :: kbwin
-    class(pcg_lattice), allocatable :: lat
+    class(rec_lattice), allocatable :: lat
     real,               allocatable :: env_padded(:), inv1d(:), legacy_inv1d(:)
     real,               allocatable :: legacy_env3(:, :, :), legacy_invenv3(:, :, :)
-    real,               allocatable :: pcg_env(:, :, :), pcg_invenv(:, :, :)
+    real,               allocatable :: rec_env(:, :, :), rec_invenv(:, :, :)
     real                            :: center_value, max_env_error, max_factor_error, max_invenv_error
     integer                         :: i, j, k, offset
 
@@ -534,18 +534,18 @@ subroutine test_centered_crop_envelope()
 
     allocate(lat)
     call lat%new_lattice(BOX, 1.0)
-    pcg_env = lat%native_deposition_envelope()
-    pcg_env = pcg_env/pcg_env(BOX/2 + 1, BOX/2 + 1, BOX/2 + 1)
-    allocate (pcg_invenv(BOX, BOX, BOX))
+    rec_env = lat%native_deposition_envelope()
+    rec_env = rec_env/rec_env(BOX/2 + 1, BOX/2 + 1, BOX/2 + 1)
+    allocate (rec_invenv(BOX, BOX, BOX))
     do k = 1, BOX
         do j = 1, BOX
             do i = 1, BOX
-                pcg_invenv(i, j, k) = inv1d(i)*inv1d(j)*inv1d(k)
+                rec_invenv(i, j, k) = inv1d(i)*inv1d(j)*inv1d(k)
             end do
         end do
     end do
-    max_env_error = maxval(abs(pcg_env - legacy_env3))
-    max_invenv_error = maxval(abs(pcg_invenv - legacy_invenv3)/max(1.0, abs(legacy_invenv3)))
+    max_env_error = maxval(abs(rec_env - legacy_env3))
+    max_invenv_error = maxval(abs(rec_invenv - legacy_invenv3)/max(1.0, abs(legacy_invenv3)))
     call assert_true(max_env_error <= ENVELOPE_TOL, &
         &'PCG envelope changed after the neutral extraction')
     call assert_true(max_invenv_error <= ENVELOPE_TOL, &

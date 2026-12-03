@@ -1,13 +1,18 @@
-!@descr: white-box self-test of the flex_pca PCG M-step operator (submodule of simple_flex_pca_pcg)
-! test_flex_pcg_operator reads flex_pcg_t's private components and kernels, so it is a submodule of the
+!@descr: white-box self-test of the flex_pca PCG M-step operator (submodule of simple_flex_pca_coupled_op)
+! test_flex_coupled_operator reads flex_coupled_op's private components and kernels, so it is a submodule of the
 ! operator's module; as a *_tester file it is built only with BUILD_TESTS=ON. The dense-lattice scatters
-! and folds it compares the band-list path against (check D) live here with it. simple_flex_pcg_tester
+! and folds it compares the band-list path against (check D) live here with it. simple_flex_coupled_op_tester
 ! asserts the six checks by name.
-submodule (simple_flex_pca_pcg) simple_flex_pca_pcg_tester
-use simple_core_module_api, only: KBWINSZ
-use simple_rnd,             only: gasdev, ran3
-use simple_test_utils,      only: set_fixed_seed
-use simple_ori_utils,       only: euler2m
+submodule (simple_flex_pca_coupled_op) simple_flex_pca_coupled_op_tester
+use simple_core_module_api,     only: KBWINSZ
+use simple_rnd,                 only: gasdev, ran3
+use simple_test_utils,          only: set_fixed_seed
+use simple_ori_utils,           only: euler2m
+use simple_flex_lattice_volume, only: flex_lattice_volume
+use simple_rec_samples,         only: rec_samples
+use simple_rec_lattice,         only: plane_loc
+use simple_cartesian_fourier,   only: gather_packed_window
+use simple_gridding,            only: kb_stencil_envelope_1d
 implicit none
 #include "simple_local_flags.inc"
 
@@ -16,19 +21,19 @@ contains
     !> Self-test on a random volume: (A) kernel operator vs the exact nonuniform-DFT Gram; (B) 2x rhs deposit vs the
     !! exact adjoint; (C) box <= 32: CG recovery from central-slice samples on a sphere; (D) band-list kernels and
     !! rhs vs the dense fold, bitwise; (E) operator symmetry; (F) unregularised PSD and ridge-regularised PD.
-    module subroutine test_flex_pcg_operator( box, nsamples, l_pass, passes, sweep )
+    module subroutine test_flex_coupled_operator( box, nsamples, l_pass, passes, sweep )
         integer,           intent(in)            :: box, nsamples
         logical,           intent(out)           :: l_pass
         logical,           optional, intent(out) :: passes(6)
         logical,           optional, intent(in)  :: sweep !< (C) over all twelve settings (default: the baseline)
-        type(flex_pcg_t)         :: op
-        type(flex_pcg_outcome_t) :: out
+        type(flex_coupled_op)         :: op
+        type(flex_mstep_outcome_t) :: out
         real,        allocatable :: kacc(:,:), kpk(:,:), u(:,:,:,:), hu(:,:,:,:), eu4(:,:,:,:)
         real,        allocatable :: v4(:,:,:,:), hv4(:,:,:,:), hy4(:,:,:,:), h0x4(:,:,:,:), h0y4(:,:,:,:)
-        real,        allocatable :: lam_save(:)
+        real,        allocatable :: lam_save(:), env(:,:,:), env1d(:)
         real,        allocatable :: kacc4(:,:,:,:), kpk4(:,:,:,:)
         complex,     allocatable :: racc4(:,:,:,:), rpk4(:,:,:,:)
-        real,        allocatable :: locs(:,:), wts(:), b4(:,:,:,:), x4(:,:,:,:), rho_t(:,:,:,:), ut(:,:,:)
+        real,        allocatable :: locs(:,:), wts(:), b4(:,:,:,:), x4(:,:,:,:), ut(:,:,:)
         complex,     allocatable :: racc(:,:), rpk(:,:)
         real(dp),    allocatable :: be(:,:,:), eu(:,:,:), bx(:,:,:)
         complex(dp), allocatable :: ex(:), ey(:), ez(:), ysmp(:)
@@ -38,7 +43,7 @@ contains
         real(dp)                 :: xhy, hxy, xhx, yhy, xh0, yh0, sym_rel, sym_tol, lift_rel
         real(dp)                 :: xnorm, ynorm, h0xnorm, h0ynorm
         real                     :: w(3,3,3), loc(3), loc2(3), ctr, sig, dx, dy, dz, rotp(3,3), ang(3)
-        integer                  :: i, j, k, s, sgn, i0(3), wdim, iwinsz, nyq, nyqsq, ns, ip, h, kk, rho_lb(3), rho_ub(3)
+        integer                  :: i, j, k, s, sgn, i0(3), wdim, iwinsz, nyq, nyqsq, ns, ip, h, kk
         integer                  :: c, np, isw
         real                     :: mfrac, nlev, lamv, lamr(3)
         real(dp)                 :: yrms
@@ -48,9 +53,19 @@ contains
         if( present(sweep) ) l_sweep = sweep
         call op%new(box, 1.0, 1)
         call op%set_band(op%Rnat)
+        ! the native-lattice KB gather envelope E of the exact-DFT comparisons, unity at the centre
+        call kb_stencil_envelope_1d(op%kbwin, box, env1d)
+        allocate(env(box,box,box))
+        do k = 1, box
+            do j = 1, box
+                do i = 1, box
+                    env(i,j,k) = env1d(i)*env1d(j)*env1d(k)
+                end do
+            end do
+        end do
         wdim   = 2*ceiling(KBWINSZ - 0.5) + 1
         iwinsz = ceiling(KBWINSZ - 0.5)
-        if( wdim /= 3 ) THROW_HARD('test_flex_pcg_operator assumes the 3-tap KB window')
+        if( wdim /= 3 ) THROW_HARD('test_flex_coupled_operator assumes the 3-tap KB window')
         nyq = box/2
         c   = box/2 + 1
         twopi_n = 2.0_dp * PI / real(box,dp)
@@ -74,7 +89,7 @@ contains
         allocate(ex(box), ey(box), ez(box))
         ! ================= (A) operator against the exact Gram =================
         ! band-limited apodized input Pi(E u), as the operator sees it
-        eu4(:,:,:,1) = op%env * u(:,:,:,1)
+        eu4(:,:,:,1) = env * u(:,:,:,1)
         call op%bandlimit_img(eu4(:,:,:,1), op%nimg)
         allocate(eu(box,box,box), be(box,box,box), source=0.0_dp)
         eu = real(eu4(:,:,:,1),dp)
@@ -90,14 +105,11 @@ contains
         ! E Pi (exact Gram): band-limit the reference the way the operator band-limits its output
         eu4(:,:,:,1) = real(be)
         call op%bandlimit_img(eu4(:,:,:,1), op%nimg)
-        be = real(op%env,dp) * real(eu4(:,:,:,1),dp)
+        be = real(env,dp) * real(eu4(:,:,:,1),dp)
         ! the kernel operator on the same samples and mates
         call op%alloc_accum(kacc)
         allocate(kacc4(op%npairs, op%lims3(1,2)-op%lims3(1,1)+1, op%lims3(2,2)-op%lims3(2,1)+1, &
             &op%lims3(3,2)-op%lims3(3,1)+1), source=0.0)
-        rho_lb = [-(iwinsz+1), -nyq-iwinsz-1, -nyq-iwinsz-1]
-        rho_ub = [ nyq+iwinsz+1, nyq+iwinsz+1, nyq+iwinsz+1]
-        allocate(rho_t(1, rho_ub(1)-rho_lb(1)+1, rho_ub(2)-rho_lb(2)+1, rho_ub(3)-rho_lb(3)+1), source=0.0)
         do s = 1, nsamples
             do sgn = 1, -1, -2
                 loc2 = real(op%padf) * real(sgn) * locs(:,s)
@@ -110,7 +122,6 @@ contains
                     call op%scatter_pairs_nowrap(i0, w, [wts(s)], 1.0, kacc)
                     call scatter_pairs_nowrap_dense(op, i0, w, [wts(s)], 1.0, kacc4)
                 endif
-                call deposit_density(real(sgn)*locs(:,s), wts(s), rho_t)
             end do
         end do
         call op%alloc_packed(kpk)
@@ -129,10 +140,10 @@ contains
             &'  mismatching slots=', nmiss, '  dense mass outside the list=', count(kpk4 /= 0.0), '  pass=', pass_d
         deallocate(kpk4)
         call op%finalize(kpk)
-        eu4(:,:,:,1) = op%env * u(:,:,:,1)
+        eu4(:,:,:,1) = env * u(:,:,:,1)
         call op%apply_operator(eu4, hu)
-        hu(:,:,:,1) = op%env * hu(:,:,:,1)
-        call op%prep_floor(rho_t, rho_lb)
+        hu(:,:,:,1) = env * hu(:,:,:,1)
+        call op%prep_floor
         ! Test the B iterated by cg_core directly. The envelope factors above belong only to
         ! the exact-DFT comparison; wrapping just one side in E produces a non-symmetric E*B.
         allocate(v4(box,box,box,1), hv4(box,box,box,1), hy4(box,box,box,1))
@@ -176,7 +187,7 @@ contains
         write(logfhandle,'(A,ES10.3,A,ES10.3,A,ES10.3,A,ES10.3,A,L1)') &
             &'>>> FLEX PCG TEST (F) quadratic forms: xH0x=', xh0, ' yH0y=', yh0, &
             &'  actual lam=', real(lam_save(1),dp), ' ridge-lift relative error=', lift_rel, ' pass=', pass_f
-        deallocate(v4, hv4, hy4, h0x4, h0y4, lam_save, rho_t)
+        deallocate(v4, hv4, hy4, h0x4, h0y4, lam_save)
         call compare3(be, real(hu(:,:,:,1),dp), cc, scale, err, na, nb)
         write(logfhandle,'(A,I0,A,I0,A,F8.5,A,F10.5,A,ES10.3,A,ES10.3)') '>>> FLEX PCG TEST (A) operator box=', box, &
             &' samples=', nsamples, '  kernel vs exact Gram: corr=', real(cc), '  LS scale=', real(scale), &
@@ -283,8 +294,7 @@ contains
                 call sample_exact(eu, ysmp(s))
             end do
             yrms = sqrt(sum(abs(ysmp)**2) / real(ns,dp))
-            ! kernels on the 2x lattice and the 1x gridding density (independent of the data)
-            allocate(rho_t(1, rho_ub(1)-rho_lb(1)+1, rho_ub(2)-rho_lb(2)+1, rho_ub(3)-rho_lb(3)+1), source=0.0)
+            ! kernels on the 2x lattice (independent of the data)
             call op%alloc_accum(kacc)
             do s = 1, ns
                 loc  = locs(:,s)
@@ -296,7 +306,6 @@ contains
                 else
                     call op%scatter_pairs_nowrap(i0, w, [1.0], 1.0, kacc)
                 endif
-                call deposit_density(loc, 1.0, rho_t)
             end do
             call op%alloc_packed(kpk)
             call op%fold_accum(kacc, kpk)
@@ -331,7 +340,7 @@ contains
                 call op%fold_rhs(racc, rpk)
                 call op%finalize_rhs(rpk, b4)
                 x4 = 0.0
-                call op%cg_core(b4, x4, rho_t, rho_lb, 60, 1.0e-4, out, 'FLEX PCG TEST (C)')
+                call op%cg_core(b4, x4, 60, 1.0e-4, out, 'FLEX PCG TEST (C)')
                 ut = u(:,:,:,1) * op%mask
                 err = sqrt(sum((real(x4(:,:,:,1),dp) - real(ut,dp))**2)) / sqrt(sum(real(ut,dp)**2))
                 call lowpass(x4(:,:,:,1), nyq/2)
@@ -346,7 +355,7 @@ contains
                 deallocate(rpk)
             end do
             write(logfhandle,'(A,I0,A,I0)') '>>> FLEX PCG TEST (C) slices=', np, ' samples=', ns
-            deallocate(kpk, b4, x4, rho_t, ut, ysmp)
+            deallocate(kpk, b4, x4, ut, ysmp)
         endif
         l_pass = pass_a .and. pass_b .and. pass_c .and. pass_d .and. pass_e .and. pass_f
         if( present(passes) ) passes = [pass_a, pass_b, pass_c, pass_d, pass_e, pass_f]
@@ -361,27 +370,6 @@ contains
 
     contains
 
-        !> Add one sample to the native half-lattice density used by prep_floor.
-        subroutine deposit_density( p, weight, rho )
-            real, intent(in)    :: p(3), weight
-            real, intent(inout) :: rho(:,:,:,:)
-            real    :: ppos(3), wrho(3,3,3)
-            integer :: base(3), ii, jj, ll, ir, jr, lr
-            ppos = p
-            if( ppos(1) < 0.0 ) ppos = -ppos
-            base = nint(ppos) - iwinsz
-            call op%kbwin%apod_mat_3d_fast(ppos, iwinsz, wdim, wrho)
-            do ll = 1, wdim
-                lr = base(3) + ll - rho_lb(3)
-                do jj = 1, wdim
-                    jr = base(2) + jj - rho_lb(2)
-                    do ii = 1, wdim
-                        ir = base(1) + ii - rho_lb(1)
-                        rho(1,ir,jr,lr) = rho(1,ir,jr,lr) + weight*wrho(ii,jj,ll)
-                    end do
-                end do
-            end do
-        end subroutine deposit_density
 
         !> separable exponentials of one sample position
         subroutine exps( p )
@@ -469,12 +457,12 @@ contains
             err_ = sqrt(sum((a - scale_*bb)**2)) / max(na_, 1.0e-30_dp)
         end subroutine compare3
 
-    end subroutine test_flex_pcg_operator
+    end subroutine test_flex_coupled_operator
 
     ! ---------------- dense-lattice references of check (D) ----------------
 
     pure subroutine scatter_pairs_nowrap_dense( self, i0, w, dpack, val, kacc )
-        class(flex_pcg_t), intent(in)    :: self
+        class(flex_coupled_op), intent(in)    :: self
         integer,           intent(in)    :: i0(3)
         real,              intent(in)    :: w(self%wdim,self%wdim,self%wdim), dpack(:), val
         real,              intent(inout) :: kacc(:,:,:,:)
@@ -494,7 +482,7 @@ contains
     end subroutine scatter_pairs_nowrap_dense
 
     pure subroutine scatter_pairs_wrap_dense( self, i0, w, dpack, val, kacc )
-        class(flex_pcg_t), intent(in)    :: self
+        class(flex_coupled_op), intent(in)    :: self
         integer,           intent(in)    :: i0(3)
         real,              intent(in)    :: w(self%wdim,self%wdim,self%wdim), dpack(:), val
         real,              intent(inout) :: kacc(:,:,:,:)
@@ -514,7 +502,7 @@ contains
     end subroutine scatter_pairs_wrap_dense
 
     pure subroutine scatter_rhs_nowrap_dense( self, i0, w, vals, racc )
-        class(flex_pcg_t), intent(in)    :: self
+        class(flex_coupled_op), intent(in)    :: self
         integer,           intent(in)    :: i0(3)
         real,              intent(in)    :: w(self%wdim,self%wdim,self%wdim)
         complex,           intent(in)    :: vals(:)
@@ -533,7 +521,7 @@ contains
     end subroutine scatter_rhs_nowrap_dense
 
     pure subroutine scatter_rhs_wrap_dense( self, i0, w, vals, racc )
-        class(flex_pcg_t), intent(in)    :: self
+        class(flex_coupled_op), intent(in)    :: self
         integer,           intent(in)    :: i0(3)
         real,              intent(in)    :: w(self%wdim,self%wdim,self%wdim)
         complex,           intent(in)    :: vals(:)
@@ -552,7 +540,7 @@ contains
     end subroutine scatter_rhs_wrap_dense
 
     subroutine fold_accum_dense( self, kacc, kpk )
-        type(flex_pcg_t),  intent(inout)              :: self
+        type(flex_coupled_op),  intent(inout)              :: self
         real,              allocatable, intent(inout) :: kacc(:,:,:,:)
         real,              intent(inout)              :: kpk(:,:,:,:)
         integer :: h, hh, k, m, phys(3), ih, ik, im
@@ -576,7 +564,7 @@ contains
     end subroutine fold_accum_dense
 
     subroutine fold_rhs_dense( self, racc, rpk )
-        type(flex_pcg_t),     intent(inout)              :: self
+        type(flex_coupled_op),     intent(inout)              :: self
         complex,              allocatable, intent(inout) :: racc(:,:,:,:)
         complex,              intent(inout)              :: rpk(:,:,:,:)
         integer :: h, hh, k, m, phys(3), ih, ik, im
@@ -599,4 +587,202 @@ contains
         deallocate(racc)
     end subroutine fold_rhs_dense
 
-end submodule simple_flex_pca_pcg_tester
+    module subroutine test_flex_gather_adjoint( box, passes )
+        integer, intent(in)  :: box
+        logical, intent(out) :: passes(4)
+        integer, parameter :: NPL = 6, NTEAM = 4
+        type(flex_coupled_op)                :: op
+        type(flex_lattice_volume)       :: vol
+        type(rec_samples)               :: smp
+        type(rec_samples), allocatable  :: smp_t(:)
+        type(fplane_type), allocatable  :: fout_t(:)
+        type(sym)                       :: c1
+        type(ori)                       :: os(NPL)
+        type(fplane_type)               :: fpls(NPL), fout
+        type(image)                     :: wimg
+        real,              allocatable  :: u(:,:,:), dep(:,:,:), emb(:,:,:), b(:,:,:,:)
+        complex,           allocatable  :: cmat(:,:,:), racc(:,:), rpk(:,:), gp(:,:), pser(:,:,:), pteam(:,:,:)
+        real(dp)                        :: dsc(1,NPL), lhs, lhs_nc, rhs, rel, rel_nc, tol, wk
+        real                            :: rot(3,3), loc(3), w(3,3,3)
+        logical                         :: valid(NPL)
+        integer                         :: R, pf, p, h, k, i, j, kk, nmiss, nmiss_t, i0(3), nyq_disk, hsq, kmax
+        complex                         :: v_nc
+        call set_fixed_seed(20261202)
+        call op%new(box, 1.0, 1)
+        call op%set_band(op%Rnat)
+        R  = op%Rnat
+        pf = op%padf
+        ! a random band-limited volume: the right-hand side band-limits, so S^H is the transpose on that band
+        allocate(u(box,box,box))
+        do kk = 1, box
+            do j = 1, box
+                do i = 1, box
+                    u(i,j,kk) = ran3() - 0.5
+                end do
+            end do
+        end do
+        call op%bandlimit_img(u, op%nimg)
+        call vol%new(box, 1.0)
+        call vol%set_rmat(u)
+        call vol%prepare
+        ! planes on the native disc (k <= 0, the k = 0 row Hermitian as a real image's), unit transfer
+        do p = 1, NPL
+            call os(p)%new(.false.)
+            call os(p)%set_euler([360.*ran3(), 180.*ran3(), 360.*ran3()])
+            allocate(fpls(p)%cmplx_plane(-R:R,-R:0), fpls(p)%transfer_plane(-R:R,-R:0), fpls(p)%ctfsq_plane(-R:R,-R:0))
+            fpls(p)%transfer_plane = cmplx(1.,0.)
+            fpls(p)%ctfsq_plane    = 1.
+            fpls(p)%frlims         = 0
+            fpls(p)%frlims(1,:)    = [-pf*R, pf*R]
+            fpls(p)%frlims(2,:)    = [-pf*R, pf*R]
+            fpls(p)%nyq            = pf*R
+            do k = -R, 0
+                do h = -R, R
+                    fpls(p)%cmplx_plane(h,k) = cmplx(gasdev(), gasdev())
+                end do
+            end do
+            do h = 1, R
+                fpls(p)%cmplx_plane(-h,0) = conjg(fpls(p)%cmplx_plane(h,0))
+            end do
+            fpls(p)%cmplx_plane(0,0) = cmplx(real(fpls(p)%cmplx_plane(0,0)), 0.)
+        end do
+        ! <S u, y> over the full disc (the k < 0 half twice, the k = 0 row once)
+        allocate(fout%cmplx_plane(-R:R,-R:0), source=cmplx(0.,0.))
+        fout%nyq = fpls(1)%nyq
+        lhs = 0._dp
+        do p = 1, NPL
+            call vol%project_plane(smp, os(p), fpls(p), fout, .false.)
+            do k = -R, 0
+                wk = merge(1._dp, 2._dp, k == 0)
+                do h = -R, R
+                    lhs = lhs + wk*real(conjg(cmplx(fout%cmplx_plane(h,k),kind=dp))*cmplx(fpls(p)%cmplx_plane(h,k),kind=dp),dp)
+                end do
+            end do
+        end do
+        ! <u, S^H y> through the operator's right-hand side, scaled by padf^2 box^3 (pf^2 deposit, unnormalized inverse)
+        call c1%new('c1')
+        dsc   = 1._dp
+        valid = .true.
+        call op%alloc_rhs_accum(racc)
+        call op%accumulate_rhs(racc, c1, os, fpls, dsc, valid, NPL)
+        call op%alloc_rhs_packed(rpk)
+        call op%fold_rhs(racc, rpk)
+        allocate(b(box,box,box,1))
+        call op%finalize_rhs(rpk, b)
+        rhs = sum(real(u,dp)*real(b(:,:,:,1),dp)) / (real(pf,dp)**2 * real(box,dp)**3)
+        tol = 32._dp*real(epsilon(1.0),dp)*sqrt(real(box,dp)**3)
+        rel = abs(lhs - rhs) / max(abs(lhs), abs(rhs), 1.e-30_dp)
+        ! the padded transform prepare makes, for the direct gathers below
+        dep = op%native_deposition_envelope()
+        allocate(emb(op%boxpd,op%boxpd,op%boxpd), source=0.)
+        emb(op%pad_off+1:op%pad_off+box,op%pad_off+1:op%pad_off+box,op%pad_off+1:op%pad_off+box) = u / dep
+        call wimg%new([op%boxpd,op%boxpd,op%boxpd], 1.0)
+        call wimg%set_rmat(emb, .false.)
+        call wimg%fft
+        allocate(cmat(op%cdim(1),op%cdim(2),op%cdim(3)), gp(-R:R,-R:R))
+        call wimg%get_cmat_sub(cmat)
+        call wimg%kill
+        ! (H) the same sum with the conjugate dropped from the gather; (I) S against gather_plane, bitwise
+        lhs_nc   = 0._dp
+        nmiss    = 0
+        nyq_disk = op%sqlp   ! the capped disc of rec_samples new_plane at a full-Nyquist band
+        do p = 1, NPL
+            call vol%project_plane(smp, os(p), fpls(p), fout, .false.)
+            rot = os(p)%get_mat()
+            call op%gather_plane(cmat, rot, 0.0, gp)
+            do h = -R, R
+                hsq = h*h
+                if( hsq > nyq_disk ) cycle
+                kmax = int(sqrt(real(nyq_disk - hsq)))
+                do k = max(-R,-kmax), 0
+                    if( hsq + k*k <= R*R )then
+                        if( fout%cmplx_plane(h,k) /= gp(h,k) ) nmiss = nmiss + 1
+                    endif
+                    loc = plane_loc(op, h, k, rot, 0.0)
+                    i0  = nint(loc) - op%iwinsz
+                    call op%kbwin%apod_mat_3d_fast(loc, op%iwinsz, op%wdim, w)
+                    v_nc = op%padsc*gather_noconj(cmat, lbound(op%wrap,1), op%wrap, i0, w)
+                    wk   = merge(1._dp, 2._dp, k == 0)
+                    lhs_nc = lhs_nc + wk*real(conjg(cmplx(v_nc,kind=dp))*cmplx(fpls(p)%cmplx_plane(h,k),kind=dp),dp)
+                end do
+            end do
+        end do
+        rel_nc = abs(lhs_nc - rhs) / max(abs(lhs_nc), abs(rhs), 1.e-30_dp)
+        ! (J) each plane projected by a forced team of per-thread sets, against the serial projection
+        allocate(pser(-R:R,-R:0,NPL), pteam(-R:R,-R:0,NPL), source=cmplx(0.,0.))
+        do p = 1, NPL
+            call vol%project_plane(smp, os(p), fpls(p), fout, .true.)
+            pser(:,:,p) = fout%cmplx_plane(-R:R,-R:0)
+        end do
+        allocate(smp_t(NTEAM), fout_t(NTEAM))
+        do i = 1, NTEAM
+            call vol%project_plane(smp_t(i), os(1), fpls(1), fout_t(i), .true.)
+        end do
+        !$omp parallel do num_threads(NTEAM) default(shared) private(p,i) schedule(static,1)
+        do p = 1, NPL
+            i = 1
+            !$ i = omp_get_thread_num() + 1
+            call vol%project_plane(smp_t(i), os(p), fpls(p), fout_t(i), .true.)
+            pteam(:,:,p) = fout_t(i)%cmplx_plane(-R:R,-R:0)
+        end do
+        !$omp end parallel do
+        nmiss_t = count(pser /= pteam)
+        passes(1) = rel <= tol
+        passes(2) = rel_nc > tol
+        passes(3) = nmiss == 0
+        passes(4) = nmiss_t == 0
+        write(logfhandle,'(A,I0,A,ES10.3,A,ES10.3,A,L1)') '>>> FLEX GATHER TEST (G) box=', box, ' adjoint: relative error=', &
+            &rel, ' tolerance=', tol, ' pass=', passes(1)
+        write(logfhandle,'(A,ES10.3,A,L1)') '>>> FLEX GATHER TEST (H) conjugate dropped: relative error=', rel_nc, &
+            &' fails the tolerance=', passes(2)
+        write(logfhandle,'(A,I0,A,L1)') '>>> FLEX GATHER TEST (I) S vs gather_plane: differing samples=', nmiss, ' pass=', passes(3)
+        write(logfhandle,'(A,I0,A,I0,A,L1)') '>>> FLEX GATHER TEST (J) team of ', NTEAM, ' vs serial: differing samples=', &
+            &nmiss_t, ' pass=', passes(4)
+        do i = 1, NTEAM
+            call smp_t(i)%kill
+        end do
+        do p = 1, NPL
+            call os(p)%kill
+        end do
+        call smp%kill
+        call vol%kill
+        call op%kill
+        call c1%kill
+
+    contains
+
+        !> gather_packed_window without the conjugate of the h < 0 half: the negative control's defect
+        pure complex function gather_noconj( cm, wlo, wrap, j0, ww ) result( val )
+            complex, intent(in) :: cm(:,:,:)
+            integer, intent(in) :: wlo
+            integer, intent(in) :: wrap(wlo:)
+            integer, intent(in) :: j0(3)
+            real,    intent(in) :: ww(:,:,:)
+            integer :: di, dj, dk, hh, kq, mm, ph, pk, pm, ny, nz
+            ny  = size(cm,2)
+            nz  = size(cm,3)
+            val = cmplx(0.,0.)
+            do dk = 1, size(ww,3)
+                mm = wrap(j0(3)+dk-1)
+                do dj = 1, size(ww,2)
+                    kq = wrap(j0(2)+dj-1)
+                    do di = 1, size(ww,1)
+                        hh = wrap(j0(1)+di-1)
+                        if( hh >= 0 )then
+                            ph = hh+1
+                            pk = kq+1; if( kq < 0 ) pk = pk+ny
+                            pm = mm+1; if( mm < 0 ) pm = pm+nz
+                        else
+                            ph = -hh+1
+                            pk = -kq+1; if( -kq < 0 ) pk = pk+ny
+                            pm = -mm+1; if( -mm < 0 ) pm = pm+nz
+                        endif
+                        val = val + ww(di,dj,dk)*cm(ph,pk,pm)
+                    end do
+                end do
+            end do
+        end function gather_noconj
+
+    end subroutine test_flex_gather_adjoint
+
+end submodule simple_flex_pca_coupled_op_tester

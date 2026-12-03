@@ -2,8 +2,6 @@
 module simple_commanders_rec
 use simple_commanders_api
 use simple_matcher_2Dprep
-use simple_matcher_3Drec, only: calc_3Drec
-use simple_sigma2_files, only: load_sigma2
 implicit none
 #include "simple_local_flags.inc"
 
@@ -39,7 +37,7 @@ contains
         type(parameters), target :: params
         type(builder),    target :: build
         if( cline%defined('nparts') )then
-            THROW_HARD('reconstruct3D_wave runs in shared memory; distributed execution comes with rec_backend=wave')
+            THROW_HARD('reconstruct3D_wave runs in shared memory; no distributed execution yet')
         endif
         if( .not. cline%defined('total_dose') )then
             THROW_HARD('reconstruct3D_wave needs total_dose, the dose that gives the gain of the scale link')
@@ -71,7 +69,7 @@ contains
     end subroutine exec_rec3D
 
     subroutine exec_rec3D_distr_worker( self, cline )
-        use simple_rec3D_pcg_strategy, only: execute_rec3D_pcg_worker
+        use simple_rec3D_exec, only: rec3D_worker_exec
         use simple_state_weight_set,   only: state_weight_set
         class(commander_rec3D_worker), intent(inout) :: self
         class(cmdline),                intent(inout) :: cline
@@ -80,7 +78,6 @@ contains
         type(state_weight_set) :: wset
         integer, allocatable   :: pinds(:)
         integer                :: nptcls2update
-        logical                :: l_sigma_loaded
         call build%init_params_and_build_general_tbox(cline, params)
         call build%build_strategy3D_tbox(params)
         if( cline%defined('pindfile') )then
@@ -99,23 +96,10 @@ contains
         endif
         ! m_estimator=flex: every particle weighs into the states of the project's state weight set
         if( params%l_m_estimator_flex ) call wset%new(build%spproj, build%spproj_field)
-        if( trim(params%rec_backend) == 'pcg' )then
-            if( params%l_m_estimator_flex )then
-                call execute_rec3D_pcg_worker(params, build, cline, pinds, wset)
-            else
-                call execute_rec3D_pcg_worker(params, build, cline, pinds)
-            endif
+        if( params%l_m_estimator_flex )then
+            call rec3D_worker_exec(params, build, cline, pinds, wset)
         else
-            if( params%cc_objfun == OBJFUN_EUCLID )then
-                call load_sigma2(params, build%pftc, build%esig, build%spproj, build%spproj_field, &
-                    &l_sigma_loaded)
-                if( .not. l_sigma_loaded ) THROW_HARD('gridding objfun=euclid requires sigma2 files')
-            endif
-            if( params%l_m_estimator_flex )then
-                call calc_3Drec(params, build, nptcls2update, pinds, wset)
-            else
-                call calc_3Drec(params, build, nptcls2update, pinds)
-            endif
+            call rec3D_worker_exec(params, build, cline, pinds)
         endif
         call wset%kill
         ! cleanup

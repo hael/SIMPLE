@@ -9,7 +9,7 @@ Owns `nanoparticle` (detection, the density-model fit, the `atoms_stats` analyse
 (`simple_nano_density`), the species numerics and call, the `atoms` type, the C-alpha finder, the
 `molecule_data` record and two time-series singletons. Nothing here touches an `sp_project`. Not here: the programs
 (`commanders/simple/simple_commanders_atoms.f90`, `commanders/single/`), the PCG atomic prior
-(`strategies/parallelization/simple_rec3D_pcg_strategy.f90`), the nano movie aligner (`motion/`), the
+(`strategies/parallelization/simple_rec3D_exec.f90`), the nano movie aligner (`motion/`), the
 `tseries` 2D search, time-series class-average rejection (`cavg_quality`), `trajectory_denoise` (`flex/`),
 the element and lattice tables (`src/defs/simple_defs_atoms.f90`).
 

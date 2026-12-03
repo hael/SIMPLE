@@ -48,7 +48,6 @@ contains
             call cline%set('objfun', 'cc')
             call cline%set('ml_reg', 'no')
             call cline%set('cc_emit_sigma', 'no')
-            call cline%set('rec_backend', 'gridding')
             call cline%set('filt_mode', 'nonuniform')
             call cline%set('automsk', 'no')
             call cline%set('postprocess', 'yes')

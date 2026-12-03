@@ -5,13 +5,12 @@
 module simple_flex_pca_crossfsc
 use simple_core_module_api, only: dp, fclose, file_exists, fileiochk, fopen, logfhandle, simple_exception, &
     &simple_rename, string, tiny
-use simple_flex_reconstructor_latent_ops, only: pair_index
 implicit none
 private
 #include "simple_local_flags.inc"
 
 public :: crossfsc_record, crossfsc_file
-public :: crossfsc_to_invtau2, crossfsc_harvest_h, crossfsc_inband_mean
+public :: crossfsc_to_invtau2, crossfsc_inband_mean
 public :: COV_XFSC_FNAME
 
 character(len=8), parameter :: COV_XFSC_MAGIC        = 'SIMPLFXF'
@@ -222,9 +221,8 @@ contains
     ! ============ the S.11/S.13 conversion ============
 
     !> Convert one component's cross-fit FSC curve F plus that fit's own per-shell sampling
-    !! profile H into the per-shell inverse prior variance invtau2, mirroring
-    !! simple_reconstructor::add_invtausq2rho step for step -- H IS the rsum/cnt pass
-    !! precomputed, which is the entire reason it lives in the artifact.
+    !! profile H into the per-shell inverse prior variance invtau2, the add_invtausq2rho rule of the
+    !! single-volume reconstruction -- H IS its rsum/cnt pass precomputed, which is why it lives in the artifact.
     !! fudge = params%tau (the ml_reg knob); k_lo = max(6, covariance_kfromto(1)), the
     !! reslim_ind analog: no addition at very low resolution (signal assumed infinite).
     subroutine crossfsc_to_invtau2( fsc, h, fudge, k_lo, invtau2 )
@@ -258,53 +256,6 @@ contains
     end subroutine crossfsc_to_invtau2
 
     ! ============ the sampling profile H ============
-
-    !> Per-component, per-shell mean of the DIAGONAL rows of one packed coupled density --
-    !! the exact analog of the rsum/cnt pass in add_invtausq2rho, run over pair_index(q,q).
-    !! `lb` are the frequency-space lower bounds of the exp lattice (lbound(cmat_exp)) and
-    !! `nyq` its spherical Nyquist (get_lfny(1)): the shell convention and support rule of
-    !! solve_coupled_basis_exp itself. Harvest BEFORE any invtau2 is added: H is the fit's own
-    !! ACCUMULATED sampling.
-    subroutine crossfsc_harvest_h( rho, npairs, ncomp, lb, nyq, filtsz, h )
-        real,    intent(in)  :: rho(:,:,:,:)     !< packed coupled density (npairs, nh, nk, nm)
-        integer, intent(in)  :: npairs, ncomp, lb(3), nyq, filtsz
-        real,    intent(out) :: h(filtsz,ncomp)
-        real(dp) :: rsum(filtsz,ncomp)
-        integer  :: cnt(filtsz)
-        integer  :: nh, nk, nm, ih, ik, im, hf, kf, mf, sh, q, shmax
-        if( size(rho,1) /= npairs ) THROW_HARD('crossfsc_harvest_h: rho leading extent /= npairs')
-        nh = size(rho,2); nk = size(rho,3); nm = size(rho,4)
-        rsum  = 0.d0
-        cnt   = 0
-        shmax = min(filtsz, nyq)
-        !$omp parallel do collapse(2) default(shared) schedule(static) &
-        !$omp private(im,ik,ih,hf,kf,mf,sh,q) reduction(+:cnt,rsum) proc_bind(close)
-        do im = 1, nm
-            do ik = 1, nk
-                do ih = 1, nh
-                    hf = lb(1) + ih - 1
-                    kf = lb(2) + ik - 1
-                    mf = lb(3) + im - 1
-                    sh = nint(sqrt(real(hf*hf + kf*kf + mf*mf)))
-                    if( sh < 1 .or. sh > shmax ) cycle
-                    cnt(sh) = cnt(sh) + 1
-                    do q = 1, ncomp
-                        rsum(sh,q) = rsum(sh,q) + real(rho(pair_index(q,q),ih,ik,im),dp)
-                    end do
-                end do
-            end do
-        end do
-        !$omp end parallel do
-        do q = 1, ncomp
-            do sh = 1, filtsz
-                if( cnt(sh) > 0 )then
-                    h(sh,q) = real(rsum(sh,q) / real(cnt(sh),dp))
-                else
-                    h(sh,q) = 0.0
-                endif
-            end do
-        end do
-    end subroutine crossfsc_harvest_h
 
     ! ============ aggregations ============
 

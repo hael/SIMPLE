@@ -58,7 +58,7 @@ real,             parameter :: FULL_SAMPLE_SWITCH_FRAC    = 0.9  ! force all-act
 integer,          parameter :: NSAMPLE_SOLVE3D_DEFAULT    = 10000
 
 type :: refine3D_stage_cfg
-    type(string) :: pgrp, refine, rec_backend, ml_reg, trail_rec, envfsc
+    type(string) :: pgrp, refine, ml_reg, trail_rec, envfsc
     type(string) :: balance, filt_mode, automsk, prob_neigh_mode
     integer      :: iter, inspace, inspace_sub, imaxits, iminits = 0
     real         :: trs, overlap, fracsrch
@@ -325,7 +325,6 @@ contains
         call set_refine3D_update_policy( cfg, params )
         call set_refine3D_symmetry_policy( cfg, params, istage )
         call set_refine3D_mode_policy( cfg, params, istage )
-        call set_refine3D_backend_policy( cfg, params, istage, l_cavgs )
         call set_refine3D_balance_policy( cfg, params )
         call set_refine3D_gauref_policy( cfg, params, istage, l_cavgs )
         call set_refine3D_trailrec_policy( cfg, params, istage )
@@ -415,16 +414,6 @@ contains
         if( params%nstates /= 1 .or. l_cavgs .or. l_full_update .or. l_addon ) return
         l_sticky = istage >= first_stage .and. istage <= STICKY_LAST_STAGE
     end function holds_sticky_subset
-
-    !> the requested backend in every particle stage; the class-average stages reconstruct by gridding
-    subroutine set_refine3D_backend_policy( cfg, params, istage, l_cavgs )
-        type(refine3D_stage_cfg), intent(inout) :: cfg
-        class(parameters),        intent(in)    :: params
-        integer,                  intent(in)    :: istage
-        logical,                  intent(in)    :: l_cavgs
-        cfg%rec_backend = 'gridding'
-        if( .not. l_cavgs ) cfg%rec_backend = trim(params%rec_backend)
-    end subroutine set_refine3D_backend_policy
 
     subroutine set_refine3D_balance_policy( cfg, params )
         type(refine3D_stage_cfg), intent(inout) :: cfg
@@ -651,7 +640,6 @@ contains
         endif
         call cline_refine3D%set('pgrp',                   cfg%pgrp)
         call cline_refine3D%set('refine',                 cfg%refine)
-        call cline_refine3D%set('rec_backend',            cfg%rec_backend)
         if( cfg%refine.eq.'prob_neigh' )then
             call cline_refine3D%set('prob_neigh_mode',    cfg%prob_neigh_mode)
         else

@@ -1,8 +1,8 @@
 !@descr: flex_pca value records shared across fitting, state inference and delivery
 module simple_flex_pca_records
-use simple_core_module_api, only: dp, simple_exception
-use simple_image,           only: image
-use simple_reconstructor,   only: reconstructor
+use simple_core_module_api,     only: dp, simple_exception
+use simple_image,               only: image
+use simple_flex_lattice_volume, only: flex_lattice_volume
 implicit none
 
 public :: flex_selection, flex_fit_model, flex_latent, flex_state_set, flex_latent_readout
@@ -18,13 +18,13 @@ end type flex_selection
 
 !> the model handles: mean, basis, prior variances, rank, noise level, and the latent point estimates of the probe subsample
 type :: flex_fit_model
-    type(reconstructor), allocatable :: basis_recs(:)
-    real(dp),            allocatable :: eigvals(:)
-    real(dp)                         :: sig2_eff = 0.d0 !< calibrated whitened-noise level (raw)
-    real(dp)                         :: sig2     = 0.d0 !< floored copy the solves consume
-    integer                          :: ncomp    = 0    !< can shrink at the M-step swap; per-fit
-    type(reconstructor)              :: mean_rec        !< per-fit mean copy carrying the per-fit mean scale
-    real(dp),            allocatable :: z(:,:)          !< (npp,ncomp at stage entry); never reallocated
+    type(flex_lattice_volume), allocatable :: basis_vols(:)
+    real(dp),                  allocatable :: eigvals(:)
+    real(dp)                               :: sig2_eff = 0.d0 !< calibrated whitened-noise level (raw)
+    real(dp)                               :: sig2     = 0.d0 !< floored copy the solves consume
+    integer                                :: ncomp    = 0    !< can shrink at the M-step swap; per-fit
+    type(flex_lattice_volume)              :: mean_vol        !< per-fit mean copy carrying the per-fit mean scale
+    real(dp),                  allocatable :: z(:,:)          !< (npp,ncomp at stage entry); never reallocated
   contains
     procedure :: kill => flex_fit_model_kill
 end type flex_fit_model
@@ -74,15 +74,14 @@ contains
     subroutine flex_fit_model_kill( self )
         class(flex_fit_model), intent(inout) :: self
         integer :: q
-        if( allocated(self%basis_recs) )then
-            do q = 1, size(self%basis_recs)
-                call self%basis_recs(q)%dealloc_rho; call self%basis_recs(q)%kill
+        if( allocated(self%basis_vols) )then
+            do q = 1, size(self%basis_vols)
+                call self%basis_vols(q)%kill
             end do
-            deallocate(self%basis_recs)
+            deallocate(self%basis_vols)
         endif
         if( allocated(self%eigvals) ) deallocate(self%eigvals)
-        call self%mean_rec%dealloc_rho
-        call self%mean_rec%kill
+        call self%mean_vol%kill
         if( allocated(self%z) ) deallocate(self%z)
         self%ncomp = 0; self%sig2_eff = 0.d0; self%sig2 = 0.d0
     end subroutine flex_fit_model_kill

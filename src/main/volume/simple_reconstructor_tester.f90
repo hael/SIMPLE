@@ -1,599 +1,567 @@
-!@descr: unit tests of the weighted gridding insertion (simple_reconstructor)
-! Linearity: a plane inserted with weight w equals the plane inserted with weight one and the
-! accumulators scaled by w, to round-off; weight one is the unweighted insertion bit for bit.
-! The batch insertion gives the per-plane insertion's bytes for every slab geometry and team.
+!@descr: unit tests of the PCG reconstructor's batch walk and accumulators (simple_reconstructor)
+! The walk (accumulate_walk) gives the per-particle loop's right-hand side and density word for word for every range
+! geometry, chunk cut, point group and team, and the same batch in reverse order does not (the planted control); the
+! walk and the loop are the complete accumulation (every row walked whole), also where rounding decides a slab;
+! begin_accum leaves zeros word for word at any team; an operator that only accumulates makes no work image.
 submodule (simple_reconstructor) simple_reconstructor_tester
-use, intrinsic :: iso_fortran_env, only: int32, int64
-use simple_fplane_grid,     only: fplane_grid
-use simple_sp_project,      only: sp_project
-use simple_memoize_ft_maps, only: forget_ft_maps, memoize_ft_maps
-use simple_type_defs,       only: CTFFLAG_NO
-use simple_math_ft,         only: fplane_shift
+use, intrinsic :: iso_fortran_env, only: int32
 use simple_test_utils
 implicit none
 
-integer, parameter :: BOX     = 16
-integer, parameter :: NPLANES = 12
-integer, parameter :: SEED    = 20261007
-real,    parameter :: SMPD    = 2.0
-real,    parameter :: RELTOL  = 1.e-6
+integer,          parameter :: TW_BOXES(2) = [16, 32]
+integer,          parameter :: TW_NP       = 20          ! particles: chunks cut at several places
+integer,          parameter :: TW_ZERO     = 5           ! a particle of weight zero: its samples are empty
+integer,          parameter :: TW_CUT      = 7           ! the batch given in two calls
+integer,          parameter :: TW_TEAMS(2) = [1, 4]
+character(len=2), parameter :: TW_PGRPS(2) = ['c1', 'd2']
+integer,          parameter :: TW_SEED     = 4711
+real,             parameter :: TW_SMPD     = 2.0
 
 contains
 
     module subroutine run_all_reconstructor_tests()
-        write(*,'(A)') '**** running all reconstructor tests ****'
-        call test_weighted_insertion_linearity()
-        write(*,'(A)') 'test_fplane_shift'
-        call test_fplane_shift()
-        write(*,'(A)') 'test_wiener_ridge_scale_free'
-        call test_wiener_ridge_scale_free()
-        write(*,'(A)') 'test_batch_insertion_identity'
-        call test_batch_insertion_identity()
-        write(*,'(A)') 'test_plane_batch_pool'
-        call test_plane_batch_pool()
+        write(*,'(A)') '**** running all PCG reconstructor tests ****'
+        write(*,'(A)') 'test_walk_identity'
+        call test_walk_identity()
+        write(*,'(A)') 'test_complete_accumulation'
+        call test_complete_accumulation()
+        write(*,'(A)') 'test_walk_planted_reverse'
+        call test_walk_planted_reverse()
+        write(*,'(A)') 'test_zeroed_accumulators'
+        call test_zeroed_accumulators()
+        write(*,'(A)') 'test_no_work_image'
+        call test_no_work_image()
+        write(*,'(A)') 'test_raw_half_reductions'
+        call test_raw_half_reductions()
     end subroutine run_all_reconstructor_tests
 
-    !> The re-shift of a reconstruction plane (fplane_shift, the weighted insertion's extra poses): the plane
-    !! generated at shift s1 and re-shifted by s2 - s1 is the plane generated at s2, to round-off, its CTF^2 plane
-    !! the same bit for bit; a zero re-shift is the identity; and inserting the re-shifted plane equals inserting
-    !! the plane generated at s2
-    subroutine test_fplane_shift()
-        real,             parameter :: S1(2) = [0.7, -1.3], S2(2) = [2.1, 0.4]
-        type(parameters), target    :: params
-        type(sp_project)            :: project
-        type(reconstructor)         :: ra, rb
-        type(ori)                   :: o
-        type(sym)                   :: c1sym
-        type(ctfparams)             :: ctfparms
-        ! on the heap: gfortran 15.2.0 at -O3 falsely warns that stack planes are used uninitialized
-        type(fplane_type), allocatable :: fpl1, fpl2, fpl12, fpl0
-        type(fplane_grid)              :: grid
-        type(image)                    :: obs, obs_pad
-        complex,           allocatable :: ca(:,:,:), cb(:,:,:)
-        real,              allocatable :: img(:,:,:), da(:,:,:), db(:,:,:)
-        real                           :: r, cerr, derr
-        integer                        :: j, k
-        params%box        = BOX
-        params%box_crop   = BOX
-        params%box_croppd = OSMPL_PAD_FAC * BOX
-        params%smpd_crop  = SMPD
-        params%nstates    = 1
-        params%numlen     = 1
-        params%oritype    = 'cls3D'
-        call obs%new([BOX,BOX,1], SMPD, wthreads=.false.)
-        call obs_pad%new([OSMPL_PAD_FAC*BOX,OSMPL_PAD_FAC*BOX,1], SMPD, wthreads=.false.)
-        call grid%new(OSMPL_PAD_FAC*BOX)
-        call o%new(.false.)
-        call o%set_euler([37., 64., 112.])
-        call c1sym%new('c1')
-        call memoize_ft_maps([OSMPL_PAD_FAC*BOX,OSMPL_PAD_FAC*BOX,1], SMPD)
-        ctfparms%smpd    = SMPD
-        ctfparms%ctfflag = CTFFLAG_NO
-        call set_fixed_seed(SEED + 1)
-        allocate(img(BOX,BOX,1))
-        do k = 1, BOX
-            do j = 1, BOX
-                call random_number(r)
-                img(j,k,1) = r - 0.5
-            enddo
-        enddo
-        call obs%set_rmat(img, .false.)
-        call obs%pad(obs_pad, backgr=0., antialiasing=.false.)
-        call obs_pad%fft()
-        allocate(fpl1, fpl2, fpl12, fpl0)
-        call obs_pad%gen_fplane4rec(SMPD, ctfparms, S1, fpl1, grid)
-        call obs_pad%gen_fplane4rec(SMPD, ctfparms, S2, fpl2, grid)
-        call fplane_shift(fpl1, S2 - S1, OSMPL_PAD_FAC, fpl12)
-        cerr = maxval(abs(fpl12%cmplx_plane - fpl2%cmplx_plane)) / max(maxval(abs(fpl2%cmplx_plane)), TINY)
-        call assert_true(cerr < 1.e-5, 'the plane re-shifted by s2 - s1 is the plane generated at s2')
-        call assert_true(all(fpl12%ctfsq_plane == fpl2%ctfsq_plane), 'the CTF^2 plane is shift-free, copied bit for bit')
-        call assert_true(all(fpl12%frlims == fpl2%frlims) .and. fpl12%nyq == fpl2%nyq, 'the limits and the Nyquist index are the plane''s')
-        call fplane_shift(fpl1, [0.,0.], OSMPL_PAD_FAC, fpl0)
-        call assert_true(all(fpl0%cmplx_plane == fpl1%cmplx_plane), 'a zero re-shift is the identity')
-        ! the insertion of the re-shifted plane equals the insertion of the plane generated at s2
-        call ra%new_accumulator(params, project, expand=.true., wthreads=.false.)
-        call rb%new_accumulator(params, project, expand=.true., wthreads=.false.)
-        call ra%insert_plane_oversamp(c1sym, o, fpl12, w=0.4)
-        call rb%insert_plane_oversamp(c1sym, o, fpl2,  w=0.4)
-        call ra%compress_exp()
-        call rb%compress_exp()
-        ca = ra%get_cmat()
-        cb = rb%get_cmat()
-        da = ra%rho
-        db = rb%rho
-        cerr = maxval(abs(ca - cb)) / max(maxval(abs(cb)), TINY)
-        derr = maxval(abs(da - db)) / max(maxval(abs(db)), TINY)
-        call assert_true(cerr < 1.e-5 .and. derr < RELTOL, 'inserting the re-shifted plane equals inserting the plane at s2')
-        call ra%kill
-        call rb%kill
-        call forget_ft_maps()
-        call c1sym%kill()
-        call o%kill()
-        call obs%kill()
-        call obs_pad%kill()
-    end subroutine test_fplane_shift
-
-    !> the ML regularization's ridge (wiener_ridge): the shrinkage rho / (rho + ridge) a shell of FSC at the floor
-    !! (SSNR 0.001, tau2 = 0.001 sig2 with sig2 = 1/rho) gets is about 1/1001 whatever the scale of rho, from a
-    !! single particle to the 1e9 of the Euclidean weights; an unsampled shell (tau2 = 0) is shrunk the same;
-    !! a shell of SSNR 1 at tau 1 is shrunk by half
-    subroutine test_wiener_ridge_scale_free()
-        real              :: rho(5), tau2, ridge, shrink
-        integer           :: i
-        character(len=96) :: msg
-        rho = [1., 1.e2, 1.e4, 1.e7, 1.e9]
-        do i = 1, size(rho)
-            tau2   = 0.001 * (1. / rho(i))
-            ridge  = wiener_ridge(tau2, 1., rho(i))
-            shrink = rho(i) / (rho(i) + ridge)
-            write(msg,'(A,ES8.1)') 'a shell at the SSNR floor is shrunk by 1/1001 at rho ', rho(i)
-            call assert_true(abs(shrink - 1./1001.) < 1.e-5, trim(msg))
-            ridge  = wiener_ridge(0., 1., rho(i))
-            shrink = rho(i) / (rho(i) + ridge)
-            write(msg,'(A,ES8.1)') 'an unsampled shell is shrunk by 1/1001 at rho ', rho(i)
-            call assert_true(abs(shrink - 1./1001.) < 1.e-5, trim(msg))
-        enddo
-        ridge = wiener_ridge(1. / 1.e4, 1., 1.e4)  ! SSNR 1: tau2 = sig2 = 1/rho
-        call assert_true(abs(1.e4 / (1.e4 + ridge) - 0.5) < 1.e-5, 'a shell of SSNR 1 is shrunk by half at tau 1')
-    end subroutine test_wiener_ridge_scale_free
-
-    subroutine test_weighted_insertion_linearity()
-        real,             parameter   :: WEIGHTS(3) = [0.37, 0.05, 0.81]
-        type(parameters), target      :: params
-        type(sp_project)              :: project
-        type(reconstructor)           :: rw, rs, rone, rplain
-        type(oris)                    :: poses
-        type(ori)                     :: o
-        type(sym)                     :: c1sym
-        type(ctfparams)               :: ctfparms
-        type(fplane_type)             :: fplane
-        type(fplane_grid)             :: grid
-        type(image)                   :: obs, obs_pad
-        complex,          allocatable :: cw(:,:,:), cs(:,:,:), cone(:,:,:), cplain(:,:,:)
-        real,             allocatable :: img(:,:,:), dw(:,:,:), ds(:,:,:), done(:,:,:), dplain(:,:,:)
-        real                          :: r, cerr, derr
-        integer                       :: i, j, k, iw
-        write(*,'(A)') 'test_weighted_insertion_linearity'
-        params%box        = BOX
-        params%box_crop   = BOX
-        params%box_croppd = OSMPL_PAD_FAC * BOX
-        params%smpd_crop  = SMPD
-        params%nstates    = 1
-        params%numlen     = 1
-        params%oritype    = 'cls3D'
-        call poses%new(NPLANES, .false.)
-        call poses%spiral()
-        call obs%new([BOX,BOX,1], SMPD, wthreads=.false.)
-        call obs_pad%new([OSMPL_PAD_FAC*BOX,OSMPL_PAD_FAC*BOX,1], SMPD, wthreads=.false.)
-        call grid%new(OSMPL_PAD_FAC*BOX)
-        call o%new(.false.)
-        call c1sym%new('c1')
-        call memoize_ft_maps([OSMPL_PAD_FAC*BOX,OSMPL_PAD_FAC*BOX,1], SMPD)
-        ctfparms%smpd    = SMPD
-        ctfparms%ctfflag = CTFFLAG_NO
-        call set_fixed_seed(SEED)
-        allocate(img(BOX,BOX,1))
-        do iw = 1, size(WEIGHTS)
-            call rw%new_accumulator(params, project, expand=.true., wthreads=.false.)
-            call rs%new_accumulator(params, project, expand=.true., wthreads=.false.)
-            call rone%new_accumulator(params, project, expand=.true., wthreads=.false.)
-            call rplain%new_accumulator(params, project, expand=.true., wthreads=.false.)
-            do i = 1, NPLANES
-                do k = 1, BOX
-                    do j = 1, BOX
-                        call random_number(r)
-                        img(j,k,1) = r - 0.5
-                    enddo
-                enddo
-                call poses%get_ori(i, o)
-                call obs%set_rmat(img, .false.)
-                call obs%pad(obs_pad, backgr=0., antialiasing=.false.)
-                call obs_pad%fft()
-                call obs_pad%gen_fplane4rec(SMPD, ctfparms, [0.,0.], fplane, grid)
-                call rw%insert_plane_oversamp(c1sym, o, fplane, w=WEIGHTS(iw))
-                call rs%insert_plane_oversamp(c1sym, o, fplane)
-                call rone%insert_plane_oversamp(c1sym, o, fplane, w=1.0)
-                call rplain%insert_plane_oversamp(c1sym, o, fplane)
-            enddo
-            ! one plane set per weight: scaling the unweighted sums by w must equal weighting each plane
-            call rs%apply_weight(WEIGHTS(iw))
-            call rw%compress_exp()
-            call rs%compress_exp()
-            call rone%compress_exp()
-            call rplain%compress_exp()
-            cw = rw%get_cmat()
-            cs = rs%get_cmat()
-            dw = rw%rho
-            ds = rs%rho
-            cerr = maxval(abs(cw - cs)) / max(maxval(abs(cs)), TINY)
-            derr = maxval(abs(dw - ds)) / max(maxval(abs(ds)), TINY)
-            call assert_true(cerr < RELTOL .and. derr < RELTOL, &
-                &'insertion with weight w equals weight one scaled by w (data and density)')
-            cone   = rone%get_cmat()
-            cplain = rplain%get_cmat()
-            done   = rone%rho
-            dplain = rplain%rho
-            call assert_true(all(cone == cplain) .and. all(done == dplain), &
-                &'insertion with weight one equals the unweighted insertion bit for bit')
-            call rw%kill
-            call rs%kill
-            call rone%kill
-            call rplain%kill
-        enddo
-        call forget_ft_maps()
-        call c1sym%kill()
-        call o%kill()
-        call poses%kill()
-        call obs%kill()
-        call obs_pad%kill()
-    end subroutine test_weighted_insertion_linearity
-
-    !> insert_planes_batch against insert_plane_oversamp called once per record, word for word: c1 and d2, both slab
-    !! axes, slab counts from one to n (one layer each), teams of one and four, the entry's own geometry and axis, a
-    !! batch cut in two, weight one against the unweighted call; the planted control (the batch in reverse) must differ
-    subroutine test_batch_insertion_identity()
+    !> the walk against the per-particle loop on a second operator, word for word: forced ranges along both indices,
+    !! chunks of 1 to all particles, the rule with its own and set range counts, two calls; boxes 16 and 32 (wrapping
+    !! windows), c1 and d2, CTF on and off, weights and a noise spectrum, teams of one and four
+    subroutine test_walk_identity()
         !$ use omp_lib, only: omp_get_max_threads, omp_set_num_threads
-        integer,          parameter :: BATCH_BOXES(2) = [16, 32]
-        integer,          parameter :: BATCH_NREC     = 9
-        integer,          parameter :: BATCH_CUT      = 4   ! an uneven cut of the batch
-        integer,          parameter :: BATCH_TEAMS(2) = [1, 4]
-        character(len=2), parameter :: BATCH_PGRPS(2) = ['c1', 'd2']
-        class(parameters),    allocatable, target :: params
-        class(sp_project),    allocatable :: project
-        class(reconstructor), allocatable :: rref, rbat
-        type(fplane_type),    allocatable :: fpls(:)
-        type(ori),            allocatable :: poses(:)
-        real,                 allocatable :: ws(:), rmats(:,:,:,:)
-        type(ori),            allocatable :: tops(:), sides(:)
-        type(sym)          :: se
-        character(len=160) :: msg
-        real               :: r(3)
-        integer            :: ib, bx, ipg, it, iax, ins, nthr_prev, n, n0, nsl, ax, m, i, slab_counts(5)
+        class(reconstructor), allocatable :: ref, op
+        type(oris)           :: os
+        type(sym)            :: se
+        complex, allocatable :: y(:,:,:), bref(:,:,:)
+        real,    allocatable :: w(:), isig2(:), dref(:,:,:)
+        integer, allocatable :: bounds(:)
+        character(len=200)   :: msg
+        integer              :: ibx, ipg, ictf, it, idx, il, nthr_prev, n, lo, nr, ich, idxu, nru
+        integer              :: chunks(4)
+        logical              :: l_ctf
         nthr_prev = 1
         !$ nthr_prev = omp_get_max_threads()
-        allocate(params, project, rref, rbat)
-        params%nstates = 1
-        params%numlen  = 1
-        params%oritype = 'cls3D'
-        params%smpd_crop = SMPD
-        do ib = 1,size(BATCH_BOXES)
-            bx = BATCH_BOXES(ib)
-            params%box        = bx
-            params%box_crop   = bx
-            params%box_croppd = OSMPL_PAD_FAC * bx
-            call set_fixed_seed(SEED + bx)
-            call make_batch(bx, BATCH_NREC, fpls, poses, ws)
-            do ipg = 1,size(BATCH_PGRPS)
-                call se%new(BATCH_PGRPS(ipg))
-                ! the reference: the per-plane loop once per record, at one thread
-                !$ call omp_set_num_threads(1)
-                call rref%new_accumulator(params, project, expand=.true., wthreads=.false.)
-                do i = 1,BATCH_NREC
-                    call rref%insert_plane_oversamp(se, poses(i), fpls(i), w=ws(i))
-                enddo
-                call batch_rmats(se, poses, rmats)
-                call rbat%new_accumulator(params, project, expand=.true., wthreads=.false.)
-                n = rbat%ldim_exp(2,2) - rbat%ldim_exp(2,1) + 1
-                slab_counts = [1, 2, max(3, n / 6), n / 3, n]
-                do it = 1,size(BATCH_TEAMS)
-                    !$ call omp_set_num_threads(BATCH_TEAMS(it))
-                    do iax = 2,3
-                        do ins = 1,size(slab_counts)
-                            call rbat%reset_exp
-                            call rbat%insert_planes_slabs(rmats, fpls, ws, iax, equal_slabs(slab_counts(ins)))
-                            write(msg,'(a,a,4(a,i0))') 'the batch is the per-plane loop word for word: ', BATCH_PGRPS(ipg),&
-                                &' box ', bx, ' axis ', iax, ' slabs ', slab_counts(ins), ' team ', BATCH_TEAMS(it)
-                            call assert_true(differing_words(rbat, rref) == 0_int64, trim(msg))
+        allocate(ref, op)
+        chunks = [1, 3, 7, TW_NP]
+        do ibx = 1,size(TW_BOXES)
+            do ipg = 1,size(TW_PGRPS)
+                call se%new(TW_PGRPS(ipg))
+                do ictf = 1,2
+                    l_ctf = ictf == 1
+                    call make_particles(TW_BOXES(ibx), l_ctf, ref, os, y, w, isig2)
+                    call ref%set_sym(se)
+                    !$ call omp_set_num_threads(1)
+                    call ref%begin_accum
+                    call ref%accumulate_batch(y, TW_NP, 1, nranges=0)
+                    call ref%get_raw_accum(bref, dref)
+                    call op%new(TW_BOXES(ibx), TW_SMPD)
+                    call op%set_sym(se)
+                    call op%prep_particles(os, use_ctf=l_ctf, inv_sig2=isig2, weights=w)
+                    n  = op%wlims(2) - op%wlims(1) + 1
+                    lo = op%wlims(1)
+                    do it = 1,size(TW_TEAMS)
+                        !$ call omp_set_num_threads(TW_TEAMS(it))
+                        do idx = 2,3
+                            do il = 1,6
+                                select case(il)
+                                    case(1)
+                                        bounds = [lo, lo + n]
+                                    case(2)
+                                        bounds = equal_ranges(lo, n, 3)
+                                    case(3)
+                                        bounds = equal_ranges(lo, n, n)
+                                    case(4)
+                                        ! one layer at either end, the dense middle in one range
+                                        bounds = [lo, lo + 1, lo + 2, lo + n/2, lo + n - 1, lo + n]
+                                    case(5)
+                                        ! one-layer ranges in the dense middle
+                                        bounds = [lo, lo + n/2 - 1, lo + n/2, lo + n/2 + 1, lo + n]
+                                    case DEFAULT
+                                        ! two-layer ranges at the ends, where windows wrap
+                                        bounds = [lo, lo + 2, lo + 4, lo + n - 4, lo + n - 2, lo + n]
+                                end select
+                                ich = chunks(mod(il - 1, size(chunks)) + 1)
+                                call op%begin_accum
+                                call op%accumulate_walk(y, TW_NP, 1, idx_force=idx, bounds_force=bounds, chunk_max=ich)
+                                write(msg,'(a,a,a,l1,6(a,i0))') 'walk = per-particle loop word for word: ', TW_PGRPS(ipg),&
+                                    &' ctf ', l_ctf, ' box ', TW_BOXES(ibx), ' index ', idx, ' layout ', il, ' ranges ',&
+                                    &size(bounds) - 1, ' chunk ', ich, ' team ', TW_TEAMS(it)
+                                call assert_true(differing_words(op, bref, dref) == 0_int64, trim(msg))
+                            enddo
                         enddo
-                        ! strongly unequal slabs: one layer at either end, and one-layer slabs in the dense middle
-                        n0 = rbat%ldim_exp(iax,1)
-                        call rbat%reset_exp
-                        call rbat%insert_planes_slabs(rmats, fpls, ws, iax, [n0, n0+1, n0+2, n0+n/2, n0+n-1, n0+n])
-                        call assert_true(differing_words(rbat, rref) == 0_int64, 'unequal slabs, thin at the ends: word for word')
-                        call rbat%reset_exp
-                        call rbat%insert_planes_slabs(rmats, fpls, ws, iax, [n0, n0+n/2-1, n0+n/2, n0+n/2+1, n0+n])
-                        call assert_true(differing_words(rbat, rref) == 0_int64, 'unequal slabs, thin in the middle: word for word')
-                        call rbat%reset_exp
-                        call rbat%insert_planes_slabs(rmats(:,:,:,BATCH_NREC:1:-1), fpls(BATCH_NREC:1:-1), ws(BATCH_NREC:1:-1),&
-                            &iax, [n0, n0+n/2-1, n0+n/2, n0+n/2+1, n0+n])
-                        call assert_true(differing_words(rbat, rref) > 0_int64, 'unequal slabs, the batch in reverse differs')
+                        ! the rule: its own range count, one range, three ranges
+                        do nr = -1,3,2
+                            call op%begin_accum
+                            if( nr < 0 )then
+                                call op%accumulate_batch(y, TW_NP, 1, ranges_used=nru, index_used=idxu)
+                            else
+                                call op%accumulate_batch(y, TW_NP, 1, nranges=max(1, nr), ranges_used=nru, index_used=idxu)
+                            endif
+                            write(msg,'(a,a,a,l1,4(a,i0))') 'the rule = per-particle loop word for word: ', TW_PGRPS(ipg),&
+                                &' ctf ', l_ctf, ' box ', TW_BOXES(ibx), ' ranges ', nru, ' index ', idxu, ' team ',&
+                                &TW_TEAMS(it)
+                            call assert_true(differing_words(op, bref, dref) == 0_int64, trim(msg))
+                            call assert_true(idxu == 2 .or. idxu == 3, 'the rule reports a lattice index')
+                        enddo
+                        ! the batch in two calls
+                        call op%begin_accum
+                        call op%accumulate_batch(y(:,:,1:TW_CUT), TW_CUT, 1)
+                        call op%accumulate_batch(y(:,:,TW_CUT+1:), TW_NP - TW_CUT, TW_CUT + 1)
+                        write(msg,'(a,a,a,l1,2(a,i0))') 'two calls = per-particle loop word for word: ', TW_PGRPS(ipg),&
+                            &' ctf ', l_ctf, ' box ', TW_BOXES(ibx), ' team ', TW_TEAMS(it)
+                        call assert_true(differing_words(op, bref, dref) == 0_int64, trim(msg))
+                        ! the rule per chunk of three: the index may change from chunk to chunk
+                        call op%begin_accum
+                        call op%accumulate_walk(y, TW_NP, 1, nranges=3, chunk_max=3)
+                        call assert_true(differing_words(op, bref, dref) == 0_int64, 'the rule per chunk of three: word for word')
                     enddo
-                    ! the entry's own geometry: one slab at a team of one, min(n/3, slabs per thread x team) at four
-                    call rbat%reset_exp
-                    call rbat%insert_planes_batch(se, poses, fpls, ws, nslabs=nsl, axis=ax)
-                    write(msg,'(a,a,3(a,i0))') 'the entry is the per-plane loop word for word: ', BATCH_PGRPS(ipg),&
-                        &' box ', bx, ' team ', BATCH_TEAMS(it), ' slabs ', nsl
-                    call assert_true(differing_words(rbat, rref) == 0_int64, trim(msg))
-                    if( BATCH_TEAMS(it) < REC_SLAB_MIN_THR )then
-                        call assert_int(0, nsl, 'a team below the slab threshold takes the per-plane loop')
-                    else
-                        call assert_int(min(n / 3, REC_SLABS_PER_THR * BATCH_TEAMS(it)), nsl,&
-                            &'a team of four formed and takes min(n/3, slabs per thread x team) slabs')
-                        call assert_true(ax == 2 .or. ax == 3, 'the slab axis is the second or the third index')
-                    endif
-                    ! a batch cut in two
-                    m = BATCH_CUT
-                    call rbat%reset_exp
-                    call rbat%insert_planes_batch(se, poses(:m), fpls(:m), ws(:m))
-                    call rbat%insert_planes_batch(se, poses(m+1:), fpls(m+1:), ws(m+1:))
-                    call assert_true(differing_words(rbat, rref) == 0_int64, 'the batch cut in two is the whole batch')
+                    !$ call omp_set_num_threads(nthr_prev)
+                    call op%kill
+                    call ref%kill
+                    call os%kill
                 enddo
-                ! weight one is the unweighted per-plane call, and the planted control: the batch in reverse differs
-                !$ call omp_set_num_threads(1)
-                call rref%reset_exp
-                do i = 1,BATCH_NREC
-                    call rref%insert_plane_oversamp(se, poses(i), fpls(i))
-                enddo
-                !$ call omp_set_num_threads(4)
-                call rbat%reset_exp
-                call rbat%insert_planes_batch(se, poses, fpls, spread(1.0, 1, BATCH_NREC))
-                call assert_true(differing_words(rbat, rref) == 0_int64, 'weight one in the batch is the unweighted call')
-                call rbat%reset_exp
-                call rbat%insert_planes_batch(se, poses(BATCH_NREC:1:-1), fpls(BATCH_NREC:1:-1), spread(1.0, 1, BATCH_NREC))
-                call assert_true(differing_words(rbat, rref) > 0_int64, 'the batch in reverse differs: the check can fail')
-                !$ call omp_set_num_threads(nthr_prev)
-                call rref%kill
-                call rbat%kill
                 call se%kill
             enddo
-            if( bx == BATCH_BOXES(1) )then
-                ! the axis rule: near-top views (normals along the third index) take the second axis, normals near
-                ! the second index the third; the bytes stay the per-plane loop's
-                allocate(tops(BATCH_NREC), sides(BATCH_NREC))
-                do i = 1,BATCH_NREC
-                    call random_number(r)
-                    call tops(i)%new(.true.)
-                    call tops(i)%set_euler([360. * r(1), 5. * r(2), 360. * r(3)])
-                    call sides(i)%new(.true.)
-                    call sides(i)%set_euler([85. + 10. * r(1), 85. + 10. * r(2), 360. * r(3)])
-                enddo
-                call se%new('c1')
-                call rref%new_accumulator(params, project, expand=.true., wthreads=.false.)
-                call rbat%new_accumulator(params, project, expand=.true., wthreads=.false.)
-                !$ call omp_set_num_threads(4)
-                do i = 1,BATCH_NREC
-                    call rref%insert_plane_oversamp(se, tops(i), fpls(i), w=ws(i))
-                enddo
-                call rbat%insert_planes_batch(se, tops, fpls, ws, nslabs=nsl, axis=ax)
-                call assert_int(2, ax, 'near-top views are cut along the second index')
-                call assert_true(differing_words(rbat, rref) == 0_int64, 'near-top views: the per-plane loop word for word')
-                call rref%reset_exp
-                call rbat%reset_exp
-                do i = 1,BATCH_NREC
-                    call rref%insert_plane_oversamp(se, sides(i), fpls(i), w=ws(i))
-                enddo
-                call rbat%insert_planes_batch(se, sides, fpls, ws, nslabs=nsl, axis=ax)
-                call assert_int(3, ax, 'normals near the second index are cut along the third')
-                call assert_true(differing_words(rbat, rref) == 0_int64, 'normals near the second index: word for word')
-                ! normals near the second and the third index in turn load one slab of either axis (f T near 2.5):
-                ! the batch takes the per-plane loop, its bytes unchanged
-                do i = 1,BATCH_NREC
-                    call random_number(r)
-                    if( mod(i, 2) == 0 )then
-                        call sides(i)%set_euler([85. + 10. * r(1), 85. + 10. * r(2), 360. * r(3)])
-                    else
-                        call sides(i)%set_euler([360. * r(1), 5. * r(2), 360. * r(3)])
-                    endif
-                enddo
-                call rref%reset_exp
-                call rbat%reset_exp
-                do i = 1,BATCH_NREC
-                    call rref%insert_plane_oversamp(se, sides(i), fpls(i), w=ws(i))
-                enddo
-                call rbat%insert_planes_batch(se, sides, fpls, ws, nslabs=nsl, axis=ax)
-                call assert_int(0, nsl, 'a batch whose heaviest slab would idle the team takes the per-plane loop')
-                call assert_true(differing_words(rbat, rref) == 0_int64, 'that batch: the per-plane loop word for word')
-                !$ call omp_set_num_threads(nthr_prev)
-                call rref%kill
-                call rbat%kill
-                call se%kill
-                do i = 1,BATCH_NREC
-                    call tops(i)%kill
-                    call sides(i)%kill
-                enddo
-                deallocate(tops, sides)
-            endif
-            do i = 1,BATCH_NREC
-                call poses(i)%kill
-            enddo
-            deallocate(fpls, poses, ws)
         enddo
-        deallocate(params, project, rref, rbat)
+        deallocate(ref, op)
+    end subroutine test_walk_identity
 
-      contains
-
-        ! the first layers of ns slabs of equal thickness and one past the last
-        function equal_slabs( ns ) result( lo )
-            integer, intent(in) :: ns
-            integer :: lo(ns+1), j
-            do j = 1,ns+1
-                lo(j) = rbat%ldim_exp(iax,1) + ((j - 1) * n) / ns
-            enddo
-        end function equal_slabs
-
-        integer(int64) function differing_words( ra, rb ) result( nd )
-            class(reconstructor), intent(in) :: ra, rb
-            nd = count(transfer(ra%cmat_exp, [0_int32]) /= transfer(rb%cmat_exp, [0_int32]), kind=int64) +&
-                &count(transfer(ra%rho_exp, [0_int32]) /= transfer(rb%rho_exp, [0_int32]), kind=int64)
-        end function differing_words
-
-    end subroutine test_batch_insertion_identity
-
-    !> plane_batch against today's interleaved order (a particle's plane, then each extra pose's plane re-shifted by
-    !! fplane_shift, one insert_plane_oversamp each), word for word, with a pool of two planes cut several times, c1 and
-    !! d2, teams of one and four; the caller's planes come back unchanged
-    subroutine test_plane_batch_pool()
+    !> the per-particle loop and the walk are the complete accumulation (accumulate_fullrow) word for word: rotations
+    !! where rounding decides a window's slab or range (rounding_rotation), Euler angles on 90-degree grids (in-plane
+    !! angles of 180 degrees among them) and random ones; c1, c4 and d2, teams of one and four
+    subroutine test_complete_accumulation()
         !$ use omp_lib, only: omp_get_max_threads, omp_set_num_threads
-        integer,          parameter :: PB_BOX = 32, PB_NREC = 9, PB_POOL = 2
-        integer,          parameter :: PB_TEAMS(2) = [1, 4]
-        character(len=2), parameter :: PB_PGRPS(2) = ['c1', 'd2']
-        class(parameters),    allocatable, target :: params
-        class(sp_project),    allocatable :: project
-        class(reconstructor), allocatable :: rref, rbat
-        type(fplane_type),    allocatable :: fpls(:), fsave(:)
-        type(ori),            allocatable :: poses(:)
-        real,                 allocatable :: ws(:)
-        type(fplane_type) :: fpl_shifted
-        type(ori)         :: o_extra
-        type(plane_batch) :: batch
-        type(sym)         :: se
-        real              :: dsh(2,2,PB_NREC), eul(3,2,PB_NREC), wx(2,PB_NREC), r(3)
-        integer           :: nx(PB_NREC), i, k, ipg, it, nthr_prev, ncut
-        logical           :: l_back
+        integer,          parameter :: BX = 32
+        character(len=2), parameter :: PGRPS(3) = ['c1', 'c4', 'd2']
+        character(len=8), parameter :: KINDS(3) = ['rounding', 'grid    ', 'random  ']
+        class(reconstructor), allocatable :: ref, op
+        type(oris)           :: os
+        type(ori)            :: o
+        type(sym)            :: se
+        complex, allocatable :: y(:,:,:), bref(:,:,:)
+        real,    allocatable :: w(:), isig2(:), dref(:,:,:)
+        character(len=200)   :: msg
+        real                 :: rot(3,3), e3
+        integer              :: i, ipg, ik, it, idx, n, lo, nthr_prev, nr
         nthr_prev = 1
         !$ nthr_prev = omp_get_max_threads()
-        allocate(params, project, rref, rbat)
-        params%nstates    = 1
-        params%numlen     = 1
-        params%oritype    = 'cls3D'
-        params%smpd_crop  = SMPD
-        params%box        = PB_BOX
-        params%box_crop   = PB_BOX
-        params%box_croppd = OSMPL_PAD_FAC * PB_BOX
-        call set_fixed_seed(SEED + 77)
-        call make_batch(PB_BOX, PB_NREC, fpls, poses, ws)
-        ! none, one or two extra poses per particle: shifts up to 3 pixels, random directions and weights
-        do i = 1,PB_NREC
-            fpls(i)%shconst = [2. * PI / real(OSMPL_PAD_FAC * PB_BOX), 2. * PI / real(OSMPL_PAD_FAC * PB_BOX), 0.]
-            nx(i) = mod(i, 3)
-            do k = 1,2
-                call random_number(r)
-                dsh(:,k,i) = 6. * r(1:2) - 3.
-                call random_number(r)
-                eul(:,k,i) = [360. * r(1), 180. * r(2), 360. * r(3)]
-                call random_number(r)
-                wx(k,i)    = 0.2 + r(1)
-            enddo
-        enddo
-        fsave = fpls
-        do ipg = 1,size(PB_PGRPS)
-            call se%new(PB_PGRPS(ipg))
-            !$ call omp_set_num_threads(1)
-            call rref%new_accumulator(params, project, expand=.true., wthreads=.false.)
-            do i = 1,PB_NREC
-                call rref%insert_plane_oversamp(se, poses(i), fpls(i), w=ws(i))
-                do k = 1,nx(i)
-                    call fplane_shift(fpls(i), dsh(:,k,i), OSMPL_PAD_FAC, fpl_shifted)
-                    o_extra = poses(i)
-                    call o_extra%set_euler(eul(:,k,i))
-                    call rref%insert_plane_oversamp(se, o_extra, fpl_shifted, w=wx(k,i))
-                enddo
-            enddo
-            do it = 1,size(PB_TEAMS)
-                !$ call omp_set_num_threads(PB_TEAMS(it))
-                call rbat%new_accumulator(params, project, expand=.true., wthreads=.false.)
-                call batch%new(PB_NREC, fpls(1), maxextra=PB_POOL)
-                ncut = 0
-                do i = 1,PB_NREC
-                    if( .not. batch%room(nx(i)) )then
-                        call batch%insert(rbat, se, fpls)
-                        ncut = ncut + 1
-                    endif
-                    call batch%add(fpls, i, poses(i), ws(i))
-                    do k = 1,nx(i)
-                        call batch%add_extra(dsh(:,k,i), eul(:,k,i), wx(k,i))
-                    enddo
-                enddo
-                call batch%insert(rbat, se, fpls)
-                call batch%kill
-                call assert_true(ncut >= 3, 'the pool of two planes was cut several times')
-                call assert_true(count(transfer(rbat%cmat_exp, [0_int32]) /= transfer(rref%cmat_exp, [0_int32])) == 0 .and.&
-                    &count(transfer(rbat%rho_exp, [0_int32]) /= transfer(rref%rho_exp, [0_int32])) == 0,&
-                    &'the batch with its pool is the interleaved per-plane insertion word for word')
-                l_back = .true.
-                do i = 1,PB_NREC
-                    l_back = l_back .and. allocated(fpls(i)%cmplx_plane) .and. allocated(fpls(i)%ctfsq_plane)
-                enddo
-                if( l_back )then
-                    do i = 1,PB_NREC
-                        l_back = l_back .and. all(fpls(i)%cmplx_plane == fsave(i)%cmplx_plane) .and.&
-                            &all(fpls(i)%ctfsq_plane == fsave(i)%ctfsq_plane)
+        allocate(ref, op)
+        call o%new(.true.)
+        do ipg = 1,size(PGRPS)
+            call se%new(PGRPS(ipg))
+            do ik = 1,size(KINDS)
+                call make_particles(BX, .true., ref, os, y, w, isig2)
+                call op%new(BX, TW_SMPD)
+                call op%prep_particles(os, use_ctf=.true., inv_sig2=isig2, weights=w)
+                lo = op%wlims(1)
+                n  = op%wlims(2) - lo + 1
+                if( ik < 3 )then
+                    do i = 1,TW_NP
+                        if( ik == 1 )then
+                            rot = rounding_rotation(op, i)
+                        else
+                            e3 = 90. * real(mod(i / 4, 4))
+                            if( mod(i, 2) == 0 ) e3 = 180.
+                            call o%set_euler([90. * real(mod(i, 4)), 9. * real(i), e3])
+                            rot = o%get_mat()
+                        endif
+                        ref%rotmats(:,:,i) = rot
+                        op%rotmats(:,:,i)  = rot
                     enddo
                 endif
-                call assert_true(l_back, 'the caller''s planes come back unchanged')
-                call rbat%kill
+                call ref%set_sym(se)
+                call op%set_sym(se)
+                !$ call omp_set_num_threads(1)
+                call ref%begin_accum
+                call accumulate_fullrow(ref, y, TW_NP, 1)
+                call ref%get_raw_accum(bref, dref)
+                do it = 1,size(TW_TEAMS)
+                    !$ call omp_set_num_threads(TW_TEAMS(it))
+                    call op%begin_accum
+                    call op%accumulate_batch(y, TW_NP, 1, nranges=0)
+                    write(msg,'(5a,i0)') 'per-particle loop = complete accumulation word for word: ', trim(KINDS(ik)),&
+                        &' ', PGRPS(ipg), ' team ', TW_TEAMS(it)
+                    call assert_true(differing_words(op, bref, dref) == 0_int64, trim(msg))
+                    do idx = 2,3
+                        do nr = 1,3
+                            call op%begin_accum
+                            select case(nr)
+                                case(1)
+                                    call op%accumulate_walk(y, TW_NP, 1, idx_force=idx, bounds_force=equal_ranges(lo, n, n))
+                                case(2)
+                                    call op%accumulate_walk(y, TW_NP, 1, idx_force=idx,&
+                                        &bounds_force=equal_ranges(lo, n, 5), chunk_max=3)
+                                case DEFAULT
+                                    call op%accumulate_walk(y, TW_NP, 1, idx_force=idx, bounds_force=[lo, lo + 24,&
+                                        &lo + 25, lo + 26, lo + n])
+                            end select
+                            write(msg,'(4a,3(a,i0))') 'walk = complete accumulation word for word: ', trim(KINDS(ik)),&
+                                &' ', PGRPS(ipg), ' index ', idx, ' layout ', nr, ' team ', TW_TEAMS(it)
+                            call assert_true(differing_words(op, bref, dref) == 0_int64, trim(msg))
+                        enddo
+                    enddo
+                    call op%begin_accum
+                    call op%accumulate_batch(y, TW_NP, 1)
+                    write(msg,'(5a,i0)') 'the rule = complete accumulation word for word: ', trim(KINDS(ik)), ' ',&
+                        &PGRPS(ipg), ' team ', TW_TEAMS(it)
+                    call assert_true(differing_words(op, bref, dref) == 0_int64, trim(msg))
+                enddo
+                !$ call omp_set_num_threads(nthr_prev)
+                call op%kill
+                call ref%kill
+                call os%kill
             enddo
-            !$ call omp_set_num_threads(nthr_prev)
-            call rref%kill
             call se%kill
         enddo
-        do i = 1,PB_NREC
-            call poses(i)%kill
-        enddo
-        call o_extra%kill
-        deallocate(fpls, fsave, poses, ws, params, project, rref, rbat)
-    end subroutine test_plane_batch_pool
+        call o%kill
+        deallocate(ref, op)
+    end subroutine test_complete_accumulation
 
-    !> nrec random planes laid out as gen_fplane4rec leaves them, a tenth of their samples empty, random poses with a
-    !! top view (record 2) and a side view (record 3), weights in [0.5, 1.5) with the first one
-    subroutine make_batch( bx, nrec, fpls, poses, ws )
-        use simple_ftiter, only: ftiter
-        use simple_math,   only: ceil_div, floor_div
-        integer,                        intent(in)    :: bx, nrec
-        type(fplane_type), allocatable, intent(inout) :: fpls(:)
-        type(ori),         allocatable, intent(inout) :: poses(:)
-        real,              allocatable, intent(inout) :: ws(:)
-        real, allocatable :: re(:,:), im(:,:), z(:,:)
-        type(ftiter)      :: fit
-        real              :: r(3), e(3)
-        integer           :: frlims(3,2), hlo, hhi, klo, i
-        call fit%new([OSMPL_PAD_FAC*bx, OSMPL_PAD_FAC*bx, 1], SMPD)
-        frlims = fit%loop_lims(3)
-        hlo    = ceil_div (frlims(1,1), OSMPL_PAD_FAC)
-        hhi    = floor_div(frlims(1,2), OSMPL_PAD_FAC)
-        klo    = ceil_div (frlims(2,1), OSMPL_PAD_FAC)
-        if( allocated(fpls)  ) deallocate(fpls)
-        if( allocated(poses) ) deallocate(poses)
-        if( allocated(ws)    ) deallocate(ws)
-        allocate(fpls(nrec), poses(nrec), ws(nrec), re(hlo:hhi,klo:0), im(hlo:hhi,klo:0), z(hlo:hhi,klo:0))
-        do i = 1,nrec
-            fpls(i)%frlims = frlims
-            fpls(i)%nyq    = fit%get_lfny(1)
-            allocate(fpls(i)%cmplx_plane(hlo:hhi,klo:0), fpls(i)%ctfsq_plane(hlo:hhi,klo:0))
-            call random_number(re)
-            call random_number(im)
-            call random_number(z)
-            fpls(i)%cmplx_plane = cmplx(re - 0.5, im - 0.5)
-            fpls(i)%ctfsq_plane = re + 0.01
-            where( z < 0.1 )
-                fpls(i)%cmplx_plane = cmplx(0., 0.)
-                fpls(i)%ctfsq_plane = 0.
-            end where
-            call random_number(r)
-            select case(i)
-                case(2)
-                    e = [360. * r(1), 0., 360. * r(3)]
-                case(3)
-                    e = [360. * r(1), 90., 360. * r(3)]
-                case DEFAULT
-                    e = [360. * r(1), rad2deg(acos(2. * r(2) - 1.)), 360. * r(3)]
-            end select
-            call poses(i)%new(.true.)
-            call poses(i)%set_euler(e)
+    !> the planted control: the same particles in reverse order, walked with the same ranges, differ from the
+    !! per-particle loop in forward order (the comparison sees the order of the sums), and equal it in reverse order
+    subroutine test_walk_planted_reverse()
+        !$ use omp_lib, only: omp_get_max_threads, omp_set_num_threads
+        integer, parameter :: BX = 32
+        class(reconstructor), allocatable :: ref, rev
+        type(oris)           :: os, osr
+        type(ori)            :: o
+        type(sym)            :: se
+        complex, allocatable :: y(:,:,:), bref(:,:,:), brev(:,:,:)
+        real,    allocatable :: w(:), isig2(:), dref(:,:,:), drev(:,:,:)
+        integer              :: i, n, lo, nthr_prev
+        nthr_prev = 1
+        !$ nthr_prev = omp_get_max_threads()
+        allocate(ref, rev)
+        call se%new('d2')
+        call make_particles(BX, .true., ref, os, y, w, isig2)
+        call ref%set_sym(se)
+        !$ call omp_set_num_threads(1)
+        call ref%begin_accum
+        call ref%accumulate_batch(y, TW_NP, 1, nranges=0)
+        call ref%get_raw_accum(bref, dref)
+        call osr%new(TW_NP, .true.)
+        call o%new(.true.)
+        do i = 1,TW_NP
+            call os%get_ori(TW_NP - i + 1, o)
+            call osr%set_ori(i, o)
         enddo
-        call random_number(ws)
-        ws    = ws + 0.5
-        ws(1) = 1.0
-        deallocate(re, im, z)
-    end subroutine make_batch
+        call rev%new(BX, TW_SMPD)
+        call rev%set_sym(se)
+        call rev%prep_particles(osr, use_ctf=.true., inv_sig2=isig2, weights=w(TW_NP:1:-1))
+        n  = rev%wlims(2) - rev%wlims(1) + 1
+        lo = rev%wlims(1)
+        !$ call omp_set_num_threads(4)
+        call rev%begin_accum
+        call rev%accumulate_walk(y(:,:,TW_NP:1:-1), TW_NP, 1, idx_force=3, bounds_force=equal_ranges(lo, n, 4))
+        call assert_true(differing_words(rev, bref, dref) > 0_int64, 'planted control: the batch in reverse differs')
+        call rev%get_raw_accum(brev, drev)
+        call rev%begin_accum
+        call rev%accumulate_batch(y(:,:,TW_NP:1:-1), TW_NP, 1, nranges=0)
+        call assert_true(differing_words(rev, brev, drev) == 0_int64, 'the reverse walk = the reverse per-particle loop')
+        !$ call omp_set_num_threads(nthr_prev)
+        call o%kill
+        call osr%kill
+        call os%kill
+        call se%kill
+        call ref%kill
+        call rev%kill
+        deallocate(ref, rev)
+    end subroutine test_walk_planted_reverse
 
-    !> the records' rotations per symmetry copy, as insert_planes_batch makes them
-    subroutine batch_rmats( se, poses, rmats )
-        class(sym),        intent(inout) :: se
-        type(ori),         intent(inout) :: poses(:)
-        real, allocatable, intent(inout) :: rmats(:,:,:,:)
-        type(ori) :: o_sym
-        integer   :: i, isym
-        if( allocated(rmats) ) deallocate(rmats)
-        allocate(rmats(3,3,se%get_nsym(),size(poses)))
-        do i = 1,size(poses)
-            rmats(:,:,1,i) = poses(i)%get_mat()
-            do isym = 2,se%get_nsym()
-                call se%apply(poses(i), isym, o_sym)
-                rmats(:,:,isym,i) = o_sym%get_mat()
+    !> begin_accum zeroes both accumulators, word for word, at one thread and at a team of four, also after a batch
+    subroutine test_zeroed_accumulators()
+        !$ use omp_lib, only: omp_get_max_threads, omp_set_num_threads
+        class(reconstructor), allocatable :: op
+        type(oris)           :: os
+        complex, allocatable :: y(:,:,:)
+        real,    allocatable :: w(:), isig2(:)
+        integer              :: it, nthr_prev
+        nthr_prev = 1
+        !$ nthr_prev = omp_get_max_threads()
+        allocate(op)
+        call make_particles(32, .true., op, os, y, w, isig2)
+        do it = 1,size(TW_TEAMS)
+            !$ call omp_set_num_threads(TW_TEAMS(it))
+            call op%begin_accum
+            call assert_true(nonzero_words(op) == 0_int64, 'begin_accum leaves zeros word for word')
+            call op%accumulate_batch(y, TW_NP, 1)
+            call assert_true(nonzero_words(op) > 0_int64, 'a batch adds to the accumulators')
+            call op%begin_accum
+            call assert_true(nonzero_words(op) == 0_int64, 'begin_accum after a batch leaves zeros word for word')
+        enddo
+        !$ call omp_set_num_threads(nthr_prev)
+        call op%kill
+        call os%kill
+        deallocate(op)
+    end subroutine test_zeroed_accumulators
+
+    !> an operator that prepares, accumulates and writes its raw accumulators makes no work image; end_accum does
+    subroutine test_no_work_image()
+        class(reconstructor), allocatable :: op
+        type(oris)           :: os
+        type(string)         :: fname
+        complex, allocatable :: y(:,:,:)
+        real,    allocatable :: w(:), isig2(:)
+        allocate(op)
+        call make_particles(32, .true., op, os, y, w, isig2)
+        call assert_true(.not. op%wimg_exists, 'prep_particles makes no work image')
+        call op%begin_accum
+        call op%accumulate_batch(y, TW_NP, 1)
+        fname = 'reconstructor_tester_raw.bin'
+        call op%write_raw_accum(fname, 1, 0, 1, 1, TW_NP, 'reconstructor_tester')
+        call assert_true(.not. op%wimg_exists, 'no work image after the batch and the raw write')
+        call op%end_accum(.false.)
+        call assert_true(op%wimg_exists, 'end_accum makes the work image it transforms with')
+        call del_file(fname)
+        call fname%kill
+        call op%kill
+        call os%kill
+        deallocate(op)
+    end subroutine test_no_work_image
+
+    !> Two readers stream distinct halves concurrently, summing their parts in order on separate units.
+    subroutine test_raw_half_reductions()
+        integer,          parameter :: BOX = 8, NPARTS = 2
+        character(len=*), parameter :: PROVENANCE = 'reconstructor_tester'
+        character(len=4), parameter :: HALVES(2) = ['even', 'odd ']
+        class(reconstructor), allocatable :: source, even, odd
+        type(string) :: fnames(NPARTS,2)
+        complex      :: rhs
+        integer      :: half, part, repeat, counts(NPARTS,2)
+        allocate(source, even, odd)
+        call source%new(BOX, TW_SMPD)
+        call source%begin_reduction
+        do half = 1, 2
+            do part = 1, NPARTS
+                fnames(part,half) = string('tmp_rec_raw_')//trim(HALVES(half))//'_'//int2str(part)//'.bin'
+                rhs = cmplx(half * part, -half * part)
+                source%b_work(0,0,0) = rhs
+                source%acc_work(0,0,0) = 2. * real(rhs)
+                call source%write_raw_accum(fnames(part,half), 1, half-1, part, NPARTS, half, PROVENANCE)
             enddo
         enddo
-        call o_sym%kill
-    end subroutine batch_rmats
+        call source%kill
+        call even%new(BOX, TW_SMPD)
+        call odd%new(BOX, TW_SMPD)
+        do repeat = 1, 16
+            call even%begin_reduction
+            call odd%begin_reduction
+            !$omp parallel sections num_threads(2) default(shared) private(part)
+            !$omp section
+            do part = 1, NPARTS
+                call even%add_raw_accum(fnames(part,1), 1, 0, part, NPARTS, PROVENANCE, counts(part,1))
+            enddo
+            !$omp section
+            do part = 1, NPARTS
+                call odd%add_raw_accum(fnames(part,2), 1, 1, part, NPARTS, PROVENANCE, counts(part,2))
+            enddo
+            !$omp end parallel sections
+            call assert_true(all(counts(:,1) == 1) .and. all(counts(:,2) == 2), 'concurrent reads keep the part counts by half')
+            call assert_true(even%b_work(0,0,0) == cmplx(3.,-3.) .and. even%acc_work(0,0,0) == 6., &
+                &'concurrent reduction sums the even half RHS and density')
+            call assert_true(odd%b_work(0,0,0) == cmplx(6.,-6.) .and. odd%acc_work(0,0,0) == 12., &
+                &'concurrent reduction sums the odd half RHS and density')
+        enddo
+        do half = 1, 2
+            do part = 1, NPARTS
+                call del_file(fnames(part,half))
+            enddo
+        enddo
+        call even%kill
+        call odd%kill
+    end subroutine test_raw_half_reductions
+
+    ! ---- helpers ----
+
+    !> TW_NP particles at box bx, prepared on op: random orientations, shifts and defocus, one weight each (one of
+    !! them zero), a noise spectrum, random planes on the operator's limits
+    subroutine make_particles( bx, l_ctf, op, os, y, w, isig2 )
+        integer,                  intent(in)    :: bx
+        logical,                  intent(in)    :: l_ctf
+        class(reconstructor), intent(inout) :: op
+        type(oris),               intent(inout) :: os
+        complex, allocatable,     intent(out)   :: y(:,:,:)
+        real,    allocatable,     intent(out)   :: w(:), isig2(:)
+        type(ori)        :: o
+        type(ctfparams)  :: cp
+        real, allocatable :: re(:,:), im(:,:)
+        real             :: r(6)
+        integer          :: i, s
+        call set_fixed_seed(TW_SEED + bx)
+        call op%new(bx, TW_SMPD)
+        allocate(y(op%lims2(1,1):op%lims2(1,2), op%lims2(2,1):op%lims2(2,2), TW_NP))
+        allocate(re(op%lims2(1,1):op%lims2(1,2), op%lims2(2,1):op%lims2(2,2)))
+        allocate(im(op%lims2(1,1):op%lims2(1,2), op%lims2(2,1):op%lims2(2,2)))
+        allocate(w(TW_NP), isig2(0:op%lims2(1,2)))
+        call os%new(TW_NP, .true.)
+        call o%new(.true.)
+        cp%smpd  = TW_SMPD
+        cp%kv    = 300.
+        cp%cs    = 2.7
+        cp%fraca = 0.1
+        do i = 1,TW_NP
+            call random_number(r)
+            call o%set_euler([360. * r(1), rad2deg(acos(2. * r(2) - 1.)), 360. * r(3)])
+            cp%dfx    = 0.8 + 2. * r(4)
+            cp%dfy    = cp%dfx + 0.2 * r(5)
+            cp%angast = 180. * r(6)
+            call o%set_ctfvars(cp)
+            call random_number(r(1:2))
+            call o%set_shift(4. * r(1:2) - 2.)
+            call os%set_ori(i, o)
+            call random_number(re)
+            call random_number(im)
+            y(:,:,i) = cmplx(re - 0.5, im - 0.5)
+        enddo
+        call random_number(w)
+        w = w + 0.5
+        w(TW_ZERO) = 0.
+        do s = 0,op%lims2(1,2)
+            isig2(s) = 1. / (1. + 0.15 * real(s))
+        enddo
+        call op%prep_particles(os, use_ctf=l_ctf, inv_sig2=isig2, weights=w)
+        call o%kill
+        deallocate(re, im)
+    end subroutine make_particles
+
+    !> particle i's rotation where rounding decides a window's slab or range: in row h a slab threshold of the third index
+    !! or a range threshold of the second far from the centre with a tiny slope (an in-plane angle of 180 degrees in
+    !! single precision gives one; columns of norm at most one keep every point on the lattice), or axis-aligned
+    function rounding_rotation( op, i ) result( rot )
+        class(reconstructor), intent(in) :: op
+        integer,                  intent(in) :: i
+        real    :: rot(3,3)
+        integer :: h, lo
+        lo  = op%wlims(1)
+        h   = 12 + mod(i, 4)
+        rot = reshape([0.2, 0.9, 0.1, 0.1, 0.3, 0.9, 0., 0., 0.4], [3,3])
+        select case(mod(i, 4))
+            case(0)
+                ! a slab threshold of the third index (first plane slo, nint at slo + 0.5) in row h
+                rot(1,3) = (real(lo + 3 * (14 + mod(i, 4)) + op%iwinsz) - 0.5) / real(op%padf * h)
+                rot(2,3) = 1.e-7 * real(1 + mod(i, 3))
+            case(1)
+                rot(1,3) = (real(lo + 3 * (16 + mod(i, 3)) + op%iwinsz) - 0.5) / real(op%padf * h)
+                rot(2,3) = -8.742278e-8
+            case(2)
+                ! a range threshold of the second index in row h
+                rot(1,2) = (real(lo + 24 + i) - 0.5) / real(op%padf * h)
+                rot(2,2) = 1.e-7
+                rot(1,3) = 0.3
+                rot(2,3) = 0.2
+            case DEFAULT
+                ! axis-aligned: no slope along either index
+                rot = 0.
+                rot(1,1) = 1.
+                rot(2,2) = 1.
+                rot(3,3) = 1.
+                if( mod(i, 8) == 3 )then
+                    rot = 0.
+                    rot(3,1) = 1.
+                    rot(1,2) = 1.
+                    rot(2,3) = 1.
+                endif
+        end select
+    end function rounding_rotation
+
+    !> the complete accumulation of particles ifrom to ifrom + nb - 1 into op's open accumulators, serially and from the
+    !! public scatter routines: every row walked whole with the per-particle loop's exact tests, the windows of even
+    !! slabs, of odd slabs, then the wrapping ones, per particle and symmetry copy (the loop's order per element)
+    subroutine accumulate_fullrow( op, y, nb, ifrom )
+        class(reconstructor), intent(inout) :: op
+        complex,                  intent(in)    :: y(:,:,:)
+        integer,                  intent(in)    :: nb, ifrom
+        complex, allocatable :: weighted(:,:), bacc(:,:,:)
+        real,    allocatable :: absT2(:,:), dacc(:,:,:)
+        real    :: loc(3), w(op%wdim,op%wdim,op%wdim), rot(3,3)
+        integer :: ib, i, g, ipass, h, k, i0(3)
+        allocate(weighted(op%lims2(1,1):op%lims2(1,2), op%lims2(2,1):op%lims2(2,2)))
+        allocate(absT2(op%lims2(1,1):op%lims2(1,2), op%lims2(2,1):op%lims2(2,2)))
+        ! the accumulators detached from op, as accumulate_batch passes them
+        call move_alloc(op%b_work, bacc)
+        call move_alloc(op%acc_work, dacc)
+        do ib = 1,nb
+            i = ifrom + ib - 1
+            call op%prepare_fused_planes(i, y(:,:,ib), weighted, absT2)
+            do g = 1,op%nsym
+                rot = matmul(op%rotmats(:,:,i), op%symmats(:,:,g))
+                ! passes 0 and 1: the windows of even and of odd slabs; pass 2: the wrapping windows
+                do ipass = 0,2
+                    do h = op%lims2(1,1),op%lims2(1,2)
+                        do k = op%lims2(2,1),op%lims2(2,2)
+                            if( h*h + k*k > op%sqlp ) cycle
+                            if( absT2(h,k) == 0. .and. weighted(h,k) == cmplx(0.,0.) ) cycle
+                            loc = plane_loc(op, h, k, rot, 0.)
+                            i0  = nint(loc) - op%iwinsz
+                            if( ipass == 2 )then
+                                if( .not. win_wraps(op, i0) ) cycle
+                            else
+                                if( win_wraps(op, i0) ) cycle
+                                if( mod((i0(3) - op%wlims(1)) / op%wdim, 2) /= ipass ) cycle
+                            endif
+                            if( win_below_fold(op, i0) ) cycle
+                            call op%kbwin%apod_mat_3d_fast(loc, op%iwinsz, op%wdim, w)
+                            if( ipass == 2 )then
+                                call scatter_window_pair(op, i0, w, op%padsc * weighted(h,k), absT2(h,k), bacc, dacc)
+                            else
+                                call scatter_window_pair_nowrap(op, i0, w, op%padsc * weighted(h,k), absT2(h,k), bacc,&
+                                    &dacc)
+                            endif
+                        enddo
+                    enddo
+                enddo
+            enddo
+        enddo
+        call move_alloc(bacc, op%b_work)
+        call move_alloc(dacc, op%acc_work)
+        deallocate(weighted, absT2)
+    end subroutine accumulate_fullrow
+
+    !> nr ranges of n layers from lo, of equal thickness to a layer, and one past the last
+    function equal_ranges( lo, n, nr ) result( bounds )
+        integer, intent(in)  :: lo, n, nr
+        integer, allocatable :: bounds(:)
+        integer :: i
+        allocate(bounds(nr+1))
+        do i = 1,nr+1
+            bounds(i) = lo + ((i - 1) * n) / nr
+        enddo
+    end function equal_ranges
+
+    !> the words of op's open accumulators that differ from b and d
+    integer(int64) function differing_words( op, b, d ) result( nd )
+        class(reconstructor), intent(in) :: op
+        complex,                  intent(in) :: b(:,:,:)
+        real,                     intent(in) :: d(:,:,:)
+        integer :: k
+        nd = 0_int64
+        do k = 1,size(b,3)
+            nd = nd + count(transfer(op%b_work(:,:,op%lims3(3,1)+k-1), [0_int32]) /= transfer(b(:,:,k), [0_int32]), kind=int64)
+            nd = nd + count(transfer(op%acc_work(:,:,op%lims3(3,1)+k-1), [0_int32]) /= transfer(d(:,:,k), [0_int32]),&
+                &kind=int64)
+        enddo
+    end function differing_words
+
+    !> the words of op's open accumulators that are not the zero word
+    integer(int64) function nonzero_words( op ) result( nz )
+        class(reconstructor), intent(in) :: op
+        integer :: k
+        nz = 0_int64
+        do k = op%lims3(3,1),op%lims3(3,2)
+            nz = nz + count(transfer(op%b_work(:,:,k), [0_int32]) /= 0_int32, kind=int64)
+            nz = nz + count(transfer(op%acc_work(:,:,k), [0_int32]) /= 0_int32, kind=int64)
+        enddo
+    end function nonzero_words
 
 end submodule simple_reconstructor_tester

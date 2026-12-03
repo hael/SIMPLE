@@ -1,5 +1,5 @@
 !@descr: kernel PCG reconstruct3D routes: shared-memory solve, distributed worker accumulation and master reduction and solve
-module simple_rec3D_pcg_strategy
+module simple_rec3D_exec
 use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
 use simple_core_module_api
 use simple_string_utils,        only: log_item, fmt_dec, fmt_sci
@@ -7,9 +7,9 @@ use simple_builder,             only: builder
 use simple_cmdline,             only: cmdline
 use simple_parameters,          only: parameters
 use simple_timer,               only: clock_count, clock_seconds_since
-use simple_reconstructor_pcg,   only: reconstructor_pcg, pcg_solver_outcome, PCG_OP_KERNEL, PCG_LAMBDA, &
-    &pcg_raw_accum_compatible, measure_closed_form_agreement, handle_cold_restart_outcome, report_pcg_solve, &
-    &report_closed_form_agreement, write_closed_form_diagnostics, validate_solved_map, read_pcg_raw_accum_header
+use simple_reconstructor,   only: reconstructor, pcg_solver_outcome, REC_OP_KERNEL, REC_LAMBDA, &
+    &rec_raw_accum_compatible, measure_closed_form_agreement, handle_cold_restart_outcome, report_rec_solve, &
+    &report_closed_form_agreement, write_closed_form_diagnostics, validate_solved_map, read_rec_raw_accum_header
 use simple_matcher_ptcl_io,     only: prepimgbatch, ptcl_read_session, killimgbatch, &
     &ptcl_read_counts, ptcl_read_counts_now, ptcl_read_counts_since, rec_state_half, rec_obs_oris, &
     &rec_obs_inv_sig2, read_rec_obs_batch
@@ -23,40 +23,40 @@ use simple_halfmap_diagnostics, only: halfmap_diagnostics_result, evaluate_halfm
 use simple_image_msk,           only: image_msk
 use simple_nu_state_filter,     only: nonuniform_filter_state, nu_aux_member, nu_state_filter_timings
 use simple_refine3D_fnames,     only: refine3D_state_halfvol_fname, refine3D_state_vol_fname, &
-    &refine3D_fsc_fname, refine3D_resolution_txt_fbody, refine3D_pcg_raw_accum_fname, &
-    &refine3D_pcg_trail_accum_fname, refine3D_pcg_trail_manifest_fname
+    &refine3D_fsc_fname, refine3D_resolution_txt_fbody, refine3D_rec_raw_accum_fname, &
+    &refine3D_rec_trail_accum_fname, refine3D_rec_trail_manifest_fname
 use simple_trail_chain_manifest, only: trail_chain_manifest, TRAIL_MANIFEST_OK
 use simple_oris,                only: population_blend_weights
 use simple_state_weight_set,    only: state_weight_set, STATE_WEIGHT_FLOOR
-use simple_pcg_atomic_prior,    only: pcg_atomic_prior, pcg_atomic_prior_stats
+use simple_rec_atomic_prior,    only: rec_atomic_prior, rec_atomic_prior_stats
 use simple_atoms,               only: atoms
 use simple_eul_prob_tab_utils,  only: prob_insert_poses
 !$ use omp_lib, only: omp_get_max_threads, omp_get_num_procs, omp_get_max_active_levels, &
 !$     &omp_set_max_active_levels, omp_set_num_threads
 implicit none
 
-public :: execute_rec3D_pcg_worker, execute_rec3D_pcg_distributed_master
-public :: rec3D_master_nthr, validate_pcg_common
-public :: set_pcg_solve_support, calculate_pcg_state_diagnostics, accumulate_pcg_state_half
-public :: pcg_extra_entries, accumulate_pcg_extras
-public :: pcg_assemble_bench, write_pcg_assemble_bench
-public :: remove_pcg_raw_files
+public :: rec3D_worker_exec, rec3D_master_exec
+public :: rec3D_master_nthr, validate_rec_common
+public :: set_rec_solve_support, calculate_rec_state_diagnostics, accumulate_rec_state_half
+public :: rec_extra_entries, accumulate_rec_extras
+public :: rec_assemble_bench, write_rec_assemble_bench
+public :: remove_rec_raw_files, filter_rec_nonuniform_maps
 private
 #include "simple_local_flags.inc"
 
-integer, parameter :: PCG_MASTER_NTHR_CAP    = 32   !< master-phase thread-boost ceiling
-! Solve support follows automsk (reconstruct3D_pcg_policy.md, section 3):
+integer, parameter :: REC_MASTER_NTHR_CAP    = 32   !< master-phase thread-boost ceiling
+! Solve support follows automsk (reconstruct3D_policy.md, section 3):
 ! the sphere for automsk=no, for density and nu the density envelope of the
 ! previous iteration's prior-free pair (never of a prior'd reference, never
-! the NU-evidence envelope), an explicit pcg_mskfile over both.
+! the NU-evidence envelope), an explicit mskfile over both.
 logical, parameter :: DEBUG = .false.
 ! atomicity prior: fitted B/occupancy/posterior intensity with a species table; otherwise free amplitudes
 integer, parameter :: ATM_AMP_MAXITS = 30
 real,    parameter :: ATM_AMP_RTOL   = 1.0e-3
 
-!> wall-clock phases of one distributed PCG master assembly (BENCH/PCG_ASSEMBLE_BENCH.txt); index
+!> wall-clock phases of one distributed PCG master assembly (BENCH/REC_ASSEMBLE_BENCH.txt); index
 !! 1 of the pairs is the base solve kind, 2 the regularized (ml); the caller times the handoff and total
-type :: pcg_assemble_bench
+type :: rec_assemble_bench
     real(dp)                      :: rt_init            = 0._dp, rt_support = 0._dp, rt_op_setup = 0._dp, rt_chain = 0._dp
     real(dp)                      :: rt_read            = 0._dp, rt_sum = 0._dp, rt_finalize(2) = 0._dp, rt_solve(2) = 0._dp
     real(dp)                      :: rt_prior_resolve   = 0._dp, rt_finish = 0._dp
@@ -66,20 +66,20 @@ type :: pcg_assemble_bench
     type(nu_state_filter_timings) :: nu
     integer(int64)                :: raw_bytes          = 0_int64
     integer                       :: nraw               = 0, niters(2,2) = 0, nstates_solved = 0, nthr_master = 0, nthr_half = 0
-end type pcg_assemble_bench
+end type rec_assemble_bench
 
 contains
 
-    ! Solve contract (reconstruct3D_pcg_policy.md, 'ML two-map contract and
+    ! Solve contract (reconstruct3D_policy.md, 'ML two-map contract and
     ! starts'): the base solve starts from zero every iteration
-    ! (reconstructor_pcg%solve_with_cold_restart); the regularized half is the
+    ! (reconstructor%solve_with_cold_restart); the regularized half is the
     ! closed-form shrink of the base solution followed by maxits_ml coupled
-    ! iterations from it (reconstructor_pcg%solve_regularized).
+    ! iterations from it (reconstructor%solve_regularized).
 
     !> Half-map diagnostics of a state through the backend-neutral evaluator,
     !! with the PCG mask policy (spherical msk_crop on the base pair) and the
     !! automask write on the envfsc path; both routes call it.
-    subroutine calculate_pcg_state_diagnostics( params, state_here, context, even, odd, avg, diagnostics, &
+    subroutine calculate_rec_state_diagnostics( params, state_here, context, even, odd, avg, diagnostics, &
         &l_pair_support_constrained, support_kind )
         class(parameters),                intent(in)  :: params
         integer,                          intent(in)  :: state_here
@@ -90,21 +90,20 @@ contains
         character(len=*),                 intent(in)  :: support_kind
         type(image) :: envmask
         if( params%l_envfsc .and. trim(params%automsk) /= 'nu' )then
-            call evaluate_halfmap_pair(params, state_here, even, odd, avg, diagnostics, 'pcg', envmask=envmask, &
+            call evaluate_halfmap_pair(params, state_here, even, odd, avg, diagnostics, envmask=envmask, &
                 &l_pair_support_constrained=l_pair_support_constrained, support_kind=support_kind, mask_kind='density')
             call envmask%write(string(AUTOMASK_FBODY//int2str_pad(state_here,2)//MRC_EXT))
             call envmask%kill
         else
-            call evaluate_halfmap_pair(params, state_here, even, odd, avg, diagnostics, 'pcg', &
+            call evaluate_halfmap_pair(params, state_here, even, odd, avg, diagnostics, &
                 &l_pair_support_constrained=l_pair_support_constrained, support_kind=support_kind, mask_kind='none')
         endif
         write(logfhandle,'(A)') log_item('PCG '//trim(context), 'state '//int2str(state_here)//', resolution '//&
             &fmt_dec(diagnostics%res_fsc05, 2)//' A at FSC=0.5, '//fmt_dec(diagnostics%res_fsc0143, 2)//' A at FSC=0.143')
-    end subroutine calculate_pcg_state_diagnostics
+    end subroutine calculate_rec_state_diagnostics
 
-    !> The resolution document's name, as gridding's volassemble names it: an
-    !! explicit outfile, else the state name tagged with which_iter.
-    function resolve_pcg_fsc_txt_fname( params, cline, state ) result( fname )
+    !> The resolution document's name: an explicit outfile, else the state name tagged with which_iter.
+    function resolve_rec_fsc_txt_fname( params, cline, state ) result( fname )
         class(parameters), intent(in) :: params
         class(cmdline),    intent(in) :: cline
         integer,           intent(in) :: state
@@ -123,21 +122,21 @@ contains
         else
             fname = refine3D_resolution_txt_fbody(state)
         endif
-    end function resolve_pcg_fsc_txt_fname
+    end function resolve_rec_fsc_txt_fname
 
-    !> Install the solve support P of (P H P) u = P b: an explicit pcg_mskfile,
+    !> Install the solve support P of (P H P) u = P b: an explicit mskfile,
     !! else the state's density envelope when built, else the mskdiam sphere.
-    subroutine set_pcg_solve_support( pcgop, params, state_support, l_state_support )
-        class(reconstructor_pcg),  intent(inout)        :: pcgop
+    subroutine set_rec_solve_support( recop, params, state_support, l_state_support )
+        class(reconstructor),  intent(inout)        :: recop
         class(parameters),         intent(in)           :: params
         class(image),              optional, intent(in) :: state_support
         logical,                   optional, intent(in) :: l_state_support
         type(image) :: mskvol
         logical     :: l_state
-        if( params%pcg_mskfile%is_allocated() )then
-            if( len_trim(params%pcg_mskfile%to_char()) > 0 )then
-                call mskvol%read_and_crop(params%pcg_mskfile, params%smpd, params%box_crop, params%smpd_crop)
-                call pcgop%set_window_volume(mskvol)
+        if( params%mskfile%is_allocated() )then
+            if( len_trim(params%mskfile%to_char()) > 0 )then
+                call mskvol%read_and_crop(params%mskfile, params%smpd, params%box_crop, params%smpd_crop)
+                call recop%set_window_volume(mskvol)
                 call mskvol%kill
                 return
             endif
@@ -145,16 +144,16 @@ contains
         l_state = .false.
         if( present(l_state_support) ) l_state = l_state_support
         if( l_state .and. present(state_support) )then
-            call pcgop%set_window_volume(state_support)
+            call recop%set_window_volume(state_support)
             return
         endif
-        call pcgop%set_window_sphere(params%msk_crop)
-    end subroutine set_pcg_solve_support
+        call recop%set_window_sphere(params%msk_crop)
+    end subroutine set_rec_solve_support
 
-    !> The state's solve support: an explicit pcg_mskfile, else under automsk
+    !> The state's solve support: an explicit mskfile, else under automsk
     !! the density envelope of the lag-one prior-free pair; without a reference
-    !! the base bootstraps on the sphere (reconstruct3D_pcg_policy.md, section 3).
-    subroutine build_pcg_state_support( params, state_here, support, l_have, support_kind )
+    !! the base bootstraps on the sphere (reconstruct3D_policy.md, section 3).
+    subroutine build_rec_state_support( params, state_here, support, l_have, support_kind )
         class(parameters), intent(in)    :: params
         integer,           intent(in)    :: state_here
         type(image_msk),   intent(inout) :: support
@@ -165,20 +164,20 @@ contains
         l_have = .false.
         support_kind = 'sphere'
         call support%kill_bimg
-        ! an explicit, non-empty pcg_mskfile constrains every solve whatever
+        ! an explicit, non-empty mskfile constrains every solve whatever
         ! automsk, and is reported as the state support
-        if( params%pcg_mskfile%is_allocated() )then
-            if( len_trim(params%pcg_mskfile%to_char()) > 0 )then
-                call support%read_and_crop(params%pcg_mskfile, params%smpd, params%box_crop, params%smpd_crop)
+        if( params%mskfile%is_allocated() )then
+            if( len_trim(params%mskfile%to_char()) > 0 )then
+                call support%read_and_crop(params%mskfile, params%smpd, params%box_crop, params%smpd_crop)
                 write(logfhandle,'(A)') log_item('PCG SUPPORT', 'state '//int2str(state_here)//&
-                    &', explicit pcg_mskfile '//params%pcg_mskfile%to_char()//' constrains base and replay')
+                    &', explicit mskfile '//params%mskfile%to_char()//' constrains base and replay')
                 l_have = .true.
                 support_kind = 'explicit'
                 return
             endif
         endif
         ! without automsk every solve runs on the sphere
-        if( .not. pcg_density_support_enabled(params) )then
+        if( .not. rec_density_support_enabled(params) )then
             write(logfhandle,'(A)') log_item('PCG SUPPORT', 'state '//int2str(state_here)//&
                 &', spherical support for base and replay (automsk=no; density envelope disabled)')
             return
@@ -186,7 +185,7 @@ contains
         if( .not. params%l_envfsc ) &
             &THROW_HARD('active automsk requires envfsc=yes (derived in parameters); the coupling was bypassed')
         ! the NU-evidence envelope is never the solve support, under automsk=nu
-        ! either (reconstruct3D_pcg_policy.md, section 3)
+        ! either (reconstruct3D_policy.md, section 3)
         if( state_here < 1 .or. state_here > size(params%vols) ) then
             call handle_missing_reference('no reference volume slot')
             return
@@ -200,7 +199,7 @@ contains
             return
         endif
         call read_support_source(params, state_here, vol_prev, source)
-        call build_pcg_density_support(params, state_here, vol_prev, support, source%to_char())
+        call build_rec_density_support(params, state_here, vol_prev, support, source%to_char())
         call vol_prev%kill
         call source%kill
         l_have = .true.
@@ -214,7 +213,7 @@ contains
                 &' has '//trim(why)//'; bootstrap base uses the sphere and replay support derives from its density fallback')
         end subroutine handle_missing_reference
 
-    end subroutine build_pcg_state_support
+    end subroutine build_rec_state_support
 
     !> The density source of the lag-one support: the average of the previous iteration's prior-free pair (the
     !! _unfil halves under ml_reg, _base under atm_prior, else the halves), as a prior'd reference would carry its
@@ -251,15 +250,15 @@ contains
     end subroutine read_support_source
 
     !> Automatic solve support is enabled for yes and nu. An explicit
-    !! pcg_mskfile is the development override and is installed regardless.
-    logical function pcg_density_support_enabled( params ) result( l_enabled )
+    !! mskfile is the development override and is installed regardless.
+    logical function rec_density_support_enabled( params ) result( l_enabled )
         class(parameters), intent(in) :: params
         l_enabled = trim(params%automsk) .ne. 'no'
-    end function pcg_density_support_enabled
+    end function rec_density_support_enabled
 
     !> The conservative density support from a volume: the lag-one reference,
     !! or the completed base pair when no reference exists yet.
-    subroutine build_pcg_density_support( params, state_here, volume, support, source )
+    subroutine build_rec_density_support( params, state_here, volume, support, source )
         class(parameters), intent(in)    :: params
         integer,           intent(in)    :: state_here
         class(image),      intent(in)    :: volume
@@ -269,17 +268,17 @@ contains
         write(logfhandle,'(A)') log_item('PCG SUPPORT', 'state '//int2str(state_here)//&
             &', conservative density envelope at '//fmt_dec(params%envmsklp, 1)//' A from '//trim(source)//&
             &' (replaces the spherical support)')
-    end subroutine build_pcg_density_support
+    end subroutine build_rec_density_support
 
     !> Master-phase thread budget of both backends: on local execution the
-    !! workers are idle, so the full allocation up to PCG_MASTER_NTHR_CAP;
+    !! workers are idle, so the full allocation up to REC_MASTER_NTHR_CAP;
     !! nthr_master on a cluster.
     integer function rec3D_master_nthr( params, nthr_master ) result( nthr )
         class(parameters), intent(in) :: params
         integer,           intent(in) :: nthr_master
         nthr = nthr_master
         if( trim(params%qsys_name) == 'local' )then
-            nthr = max(params%nthr, min(PCG_MASTER_NTHR_CAP, max(1, params%nparts) * params%nthr))
+            nthr = max(params%nthr, min(REC_MASTER_NTHR_CAP, max(1, params%nparts) * params%nthr))
             !$ nthr = min(omp_get_num_procs(), nthr)
         endif
     end function rec3D_master_nthr
@@ -289,7 +288,7 @@ contains
     !! folding and every nonlinear finalization step belong to the master.
     !! With a state weight set, a particle enters every state the set makes it a member of
     !! (a caller's table: every weight above STATE_WEIGHT_FLOOR), with its noise spectrum over w.
-    subroutine execute_rec3D_pcg_worker( params, build, cline, selected_pinds, wset, wtab, extra )
+    subroutine rec3D_worker_exec( params, build, cline, selected_pinds, wset, wtab, extra )
         type(parameters),                  intent(inout)           :: params
         type(builder),                     intent(inout)           :: build
         class(cmdline),                    intent(inout)           :: cline
@@ -320,8 +319,8 @@ contains
         endif
         nimgs  = 0
         nposes = 0_int64
-        call validate_pcg_common(params, check_solver=.false.)
-        provenance = pcg_raw_provenance(params)
+        call validate_rec_common(params, check_solver=.false.)
+        provenance = rec_raw_provenance(params)
         if( params%cc_objfun == OBJFUN_EUCLID )then
             l_sigma_loaded = allocated(build%esig%sigma2_noise)
             if( .not. l_sigma_loaded )then
@@ -367,7 +366,7 @@ contains
         if( size(selected_pinds) > 0 ) call killimgbatch(build)
         if( L_BENCH_GLOB )then
             reads = ptcl_read_counts_since(reads0)
-            call write_rec3D_bench(params, 'pcg', size(selected_pinds), nimgs, &
+            call write_rec3D_bench(params, size(selected_pinds), nimgs, &
                 &reads, rt_init, rt_prep, rt_setup, rt_accum, rt_write, toc(t0), nposes)
         endif
 
@@ -404,60 +403,60 @@ contains
         subroutine accumulate_worker_state_half( state_here, eo_here, pinds, provenance_here )
             integer,          intent(in) :: state_here, eo_here, pinds(:)
             character(len=*), intent(in) :: provenance_here
-            type(reconstructor_pcg) :: pcgop
+            type(reconstructor) :: recop
             type(string)            :: fname
 
             if( L_BENCH_GLOB ) t_ph = tic()
-            call pcgop%new(params%box_crop, params%smpd_crop, PCG_LAMBDA)
+            call recop%new(params%box_crop, params%smpd_crop, REC_LAMBDA)
             if( L_BENCH_GLOB ) rt_setup = rt_setup + toc(t_ph)
-            fname = refine3D_pcg_raw_accum_fname(state_here, params%part, params%numlen, &
+            fname = refine3D_rec_raw_accum_fname(state_here, params%part, params%numlen, &
                 &merge('odd ', 'even', eo_here == 1))
             if( size(pinds) > 0 )then
                 if( l_weighted )then
-                    call accumulate_pcg_state_half(params, build, rsess, eo_here, pinds, pcgop, rt_prep, half_w, &
+                    call accumulate_rec_state_half(params, build, rsess, eo_here, pinds, recop, rt_prep, half_w, &
                         &extra=extra, rt_setup=rt_setup, rt_accum=rt_accum)
                 else
-                    call accumulate_pcg_state_half(params, build, rsess, eo_here, pinds, pcgop, rt_prep, &
+                    call accumulate_rec_state_half(params, build, rsess, eo_here, pinds, recop, rt_prep, &
                         &extra=extra, rt_setup=rt_setup, rt_accum=rt_accum)
                 endif
             endif
             if( L_BENCH_GLOB ) t_ph = tic()
             if( size(pinds) == 0 )then
-                call pcgop%write_raw_accum(fname, state_here, eo_here, params%part, &
+                call recop%write_raw_accum(fname, state_here, eo_here, params%part, &
                     &params%nparts, 0, provenance_here, mass=0._dp, wset_id=wset_id)
             else if( l_weighted )then
-                call pcgop%write_raw_accum(fname, state_here, eo_here, params%part, &
+                call recop%write_raw_accum(fname, state_here, eo_here, params%part, &
                     &params%nparts, size(pinds), provenance_here, mass=sum(real(half_w,dp)), wset_id=wset_id)
             else
-                call pcgop%write_raw_accum(fname, state_here, eo_here, params%part, &
+                call recop%write_raw_accum(fname, state_here, eo_here, params%part, &
                     &params%nparts, size(pinds), provenance_here)
             endif
             if( L_BENCH_GLOB )then
                 rt_write = rt_write + toc(t_ph)
                 t_ph     = tic()
             endif
-            call pcgop%kill
+            call recop%kill
             if( L_BENCH_GLOB ) rt_setup = rt_setup + toc(t_ph)
             call fname%kill
         end subroutine accumulate_worker_state_half
 
-    end subroutine execute_rec3D_pcg_worker
+    end subroutine rec3D_worker_exec
 
-    !> The accumulation of the particles pinds, all in half eo_here, into pcgop (made by the caller): the
+    !> The accumulation of the particles pinds, all in half eo_here, into recop (made by the caller): the
     !! point group, the half's noise spectrum at the native shells (objfun=euclid), the particles' orientations
     !! and CTF at the cropped box, and one pass over their observation batches through rsess. The frame the
     !! PCG worker publishes and reconstruct3D_wave's start finalizes. weights: the state weights, an inverse
     !! noise scale that multiplies the B term and |T|^2 alike. extra (the weighted insertion, topk > 1): a particle
     !! with an entry enters at its committed pose with its committed weight and at each extra pose as one more
-    !! entry from the same observation (pcg_extra_entries), as the gridding insertion has it. rt_setup, rt_accum
+    !! entry from the same observation (rec_extra_entries). rt_setup, rt_accum
     !! (L_BENCH_GLOB): the wall time before the first batch and of the insertions, added to the caller's
-    subroutine accumulate_pcg_state_half( params, build, rsess, eo_here, pinds, pcgop, rt_prep, weights, extra, &
+    subroutine accumulate_rec_state_half( params, build, rsess, eo_here, pinds, recop, rt_prep, weights, extra, &
         &rt_setup, rt_accum )
         class(parameters),                 intent(in)              :: params
         class(builder),                    intent(inout)           :: build
         class(ptcl_read_session),          intent(inout)           :: rsess
         integer,                           intent(in)              :: eo_here, pinds(:)
-        class(reconstructor_pcg),          intent(inout)           :: pcgop
+        class(reconstructor),          intent(inout)           :: recop
         real(timer_int_kind),              intent(inout)           :: rt_prep
         real,                              optional, intent(in)    :: weights(:)
         type(prob_insert_poses),           optional, intent(in)    :: extra
@@ -472,8 +471,8 @@ contains
         logical                  :: l_extra, l_time
         l_time = L_BENCH_GLOB .and. present(rt_setup) .and. present(rt_accum)
         if( l_time ) t_ph = tic()
-        call pcgop%set_sym(build%pgrpsyms)
-        lims2 = pcgop%get_lims2()
+        call recop%set_sym(build%pgrpsyms)
+        lims2 = recop%get_lims2()
         R     = lims2(1,2)
         n     = size(pinds)
         ! every particle of the call is in half eo_here: one inverse spectrum at the native shells 0:R
@@ -484,12 +483,12 @@ contains
         if( l_extra )then
             allocate(wbase(n), source=1.)
             if( present(weights) ) wbase = weights
-            call pcg_extra_entries(selection, pinds, wbase, extra, real(params%box_crop) / real(params%box), entries,&
+            call rec_extra_entries(selection, pinds, wbase, extra, real(params%box_crop) / real(params%box), entries,&
                 &wts, xptcl, xfirst)
             if( allocated(inv_sig2) )then
-                call pcgop%prep_particles(entries, use_ctf=.true., inv_sig2=inv_sig2, weights=wts)
+                call recop%prep_particles(entries, use_ctf=.true., inv_sig2=inv_sig2, weights=wts)
             else
-                call pcgop%prep_particles(entries, use_ctf=.true., weights=wts)
+                call recop%prep_particles(entries, use_ctf=.true., weights=wts)
             endif
             ! the extra entries of a batch's particles, at most
             nxmax = 1
@@ -499,19 +498,19 @@ contains
             allocate(y_x(lims2(1,1):lims2(1,2), lims2(2,1):lims2(2,2), nxmax))
         else if( allocated(inv_sig2) )then
             if( present(weights) )then
-                call pcgop%prep_particles(selection, use_ctf=.true., inv_sig2=inv_sig2, weights=weights)
+                call recop%prep_particles(selection, use_ctf=.true., inv_sig2=inv_sig2, weights=weights)
             else
-                call pcgop%prep_particles(selection, use_ctf=.true., inv_sig2=inv_sig2)
+                call recop%prep_particles(selection, use_ctf=.true., inv_sig2=inv_sig2)
             endif
         else
             if( present(weights) )then
-                call pcgop%prep_particles(selection, use_ctf=.true., weights=weights)
+                call recop%prep_particles(selection, use_ctf=.true., weights=weights)
             else
-                call pcgop%prep_particles(selection, use_ctf=.true.)
+                call recop%prep_particles(selection, use_ctf=.true.)
             endif
         endif
         allocate(y_batch(lims2(1,1):lims2(1,2), lims2(2,1):lims2(2,2), MAXIMGBATCHSZ))
-        call pcgop%begin_accum
+        call recop%begin_accum
         ! one observation work image per thread of the batch preparation
         nthr = 1
         !$ nthr = omp_get_max_threads()
@@ -523,8 +522,8 @@ contains
             ! the search's records of a cropped pass are the batch's observations, else the batch is read
             call read_rec_obs_batch(params, build, rsess, pinds, batchlims, obs, lims2, R*R, y_batch, rt_prep)
             if( l_time ) t_ph = tic()
-            call pcgop%accumulate_batch(y_batch, batchsz, batchlims(1))
-            if( l_extra ) call accumulate_pcg_extras(pcgop, y_batch, batchlims, n, xptcl, xfirst, y_x)
+            call recop%accumulate_batch(y_batch, batchsz, batchlims(1))
+            if( l_extra ) call accumulate_rec_extras(recop, y_batch, batchlims, n, xptcl, xfirst, y_x)
             if( l_time ) rt_accum = rt_accum + toc(t_ph)
         enddo
         call dealloc_imgarr(obs)
@@ -533,7 +532,7 @@ contains
         deallocate(y_batch)
         if( allocated(inv_sig2) ) deallocate(inv_sig2)
         if( allocated(y_x) ) deallocate(y_x, wbase, wts, xptcl, xfirst)
-    end subroutine accumulate_pcg_state_half
+    end subroutine accumulate_rec_state_half
 
     !> The PCG entries of the weighted insertion (topk > 1) for the particles pinds, whose committed poses selection
     !! holds at the cropped box: entries 1..n the committed poses, weighted wbase times the committed weight for a
@@ -541,7 +540,7 @@ contains
     !! orientation with the pose's Euler triplet and absolute stored shift times crop_factor, weighted wbase times
     !! the pose's weight). xptcl: each extra entry's particle; xfirst(i): the first extra entry of particle i
     !! (xfirst(n+1) one past the last), both counted within the extras
-    subroutine pcg_extra_entries( selection, pinds, wbase, extra, crop_factor, entries, wts, xptcl, xfirst )
+    subroutine rec_extra_entries( selection, pinds, wbase, extra, crop_factor, entries, wts, xptcl, xfirst )
         class(oris),             intent(inout)               :: selection
         integer,                 intent(in)                  :: pinds(:)
         real,                    intent(in)                  :: wbase(:), crop_factor
@@ -552,7 +551,7 @@ contains
         type(ori) :: o
         integer   :: n, nx, i, k, iloc, ipose, ix
         n = size(pinds)
-        if( selection%get_noris() /= n .or. size(wbase) /= n ) THROW_HARD('one committed pose and weight per particle; pcg_extra_entries')
+        if( selection%get_noris() /= n .or. size(wbase) /= n ) THROW_HARD('one committed pose and weight per particle; rec_extra_entries')
         allocate(xfirst(n+1))
         nx = 0
         do i = 1, n
@@ -588,12 +587,12 @@ contains
             enddo
         enddo
         call o%kill
-    end subroutine pcg_extra_entries
+    end subroutine rec_extra_entries
 
-    !> the extra entries of the particles batchlims(1):batchlims(2) (pcg_extra_entries' layout after the n committed
+    !> the extra entries of the particles batchlims(1):batchlims(2) (rec_extra_entries' layout after the n committed
     !! ones), each from its particle's observation in y_batch; y_x the scratch planes
-    subroutine accumulate_pcg_extras( pcgop, y_batch, batchlims, n, xptcl, xfirst, y_x )
-        class(reconstructor_pcg), intent(inout) :: pcgop
+    subroutine accumulate_rec_extras( recop, y_batch, batchlims, n, xptcl, xfirst, y_x )
+        class(reconstructor), intent(inout) :: recop
         complex,                  intent(in)    :: y_batch(:,:,:)
         integer,                  intent(in)    :: batchlims(2), n, xptcl(:), xfirst(:)
         complex,                  intent(inout) :: y_x(:,:,:)
@@ -601,12 +600,12 @@ contains
         e1 = xfirst(batchlims(1))
         e2 = xfirst(batchlims(2) + 1) - 1
         if( e2 < e1 ) return
-        if( e2 - e1 + 1 > size(y_x,3) ) THROW_HARD('the scratch planes are fewer than the batch''s extra poses; accumulate_pcg_extras')
+        if( e2 - e1 + 1 > size(y_x,3) ) THROW_HARD('the scratch planes are fewer than the batch''s extra poses; accumulate_rec_extras')
         do e = e1, e2
             y_x(:,:,e - e1 + 1) = y_batch(:,:,xptcl(e) - batchlims(1) + 1)
         enddo
-        call pcgop%accumulate_batch(y_x(:,:,1:e2-e1+1), e2 - e1 + 1, n + e1)
-    end subroutine accumulate_pcg_extras
+        call recop%accumulate_batch(y_x(:,:,1:e2-e1+1), e2 - e1 + 1, n + e1)
+    end subroutine accumulate_rec_extras
 
     !> Distributed master: reduce raw worker B,D artifacts in ascending part
     !! order, then perform all folding, finalization and PCG locally. For each
@@ -615,9 +614,10 @@ contains
     !! concurrently (the solves with disjoint thread budgets).
     !! refinement: a solve at fixed iterations skips the exit iteration's preconditioner application, which
     !! only serves MRES (reported for the iteration before); the final reconstruction calls without it.
-    subroutine execute_rec3D_pcg_distributed_master( params, build, cline, nu_align_lps, bench, refinement )
+    subroutine rec3D_master_exec( params, build, cline, nu_align_lps, bench, refinement )
+        use simple_frozen_accum, only: frozen_accum
         type :: distributed_half_job
-            type(reconstructor_pcg)  :: pcgop
+            type(reconstructor)  :: recop
             type(pcg_solver_outcome) :: result
             real, allocatable        :: x(:,:,:), x_cf(:,:,:), rel_res_hist(:)
             ! the base operator kept for the regularized pair, with its raw density and the count and mass it represents
@@ -627,6 +627,8 @@ contains
             logical           :: l_keep_op          = .false.
             integer           :: state              = 0, eo = 0, nptcls = 0, niters = 0
             real(dp)          :: mass               = 0.0_dp  !< applied weight mass of the reduction (nptcls under hard labels)
+            integer           :: nfrozen            = 0       !< solve3D_addon: contributors of the frozen term added
+            real(dp)          :: mass_frozen        = 0.0_dp  !< solve3D_addon: applied mass of the frozen term added
             integer           :: band_shell         = 0       !< the pair's FSC=0.143 shell (regularized solve; agreement diagnostic)
             integer           :: prior_npositive    = 0
             character(len=8)  :: half               = '', solve_kind = ''
@@ -644,7 +646,7 @@ contains
         type(builder),            intent(inout)           :: build
         class(cmdline),           intent(inout)           :: cline
         real,                     optional, intent(out)   :: nu_align_lps(:)
-        type(pcg_assemble_bench), optional, intent(inout) :: bench
+        type(rec_assemble_bench), optional, intent(inout) :: bench
         logical,                  optional, intent(in)    :: refinement
         type(image)                      :: half_even, half_odd, ml_even, ml_odd, merged, atm_even, atm_odd
         type(string)                     :: fname_even, fname_odd, fname_even_unfil, fname_odd_unfil, fname_vol, fname_fsc, raw_fname
@@ -661,17 +663,19 @@ contains
         integer                          :: chain_contrib(2), chain_gen_prev
         logical                          :: chain_written(2), l_weighted
         character(len=:), allocatable    :: errmsg
-        character(len=256)               :: provenance, chain_provenance
+        character(len=256)               :: provenance, chain_provenance, frozen_provenance
+        type(frozen_accum)               :: frozen_ctx, carry_ctx
+        logical                          :: l_frozen_rec, l_frozen_seed, l_frozen_carry
         integer                          :: state, part, eo, n_even, n_odd, iptcl, istate
         real                             :: n_active_state, n_sampled_state
-        integer                          :: pcg_master_nthreads, pcg_half_nthreads
+        integer                          :: rec_master_nthreads, rec_half_nthreads
         type(distributed_half_job)       :: even_job, odd_job
         type(image_msk)                  :: state_support_msk
         logical                          :: l_state_support, l_base_support_constrained, l_nu_base_constrained
         logical                          :: l_has_updates, l_sample_seed, l_chain_carry, l_even_chain, l_odd_chain
         logical                          :: l_shipped_support_constrained
         ! atm_prior=yes: the prior shared by both half operators, its strength and the products of the current state
-        type(pcg_atomic_prior), target      :: atm_prior
+        type(rec_atomic_prior), target      :: atm_prior
         type(image)                         :: atm_res
         real(dp),               allocatable :: atm_c(:,:) !< (natoms,2) amplitudes fitted per half
         real                                :: atm_lambda_rel, atm_lambda_abs(2), atm_amp_rres(2), atm_resid(2), atm_mres(2)
@@ -680,16 +684,12 @@ contains
         character(len=16)                   :: state_support_kind, base_support_kind, shipped_support_kind
         integer(timer_int_kind)             :: t_state_phase, t_bench
         real(dp)                            :: time_map_output, time_fsc_output, time_nu_filter
-        type(pcg_assemble_bench)            :: bt         !< this assembly's phases, handed to bench
+        type(rec_assemble_bench)            :: bt         !< this assembly's phases, handed to bench
 
         if( L_BENCH_GLOB ) t_bench = tic()
         l_refinement = .false.
         if( present(refinement) ) l_refinement = refinement
-        call validate_pcg_common(params)
-        ! add-on chains reconstruct by gridding only: the frozen-set handshakes have no PCG side
-        if( cline%defined('frozen_rec') .or. cline%defined('frozen_seed') )then
-            THROW_HARD('frozen sets are gridding only; rec_backend=pcg takes no frozen_rec or frozen_seed')
-        endif
+        call validate_rec_common(params)
         ! m_estimator=flex: masses come from the state weight set (its members)
         l_weighted = params%l_m_estimator_flex
         wset_id    = 0_int64
@@ -698,16 +698,32 @@ contains
             if( wset%get_nstates() /= params%nstates ) THROW_HARD('nstates differs from the state weight set; PCG master')
             wset_id = [wset%get_generation(), wset%get_layout_digest()]
         endif
+        ! solve3D_addon handshakes (in-process only): consume or produce the frozen term named by the run context
+        l_frozen_rec   = cline%defined('frozen_rec')
+        l_frozen_seed  = cline%defined('frozen_seed')
+        l_frozen_carry = cline%defined('frozen_carry')
+        if( l_frozen_rec .and. l_frozen_seed ) THROW_HARD('a reconstruction cannot both produce and consume a frozen set')
+        if( l_frozen_rec ) call frozen_ctx%load(cline%get_carg('frozen_rec'), &
+            &params%nstates, build%spproj_field%get_noris(), params%cc_objfun, producer=.false., wset_id=wset_id)
+        if( l_frozen_seed ) call frozen_ctx%load(cline%get_carg('frozen_seed'), &
+            &params%nstates, build%spproj_field%get_noris(), params%cc_objfun, producer=.true., wset_id=wset_id)
+        ! the carried sums are the union's full raw sums: written beside a consumed frozen term, never trailing
+        if( l_frozen_carry )then
+            if( .not. l_frozen_rec ) THROW_HARD('carried sums are written only beside a consumed frozen term')
+            if( params%l_trail_rec ) THROW_HARD('carried sums are full raw sums: no trailing reconstruction')
+            call carry_ctx%load(cline%get_carg('frozen_carry'), params%nstates, build%spproj_field%get_noris(), &
+                &params%cc_objfun, producer=.false., wset_id=wset_id, carried=.true.)
+        endif
         ! master phase: the full local allocation while the workers are idle
         ! (rec3D_master_nthr), restored to nthr before returning
         !$ if( trim(params%qsys_name) == 'local' ) &
         !$ &call omp_set_num_threads(rec3D_master_nthr(params, params%nthr))
-        pcg_master_nthreads = 1
-        !$ pcg_master_nthreads = omp_get_max_threads()
-        pcg_half_nthreads = max(1, pcg_master_nthreads / 2)
-        if( pcg_master_nthreads >= 2 )then
+        rec_master_nthreads = 1
+        !$ rec_master_nthreads = omp_get_max_threads()
+        rec_half_nthreads = max(1, rec_master_nthreads / 2)
+        if( rec_master_nthreads >= 2 )then
             write(logfhandle,'(A)') log_item('PCG THREADS', 'even and odd solves run concurrently, '//&
-                &int2str(pcg_half_nthreads)//' threads per half of '//int2str(pcg_master_nthreads)//' master threads')
+                &int2str(rec_half_nthreads)//' threads per half of '//int2str(rec_master_nthreads)//' master threads')
         endif
         if( present(nu_align_lps) )then
             if( size(nu_align_lps) /= params%nstates ) &
@@ -715,8 +731,9 @@ contains
             nu_align_lps = 0.0
         endif
         allocate(align_lps(params%nstates), source=0.0)
-        provenance = pcg_raw_provenance(params)
-        chain_provenance = pcg_chain_provenance(params)
+        provenance = rec_raw_provenance(params)
+        chain_provenance = rec_chain_provenance(params)
+        frozen_provenance = rec_frozen_provenance(params)
         l_has_updates = .false.
         do iptcl = params%fromp, params%top
             if( build%spproj_field%get_updatecnt(iptcl) > 0 )then
@@ -762,20 +779,20 @@ contains
         call find_empty_states(state_empty)
         if( L_BENCH_GLOB )then
             bt%rt_init     = toc(t_bench)
-            bt%nthr_master = pcg_master_nthreads
-            bt%nthr_half   = pcg_half_nthreads
+            bt%nthr_master = rec_master_nthreads
+            bt%nthr_half   = rec_half_nthreads
         endif
         do state = 1, params%nstates
             ! state= reconstructs that state alone: the other states' parts are empty by construction
             if( params%l_state_defined .and. state /= params%state ) cycle
-            ! the gridding rule (volassemble's dropped states): a state without particles, while
+            ! dropped states: a state without particles, while
             ! another state has some, is dropped for this iteration and its previous maps are
             ! carried forward; a trailing chain it still has is carried by the chain path below
             if( state_empty(state) )then
                 l_even_chain = .false.
                 if( params%l_trail_rec )then
                     call discard_stale_trail_chain_pair(state)
-                    raw_fname    = refine3D_pcg_trail_accum_fname(state, 'even')
+                    raw_fname    = refine3D_rec_trail_accum_fname(state, 'even')
                     l_even_chain = file_exists(raw_fname)
                 endif
                 if( .not. l_even_chain )then
@@ -793,22 +810,25 @@ contains
             ! l_sample_seed: no chain yet, so the chain is seeded from the current
             ! sample at full mass and this iteration ships the current sample's map;
             ! l_chain_carry: a sample below 0.001 of the state, so the chain carries
-            ! unchanged and this iteration is solved from it (gridding volassemble)
+            ! unchanged and this iteration is solved from it
             l_sample_seed = .false.
             l_chain_carry = .false.
             chain_gen_prev = 0
             if( params%l_trail_rec )then
                 ! a chain pair of another identity is discarded and re-seeded
                 call discard_stale_trail_chain_pair(state)
-                raw_fname = refine3D_pcg_trail_accum_fname(state, 'even')
+                raw_fname = refine3D_rec_trail_accum_fname(state, 'even')
                 l_even_chain = file_exists(raw_fname)
-                raw_fname = refine3D_pcg_trail_accum_fname(state, 'odd')
+                raw_fname = refine3D_rec_trail_accum_fname(state, 'odd')
                 l_odd_chain = file_exists(raw_fname)
                 if( l_even_chain .neqv. l_odd_chain ) THROW_HARD('PCG trailing chain pair is incomplete')
                 l_sample_seed = .not. l_even_chain
                 n_active_state  = rnrep(state)
                 n_sampled_state = rnsmp(state)
-                if( n_sampled_state > 0 .and. realized_fractions(state) < 0.001 )then
+                ! add-on mode never seeds from its cohort sample: the stage boundary seeds the cohort chain
+                if( l_frozen_rec .and. l_sample_seed ) &
+                    &THROW_HARD('solve3D_addon trailing assembly requires a seeded cohort chain')
+                if( (n_sampled_state > 0 .or. l_frozen_rec) .and. realized_fractions(state) < 0.001 )then
                     if( .not. l_sample_seed )then
                         l_chain_carry = .true.
                         write(logfhandle,'(A)') log_item('PCG', 'state '//int2str(state)//&
@@ -820,7 +840,7 @@ contains
                         state_carried(state) = .true.
                         cycle
                     else
-                        ! as gridding: a map of the sample alone would be degenerate
+                        ! a map of the sample alone would be degenerate
                         errmsg = 'state '//int2str(state)//': realized update fraction below 0.001, no trailing '// &
                             &'chain and no previous volume in this directory; nothing to restore (raise update_frac)'
                         THROW_HARD(errmsg)
@@ -834,9 +854,9 @@ contains
                         &'; this iteration uses the current sample only')
                 endif
             endif
-            ! one solve support per state (build_pcg_state_support)
+            ! one solve support per state (build_rec_state_support)
             if( L_BENCH_GLOB ) t_bench = tic()
-            call build_pcg_state_support(params, state, state_support_msk, l_state_support, state_support_kind)
+            call build_rec_state_support(params, state, state_support_msk, l_state_support, state_support_kind)
             if( L_BENCH_GLOB ) bt%rt_support = bt%rt_support + toc(t_bench)
             l_base_support_constrained = l_state_support
             base_support_kind = 'sphere'
@@ -854,10 +874,11 @@ contains
                     if( abs(real(even_job%mass+odd_job%mass) - n_sampled_state) > 1.0e-3*max(1.,n_sampled_state) ) &
                         &THROW_HARD('PCG raw applied mass does not match the latest sampled cohort')
                 else
-                    if( real(n_even+n_odd) /= n_sampled_state ) THROW_HARD('PCG raw particles do not match the latest sampled cohort')
+                    if( real(even_job%nptcls+odd_job%nptcls) /= n_sampled_state ) &
+                        &THROW_HARD('PCG raw particles do not match the latest sampled cohort')
                     if( n_active_state > 0. )then
                         if( abs(n_sampled_state/n_active_state-realized_fractions(state)) > 1.0e-6 )then
-                            THROW_HARD('PCG realized fraction disagrees with gridding sampling bookkeeping')
+                            THROW_HARD('PCG realized fraction disagrees with the sampling bookkeeping')
                         endif
                     endif
                 endif
@@ -870,7 +891,7 @@ contains
             if( n_even < 1 .or. n_odd < 1 )then
                 ! a state left with members in one halfset only (the halves of class averages are
                 ! assigned independently): its previous maps are carried forward, as for an empty
-                ! state; gridding assembles a zero half instead and continues as well
+                ! state
                 if( params%l_trail_rec .or. .not. previous_state_maps_exist(state) )&
                     &THROW_HARD('distributed PCG requires both halfsets')
                 write(logfhandle,'(A)') log_item('PCG', 'state '//int2str(state)//&
@@ -885,9 +906,9 @@ contains
             call merged%copy(half_even)
             call merged%add(half_odd)
             call merged%mul(0.5)
-            if( params%l_ml_reg .and. .not. l_state_support .and. pcg_density_support_enabled(params) )then
+            if( params%l_ml_reg .and. .not. l_state_support .and. rec_density_support_enabled(params) )then
                 if( L_BENCH_GLOB ) t_bench = tic()
-                call build_pcg_density_support(params, state, merged, state_support_msk, 'current base pair')
+                call build_rec_density_support(params, state, merged, state_support_msk, 'current base pair')
                 if( L_BENCH_GLOB ) bt%rt_support = bt%rt_support + toc(t_bench)
                 l_state_support = .true.
                 state_support_kind = 'density'
@@ -895,24 +916,24 @@ contains
             time_map_output = 0.0_dp
             time_nu_filter  = 0.0_dp
             if( params%oritype == 'ptcl3D' ) call begin_reference_set(fname_vol)
-            if( params%l_ml_reg )then
-                fname_even_unfil = refine3D_state_halfvol_fname(state, 'even', unfil=.true.)
-                fname_odd_unfil  = refine3D_state_halfvol_fname(state, 'odd',  unfil=.true.)
-                t_state_phase = tic()
-                call half_even%write(fname_even_unfil, del_if_exists=.true.)
-                call half_odd%write(fname_odd_unfil, del_if_exists=.true.)
-                time_map_output = real(toc(t_state_phase),dp)
-            endif
+            ! the prior-free base pair, also as the _unfil pair its readers take (postprocessing, start volumes,
+            ! fractionate_model) whatever the regularization
+            fname_even_unfil = refine3D_state_halfvol_fname(state, 'even', unfil=.true.)
+            fname_odd_unfil  = refine3D_state_halfvol_fname(state, 'odd',  unfil=.true.)
+            t_state_phase = tic()
+            call half_even%write(fname_even_unfil, del_if_exists=.true.)
+            call half_odd%write(fname_odd_unfil, del_if_exists=.true.)
+            time_map_output = real(toc(t_state_phase),dp)
             t_state_phase = tic()
             ! the FSC pair is the current base pair, which also seeds the NU bank
-            call calculate_pcg_state_diagnostics(params, state, 'DISTRIBUTED', half_even, &
+            call calculate_rec_state_diagnostics(params, state, 'DISTRIBUTED', half_even, &
                 &half_odd, merged, hm_diag, l_base_support_constrained, base_support_kind)
             fsc             = hm_diag%fsc
             res0143s(state) = hm_diag%res_fsc0143
             res05s(state)   = hm_diag%res_fsc05
             cfars(state)    = hm_diag%cfar
             call arr2file(fsc, fname_fsc)
-            fname_restxt = resolve_pcg_fsc_txt_fname(params, cline, state)
+            fname_restxt = resolve_rec_fsc_txt_fname(params, cline, state)
             call write_halfmap_diagnostics(hm_diag, params%box_crop, params%smpd_crop, fname_restxt)
             call fname_restxt%kill
             call hm_diag%kill
@@ -959,8 +980,8 @@ contains
             endif
             time_map_output = time_map_output + real(toc(t_state_phase),dp)
             if( params%l_nonuniform )then
-                ! NU competition as gridding's volassemble: the bank from the current
-                ! base pair, the ML pair as the auxiliary member
+                ! NU competition: the bank from the current base pair, the ML pair as the
+                ! auxiliary member
                 t_state_phase = tic()
                 eonames(1) = fname_even
                 eonames(2) = fname_odd
@@ -999,9 +1020,9 @@ contains
             if( params%l_ml_reg )then
                 call ml_even%kill
                 call ml_odd%kill
-                call fname_even_unfil%kill
-                call fname_odd_unfil%kill
             endif
+            call fname_even_unfil%kill
+            call fname_odd_unfil%kill
             call merged%kill
             call fname_even%kill
             call fname_odd%kill
@@ -1037,20 +1058,22 @@ contains
         do state = 1, params%nstates
             do eo = 0, 1
                 do part = 1, params%nparts
-                    raw_fname = refine3D_pcg_raw_accum_fname(state, part, params%numlen, &
+                    raw_fname = refine3D_rec_raw_accum_fname(state, part, params%numlen, &
                         &merge('odd ', 'even', eo == 1))
                     call del_file(raw_fname)
                 enddo
             enddo
         enddo
-        ! the trailing chain pair outlives a reconstruction without trailing (the final one), as the gridding chain
-        ! does: a continuation reuses it, and its manifest discards it when it no longer matches
+        ! the trailing chain pair outlives a reconstruction without trailing (the final one): a continuation
+        ! reuses it, and its manifest discards it when it no longer matches
         call raw_fname%kill
         call state_support_msk%kill_bimg
         call wset%kill
+        call frozen_ctx%kill
+        call carry_ctx%kill
         ! operators a skipped state kept for its regularized pair
-        call even_job%pcgop%kill
-        call odd_job%pcgop%kill
+        call even_job%recop%kill
+        call odd_job%recop%kill
         deallocate(res0143s, res05s, cfars, state_written, state_carried, state_empty, realized_fractions, update_weights,&
             &align_lps)
         deallocate(chain_weights, current_scales)
@@ -1076,7 +1099,7 @@ contains
             real                       :: mnew, mrep
             integer                    :: status, nnew
             ! M: the mass the chain pair represents, from its manifest (validated by discard_stale_trail_chain_pair)
-            manifest = refine3D_pcg_trail_manifest_fname(state_here)
+            manifest = refine3D_rec_trail_manifest_fname(state_here)
             call man%read(manifest, status)
             if( status /= TRAIL_MANIFEST_OK ) THROW_HARD('unreadable PCG trailing chain manifest')
             mrep = man%get_mrep()
@@ -1116,21 +1139,21 @@ contains
             integer, intent(in) :: state_here
             type(string) :: even_fname, odd_fname
             logical      :: l_even_here, l_odd_here, l_stale
-            even_fname  = refine3D_pcg_trail_accum_fname(state_here, 'even')
-            odd_fname   = refine3D_pcg_trail_accum_fname(state_here, 'odd')
+            even_fname  = refine3D_rec_trail_accum_fname(state_here, 'even')
+            odd_fname   = refine3D_rec_trail_accum_fname(state_here, 'odd')
             l_even_here = file_exists(even_fname)
             l_odd_here  = file_exists(odd_fname)
             l_stale     = .false.
-            if( l_even_here ) l_stale = .not. pcg_raw_accum_compatible(even_fname, &
+            if( l_even_here ) l_stale = .not. rec_raw_accum_compatible(even_fname, &
                 &params%box_crop, params%smpd_crop, chain_provenance)
-            if( .not. l_stale .and. l_odd_here ) l_stale = .not. pcg_raw_accum_compatible(odd_fname, &
+            if( .not. l_stale .and. l_odd_here ) l_stale = .not. rec_raw_accum_compatible(odd_fname, &
                 &params%box_crop, params%smpd_crop, chain_provenance)
             ! the manifest publishes the pair: missing, unreadable, of another weight set or of other sizes = stale
             if( .not. l_stale .and. (l_even_here .or. l_odd_here) ) l_stale = .not. chain_manifest_valid(state_here)
             if( l_stale )then
                 if( l_even_here ) call del_file(even_fname)
                 if( l_odd_here  ) call del_file(odd_fname)
-                even_fname = refine3D_pcg_trail_manifest_fname(state_here)
+                even_fname = refine3D_rec_trail_manifest_fname(state_here)
                 call del_file(even_fname)
                 write(logfhandle,'(A)') log_item('PCG', 'state '//int2str(state_here)//&
                     &', stale trailing chain discarded (geometry or identity change); re-seeding from the current sample')
@@ -1151,13 +1174,15 @@ contains
             type(string)       :: fname
             allocate(l_empty(params%nstates), source=.false.)
             if( params%nstates <= 1 .or. params%l_state_defined ) return
+            ! every inherited state of an add-on run carries its frozen term: never dropped
+            if( l_frozen_rec ) return
             nptcls_state = 0
             do istate_here = 1, params%nstates
                 do eo_here = 0, 1
                     do part_here = 1, params%nparts
-                        fname = refine3D_pcg_raw_accum_fname(istate_here, part_here, params%numlen, &
+                        fname = refine3D_rec_raw_accum_fname(istate_here, part_here, params%numlen, &
                             &merge('odd ', 'even', eo_here == 1))
-                        call read_pcg_raw_accum_header(fname, hstate, heo, hpart, hnparts, hnptcls, hbox, hsmpd, &
+                        call read_rec_raw_accum_header(fname, hstate, heo, hpart, hnparts, hnptcls, hbox, hsmpd, &
                             &hprov, status)
                         if( status == 0 ) nptcls_state(istate_here) = nptcls_state(istate_here) + max(0, hnptcls)
                     enddo
@@ -1222,20 +1247,20 @@ contains
 
         !> write one half of the chain pair at the full population's contributors and mass; the first half
         !! deletes the pair's manifest so an interrupted write never validates
-        subroutine write_chain_half( pcgop, fname, state_here, eo_here )
-            class(reconstructor_pcg), intent(inout) :: pcgop
+        subroutine write_chain_half( recop, fname, state_here, eo_here )
+            class(reconstructor), intent(inout) :: recop
             class(string),            intent(in)    :: fname
             integer,                  intent(in)    :: state_here, eo_here
             type(string) :: manifest
             integer      :: n
             real(dp)     :: mass
             if( .not. any(chain_written) )then
-                manifest = refine3D_pcg_trail_manifest_fname(state_here)
+                manifest = refine3D_rec_trail_manifest_fname(state_here)
                 call del_file(manifest)
                 call manifest%kill
             endif
             call full_state_half(state_here, eo_here, n, mass)
-            call pcgop%write_raw_accum(fname, state_here, eo_here, 1, 1, n, chain_provenance, mass=mass, wset_id=wset_id)
+            call recop%write_raw_accum(fname, state_here, eo_here, 1, 1, n, chain_provenance, mass=mass, wset_id=wset_id)
             chain_written(eo_here+1) = .true.
             chain_contrib(eo_here+1) = n
             chain_mass(eo_here+1)    = mass
@@ -1251,12 +1276,12 @@ contains
             integer(timer_int_kind)    :: t_manifest
             if( L_BENCH_GLOB ) t_manifest = tic()
             sizes = 0_int64
-            half_fname = refine3D_pcg_trail_accum_fname(state_here, 'even')
+            half_fname = refine3D_rec_trail_accum_fname(state_here, 'even')
             inquire(file=half_fname%to_char(), size=sizes(1))
-            half_fname = refine3D_pcg_trail_accum_fname(state_here, 'odd')
+            half_fname = refine3D_rec_trail_accum_fname(state_here, 'odd')
             inquire(file=half_fname%to_char(), size=sizes(2))
             call half_fname%kill
-            manifest = refine3D_pcg_trail_manifest_fname(state_here)
+            manifest = refine3D_rec_trail_manifest_fname(state_here)
             gen = chain_gen_prev + 1
             call man%new(params%box_crop, params%smpd_crop, build%spproj_field%get_noris(), params%nstates, state_here, &
                 &gen, sizes, real(sum(chain_mass)), sum(chain_contrib), wset_id)
@@ -1264,8 +1289,8 @@ contains
             if( io_stat /= 0 ) THROW_WARN('failed to write the PCG trailing chain manifest; the chain will be re-seeded')
             if( io_stat == 0 )then
                 files(1) = manifest
-                files(2) = refine3D_pcg_trail_accum_fname(state_here, 'even')
-                files(3) = refine3D_pcg_trail_accum_fname(state_here, 'odd')
+                files(2) = refine3D_rec_trail_accum_fname(state_here, 'even')
+                files(3) = refine3D_rec_trail_accum_fname(state_here, 'odd')
                 call publish_reuse_provenance(params, build%spproj, build%spproj_field, 'chain', manifest, files)
             endif
             call man%kill
@@ -1281,15 +1306,15 @@ contains
             integer(int64)             :: sz_even, sz_odd
             integer                    :: status
             l_valid  = .false.
-            manifest = refine3D_pcg_trail_manifest_fname(state_here)
+            manifest = refine3D_rec_trail_manifest_fname(state_here)
             call man%read(manifest, status)
             call manifest%kill
             if( status /= TRAIL_MANIFEST_OK ) return
             sz_even = -1_int64
             sz_odd  = -1_int64
-            half_fname = refine3D_pcg_trail_accum_fname(state_here, 'even')
+            half_fname = refine3D_rec_trail_accum_fname(state_here, 'even')
             if( file_exists(half_fname) ) inquire(file=half_fname%to_char(), size=sz_even)
-            half_fname = refine3D_pcg_trail_accum_fname(state_here, 'odd')
+            half_fname = refine3D_rec_trail_accum_fname(state_here, 'odd')
             if( file_exists(half_fname) ) inquire(file=half_fname%to_char(), size=sz_odd)
             call half_fname%kill
             l_valid = all(man%get_wset_id() == wset_id) .and. man%get_state() == state_here .and. &
@@ -1305,7 +1330,7 @@ contains
         subroutine prepare_atomic_prior_on_pair( state_here )
             integer, intent(in) :: state_here
             type(atoms)                  :: model
-            type(pcg_atomic_prior_stats) :: astats
+            type(rec_atomic_prior_stats) :: astats
             real, allocatable            :: pos(:,:), supp(:,:,:), xb(:,:,:), model_map(:,:,:)
             real, allocatable            :: atom_bfac(:), atom_occ(:), atom_prior_intensity(:)
             real                         :: bdata, lambda_rel_est, shift_a
@@ -1321,7 +1346,7 @@ contains
             end do
             call read_species_prior_fields(model%get_n(), atom_bfac, atom_occ, atom_prior_intensity, l_widths, l_fitted_model)
             call model%kill
-            call even_job%pcgop%get_solve_support(supp)
+            call even_job%recop%get_solve_support(supp)
             if( l_fitted_model )then
                 call atm_prior%new(params%box_crop, params%smpd_crop, pos, supp, bfacs=atom_bfac,&
                     &occupancies=atom_occ, intensities=atom_prior_intensity)
@@ -1375,8 +1400,8 @@ contains
             if( atm_prior%uses_fitted_model() )then
                 model_map = atm_prior%project(xb)
             else
-                model_map = 0.5 * (even_job%pcgop%atomic_model_map(atm_prior, atm_c(:,1)) + &
-                    &odd_job%pcgop%atomic_model_map(atm_prior, atm_c(:,2)))
+                model_map = 0.5 * (even_job%recop%atomic_model_map(atm_prior, atm_c(:,1)) + &
+                    &odd_job%recop%atomic_model_map(atm_prior, atm_c(:,2)))
             endif
             call atm_res%new([params%box_crop,params%box_crop,params%box_crop], params%smpd_crop)
             call atm_res%set_rmat(xb - model_map, .false.)
@@ -1384,13 +1409,13 @@ contains
             write(logfhandle,'(A)') log_item('PCG ATOMIC PRIOR', 'free amplitudes fitted for diagnostics, even '//&
                 &int2str(atm_amp_nits(1))//' iterations (residual '//fmt_sci(atm_amp_rres(1), 3)//'), odd '//&
                 &int2str(atm_amp_nits(2))//' iterations (residual '//fmt_sci(atm_amp_rres(2), 3)//')')
-            call even_job%pcgop%set_atomic_prior(atm_prior, atm_lambda_rel)
-            call odd_job%pcgop%set_atomic_prior(atm_prior, atm_lambda_rel)
-            atm_lambda_abs = [even_job%pcgop%get_atomic_lambda(), odd_job%pcgop%get_atomic_lambda()]
+            call even_job%recop%set_atomic_prior(atm_prior, atm_lambda_rel)
+            call odd_job%recop%set_atomic_prior(atm_prior, atm_lambda_rel)
+            atm_lambda_abs = [even_job%recop%get_atomic_lambda(), odd_job%recop%get_atomic_lambda()]
             write(logfhandle,'(A)') log_item('PCG ATOMIC PRIOR', 'lambda_rel '//fmt_dec(atm_lambda_rel, 5)//&
                 &', lambda_A even/odd '//fmt_sci(atm_lambda_abs(1), 3)//' '//fmt_sci(atm_lambda_abs(2), 3)//&
-                &', realspace diagonal even/odd '//fmt_sci(even_job%pcgop%get_realspace_diagonal(), 3)//' '//&
-                &fmt_sci(odd_job%pcgop%get_realspace_diagonal(), 3))
+                &', realspace diagonal even/odd '//fmt_sci(even_job%recop%get_realspace_diagonal(), 3)//' '//&
+                &fmt_sci(odd_job%recop%get_realspace_diagonal(), 3))
         end subroutine prepare_atomic_prior_on_pair
 
         !> The per-atom table beside the PDB carries the density model of detect_atoms (atomic_density_model.md): for
@@ -1519,26 +1544,26 @@ contains
         subroutine fit_amplitudes_pair
             real(dp), allocatable :: c_even(:), c_odd(:)
             integer               :: previous_max_active_levels
-            if( pcg_master_nthreads >= 2 )then
+            if( rec_master_nthreads >= 2 )then
                 previous_max_active_levels = 1
                 !$ previous_max_active_levels = omp_get_max_active_levels()
                 !$ call omp_set_max_active_levels(max(2, previous_max_active_levels))
                 !$omp parallel sections num_threads(2) default(shared)
                 !$omp section
-                !$ call omp_set_num_threads(pcg_half_nthreads)
-                call even_job%pcgop%fit_atom_amplitudes(atm_prior, c_even, ATM_AMP_MAXITS, ATM_AMP_RTOL, &
+                !$ call omp_set_num_threads(rec_half_nthreads)
+                call even_job%recop%fit_atom_amplitudes(atm_prior, c_even, ATM_AMP_MAXITS, ATM_AMP_RTOL, &
                     &atm_amp_nits(1), atm_amp_rres(1))
                 !$omp section
-                !$ call omp_set_num_threads(pcg_half_nthreads)
-                call odd_job%pcgop%fit_atom_amplitudes(atm_prior, c_odd, ATM_AMP_MAXITS, ATM_AMP_RTOL, &
+                !$ call omp_set_num_threads(rec_half_nthreads)
+                call odd_job%recop%fit_atom_amplitudes(atm_prior, c_odd, ATM_AMP_MAXITS, ATM_AMP_RTOL, &
                     &atm_amp_nits(2), atm_amp_rres(2))
                 !$omp end parallel sections
                 !$ call omp_set_max_active_levels(previous_max_active_levels)
-                !$ call omp_set_num_threads(pcg_master_nthreads)
+                !$ call omp_set_num_threads(rec_master_nthreads)
             else
-                call even_job%pcgop%fit_atom_amplitudes(atm_prior, c_even, ATM_AMP_MAXITS, ATM_AMP_RTOL, &
+                call even_job%recop%fit_atom_amplitudes(atm_prior, c_even, ATM_AMP_MAXITS, ATM_AMP_RTOL, &
                     &atm_amp_nits(1), atm_amp_rres(1))
-                call odd_job%pcgop%fit_atom_amplitudes(atm_prior, c_odd, ATM_AMP_MAXITS, ATM_AMP_RTOL, &
+                call odd_job%recop%fit_atom_amplitudes(atm_prior, c_odd, ATM_AMP_MAXITS, ATM_AMP_RTOL, &
                     &atm_amp_nits(2), atm_amp_rres(2))
             endif
             atm_c(:,1) = c_even
@@ -1549,7 +1574,7 @@ contains
         !! sidecar _atmprior.txt; half_even/half_odd and merged still hold the base pair here
         subroutine write_atomic_prior_products( state_here )
             integer, intent(in) :: state_here
-            type(pcg_atomic_prior_stats) :: astats
+            type(rec_atomic_prior_stats) :: astats
             type(string)                 :: fname
             integer                      :: funit
             fname = add2fbody(refine3D_state_halfvol_fname(state_here, 'even'), MRC_EXT, '_base')
@@ -1644,9 +1669,13 @@ contains
                 call reduce_distributed_half_pair(even_job, odd_job)
                 call close_distributed_half_job(even_job)
                 call close_distributed_half_job(odd_job)
+                if( l_frozen_seed .and. .not. params%l_trail_rec ) &
+                    &call frozen_ctx%publish_set(state_here, params%box_crop, params%smpd_crop)
+                if( l_frozen_carry ) call carry_ctx%publish_set(state_here, params%box_crop, params%smpd_crop)
             endif
-            n_even_here = even_job%nptcls
-            n_odd_here  = odd_job%nptcls
+            ! with a frozen term: the union's contributors
+            n_even_here = even_job%nptcls + even_job%nfrozen
+            n_odd_here  = odd_job%nptcls  + odd_job%nfrozen
 
             if( L_BENCH_GLOB ) t_pair = tic()
             call solve_distributed_half_pair(even_job, odd_job)
@@ -1666,18 +1695,18 @@ contains
                         &THROW_HARD('the atomicity-prior re-solve needs its output pair; reduce_solve_state_pair')
                     call validate_solved_map(even_job%x, 'distributed', state_here, 'even', 'base')
                     call validate_solved_map(odd_job%x,  'distributed', state_here, 'odd',  'base')
-                    call report_pcg_solve('DISTRIBUTED', state_here, 'even', 'base', even_job%nptcls, &
+                    call report_rec_solve('DISTRIBUTED', state_here, 'even', 'base', even_job%nptcls, &
                         &even_job%niters, even_job%time_solve, even_job%result)
-                    call report_pcg_solve('DISTRIBUTED', state_here, 'odd', 'base', odd_job%nptcls, &
+                    call report_rec_solve('DISTRIBUTED', state_here, 'odd', 'base', odd_job%nptcls, &
                         &odd_job%niters, odd_job%time_solve, odd_job%result)
                     call write_distributed_diagnostics(state_here, 'even', 'base', even_job%l_concurrent, &
                         &even_job%nptcls, even_job%result, even_job%rel_res_hist, even_job%time_reduce, &
-                        &even_job%time_finalize, even_job%time_solve, even_job%pcgop%get_data_scale(), &
-                        &even_job%pcgop%get_effective_lambda(), pcgop=even_job%pcgop)
+                        &even_job%time_finalize, even_job%time_solve, even_job%recop%get_data_scale(), &
+                        &even_job%recop%get_effective_lambda(), recop=even_job%recop)
                     call write_distributed_diagnostics(state_here, 'odd', 'base', odd_job%l_concurrent, &
                         &odd_job%nptcls, odd_job%result, odd_job%rel_res_hist, odd_job%time_reduce, &
-                        &odd_job%time_finalize, odd_job%time_solve, odd_job%pcgop%get_data_scale(), &
-                        &odd_job%pcgop%get_effective_lambda(), pcgop=odd_job%pcgop)
+                        &odd_job%time_finalize, odd_job%time_solve, odd_job%recop%get_data_scale(), &
+                        &odd_job%recop%get_effective_lambda(), recop=odd_job%recop)
                     call even%new([params%box_crop,params%box_crop,params%box_crop], params%smpd_crop)
                     call odd%new( [params%box_crop,params%box_crop,params%box_crop], params%smpd_crop)
                     call even%set_rmat(even_job%x, .false.)
@@ -1737,6 +1766,8 @@ contains
             job%solve_kind = solve_kind
             job%nptcls = 0
             job%mass = 0.0_dp
+            job%nfrozen = 0
+            job%mass_frozen = 0.0_dp
             job%niters = 0
             job%ready = .false.
             job%l_atm_solve = .false.
@@ -1759,11 +1790,11 @@ contains
             job%l_keep_op = .false.
 
             if( L_BENCH_GLOB ) t_bench_half = tic()
-            call job%pcgop%new(params%box_crop, params%smpd_crop, PCG_LAMBDA, &
-                &fft_nthreads=pcg_half_nthreads)
+            call job%recop%new(params%box_crop, params%smpd_crop, REC_LAMBDA, &
+                &fft_nthreads=rec_half_nthreads)
             ! serial: the spherical mask memoizes coordinates at module scope
-            call set_pcg_solve_support(job%pcgop, params, state_support_msk, l_state_support)
-            call job%pcgop%begin_reduction
+            call set_rec_solve_support(job%recop, params, state_support_msk, l_state_support)
+            call job%recop%begin_reduction
             if( L_BENCH_GLOB ) bt%rt_op_setup = bt%rt_op_setup + toc(t_bench_half)
         end subroutine prepare_distributed_half_job
 
@@ -1774,7 +1805,7 @@ contains
             integer(timer_int_kind) :: t_pair
             real(dp) :: rt_pair, rt_busy
             if( L_BENCH_GLOB ) t_pair = tic()
-            if( pcg_master_nthreads >= 2 )then
+            if( rec_master_nthreads >= 2 )then
                 !$omp parallel sections num_threads(2) default(shared)
                 !$omp section
                 call reduce_distributed_half_job(even)
@@ -1814,27 +1845,27 @@ contains
             t_phase = clock_count()
             if( params%l_trail_rec .and. l_chain_carry )then
                 ! a carried chain is the whole of this iteration's data
-                !$omp critical(pcg_raw_file_access)
-                fname = refine3D_pcg_trail_accum_fname(job%state, job%half)
+                !$omp critical(rec_raw_file_access)
+                fname = refine3D_rec_trail_accum_fname(job%state, job%half)
                 if( L_BENCH_GLOB ) call add_raw_read_size(fname, job)
-                !$omp end critical(pcg_raw_file_access)
-                call job%pcgop%add_raw_accum_weighted(fname, job%state, job%eo, 1, 1, &
+                !$omp end critical(rec_raw_file_access)
+                call job%recop%add_raw_accum_weighted(fname, job%state, job%eo, 1, 1, &
                     &chain_provenance, 1.0, job%nptcls, mass=job%mass, rt_sum=job%time_sum)
                 call fname%kill
             else
                 do part_here = 1, params%nparts
-                    !$omp critical(pcg_raw_file_access)
-                    fname = refine3D_pcg_raw_accum_fname(job%state, part_here, params%numlen, job%half)
+                    !$omp critical(rec_raw_file_access)
+                    fname = refine3D_rec_raw_accum_fname(job%state, part_here, params%numlen, job%half)
                     if( L_BENCH_GLOB ) call add_raw_read_size(fname, job)
-                    !$omp end critical(pcg_raw_file_access)
-                    call job%pcgop%add_raw_accum(fname, job%state, job%eo, part_here, params%nparts, &
+                    !$omp end critical(rec_raw_file_access)
+                    call job%recop%add_raw_accum(fname, job%state, job%eo, part_here, params%nparts, &
                         &provenance, n_part, mass=part_mass, wset_id=part_wset_id, rt_sum=rt_sum_part)
                     if( any(part_wset_id /= wset_id) ) THROW_HARD('a raw PCG part belongs to another state weight set')
                     ! read once (the regularized pair reuses the operator): deleted now, a node's page cache
                     ! drops it before writeback instead of flushing gigabytes to disk under the solves
-                    !$omp critical(pcg_raw_file_access)
+                    !$omp critical(rec_raw_file_access)
                     call del_file(fname)
-                    !$omp end critical(pcg_raw_file_access)
+                    !$omp end critical(rec_raw_file_access)
                     job%nptcls   = job%nptcls   + n_part
                     job%mass     = job%mass     + part_mass
                     job%time_sum = job%time_sum + rt_sum_part
@@ -1855,14 +1886,17 @@ contains
             state_here = job%state
             eo_here    = job%eo
             if( L_BENCH_GLOB ) t_bench_half = tic()
-            if( job%nptcls == 0 )then
-                call job%pcgop%kill
+            ! an add-on half without cohort contributors is solved from its frozen term
+            if( job%nptcls == 0 .and. .not. l_frozen_rec )then
+                if( l_frozen_seed .and. .not. params%l_trail_rec ) &
+                    &call frozen_ctx%write_set_half(state_here, params%box_crop, eo_here, job%recop, 0, 0.0_dp, frozen_provenance)
+                call job%recop%kill
                 return
             endif
             if( .not. l_chain_carry )then
                 realized_fraction = realized_fractions(state_here)
                 update_weight = update_weights(state_here)
-                l_seed_chain = pcg_trail_seed_requested(cline)
+                l_seed_chain = rec_trail_seed_requested(cline)
                 ! the full population is what a chain represents: checked where a chain is written (a
                 ! caller-owned weight table reconstructs without one, and the project cannot count it)
                 if( params%l_trail_rec .or. l_seed_chain )then
@@ -1870,7 +1904,7 @@ contains
                     if( n_full_half < job%nptcls ) &
                         &THROW_HARD('PCG current half population exceeds its full population')
                 endif
-                fname = refine3D_pcg_trail_accum_fname(state_here, job%half)
+                fname = refine3D_rec_trail_accum_fname(state_here, job%half)
                 l_chain_exists = file_exists(fname)
                 if( params%l_trail_rec )then
                     if( realized_fraction <= 0.0 ) &
@@ -1878,29 +1912,46 @@ contains
                     if( l_chain_exists .and. 1.0-update_weight > 0.01 )then
                         ! population rule: set_chain_blend_weights
                         current_scale = current_scales(state_here)
-                        call job%pcgop%scale_raw_accum(current_scale)
-                        call job%pcgop%add_raw_accum_weighted(fname, state_here, eo_here, 1, 1, &
+                        call job%recop%scale_raw_accum(current_scale)
+                        call job%recop%add_raw_accum_weighted(fname, state_here, eo_here, 1, 1, &
                             &chain_provenance, chain_weights(state_here), n_part)
                     else
                         current_scale = 1.0 / realized_fraction
-                        call job%pcgop%scale_raw_accum(current_scale)
+                        call job%recop%scale_raw_accum(current_scale)
                     endif
-                    call write_chain_half(job%pcgop, fname, state_here, eo_here)
+                    call write_chain_half(job%recop, fname, state_here, eo_here)
                     if( .not. l_chain_exists .or. 1.0-update_weight <= 0.01 ) &
-                        &call job%pcgop%scale_raw_accum(realized_fraction)
+                        &call job%recop%scale_raw_accum(realized_fraction)
                     write(logfhandle,'(A)') log_item('PCG TRAIL', 'state '//int2str(state_here)//' '//trim(job%half)//&
                         &', realized fraction '//fmt_dec(realized_fraction, 4)//', update weight '//fmt_dec(update_weight, 4))
                 else if( l_seed_chain )then
-                    call write_chain_half(job%pcgop, fname, state_here, eo_here)
+                    call write_chain_half(job%recop, fname, state_here, eo_here)
                 endif
                 call fname%kill
             endif
             if( L_BENCH_GLOB ) bt%rt_chain = bt%rt_chain + toc(t_bench_half)
+            ! solve3D_addon: the producer publishes the frozen particles' reduction; a consumer adds the frozen
+            ! term after the cohort chain is written and before any finalization or prior, so FSC,
+            ! regularization and NU describe the union and the chain the cohort; a carrier publishes the union
+            if( l_frozen_seed .and. .not. params%l_trail_rec ) call frozen_ctx%write_set_half(state_here, &
+                &params%box_crop, eo_here, job%recop, job%nptcls, job%mass, frozen_provenance)
+            if( l_frozen_rec )then
+                call frozen_ctx%add_set_half(state_here, params%box_crop, params%smpd_crop, eo_here, job%recop, &
+                    &frozen_provenance, job%nfrozen, job%mass_frozen)
+                write(logfhandle,'(A)') log_item('PCG', 'state '//int2str(state_here)//' '//trim(job%half)//&
+                    &', frozen term added ('//int2str(job%nfrozen)//' frozen particles)')
+                if( l_frozen_carry ) call carry_ctx%write_set_half(state_here, params%box_crop, eo_here, job%recop, &
+                    &job%nptcls + job%nfrozen, job%mass + job%mass_frozen, frozen_provenance)
+                if( job%nptcls + job%nfrozen == 0 )then
+                    call job%recop%kill
+                    return
+                endif
+            endif
 
             t_phase = tic()
             if( params%l_ml_reg )then
                 ! the regularized pair that follows is this operator, regularized (prepare_regularized_half_job)
-                call job%pcgop%end_accum(.true., job%d_raw)
+                call job%recop%end_accum(.true., job%d_raw)
                 job%l_keep_op = .true.
                 ! what the reduction represents: the chain half written above, else the base reduction
                 job%nptcls_raw = job%nptcls
@@ -1910,9 +1961,9 @@ contains
                     job%mass_raw   = chain_mass(eo_here+1)
                 endif
             else
-                call job%pcgop%end_accum(.true.)
+                call job%recop%end_accum(.true.)
             endif
-            call job%pcgop%set_op_mode(PCG_OP_KERNEL)
+            call job%recop%set_op_mode(REC_OP_KERNEL)
             job%time_finalize = real(toc(t_phase),dp)
             if( L_BENCH_GLOB ) bt%rt_finalize(1) = bt%rt_finalize(1) + job%time_finalize
             ! the base solve starts from zero
@@ -1937,16 +1988,16 @@ contains
             job%mass        = job%mass_raw
             job%time_reduce = 0.0_dp
             if( L_BENCH_GLOB ) t_phase = tic()
-            call set_pcg_solve_support(job%pcgop, params, state_support_msk, l_state_support)
+            call set_rec_solve_support(job%recop, params, state_support_msk, l_state_support)
             if( L_BENCH_GLOB ) bt%rt_op_setup = bt%rt_op_setup + toc(t_phase)
             t_phase = tic()
-            call job%pcgop%set_ml_prior(fsc_prior, params%tau, params%hp)
+            call job%recop%set_ml_prior(fsc_prior, params%tau, params%hp)
             job%band_shell = get_find_at_crit(fsc_prior, 0.143)
-            call job%pcgop%regularize_finalized(job%d_raw)
-            call job%pcgop%set_op_mode(PCG_OP_KERNEL)
+            call job%recop%regularize_finalized(job%d_raw)
+            call job%recop%set_op_mode(REC_OP_KERNEL)
             job%time_finalize = real(toc(t_phase),dp)
             if( L_BENCH_GLOB ) bt%rt_finalize(2) = bt%rt_finalize(2) + job%time_finalize
-            call job%pcgop%get_ml_prior_stats(job%prior_npositive, job%prior_positive_min, &
+            call job%recop%get_ml_prior_stats(job%prior_npositive, job%prior_positive_min, &
                 &job%prior_positive_max, job%prior_to_khat_l1, job%prior_to_khat_rms)
             ! the regularized map is the closed-form P_tau optimum of the
             ! current base solution (shrink_by_ml_prior); nothing is solved
@@ -1972,7 +2023,7 @@ contains
 
             even%l_concurrent = .false.
             odd%l_concurrent  = .false.
-            if( even%ready .and. odd%ready .and. pcg_master_nthreads >= 2 )then
+            if( even%ready .and. odd%ready .and. rec_master_nthreads >= 2 )then
                 even%l_concurrent = .true.
                 odd%l_concurrent  = .true.
                 previous_max_active_levels = 1
@@ -1980,14 +2031,14 @@ contains
                 !$ call omp_set_max_active_levels(max(2, previous_max_active_levels))
                 !$omp parallel sections num_threads(2) default(shared)
                 !$omp section
-                !$ call omp_set_num_threads(pcg_half_nthreads)
+                !$ call omp_set_num_threads(rec_half_nthreads)
                 call solve_prepared_half_job(even)
                 !$omp section
-                !$ call omp_set_num_threads(pcg_half_nthreads)
+                !$ call omp_set_num_threads(rec_half_nthreads)
                 call solve_prepared_half_job(odd)
                 !$omp end parallel sections
                 !$ call omp_set_max_active_levels(previous_max_active_levels)
-                !$ call omp_set_num_threads(pcg_master_nthreads)
+                !$ call omp_set_num_threads(rec_master_nthreads)
             else
                 call solve_prepared_half_job(even)
                 call solve_prepared_half_job(odd)
@@ -2001,14 +2052,14 @@ contains
             call system_clock(count=t_phase)
             if( job%l_ml_solve )then
                 ! closed form, then maxits_ml coupled iterations from it (always fixed iterations)
-                call job%pcgop%solve_regularized(job%x, params%maxits_ml, job%rel_res_hist, &
+                call job%recop%solve_regularized(job%x, params%maxits_ml, job%rel_res_hist, &
                     &job%niters, job%result, job%x_cf, mres_at_exit=.not. l_refinement, &
                     &cf_residuals=.not. l_refinement)
             else if( job%l_atm_solve )then
-                call job%pcgop%solve_with_cold_restart(job%x, job%l_nonzero, params%maxits_atm, params%rtol_atm, &
+                call job%recop%solve_with_cold_restart(job%x, job%l_nonzero, params%maxits_atm, params%rtol_atm, &
                     &job%rel_res_hist, job%niters, job%result, mres_at_exit=.not.(l_refinement .and. params%rtol_atm <= 0.))
             else
-                call job%pcgop%solve_with_cold_restart(job%x, job%l_nonzero, params%maxits_pcg, params%rtol, &
+                call job%recop%solve_with_cold_restart(job%x, job%l_nonzero, params%maxits_rec, params%rtol, &
                     &job%rel_res_hist, job%niters, job%result, mres_at_exit=.not.(l_refinement .and. params%rtol <= 0.))
             endif
             call system_clock(count=t_end, count_rate=t_rate)
@@ -2035,19 +2086,19 @@ contains
             if( job%l_ml_solve )then
                 call write_distributed_diagnostics(job%state, job%half, job%solve_kind, job%l_concurrent, &
                     &job%nptcls, job%result, job%rel_res_hist, job%time_reduce, job%time_finalize, &
-                    &job%time_solve, job%pcgop%get_data_scale(), job%pcgop%get_effective_lambda(), &
+                    &job%time_solve, job%recop%get_data_scale(), job%recop%get_effective_lambda(), &
                     &job%prior_npositive, job%prior_positive_min, job%prior_positive_max, &
-                    &job%prior_to_khat_l1, job%prior_to_khat_rms, job%pcgop)
+                    &job%prior_to_khat_l1, job%prior_to_khat_rms, job%recop)
             else
                 call write_distributed_diagnostics(job%state, job%half, job%solve_kind, job%l_concurrent, &
                     &job%nptcls, job%result, job%rel_res_hist, job%time_reduce, job%time_finalize, &
-                    &job%time_solve, job%pcgop%get_data_scale(), job%pcgop%get_effective_lambda(), &
-                    &pcgop=job%pcgop)
+                    &job%time_solve, job%recop%get_data_scale(), job%recop%get_effective_lambda(), &
+                    &recop=job%recop)
             endif
-            call report_pcg_solve('DISTRIBUTED', job%state, job%half, job%solve_kind, job%nptcls, &
+            call report_rec_solve('DISTRIBUTED', job%state, job%half, job%solve_kind, job%nptcls, &
                 &job%niters, job%time_solve, job%result)
             call report_closed_form_agreement('DISTRIBUTED', job%state, job%half, job%result)
-            if( .not. job%l_keep_op ) call job%pcgop%kill
+            if( .not. job%l_keep_op ) call job%recop%kill
             if( allocated(job%x) ) deallocate(job%x)
             if( allocated(job%x_cf) ) deallocate(job%x_cf)
             if( allocated(job%rel_res_hist) ) deallocate(job%rel_res_hist)
@@ -2056,7 +2107,7 @@ contains
 
         subroutine write_distributed_diagnostics( state_here, half, solve_kind, l_concurrent, nptcls, result, &
                 &history, reduce_time, finalize_time, solve_time, data_scale, lambda_eff, prior_npositive, &
-                &prior_positive_min, prior_positive_max, prior_to_khat_l1, prior_to_khat_rms, pcgop )
+                &prior_positive_min, prior_positive_max, prior_to_khat_l1, prior_to_khat_rms, recop )
             integer,                   intent(in)                     :: state_here, nptcls
             character(len=*),          intent(in)                     :: half, solve_kind
             logical,                   intent(in)                     :: l_concurrent
@@ -2067,16 +2118,16 @@ contains
             integer,                   optional,        intent(in)    :: prior_npositive
             real,                      optional,           intent(in) :: prior_positive_min, prior_positive_max
             real,                      optional,           intent(in) :: prior_to_khat_l1, prior_to_khat_rms
-            type(reconstructor_pcg),   intent(in)                     :: pcgop
+            type(reconstructor),   intent(in)                     :: recop
             type(string) :: fname
             integer      :: funit, i
-            fname = 'reconstruct3D_pcg_state'//int2str_pad(state_here,2)//'_'//trim(half)//'_'// &
+            fname = 'reconstruct3D_rec_state'//int2str_pad(state_here,2)//'_'//trim(half)//'_'// &
                 &trim(solve_kind)//'_diagnostics.txt'
             call fopen(funit, file=fname, status='replace', action='write')
             write(funit,'(A,A)')      'execution_mode=',        'distributed'
             write(funit,'(A,A)')      'solve_kind=',             trim(solve_kind)
             write(funit,'(A,L1)')     'half_pair_parallel=',     l_concurrent
-            write(funit,'(A,I0)')     'threads_per_half=',       merge(pcg_half_nthreads, pcg_master_nthreads, l_concurrent)
+            write(funit,'(A,I0)')     'threads_per_half=',       merge(rec_half_nthreads, rec_master_nthreads, l_concurrent)
             write(funit,'(A,I0)')     'nparts=',                params%nparts
             write(funit,'(A,I0)')     'nptcls=',                nptcls
             write(funit,'(A,I0)')     'requested_maxits=',      result%requested_maxits
@@ -2095,8 +2146,8 @@ contains
             write(funit,'(A,I0)')     'final_rel_resid_m_iter=', result%final_rel_residual_m_iter
             write(funit,'(A,ES14.6)') 'final_rel_update=',      result%final_rel_update
             call write_closed_form_diagnostics(funit, result)
-            write(funit,'(A,ES14.6)') 'pcg_data_scale=',        data_scale
-            write(funit,'(A,ES14.6)') 'pcg_lambda_effective=',  lambda_eff
+            write(funit,'(A,ES14.6)') 'rec_data_scale=',        data_scale
+            write(funit,'(A,ES14.6)') 'rec_lambda_effective=',  lambda_eff
             if( present(prior_npositive) )then
                 if( .not. present(prior_positive_min) .or. .not. present(prior_positive_max) .or. &
                     &.not. present(prior_to_khat_l1) .or. .not. present(prior_to_khat_rms) )then
@@ -2120,13 +2171,13 @@ contains
                 endif
                 write(funit,'(A,I0,A,F12.6)') 'iter', i, '_seconds=', result%iteration_seconds(i)
             enddo
-            call pcgop%report_finalize_profile(funit)
-            call pcgop%report_profile(result%iteration_count, funit)
+            call recop%report_finalize_profile(funit)
+            call recop%report_profile(result%iteration_count, funit)
             call fclose(funit)
             call fname%kill
         end subroutine write_distributed_diagnostics
 
-    end subroutine execute_rec3D_pcg_distributed_master
+    end subroutine rec3D_master_exec
 
     !> The current matching band in native crop-box shells (params%kfromto(2)),
     !! or 0 when it does not describe a usable band of this volume.
@@ -2139,7 +2190,7 @@ contains
 
     !> Diagnostic only: report when the shells beyond the matching band carry
     !! more RMS amplitude than the band-edge shell, the regression signal of
-    !! the fixed-iteration solve's beyond-band excess (reconstruct3D_pcg_policy.md,
+    !! the fixed-iteration solve's beyond-band excess (reconstruct3D_policy.md,
     !! 'Beyond-band diagnostic'). Silent without a matching band.
     subroutine report_beyond_band_excess( volume, params, state, half, solve_kind )
         type(image),      intent(in) :: volume
@@ -2197,7 +2248,7 @@ contains
         real(dp),           optional, intent(in) :: nu_filter_time
         type(string) :: fname
         integer      :: funit
-        fname = 'reconstruct3D_pcg_state'//int2str_pad(state,2)//'_output_diagnostics.txt'
+        fname = 'reconstruct3D_rec_state'//int2str_pad(state,2)//'_output_diagnostics.txt'
         call fopen(funit, file=fname, status='replace', action='write')
         write(funit,'(A,A)')     'execution_mode=', trim(execution_mode)
         write(funit,'(A,F12.6)') 'halfmap_merged_output_seconds=', map_time
@@ -2207,12 +2258,12 @@ contains
         call fname%kill
     end subroutine write_output_diagnostics
 
-    !> one record per distributed PCG master assembly in BENCH/PCG_ASSEMBLE_BENCH.txt: the phases are
+    !> one record per distributed PCG master assembly in BENCH/REC_ASSEMBLE_BENCH.txt: the phases are
     !! wall-clock and disjoint, the split timings are parts of them
-    subroutine write_pcg_assemble_bench( params, bench )
+    subroutine write_rec_assemble_bench( params, bench )
         use simple_bench_io, only: open_bench_report, write_rec3D_assembly_common
         type(parameters),         intent(in) :: params
-        type(pcg_assemble_bench), intent(in) :: bench
+        type(rec_assemble_bench), intent(in) :: bench
         real(dp) :: rt_accounted
         integer  :: fnr
         if( .not. L_BENCH_GLOB ) return
@@ -2221,68 +2272,68 @@ contains
             &bench%rt_read + bench%rt_sum + bench%rt_chain + sum(bench%rt_finalize) + sum(bench%rt_solve) + &
             &bench%rt_prior_resolve + bench%rt_finish + bench%rt_fsc + bench%rt_map_output + bench%rt_nu_filter + &
             &bench%rt_proj_write + bench%rt_cleanup + bench%rt_nu_handoff) / bench%rt_tot
-        call open_bench_report(fnr, 'PCG_ASSEMBLE', iter=params%which_iter)
+        call open_bench_report(fnr, 'REC_ASSEMBLE', iter=params%which_iter)
         write(fnr,'(a)') '*** BENCHMARK CONTEXT ***'
-        write(fnr,'(a)')    'pcg_assemble execution mode             : distributed'
-        write(fnr,'(a,i0)') 'pcg_assemble box_crop                   : ', params%box_crop
-        write(fnr,'(a,i0)') 'pcg_assemble nstates                    : ', params%nstates
-        write(fnr,'(a,i0)') 'pcg_assemble states solved              : ', bench%nstates_solved
-        write(fnr,'(a,i0)') 'pcg_assemble nparts                     : ', params%nparts
-        write(fnr,'(a,i0)') 'pcg_assemble master threads             : ', bench%nthr_master
-        write(fnr,'(a,i0)') 'pcg_assemble threads per half           : ', bench%nthr_half
-        write(fnr,'(a,a)')  'pcg_assemble ml_reg                     : ', trim(merge('yes','no ',params%l_ml_reg))
-        write(fnr,'(a,a)')  'pcg_assemble trail_rec                  : ', trim(merge('yes','no ',params%l_trail_rec))
-        write(fnr,'(a,a)')  'pcg_assemble nonuniform                 : ', trim(merge('yes','no ',params%l_nonuniform))
-        write(fnr,'(a,i0)') 'pcg_assemble maxits_pcg                 : ', params%maxits_pcg
-        write(fnr,'(a,i0)') 'pcg_assemble maxits_ml                  : ', params%maxits_ml
-        write(fnr,'(a,i0)') 'pcg_assemble raw files read             : ', bench%nraw
-        write(fnr,'(a,i0)') 'pcg_assemble raw bytes read             : ', bench%raw_bytes
-        write(fnr,'(a,i0)') 'pcg_assemble base solve iters even      : ', bench%niters(1,1)
-        write(fnr,'(a,i0)') 'pcg_assemble base solve iters odd       : ', bench%niters(2,1)
-        write(fnr,'(a,i0)') 'pcg_assemble ml solve iters even        : ', bench%niters(1,2)
-        write(fnr,'(a,i0)') 'pcg_assemble ml solve iters odd         : ', bench%niters(2,2)
+        write(fnr,'(a)')    'rec_assemble execution mode             : distributed'
+        write(fnr,'(a,i0)') 'rec_assemble box_crop                   : ', params%box_crop
+        write(fnr,'(a,i0)') 'rec_assemble nstates                    : ', params%nstates
+        write(fnr,'(a,i0)') 'rec_assemble states solved              : ', bench%nstates_solved
+        write(fnr,'(a,i0)') 'rec_assemble nparts                     : ', params%nparts
+        write(fnr,'(a,i0)') 'rec_assemble master threads             : ', bench%nthr_master
+        write(fnr,'(a,i0)') 'rec_assemble threads per half           : ', bench%nthr_half
+        write(fnr,'(a,a)')  'rec_assemble ml_reg                     : ', trim(merge('yes','no ',params%l_ml_reg))
+        write(fnr,'(a,a)')  'rec_assemble trail_rec                  : ', trim(merge('yes','no ',params%l_trail_rec))
+        write(fnr,'(a,a)')  'rec_assemble nonuniform                 : ', trim(merge('yes','no ',params%l_nonuniform))
+        write(fnr,'(a,i0)') 'rec_assemble maxits_rec                 : ', params%maxits_rec
+        write(fnr,'(a,i0)') 'rec_assemble maxits_ml                  : ', params%maxits_ml
+        write(fnr,'(a,i0)') 'rec_assemble raw files read             : ', bench%nraw
+        write(fnr,'(a,i0)') 'rec_assemble raw bytes read             : ', bench%raw_bytes
+        write(fnr,'(a,i0)') 'rec_assemble base solve iters even      : ', bench%niters(1,1)
+        write(fnr,'(a,i0)') 'rec_assemble base solve iters odd       : ', bench%niters(2,1)
+        write(fnr,'(a,i0)') 'rec_assemble ml solve iters even        : ', bench%niters(1,2)
+        write(fnr,'(a,i0)') 'rec_assemble ml solve iters odd         : ', bench%niters(2,2)
         write(fnr,'(a)') ''
         write(fnr,'(a)') '*** TIMINGS (s) ***'
-        write(fnr,'(a,1x,f0.3)') 'pcg_assemble init                       :', bench%rt_init
-        write(fnr,'(a,1x,f0.3)') 'pcg_assemble solve support              :', bench%rt_support
-        write(fnr,'(a,1x,f0.3)') 'pcg_assemble operator setup             :', bench%rt_op_setup
-        write(fnr,'(a,1x,f0.3)') 'pcg_assemble raw read                   :', bench%rt_read
-        write(fnr,'(a,1x,f0.3)') 'pcg_assemble raw summation              :', bench%rt_sum
-        write(fnr,'(a,1x,f0.3)') 'pcg_assemble trailing chain             :', bench%rt_chain
-        write(fnr,'(a,1x,f0.3)') 'pcg_assemble operator finalize          :', sum(bench%rt_finalize)
-        write(fnr,'(a,1x,f0.3)') 'pcg_assemble base solve                 :', bench%rt_solve(1)
-        write(fnr,'(a,1x,f0.3)') 'pcg_assemble prior re-solve             :', bench%rt_prior_resolve
-        write(fnr,'(a,1x,f0.3)') 'pcg_assemble ml solve                   :', bench%rt_solve(2)
-        write(fnr,'(a,1x,f0.3)') 'pcg_assemble solve finish               :', bench%rt_finish
-        write(fnr,'(a,1x,f0.3)') 'pcg_assemble fsc and cfar               :', bench%rt_fsc
-        write(fnr,'(a,1x,f0.3)') 'pcg_assemble map output                 :', bench%rt_map_output
-        write(fnr,'(a,1x,f0.3)') 'pcg_assemble nonuniform filter          :', bench%rt_nu_filter
-        write(fnr,'(a,1x,f0.3)') 'pcg_assemble project write              :', bench%rt_proj_write
-        write(fnr,'(a,1x,f0.3)') 'pcg_assemble cleanup                    :', bench%rt_cleanup
-        write(fnr,'(a,1x,f0.3)') 'pcg_assemble nu lp handoff              :', bench%rt_nu_handoff
-        write(fnr,'(a,1x,f0.3)') 'pcg_assemble total time                 :', bench%rt_tot
-        write(fnr,'(a,1x,f0.2)') 'pcg_assemble % accounted for            :', rt_accounted
+        write(fnr,'(a,1x,f0.3)') 'rec_assemble init                       :', bench%rt_init
+        write(fnr,'(a,1x,f0.3)') 'rec_assemble solve support              :', bench%rt_support
+        write(fnr,'(a,1x,f0.3)') 'rec_assemble operator setup             :', bench%rt_op_setup
+        write(fnr,'(a,1x,f0.3)') 'rec_assemble raw read                   :', bench%rt_read
+        write(fnr,'(a,1x,f0.3)') 'rec_assemble raw summation              :', bench%rt_sum
+        write(fnr,'(a,1x,f0.3)') 'rec_assemble trailing chain             :', bench%rt_chain
+        write(fnr,'(a,1x,f0.3)') 'rec_assemble operator finalize          :', sum(bench%rt_finalize)
+        write(fnr,'(a,1x,f0.3)') 'rec_assemble base solve                 :', bench%rt_solve(1)
+        write(fnr,'(a,1x,f0.3)') 'rec_assemble prior re-solve             :', bench%rt_prior_resolve
+        write(fnr,'(a,1x,f0.3)') 'rec_assemble ml solve                   :', bench%rt_solve(2)
+        write(fnr,'(a,1x,f0.3)') 'rec_assemble solve finish               :', bench%rt_finish
+        write(fnr,'(a,1x,f0.3)') 'rec_assemble fsc and cfar               :', bench%rt_fsc
+        write(fnr,'(a,1x,f0.3)') 'rec_assemble map output                 :', bench%rt_map_output
+        write(fnr,'(a,1x,f0.3)') 'rec_assemble nonuniform filter          :', bench%rt_nu_filter
+        write(fnr,'(a,1x,f0.3)') 'rec_assemble project write              :', bench%rt_proj_write
+        write(fnr,'(a,1x,f0.3)') 'rec_assemble cleanup                    :', bench%rt_cleanup
+        write(fnr,'(a,1x,f0.3)') 'rec_assemble nu lp handoff              :', bench%rt_nu_handoff
+        write(fnr,'(a,1x,f0.3)') 'rec_assemble total time                 :', bench%rt_tot
+        write(fnr,'(a,1x,f0.2)') 'rec_assemble % accounted for            :', rt_accounted
         write(fnr,'(a)') ''
         write(fnr,'(a)') '*** SPLIT TIMINGS (S) ***'
-        write(fnr,'(a,1x,f0.3)') 'pcg_assemble base operator finalize     :', bench%rt_finalize(1)
-        write(fnr,'(a,1x,f0.3)') 'pcg_assemble ml operator finalize       :', bench%rt_finalize(2)
-        write(fnr,'(a,1x,f0.3)') 'pcg_assemble base solve even half       :', bench%rt_half_solve(1,1)
-        write(fnr,'(a,1x,f0.3)') 'pcg_assemble base solve odd half        :', bench%rt_half_solve(2,1)
-        write(fnr,'(a,1x,f0.3)') 'pcg_assemble ml solve even half         :', bench%rt_half_solve(1,2)
-        write(fnr,'(a,1x,f0.3)') 'pcg_assemble ml solve odd half          :', bench%rt_half_solve(2,2)
-        write(fnr,'(a,1x,f0.3)') 'pcg_assemble nu filter envelope         :', bench%nu%envmask
-        write(fnr,'(a,1x,f0.3)') 'pcg_assemble nu filter candidate filter :', bench%nu%filtering
-        write(fnr,'(a,1x,f0.3)') 'pcg_assemble nu filter objective        :', bench%nu%objective
-        write(fnr,'(a,1x,f0.3)') 'pcg_assemble nu filter optimisation     :', bench%nu%optimise
-        write(fnr,'(a,1x,f0.3)') 'pcg_assemble nu filter composition      :', bench%nu%compose
+        write(fnr,'(a,1x,f0.3)') 'rec_assemble base operator finalize     :', bench%rt_finalize(1)
+        write(fnr,'(a,1x,f0.3)') 'rec_assemble ml operator finalize       :', bench%rt_finalize(2)
+        write(fnr,'(a,1x,f0.3)') 'rec_assemble base solve even half       :', bench%rt_half_solve(1,1)
+        write(fnr,'(a,1x,f0.3)') 'rec_assemble base solve odd half        :', bench%rt_half_solve(2,1)
+        write(fnr,'(a,1x,f0.3)') 'rec_assemble ml solve even half         :', bench%rt_half_solve(1,2)
+        write(fnr,'(a,1x,f0.3)') 'rec_assemble ml solve odd half          :', bench%rt_half_solve(2,2)
+        write(fnr,'(a,1x,f0.3)') 'rec_assemble nu filter envelope         :', bench%nu%envmask
+        write(fnr,'(a,1x,f0.3)') 'rec_assemble nu filter candidate filter :', bench%nu%filtering
+        write(fnr,'(a,1x,f0.3)') 'rec_assemble nu filter objective        :', bench%nu%objective
+        write(fnr,'(a,1x,f0.3)') 'rec_assemble nu filter optimisation     :', bench%nu%optimise
+        write(fnr,'(a,1x,f0.3)') 'rec_assemble nu filter composition      :', bench%nu%compose
         call write_rec3D_assembly_common(fnr, bench%rt_read + bench%rt_sum, bench%rt_chain, &
             &bench%rt_support + bench%rt_op_setup + sum(bench%rt_finalize) + sum(bench%rt_solve) + &
             &bench%rt_prior_resolve + bench%rt_finish + bench%rt_fsc + bench%rt_map_output, &
             &bench%rt_nu_filter + bench%rt_nu_handoff, bench%rt_proj_write, bench%rt_tot)
         call fclose(fnr)
-    end subroutine write_pcg_assemble_bench
+    end subroutine write_rec_assemble_bench
 
-    logical function pcg_trail_seed_requested( cline ) result(l_seed)
+    logical function rec_trail_seed_requested( cline ) result(l_seed)
         class(cmdline), intent(in) :: cline
         type(string) :: value
         l_seed = .false.
@@ -2290,72 +2341,128 @@ contains
         value = cline%get_carg('trail_seed')
         l_seed = trim(value%to_char()) == 'yes'
         call value%kill
-    end function pcg_trail_seed_requested
+    end function rec_trail_seed_requested
 
-    subroutine validate_pcg_common( params, check_solver )
+    subroutine validate_rec_common( params, check_solver )
         type(parameters), intent(in)           :: params
         logical,          optional, intent(in) :: check_solver
         logical :: l_check_solver
         l_check_solver = .true.
         if( present(check_solver) ) l_check_solver = check_solver
         if( l_check_solver )then
-            if( params%maxits_pcg < 1 .or. params%maxits_pcg > 100 ) &
-                &THROW_HARD('PCG requires 1<=maxits_pcg<=100')
+            if( params%maxits_rec < 1 .or. params%maxits_rec > 100 ) &
+                &THROW_HARD('PCG requires 1<=maxits_rec<=100')
             if( params%maxits_ml < 0 .or. params%maxits_ml > 100 ) &
                 &THROW_HARD('PCG requires 0<=maxits_ml<=100 (0: closed-form regularized pair only)')
-            if( params%maxits_pcg > 8 )then
-                THROW_WARN('maxits_pcg exceeds the production refinement budget (8); appropriate for offline converged solves only')
+            if( params%maxits_rec > 8 )then
+                THROW_WARN('maxits_rec exceeds the production refinement budget (8); appropriate for offline converged solves only')
             endif
         endif
         if( abs(real(params%box)*params%smpd - real(params%box_crop)*params%smpd_crop) > &
             &1.0e-5*real(params%box)*params%smpd )then
             THROW_HARD('PCG crop must preserve the native physical box extent')
         endif
-        if( params%msk <= 0.5 .or. params%msk_crop <= 0.5 ) THROW_HARD('rec_backend=pcg requires mskdiam')
+        if( params%msk <= 0.5 .or. params%msk_crop <= 0.5 ) THROW_HARD('reconstruction requires mskdiam')
         if( .not. ieee_is_finite(params%rtol) ) THROW_HARD('PCG rtol must be finite')
-    end subroutine validate_pcg_common
+    end subroutine validate_rec_common
 
-    function pcg_raw_provenance( params ) result(provenance)
+    function rec_raw_provenance( params ) result(provenance)
         type(parameters), intent(in) :: params
         character(len=256) :: provenance
-        provenance = 'pcgraw-v2|pgrp='//trim(params%pgrp)//'|objfun='//trim(params%objfun)// &
+        provenance = 'recraw-v2|pgrp='//trim(params%pgrp)//'|objfun='//trim(params%objfun)// &
             &'|iter='//trim(int2str(params%which_iter))// &
             &'|box='//trim(int2str(params%box))//'|smpd='//trim(real2str(params%smpd))// &
             &'|box_crop='//trim(int2str(params%box_crop))// &
             &'|smpd_crop='//trim(real2str(params%smpd_crop))// &
             &'|msk='//trim(real2str(params%msk))//'|ctf='//trim(params%ctf)
-    end function pcg_raw_provenance
+    end function rec_raw_provenance
 
     !> Chain identity: native geometry and objective; neither
     !! the iteration nor the crop, so the chain survives stage transitions.
     !! The represented population M(s) of the population rule is in the pair's
     !! manifest; an older chain is discarded and re-seeded
-    function pcg_chain_provenance( params ) result(provenance)
+    function rec_chain_provenance( params ) result(provenance)
         type(parameters), intent(in) :: params
         character(len=256) :: provenance
-        provenance = 'pcgtrail-v3|pgrp='//trim(params%pgrp)//'|objfun='//trim(params%objfun)// &
+        provenance = 'rectrail-v3|pgrp='//trim(params%pgrp)//'|objfun='//trim(params%objfun)// &
             &'|box='//trim(int2str(params%box))// &
             &'|smpd='//trim(real2str(params%smpd))// &
             &'|msk='//trim(real2str(params%msk))//'|ctf='//trim(params%ctf)
-    end function pcg_chain_provenance
+    end function rec_chain_provenance
+
+    !> Frozen-set identity: native geometry and objective, neither the crop (one set per box) nor the
+    !! mask, which an add-on may override from its frozen run
+    function rec_frozen_provenance( params ) result(provenance)
+        type(parameters), intent(in) :: params
+        character(len=256) :: provenance
+        provenance = 'frozen|pgrp='//trim(params%pgrp)//'|objfun='//trim(params%objfun)// &
+            &'|box='//trim(int2str(params%box))//'|smpd='//trim(real2str(params%smpd))//'|ctf='//trim(params%ctf)
+    end function rec_frozen_provenance
+
+    !> Project handoff of the NU matching low-pass; the _nu_filt products themselves are written by
+    !! nonuniform_filter_state inside the master.
+    subroutine filter_rec_nonuniform_maps( params, build, nu_align_lps, write )
+        type(parameters),  intent(in)           :: params
+        type(builder),     intent(inout)        :: build
+        real,              optional, intent(in) :: nu_align_lps(:)
+        logical,           optional, intent(in) :: write !< write the particle field to the project file{.true.}
+        integer, allocatable   :: state_pops(:), rep_rows(:), smp_rows(:), rec_rows(:)
+        logical, allocatable   :: l_included(:)
+        type(state_weight_set) :: wset
+        integer                :: state
+        real                   :: align_lp
+        logical                :: l_write
+        if( .not. params%l_nonuniform ) return
+        l_write = .true.
+        if( present(write) ) l_write = write
+        if( .not. present(nu_align_lps) ) &
+            &THROW_HARD('NU requires the matching low-pass handoff from the NU filter')
+        if( size(nu_align_lps) /= params%nstates ) &
+            &THROW_HARD('NU matching low-pass handoff has invalid size')
+        allocate(state_pops(params%nstates), l_included(params%nstates))
+        if( params%l_m_estimator_flex )then
+            ! weighted: a state is populated by the effective sample size of its members
+            call wset%new(build%spproj, build%spproj_field)
+            call build%spproj_field%get_update_rows(rep_rows, smp_rows, rec_rows)
+            do state = 1, params%nstates
+                state_pops(state) = nint(wset%applied_ess(state, rec_rows))
+            enddo
+            call wset%kill
+        else
+            do state = 1, params%nstates
+                state_pops(state) = build%spproj_field%get_pop(state, 'state')
+            enddo
+        endif
+        l_included = state_pops > 0 .and. nu_align_lps > TINY
+        if( any(l_included) )then
+            align_lp = minval(nu_align_lps, mask=l_included)
+            write(logfhandle,'(A,F8.3,A)') '>>> NU filter project matching low-pass limit: ', align_lp, ' A'
+            call build%spproj_field%set_all2single('lp',     align_lp)
+            call build%spproj_field%set_all2single('lp_est', align_lp)
+            if( l_write ) call build%spproj%write_segment_inside(params%oritype, params%projfile)
+        else
+            write(logfhandle,'(A)') '>>> WARNING: no populated state has a valid NU filter matching low-pass limit'
+        endif
+        deallocate(state_pops, l_included)
+    end subroutine filter_rec_nonuniform_maps
 
     !> Deletes every raw PCG accumulator of a launch (@p nstates states, both halves, @p nparts parts,
     !! part tags @p numlen wide) and its .tmp companion: a stale accumulator must never pass for a
     !! completed worker of this launch, as workers publish through .tmp and an atomic rename.
-    subroutine remove_pcg_raw_files( nstates, nparts, numlen )
+    subroutine remove_rec_raw_files( nstates, nparts, numlen )
         integer, intent(in) :: nstates, nparts, numlen
         type(string) :: fname
         integer      :: state, part, eo
         do state = 1, nstates
             do eo = 0, 1
                 do part = 1, nparts
-                    fname = refine3D_pcg_raw_accum_fname(state, part, numlen, merge('odd ', 'even', eo == 1))
+                    fname = refine3D_rec_raw_accum_fname(state, part, numlen, merge('odd ', 'even', eo == 1))
                     call del_file(fname)
                     call del_file(fname//'.tmp')
                 enddo
             enddo
         enddo
         call fname%kill
-    end subroutine remove_pcg_raw_files
+    end subroutine remove_rec_raw_files
 
-end module simple_rec3D_pcg_strategy
+end module simple_rec3D_exec

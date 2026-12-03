@@ -76,9 +76,9 @@ partition-local reconstruction or class-average inputs.
 The classaverager modules own the 2D class-average sums and restoration;
 the 2D strategy restores in shared memory and `cavgassemble_exec`
 (`simple_cavgassemble_strategy.f90`) assembles distributed parts.
-`volassemble_exec` (`simple_volassemble_strategy.f90`) owns 3D volume
-assembly and trailing reconstruction; `commander_volassemble` is its
-command-line wrapper. These layers consume sampled-update state; they do not
+The PCG master (`rec3D_master_exec`,
+`simple_rec3D_exec.f90`) owns 3D volume assembly and trailing
+reconstruction. These layers consume sampled-update state; they do not
 own particle selection.
 
 ## 3. Bookkeeping Contracts
@@ -102,7 +102,7 @@ legacy global summary.
 `f = n/N` of each group, shared by 2D (label `class`) and 3D (label `state`):
 `N(g)` active rows of the group with `updatecnt > 0`, and `n(g)` those carrying
 the latest `sampled` marker. `get_state_update_fracs` is `n/N` per state. The
-assembly owners (2D class-average owner, `volassemble`, the distributed PCG
+assembly owners (2D class-average owner, the distributed PCG
 (preconditioned conjugate gradients) master) compute them from the merged
 project; workers never do.
 
@@ -113,7 +113,7 @@ masses, not row counts. `get_update_rows` returns the rows behind
 `get_group_update_counts`: the active updated rows, those of the current sample,
 and the rows `sample4rec` reconstructs. `N(s)` and `n(s)` are the sums of the
 state's weights over the first two. Only the weights of the state's members
-count, as the state weight set decides them for gridding and PCG alike
+count, as the state weight set decides them
 (refine3D policy, "Per-state M-estimation"). The realized fractions `f = n/N`,
 the population a seed represents, the counts the PCG master checks its parts
 against and records for each chain half, and the mass a trailing chain
@@ -448,8 +448,7 @@ frequency blocks: the current partials are
 scaled by `u/f` and the chain by `(1−u)·N/M`, with current-map coefficient
 `u` (`u = f = n/N` per state unless `ufrac_trec`). Holding one sticky subset for `k`
 iterations therefore gives it a cumulative coefficient `1 − (1−u)^k` while
-earlier sticky subsets fade geometrically (covered by the sticky case of the
-`trailing_reconstruction_blend` sub-suite). The quota biases the
+earlier sticky subsets fade geometrically. The quota biases the
 composition of the selected partial reconstruction towards about
 `min(pop, quota)` particles per unit per iteration; the state-level blend
 computes no per-unit weight, so the composition moves with `nsample`, `nclust`
@@ -460,8 +459,8 @@ count-biased draws already take the least-updated particles first, and the
 terminal missing-update pass of `solve3D`, `refine3D_states` and
 `classify3D_refs` assigns every active particle the stages did not reach.
 
-The 3D matcher writes partial reconstructions from the active subset. Volume
-assembly then restores volumes, calculates FSCs, postprocesses references, and
+The 3D matcher writes raw PCG accumulators of the active subset. Volume
+assembly (the PCG master) then solves the volumes, calculates FSCs, postprocesses references, and
 applies trailing reconstruction when requested. Trailing uses an explicit
 `ufrac_trec` only when the parsed `params%l_ufrac_trec_defined` flag is true
 and the run is single-state; otherwise it consumes realized per-state fractions
@@ -529,9 +528,9 @@ changes the inputs `N`, `n` and `M`, not the rule.
 (Section 4); the restored averages use the represented even/odd populations.
 
 3D volume assembly performs trailing in the accumulator domain, mirroring the
-2D scheme. The persistent per-state chain (`trailrec_stateNN_{even,odd}` plus
-rho files and a `trailrec_stateNN.txt` manifest) holds blended, unregularized
-e/o Fourier sums and sampling densities at the mass of the population it
+2D scheme. The persistent per-state chain (`rec_trail_stateNN_{even,odd}.bin`
+and a `rec_trail_stateNN.txt` manifest) holds the blended raw PCG accumulators
+of each half (right-hand side and density) at the mass of the population it
 represents, `M(s)`, which the manifest records. Two fractions govern the blend:
 
 - `f` — the realized state-local fraction that produced the current partials
@@ -544,19 +543,19 @@ The recurrence keeps the chain at the mass of the represented population `N`
 and makes `u` the restored current-map coefficient, preserving the historical
 `ufrac_trec` meaning:
 
-- current contribution: partial sums and rho scaled by `s = u / f`
-  (mass `u * N`)
-- previous chain contribution: sums and rho scaled by `w = (1 - u) * N / M`
-  (mass `(1 - u) * N`); with an unchanged population `w = 1 - u`
+- current contribution: the parts' raw PCG accumulators (right-hand side and
+  density) scaled by `s = u / f` (mass `u * N`)
+- previous chain contribution: the chain's raw accumulators scaled by
+  `w = (1 - u) * N / M` (mass `(1 - u) * N`); with an unchanged population
+  `w = 1 - u`
 - the chain records `M <- N`
-- a single sampling-density correction after the blend restores the trailed
-  halves, so each Fourier component is weighted by its accumulated sampling
-  density; the FSC is estimated post-blend and describes the on-disk artifact
+- one PCG solve of the blended accumulators gives the trailed halves; the FSC
+  is estimated post-blend and describes the on-disk artifact
 
-The chain is written before restoration (regularization mutates rho in place).
-Every blend happens in the accumulator domain; restored (finished) half maps
+The chain is written before the solve (`end_accum` consumes the accumulators).
+Every blend happens in the accumulator domain; solved (finished) half maps
 are never blended. When a blend is due but the chain does not exist yet, the
-iteration does not blend: volassemble seeds the chain with the current partials
+iteration does not blend: the PCG master seeds the chain with the current partials
 scaled by `1/f`, so the stored chain carries full-dataset mass and the next
 iteration's effective update weight is the requested fraction (an unnormalized
 fractional seed would make a 10 percent request act like a ~53 percent update),
@@ -577,23 +576,20 @@ frame; the full reconstruction after it reseeds through `trail_seed` under the
 same consuming-stage rule. Every seed records the population it represents: `N` for
 the chain-start seed (`1/f` scaling), and the
 rows `sample4rec` reconstructs for a stage-boundary seed (their applied mass
-under a state weight set). The distributed PCG chain applies the same weights.
-Its two halves share a manifest of the same kind, `pcg_trail_stateNN.txt`, and
-the represented population is read from it. The raw header of each half also
-carries its contributor count, applied mass and weight-set identity (chain
-identity `pcgtrail-v3`).
+under a state weight set). The chain's two halves
+(`rec_trail_stateNN_{even,odd}.bin`) share a manifest, `rec_trail_stateNN.txt`,
+and the represented population is read from it. The raw header of each half
+also carries its contributor count, applied mass and weight-set identity (chain
+identity `rectrail-v3`).
 
-The four accumulator files plus manifest form one artifact set. The manifest is
-deleted before and rewritten after the data files with per-component byte
-sizes, generation counter, provenance (box, sampling, particle population,
+The two halves plus manifest form one artifact set. The manifest is deleted
+before the first half is written and rewritten after both, with per-component
+byte sizes, generation counter, provenance (box, sampling, particle population,
 state layout), a format version, the represented population `M(s)`, the
 contributor count and the state weight set identity (its generation and layout
-digest; zero under hard labels), so interrupted writes never validate. The PCG
-manifest follows the same order: it is deleted before the first half is
-written, written after both, and checked (identity, sizes, state layout) before
-use. A chain whose manifest has an older format version is discarded and
-re-seeded. A chain built under another weight-set identity is re-seeded, never
-blended; this holds for both backends. Readers accept a chain
+digest; zero under hard labels), so interrupted writes never validate. A chain
+whose manifest has an older format version is discarded and re-seeded. A chain
+built under another weight-set identity is re-seeded, never blended. Readers accept a chain
 only when the manifest parses, provenance matches the current project, every
 component size matches, and the grid is not larger than the current one with
 the same physical extent; smaller grids are zero-padded on read (downsampling
@@ -633,12 +629,8 @@ are separate workflow stages and may perform their own reads.
   unless the implementation is deliberately changed to missing-only assignment.
 - Sampled `solve2D` runs a terminal dense greedy all-particle refresh before
   final class-average generation.
-- `volassemble` and the classaverager remain consumers of sampled-update state,
-  not producers of particle-selection policy.
-- Before an assembly that rereads the project file (gridding `volassemble`),
-  the iteration strategy writes the particle field the matcher left: pose,
-  state, `sampled`, `updatecnt` and the partial reconstructions describe one
-  iteration (`publish_before_file_assembly` in `simple_refine3D_strategy`).
+- The PCG master and the classaverager remain consumers of sampled-update
+  state, not producers of particle-selection policy.
 - Online matcher restoration/reconstruction reuses the particle images already
   read for the current batch.
 

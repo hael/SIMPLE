@@ -1,41 +1,46 @@
-# `reconstruct3D` PCG backend policy
+# `reconstruct3D` PCG policy
 
-Contract of the code that runs today: the opt-in CTF- and sigma-weighted
-preconditioned-conjugate-gradient (PCG) reconstruction path. Unless asked, the
-PCG backend carries no regularization of its own beyond the ordinary FSC/SSNR
-`P_tau` replay. The opt-in atomicity prior (`atm_prior`, `simple_pcg_atomic_prior`)
+Contract of the code that runs today: the CTF- and sigma-weighted
+preconditioned-conjugate-gradient (PCG) reconstruction, SIMPLE's one 3D
+reconstruction (ruled 2026-12-02; gridding assembly is deleted). Unless asked, the
+PCG reconstruction carries no regularization of its own beyond the ordinary FSC/SSNR
+`P_tau` replay. The opt-in atomicity prior (`atm_prior`, `simple_rec_atomic_prior`)
 is available on its documented path. The former PCG order prior was retired on
 2026-11-21 after failing in the loop; its weight and core guard now inform the
-backend-neutral `automsk=order` reference mask.
-Nonuniform filtering is the same assembly-owned competition as on the
-gridding backend (`simple_nu_state_filter`, policy 2026-09-06). The record of
+`automsk=order` reference mask.
+Nonuniform filtering is the assembly-owned competition of
+`simple_nu_state_filter` (policy 2026-09-06). The record of
 the removed prior experiments -- the binary-envelope solvent prior (2026-08-27)
 and the direct NU-evidence replay precision `Q_NU` with its auto-lambda and
 auto-target controllers (2026-09-06) -- lives in
 `doc/implementation_notes/completed/pcg_priors_history.md`. A present-tense four-page
-description of the backend is `doc/implementation_notes/completed/pcg_backend_overview.md`
+description of the reconstruction is `doc/implementation_notes/completed/pcg_backend_overview.md`
 and the dated list of decisions with their evidence is
 `doc/implementation_notes/completed/pcg_decision_log.md`; new decisions are recorded
 there, and this policy is updated when a decision changes a contract.
 
-The production `reconstruct3D` command accepts the selector
-`rec_backend=gridding|pcg`, with `gridding` unchanged as the default. Its `pcg`
-branch runs independent kernel accumulation and solves for the even and odd
+Every reconstruction runs the PCG worker (`rec3D_worker_exec`) and the
+PCG master (`rec3D_master_exec`); there is no backend
+selector (its two keys were deleted on 2026-12-02). The production
+`reconstruct3D` command runs independent kernel accumulation and solves for the even and odd
 halfsets, writes the standard halfmaps and FSC, and forms the merged map by
 averaging those two dense halfmaps. It supports both shared-memory execution and
 distributed worker accumulation followed by a master solve. The former
-`reconstruct3D_pcg` command has been retired; there is one production workflow
-and one backend selector.
+`reconstruct3D_rec` command has been retired; there is one production workflow.
 
-The add-on chains (`solve3D_addon`, `solve3D_chunks`) reconstruct by gridding
-only (ruled 2026-10-13). The
-PCG backend therefore has no frozen-set side: it refuses the internal
-frozen-set handshakes, and `solve3D_addon` refuses a frozen run that used PCG
-([solve3D_addon_policy.md](solve3D_addon_policy.md)). A `solve3D` base run
-keeps both backends. The even and odd halves are the project's partition
+The add-on chains (`solve3D_addon`) reconstruct by PCG. Their
+frozen and carried sets are raw PCG reductions
+(`frozen_stateNN_boxBBBB_{even,odd}.bin` and a manifest). The PCG master adds a
+consumed frozen set in `close_distributed_half_job` after the cohort chain is
+written and before `end_accum`, with weight one, so FSC, regularization and NU
+describe the union and the chain the cohort; a carrier publishes the union's
+sums there too. The frozen context, set manifests and carried bundle carry no
+version and no backend field
+([solve3D_addon_policy.md](solve3D_addon_policy.md); until 2026-12-02 the
+add-on reconstructed by gridding only). The even and odd halves are the project's partition
 ([refine3D_policy.md](refine3D_policy.md), section 5).
 
-The production backend currently supports full-box fixed-pose
+The production reconstruction supports full-box fixed-pose
 reconstruction from raw or denoised particle sources, multiple populated
 states, CTF-aware `cc` or sigma-weighted `euclid`, point-group replication,
 standard halfmap/FSC/merged-map names, project output registration, and the
@@ -47,7 +52,7 @@ once into its state/half accumulation and is never reread during PCG iterations.
 In distributed execution, each worker atomically publishes one versioned raw
 artifact per `(state,half,part)`. It contains the unfolded complex `B`, real
 `D`, contributor count, applied weight mass, weight-set identity, geometry, and
-provenance. The format is version 4 (magic `SIMPLE_PCG_RAW04`, 2026-12-01). Its
+provenance. The format is version 4 (magic `SIMPLE_REC_RAW04`, 2026-12-01). Its
 header carries the applied mass as a 64-bit real beside the integer contributor
 count; under hard labels the mass is the count. It also carries the identity of
 the state weight set the part was built under, its generation and layout
@@ -75,30 +80,29 @@ association order and completeness check do not depend on particle balance.
 Box cropping is supported under the constant-field-of-view contract
 (`box*smpd == box_crop*smpd_crop`, enforced at entry). Fractional and trailing
 reconstruction run in both execution modes through the one master route
-(section 1); they must not silently fall back to gridding or matrix-free PCG.
+(section 1); they must not silently fall back to matrix-free PCG.
 The master integrates the fractional/trailing algebra — raw `(B,D)` chains
 blended under the population rule as `(u/f) current + (1-u)(N/M) previous`,
 where `M(s)` is the population the chain represents (read from the chain's
 manifest, below) and `N(s)` the state's active updated rows, so the chain keeps
 the mass of the represented population. Under a state weight set these
 populations are applied masses, not row counts (section 1). Priors are applied
-only after the blend (`test=pcg_frac_update` is the equivalence gate). A chain of an older identity version (before
-`pcgtrail-v3`) is discarded and re-seeded. The persisted chain is
+only after the blend (`test=rec3D_frac_update` is the equivalence gate). A chain of an older identity version (before
+`rectrail-v3`) is discarded and re-seeded. The persisted chain is
 continuous across constant-FOV crop growth: consecutive padded lattices share
 their frequency step, so the smaller previous grid is an index-aligned central
-subset and `add_raw_accum_weighted` embeds it by zero-extension — the PCG
-analogue of the gridding trailing chain's autoscale ramp. The chain
-continuation identity (`pcg_chain_provenance`) therefore excludes the crop
+subset and `add_raw_accum_weighted` embeds it by zero-extension. The chain
+continuation identity (`rec_chain_provenance`) therefore excludes the crop
 fields; a field-of-view change, a shrinking box, or any identity change
 discards the chain pair and re-seeds it from the current sample. The one
 recorded approximation is the old lattice's wrap rim: KB windows that wrapped
 around the old period leave aliased mass in the outermost old shells, at or
-beyond the producing stage's matching band and decaying as `(1-u)^k` — the
-same approximation the gridding ramp accepts.
+beyond the producing stage's matching band and decaying as `(1-u)^k`.
 
 The chain pair is one artifact set, published by its manifest
-`pcg_trail_stateNN.txt` (2026-10-07). The manifest is the gridding chain's
-format (`simple_trail_chain_manifest`, version 3). The master deletes it before
+`rec_trail_stateNN.txt` (2026-10-07), beside the halves
+`rec_trail_stateNN_{even,odd}.bin`. The manifest format is
+`simple_trail_chain_manifest`, version 3. The master deletes it before
 it writes the first half and writes it after both halves, so an interrupted
 write never validates. It records the crop box and sampling, the project row
 count, the state and the state count, a generation count, the byte sizes of both
@@ -112,12 +116,12 @@ sample. A chain built under another weight-set identity is therefore re-seeded,
 never blended. A blend continues the generation count; a re-seed restarts it at
 one. A failed manifest write is a warning, and the next iteration re-seeds.
 A reconstruction that does not trail (the final reconstruction of a refinement)
-leaves the pair and its manifest in place, as the gridding chain is left, so an
+leaves the pair and its manifest in place, so an
 in-place continuation (`refine3D_local` on a finished run's project) reuses the
 chain after validation and keeps the update history (2026-11-30; until then the
 master deleted the pair there and left the manifest, so the continuation seeded a
 new chain and reset `updatecnt`). The only deletion outside validation is the
-symmetry-axis step of `solve3D` (`discard_trailing_chains`, both backends), since
+symmetry-axis step of `solve3D` (`discard_trailing_chains`), since
 a chain from before the re-orientation is in another frame.
 
 Each chain half is written at the full population of its state half: the rows
@@ -134,7 +138,7 @@ mass to a relative 1e-3 under a weight set.
 
 ## 1. Production scope and fixed inputs
 
-For each populated state and halfset, the backend solves a CTF- and
+For each populated state and halfset, the master solves a CTF- and
 noise-weighted fixed-pose least-squares problem with PCG. Orientations, in-plane
 shifts, state assignments, half assignments, CTF parameters, phase shifts and
 `ctfflag` are read from the project and are never optimized by reconstruction.
@@ -147,7 +151,7 @@ support; the NU-evidence envelope is never a solve support.
 Under `m_estimator=flex` the project's state weight set replaces the hard state
 labels (2026-10-07). The set decides which states a particle is a member of
 (the states that carry 95% of its squared weights, never a weight at or below
-0.01; `simple_state_weight_set`), for gridding and PCG alike, so one particle
+0.01; `simple_state_weight_set`), so one particle
 can enter several states. The worker divides a member's noise
 spectrum by its weight before `prep_particles`. That weighs both the
 right-hand side `B` and the density `D` by the weight, so `H` and `b` carry
@@ -157,19 +161,18 @@ threshold: the raw header mass, the trailing populations `N(s)` and `M(s)`, and
 the sampled mass behind `f`. Under hard labels they are row counts. The project
 handoff of the nonuniform-filter matching low-pass counts a weighted state as
 populated by the effective sample size (ESS, `(sum w)^2 / sum w^2`) of its
-members' weights. The handoff (`filter_pcg_nonuniform_maps`) sets the
+members' weights. The handoff (`filter_rec_nonuniform_maps`) sets the
 particles' `lp` and `lp_est` and writes the particle field to the project
 unless the caller passes `write=.false.`, as the distributed `refine3D` master
 does: it owns its project and writes the field once at the end of the
-iteration. The PCG master (`execute_rec3D_pcg_distributed_master`) has no such
+iteration. The PCG master (`rec3D_master_exec`) has no such
 switch: it writes the particle field, its resolution fields included, once at
-the end of its call; the gridding assembly (`volassemble_exec`) honours a
-`write` flag. `state=X`
+the end of its call. `state=X`
 reconstructs state X
 alone: under hard labels the rows labelled X, under a weight set every row whose
 weight for X exceeds the threshold.
 
-The reconstruction service (`simple_rec3D_service`) hands the backend one of
+The reconstruction service (`simple_rec3D_service`) hands the PCG worker one of
 three weight sources: the hard labels, the project's state weight set
 (distributed workers open it themselves), or a weight table the caller owns.
 The table is a transient source for the caller's own process. FLEX (`flex_pca`)
@@ -187,7 +190,7 @@ Per-half diagnostics record stop reason, requested/completed iteration count,
 convergence flag, initial/final true relative residual, final relative update,
 per-iteration residuals and timings.
 
-Particle images are streamed through a bounded batch. The backend calls
+Particle images are streamed through a bounded batch. The reconstruction calls
 `begin_accum`, repeats `accumulate_batch`, closes with `end_accum`, and solves
 with `solve_accum`; it never materializes all observed particle planes at once.
 The two particle-dependent accumulated quantities are the weighted RHS and the
@@ -216,20 +219,20 @@ rho shell statistics, then produces the reciprocal preconditioner and packed
 
 | File | Contents |
 | --- | --- |
-| `src/main/volume/simple_reconstructor_pcg.f90` | `reconstructor_pcg` operator/solver type, raw accumulator format |
-| `src/main/volume/simple_pcg_lattice.f90` | `pcg_lattice`, which `reconstructor_pcg` extends: padded-lattice geometry, KB window, wrap table and solve support (`set_window_sphere`, `set_window_volume`); the plane gather and scatter (`gather_plane`, `scatter_plane`), the wrap test and rim radius (`win_wraps`, `rim_free`, `sq_rim`) and the fold of the scatter accumulator (`fold_lattice_accum`); shared with the FLEX PCG operator and the wave operators, which sample the Ewald paraboloid with the same gather at a nonzero curvature (`doc/policies/3D/wave_model_policy.md`); at zero curvature, the PCG backend's case, the code is the PCG code bitwise |
+| `src/main/volume/simple_reconstructor.f90` | `reconstructor` operator/solver type, raw accumulator format |
+| `src/main/volume/simple_rec_lattice.f90` | `rec_lattice`, which `reconstructor` extends: padded-lattice geometry, KB window, wrap table and solve support (`set_window_sphere`, `set_window_volume`); the plane gather and scatter (`gather_plane`, `scatter_plane`), the wrap test and rim radius (`win_wraps`, `rim_free`, `sq_rim`) and the fold of the scatter accumulator (`fold_lattice_accum`); shared with the FLEX PCG operator and the wave operators, which sample the Ewald paraboloid with the same gather at a nonzero curvature (`doc/policies/3D/wave_model_policy.md`); at zero curvature, the PCG reconstruction's case, the code is the PCG code bitwise |
 | `src/main/opt/simple_pcg_solver.f90` | the preconditioned conjugate-gradient engine and `pcg_solver_outcome` |
-| `src/main/strategies/parallelization/simple_rec3D_pcg_strategy.f90` | PCG worker accumulation and master reduction and solve, for both execution modes |
+| `src/main/strategies/parallelization/simple_rec3D_exec.f90` | PCG worker accumulation and master reduction and solve, for both execution modes; trailing chain, frozen sets, `filter_rec_nonuniform_maps` |
 | `src/main/strategies/parallelization/simple_rec3D_service.f90` | reconstruction service: weight source, dispatch, naming, registration |
 | `src/main/project/simple_state_weight_set.f90` | state weight set: members above a threshold, applied mass, ESS, identity |
-| `src/main/volume/simple_trail_chain_manifest.f90` | trailing-chain manifest, shared with gridding |
+| `src/main/volume/simple_trail_chain_manifest.f90` | trailing-chain manifest |
 | `src/defs/simple_refine3D_fnames.f90` | raw `(state,half,part)` artifact, chain pair and chain manifest names |
-| `src/main/commanders/simple/simple_commanders_rec.f90` | `reconstruct3D` commander and backend default |
-| `src/main/ui/simple/simple_ui_reconstruct3D.f90` | `reconstruct3D` UI and backend selector |
-| `src/main/strategies/parallelization/simple_rec3D_strategy.f90` | backend dispatch |
+| `src/main/commanders/simple/simple_commanders_rec.f90` | `reconstruct3D` commander |
+| `src/main/ui/simple/simple_ui_reconstruct3D.f90` | `reconstruct3D` UI |
+| `src/main/strategies/parallelization/simple_rec3D_strategy.f90` | shared-memory and distributed strategies around the service |
 | `src/main/params/simple_parameters*.f90` | `rtol` and the other PCG parameters |
 | `src/fileio/simple_sigma2_files.f90` | shared, builder-free sigma2 discovery/loading |
-| `src/main/commanders/test/simple_commanders_test_highlevel_pcg.f90` | operator/solver tests (`test=pcg_recon`) |
+| `src/main/commanders/test/simple_commanders_test_highlevel_rec.f90` | operator/solver tests (`test=rec3D_solve`) |
 
 ## 3. Statistical model
 
@@ -245,8 +248,8 @@ H x = b,    H = sum_i K_i^dagger K_i + Lambda,    b = sum_i K_i^dagger N_i^{-1/2
 ```
 
 `Lambda = lambda*I` is a fixed positive prior, constant for one solve, with
-the absolute coefficient `1e-3` (`PCG_LAMBDA`). The relative-lambda CLI
-(`pcg_lambda_rel`) was removed as unused; the internal `set_lambda_relative`
+the absolute coefficient `1e-3` (`REC_LAMBDA`). The relative-lambda CLI
+(`rec_lambda_rel`) was removed as unused; the internal `set_lambda_relative`
 mechanism and the deterministic linear fixed-band data scale `s_data(D)`
 remain for tests, diagnostics, and future prior anchoring
 (`pcg_priors_history.md`). A solve may receive a frozen real-space support. It is fixed
@@ -262,24 +265,25 @@ particles and phase shifts even when the CTF itself is real.
 ### Output amplitude convention and scale continuity
 
 Solved maps are written at the **data-quotient convention** — the plain
-weighted least-squares solution, with no box-size scaling — identical to the
-gridding backend after the legacy division/multiplication pair was retired
-(`doc/implementation_notes/completed/drop_legacy_box_division.md`). Deapodization is
+weighted least-squares solution, with no box-size scaling (the legacy
+division/multiplication pair is retired,
+`doc/implementation_notes/completed/drop_legacy_box_division.md`). Deapodization is
 applied inside the solver; PCG maps must never receive the gridding
 correction or a second sampling-density correction. Scale continuity is a
 contract: the euclid/sigma2 equilibrium survives any *stable* reference
 amplitude but not an abrupt scale change between consecutive refinement
-iterations, so any backend handoff, prior, or convention change must
+iterations, so any prior or convention change must
 preserve the amplitude scale seen by matching (the historical
 gridding-to-PCG handoff crash was exactly such a jump).
 
 ### ML two-map contract and starts
 
 Refinement solves are two phases from one particle accumulation. The *base*
-solve (`H_data + lambda I`) produces the `_unfil` half pair; FSC/cFAR and
-resolution metadata come from that pair. It starts from zero, every
+solve (`H_data + lambda I`) produces the `_unfil` half pair, which the master
+writes as `recvol_stateNN_{even,odd}_unfil.mrc` in every run (before 2026-12-02
+only under `ml_reg=yes`); FSC/cFAR and resolution metadata come from that pair. It starts from zero, every
 iteration: there are NO cross-iteration warm starts (policy 2026-09-10, PfCRT
-regression `gridding_vs_pcg`). Warm-starting from the previous iteration's
+regression `gridding_vs_rec`). Warm-starting from the previous iteration's
 half maps carried an unconverged transient of a slightly different system
 (new FSC prior, new poses) into the fixed 2-iteration budget, which cannot
 pull it back; the replay's relative residual then grew iteration over
@@ -336,13 +340,12 @@ former replay solve
 rejected on every anisotropically sampled dataset, and its L2 residual above
 1 was mostly noise the prior refuses to fit; `pcg_decision_log.md`. With NU
 filtering active the base (`_unfil`) pair seeds the NU candidate bank and the
-regularized pair joins the competition as the auxiliary member, exactly as on
-gridding. (The `nu_input=gridding|ml` alternatives of 2026-09-08 were retired
+regularized pair joins the competition as the auxiliary member. (The `nu_input=gridding|ml` alternatives of 2026-09-08 were retired
 on 2026-09-09; records in `doc/implementation_notes/completed/pcg_priors_history.md`.)
 Neither precision nor lambda is ever accumulated into raw `B` or `D`.
 
 Every shipped state volume carries a solve-support provenance sidecar
-(`<vol>_pcg_support.txt`, `solve_support=density|sphere` and
+(`<vol>_support.txt`, `solve_support=density|sphere` and
 `solve_kind=base|regularized`). Trailing never blends solved (finished) half
 maps. When a blend is due and no chain exists, the master seeds the chain from
 the current sample at full mass (raw sums scaled by `1/f`, logged as "SEEDED
@@ -354,8 +357,7 @@ realized fraction is below 0.001 (with at least one sampled particle) is
 solved from its chain, carried unchanged, or, without a chain, keeps its
 previous maps when the directory holds them (volume, half maps, FSC); with
 neither, the run stops with an error. A state with no sampled particle is
-skipped. These are the
-gridding volassemble's rules. The support kind field is provenance only (its
+skipped. The support kind field is provenance only (its
 former consumer, the base warm-start selector, went with the warm starts). The NU evidence built from a density-constrained
 pair designates its null on the density envelope's dilation ring
 (`doc/policies/3D/automasking_policy.md`).
@@ -380,7 +382,7 @@ prior's removals into support: what fell below the envelope threshold was
 solved as zero and never came back (PorF cut in half with the retired prior).
 refine3D_local stages the pair with the halves. `envfsc=yes` is
 implied: the FSC pair is envelope-constrained inside the estimator, so no
-post-hoc mask and no phase-randomized correction are applied to it, and the
+post-hoc mask is applied to it, and the
 `>>> FSC MODE` line in the log and the resolution text says so. This is a
 deliberate, reported choice, not a claim that a constrained estimate is free
 of masked-FSC bias.
@@ -393,22 +395,22 @@ envelope and fall back to a density envelope derived from a map that is zero
 outside the evidence support: an oscillating support with no way back for
 density the evidence excluded (the micelle in the PfCRT collapse, 2026-09-02).
 Under `nu` the evidence envelope multiplies the matching references (assembly,
-matcher fallback) and masks the gridding FSC post hoc. A first solve without a
+matcher fallback); no FSC is masked post hoc. A first solve without a
 density source bootstraps on the sphere.
 
 Before any reconstruction-derived density source exists, the base necessarily
 bootstraps on the sphere and its completed pair supplies the conservative
 replay support. No PCG map is multiplied by either mask after reconstruction.
-`envfsc=yes` with `automsk=no` never affects a solve. On PCG, whose FSC is
-never phase-randomized, it only builds the density envelope and writes
-`automask3D_stateNN.mrc`. An explicit `pcg_mskfile` remains the development
+`envfsc=yes` with `automsk=no` never affects a solve. The FSC is never
+phase-randomized; `envfsc=yes` only builds the density envelope and writes
+`automask3D_stateNN.mrc`. An explicit `mskfile` remains the development
 override and constrains every solve regardless of `automsk`; it is reported as
 the state support, so the FSC mode, the support-provenance sidecar and the NU
 evidence null regime all see a constrained pair.
 
 The original-sampling final reconstructions launched by `solve3D` and
 `refine3D_auto` are cold solves. They use a PCG iteration budget of at least
-five; a larger user-supplied `maxits_pcg` remains in force. An explicit
+five; a larger user-supplied `maxits_rec` remains in force. An explicit
 positive `rtol` may still stop a converged solve earlier. Ordinary refinement
 iterations keep the default budget of two iterations from a state-free start
 (the calibrated regime).
@@ -424,9 +426,7 @@ whose support is about half solvent, the un-windowed fit gave B = -25
 against -105 windowed -- 1.5x instead of 5x sharpening at the cutoff, and
 visibly softer maps. The window masks only the temporary spectrum-estimation
 copy; no shipped product is masked, and the prohibition on post-hoc PCG
-masking below is untouched. It applies to both backends, since the
-one-support contract (2026-09-09) ships support-masked halves on gridding
-too. The shipped
+masking below is untouched. The shipped
 regularized map is B-sharpened and Butterworth-filtered at the cutoff with
 no second FSC weighting, since its ML prior already shrank each shell by
 about its FSC (support-provenance `solve_kind=regularized`; refine3D policy,
@@ -446,15 +446,6 @@ structural mitigation is the closed-form regularized pair (the voxelwise
 `P_tau` optimum of the base solution, 2026-09-14), not spectral smoothing
 (see the removed-experiment record in `pcg_priors_history.md`).
 
-### Backend regression gate
-
-`test=rec3D_backends` reconstructs one fixed particle set with both backends
-and hard-fails on gated shell-amplitude, FSC, and radial-flatness criteria
-(band capped at `lp`); its ground-truth mode adds map-to-truth FSC and radial
-LS-profile flatness. Mutations restoring the legacy box factor or omitting
-deapodization must fail it; it is the standing acceptance harness for
-convention and deapodization changes.
-
 ## 4. Numerical invariants
 
 Load-bearing conventions. Changing any of them requires re-passing §9.
@@ -470,8 +461,7 @@ break the mirror consistency the fold depends on.
 
 **Oversampling.** The unknown lives on the native box, but every Fourier
 operation runs on an `OSMPL_PAD_FAC`-times padded lattice, centre-padded in and
-centre-cropped out, `pad_vol`/`crop_vol` exact adjoints — the same arrangement
-gridding uses. Without it KB interpolation is only percent-accurate, the
+centre-cropped out, `pad_vol`/`crop_vol` exact adjoints. Without it KB interpolation is only percent-accurate, the
 roll-off envelope swings ~30x across the box, and the Gram kernel cannot match
 the operator. Since the padded lattice is already `2*box`, it *is* the grid the
 linear (non-wrapping) Gram convolution needs, so kernel and operator share one
@@ -508,7 +498,7 @@ threads across a batch of particles: the batch walk (`accumulate_walk`,
 2026-11-30). Each thread owns a contiguous range of layers of both accumulators
 along the second or the third lattice index for a whole chunk of the batch and
 adds only the window taps inside its range (`scatter_window_pair_range`,
-`scatter_window_pair_nowrap_range` in `pcg_lattice`), so no two threads write one
+`scatter_window_pair_nowrap_range` in `rec_lattice`), so no two threads write one
 element; the team meets once per particle while it prepares a chunk's plane
 values and never inside the walk (the reference loop meets 1 + 3 x symmetry
 copies times per particle). Every element receives its windows in the order of
@@ -526,7 +516,7 @@ for word at any team and any range layout, and do not depend on the team.
 
 A chunk holds the particles whose prepared plane values (`prepare_fused_planes`:
 the weighted, shifted, whitened value and `|T|^2`, 12 bytes per sample) fit in
-`PCG_ACC_CHUNK_BYTES` (256 MiB, 338 particles at box 256); a cut changes no byte.
+`REC_ACC_CHUNK_BYTES` (256 MiB, 338 particles at box 256); a cut changes no byte.
 Per chunk the ranges are placed for equal estimated work, one per thread under a
 static schedule: a histogram of the chunk's samples per layer from every third
 row and column, a range costing the samples whose window reaches it plus a third
@@ -552,7 +542,7 @@ stride they do for a sixth of the orientations, and the scatter runs three
 times slower, 2026-10-26). The accumulator is periodic, so windows that reach
 the wrap boundary can collide after folding under colouring and slab
 ownership. Those scatter sites therefore split: the parallel pass skips any
-window `win_wraps` (in `pcg_lattice`) flags, and a serial pass handles the rim
+window `win_wraps` (in `rec_lattice`) flags, and a serial pass handles the rim
 (pre-filtered by `sq_rim`, a radius below which wrapping is provably
 impossible). Serial, not `atomic` — an atomic would fix the race but leave
 summation order thread-dependent, and bitwise run-to-run reproducibility is what
@@ -602,14 +592,14 @@ value) on simulated systems (`pcg_decision_log.md`, that date): no comparison ag
 valid reference was possible, since a long solve overfits (from about ten iterations)
 rather than defining the answer, and nothing measured gave a reason to change it, so it
 stays. A later comparison is judged at the production budget against a known truth or
-by a half-pair measure on data: `test=pcg_precond_bench` (measure only) drives the
+by a half-pair measure on data: `test=rec3D_precond_bench` (measure only) drives the
 operator as the distributed master does on synthetic systems (`suite=control`,
 `suite=systems`) or on a reconstruction's raw accumulator sets (`suite=raw`), and
 reads per iterate the true residual, the distance to a known truth and the half
 pairs' FSC.
 
 **Kernelized (Toeplitz/Gram) operator.** The production operator (there is no
-`pcgop` key since release 4; tests select the operator with `set_op_mode`). Replaces
+`recop` key since release 4; tests select the operator with `set_op_mode`). Replaces
 the per-iteration particle loop with one padded FFT, a pointwise multiply by a
 precomputed real `Khat`, and an inverse FFT — per-iteration cost independent of
 particle count (~7x faster per iteration). `Khat` uses the standard NUFFT Gram
@@ -619,20 +609,20 @@ the sub-pixel frequency offsets that distinguish the operator from gridding. (A
 literal impulse-response kernel does not work: KB weights sum to 1, so it
 reduces exactly to gridding and PCG converges in one step to the gridding
 answer.) Overall scale is the analytic constant `padsc^2`;
-`test=pcg_recon` stage 3 checks it against the least-squares scale of the
+`test=rec3D_solve` stage 3 checks it against the least-squares scale of the
 kernel to the matrix-free operator.
 
 The kernelized operator is shift-invariant and the true operator is not, so it
 stays an approximation (~3.4% interior error). The matrix-free path is the exact
 numerical reference for unit tests and small diagnostic fixtures, **not a
-feasible real-workflow backend and not a production fallback**. Its
+feasible real-workflow path and not a production fallback**. Its
 per-iteration particle loop becomes
 prohibitive at experimental particle counts and under symmetry replication.
 
 The approximation is not reliably positive definite under late over-iteration:
 on the deterministic fixture the residual bottoms out and then curvature fails
 after the useful map has already saturated. Production therefore defaults to
-two iterations and warns above `maxits_pcg>8` (the hard limits are 1 to 100). Low-level tests may
+two iterations and warns above `maxits_rec>8` (the hard limits are 1 to 100). Low-level tests may
 use more iterations when diagnosing the approximation boundary.
 
 The kernel operator is therefore the only candidate for production workflows. It
@@ -650,12 +640,12 @@ Point-group symmetry is applied by **coordinate replication** inside the
 operator: each plane pixel is gathered and scattered at all `M` orientations
 `R_i . S_g`. Replication is applied to `H` (`apply_normal_matrixfree` and the `D`
 of `accumulate_batch`) and to `b` (`apply_adjoint_all`, through `scatter_plane`
-of `pcg_lattice`, and the `B` of `accumulate_batch`), so the system solved is
+of `rec_lattice`, and the `B` of `accumulate_batch`), so the system solved is
 consistently symmetrized.
 
 **Composition order is production's.** `matmul(R_i, S_g)` in the row-vector
 convention `loc = matmul([h,k,0], rot)` is exactly what `sym%apply` produces and
-what `reconstructor%insert_fplane` scatters at. `test=pcg_recon` stage 7 asserts
+what `reconstructor%insert_fplane` scatters at. `test=rec3D_solve` stage 7 asserts
 this by composing the reference path through `sym%apply` rather than repeating
 the operator's own expression.
 
@@ -683,7 +673,7 @@ constraint). Zero initialisation. Real-volume dot products (`dot_real_volume`)
 are line partials: single-precision products summed per line of dimension 1
 (vectorised), the box^2 line partials added in double in line order, the lines
 computed in parallel, so the result does not depend on the team. Against a
-double sum of the same inputs they agree to about 1e-9 relative (`pcg_recon`
+double sum of the same inputs they agree to about 1e-9 relative (`rec3D_solve`
 stage 14 gates 2.2e-9); before 2026-11-29 the reduction was a serial double sum,
 so iterates can differ from earlier builds' within float32 rounding (at most
 1.1e-7 relative after five iterations on the benchmark's systems). The engine's
@@ -720,13 +710,13 @@ outcomes remains future production work.
 
 The final iteration applies the preconditioner once more although no next
 search direction consumes it: the reconstructions track the preconditioned
-residual (`track_preconditioned_residual`, set by `simple_reconstructor_pcg.f90`),
+residual (`track_preconditioned_residual`, set by `simple_reconstructor.f90`),
 and that application only fills the reported M-norm (`MRES`). At the production
 budget of two iterations it is one of three applications of the preconditioner,
-about a fifth of the solve's seconds on a box-128 system (`test=pcg_precond_bench`,
+about a fifth of the solve's seconds on a box-128 system (`test=rec3D_precond_bench`,
 2026-11-28). Clients that switch tracking off (`flex`'s PCG) skip it. Refinement
 skips it too (2026-11-28, decision 10 of `float32_kernels_and_pcg_precond.md`):
-`assemble_refine3D_pcg` calls the master with `refinement=.true.`, and every
+`assemble_refine3D_rec` calls the master with `refinement=.true.`, and every
 solve there at fixed iterations (`rtol <= 0`, `rtol_atm <= 0`, the regularized
 solve's `maxits_ml`) runs with `mres_at_exit=.false.`. The iterate is the same to
 the byte; `MRES` is then the iteration before the last (none, -1, after a single
@@ -758,7 +748,7 @@ orientations explicitly.
 
 ## 9. Tests
 
-`test=pcg_recon` in `simple_commanders_test_highlevel_pcg.f90` — one gate, 14
+`test=rec3D_solve` in `simple_commanders_test_highlevel_rec.f90` — one gate, 14
 fail-fast stages (plus stage 1b), in memory with no project I/O. Each stage gates the ones after
 it; a visually plausible map is not evidence that the CTF/sigma adjoint is
 correct. The operators come from the production accumulation
@@ -776,7 +766,7 @@ correct. The operators come from the production accumulation
 | 8 | relative lambda: duplicated data (two raw artifacts, fixed-order reduction) doubles data scale and lambda and leaves a fixed-iteration solve unchanged |
 | 9 | full vs cropped raw B/D agree in the common band; cropped kernel vs matrix-free |
 | 10 | FSC/SSNR ML prior: consistent summary of its positive bins, kernel/matrix-free parity, positive energy |
-| 11 | gridding and PCG prepare the same cropped observation (`box_crop < box`) |
+| 11 | FLEX's plane preparation (`prep_imgs4rec`) and PCG prepare the same cropped observation (`box_crop < box`) |
 | 12 | support semantics: masked output zero outside the support; repeated warm starts keep the soft window band |
 | 13 | a fixed-iteration solve without the exit iteration's preconditioner application (`mres_at_exit=.false.`, 2 and 5 iterations): the same iterate bytes, `MRES` of the iteration before |
 | 14 | the line-partial inner product at box 128 against the double sum of the same inputs (four products of the engine's kinds, three seeds, 2.2e-9 relative), the same bytes at one thread, four and the full team |
@@ -785,15 +775,15 @@ Deapodization is always on, as shipped: the gate never turns it off. Observation
 operator's gather (`gather_plane`) of `phantom/env`, the envelope-free sections (stage 11
 prepares images), so every solve targets the phantom itself; stage 6 gates the envelope
 correction. The adjoint pair `gather_plane`/`scatter_plane` is gated in `unit_reconstruction`
-(`simple_pcg_lattice_tester.f90`), the envelope and its inverse factors in `unit_cart_align3D`
+(`simple_rec_lattice_tester.f90`), the envelope and its inverse factors in `unit_cart_align3D`
 (`simple_cartesian_fourier_tester.f90`). The batch walk is gated in `unit_reconstruction`
-(`suite=pcg_batch_accumulation`, `simple_reconstructor_pcg_tester.f90`), word for word at teams of
+(`suite=batch_accumulation`, `simple_reconstructor_tester.f90`), word for word at teams of
 one and four: the walk at forced range layouts along both indices, chunk cuts, the layout rule and a
 batch given in two calls against the reference loop (c1 and d2); the reference loop, the walk at
 three layouts per index and the rule against the complete accumulation (every plane row walked
 whole), with rotations where rounding decides a window's slab, Euler angles on 90-degree grids and
 random ones (c1, c4 and d2); a planted control (the batch in reverse) must differ.
-`simple_test_exec test=pcg_accum_bench` times the walk
+`simple_test_exec test=rec3D_accum_bench` times the walk
 against the reference loop and compares their words (measure-only, test policy section 1.3).
 
 Matrix-free is the oracle for kernel development. Any change to kernel
@@ -803,35 +793,35 @@ kernel-versus-matrix-free gate. Production-sized runs exercise kernel only;
 they do not establish correctness by comparing kernel output with another
 kernel output.
 
-Weighted reconstruction is gated outside `test=pcg_recon` (2026-10-07). The
+Weighted reconstruction is gated outside `test=rec3D_solve` (2026-10-07). The
 `fractional reconstruction` sub-suite of `lib_reconstruction`
-(`simple_rec3D_service_tester.f90`) runs both backends through `reconstruct3D`
+(`simple_rec3D_service_tester.f90`) runs `reconstruct3D`
 on a two-conformer phantom. Under fractional weights each state map must match
 the weight mixture of the truth maps at least as well as the hard map matches
 its truth, minus 0.01 in correlation. 0/1 weights equal to the labels must
-reproduce the hard maps and half maps byte for byte. The PCG and gridding
-trailing seeds must represent the same applied mass. A chain of another
+reproduce the hard maps and half maps byte for byte. A trailing seed must
+represent the applied mass. A chain of another
 weight-set generation must be re-seeded at generation one, and a chain of the
 same generation blended. The `trailing chain identity` sub-suite of
 `unit_reconstruction` (`simple_trail_chain_manifest_tester.f90`) covers the
 manifest round trip, the refusal of other manifest versions, and the raw
 header's mass and identity.
 
-Sparse and uneven view sampling is gated in the `PCG sparse sampling` sub-suite of
-`lib_reconstruction` (`simple_pcg_sparse_tester.f90`). An atomic phantom at box 32,
+Sparse and uneven view sampling is gated in the `sparse sampling` sub-suite of
+`lib_reconstruction` (`simple_rec_sparse_tester.f90`). An atomic phantom at box 32,
 whose atoms carry strong Nyquist content, is projected exactly (no inverse crime)
 for a single-axis tilt series, a preferred orientation and a dense control. Each
 set runs through the production path (raw accumulation, kernel operator, sphere
-support, two fixed iterations) and through production gridding. On the sparse sets
-PCG must correlate with the truth within 0.05 of gridding and keep the power beyond
-Nyquist under 3%; on the dense control it must stay within 0.02 of gridding. It
-guards the unmeasured-voxel rule of the preconditioner (section 5).
+support, two fixed iterations), which must keep the power beyond Nyquist under 3%;
+the correlation with the truth is reported. It guards the unmeasured-voxel rule of
+the preconditioner (section 5). (Until 2026-12-02 it also held PCG within 0.05 and
+0.02 of the gridding reconstruction's correlation; that arm went with gridding.)
 
-Not covered, and worth remembering before trusting a change: the backend's own
+Not covered, and worth remembering before trusting a change: the worker's own
 particle I/O loop, and replicated symmetry through the matrix-free operator
 (stage 7 compares kernel to kernel).
 
-## 10. Current backend exclusions
+## 10. Current exclusions
 
 Not implemented, and hard-errored or absent rather than silently approximated:
 
@@ -840,7 +830,7 @@ Not implemented, and hard-errored or absent rather than silently approximated:
   reconstruction is supported through persisted raw accumulator chains, in
   shared-memory and distributed execution alike;
 - no post-hoc masking of PCG maps; NU filtering is the assembly-owned
-  competition shared with gridding and writes derived `_nu_filt` products
+  competition and writes derived `_nu_filt` products
   without touching the primary maps;
 - no projection-direction compression or GPU/offload path;
 - no reuse of SPIDER BP-CG real-space code — the design is Fourier
@@ -850,7 +840,7 @@ Not implemented, and hard-errored or absent rather than silently approximated:
 ## 11. Reused vs. reimplemented
 
 Established data preparation and conventions are reused; the adjoint pair is
-implemented and tested here rather than repurposed from production gridding.
+implemented and tested here.
 
 - **CTF/sigma physics** evaluated directly via `ctf`/`ctfparams`
   (`simple_ctf.f90`), the same physics `image%apply_ctf` uses. The per-pixel
@@ -866,9 +856,8 @@ implemented and tested here rather than repurposed from production gridding.
   steps production fuses into `norm_noise_taper_edge_pad_fft`. Batches stream
   into the accumulators and are discarded, so peak memory is constant in
   `nptcls`.
-- **The adjoint is written fresh**, not derived from
-  `reconstructor%compress_exp` or `insert_plane_oversamp`: those are production
-  gridding/storage conversions, not established linear adjoints.
+- **The adjoint is written fresh**: the gather and the scatter of `rec_lattice` are each other's
+  literal transposes. FLEX's model gather (`rec_samples`) reuses the gather point by point.
 
 ## 12. Execution-path identity and performance rules
 
@@ -881,10 +870,10 @@ image since 2026-11-30: a distributed worker plans no FFT, and a shared-memory
 `reconstruct3D` pays the measured planning once, at the master's `end_accum`). Every padded transform runs in
 place on the image's buffers through `get_rmat_ptr`/`get_cmat_ptr`
 (`embed_fft`, `ifft_crop`, the folds, `finalize_khat`): no copy in or out.
-From `PCG_FFT_MEASURE_MIN_BOXPD` (200 in `simple_pcg_lattice`, the size from
+From `REC_FFT_MEASURE_MIN_BOXPD` (200 in `simple_rec_lattice`, the size from
 which the image threads its plans) the work image's plans are measured
 (`FFTW_MEASURE` under the image's time budget) instead of estimated when the
-padded size has a prime factor above 5 (`pcg_fft_measured`), and the
+padded size has a prime factor above 5 (`rec_fft_measured`), and the
 measured plan's wisdom serves every later operator of the same size in the
 process, so a run pays the planning once per crop. A 5-smooth size is planned
 by estimate: at padded box 480 measuring took 22 s per process and the
@@ -896,88 +885,44 @@ same rule, and its `transform` and gradient zeroing run in place and in
 parallel like the PCG operator's; its two-cap gradient scatter keeps the
 full both-sign-h lattice (section 4).
 
-### Backend comparison protocol (review 2026-09-09)
+### One-mask contract (review 2026-09-09)
 
-A `rec_backend=gridding` versus `rec_backend=pcg` comparison in solve3D
-is meaningful because the two paths share everything but the estimator:
+Until 2026-12-02 this review's gridding-versus-PCG comparison in solve3D shared
+everything but the estimator; gridding was removed on 2026-12-02. What it set and still holds:
 
-- every particle stage runs the requested backend (PCG is solve3D's default since 2026-12-01; before it
-  `PCG_START_STAGE` kept stages 1-6 on gridding: 7 from 2026-11-18, 6 from 2026-11-08, 3 before); the stage
-  ladder, the FSC=0.5 promotion, the uncapped NU-stage handoff, early
-  stopping, the sigma2 handling and the final
-  bootstrap_rec3D sequence (bootstrap map on the run's backend, residual sigma pass)
-  are shared; the estimator of every map differs;
-- the worker-side particle preparation is the same (noise normalization
-  against the same mask, edge taper, FFT), the same sigma2 weights and CTF
-  parameters enter both accumulations, and the KB stencil and its
-  deapodization envelope are shared (`kb_stencil_centered_crop_inv_envelope_1d`);
-- the ML regularizer is the same formula on both backends:
-  `1/tau2 = <rho>_shell / (tau * fsc/(1-fsc))`, FSC clamped to [0.001,
-  0.999], no prior below `hp`, driven by the current iteration's unfiltered
-  pair (`add_invtausq2rho` and `build_ml_prior_from_density`);
-- the NU competition, its ladder bound and the
-  handoff run on the unfiltered
-  pair with the regularized pair as the finest member through the one
-  `nonuniform_filter_state` on both backends; both ship deapodized halves
-  and merged maps carrying the same soft spherical support at `msk_crop`
-  (the PCG solve support; the gridding restoration applies the identical
-  `mask3D_soft` after deapodization, 2026-09-09) and compute the FSC on
-  those halves through `evaluate_halfmap_pair`, which applies no mask of
-  its own;
-- the master phase gets the same thread budget on local execution
-  (`rec3D_master_nthr`: nparts x nthr capped at 32, the PCG rule, now also
-  applied to the gridding volassemble instead of `NTHR_SHMEM_MAX`), and
-  both log one `MASTER PHASE` line per
-  iteration; the worker side is in the bench files (`partial
-  reconstruction`), memory in the peak-RSS fields.
-
-Differences that are the estimator itself and belong in the comparison:
-PCG solves `(H + lambda) x = b` with two CG iterations per half (base, from
-zero) and takes the regularized pair in closed form from it (2026-09-14), a
-fresh estimate every iteration like the gridding density quotient
-(cross-iteration warm starts retired 2026-09-10).
-
-The former measurement asymmetry (gridding FSC on the apodized halves for
-legacy parity, PCG on the solved halves) was removed on 2026-09-09: the
-gridding path now computes its FSC on the deapodized, support-masked halves
-it ships. The one-mask contract that came with it:
-
+- on local execution the master phase runs `nparts x nthr` threads capped at 32
+  (`rec3D_master_nthr`) and logs one `MASTER PHASE` line per iteration; the
+  worker side is in the bench files (`partial reconstruction`), memory in the
+  peak-RSS fields;
 - every reconstruction product (halves, `_unfil` halves, merged map) carries
-  the soft spherical support at `msk_crop` exactly once, installed by the
-  estimator (PCG) or by the restoration after deapodization (gridding), and
-  recorded in the support-provenance sidecar `<vol>_pcg_support.txt`
-  (`solve_kind=gridding` for gridding products, `gridding_regularized` when
-  `ml_reg=yes` put the FSC-derived prior into the restoration; since
-  2026-09-26 postprocess reads the kind to skip its FSC weighting on
+  its solve support (the soft sphere at `msk_crop` unless a density support is
+  in force) exactly once, installed by the estimator and recorded in the
+  support-provenance sidecar `<vol>_support.txt` (`solve_kind=base|regularized`;
+  since 2026-09-26 postprocess reads the kind to skip its FSC weighting on
   ML-regularized maps);
-- `evaluate_halfmap_pair` masks nothing of its own (the envfsc envelope +
-  phase-randomization correction is applied only to an unconstrained pair, and
-  the mode actually used is logged as `>>> FSC MODE`);
-- `postprocess` applies no post-hoc mask to a volume carrying the sidecar
-  (previously PCG-only by backend name; an imported map without the
-  sidecar still gets the classical spherical/envelope mask);
+- `evaluate_halfmap_pair` masks nothing and applies no phase-randomization
+  correction; the support kind is logged as `>>> FSC MODE`;
+- `postprocess` applies no output mask to any map (every map carries its
+  support; the B-factor estimate still windows the `_unfil` pair);
 - the PCG support is a hard solve domain plus one soft window (review
-  2026-09-09, finding 4.2): `set_window_sphere` (in `simple_pcg_lattice`, the
+  2026-09-09, finding 4.2): `set_window_sphere` (in `simple_rec_lattice`, the
   geometry and support layer shared with the FLEX PCG operator) builds the
   window with `mask3D_soft`, the solve runs on the domain `window > 0`
   (`P^2 = P`, exact projections in operator, RHS and preconditioner) and the
-  shipped map is `window * u`. That
-  is the same "estimate times one soft window" the gridding restoration
-  ships, so the two backends' band treatment is identical and the only
-  estimator difference is that the PCG estimate is zero outside the domain.
+  shipped map is `window * u`, and the estimate is zero outside the domain.
   The soft `P H P` formulation was not equivalent: where `0 < P < 1` the
   solved variable compensates for `P`, so the band was a solver-state
   dependent mixture; the experiment toggle that restored it was removed
   in October 2026. Output-space maps entering the solver (nonzero starts, and
   the base map the closed-form regularized pair is derived from) are never
   re-masked: the entry converts them back to `u = x / window` where
-  `window >= PCG_SUPPORT_DIV_MIN` (zero below) instead of projecting again;
+  `window >= REC_SUPPORT_DIV_MIN` (zero below) instead of projecting again;
   the former entry projection squared the edge on every restarted iteration
   and compounded over a stage. Regressions:
-  `test=pcg_recon` stage 12 (band profile of the constrained solve against
+  `test=rec3D_solve` stage 12 (band profile of the constrained solve against
   the windowed unconstrained one; band stability under repeated starts);
 - the matcher still applies `mask3D_soft(msk_crop)` to its reprojection
-  reference after Fourier filtering (both backends, `mask_matching_reference`).
+  reference after Fourier filtering (`mask_matching_reference`).
   That is reference preparation, not an estimate: it restores compact
   support after the filter's ringing and covers user-supplied start volumes.
   In the 12 px cosine band the reference therefore carries P^2; it is the
@@ -985,19 +930,17 @@ it ships. The one-mask contract that came with it:
 
 ### Comparison contract (review 2026-09-09)
 
-Two inputs that could change the result independently of the backend are
-now shared, and the measurement records are complete enough to separate wall
+Two inputs that could change the result independently of the estimator are
+fixed, and the measurement records are complete enough to separate wall
 time, compute cost and memory:
 
 - **one observation preparation.** Cropping and edge tapering do not commute.
-  Gridding normalized at the native box, Fourier-cropped, then tapered at the
-  crop box; PCG tapered at the native box and cropped afterwards. Both now go
-  through `prep_rec_observation` (`simple_matcher_ptcl_io`): normalize at the
-  native box, Fourier-crop, taper at the cropped box; gridding pads and
-  transforms in its fused routine, PCG takes the native plane of the tapered
-  observation. Without a crop the observation is tapered first and normalized
-  second on both backends. `test=pcg_recon` stage 11 gates the two routes in
-  real space at 1e-5 relative;
+  `prep_rec_observation` (`simple_matcher_ptcl_io`) normalizes at the native
+  box, Fourier-crops, then tapers at the cropped box; PCG takes the native
+  plane of the tapered observation. Without a crop the observation is tapered
+  first and normalized second. FLEX's plane preparation (`prep_imgs4rec`) follows the
+  same order; `test=rec3D_solve` stage 11 gates the two routes in real space at
+  1e-5 relative;
 - **the volume and its support sidecar are one artifact.** Stage-boundary
   renames, final copies, symmetric-map copies and the refine3D start-volume
   rename move or copy the sidecar with the map (`copy/rename_support_provenance`);
@@ -1005,24 +948,24 @@ time, compute cost and memory:
   (`remove_support_provenance`); the PCG masters publish the map first and the
   sidecar second. Before this a PCG half lost its provenance at every stage
   boundary and the next stage's first base solve was an unintended cold
-  start; a copied final gridding map could be masked a second time by a
+  start; a copied final map could be masked a second time by a
   standalone postprocess;
 - **cost records.** Every partition appends a record per iteration to
   `BENCH/REFINE3D_BENCH_PARTppp.txt` with nparts, worker threads, box,
-  box_crop, backend, `maxits_pcg`, `rtol`, peak and phase RSS, the phase
+  box_crop, `maxits_rec`, `rtol`, peak and phase RSS, the phase
   timings and their thread-seconds; the master logs one
   `MASTER PHASE` line (s on n threads,
   master peak RSS) per iteration and appends its phases (raw read and
-  summation, solves, outputs, NU filter) to `BENCH/PCG_ASSEMBLE_BENCH.txt`
+  summation, solves, outputs, NU filter) to `BENCH/REC_ASSEMBLE_BENCH.txt`
   (refine3D_policy.md, section 11.1). Load imbalance is the spread of the
   per-part partial-reconstruction times; core-hours are the sum of worker
   thread-seconds plus master thread-seconds.
 
 Baseline profile for the first quality/cost study: `automsk=no`, `envfsc=no`,
-no `pcg_mskfile`; identical starting project, maps, seed,
+no `mskfile`; identical starting project, maps, seed,
 even/odd assignment, sampling and sigma state, stage schedule and resolution
 limits, `nparts`, threads, queue and hardware between the paired runs; each
-backend in its own clone of the starting project; `maxits_pcg`, `rtol` and the
+run in its own clone of the starting project; `maxits_rec`, `rtol` and the
 operator mode fixed and recorded. Gates before interpreting results:
 prepared-observation parity (stage 11), the support regressions (stage 12),
 no reconstruction losing provenance across a stage boundary, and wall time,

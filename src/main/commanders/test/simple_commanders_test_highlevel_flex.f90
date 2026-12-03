@@ -197,7 +197,7 @@ subroutine run_flex_mode( tag, nparts, nthr, root, truth_a, truth_b, truth_mean,
     if( status /= 0 ) THROW_HARD('FLEX_PCA_BLOBS FAILED: could not enter run directory')
     CWD_GLOB = run_dir%to_char()
     allocate(flex_pca, cline)
-    call configure_flex_pca_phantom(cline, truth_mean, 'pcg', 'pcg', nparts, nthr)
+    call configure_flex_pca_phantom(cline, truth_mean, nparts, nthr)
     call set_fixed_seed(FLEX_GATE_SEED, propagate=.true.)
     call flex_pca%execute(cline)
     call cline%kill
@@ -413,7 +413,7 @@ subroutine run_state_refinements( root, nthr, truth_a, truth_b, shared, gate, di
 end subroutine run_state_refinements
 
 !> refine3D_auto state=X m_estimator=mode in a new run directory of run_dir, from projfile; corr is the
-!! refined map's correlation with its truth; mskfile, a file of run_dir, is given as pcg_mskfile by its name
+!! refined map's correlation with its truth; mskfile, a file of run_dir, is given as mskfile by its name
 subroutine refine_flex_state( run_dir, projfile, state, mode, nthr, truth, gate, corr, mskfile )
     class(string),              intent(in)    :: run_dir, projfile, truth
     integer,                    intent(in)    :: state, nthr
@@ -445,7 +445,7 @@ subroutine refine_flex_state( run_dir, projfile, state, mode, nthr, truth, gate,
     call cline%set('mskdiam',     FLEX_PHANTOM_MSKDIAM)
     call cline%set('maxits',      STATE_REFINE_MAXITS)
     call cline%set('nthr',        nthr)
-    if( present(mskfile) ) call cline%set('pcg_mskfile', mskfile)
+    if( present(mskfile) ) call cline%set('mskfile', mskfile)
     call set_fixed_seed(STATE_REFINE_SEED, propagate=.true.)
     call xrefine%execute(cline)
     ! refine3D_auto ran in its own numbered directory
@@ -565,7 +565,7 @@ subroutine sweep_states( run_dir, projfile, mode, nthr, truth_a, truth_b, shared
     call cline%set('mskdiam',     FLEX_PHANTOM_MSKDIAM)
     call cline%set('maxits',      STATE_REFINE_MAXITS)
     call cline%set('nthr',        nthr)
-    if( present(mskfile) ) call cline%set('pcg_mskfile', mskfile)
+    if( present(mskfile) ) call cline%set('mskfile', mskfile)
     call set_fixed_seed(STATE_REFINE_SEED, propagate=.true.)
     call xrefine%execute(cline)
     ! the sweep ran in its own numbered directory and left its table there
@@ -594,7 +594,7 @@ subroutine sweep_states( run_dir, projfile, mode, nthr, truth_a, truth_b, shared
         do k = 1, size(states)
             if( file_exists(child_dirs(k)//'/'//mskfile) ) l_resolved = .false.
         enddo
-        call gate%check(trim(tag)//': every child resolves the relative pcg_mskfile to the entry directory''s file', &
+        call gate%check(trim(tag)//': every child resolves the relative mskfile to the entry directory''s file', &
             &l_resolved)
     endif
     merged_projfile = sweep_dir//'/'//basename(projfile)

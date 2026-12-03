@@ -33,7 +33,7 @@ Silent ones first: nothing reports these.
 - A fit leaves `dfx >= dfy` and `angast` in [0, 180] (`apply_convention`): compare fits up to the
   swap of `dfx` and `dfy` with `angast` + 90.
 - The CTF formula has copies: `simple_ctf` (`eval_phase`, `eval_canonical`), `ft_map_ctf_kernel`
-  (`utils/math/simple_math_ctf`), inline in `volume/simple_reconstructor_pcg` and
+  (`utils/math/simple_math_ctf`), inline in `volume/simple_reconstructor` and
   `strategies/parallelization/simple_cls_expansion_strategy`, and the analytic-gradient cost of
   `ctf_estimate_cost4Dcont`. A change to the model changes all of them.
 - `ctf_estimate_fit%new` memoises the process-wide tables of `image/simple_memoize_ft_maps` at its

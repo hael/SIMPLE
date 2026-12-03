@@ -171,8 +171,8 @@ separate estimator: [NU-evidence envelope masking](nu_evidence_envelope_mask.md)
   `nu_objective`): `src/main/image/simple_image_calc.f90`.
 - Unit tests, including the two-resolution phantom and the neutral fixture:
   `src/main/nu_filt/simple_nu_filter_tester.f90` (`unit_reconstruction`).
-- Integration into volume assembly:
-  `src/main/commanders/simple/simple_commanders_rec_distr.f90`.
+- Integration into volume assembly (the PCG master):
+  `src/main/strategies/parallelization/simple_rec3D_exec.f90`.
 - Matching bandwidth handoff:
   `src/main/strategies/search/simple_matcher_refvol_utils.f90`.
 - Policy: `doc/policies/NU/nonuniform_filtering_policy.md`.

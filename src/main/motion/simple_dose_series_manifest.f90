@@ -427,7 +427,7 @@ contains
                 message = 'Dose-series MRC origins/start indices disagree: '//paths(i)%to_char()
                 if( any(coords /= reference) ) return
             endif
-            ! Available producer provenance must describe an unmasked, unregularized gridding map.
+            ! Available producer provenance must describe an unregularized base map on the spherical support.
             if( .not. check_support(paths(i), message) ) return
         enddo
         message = ''
@@ -518,7 +518,7 @@ contains
         ok = .true.
     end function check_header
 
-    !> Reject explicitly masked/regularized producer provenance while allowing external maps without a sidecar.
+    !> Reject producer provenance other than an unregularized base map on the sphere; external maps carry no sidecar.
     logical function check_support(fname, message) result(ok)
         use simple_halfmap_diagnostics, only: support_provenance_fname
         class(string), intent(in)  :: fname
@@ -531,7 +531,7 @@ contains
         sidecar = support_provenance_fname(fname)
         if( .not. file_exists(sidecar) ) return
         ok = .false.
-        message = 'Invalid unmasked-half support provenance: '//sidecar%to_char()
+        message = 'Invalid half-map support provenance: '//sidecar%to_char()
         open(newunit=unit, file=sidecar%to_char(), status='old', action='read', iostat=ios)
         if( ios /= 0 ) return
         support = .false.
@@ -540,10 +540,10 @@ contains
             call read_line(unit, line, ios)
             if( ios /= 0 ) exit
             txt = trim(line%to_char())
-            if( txt == 'solve_support=none' ) support = .true.
-            if( txt == 'solve_kind=gridding' ) kind = .true.
-            if( index(txt,'solve_support=') == 1 .and. txt /= 'solve_support=none' ) exit
-            if( index(txt,'solve_kind=') == 1 .and. txt /= 'solve_kind=gridding' ) exit
+            if( txt == 'solve_support=sphere' ) support = .true.
+            if( txt == 'solve_kind=base' ) kind = .true.
+            if( index(txt,'solve_support=') == 1 .and. txt /= 'solve_support=sphere' ) exit
+            if( index(txt,'solve_kind=') == 1 .and. txt /= 'solve_kind=base' ) exit
         enddo
         close(unit)
         if( ios /= iostat_end ) return

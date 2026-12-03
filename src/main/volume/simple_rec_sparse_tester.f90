@@ -1,29 +1,21 @@
-!@descr: library tests of PCG reconstruction from sparse and uneven view sets against gridding (simple_reconstructor_pcg)
+!@descr: library tests of PCG reconstruction from sparse and uneven view sets (simple_reconstructor)
 ! An atomic phantom with strong Nyquist content is reconstructed from a single-axis tilt series, a preferred
 ! orientation and a dense control, through the production PCG path (raw accumulation, kernel operator, sphere
-! support, two fixed iterations) and through production gridding. Unmeasured Fourier voxels must not be
-! amplified: PCG must track gridding and keep the power beyond Nyquist small.
-module simple_pcg_sparse_tester
-use simple_defs,              only: dp, PI, OSMPL_PAD_FAC
+! support, two fixed iterations). Unmeasured Fourier voxels must not be amplified: PCG must keep the power
+! beyond Nyquist small.
+module simple_rec_sparse_tester
+use simple_defs,              only: dp, PI
 use simple_image,             only: image
-use simple_fplane_grid,       only: fplane_grid
-use simple_ori,               only: ori
 use simple_oris,              only: oris
-use simple_reconstructor_pcg, only: reconstructor_pcg, PCG_OP_KERNEL, PCG_LAMBDA
+use simple_reconstructor, only: reconstructor, REC_OP_KERNEL, REC_LAMBDA
 use simple_cartesian_fourier, only: extract_native_fourier_plane
-use simple_reconstructor,     only: reconstructor
-use simple_parameters,        only: parameters
-use simple_sp_project,        only: sp_project
-use simple_sym,               only: sym
-use simple_memoize_ft_maps,   only: forget_ft_maps, memoize_ft_maps
-use simple_type_defs,         only: CTFFLAG_NO, ctfparams, fplane_type
 use simple_test_utils,        only: assert_true
 use simple_error,             only: simple_exception
 use ieee_arithmetic,          only: ieee_is_finite
 implicit none
 #include "simple_local_flags.inc"
 private
-public :: run_all_pcg_sparse_tests
+public :: run_all_rec_sparse_tests
 
 integer,  parameter :: BOX               = 32
 real,     parameter :: SMPD              = 1.0
@@ -34,21 +26,18 @@ integer,  parameter :: NATOMS            = 75
 real,     parameter :: MSKRAD            = 13.
 real,     parameter :: CORR_RAD          = 11.    !< px: correlation with the truth inside this sphere
 integer,  parameter :: MAXITS            = 2      !< the production budget
-! from the box-64 emulation (pcg_sparse_sampling_fix.md): the fix trails gridding by 0.004-0.014 with 0.35 %
-! beyond Nyquist, the defect by 0.34-0.46 with 17 %
-real(dp), parameter :: SPARSE_CORR_SLACK = 0.05_dp
-real(dp), parameter :: DENSE_CORR_SLACK  = 0.02_dp
+! from the box-64 emulation (pcg_sparse_sampling_fix.md): the fix keeps 0.35 % beyond Nyquist, the defect 17 %
 real(dp), parameter :: BEYOND_NYQ_MAX    = 0.03_dp
 
 contains
 
-    subroutine run_all_pcg_sparse_tests()
-        write(*,'(A)') '**** running all pcg_sparse tests ****'
+    subroutine run_all_rec_sparse_tests()
+        write(*,'(A)') '**** running all rec_sparse tests ****'
         call test_atom_fixture()
-        call test_view_set('tilt',  'single-axis tilt, 34 views from -65 to +64 degrees', SPARSE_CORR_SLACK)
-        call test_view_set('cone',  'preferred orientation, 200 views within 20 degrees',  SPARSE_CORR_SLACK)
-        call test_view_set('dense', 'dense control, 400 spiral views',                     DENSE_CORR_SLACK)
-    end subroutine run_all_pcg_sparse_tests
+        call test_view_set('tilt',  'single-axis tilt, 34 views from -65 to +64 degrees')
+        call test_view_set('cone',  'preferred orientation, 200 views within 20 degrees')
+        call test_view_set('dense', 'dense control, 400 spiral views')
+    end subroutine run_all_rec_sparse_tests
 
     ! ---- fixture ---------------------------------------------------------------
 
@@ -149,99 +138,38 @@ contains
     ! ---- reconstructions -------------------------------------------------------
 
     !> the production PCG path: raw accumulation, sphere support, kernel operator, MAXITS fixed iterations from zero
-    subroutine reconstruct_pcg( os, images, vol, niters )
+    subroutine reconstruct_rec( os, images, vol, niters )
         type(oris),        intent(inout)            :: os
         real,              intent(in)               :: images(:,:,:)
         real,              allocatable, intent(out) :: vol(:,:,:)
         integer,           intent(out)              :: niters
-        class(reconstructor_pcg), allocatable :: pcgop
+        class(reconstructor), allocatable :: recop
         complex,                  allocatable :: planes(:,:,:)
         type(image)                           :: proj
         integer                               :: i, n, lims2(2,2)
         n = os%get_noris()
-        allocate(pcgop)
-        call pcgop%new(BOX, SMPD, PCG_LAMBDA)
-        lims2 = pcgop%get_lims2()
+        allocate(recop)
+        call recop%new(BOX, SMPD, REC_LAMBDA)
+        lims2 = recop%get_lims2()
         allocate(planes(lims2(1,1):lims2(1,2),lims2(2,1):lims2(2,2),n))
         call proj%new([BOX,BOX,1], SMPD, wthreads=.false.)
         do i = 1, n
             call proj%set_rmat(images(:,:,i:i), .false.)
             call proj%fft()
-            planes(:,:,i) = extract_native_fourier_plane(proj, lims2, pcgop%sqlp)
+            planes(:,:,i) = extract_native_fourier_plane(proj, lims2, recop%sqlp)
         end do
         call proj%kill()
-        call pcgop%set_window_sphere(MSKRAD)
-        call pcgop%prep_particles(os, use_ctf=.false.)
-        call pcgop%begin_accum
-        call pcgop%accumulate_batch(planes, n, 1)
-        call pcgop%end_accum(.true.)
-        call pcgop%set_op_mode(PCG_OP_KERNEL)
+        call recop%set_window_sphere(MSKRAD)
+        call recop%prep_particles(os, use_ctf=.false.)
+        call recop%begin_accum
+        call recop%accumulate_batch(planes, n, 1)
+        call recop%end_accum(.true.)
+        call recop%set_op_mode(REC_OP_KERNEL)
         allocate(vol(BOX,BOX,BOX), source=0.)
-        call pcgop%solve_accum(vol, maxits=MAXITS, rtol=0., niters=niters)
-        call pcgop%kill()
-        deallocate(pcgop)
-    end subroutine reconstruct_pcg
-
-    !> production gridding (KB insertion, no CTF), shipped under the soft window the PCG map carries
-    subroutine reconstruct_gridding( os, images, vol )
-        type(oris),        intent(inout)            :: os
-        real,              intent(in)               :: images(:,:,:)
-        real,              allocatable, intent(out) :: vol(:,:,:)
-        class(parameters),    allocatable, target :: params
-        class(reconstructor), allocatable         :: gridder
-        class(sp_project),    allocatable         :: project
-        type(ctfparams)                           :: ctfparms
-        type(fplane_type)                         :: fplane
-        type(fplane_grid)                         :: grid
-        type(image)                               :: observation, observation_padded, restored
-        type(ori)                                 :: o
-        type(sym)                                 :: c1sym
-        integer                                   :: i
-        allocate(params, gridder, project)
-        params%box        = BOX
-        params%box_crop   = BOX
-        params%box_croppd = OSMPL_PAD_FAC * BOX
-        params%smpd_crop  = SMPD
-        params%nstates    = 1
-        params%numlen     = 1
-        params%oritype    = 'cls3D'   ! class-volume field: no project dependency
-        call gridder%new_accumulator(params, project, expand=.true., wthreads=.false.)
-        call gridder%set_ft(.true.)
-        call restored%new([BOX,BOX,BOX], SMPD, wthreads=.false.)
-        call observation%new([BOX,BOX,1], SMPD, wthreads=.false.)
-        call observation_padded%new([OSMPL_PAD_FAC*BOX,OSMPL_PAD_FAC*BOX,1], SMPD, wthreads=.false.)
-        call grid%new(OSMPL_PAD_FAC*BOX)
-        call o%new(.false.)
-        call c1sym%new('c1')
-        call memoize_ft_maps([OSMPL_PAD_FAC*BOX,OSMPL_PAD_FAC*BOX,1], SMPD)
-        ctfparms%smpd    = SMPD
-        ctfparms%ctfflag = CTFFLAG_NO
-        do i = 1, os%get_noris()
-            call os%get_ori(i, o)
-            call observation%set_rmat(images(:,:,i:i), .false.)
-            call observation%pad(observation_padded, backgr=0., antialiasing=.false.)
-            call observation_padded%fft()
-            call observation_padded%gen_fplane4rec(SMPD, ctfparms, [0.,0.], fplane, grid)
-            call gridder%insert_plane_oversamp(c1sym, o, fplane)
-        end do
-        call gridder%compress_exp()
-        call gridder%restore_final(restored)
-        call restored%mask3D_soft(MSKRAD, backgr=0.)
-        vol = restored%get_rmat()
-        if( allocated(fplane%cmplx_plane)    ) deallocate(fplane%cmplx_plane)
-        if( allocated(fplane%ctfsq_plane)    ) deallocate(fplane%ctfsq_plane)
-        if( allocated(fplane%transfer_plane) ) deallocate(fplane%transfer_plane)
-        call forget_ft_maps()
-        call grid%kill
-        call c1sym%kill()
-        call o%kill()
-        call restored%kill()
-        call observation_padded%kill()
-        call observation%kill()
-        call gridder%kill()
-        call project%kill()
-        deallocate(gridder, project, params)
-    end subroutine reconstruct_gridding
+        call recop%solve_accum(vol, maxits=MAXITS, rtol=0., niters=niters)
+        call recop%kill()
+        deallocate(recop)
+    end subroutine reconstruct_rec
 
     ! ---- measures --------------------------------------------------------------
 
@@ -327,13 +255,12 @@ contains
         write(*,'(A,F8.5)') '  phantom power beyond Nyquist: ', beyond_nyquist_fraction(truth)
     end subroutine test_atom_fixture
 
-    !> one view set through both backends; PCG must track gridding and keep the Nyquist sphere clean
-    subroutine test_view_set( kind, label, corr_slack )
+    !> one view set through PCG, which must keep the Nyquist sphere clean
+    subroutine test_view_set( kind, label )
         character(len=*), intent(in) :: kind, label
-        real(dp),         intent(in) :: corr_slack
         type(oris)        :: os
-        real, allocatable :: pos(:,:), truth(:,:,:), images(:,:,:), vpcg(:,:,:), vgrid(:,:,:)
-        real(dp)          :: corr_pcg, corr_grid, beyond_pcg, beyond_grid
+        real, allocatable :: pos(:,:), truth(:,:,:), images(:,:,:), vrec(:,:,:)
+        real(dp)          :: corr_rec, beyond_rec
         integer           :: i, n, niters
         write(*,'(A)') 'test_view_set: '//trim(label)
         call build_atoms(pos)
@@ -344,20 +271,16 @@ contains
         do i = 1, n
             call project_atoms(pos, os%get_mat(i), images(:,:,i))
         end do
-        call reconstruct_pcg(os, images, vpcg, niters)
-        call reconstruct_gridding(os, images, vgrid)
+        call reconstruct_rec(os, images, vrec, niters)
         call assert_true(niters == MAXITS, 'the PCG solve runs the production budget of two iterations')
-        call assert_true(all(ieee_is_finite(vpcg)) .and. all(ieee_is_finite(vgrid)), 'both maps are finite')
-        corr_pcg    = corr_sphere(vpcg,  truth)
-        corr_grid   = corr_sphere(vgrid, truth)
-        beyond_pcg  = beyond_nyquist_fraction(vpcg)
-        beyond_grid = beyond_nyquist_fraction(vgrid)
-        write(*,'(A,2F8.4)') '  correlation with the truth, PCG / gridding: ', corr_pcg, corr_grid
-        write(*,'(A,2F8.5)') '  power beyond Nyquist, PCG / gridding:       ', beyond_pcg, beyond_grid
-        write(*,'(A,2F8.3)') '  centre / max inside the sphere, PCG / grid: ', centre_spike(vpcg), centre_spike(vgrid)
-        call assert_true(corr_pcg >= corr_grid - corr_slack, trim(kind)//': PCG correlates with the truth as well as gridding')
-        call assert_true(beyond_pcg <= BEYOND_NYQ_MAX, trim(kind)//': PCG keeps the power beyond Nyquist under 3%')
+        call assert_true(all(ieee_is_finite(vrec)), 'the map is finite')
+        corr_rec   = corr_sphere(vrec, truth)
+        beyond_rec = beyond_nyquist_fraction(vrec)
+        write(*,'(A,F8.4)') '  correlation with the truth:        ', corr_rec
+        write(*,'(A,F8.5)') '  power beyond Nyquist:              ', beyond_rec
+        write(*,'(A,F8.3)') '  centre / max inside the sphere:    ', centre_spike(vrec)
+        call assert_true(beyond_rec <= BEYOND_NYQ_MAX, trim(kind)//': PCG keeps the power beyond Nyquist under 3%')
         call os%kill()
     end subroutine test_view_set
 
-end module simple_pcg_sparse_tester
+end module simple_rec_sparse_tester

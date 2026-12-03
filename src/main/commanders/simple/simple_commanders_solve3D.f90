@@ -692,7 +692,7 @@ contains
         type(ui_program), pointer     :: ui_addon => null()
         type(cmdline)                 :: cline_run
         type(string),     allocatable :: keys(:)
-        type(string)                  :: projfile, projfile_frz, sigma_path, base_backend
+        type(string)                  :: projfile, projfile_frz, sigma_path
         character(len=STDLEN)         :: msg
         character(len=:), allocatable :: key
         integer                       :: i, status
@@ -712,8 +712,8 @@ contains
             end select
             if( ui_addon%accepts(key) ) cycle
             select case(key)
-                case('rec_backend', 'maxits_pcg', 'maxits_ml')
-                    msg = key//': solve3D_addon reconstructs by gridding only and takes no backend or PCG control'
+                case('maxits_rec', 'maxits_ml')
+                    msg = key//': solve3D_addon reconstructs at the default budgets and takes no reconstruction control'
                     THROW_HARD(trim(msg))
             end select
             if( manifest_records_input(key) )then
@@ -737,13 +737,6 @@ contains
         if( status /= 0 ) THROW_HARD('projfile_frozen: '//trim(msg))
         call man%validate_frozen(spproj_frz, status, msg)
         if( status /= 0 ) THROW_HARD(trim(msg))
-        ! add-on chains reconstruct by gridding only (doc/policies/3D/solve3D_addon_policy.md)
-        base_backend = man%get_rec_backend()
-        if( base_backend%to_char() /= 'gridding' )then
-            msg = 'the frozen run reconstructed with rec_backend='//base_backend%to_char()//&
-                &'; solve3D_addon continues gridding base runs only'
-            THROW_HARD(trim(msg))
-        endif
         call man%get_artifact('sigma2_state', 0, sigma_path, found)
         if( .not. found ) THROW_HARD('the frozen run recorded no committed residual sigma2 state')
         if( .not. man%matches_artifact('sigma2_state', 0, sigma_path) )then
@@ -783,7 +776,6 @@ contains
         ! the base run's replayed inputs, stage-line shape and solution
         call man%replay(cline_run)
         call cline_run%set('center', 'no')  ! a centring shift would never reach the frozen term
-        call cline_run%set('rec_backend', 'gridding')  ! add-on chains reconstruct by gridding only
         ! the add-on's own inputs and the execution environment, as given; an
         ! overridable replayed key (balance, nclust, mskdiam) yields to the
         ! command line, and the override is logged against the frozen run's value
@@ -937,11 +929,6 @@ contains
             rt_tot      = 0.
             t_tot       = tic()
             t_phase     = t_tot
-        endif
-        ! PCG reconstructs unless the command line says otherwise, set before the manifest records the entry; the
-        ! add-on route reconstructs by gridding only
-        if( .not. cline%defined('addon_manifest') )then
-            if( .not. cline%defined('rec_backend') ) call cline%set('rec_backend', 'pcg')
         endif
         cline_entry = cline
         l_addon = cline%defined('addon_manifest')
@@ -1510,7 +1497,7 @@ contains
             if( status /= 0 ) THROW_HARD(trim(msg))
             if( .not. file_exists(params%projfile_frozen) ) THROW_HARD('solve3D_addon: projfile_frozen does not exist')
             if( params%nstates /= man_addon%get_nstates() ) THROW_HARD('solve3D_addon: state layout differs from the manifest')
-            ! the carried sums are hard-label gridding sums
+            ! the carried sums are hard-label sums
             if( params%l_m_estimator_flex ) THROW_HARD('solve3D_addon carries hard-label sums only; no state weight set')
             call cline%delete('projfile_frozen')
             call cline%delete('addon_diag')
@@ -1730,7 +1717,7 @@ contains
                 src = bundle_frz%store(frozen_bundle_dir)
                 do s = 1, params%nstates
                     do b = 1, size(boxes)
-                        call store%import_gridding_set(src, s, boxes(b), smpds(b))
+                        call store%import_set(src, s, boxes(b), smpds(b))
                     enddo
                 enddo
                 call src%kill
@@ -2134,7 +2121,7 @@ contains
             call simple_copy_file(src_projfile, work_projfile)
             cline_selection = cline
             call cline_selection%set('prg',      'selection')
-            call strip_pcg_backend_keys(cline_selection)
+            call strip_reconstruction_keys(cline_selection)
             call strip_sampling_keys(cline_selection)
             call cline_selection%set('projfile', work_projfile)
             call cline_selection%set('projname', work_projname)
@@ -2332,9 +2319,6 @@ contains
             character(len=*), parameter      :: INI3D_DIR='solve3D_cavgs/'
             cline_ini3D = cline
             call strip_sigma2_anneal_args(cline_ini3D)
-            ! Particle-stage PCG policy belongs to the outer solve3D run;
-            ! class-average initialization retains its gridding workflow
-            call strip_pcg_backend_keys(cline_ini3D)
             call strip_sampling_keys(cline_ini3D)
             call cline_ini3D%set('nstages', solve3D_nstages_ini3D())
             ! Resolution limits

@@ -180,12 +180,12 @@ the supplied execution project; do not promise that mode leaves it untouched.
 ## Reconstruction contract
 
 Reconstruction is automatic for a public run with assembled particles. Use the
-existing `reconstruct3D` gridding route with hard state assignments and these
-fixed settings:
+existing `reconstruct3D` route (PCG since 2026-12-02; gridding before) with hard
+state assignments and these fixed settings:
 
 ```text
-objfun=cc ml_reg=no cc_emit_sigma=no rec_backend=gridding
-filt_mode=nonuniform automsk=no postprocess=yes bfac=0 mirr=no unfil_unmasked=yes
+objfun=cc ml_reg=no cc_emit_sigma=no
+filt_mode=nonuniform automsk=no postprocess=yes bfac=0 mirr=no
 m_estimator=no update_frac=1 trail_rec=no
 ```
 
@@ -210,10 +210,10 @@ Additional hidden reconstruction-crop arguments are not a supported
 cross-dispatch contract. Do not substitute current project sampling for
 acquisition/model geometry in extraction.
 
-Normal particle preprocessing, gridding density/interpolation correction and
-FSC calculation remain active. Write the `_unfil` half-map exports before
-spherical support; standard half maps and the merged reconstruction retain
-that support and the supplied symmetry/mask size.
+Normal particle preprocessing and FSC calculation remain active. Every map is
+solved on the spherical support at `mskdiam`: a PCG reconstruction is never
+solved without a mask (ruled 2026-12-02), so the unmasked half-map export of
+the gridding route is gone.
 
 Volume assembly also runs the existing nonuniform filter after saving the base
 maps and computing their FSC. For each populated interval/state it writes
@@ -232,7 +232,7 @@ The input is the standard spherical-supported merged map; no additional
 mask is applied when its support provenance is present. The native
 `recvol_stateNN_lp.mrc` companion is also written. With zero B-factor it
 contains the same filtered map. Explicit `mirr=no` suppresses the mirrored
-postprocessed volume. Existing unmasked half exports are unchanged.
+postprocessed volume. The saved `_unfil` half maps are unchanged.
 
 After each populated interval/state reconstruction, call the existing
 `commander_fsc_area_score%execute` implementation on `recvol_stateNN_odd_unfil.mrc` and
@@ -252,7 +252,7 @@ a sparse command line carrying the fixed settings, symmetry, mask diameter and
 thread count, without movie partition indices or unrelated refinement
 controls. The nested run parses its own parameters and builds its own
 toolboxes. One partition reconstructs in the master process (`nparts` is not
-forwarded); multiple partitions run the program's own distributed gridding
+forwarded); multiple partitions run the program's own distributed PCG
 master. Restore the master's working directory and thread context after each
 run; retain its logging destination.
 
@@ -278,9 +278,9 @@ Retain every `frames_a-b/` directory, its assembled project and its particle
 stacks after both successful and unsuccessful reconstruction. These remain
 available for subsequent analysis without re-extraction.
 
-In the completed reconstruction directory, remove only the even/odd gridding
-partials named by `refine3D_partial_rec_fname` and `refine3D_partial_rho_fname`
-for the run's exact states and parts. Validate the canonical run root and exact
+In the completed reconstruction directory, remove only the even/odd raw
+partials of the run's exact states and parts (the PCG master deletes each one
+as it reduces it). Validate the canonical run root and exact
 interval reconstruction directory before deletion. Require existing targets to be non-directory
 file entries without redirection, and preflight them before deletion. Do not use
 broad `recvol*` globs: final maps, half maps, FSCs and the copied project remain.
@@ -324,13 +324,11 @@ The manifest producer tag is `# program fractionate_model`. The shared Fortran
 reader/writer uses that exact program name.
 
 Every populated state's `recvol_stateNN_even_unfil.mrc` and
-`recvol_stateNN_odd_unfil.mrc` contains the density-corrected, deapodized,
-unregularized half volume before spherical masking, written as real-space
-float32 MRC (mode 2). The internal `unfil_unmasked=yes` setting is fixed on the
-fraction reconstruction's child command; other reconstruction callers retain
-the default masked `_unfil` behavior. Support provenance identifies the new
-exports as `none`. Standard half maps, the merged map and their FSC retain
-spherical support and the supplied `mskdiam`.
+`recvol_stateNN_odd_unfil.mrc` is the unregularized base half volume, solved on
+the spherical support at `mskdiam`, written as real-space float32 MRC (mode 2).
+(Until 2026-12-02 the gridding route exported these halves before the
+spherical mask, `unfil_unmasked=yes`; that key is retired.) Standard half maps,
+the merged map and their FSC have the same support.
 
 After successful reconstruction and raw FSC export, the master writes
 `dose_series.txt` for state 1 when its physical dose metadata are usable.
@@ -363,7 +361,7 @@ Keep the final overlapping interval and its predecessor in the manifest. The
 consumer validates the supported overlap pattern, drops the predecessor and
 requires at least two disjoint surviving windows. Publish the complete
 manifest by temporary-file write followed by rename only after validating its
-metadata and all referenced unmasked halves. A failed interval must not leave
+metadata and all referenced `_unfil` halves. A failed interval must not leave
 a partial manifest presented as complete.
 
 Missing or incompatible physical metadata, unavailable state-1 halves, a
@@ -469,8 +467,8 @@ Write one set per populated state in `rec_frames_total/`:
 
 | Artifact | Definition |
 |---|---|
-| `recvol_stateNN_even_unfil.mrc`, `recvol_stateNN_odd_unfil.mrc` | Unfiltered, unmasked sums of the corresponding saved interval halves |
-| `recvol_stateNN_unfil.mrc` | Literal even-total plus odd-total, without dividing by two; unfiltered and unmasked |
+| `recvol_stateNN_even_unfil.mrc`, `recvol_stateNN_odd_unfil.mrc` | Unfiltered sums of the corresponding saved interval halves, each on the spherical support (sidecar `solve_kind=base`, `solve_support=sphere`) |
+| `recvol_stateNN_unfil.mrc` | Literal even-total plus odd-total, without dividing by two; unfiltered, on the spherical support |
 | `automask3D_stateNN.mrc` | Density envelope from the raw merged sum using `image_msk%automask3D`, non-tight Otsu, largest component, `amsklp=15`, `binwidth=1`, `edge=1` |
 | `distance_to_surface.mrc` (state 1), `distance_to_surface_stateNN.mrc` (other states) | Signed Euclidean distance in Å to the nearest opposite-valued voxel of the binary density mask; same box and sampling as the mask |
 | `fsc_stateNN.bin`, `fsc_stateNN.tsv` | FSC between copies of the totals soft-spherically masked with the supplied `mskdiam`, without background subtraction or phase randomization |
@@ -582,7 +580,7 @@ and restore the master's working directory, thread context and logging
 destination after each interval. Retain partial products on failure.
 
 The 2D branch does not run volume reconstruction, produce volume FSC matrices
-or plots, export unmasked volume pairs, or write `dose_series.txt`. A
+or plots, export `_unfil` volume pairs, or write `dose_series.txt`. A
 cross-interval class-FRC surface and a 2D dose manifest are separate scope.
 The default 3D reconstruction, diagnostics and cleanup behavior are preserved.
 
@@ -608,7 +606,7 @@ Changes must cover the affected contracts:
 - Copied-project ownership, removal of stale state products, correct map/FSC
   registration, missing/empty inputs, and caller-context restoration.
 - Numerical map recovery against synthetic truth through the nested CC
-  gridding route.
+  reconstruction route.
 - Raw matrix export: binary-FSC round trips, native shell/frequency coordinates,
   exact interval labels, signed values/endpoints, and missing-state NaNs.
 - Plot verification: both raw panels, uncapped FSC values, midpoint-index and
@@ -638,6 +636,6 @@ record implementation history and dated results in implementation notes.
 - [Application strategy](../../src/main/strategies/parallelization/simple_fractionate_model_strategy.f90): range helpers, worker extraction, master dispatch, `assemble_motion_fractions`, `generate_fractions_cavgs`, and `reconstruct_motion_fractions`.
 - [Motion commander](../../src/main/commanders/simple/simple_commanders_motion.f90) and [UI](../../src/main/ui/simple/simple_ui_preproc.f90): command-line defaults, lifecycle and public input contract.
 - [Particle extractor](../../src/main/preprocess/simple_particle_extractor.f90) and [binary model](../../src/main/motion/simple_motion_model.f90): saved-motion extraction and equal-weight normalized sums.
-- [Reconstruct3D strategy](../../src/main/strategies/parallelization/simple_rec3D_strategy.f90) (`run_rec3D`), [reconstruction service](../../src/main/strategies/parallelization/simple_rec3D_service.f90) and [volume assembly](../../src/main/strategies/parallelization/simple_volassemble_strategy.f90): the nested interval reconstruction runs.
+- [Reconstruct3D strategy](../../src/main/strategies/parallelization/simple_rec3D_strategy.f90) (`run_rec3D`), [reconstruction service](../../src/main/strategies/parallelization/simple_rec3D_service.f90) and [PCG reconstruction](../../src/main/strategies/parallelization/simple_rec3D_exec.f90): the nested interval reconstruction runs.
 - [Class-average commander](../../src/main/commanders/simple/simple_commanders_mkcavgs.f90) (`commander_make_cavgs_distr`) and [solve2D template](../../src/main/commanders/simple/simple_commanders_solve2D.f90): the interval class-average handoff.
 - [Project half-set ownership](../../src/main/project/simple_eo_partition.f90) and [reconstruction row selection](../../src/main/ori/simple_oris_sampling.f90): shared labels and `sample4rec`.

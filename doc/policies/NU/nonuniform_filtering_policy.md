@@ -13,11 +13,9 @@ today.
 
 ## 1. Scope
 
-Nonuniform filtering is a volume-domain regularization feature. On both
-reconstruction backends it selects a local low-pass limit inside spherical
-`mskdiam` support and writes NU-filtered derived references
-(`simple_nu_state_filter`, shared by the gridding volassemble and the PCG
-master since 2026-09-06). Given the base pair's FSC=0.143 resolution its
+Nonuniform filtering is a volume-domain regularization feature. It selects a
+local low-pass limit inside spherical `mskdiam` support and writes NU-filtered
+derived references (`simple_nu_state_filter`, run by the PCG master). Given the base pair's FSC=0.143 resolution its
 candidate bank is cut at `fsc/1.5` (section 8). The finest member of the bank,
 not the finest selected label, is the matching bandwidth handed to later
 iterations (section 12).
@@ -47,14 +45,14 @@ bandwidth while the matcher retains independent half-map topology.
 selected NU bandwidth into an LP-set matching run. LP-set matching uses merged
 registration-reference topology.
 
-On `rec_backend=pcg` (2026-09-06) both NU modes run the same post-hoc NU
-competition as gridding inside the PCG master: the unregularized `_unfil` pair
-seeds the candidate bank, the `P_tau`-regularized pair is the finest member
-of the competition (`ml_reg=yes`), and the `_nu_filt`/`_nu_locres`
-products and the matching-lp handoff are written exactly as on gridding. The
-former in-solve `Q_NU` replay precision and its controllers were removed.
+Both NU modes run the post-hoc NU competition inside the PCG master
+(2026-09-06): the unregularized `_unfil` pair seeds the candidate bank, the
+`P_tau`-regularized pair is the finest member of the competition
+(`ml_reg=yes`), and the `_nu_filt`/`_nu_locres` products and the matching-lp
+handoff are written. The former in-solve `Q_NU` replay precision and its
+controllers were removed.
 
-The competition input is the unregularized (base) pair on both backends.
+The competition input is the unregularized (base) pair.
 Two alternatives were tried and retired on 2026-09-09 (`nu_input=gridding|ml`,
 records 2026-09-08b-g and 2026-09-09 in
 `doc/implementation_notes/completed/pcg_priors_history.md`): the gridding half of the PCG
@@ -91,9 +89,8 @@ density is the fallback.
 reported curve. `refine3D_auto` overrides that default to `yes` unless the user
 sets it explicitly.
 With `envfsc=yes`, volume assembly generates a density envelope on the fly from
-the merged current half maps, smoothing it at `envmsklp`. Gridding performs
-phase-randomized solvent correction with the selected density or NU mask; PCG
-never phase-randomizes. `envmsklp` defaults to 20 A through
+the merged current half maps, smoothing it at `envmsklp`; the FSC is never
+phase-randomized. `envmsklp` defaults to 20 A through
 `ENVMSKLP_DEFAULT`; it is separate from `amsklp`, which continues to set the NU
 evidence smoothing scale. FSC
 correction changes the reported resolution and, through the state's FSC=0.143
@@ -103,10 +100,9 @@ of `automsk` and can operate without NU filtering.
 
 With `automsk=density` the conservative density envelope is the
 support of the signal model (policy 2026-09-13): outside it there is no signal
-to filter -- unreconstructed under the PCG support projection, solvent on
-gridding -- so the filter field takes the coarsest bank candidate there, and
-the `_nu_filt` references are multiplied by the envelope after filtering, on
-both backends. With `automsk=nu`, the current valid NU evidence envelope is
+to filter -- unreconstructed under the PCG support projection -- so the filter
+field takes the coarsest bank candidate there, and the `_nu_filt` references
+are multiplied by the envelope after filtering. With `automsk=nu`, the current valid NU evidence envelope is
 armed instead and density is used when it is invalid or unavailable. With
 `automsk=no`, the entire spherical `mskdiam` support remains unconstrained.
 The former `envref`
@@ -117,10 +113,10 @@ parameter has been removed.
 `simple_vol_pproc_policy.f90` owns per-state automask regeneration/reuse
 decisions. NU support is fixed by the `simple_nu_filter` API.
 
-Volume assembly (`volassemble_exec` in `simple_volassemble_strategy.f90`, run
-by the distributed `refine3D` master on its own builder and by the
-`commander_volassemble` wrapper for command-line callers) owns execution:
-restoring half maps, planning postprocessing, running automask generation,
+Volume assembly (the PCG master `rec3D_master_exec` in
+`simple_rec3D_exec.f90`, run by the distributed `refine3D` master on
+its own builder and by `reconstruct3D`) owns execution: solving half maps,
+planning postprocessing, running automask generation,
 running NU filtering, writing derived products, and recording NU matching
 bandwidth metadata.
 
@@ -140,15 +136,15 @@ explicit filtering command rather than a workflow policy layer.
 
 ## 4. Volume Assembly Contract
 
-Workflow NU filtering runs in Cartesian `volassemble` after the state
-half-maps and merged map have been restored and after provisional
-FSC/resolution metadata for the state has been calculated.
+Workflow NU filtering runs in the PCG master after the state half-maps and
+merged map have been solved and after provisional FSC/resolution metadata for
+the state has been calculated.
 
-For each state, `volassemble` then:
+For each state, the PCG master then:
 
-1. calculates the radial FSC and cFAR, generating a density envelope and doing
-   phase-randomized correction when `envfsc=yes`
-2. restores and writes the merged/base state volumes
+1. calculates the radial FSC and cFAR, generating a density envelope when
+   `envfsc=yes`
+2. writes the merged/base state volumes
 3. plans the NU-evidence envelope action
 4. configures spherical NU support from `mskdiam`
 5. configures the full static NU candidate bank
@@ -197,11 +193,11 @@ the global FSC is right for the FILTER, because local resolution exceeds the
 global average.
 
 Low-resolution even/odd insertion is a registration-reference preparation
-trick. It must not feed `volassemble` FSC calculation, automasking, NU
+trick. It must not feed the assembly's FSC calculation, automasking, NU
 filtering, ordinary half-map handoff, or on-disk half-map products.
 
 When trailing reconstruction is active, the trailing blend is applied to the
-restored half maps used by automasking and to the NU base/auxiliary inputs
+accumulators of the solved half maps used by automasking and to the NU base/auxiliary inputs
 before NU filtering.
 
 ## 5. Inputs
@@ -217,19 +213,17 @@ The NU filter consumes:
 - optionally, the base pair's FSC=0.143 resolution, which caps the ladder
   rungs (section 8)
 
-When `ml_reg=yes`, `volassemble` uses the `_unfil` even/odd pair as the base NU
+When `ml_reg=yes`, the PCG master uses the `_unfil` even/odd pair as the base NU
 input and passes the ML-regularized even/odd pair as the auxiliary member.
 The auxiliary resolution is the state FSC(0.143) resolution `res0143s(state)`
 in every workflow; `setup_nu_dmats` admits the pair to the bank only once that
 resolution is at or beyond the ladder's finest rung at the box (section 8,
 2026-09-19).
 
-On `rec_backend=pcg` the base input is the unregularized solve pair.
+The base input is the unregularized solve pair.
 
-On both backends the input halves are deapodized and carry the soft spherical
-support at `msk_crop` exactly once (2026-09-09): the PCG solve support, and on
-gridding the identical `mask3D_soft` applied after deapodization in
-`restore_gridding_pair`. The NU machinery builds its own logical sphere from
+The input halves are deapodized and carry the soft spherical support at
+`msk_crop` exactly once (2026-09-09): the PCG solve support. The NU machinery builds its own logical sphere from
 `mskdiam` and does not mask the inputs again.
 
 ## 6. Spherical Support Contract
@@ -295,9 +289,8 @@ Mask ownership is strict:
   automasking; `automsk=nu` uses it as the active envelope and lagged PCG/FSC
   mask when valid
 - density-derived `automask3D_stateNN.mrc` is generated during volume assembly
-  when `envfsc=yes`; the same generated mask feeds phase-randomized FSC and
-  cFAR, is applied to the `_nu_filt` references under `automsk=density`
-  (2026-09-13), and may be reused by non-PCG final postprocessing
+  when `envfsc=yes`; it is written but not applied to the FSC and cFAR, and is
+  applied to the `_nu_filt` references under `automsk=density` (2026-09-13)
 - PCG uses density support for `automsk=density`; `automsk=nu` prefers the lagged
   NU artifact and falls back through density to a spherical bootstrap
 - neither automatic envelope replaces the spherical NU objective support
@@ -359,8 +352,8 @@ section 10 are both gone). Given the pair's FSC=0.143 resolution the bank
 is capped (2026-09-08): only candidates coarser than `fsc/1.5`
 (`NU_BANK_FSC_HEADROOM`, about two ladder labels finer than the FSC) are
 retained, never fewer than two. The unary prices a finer candidate by the
-noise it admits from the other half, which holds for a gridding pair but
-not for a spectrally regularized one: on PfCRT a PCG base pair populated
+noise it admits from the other half, which held for the former gridding pair
+but does not for a spectrally regularized one: on PfCRT a PCG base pair populated
 the finest label at a 6 A FSC and pinned the matching band there. The July
 gridding runs populated one to three labels beyond the FSC (4.7/1.8/0.6% of
 the sphere at 6.3 A), which the cap admits. With `ml_reg=yes` the
@@ -421,9 +414,8 @@ diagnostic under `automsk=density`; under `automsk=nu` it is the current
 coarsest-bank boundary and reference envelope when valid, with density
 fallback.
 `write_nu_evidence_envmask` remains the single producer, called from the
-shared `simple_nu_state_filter` on both backends. The full post-hoc NU
-filtering path described in this document is production behavior on both
-backends.
+shared `simple_nu_state_filter`. The full post-hoc NU filtering path
+described in this document is production behavior.
 
 The auxiliary pair, if supplied and at or beyond the ladder's finest rung,
 is appended as the last member of the bank at that rung's Potts coordinate
@@ -439,8 +431,8 @@ its own radius (1.5 x LP, capped at 30 A), so an argmin over `dmats_mask`
 compares differently smoothed fields: two candidates with near-identical raw
 unaries do not tie, the smaller radius wins at local minima of the unary
 field, the larger at maxima, an intermediate one almost never. An honest
-gridding pair never exposes this (adjacent fine candidates differ by the
-admitted noise band); a regularized pair does, and the populated fine label
+gridding pair (the former reconstruction) never exposed this (adjacent fine
+candidates differ by the admitted noise band); a regularized pair does, and the populated fine label
 then follows the radius table (PfCRT record 2026-09-08d in
 `doc/implementation_notes/completed/pcg_priors_history.md`). The selection is therefore
 sequential, coarse to fine: at each level the incumbent and the candidate
@@ -497,8 +489,8 @@ at a time, each column keeping the operation sequence of the one-column
 filter; its unit check compares it bit for bit with the column-by-column
 filter. The smoothing beta comes from a real-valued OpenMP reduction, so the
 label field is reproducible at a fixed thread count, not across thread
-counts. The `VOLASSEMBLE` report splits the label optimisation into the
-level smoothings and the Potts sweeps.
+counts. The NU timings (`simple_nu_state_filter`) split the label
+optimisation into the level smoothings and the Potts sweeps.
 
 ## 10. High-Resolution Extension (removed)
 
@@ -517,7 +509,7 @@ postprocess_nu alike. Records: `doc/implementation_notes/completed/pcg_decision_
 
 ## 11. Matching References
 
-On the gridding backend, matcher reference loading first looks for NU products.
+Matcher reference loading first looks for NU products.
 
 Plain `nonuniform` prefers independent `_nu_filt` even/odd references. If they
 do not exist yet, it falls back to regular even/odd references, then to the
@@ -544,18 +536,12 @@ The active FSC is selected before NU filtering for resolution estimation and
 reporting:
 
 - `envfsc=no`: use the provisional broad-sphere FSC unchanged
-- `envfsc=yes` with gridding: select the density/Otsu envelope, or lagged NU
-  evidence with density fallback for `automsk=nu`; find the genuinely
-  unmasked FSC 0.8 crossing, independently randomize both half-map phases beyond
-  that shell, apply the density envelope, and use
-  `(FSC_masked - FSC_randomized_masked) /
-  (1 - FSC_randomized_masked)` starting two shells after the crossing
-- if no usable crossing exists, retain the genuinely unmasked curve
-- PCG: report the FSC on installed solve support without phase randomization
+- `envfsc=yes`: report the FSC on the installed solve support (the density
+  envelope, or under `automsk=nu` the lagged NU evidence with density
+  fallback) without post-hoc masking or phase randomization
 
-The unmasked, masked, and randomized-masked diagnostics are written as
-`fscu_stateNN.bin`, `fsct_stateNN.bin`, and `fscn_stateNN.bin`. The corrected
-curve replaces `fsc_stateNN.bin` and its text resolution report.
+The reported curve is `fsc_stateNN.bin` and its text resolution report; no
+unmasked, masked or randomized diagnostic curves are written.
 
 FSC estimation and NU filtering have separate bandwidth roles. The FSC
 enters the bank as its cap (`fsc/1.5`, section 8) and as the auxiliary

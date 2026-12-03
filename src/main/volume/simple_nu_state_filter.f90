@@ -1,5 +1,5 @@
 !@descr: assembly-owned nonuniform (NU) filtering of one state's half-map pair
-! Shared by gridding volassemble and the PCG master: bank from the base pair with the ML pair as optional
+! Run by the reconstruction master: bank from the base pair with the ML pair as optional
 ! auxiliary member (setup_nu_dmats), the automsk background (density, or valid NU evidence for automsk=nu),
 ! _nu_filt references, _nu_locres, and the handoff (finest bank member). Contract: doc/policies/NU/nonuniform_filtering_policy.md.
 module simple_nu_state_filter

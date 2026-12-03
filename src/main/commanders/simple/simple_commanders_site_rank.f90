@@ -16,7 +16,7 @@ end type commander_site_rank
 
 contains
 
-    !> the node's particles (projfile) inside the site mask (pcg_mskfile), started from the tails of the fit's latent
+    !> the node's particles (projfile) inside the site mask (mskfile), started from the tails of the fit's latent
     !! (infile = its flex_pca_coordinates.txt) -> site_seeds.txt, site_poles.txt and site_pole_rule.txt in the cwd
     subroutine exec_site_rank( self, cline )
         use simple_site_rank,                 only: site_ranker
@@ -40,7 +40,7 @@ contains
         call cline%set('oritype', 'ptcl3D')
         call cline%set('objfun',  'cc')
         if( .not. cline%defined('infile')      ) THROW_HARD('site_rank needs infile (the fit''s flex_pca_coordinates.txt)')
-        if( .not. cline%defined('pcg_mskfile') ) THROW_HARD('site_rank needs pcg_mskfile (the site mask)')
+        if( .not. cline%defined('mskfile') ) THROW_HARD('site_rank needs mskfile (the site mask)')
         if( .not. cline%defined('box_crop') )then
             call spproj%read_segment('stk', cline%get_carg('projfile'))
             box  = spproj%get_box()
@@ -83,7 +83,7 @@ contains
             call find_ldim_nptcls(fname, ldim, nimgs)
             smpd_b = params%smpd * real(params%box) / real(ldim(1))
             if( k == 1 )then
-                call img%read_and_crop(params%pcg_mskfile, params%smpd, ldim(1), smpd_b)
+                call img%read_and_crop(params%mskfile, params%smpd, ldim(1), smpd_b)
                 m = min(max(img%get_rmat(), 0.), 1.)
             endif
             call img%new(ldim, smpd_b)

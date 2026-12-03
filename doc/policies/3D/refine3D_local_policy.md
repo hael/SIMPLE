@@ -55,7 +55,7 @@ acquisition and registration, and overrides that change Euclidean
 scoring, ML regularization, fixed reference centering or separate halves.
 Local rejects explicit `lp` and `nonuniform_lpset`; use `lpstop` to cap the band
 without merging reference halves. Local controls include `athres_cont`, `trs`, `cont_conv_rot`, `cont_conv_shift`,
-`cont_conv_frac`, `nsample`, iteration limits and the existing backend controls.
+`cont_conv_frac`, `nsample`, iteration limits and the existing reconstruction controls.
 An explicit `trs` is retained; an absent value uses the existing derived bound.
 
 Optional `cont_prior=shift|pose` regularizes the Cartesian joint solve;
@@ -95,15 +95,15 @@ fallback; volume assembly writes updated FSC, mask and NU products.
 
 A compatible complete trailing chain is copied as a set with its manifest last.
 The manifest owns the compatibility predicate shared by local startup and
-gridding assembly; each caller retains its rejection and cleanup behavior.
+the PCG master; each caller retains its rejection and cleanup behavior.
 Without one, local makes iteration 1 a full update and seeds the chain; later
 iterations use the configured fraction. `refine3D_startup` represents ordinary
 startup, chain reuse or chain seeding and owns the first-update transition for
 both execution strategies. Its temporary sampling settings are restored after
 the seed iteration. The shared `calc_final_rec` ending remains in
 place. Local defaults to `autoscale=no` (native sampling); auto retains
-`autoscale=yes`. Both default to `rec_backend=pcg`, the backend that estimates the
-maps on the density automask. Explicit settings take precedence.
+`autoscale=yes`. Both estimate the maps by PCG on the density automask.
+Explicit settings take precedence.
 
 The current source design, historical evidence and pending Linux checks are in the living
 [completed local-workflow record](../../refactoring_notes/completed/refine3d_local_workflow.md).

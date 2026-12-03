@@ -17,14 +17,12 @@ type(ui_program),          target    :: center_ptcls
 type(ui_program),          target    :: class_student
 type(ui_program),          target    :: particle_sieving_2
 type(ui_program),          target    :: polar_matching_bench
-type(ui_program),          target    :: rec_insert_bench
-type(ui_program),          target    :: pcg_accum_bench
+type(ui_program),          target    :: rec3D_accum_bench
 type(ui_program),          target    :: multistate_workflows
 type(ui_program),          target    :: state_fixture
-type(ui_program),          target    :: pcg_recon
-type(ui_program),          target    :: pcg_precond_bench
-type(ui_program),          target    :: pcg_frac_update
-type(ui_program),          target    :: rec3D_backends
+type(ui_program),          target    :: rec3D_solve
+type(ui_program),          target    :: rec3D_precond_bench
+type(ui_program),          target    :: rec3D_frac_update
 type(ui_program),          target    :: single_atoms_stats
 type(ui_program),          target    :: species_discovery
 type(ui_program),          target    :: single_workflow
@@ -53,15 +51,13 @@ contains
         call new_class_student(tsttab)
         call new_particle_sieving_2(tsttab)
         call new_polar_matching_bench(tsttab)
-        call new_rec_insert_bench(tsttab)
-        call new_pcg_accum_bench(tsttab)
+        call new_rec3D_accum_bench(tsttab)
         call new_multistate_workflows(tsttab)
         call new_state_fixture(tsttab)
         call new_simulated_workflow(tsttab)
-        call new_pcg_recon(tsttab)
-        call new_pcg_precond_bench(tsttab)
-        call new_pcg_frac_update(tsttab)
-        call new_rec3D_backends(tsttab)
+        call new_rec3D_solve(tsttab)
+        call new_rec3D_precond_bench(tsttab)
+        call new_rec3D_frac_update(tsttab)
         call new_single_atoms_stats(tsttab)
         call new_species_discovery(tsttab)
         call new_single_workflow(tsttab)
@@ -89,15 +85,13 @@ contains
         write(logfhandle,'(A)') class_student%name%to_char()
         write(logfhandle,'(A)') particle_sieving_2%name%to_char()
         write(logfhandle,'(A)') polar_matching_bench%name%to_char()
-        write(logfhandle,'(A)') rec_insert_bench%name%to_char()
-        write(logfhandle,'(A)') pcg_accum_bench%name%to_char()
+        write(logfhandle,'(A)') rec3D_accum_bench%name%to_char()
         write(logfhandle,'(A)') multistate_workflows%name%to_char()
         write(logfhandle,'(A)') state_fixture%name%to_char()
         write(logfhandle,'(A)') simulated_workflow%name%to_char()
-        write(logfhandle,'(A)') pcg_recon%name%to_char()
-        write(logfhandle,'(A)') pcg_precond_bench%name%to_char()
-        write(logfhandle,'(A)') pcg_frac_update%name%to_char()
-        write(logfhandle,'(A)') rec3D_backends%name%to_char()
+        write(logfhandle,'(A)') rec3D_solve%name%to_char()
+        write(logfhandle,'(A)') rec3D_precond_bench%name%to_char()
+        write(logfhandle,'(A)') rec3D_frac_update%name%to_char()
         write(logfhandle,'(A)') single_atoms_stats%name%to_char()
         write(logfhandle,'(A)') species_discovery%name%to_char()
         write(logfhandle,'(A)') single_workflow%name%to_char()
@@ -354,46 +348,11 @@ contains
         call add_ui_program('polar_matching_bench', polar_matching_bench, tsttab, UI_CATEGORY)
     end subroutine new_polar_matching_bench
 
-    subroutine new_rec_insert_bench( tsttab )
+    subroutine new_rec3D_accum_bench( tsttab )
         class(ui_hash), intent(inout) :: tsttab
         ! PROGRAM SPECIFICATION
-        call rec_insert_bench%new(&
-        &'rec_insert_bench',&                       ! name
-        &'time the gridding reconstructor''s plane insertion per team',&
-        &'Synthetic planes (random numerator, positive density, one weight per plane, fixed seed) of one orientation '//&
-        &'fixture inserted into the expanded lattice by three arms alternating within each round: the per-plane loop '//&
-        &'(insert_plane_oversamp), the batch entry with the whole batch (insert_planes_batch, its slab count and axis '//&
-        &'reported) and the batch entry once per plane; per fixture, box and point group, at the team nthr: a warm '//&
-        &'round, then niter timed rounds; each round''s bytes are compared word for word with the per-plane loop at one '//&
-        &'thread. Pin the team with taskset. A measurement with no '//&
-        &'thresholds and no CTest entry: rows are appended to ./rec_insert_bench.tsv '//&
-        &'(doc/implementation_notes/completed/batch_threaded_plane_insertion.md)',&
-        &'simple_test_exec',&                       ! executable
-        &.false., display_name='Plane Insertion Benchmark')                                      ! requires sp_project
-        call rec_insert_bench%add_input(UI_PARM, 'suite', 'str', 'Orientation fixture', &
-            &'Run one fixture of plane normals: uniform (uniformly random), top (within 10 degrees of the third lattice '//&
-            &'axis), side (within 10 degrees of the plane across it), tilt (a single-axis series from -60 to 60 degrees) '//&
-            &'or cube (three clusters within 10 degrees of the lattice axes); list prints them. Default runs all five', &
-            &'', .false., '')
-        call rec_insert_bench%add_input(UI_PARM, 'box', 'num', 'Box', &
-            &'Run one box (even, at least 16). Default runs 96, 160 and 256', 'pixels', .false., 0.)
-        call rec_insert_bench%add_input(UI_PARM, 'pgrp', 'str', 'Point group', &
-            &'Run one point group. Default runs c1, c4 and d2', '', .false., '')
-        call rec_insert_bench%add_input(UI_PARM, 'nptcls', 'num', 'Planes', &
-            &'Planes per batch', '# planes{500}', .false., 500.)
-        call rec_insert_bench%add_input(UI_PARM, 'niter', 'num', 'Timed rounds', &
-            &'Timed rounds after the warm one; the median, minimum and maximum are written', &
-            &'# rounds{7; 3 at one thread}', .false., 7.)
-        call rec_insert_bench%add_input(UI_COMP, nthr, required_override=.false.)
-        ! add to ui_hash
-        call add_ui_program('rec_insert_bench', rec_insert_bench, tsttab, UI_CATEGORY)
-    end subroutine new_rec_insert_bench
-
-    subroutine new_pcg_accum_bench( tsttab )
-        class(ui_hash), intent(inout) :: tsttab
-        ! PROGRAM SPECIFICATION
-        call pcg_accum_bench%new(&
-        &'pcg_accum_bench',&                        ! name
+        call rec3D_accum_bench%new(&
+        &'rec3D_accum_bench',&                        ! name
         &'time the PCG reconstructor''s batch accumulation per team',&
         &'Synthetic planes (random complex values, one weight per plane, a noise spectrum, one CTF, random shifts, '//&
         &'fixed seed) of one orientation fixture accumulated into the PCG reconstructor''s right-hand side and '//&
@@ -401,28 +360,28 @@ contains
         &'batch walk by its rule (batch, its range count and lattice index reported); per fixture, box and point '//&
         &'group, at the team nthr: a warm round, then niter timed rounds; each round''s bytes are compared word for '//&
         &'word with the first arm at one thread. Pin the team with taskset. A measurement with no thresholds and no '//&
-        &'CTest entry: rows are appended to ./pcg_accum_bench.tsv in rec_insert_bench''s columns '//&
+        &'CTest entry: rows are appended to ./rec3D_accum_bench.tsv '//&
         &'(doc/implementation_notes/completed/pcg_batch_accumulation.md)',&
         &'simple_test_exec',&                       ! executable
         &.false., display_name='PCG Accumulation Benchmark')                                     ! requires sp_project
-        call pcg_accum_bench%add_input(UI_PARM, 'suite', 'str', 'Orientation fixture', &
+        call rec3D_accum_bench%add_input(UI_PARM, 'suite', 'str', 'Orientation fixture', &
             &'Run one fixture of plane normals: uniform (uniformly random), top (within 10 degrees of the third lattice '//&
             &'axis), side (within 10 degrees of the plane across it), tilt (a single-axis series from -60 to 60 degrees) '//&
             &'or cube (three clusters within 10 degrees of the lattice axes); list prints them. Default runs all five', &
             &'', .false., '')
-        call pcg_accum_bench%add_input(UI_PARM, 'box', 'num', 'Box', &
+        call rec3D_accum_bench%add_input(UI_PARM, 'box', 'num', 'Box', &
             &'Run one box (even, at least 16). Default runs 96, 160 and 256', 'pixels', .false., 0.)
-        call pcg_accum_bench%add_input(UI_PARM, 'pgrp', 'str', 'Point group', &
+        call rec3D_accum_bench%add_input(UI_PARM, 'pgrp', 'str', 'Point group', &
             &'Run one point group. Default runs c1, c4 and d2', '', .false., '')
-        call pcg_accum_bench%add_input(UI_PARM, 'nptcls', 'num', 'Planes', &
+        call rec3D_accum_bench%add_input(UI_PARM, 'nptcls', 'num', 'Planes', &
             &'Planes per batch', '# planes{500}', .false., 500.)
-        call pcg_accum_bench%add_input(UI_PARM, 'niter', 'num', 'Timed rounds', &
+        call rec3D_accum_bench%add_input(UI_PARM, 'niter', 'num', 'Timed rounds', &
             &'Timed rounds after the warm one; the median, minimum and maximum are written', &
             &'# rounds{7; 3 at one thread}', .false., 7.)
-        call pcg_accum_bench%add_input(UI_COMP, nthr, required_override=.false.)
+        call rec3D_accum_bench%add_input(UI_COMP, nthr, required_override=.false.)
         ! add to ui_hash
-        call add_ui_program('pcg_accum_bench', pcg_accum_bench, tsttab, UI_CATEGORY)
-    end subroutine new_pcg_accum_bench
+        call add_ui_program('rec3D_accum_bench', rec3D_accum_bench, tsttab, UI_CATEGORY)
+    end subroutine new_rec3D_accum_bench
 
     subroutine new_multistate_workflows( tsttab )
         class(ui_hash), intent(inout) :: tsttab
@@ -500,29 +459,29 @@ contains
         call add_ui_program('simulated_workflow', simulated_workflow, tsttab, UI_CATEGORY)
     end subroutine new_simulated_workflow
 
-    subroutine new_pcg_recon( tsttab )
+    subroutine new_rec3D_solve( tsttab )
         class(ui_hash), intent(inout) :: tsttab
         ! PROGRAM SPECIFICATION
-        call pcg_recon%new(&
-        &'pcg_recon',&                               ! name
+        call rec3D_solve%new(&
+        &'rec3D_solve',&                               ! name
         &'PCG reconstruction operator and solver validation',&
         &'Single in-memory gate for the PCG reconstruction path, against a deterministic '//&
         &'asymmetric phantom and no project, deapodized as shipped. Twelve fail-fast stages in increasing '//&
         &'cost: operator symmetry and positive-definiteness, phantom recovery from envelope-free sections, '//&
         &'kernel against matrix-free operator, kernel invariants and preconditioner, streaming and raw '//&
         &'reduction, deapodization, symmetry replication, relative lambda, cropped accumulators, ML prior, '//&
-        &'cropped observations and support semantics (doc/policies/3D/reconstruct3D_pcg_policy.md, section 9).',&
+        &'cropped observations and support semantics (doc/policies/3D/reconstruct3D_policy.md, section 9).',&
         &'simple_test_exec',&                        ! executable
         &.false., display_name='PCG Reconstruction Validation')                                    ! requires sp_project
         ! add to ui_hash
-        call add_ui_program('pcg_recon', pcg_recon, tsttab, UI_CATEGORY)
-    end subroutine new_pcg_recon
+        call add_ui_program('rec3D_solve', rec3D_solve, tsttab, UI_CATEGORY)
+    end subroutine new_rec3D_solve
 
-    subroutine new_pcg_precond_bench( tsttab )
+    subroutine new_rec3D_precond_bench( tsttab )
         class(ui_hash), intent(inout) :: tsttab
         ! PROGRAM SPECIFICATION
-        call pcg_precond_bench%new(&
-        &'pcg_precond_bench',&                       ! name
+        call rec3D_precond_bench%new(&
+        &'rec3D_precond_bench',&                       ! name
         &'benchmark the PCG preconditioner: iterates, residuals and seconds per system',&
         &'Solves PCG reconstruction systems through the production calls (raw accumulation, kernel operator, '//&
         &'sphere support) with 2 iterations, the production budget, and 5 from zero; the PCG overfits from about '//&
@@ -530,40 +489,40 @@ contains
         &'engine''s relative residual and preconditioned residual, the true relative residual, the distance to the '//&
         &'synthetic system''s truth and the seconds of one preconditioner application; each iterate is written as '//&
         &'<system>_it<k>.mrc and each synthetic system''s truth as <system>_truth.mrc. '//&
-        &'A measurement with no thresholds and no CTest entry: rows are appended to ./pcg_precond_bench.tsv, the '//&
-        &'half pairs'' FSC to ./pcg_precond_fsc.tsv and the comparisons to ./pcg_precond_compare.tsv '//&
+        &'A measurement with no thresholds and no CTest entry: rows are appended to ./rec3D_precond_bench.tsv, the '//&
+        &'half pairs'' FSC to ./rec_precond_fsc.tsv and the comparisons to ./rec_precond_compare.tsv '//&
         &'(doc/implementation_notes/planned/float32_kernels_and_pcg_precond.md, decision 9)',&
         &'simple_test_exec',&                        ! executable
         &.false., display_name='PCG Preconditioner Benchmark')                                     ! requires sp_project
-        call pcg_precond_bench%add_input(UI_PARM, 'suite', 'str', 'Suite', &
+        call rec3D_precond_bench%add_input(UI_PARM, 'suite', 'str', 'Suite', &
             &'control: a fully covered set at box 32 (4 x box plane normals on a golden-angle spiral over the '//&
             &'hemisphere, two Gaussian blobs, CTF, no noise); systems: dense, preferred-orientation and single-axis '//&
             &'tilt view sets of an atomic phantom with CTF and noise, two halves each, at box (each set''s raw '//&
-            &'accumulator written and listed in ./pcg_precond_systems.txt); raw: the sets listed in fname (one per '//&
+            &'accumulator written and listed in ./rec_precond_systems.txt); raw: the sets listed in fname (one per '//&
             &'line: label, support radius in pixels, its raw accumulator files in part order); compare: each '//&
             &'iterate in dir1 against dir2''s volume of the same name (another build''s iterate at the same count) '//&
             &'or, without one, its system''s truth in dir2; list prints them. '//&
             &'Default control', '', .false., '')
-        call pcg_precond_bench%add_input(UI_PARM, 'box', 'num', 'Box', &
+        call rec3D_precond_bench%add_input(UI_PARM, 'box', 'num', 'Box', &
             &'Box of suite=systems in pixels. Default 32', '', .false., 0.)
-        call pcg_precond_bench%add_input(UI_PARM, 'fftw_plans', 'str', 'FFTW planner', &
+        call rec3D_precond_bench%add_input(UI_PARM, 'fftw_plans', 'str', 'FFTW planner', &
             &'FFTW plans of the operator(estimate|measure){estimate}: estimate as a seeded run, reproducible for '//&
             &'comparing builds; measure as a run without SIMPLE_SEED', '', .false., '')
-        call pcg_precond_bench%add_input(UI_PARM, 'fname', 'file', 'Raw sets', &
-            &'The list of raw accumulator sets of suite=raw', 'e.g. pcg_precond_systems.txt', .false., '')
-        call pcg_precond_bench%add_input(UI_PARM, 'dir1', 'dir', 'Iterates', &
+        call rec3D_precond_bench%add_input(UI_PARM, 'fname', 'file', 'Raw sets', &
+            &'The list of raw accumulator sets of suite=raw', 'e.g. rec_precond_systems.txt', .false., '')
+        call rec3D_precond_bench%add_input(UI_PARM, 'dir1', 'dir', 'Iterates', &
             &'The directory whose iterates suite=compare measures', 'directory', .false., '')
-        call pcg_precond_bench%add_input(UI_PARM, 'dir2', 'dir', 'Reference', &
+        call rec3D_precond_bench%add_input(UI_PARM, 'dir2', 'dir', 'Reference', &
             &'The directory holding the reference volumes of suite=compare', 'directory', .false., '')
-        call pcg_precond_bench%add_input(UI_COMP, nthr, required_override=.false.)
+        call rec3D_precond_bench%add_input(UI_COMP, nthr, required_override=.false.)
         ! add to ui_hash
-        call add_ui_program('pcg_precond_bench', pcg_precond_bench, tsttab, UI_CATEGORY)
-    end subroutine new_pcg_precond_bench
+        call add_ui_program('rec3D_precond_bench', rec3D_precond_bench, tsttab, UI_CATEGORY)
+    end subroutine new_rec3D_precond_bench
 
-    subroutine new_pcg_frac_update( tsttab )
+    subroutine new_rec3D_frac_update( tsttab )
         class(ui_hash), intent(inout) :: tsttab
-        call pcg_frac_update%new(&
-        &'pcg_frac_update',&
+        call rec3D_frac_update%new(&
+        &'rec3D_frac_update',&
         &'Project-backed PCG fractional-update validation',&
         &'Uses reconstruct3D inputs (projfile=, or without it a project of known inputs the multi-state '//&
         &'test fixture builds: 600 blob particles at their true poses, objfun=cc) and internally partitions '//&
@@ -572,65 +531,26 @@ contains
         &'weighting, full-mass ensemble preservation, and continuation artifact replay.',&
         &'simple_test_exec',&
         &.false., display_name='PCG Fractional Update Validation')
-        call pcg_frac_update%add_input(UI_PARM, 'box_crop', 'num', 'Reconstruction box', &
+        call rec3D_frac_update%add_input(UI_PARM, 'box_crop', 'num', 'Reconstruction box', &
         &'Even Fourier-cropped reconstruction box; native project geometry remains authoritative', &
         &'pixels{native box}', .false., 0.0)
-        call pcg_frac_update%add_input(UI_SRCH, trs)
-        call pcg_frac_update%add_input(UI_SRCH, pgrp, required_override=.false.)
-        call pcg_frac_update%add_input(UI_SRCH, objfun)
-        call pcg_frac_update%add_input(UI_FILT, ml_reg)
-        call pcg_frac_update%add_input(UI_FILT, 'postprocess', 'binary', 'Postprocess final map', &
+        call rec3D_frac_update%add_input(UI_SRCH, trs)
+        call rec3D_frac_update%add_input(UI_SRCH, pgrp, required_override=.false.)
+        call rec3D_frac_update%add_input(UI_SRCH, objfun)
+        call rec3D_frac_update%add_input(UI_FILT, ml_reg)
+        call rec3D_frac_update%add_input(UI_FILT, 'postprocess', 'binary', 'Postprocess final map', &
         &'Accepted for reconstruct3D command compatibility; no production maps are written by this test', &
         &'', .false., 'no', choices=ui_choices([character(len=3) :: 'yes', 'no']))
-        call pcg_frac_update%add_input(UI_FILT, 'maxits_pcg', 'num', 'PCG maximum iterations', &
+        call rec3D_frac_update%add_input(UI_FILT, 'maxits_rec', 'num', 'PCG maximum iterations', &
         &'Iterations used for the continuation replay comparison', 'iterations{2}', .false., 2.)
-        call pcg_frac_update%add_input(UI_FILT, 'rtol', 'num', 'PCG relative residual tolerance', &
+        call rec3D_frac_update%add_input(UI_FILT, 'rtol', 'num', 'PCG relative residual tolerance', &
         &'Tolerance used for the continuation replay comparison', 'tolerance{0}', .false., 0.0)
-        call pcg_frac_update%add_input(UI_MASK, mskdiam, required_override=.false.)
-        call pcg_frac_update%add_input(UI_COMP, nparts, required_override=.false.)
-        call pcg_frac_update%add_input(UI_COMP, nthr)
-        call add_ui_program('pcg_frac_update', pcg_frac_update, tsttab, UI_CATEGORY)
-    end subroutine new_pcg_frac_update
+        call rec3D_frac_update%add_input(UI_MASK, mskdiam, required_override=.false.)
+        call rec3D_frac_update%add_input(UI_COMP, nparts, required_override=.false.)
+        call rec3D_frac_update%add_input(UI_COMP, nthr)
+        call add_ui_program('rec3D_frac_update', rec3D_frac_update, tsttab, UI_CATEGORY)
+    end subroutine new_rec3D_frac_update
 
-
-    subroutine new_rec3D_backends( tsttab )
-        class(ui_hash), intent(inout) :: tsttab
-        call rec3D_backends%new(&
-        &'rec3D_backends',&
-        &'Same-inputs gridding vs PCG reconstruction comparison',&
-        &'Minimal invocation is projfile+pgrp+mskdiam+nthr: defaults to objfun=euclid ml_reg=yes '//&
-        &'maxits_pcg=5 rtol=1e-3. '//&
-        &'Reconstructs one fixed set of particles/orientations/sigma2 with reconstruct3D using the gridding '//&
-        &'and the PCG backend, in a numbered execution directory named after the run settings (run it inside '//&
-        &'a refine3D run directory; the sigma2 store is the project''s registered one; '//&
-        &'mkdir=no runs in the current directory instead), and compares the merged maps: per-shell amplitude '//&
-        &'ratio and FSC between '//&
-        &'backends, and the radial real-space profile ratio that exposes a deapodization mismatch. Writes '//&
-        &'recvol_stateXX_gridding.mrc and recvol_stateXX_pcg.mrc. Measurement only, no thresholds '//&
-        &'(doc/implementation_notes/completed/drop_legacy_box_division.md, plan step 2).',&
-        &'simple_test_exec',&
-        &.true., display_name='Reconstruction Backend Comparison')
-        call rec3D_backends%add_input(UI_PARM, 'box_crop', 'num', 'Reconstruction box', &
-        &'Even Fourier-cropped reconstruction box; native project geometry remains authoritative', &
-        &'pixels{native box}', .false., 0.0)
-        call rec3D_backends%add_input(UI_SRCH, trs)
-        call rec3D_backends%add_input(UI_SRCH, pgrp)
-        call rec3D_backends%add_input(UI_SRCH, objfun)
-        call rec3D_backends%add_input(UI_FILT, ml_reg)
-        call rec3D_backends%add_input(UI_FILT, 'maxits_pcg', 'num', 'PCG maximum iterations', &
-        &'PCG iterations for the comparison', 'iterations{5}', .false., 5.)
-        call rec3D_backends%add_input(UI_FILT, 'rtol', 'num', 'PCG relative residual tolerance', &
-        &'Tolerance for the comparison', 'tolerance{1e-3}', .false., 1.e-3)
-        call rec3D_backends%add_input(UI_IMG, 'vol1', 'file', 'Ground-truth volume', &
-        &'Known volume the particles were simulated from; enables the radial recon/truth table', &
-        &'e.g. truth.mrc', .false., '')
-        call rec3D_backends%add_input(UI_FILT, 'lp', 'num', 'Low-pass limit for the truth comparison', &
-        &'Applied identically to the truth and both reconstructions before the radial comparison', &
-        &'Angstroms{0}', .false., 0.0)
-        call rec3D_backends%add_input(UI_MASK, mskdiam)
-        call rec3D_backends%add_input(UI_COMP, nthr)
-        call add_ui_program('rec3D_backends', rec3D_backends, tsttab, UI_CATEGORY)
-    end subroutine new_rec3D_backends
 
     subroutine new_single_atoms_stats( tsttab )
         class(ui_hash), intent(inout) :: tsttab

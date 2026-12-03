@@ -36,7 +36,7 @@
 submodule (simple_wave_projector) simple_wave_projector_tester
 use simple_type_defs,         only: CTFFLAG_YES
 use simple_math_ctf,          only: electron_interaction_constant
-use simple_reconstructor_pcg, only: reconstructor_pcg
+use simple_reconstructor, only: reconstructor
 use simple_cartesian_fourier, only: center_embed_real3d
 use simple_test_wave_projector_golden_fixture, only: CENTRES16, CENTRES24, G16_PROJECTION_PAR, G16_PROJECTION_IMG, &
     &G16_FB_NEG_PAR, G16_FB_NEG_IMG, G16_FB_POS_PAR, G16_FB_POS_IMG, G16_RY_NEG_PAR, G16_RY_NEG_IMG, G16_RY_POS_PAR, &
@@ -77,7 +77,7 @@ contains
         call test_thread_identity(WAVE_MSLICE)
         call test_oversampling_one()
         call test_golden()
-        call test_pcg_scale()
+        call test_rec_scale()
         call test_multislice_weak_limit(-1)
         call test_multislice_weak_limit(1)
         call test_multislice_orientation()
@@ -146,7 +146,7 @@ contains
     !> J(0) dV = 2 g sigma a N * build_transfer * the PCG plane gather of the deapodised dV
     subroutine test_weak_phase_identity()
         class(wave_projector),    allocatable :: wp
-        class(reconstructor_pcg), allocatable :: rp
+        class(reconstructor), allocatable :: rp
         type(oris)                            :: os
         type(ori)                             :: o
         type(image)                           :: padded
@@ -552,9 +552,9 @@ contains
         misfit3d = wp%loss_grad(y, NP, 1)
     end function misfit3d
 
-    subroutine test_pcg_scale()
+    subroutine test_rec_scale()
         class(wave_projector),    allocatable :: wp
-        class(reconstructor_pcg), allocatable :: rp
+        class(reconstructor), allocatable :: rp
         type(oris)                            :: os
         real,                     allocatable :: v0(:,:,:), b1(:,:,:), b2(:,:,:), d(:,:,:), hd(:,:,:), inv1d(:), invenv(:,:,:)
         real(dp)                              :: curv_wave, dhd, kappa, err
@@ -592,7 +592,7 @@ contains
         call wp%kill
         call rp%kill
         call os%kill
-    end subroutine test_pcg_scale
+    end subroutine test_rec_scale
 
     subroutine test_multislice_weak_limit( kappa )
         integer, intent(in) :: kappa

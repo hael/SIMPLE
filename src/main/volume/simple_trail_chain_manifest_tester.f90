@@ -1,10 +1,10 @@
 !@descr: unit tests for the identity of the 3D trailing chains: the chain manifest and the PCG raw header
-! Both backends publish a chain with a manifest recording the applied mass it represents, M(s), its
-! contributor count and the state weight set identity; the PCG raw header carries the mass and the
+! A chain is published with a manifest recording the applied mass it represents, M(s), its
+! contributor count and the state weight set identity; the raw header carries the mass and the
 ! identity of each half. A manifest or header of any other version is refused and re-seeded.
 submodule (simple_trail_chain_manifest) simple_trail_chain_manifest_tester
 use simple_test_utils
-use simple_reconstructor_pcg,    only: reconstructor_pcg, pcg_raw_accum_compatible, read_pcg_raw_accum_header
+use simple_reconstructor,    only: reconstructor, rec_raw_accum_compatible, read_rec_raw_accum_header
 implicit none
 
 contains
@@ -12,8 +12,8 @@ contains
     module subroutine run_all_trail_chain_manifest_tests()
         write(*,'(A)') '**** running all trailing chain identity tests ****'
         call test_compatibility()
-        call test_gridding_manifest()
-        call test_pcg_chain_header()
+        call test_manifest_round_trip()
+        call test_rec_chain_header()
     end subroutine run_all_trail_chain_manifest_tests
 
     subroutine test_compatibility()
@@ -35,12 +35,12 @@ contains
         call assert_false(man%compatible(100,3,2,16,2.,sizes,weights,message), 'chain: empty manifest is rejected')
     end subroutine test_compatibility
 
-    subroutine test_gridding_manifest()
+    subroutine test_manifest_round_trip()
         type(trail_chain_manifest) :: man, back
         type(string)               :: fname
         integer(kind=8)            :: sizes(4)
         integer                    :: status, funit
-        write(*,'(A)') 'test_gridding_manifest'
+        write(*,'(A)') 'test_manifest_round_trip'
         fname = 'trail_chain_manifest_test.txt'
         sizes = [1024_8, 2048_8, 1025_8, 2049_8]
         call man%new(88, 2.9464285, 33016, 3, 2, 7, sizes, 10815.25, 10900, [5_8, -77123456789_8])
@@ -75,18 +75,18 @@ contains
         call assert_int(TRAIL_MANIFEST_MISSING, status, 'manifest: missing')
         call man%kill
         call back%kill
-    end subroutine test_gridding_manifest
+    end subroutine test_manifest_round_trip
 
     ! The PCG raw header carries the contributor count, the applied mass and the weight set identity
     ! of each half; the chain identity (provenance) carries a version, so a chain of an older version
     ! is not compatible and the master re-seeds it
-    subroutine test_pcg_chain_header()
+    subroutine test_rec_chain_header()
         integer,          parameter :: BOX       = 16
         real,             parameter :: SMPD      = 2.0
         integer,          parameter :: MREP_HALF = 37
-        character(len=*), parameter :: PROV_OLD  = 'pcgtrail-v2|pgrp=c1|objfun=euclid'
-        character(len=*), parameter :: PROV_NEW  = 'pcgtrail-v3|pgrp=c1|objfun=euclid'
-        type(reconstructor_pcg)     :: op
+        character(len=*), parameter :: PROV_OLD  = 'rectrail-v2|pgrp=c1|objfun=euclid'
+        character(len=*), parameter :: PROV_NEW  = 'rectrail-v3|pgrp=c1|objfun=euclid'
+        type(reconstructor)     :: op
         type(oris)                  :: os
         type(string)                :: fname
         character(len=256)          :: prov
@@ -94,30 +94,30 @@ contains
         integer(int64)              :: wset_id(2)
         real                        :: smpd_file
         integer                     :: state, eo, part, nparts, nptcls, box_file, status
-        write(*,'(A)') 'test_pcg_chain_header'
-        fname = 'pcg_trail_chain_test.bin'
+        write(*,'(A)') 'test_rec_chain_header'
+        fname = 'rec_trail_chain_test.bin'
         call os%new(1, .false.)
         call op%new(BOX, SMPD, 1.e-2)
         call op%prep_particles(os, use_ctf=.false.)
         call op%begin_accum
         call op%write_raw_accum(fname, 1, 0, 1, 1, MREP_HALF, PROV_NEW, mass=12.75_dp, wset_id=[3_int64, 99_int64])
-        call read_pcg_raw_accum_header(fname, state, eo, part, nparts, nptcls, box_file, smpd_file, prov, status, &
+        call read_rec_raw_accum_header(fname, state, eo, part, nparts, nptcls, box_file, smpd_file, prov, status, &
             &mass=mass, wset_id=wset_id)
         call assert_int(0, status, 'PCG chain header: read status')
         call assert_int(MREP_HALF, nptcls, 'PCG chain header: contributor count round trip')
         call assert_true(mass == 12.75_dp, 'PCG chain header: applied mass round trip')
         call assert_true(all(wset_id == [3_int64, 99_int64]), 'PCG chain header: weight set identity round trip')
         call op%write_raw_accum(fname, 1, 0, 1, 1, MREP_HALF, PROV_NEW)
-        call read_pcg_raw_accum_header(fname, state, eo, part, nparts, nptcls, box_file, smpd_file, prov, status, &
+        call read_rec_raw_accum_header(fname, state, eo, part, nparts, nptcls, box_file, smpd_file, prov, status, &
             &mass=mass, wset_id=wset_id)
         call assert_true(mass == real(MREP_HALF,dp) .and. all(wset_id == 0_int64), &
             &'PCG chain header: hard labels record the count as mass and a zero identity')
-        call assert_true(pcg_raw_accum_compatible(fname, BOX, SMPD, PROV_NEW), 'PCG chain: same identity is compatible')
+        call assert_true(rec_raw_accum_compatible(fname, BOX, SMPD, PROV_NEW), 'PCG chain: same identity is compatible')
         call op%write_raw_accum(fname, 1, 0, 1, 1, MREP_HALF, PROV_OLD)
-        call assert_false(pcg_raw_accum_compatible(fname, BOX, SMPD, PROV_NEW), 'PCG chain: an older chain version is re-seeded')
+        call assert_false(rec_raw_accum_compatible(fname, BOX, SMPD, PROV_NEW), 'PCG chain: an older chain version is re-seeded')
         call del_file(fname)
         call op%kill
         call os%kill
-    end subroutine test_pcg_chain_header
+    end subroutine test_rec_chain_header
 
 end submodule simple_trail_chain_manifest_tester

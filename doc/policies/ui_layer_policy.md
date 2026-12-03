@@ -259,11 +259,10 @@ not against the program. A program that holds its command line to its own
 contract asks its `ui_program`: `has_input(key)` is true for a declared input
 in any of the seven lists, and `accepts(key)` also for the execution
 environment a launcher passes to any program, `UI_ENVIRONMENT_KEYS` (the queue
-system, NICE and the stream's persistent workers). `solve3D_addon` and
-`solve3D_chunks` are such programs: the UI entry is the allowlist, and for
-`solve3D_addon` adding an input there is all it takes to accept and forward it
-([solve3D_addon_policy.md](3D/solve3D_addon_policy.md), section 2;
-[solve3D_chunks_policy.md](3D/solve3D_chunks_policy.md)).
+system, NICE and the stream's persistent workers). `solve3D_addon` is such a
+program: the UI entry is the allowlist, and adding an input there is all it
+takes to accept and forward it ([solve3D_addon_policy.md](3D/solve3D_addon_policy.md),
+section 2).
 
 The vocabulary is generated at build time by `scripts/simple_args_generator.pl`
 (`simple_args.f90`, `simple_varlist.txt`). It holds the fields declared in

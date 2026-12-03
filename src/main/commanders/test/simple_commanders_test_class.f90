@@ -33,7 +33,6 @@ use simple_dose_series,                      only: run_all_dose_series_tests
 use simple_dose_curve,                       only: run_all_dose_curve_tests
 use simple_image_msk_tester,                 only: run_all_mask_tests, run_all_nano_mask_tests, run_all_image_bin_tests
 use simple_segmentation_tester,              only: run_all_segmentation_tests
-use simple_accum_blend_tester,               only: run_all_accum_blend_tests
 use simple_ctf_tester,                       only: run_all_ctf_tests
 use simple_pickref_corr_batch_tester,        only: run_all_pickref_corr_batch_tests
 use simple_starfile_tester,                  only: run_all_starfile_tests
@@ -83,7 +82,6 @@ use simple_trail_chain_manifest,             only: run_all_trail_chain_manifest_
 use simple_gauran_tester,                    only: run_all_gauran_tests
 use simple_rec3D_strategy,                   only: run_all_rec3D_strategy_tests
 use simple_frozen_accum,                     only: run_all_frozen_accum_tests
-use simple_reconstructor,                    only: run_all_reconstructor_tests
 use simple_rec3D_service_tester,             only: run_all_rec3D_service_lib_tests
 use simple_solve3D_symmetry_tester,          only: run_all_solve3D_symmetry_tests
 use simple_rec3D_wave_strategy_tester,       only: run_all_rec3D_wave_lib_tests
@@ -93,18 +91,17 @@ use simple_solve2D_controller,               only: run_all_solve2D_stage_rule_te
 use simple_state_assignment,                 only: run_all_state_assignment_tests
 use simple_project_superset_tester,          only: run_all_project_superset_tests
 use simple_solve3D_addon_report_tester,      only: run_all_solve3D_addon_report_tests
-use simple_solve3D_chunks_plan_tester,  only: run_all_solve3D_chunks_plan_tests
 use simple_volpair_metrics_tester,           only: run_all_volpair_metrics_tests
 use simple_volpft_symsrch,                   only: run_all_volpft_symsrch_tests
 use simple_fsc_tester,                       only: run_all_fsc_tests
 use simple_nu_filter,                        only: run_all_nu_filter_tests, run_all_nu_order_mask_tests
 use simple_halfmap_enhancer_tester,          only: run_all_halfmap_enhancer_tests
 use simple_solve3D_addon_report,             only: run_all_solve3D_addon_dock_tests
-use simple_pcg_halfset_tester,               only: run_all_pcg_halfset_tests
-use simple_pcg_sparse_tester,                only: run_all_pcg_sparse_tests
-use simple_pcg_atomic_prior,                 only: run_all_pcg_atomic_prior_tests
-use simple_pcg_lattice_tester,               only: run_all_pcg_lattice_tests
-use simple_reconstructor_pcg,                only: run_all_reconstructor_pcg_tests
+use simple_rec_halfset_tester,               only: run_all_rec_halfset_tests
+use simple_rec_sparse_tester,                only: run_all_rec_sparse_tests
+use simple_rec_atomic_prior,                 only: run_all_rec_atomic_prior_tests
+use simple_rec_lattice_tester,               only: run_all_rec_lattice_tests
+use simple_reconstructor,                only: run_all_reconstructor_tests
 use simple_wave_field_tester,                only: run_all_wave_field_tests
 use simple_wave_imaging_tester,              only: run_all_wave_imaging_tests
 use simple_wave_multislice_tester,           only: run_all_wave_multislice_tests
@@ -125,8 +122,8 @@ use simple_flex_cls_expansion_tester,        only: run_all_flex_cls_expansion_te
 use simple_flex_cls_kernel,                  only: run_all_flex_cls_kernel_tests
 use simple_flex_probe_fit,                   only: run_all_flex_probe_fit_tests
 use simple_flex_pca_application,             only: run_all_flex_pca_application_tests
-use simple_flex_pcg_tester,                  only: run_all_flex_pcg_tests, run_all_flex_pcg_lib_tests, &
-    &run_all_flex_pcg_sweep_tests
+use simple_flex_coupled_op_tester,                  only: run_all_flex_coupled_op_tests, run_all_flex_coupled_op_lib_tests, &
+    &run_all_flex_coupled_op_sweep_tests
 use simple_ipc_tcp_socket_tester,            only: run_all_ipc_tcp_socket_tests
 use simple_http_post_tester,                 only: run_all_http_post_tests
 use simple_persistent_worker_message_tester, only: run_all_persistent_worker_message_tests
@@ -399,7 +396,6 @@ contains
         call add_suite(s, n, 'volume shape',         run_all_volume_shape_tests)
         call add_suite(s, n, 'binary image',         run_all_image_bin_tests)
         call add_suite(s, n, 'segmentation',         run_all_segmentation_tests)
-        call add_suite(s, n, 'trailing-reconstruction blend', run_all_accum_blend_tests)
         call add_suite(s, n, 'CTF',                  run_all_ctf_tests)
         call add_suite(s, n, 'image serialisation',  run_all_image_serialize_tests)
         call add_suite(s, n, 'reference picking correlation', run_all_pickref_corr_batch_tests)
@@ -470,7 +466,6 @@ contains
         call add_suite(s, n, 'solve3D manifest',        run_all_solve3D_manifest_tests)
         call add_suite(s, n, 'project superset',        run_all_project_superset_tests)
         call add_suite(s, n, 'solve3D addon report', run_all_solve3D_addon_report_tests)
-        call add_suite(s, n, 'solve3D chunks plan', run_all_solve3D_chunks_plan_tests)
         call add_suite(s, n, 'state weight set',        run_all_state_weight_set_tests)
         call add_suite(s, n, 'class candidates',        run_all_class_candidates_tests)
         call add_suite(s, n, 'cavgs work project',      run_all_cavgs_work_project_tests)
@@ -520,7 +515,6 @@ contains
         call add_suite(s, n, 'refine3D provenance',        run_all_refine3D_provenance_tests)
         call add_suite(s, n, 'dose series manifest',        run_all_dose_series_manifest_tests)
         call add_suite(s, n, 'frozen accumulator',        run_all_frozen_accum_tests)
-        call add_suite(s, n, 'weighted insertion',        run_all_reconstructor_tests)
         call add_suite(s, n, 'volume pair metrics',       run_all_volpair_metrics_tests)
         call add_suite(s, n, 'symmetry axis candidates',  run_all_volpft_symsrch_tests)
         call add_suite(s, n, 'FSC phase repeatability',   run_all_fsc_tests)
@@ -529,9 +523,9 @@ contains
         call add_suite(s, n, 'order mask',                run_all_nu_order_mask_tests)
         call add_suite(s, n, 'solve3D_cavgs stage rules', run_all_solve3D_reseed_tests)
         call add_suite(s, n, 'state assignment rules',    run_all_state_assignment_tests)
-        call add_suite(s, n, 'atomic prior',              run_all_pcg_atomic_prior_tests)
-        call add_suite(s, n, 'PCG lattice',               run_all_pcg_lattice_tests)
-        call add_suite(s, n, 'PCG batch accumulation',    run_all_reconstructor_pcg_tests)
+        call add_suite(s, n, 'atomic prior',              run_all_rec_atomic_prior_tests)
+        call add_suite(s, n, 'rec lattice',               run_all_rec_lattice_tests)
+        call add_suite(s, n, 'batch accumulation',        run_all_reconstructor_tests)
         call add_suite(s, n, 'wave field',                run_all_wave_field_tests)
         call add_suite(s, n, 'wave imaging',              run_all_wave_imaging_tests)
         call add_suite(s, n, 'wave multislice',           run_all_wave_multislice_tests)
@@ -665,7 +659,7 @@ contains
         integer,          intent(inout) :: n
         call add_suite(s, n, 'flex PCA',          run_all_flex_pca_tests)
         call add_suite(s, n, 'flex probe fit',    run_all_flex_probe_fit_tests)
-        call add_suite(s, n, 'flex PCG operator', run_all_flex_pcg_tests)
+        call add_suite(s, n, 'flex coupled operator', run_all_flex_coupled_op_tests)
         call add_suite(s, n, 'flex cls_expansion', run_all_flex_cls_expansion_tests)
         call add_suite(s, n, 'flex cls_expansion kernel', run_all_flex_cls_kernel_tests)
     end subroutine suites_heterogeneity
@@ -677,16 +671,16 @@ contains
         integer,          intent(inout) :: n
         call add_suite(s, n, 'flex PCA two-state phantom', run_all_flex_pca_application_tests)
         call add_suite(s, n, 'flex PCA deconvolution 20k', run_all_flex_pca_lib_tests)
-        call add_suite(s, n, 'flex PCG operator 64',       run_all_flex_pcg_lib_tests)
-        call add_suite(s, n, 'flex PCG solve sweep',       run_all_flex_pcg_sweep_tests)
+        call add_suite(s, n, 'flex coupled operator 64',   run_all_flex_coupled_op_lib_tests)
+        call add_suite(s, n, 'flex coupled solve sweep',   run_all_flex_coupled_op_sweep_tests)
     end subroutine suites_lib_heterogeneity
 
     !> nightly library suite: minutes, full boxes allowed, same assertions and runner
     subroutine suites_lib_reconstruction( s, n )
         type(unit_suite), intent(inout) :: s(:)
         integer,          intent(inout) :: n
-        call add_suite(s, n, 'PCG half-set',         run_all_pcg_halfset_tests)
-        call add_suite(s, n, 'PCG sparse sampling',  run_all_pcg_sparse_tests)
+        call add_suite(s, n, 'half-set',             run_all_rec_halfset_tests)
+        call add_suite(s, n, 'sparse sampling',      run_all_rec_sparse_tests)
         call add_suite(s, n, 'addon report docking', run_all_solve3D_addon_dock_tests)
         call add_suite(s, n, 'truth map docking', run_all_truth_docking_tests)
         call add_suite(s, n, 'postprocess_pdb', run_all_postprocess_pdb_tests)

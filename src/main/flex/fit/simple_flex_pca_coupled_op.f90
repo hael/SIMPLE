@@ -1,44 +1,42 @@
 !@descr: flex_pca coupled M-step adapter and operator on the shared PCG recurrence
 !  Design: doc/implementation_notes/completed/flex_pca_envelope_support.md, 3.4. CG on the native-lattice basis u:
 !  b = S^H y and T = S^H S from 2x-lattice KB deposits (scale OSMPL_PAD_FAC**3), Nyquist-ball band limit,
-!  hard support P, floored per-voxel coupled divide as preconditioner. maxits<=0 ships solve_coupled_basis_exp;
-!  otherwise CG warm-starts from the masked, LS-scaled gridding solution. put_back writes E*u.
-module simple_flex_pca_pcg
+!  hard support P, the per-voxel coupled divide on the kernel density kpk as preconditioner (padded layout).
+!  CG starts from zero; solve returns u.
+module simple_flex_pca_coupled_op
 use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
 !$ use omp_lib, only: omp_get_thread_num, omp_get_max_threads
-use simple_core_module_api, only: dp, dtiny, find_ldim_nptcls, fplane_type, logfhandle, ori, osmpl_pad_fac, pi, &
+use simple_core_module_api,               only: dp, dtiny, find_ldim_nptcls, fplane_type, logfhandle, ori, osmpl_pad_fac, pi, &
     &simple_exception, sp, string, sym, tic, timer_int_kind, tiny, toc
 use simple_image,                         only: image
-use simple_reconstructor,                 only: reconstructor
 use simple_pcg_solver,                    only: pcg_operator, pcg_solver_options, pcg_solve, &
-    &flex_pcg_outcome_t => pcg_solver_outcome, FLEX_PCG_STOP_INDEFINITE => PCG_STOP_INDEFINITE, &
-    &PCG_XTOL, PCG_RESID_REPLACE, PCG_RHO_FLOOR_FRAC
-use simple_linalg,                        only: solve_real_spd_complex
-use simple_gridding,                      only: kb_stencil_envelope_1d
+    &flex_mstep_outcome_t => pcg_solver_outcome, FLEX_MSTEP_STOP_INDEFINITE => PCG_STOP_INDEFINITE, &
+    &PCG_XTOL, PCG_RESID_REPLACE, PCG_RHO_FLOOR_FRAC, PCG_RHO_SAMPLED_FRAC
+use simple_linalg,                        only: spd_inverse
 use simple_math,                          only: ceil_div, floor_div
-use simple_flex_reconstructor_latent_ops, only: solve_coupled_basis_exp, pair_index
-use simple_pcg_lattice,                   only: pcg_lattice
+use simple_flex_reconstructor_latent_ops, only: pair_index
+use simple_rec_lattice,                   only: rec_lattice
 implicit none
 
-public :: flex_pcg_t, flex_pcg_outcome_t, flex_pcg_environment, test_flex_pcg_operator
+public :: flex_coupled_op, flex_mstep_outcome_t, flex_support_environment, test_flex_coupled_operator, test_flex_gather_adjoint
 private
 #include "simple_local_flags.inc"
 
-!> kernel scale relative to the gridding density: the native-lattice normal operator is (1/N^3) T under
+!> kernel scale relative to the native-lattice density: the native-lattice normal operator is (1/N^3) T under
 !! the forward-normalised FFT, the 2x-lattice kernel path returns (1/(2N)^3) T, so the ratio is padf**3
-real,     parameter :: FLEX_PCG_KSCALE             = real(OSMPL_PAD_FAC)**3
-!> relative ridge of the per-voxel coupled solve (as COUPLED_MSTEP_RIDGE_REL in the gridding solve)
-real(dp), parameter :: FLEX_PCG_RIDGE_REL          = 1.0d-8
-!> default Tikhonov term relative to the low-band mean density (production PCG_LAMBDA)
-real,     parameter :: FLEX_PCG_LAMBDA_REL_DEFAULT = 1.0e-3
+real,     parameter :: FLEX_MSTEP_KSCALE             = real(OSMPL_PAD_FAC)**3
+!> relative ridge of the preconditioner's per-voxel coupled inverse
+real(dp), parameter :: FLEX_MSTEP_RIDGE_REL          = 1.0d-8
+!> default Tikhonov term relative to the low-band mean density (production REC_LAMBDA)
+real,     parameter :: FLEX_MSTEP_LAMBDA_REL_DEFAULT = 1.0e-3
 !> resampled support values below this are outside the hard domain (the note's 4.2 item 4; no larger
-!! than the solver's PCG_SUPPORT_DIV_MIN = 0.1)
-real,     parameter :: FLEX_PCG_SUPPORT_FLOOR      = 0.05
+!! than the solver's REC_SUPPORT_DIV_MIN = 0.1)
+real,     parameter :: FLEX_MSTEP_SUPPORT_FLOOR      = 0.05
 
 
 !> A run-owned support/window environment or a fit-owned exact copy. Its optional envelope
 !! image follows the caller's lifecycle rather than being cached at module scope.
-type :: flex_pcg_environment
+type :: flex_support_environment
     private
     type(image) :: envelope
     logical     :: l_active = .false., l_initialized = .false.
@@ -48,13 +46,12 @@ type :: flex_pcg_environment
     procedure :: kill           => flex_env_kill
     procedure :: active         => flex_env_active
     procedure :: apply          => flex_window_apply
-    procedure :: apply_rec      => flex_window_apply_rec
-    procedure :: install_window => flex_pcg_install_window
-end type flex_pcg_environment
+    procedure :: install_window => flex_install_window
+end type flex_support_environment
 
 !> the padded-lattice geometry, KB window, wrap table, deposition envelope and solve support come from
-!! pcg_lattice
-type, extends(pcg_lattice) :: flex_pcg_t
+!! rec_lattice
+type, extends(rec_lattice) :: flex_coupled_op
     private
     integer :: ncomp = 0, npairs = 0
     ! persistent apply_operator scratch: this runs once per CG iteration, so allocating it per
@@ -73,13 +70,15 @@ type, extends(pcg_lattice) :: flex_pcg_t
     integer, allocatable :: pijk(:,:)                              !< (3,npk)  physical slot -> (i,j,k)
     integer, allocatable :: eorder(:), efold(:)                    !< (nfold) fold pairs: kpk(:,efold(t)) += kacc(:,eorder(t))
     logical              :: l_lists  = .false.
-    real,    allocatable :: env(:,:,:)                             !< native-lattice KB gather envelope E, unity at the centre
     real,    allocatable :: dep_c(:,:,:)                           !< the 2x-lattice deposition envelope cropped to the native box (RHS deapodization)
     real,    allocatable :: khat(:,:,:,:)                          !< (npairs, cdim) finalized pair kernels
     real,    allocatable :: ridge(:,:)                             !< (ncomp, nshell) optional Fourier shell ridge in the operator
-    real,    allocatable :: rhofl(:,:)                             !< (ncomp, 0:Rnat) shell-relative preconditioner floors
+    real,    allocatable :: rhofl(:,:)                             !< (ncomp, 0:padf*Rnat) preconditioner floors per padded shell
+    real,    allocatable :: rhothr(:,:)                            !< (ncomp, 0:padf*Rnat) measured thresholds per padded shell
+    real,    allocatable :: pdens(:,:)                             !< (npairs, npk) the preconditioner density, kpk x FLEX_MSTEP_KSCALE
+    real,    allocatable :: pinv(:,:)                              !< (npairs, npk) packed per-slot inverses of the preconditioner
     real,    allocatable :: lam(:)                                 !< (ncomp) Tikhonov term of the operator and preconditioner
-    real                 :: lam_rel  = FLEX_PCG_LAMBDA_REL_DEFAULT !< lam = lam_rel x low-band mean of the diagonal density
+    real                 :: lam_rel  = FLEX_MSTEP_LAMBDA_REL_DEFAULT !< lam = lam_rel x low-band mean of the diagonal density
     integer              :: verbose  = 0                           !< CG iteration log level (set_verbose; 0 = outcome lines only)
     logical              :: l_kernel = .false., l_ridge = .false., l_floor = .false.
     type(image)          :: wimg                                   !< persistent boxpd^3 work image (keeps its plans)
@@ -92,7 +91,6 @@ type, extends(pcg_lattice) :: flex_pcg_t
     real,        allocatable :: tp_emb(:,:,:,:)  !< (boxpd,boxpd,boxpd,nthr_pool)
     complex,     allocatable :: tp_acc(:,:,:,:)  !< (cdim,nthr_pool)
     integer                  :: nthr_pool = 0
-    complex,     allocatable :: pc_cq(:,:,:,:)   !< persistent apply_precond accumulator
     complex,     allocatable :: op_hq(:,:,:,:)   !< coupled-multiply output, one plane set per component
     integer,     allocatable :: pidx(:,:)        !< pair_index(min(q,r),max(q,r)) lookup, built once
     logical                  :: exists    = .false.
@@ -140,29 +138,36 @@ type, extends(pcg_lattice) :: flex_pcg_t
     procedure, private :: bandlimit_img
     procedure, private :: ensure_pool
     procedure, private :: prep_floor
-end type flex_pcg_t
+    procedure, private :: prep_precond
+    procedure          :: harvest_h
+end type flex_coupled_op
 
 !> Rank-1 view of the coupled component operator for the shared PCG engine.
-type, extends(pcg_operator) :: flex_pcg_adapter
-    class(flex_pcg_t), pointer             :: client           => null()
-    real,              pointer, contiguous :: density(:,:,:,:) => null()
-    integer                                :: density_lb(3)    = 0
+type, extends(pcg_operator) :: flex_coupled_adapter
+    class(flex_coupled_op), pointer :: client => null()
   contains
     procedure :: size    => flex_vector_size
     procedure :: apply   => flex_vector_apply
     procedure :: precond => flex_vector_precond
     procedure :: dot     => flex_vector_dot
-end type flex_pcg_adapter
+end type flex_coupled_adapter
 
 interface
-    !> White-box self-test of the operator, checks (A)-(F) (submodule simple_flex_pca_pcg_tester, built
+    !> White-box self-test of the operator, checks (A)-(F) (submodule simple_flex_pca_coupled_op_tester, built
     !! only with BUILD_TESTS=ON)
-    module subroutine test_flex_pcg_operator( box, nsamples, l_pass, passes, sweep )
+    module subroutine test_flex_coupled_operator( box, nsamples, l_pass, passes, sweep )
         integer,           intent(in)            :: box, nsamples
         logical,           intent(out)           :: l_pass
         logical,           optional, intent(out) :: passes(6)
         logical,           optional, intent(in)  :: sweep
-    end subroutine test_flex_pcg_operator
+    end subroutine test_flex_coupled_operator
+
+    !> The model gather S against the operator's right-hand side: (G) adjoint identity, (H) its negative control
+    !! (conjugate dropped) fails, (I) S equals gather_plane bit for bit, (J) a forced team equals the serial gather
+    module subroutine test_flex_gather_adjoint( box, passes )
+        integer, intent(in)  :: box
+        logical, intent(out) :: passes(4)
+    end subroutine test_flex_gather_adjoint
 end interface
 
 contains
@@ -170,30 +175,18 @@ contains
     ! ---------------- lifecycle ----------------
 
     !> geometry of the solve at the covariance box: the native lattice holds the unknown, the padf-times
-    !! padded lattice the kernels and the right-hand sides; tables as in reconstructor_pcg%new
+    !! padded lattice the kernels and the right-hand sides; tables as in reconstructor%new
     subroutine new( self, box, smpd, ncomp )
-        class(flex_pcg_t), intent(inout) :: self
+        class(flex_coupled_op), intent(inout) :: self
         integer,           intent(in)    :: box, ncomp
         real,              intent(in)    :: smpd
-        real, allocatable :: env1d(:)
-        integer           :: i, j, k
+        integer :: i, j
         call self%kill
         call self%new_lattice(box, smpd)
         self%ncomp  = ncomp
         self%npairs = (ncomp*(ncomp+1))/2
-        ! the gather envelope of the native lattice (its reciprocal is the tail's gridding correction)
-        call kb_stencil_envelope_1d(self%kbwin, box, env1d)
-        allocate(self%env(box,box,box))
-        do k = 1, box
-            do j = 1, box
-                do i = 1, box
-                    self%env(i,j,k) = env1d(i)*env1d(j)*env1d(k)
-                end do
-            end do
-        end do
         ! the deposition envelope of the doubled-coordinate scatter, cropped to the native box
         self%dep_c = self%native_deposition_envelope()
-        deallocate(env1d)
         call self%wimg%new([self%boxpd,self%boxpd,self%boxpd], smpd)
         call self%nimg%new([box,box,box], smpd)
         ! pair_index LUT: the coupled multiply evaluated pair_index(min(q,r),max(q,r)) once per
@@ -205,7 +198,7 @@ contains
                 self%pidx(i,j) = pair_index(min(i,j), max(i,j))
             end do
         end do
-        self%lam_rel = FLEX_PCG_LAMBDA_REL_DEFAULT
+        self%lam_rel = FLEX_MSTEP_LAMBDA_REL_DEFAULT
         self%exists = .true.
     end subroutine new
 
@@ -213,7 +206,7 @@ contains
     !> Tikhonov term relative to the low-band mean of each component's diagonal density (set before
     !! the solve; 0 disables it)
     subroutine set_lambda_relative( self, lam_rel )
-        class(flex_pcg_t), intent(inout) :: self
+        class(flex_coupled_op), intent(inout) :: self
         real,              intent(in)    :: lam_rel
         self%lam_rel = max(0.0, lam_rel)
         self%l_floor = .false.   ! lam is derived with the floors
@@ -221,26 +214,27 @@ contains
 
     !> CG iteration log level of every solve on this operator (0: the outcome line only)
     subroutine set_verbose( self, verbose )
-        class(flex_pcg_t), intent(inout) :: self
+        class(flex_coupled_op), intent(inout) :: self
         integer,           intent(in)    :: verbose
         self%verbose = max(0, verbose)
     end subroutine set_verbose
 
     subroutine kill( self )
-        class(flex_pcg_t), intent(inout) :: self
+        class(flex_coupled_op), intent(inout) :: self
         integer :: i_pool
         call self%kill_lattice
-        if( allocated(self%env)    ) deallocate(self%env)
         if( allocated(self%dep_c)  ) deallocate(self%dep_c)
         if( allocated(self%khat)   ) deallocate(self%khat)
         if( allocated(self%ridge)  ) deallocate(self%ridge)
         if( allocated(self%rhofl)  ) deallocate(self%rhofl)
+        if( allocated(self%rhothr) ) deallocate(self%rhothr)
+        if( allocated(self%pdens)  ) deallocate(self%pdens)
+        if( allocated(self%pinv)   ) deallocate(self%pinv)
         if( allocated(self%lam)    ) deallocate(self%lam)
         if( allocated(self%op_cq)  ) deallocate(self%op_cq)
         if( allocated(self%tp_work) ) deallocate(self%tp_work)
         if( allocated(self%tp_emb)  ) deallocate(self%tp_emb)
         if( allocated(self%tp_acc)  ) deallocate(self%tp_acc)
-        if( allocated(self%pc_cq)   ) deallocate(self%pc_cq)
         if( allocated(self%op_hq)   ) deallocate(self%op_hq)
         if( allocated(self%pidx)    ) deallocate(self%pidx)
         if( allocated(self%emap)    ) deallocate(self%emap)
@@ -272,46 +266,46 @@ contains
     end subroutine kill
 
     pure logical function is_ready( self )
-        class(flex_pcg_t), intent(in) :: self
+        class(flex_coupled_op), intent(in) :: self
         is_ready = self%exists .and. self%l_kernel
     end function is_ready
 
     pure integer function get_npairs( self )
-        class(flex_pcg_t), intent(in) :: self
+        class(flex_coupled_op), intent(in) :: self
         get_npairs = self%npairs
     end function get_npairs
 
     !> bytes of one full-range kernel accumulator (all pairs)
     pure real(dp) function bytes_accum( self )
-        class(flex_pcg_t), intent(in) :: self
+        class(flex_coupled_op), intent(in) :: self
         bytes_accum = 4.d0 * real(self%npairs,dp) * real(self%nexp,dp)
     end function bytes_accum
 
     !> bytes of one packed (transport) kernel set
     pure real(dp) function bytes_packed( self )
-        class(flex_pcg_t), intent(in) :: self
+        class(flex_coupled_op), intent(in) :: self
         bytes_packed = 4.d0 * real(self%npairs,dp) * real(self%npk,dp)
     end function bytes_packed
 
     !> bytes of one full-range right-hand-side accumulator (all components, complex)
     pure real(dp) function bytes_rhs_accum( self )
-        class(flex_pcg_t), intent(in) :: self
+        class(flex_coupled_op), intent(in) :: self
         bytes_rhs_accum = 8.d0 * real(self%ncomp,dp) * real(self%nexp,dp)
     end function bytes_rhs_accum
 
     !> bytes of one packed (transport) right-hand-side set
     pure real(dp) function bytes_rhs_packed( self )
-        class(flex_pcg_t), intent(in) :: self
+        class(flex_coupled_op), intent(in) :: self
         bytes_rhs_packed = 8.d0 * real(self%ncomp,dp) * real(self%npk,dp)
     end function bytes_rhs_packed
 
     ! ---------------- support ----------------
 
-    !> The lattice's spherical support (pcg_lattice set_window_sphere), logged
+    !> The lattice's spherical support (rec_lattice set_window_sphere), logged
     subroutine flex_set_window_sphere( self, mskrad )
-        class(flex_pcg_t), intent(inout) :: self
+        class(flex_coupled_op), intent(inout) :: self
         real,              intent(in)    :: mskrad
-        call self%pcg_lattice%set_window_sphere(mskrad)
+        call self%rec_lattice%set_window_sphere(mskrad)
         if( .not. self%l_mask ) return
         write(logfhandle,'(A,F7.2,A,F6.3,A,F6.3,A,F6.3)') '>>> FLEX_PCA PCG support: sphere radius ', mskrad, &
             &' px, window mean ', sum(self%window)/real(size(self%window)), ', hard support fraction ', &
@@ -325,7 +319,7 @@ contains
     !! 1-based on every axis (index = logical - lims3(:,1) + 1): the scatter sees it through an
     !! assumed-shape dummy and fold_accum through an allocatable one, and the two must agree
     subroutine alloc_accum( self, kacc )
-        class(flex_pcg_t), intent(in)               :: self
+        class(flex_coupled_op), intent(in)               :: self
         real,              allocatable, intent(out) :: kacc(:,:)
         call self%require_lists('alloc_accum')
         allocate(kacc(self%npairs, self%nexp), source=0.0)
@@ -333,7 +327,7 @@ contains
 
     !> packed (h >= 0, real) kernel set: the transport and reduction form
     subroutine alloc_packed( self, kpk )
-        class(flex_pcg_t), intent(in)               :: self
+        class(flex_coupled_op), intent(in)               :: self
         real,              allocatable, intent(out) :: kpk(:,:)
         call self%require_lists('alloc_packed')
         allocate(kpk(self%npairs, self%npk), source=0.0)
@@ -341,7 +335,7 @@ contains
 
     !> full-range accumulator of the doubled-coordinate right-hand-side scatter, one row per component
     subroutine alloc_rhs_accum( self, racc )
-        class(flex_pcg_t),    intent(in)               :: self
+        class(flex_coupled_op),    intent(in)               :: self
         complex,              allocatable, intent(out) :: racc(:,:)
         call self%require_lists('alloc_rhs_accum')
         allocate(racc(self%ncomp, self%nexp), source=cmplx(0.,0.))
@@ -349,7 +343,7 @@ contains
 
     !> packed (h >= 0, complex) right-hand-side set: the transport and reduction form
     subroutine alloc_rhs_packed( self, rpk )
-        class(flex_pcg_t),    intent(in)               :: self
+        class(flex_coupled_op),    intent(in)               :: self
         complex,              allocatable, intent(out) :: rpk(:,:)
         call self%require_lists('alloc_rhs_packed')
         allocate(rpk(self%ncomp, self%npk), source=cmplx(0.,0.))
@@ -359,7 +353,7 @@ contains
     !! allocation needs them. A band of Rnat (the default when nothing is known) covers the whole
     !! lattice reachable by the stencil.
     subroutine set_band( self, nband )
-        class(flex_pcg_t), intent(inout) :: self
+        class(flex_coupled_op), intent(inout) :: self
         integer,           intent(in)    :: nband
         integer :: nb
         nb = max(1, min(self%Rnat, nband))
@@ -369,18 +363,18 @@ contains
     end subroutine set_band
 
     subroutine require_lists( self, who )
-        class(flex_pcg_t), intent(in) :: self
+        class(flex_coupled_op), intent(in) :: self
         character(len=*),  intent(in) :: who
         if( .not. self%l_lists ) THROW_HARD(who//': band lists not built; call set_band first')
     end subroutine require_lists
 
     pure integer function get_npk( self )
-        class(flex_pcg_t), intent(in) :: self
+        class(flex_coupled_op), intent(in) :: self
         get_npk = self%npk
     end function get_npk
 
     pure integer function get_nexp( self )
-        class(flex_pcg_t), intent(in) :: self
+        class(flex_coupled_op), intent(in) :: self
         get_nexp = self%nexp
     end function get_nexp
 
@@ -390,7 +384,7 @@ contains
     !! pairs: fold_accum's (m, k, h >= 0) loop, reading kacc at (wrap(h), k, m) into the physical
     !! address of (h,k,m), replayed here once and stored in the same order.
     subroutine build_lists( self )
-        class(flex_pcg_t), intent(inout) :: self
+        class(flex_coupled_op), intent(inout) :: self
         real    :: R, R2
         integer :: n1, n2, n3, ih, ik, im, h, k, m, hh, hm, km, mm, ne, np, nf, phys(3), es, ps, pass
         if( allocated(self%emap)   ) deallocate(self%emap)
@@ -477,9 +471,9 @@ contains
 
     !> pair-weighted Gram kernels of one batch: |T_i|^2 M_i(q,r) scattered at padf*R_i*[h,k,0] through the
     !! KB window, the same native-subset plane samples and Friedel storage as the coupled insert
-    !! (insert_planes_multi); the flex plane lattice is already padf-oversampled
+    !! the flex plane lattice is already padf-oversampled
     subroutine accumulate( self, kacc, se, orientations, fpls, density_scales, valid, nrecords )
-        class(flex_pcg_t), intent(in)    :: self
+        class(flex_coupled_op), intent(in)    :: self
         real,              intent(inout) :: kacc(:,:)
         class(sym),        intent(inout) :: se
         type(ori),         intent(inout) :: orientations(:)
@@ -518,7 +512,7 @@ contains
             fpllims(2,2,i) = floor_div(fpllims_pd(2,2), pf)
             nyq_eff = self%Rnat
             if( fpls(i)%nyq > 0 ) nyq_eff = min(nyq_eff, max(1, fpls(i)%nyq/pf))
-            nyq_disks(i) = nyq_eff * (nyq_eff + 1)
+            nyq_disks(i) = min(nyq_eff * (nyq_eff + 1), self%sqlp)   ! the model gather's disc (rec_samples)
             do r = 1, self%ncomp
                 do q = 1, r
                     dpack(pair_index(q,r),i) = real(density_scales(q,r,i))
@@ -591,7 +585,7 @@ contains
     !! scattered at padf*R_i*[h,k,0] through the KB window; the same samples and Friedel storage as
     !! accumulate, so the kernels and the right-hand sides are one sample set
     subroutine accumulate_rhs( self, racc, se, orientations, fpls, data_scales, valid, nrecords )
-        class(flex_pcg_t), intent(in)    :: self
+        class(flex_coupled_op), intent(in)    :: self
         complex,           intent(inout) :: racc(:,:)
         class(sym),        intent(inout) :: se
         type(ori),         intent(inout) :: orientations(:)
@@ -632,7 +626,7 @@ contains
             fpllims(2,2,i) = floor_div(fpllims_pd(2,2), pf)
             nyq_eff = self%Rnat
             if( fpls(i)%nyq > 0 ) nyq_eff = min(nyq_eff, max(1, fpls(i)%nyq/pf))
-            nyq_disks(i) = nyq_eff * (nyq_eff + 1)
+            nyq_disks(i) = min(nyq_eff * (nyq_eff + 1), self%sqlp)   ! the model gather's disc (rec_samples)
             dsc(:,i) = real(data_scales(1:self%ncomp,i))
         end do
         call o_sym%kill
@@ -698,7 +692,7 @@ contains
     end subroutine accumulate_rhs
 
     pure logical function win_wraps( self, i0 )
-        class(flex_pcg_t), intent(in) :: self
+        class(flex_coupled_op), intent(in) :: self
         integer,           intent(in) :: i0(3)
         win_wraps = any(i0 < self%wlims(1)) .or. any(i0 + self%wdim - 1 > self%wlims(2))
     end function win_wraps
@@ -707,7 +701,7 @@ contains
     !! dimension so the innermost update is a contiguous vector operation
     !> stencil deposit into the band-list accumulator (nowrap: the stencil lies inside wlims)
     subroutine scatter_pairs_nowrap( self, i0, w, dpack, val, kacc )
-        class(flex_pcg_t), intent(in)    :: self
+        class(flex_coupled_op), intent(in)    :: self
         integer,           intent(in)    :: i0(3)
         real,              intent(in)    :: w(self%wdim,self%wdim,self%wdim), dpack(:), val
         real,              intent(inout) :: kacc(:,:)
@@ -729,7 +723,7 @@ contains
     end subroutine scatter_pairs_nowrap
 
     subroutine scatter_pairs_wrap( self, i0, w, dpack, val, kacc )
-        class(flex_pcg_t), intent(in)    :: self
+        class(flex_coupled_op), intent(in)    :: self
         integer,           intent(in)    :: i0(3)
         real,              intent(in)    :: w(self%wdim,self%wdim,self%wdim), dpack(:), val
         real,              intent(inout) :: kacc(:,:)
@@ -751,7 +745,7 @@ contains
     end subroutine scatter_pairs_wrap
 
     subroutine scatter_rhs_nowrap( self, i0, w, vals, racc )
-        class(flex_pcg_t), intent(in)    :: self
+        class(flex_coupled_op), intent(in)    :: self
         integer,           intent(in)    :: i0(3)
         real,              intent(in)    :: w(self%wdim,self%wdim,self%wdim)
         complex,           intent(in)    :: vals(:)
@@ -772,7 +766,7 @@ contains
     end subroutine scatter_rhs_nowrap
 
     subroutine scatter_rhs_wrap( self, i0, w, vals, racc )
-        class(flex_pcg_t), intent(in)    :: self
+        class(flex_coupled_op), intent(in)    :: self
         integer,           intent(in)    :: i0(3)
         real,              intent(in)    :: w(self%wdim,self%wdim,self%wdim)
         complex,           intent(in)    :: vals(:)
@@ -797,7 +791,7 @@ contains
     !> fold the band-list accumulator into the packed kernels: the same (m, k, h >= 0) visits as the
     !! dense fold, replayed from eorder/efold, so the sums are bitwise those of the dense arrays
     subroutine fold_accum( self, kacc, kpk )
-        class(flex_pcg_t), intent(inout)              :: self
+        class(flex_coupled_op), intent(inout)              :: self
         real,              allocatable, intent(inout) :: kacc(:,:)
         real,              intent(inout)              :: kpk(:,:)
         integer :: t
@@ -812,7 +806,7 @@ contains
     
     !> the same fold for the complex right-hand-side accumulator
     subroutine fold_rhs( self, racc, rpk )
-        class(flex_pcg_t),    intent(inout)              :: self
+        class(flex_coupled_op),    intent(inout)              :: self
         complex,              allocatable, intent(inout) :: racc(:,:)
         complex,              intent(inout)              :: rpk(:,:)
         integer :: t
@@ -826,9 +820,9 @@ contains
     end subroutine fold_rhs
 
     !> packed sums -> operator kernels: inverse transform on the 2x lattice, deposition envelope divided
-    !! out, forward transform, real part, scaled to the gridding density (FLEX_PCG_KSCALE)
+    !! out, forward transform, real part, scaled to the native density (FLEX_MSTEP_KSCALE)
     subroutine finalize( self, kpk )
-        class(flex_pcg_t), intent(inout) :: self
+        class(flex_coupled_op), intent(inout) :: self
         real,              intent(in)    :: kpk(:,:)
         real,    pointer        :: rp(:,:,:)
         integer, parameter      :: IBLK = 16
@@ -838,6 +832,11 @@ contains
         if( size(kpk,1) /= self%npairs ) THROW_HARD('packed kernel set has the wrong leading extent; finalize')
         if( size(kpk,2) /= self%npk ) THROW_HARD('packed kernel set is not on the band list; finalize')
         t_fold = tic()
+        ! the preconditioner's density: kpk at the native density scale (prep_floor, prep_precond)
+        if( allocated(self%pdens) ) deallocate(self%pdens)
+        allocate(self%pdens, source=kpk)
+        self%pdens   = self%pdens * FLEX_MSTEP_KSCALE
+        self%l_floor = .false.
         ! One thread per pair writes a contiguous slab; a blocked transpose builds the pair-leading khat
         ! (per-voxel k x k multiply in solve). Not counted in solve()'s seconds.
         if( allocated(self%khat) )then
@@ -867,7 +866,7 @@ contains
             do k = 1, self%cdim(3)
                 do j = 1, self%cdim(2)
                     do i = 1, self%cdim(1)
-                        kt(i,j,k,ipair) = real(self%tp_acc(i,j,k,tid)) * FLEX_PCG_KSCALE
+                        kt(i,j,k,ipair) = real(self%tp_acc(i,j,k,tid)) * FLEX_MSTEP_KSCALE
                     end do
                 end do
             end do
@@ -898,7 +897,7 @@ contains
     !> packed right-hand sides -> b = P Pi S^H y on the native lattice: inverse transform on the 2x
     !! lattice, central crop, deposition envelope divided out, Nyquist-ball band limit, support
     subroutine finalize_rhs( self, rpk, b )
-        class(flex_pcg_t), intent(inout) :: self
+        class(flex_coupled_op), intent(inout) :: self
         complex,           intent(in)    :: rpk(:,:)
         real,              intent(out)   :: b(:,:,:,:)
         real, pointer :: rp(:,:,:)
@@ -931,7 +930,7 @@ contains
     end subroutine finalize_rhs
 
     subroutine set_ridge( self, ridge )
-        class(flex_pcg_t), intent(inout) :: self
+        class(flex_coupled_op), intent(inout) :: self
         real,              intent(in)    :: ridge(:,:)
         if( size(ridge,1) < self%ncomp ) THROW_HARD('ridge rank mismatch; set_ridge')
         if( allocated(self%ridge) ) deallocate(self%ridge)
@@ -940,20 +939,19 @@ contains
     end subroutine set_ridge
 
     subroutine clear_ridge( self )
-        class(flex_pcg_t), intent(inout) :: self
+        class(flex_coupled_op), intent(inout) :: self
         if( allocated(self%ridge) ) deallocate(self%ridge)
         self%l_ridge = .false.
     end subroutine clear_ridge
 
     ! ---------------- operator, preconditioner, solve ----------------
 
-    !> Nyquist-ball band limit on the native lattice (the shell rule of solve_coupled_basis_exp)
     !> allocate the per-thread transform pool once, OUTSIDE any parallel region (FFTW plan
     !! creation is not thread safe; image%new guards it with omp critical, but building the pool
     !! serially is both correct and cheaper). Every pooled image takes wthreads=.false. so that
     !! concurrent transforms never touch FFTW's thread pool.
     subroutine ensure_pool( self )
-        class(flex_pcg_t), intent(inout) :: self
+        class(flex_coupled_op), intent(inout) :: self
         integer :: nthr, t
         if( self%nthr_pool > 0 ) return
         nthr = 1
@@ -976,7 +974,7 @@ contains
     !! components. No internal OpenMP: the parallelism is the component loop outside. The shared-image
     !! variant below keeps its own threading for serial callers.
     subroutine bandlimit_img( self, work, img )
-        class(flex_pcg_t), intent(inout) :: self
+        class(flex_coupled_op), intent(inout) :: self
         real,              intent(inout) :: work(:,:,:)
         class(image),      intent(inout) :: img
         real, pointer :: rp(:,:,:)
@@ -1002,7 +1000,7 @@ contains
     !> B x = P Pi T Pi P x (+ shell ridge): pair kernels on the 2x lattice, band-limited to the Nyquist
     !! ball, bracketed by the hard support
     subroutine apply_operator( self, x, hx )
-        class(flex_pcg_t), intent(inout) :: self
+        class(flex_coupled_op), intent(inout) :: self
         real,              intent(in)    :: x(:,:,:,:)
         real,              intent(out)   :: hx(:,:,:,:)
         real,    pointer :: rp(:,:,:)
@@ -1122,136 +1120,205 @@ contains
         endif
     end subroutine apply_operator
 
-    !> shell-relative floors of the preconditioner density: a fraction of the shell mean of each
-    !! component's diagonal pair, so the per-voxel divide stays bounded on unsampled voxels
-    subroutine prep_floor( self, rho, rho_lb )
-        class(flex_pcg_t), intent(inout) :: self
-        real,              intent(in)    :: rho(:,:,:,:)
-        integer,           intent(in)    :: rho_lb(3)
-        real(dp), allocatable :: ssum(:,:)
-        integer,  allocatable :: scnt(:)
-        integer               :: lims(3,2), h, k, m, sh, q, ih, ik, im
-        if( size(rho,1) /= self%npairs ) THROW_HARD('preconditioner density must be the full packed triangle; prep_floor')
+    !> |k_pd|^2 of the padded lattice's physical address (i,j,k)
+    pure integer function phys_dist2( self, i, j, k ) result( d2 )
+        class(flex_coupled_op), intent(in) :: self
+        integer,           intent(in) :: i, j, k
+        integer :: h, kk, m
+        h  = i - 1
+        kk = j - 1; if( kk > self%lims3(2,2) ) kk = kk - self%boxpd
+        m  = k - 1; if( m  > self%lims3(3,2) ) m  = m  - self%boxpd
+        d2 = h*h + kk*kk + m*m
+    end function phys_dist2
+
+    !> the native shell of a padded |k_pd|^2: nint(|k_pd| / padf)
+    pure integer function native_shell( self, d2 ) result( sh )
+        class(flex_coupled_op), intent(in) :: self
+        integer,           intent(in) :: d2
+        sh = nint(sqrt(real(d2)) / real(self%padf))
+    end function native_shell
+
+    !> The preconditioner's shell statistics on the padded lattice, as reconstructor derives its own (pdens,
+    !! kpk at the native scale): per padded shell and component the mean diagonal density over the sampled voxels,
+    !! the floor PCG_RHO_FLOOR_FRAC and the measured threshold PCG_RHO_SAMPLED_FRAC of it; the Tikhonov term
+    !! lam_rel x the mean diagonal density over every voxel of native shells 1..max(4,Rnat/4)
+    subroutine prep_floor( self )
+        class(flex_coupled_op), intent(inout) :: self
+        real(dp), allocatable :: ssum(:,:), lsum(:)
+        integer,  allocatable :: scnt(:,:)
+        integer               :: i, j, k, sp, sh, q, t, shi, lcnt, splim, d2
+        real                  :: dq
+        if( .not. allocated(self%pdens) ) THROW_HARD('no preconditioner density; finalize first; prep_floor')
+        splim = self%padf * self%Rnat
         if( allocated(self%rhofl) ) deallocate(self%rhofl)
-        allocate(self%rhofl(self%ncomp, 0:self%Rnat), source=0.0)
-        allocate(ssum(self%ncomp, 0:self%Rnat), source=0.0_dp)
-        allocate(scnt(0:self%Rnat), source=0)
-        lims = self%nimg%loop_lims(2)
-        do m = lims(3,1), lims(3,2)
-            do k = lims(2,1), lims(2,2)
-                do h = lims(1,1), lims(1,2)
-                    sh = nint(sqrt(real(h*h + k*k + m*m)))
-                    if( sh > self%Rnat ) cycle
-                    ih = h - rho_lb(1) + 1; ik = k - rho_lb(2) + 1; im = m - rho_lb(3) + 1
-                    scnt(sh) = scnt(sh) + 1
+        if( allocated(self%rhothr) ) deallocate(self%rhothr)
+        allocate(self%rhofl(self%ncomp, 0:splim), self%rhothr(self%ncomp, 0:splim), source=0.0)
+        allocate(ssum(self%ncomp, 0:splim), source=0.0_dp)
+        allocate(scnt(self%ncomp, 0:splim), source=0)
+        allocate(lsum(self%ncomp), source=0.0_dp)
+        shi  = max(4, self%Rnat/4)
+        lcnt = 0
+        do k = 1, self%cdim(3)
+            do j = 1, self%cdim(2)
+                do i = 1, self%cdim(1)
+                    d2 = phys_dist2(self, i, j, k)
+                    sp = nint(sqrt(real(d2)))
+                    if( sp > splim ) cycle
+                    sh = native_shell(self, d2)
+                    if( sh >= 1 .and. sh <= shi ) lcnt = lcnt + 1
+                    t = self%pmap(i,j,k)
+                    if( t == 0 ) cycle
                     do q = 1, self%ncomp
-                        ssum(q,sh) = ssum(q,sh) + real(max(0.0, rho(pair_index(q,q),ih,ik,im)),dp)
+                        dq = self%pdens(self%pidx(q,q),t)
+                        if( dq <= 0.0 ) cycle
+                        ssum(q,sp) = ssum(q,sp) + real(dq,dp)
+                        scnt(q,sp) = scnt(q,sp) + 1
+                        if( sh >= 1 .and. sh <= shi ) lsum(q) = lsum(q) + real(dq,dp)
                     end do
                 end do
             end do
         end do
-        do sh = 0, self%Rnat
-            if( scnt(sh) < 1 ) cycle
-            self%rhofl(:,sh) = PCG_RHO_FLOOR_FRAC * real(ssum(:,sh) / real(scnt(sh),dp))
+        do sp = 0, splim
+            do q = 1, self%ncomp
+                if( scnt(q,sp) < 1 ) cycle
+                self%rhofl(q,sp)  = PCG_RHO_FLOOR_FRAC   * real(ssum(q,sp) / real(scnt(q,sp),dp))
+                self%rhothr(q,sp) = PCG_RHO_SAMPLED_FRAC * real(ssum(q,sp) / real(scnt(q,sp),dp))
+            end do
         end do
-        ! Tikhonov term: lam_rel x the mean diagonal density over the low band (shells 1..max(4,Rnat/4)),
-        ! the analogue of reconstructor_pcg's data scale
         if( allocated(self%lam) ) deallocate(self%lam)
         allocate(self%lam(self%ncomp), source=0.0)
-        if( self%lam_rel > 0.0 )then
-            block
-                integer  :: shi
-                real(dp) :: lsum(self%ncomp)
-                integer  :: lcnt
-                shi  = max(4, self%Rnat/4)
-                lsum = 0.0_dp; lcnt = 0
-                do sh = 1, min(shi, self%Rnat)
-                    lsum = lsum + ssum(:,sh)
-                    lcnt = lcnt + scnt(sh)
-                end do
-                if( lcnt > 0 ) self%lam = self%lam_rel * real(lsum / real(lcnt,dp))
-            end block
-        endif
-        deallocate(ssum, scnt)
+        if( self%lam_rel > 0.0 .and. lcnt > 0 ) self%lam = self%lam_rel * real(lsum / real(lcnt,dp))
+        deallocate(ssum, scnt, lsum)
         self%l_floor = .true.
     end subroutine prep_floor
 
-    !> z = P G P r: the per-voxel coupled divide on the gridding density (the Fourier-diagonal Jacobi
-    !! inverse of T), diagonal pairs floored per shell, bracketed by the support. rho is the packed
-    !! expanded-lattice density of the coupled insert with lower bounds rho_lb on the lattice axes.
-    subroutine apply_precond( self, r, rho, rho_lb, z )
-        class(flex_pcg_t), intent(inout) :: self
+    !> The preconditioner's per-voxel inverses (prep_floor's statistics): at a band-list slot the k x k coupled
+    !! density of the measured components (diagonal at least the shell threshold) plus the shell floor, the
+    !! Tikhonov term and the shell ridge (pinv, packed). An unmeasured component, every voxel off the list and
+    !! every voxel beyond the Nyquist ball are left out of the Krylov space, as in reconstructor.
+    subroutine prep_precond( self )
+        class(flex_coupled_op), intent(inout) :: self
+        real(dp) :: amat(self%ncomp,self%ncomp), ainv(self%ncomp,self%ncomp), diag_sum, ridge, denom
+        integer  :: t, sp, sh, d2, q, rr, nm
+        logical  :: ok, meas(self%ncomp)
+        if( .not. self%l_floor ) call self%prep_floor
+        if( allocated(self%pinv) ) deallocate(self%pinv)
+        allocate(self%pinv(self%npairs, self%npk), source=0.0)
+        !$omp parallel do default(shared) schedule(static) &
+        !$omp private(t,sp,sh,d2,q,rr,nm,meas,amat,ainv,diag_sum,ridge,denom,ok)
+        do t = 1, self%npk
+            d2 = phys_dist2(self, self%pijk(1,t), self%pijk(2,t), self%pijk(3,t))
+            sp = nint(sqrt(real(d2)))
+            sh = native_shell(self, d2)
+            if( sp > self%padf*self%Rnat .or. sh > self%Rnat ) cycle
+            nm = 0
+            do q = 1, self%ncomp
+                meas(q) = self%pdens(self%pidx(q,q),t) >= self%rhothr(q,sp) .and. self%rhothr(q,sp) > 0.0
+                if( meas(q) ) nm = nm + 1
+            end do
+            ! the measured block with the unit matrix on the unmeasured components: its inverse is the
+            ! block's inverse beside the unit matrix
+            diag_sum = 0.d0
+            do q = 1, self%ncomp
+                do rr = q, self%ncomp
+                    amat(q,rr) = 0.d0
+                    if( meas(q) .and. meas(rr) ) amat(q,rr) = real(self%pdens(self%pidx(q,rr),t), dp)
+                    amat(rr,q) = amat(q,rr)
+                end do
+                if( meas(q) )then
+                    amat(q,q) = amat(q,q) + real(self%rhofl(q,sp),dp) + real(self%lam(q),dp) + ridge_at(q, sh)
+                    diag_sum  = diag_sum + amat(q,q)
+                else
+                    amat(q,q) = 1.d0
+                endif
+            end do
+            ridge = 0.d0
+            if( nm > 0 ) ridge = FLEX_MSTEP_RIDGE_REL * diag_sum / real(nm, dp)
+            do q = 1, self%ncomp
+                if( meas(q) ) amat(q,q) = amat(q,q) + ridge
+            end do
+            call spd_inverse(amat, ainv, self%ncomp, ok)
+            if( .not. ok )then
+                ainv = 0.d0
+                do q = 1, self%ncomp
+                    denom = max(abs(amat(q,q)), ridge)
+                    if( denom > DTINY ) ainv(q,q) = 1.d0 / denom
+                end do
+            endif
+            ! an unmeasured component is out of the Krylov space: no data, and the leakage of b the support
+            ! cut spreads into it would be amplified by 1/(lam + ridge)
+            do q = 1, self%ncomp
+                if( meas(q) ) cycle
+                ainv(q,:) = 0.d0
+                ainv(:,q) = 0.d0
+            end do
+            do rr = 1, self%ncomp
+                do q = 1, rr
+                    self%pinv(self%pidx(q,rr),t) = real(ainv(q,rr))
+                end do
+            end do
+        end do
+        !$omp end parallel do
+
+    contains
+
+        !> the shell ridge of component qq at native shell s (zero without one)
+        real(dp) function ridge_at( qq, s )
+            integer, intent(in) :: qq, s
+            ridge_at = 0.d0
+            if( self%l_ridge )then
+                if( s >= 1 .and. s <= size(self%ridge,2) ) ridge_at = real(self%ridge(qq,s),dp)
+            endif
+        end function ridge_at
+
+    end subroutine prep_precond
+
+    !> z = P Pi M Pi P r: the per-voxel coupled inverse on the padded layout (prep_precond) between the centred
+    !! embed and crop, bracketed like the operator by the Nyquist-ball band limit and the support
+    subroutine apply_precond( self, r, z )
+        class(flex_coupled_op), intent(inout) :: self
         real,              intent(in)    :: r(:,:,:,:)
-        real,              intent(in)    :: rho(:,:,:,:)
-        integer,           intent(in)    :: rho_lb(3)
         real,              intent(out)   :: z(:,:,:,:)
-        real,    pointer     :: rp(:,:,:)
-        complex(dp)          :: rhs(self%ncomp), sol(self%ncomp)
-        real(dp)             :: amat(self%ncomp,self%ncomp), diag_sum, ridge, denom
-        integer              :: lims(3,2), h, k, m, sh, q, rr, ih, ik, im, phys(3), flag, tid
-        if( .not. self%l_floor ) call self%prep_floor(rho, rho_lb)
+        real,    pointer :: rp(:,:,:)
+        complex          :: acc
+        integer          :: i, j, k, q, rr, t, off, tid
+        if( .not. allocated(self%pinv) ) THROW_HARD('preconditioner not prepared; apply_precond')
+        if( .not. allocated(self%op_cq) ) &
+            &allocate(self%op_cq(self%cdim(1),self%cdim(2),self%cdim(3),self%ncomp))
+        if( .not. allocated(self%op_hq) ) &
+            &allocate(self%op_hq(self%cdim(1),self%cdim(2),self%cdim(3),self%ncomp))
+        off = (self%boxpd - self%box)/2
         call self%ensure_pool()
-        if( .not. allocated(self%pc_cq) )then
-            block
-                integer :: ndim(3)
-                ndim = self%nimg%get_array_shape()
-                allocate(self%pc_cq(ndim(1),ndim(2),ndim(3),self%ncomp))
-            end block
-        endif
-        ! forward transforms are independent per component: one per thread on the pool, and the
-        ! accumulator is persistent (it was ~42 MB allocated and freed on every CG iteration)
         !$omp parallel do default(shared) private(q,tid) schedule(static)
         do q = 1, self%ncomp
             tid = 1
             !$ tid = omp_get_thread_num() + 1
             self%tp_work(:,:,:,tid) = r(:,:,:,q)
             if( self%l_mask ) self%tp_work(:,:,:,tid) = self%tp_work(:,:,:,tid) * self%mask
-            call self%npool(tid)%set_rmat(self%tp_work(:,:,:,tid), .false.)
-            call self%npool(tid)%fft()
-            call self%npool(tid)%get_cmat_sub(self%pc_cq(:,:,:,q))
+            call self%bandlimit_img(self%tp_work(:,:,:,tid), self%npool(tid))
+            self%tp_emb(:,:,:,tid) = 0.0
+            self%tp_emb(off+1:off+self%box, off+1:off+self%box, off+1:off+self%box, tid) = self%tp_work(:,:,:,tid)
+            call self%wpool(tid)%set_rmat(self%tp_emb(:,:,:,tid), .false.)
+            call self%wpool(tid)%fft()
+            call self%wpool(tid)%get_cmat_sub(self%op_cq(:,:,:,q))
         end do
         !$omp end parallel do
-        lims = self%nimg%loop_lims(2)
-        !$omp parallel do collapse(3) default(shared) schedule(static) &
-        !$omp private(h,k,m,sh,q,rr,ih,ik,im,phys,amat,rhs,sol,diag_sum,ridge,denom,flag)
-        do m = lims(3,1), lims(3,2)
-            do k = lims(2,1), lims(2,2)
-                do h = lims(1,1), lims(1,2)
-                    phys = self%nimg%comp_addr_phys(h,k,m)
-                    sh   = nint(sqrt(real(h*h + k*k + m*m)))
-                    if( sh > self%Rnat )then
-                        self%pc_cq(phys(1),phys(2),phys(3),:) = cmplx(0.,0.)
-                        cycle
-                    endif
-                    ih = h - rho_lb(1) + 1; ik = k - rho_lb(2) + 1; im = m - rho_lb(3) + 1
-                    diag_sum = 0.d0
-                    do q = 1, self%ncomp
-                        do rr = q, self%ncomp
-                            amat(q,rr) = real(rho(pair_index(q,rr),ih,ik,im), dp)
-                            amat(rr,q) = amat(q,rr)
-                        end do
-                        amat(q,q)  = max(amat(q,q), real(self%rhofl(q,sh),dp)) + real(self%lam(q),dp)
-                        diag_sum   = diag_sum + amat(q,q)
-                        rhs(q)     = cmplx(self%pc_cq(phys(1),phys(2),phys(3),q), kind=dp)
-                    end do
-                    ridge = FLEX_PCG_RIDGE_REL * diag_sum / real(self%ncomp, dp)
-                    do q = 1, self%ncomp
-                        amat(q,q) = amat(q,q) + ridge
-                    end do
-                    call solve_real_spd_complex(amat, rhs, sol, self%ncomp, flag)
-                    if( flag /= 0 )then
+        !$omp parallel do collapse(3) default(shared) private(i,j,k,q,rr,t,acc) schedule(static)
+        do k = 1, self%cdim(3)
+            do j = 1, self%cdim(2)
+                do i = 1, self%cdim(1)
+                    t = self%pmap(i,j,k)
+                    if( t > 0 )then
                         do q = 1, self%ncomp
-                            denom = max(abs(amat(q,q)), ridge)
-                            if( denom > DTINY )then
-                                sol(q) = rhs(q) / denom
-                            else
-                                sol(q) = (0.d0, 0.d0)
-                            endif
+                            acc = cmplx(0.,0.)
+                            do rr = 1, self%ncomp
+                                acc = acc + self%pinv(self%pidx(q,rr),t) * self%op_cq(i,j,k,rr)
+                            end do
+                            self%op_hq(i,j,k,q) = acc
                         end do
+                    else
+                        self%op_hq(i,j,k,:) = cmplx(0.,0.)
                     endif
-                    do q = 1, self%ncomp
-                        self%pc_cq(phys(1),phys(2),phys(3),q) = cmplx(real(sol(q), sp), real(aimag(sol(q)), sp))
-                    end do
                 end do
             end do
         end do
@@ -1260,44 +1327,75 @@ contains
         do q = 1, self%ncomp
             tid = 1
             !$ tid = omp_get_thread_num() + 1
-            call self%npool(tid)%set_cmat(self%pc_cq(:,:,:,q))
-            call self%npool(tid)%ifft()
-            call self%npool(tid)%get_rmat_ptr(rp)
-            self%tp_work(:,:,:,tid) = rp(1:self%box,1:self%box,1:self%box)
+            call self%wpool(tid)%set_cmat(self%op_hq(:,:,:,q))
+            call self%wpool(tid)%ifft()
+            call self%wpool(tid)%get_rmat_ptr(rp)
+            self%tp_work(:,:,:,tid) = rp(off+1:off+self%box, off+1:off+self%box, off+1:off+self%box)
+            call self%bandlimit_img(self%tp_work(:,:,:,tid), self%npool(tid))
             if( self%l_mask ) self%tp_work(:,:,:,tid) = self%tp_work(:,:,:,tid) * self%mask
             z(:,:,:,q) = self%tp_work(:,:,:,tid)
         end do
         !$omp end parallel do
     end subroutine apply_precond
 
+    !> the cross-FSC sampling profiles H: per native shell 1..filtsz, the mean of each component's diagonal pair
+    !! of the packed density kpk (at the native scale) over every physical voxel of the shell
+    subroutine harvest_h( self, kpk, filtsz, h )
+        class(flex_coupled_op), intent(in)  :: self
+        real,              intent(in)  :: kpk(:,:)
+        integer,           intent(in)  :: filtsz
+        real,              intent(out) :: h(filtsz,self%ncomp)
+        real(dp) :: rsum(filtsz,self%ncomp)
+        integer  :: cnt(filtsz), i, j, k, sh, q, t, shmax
+        if( size(kpk,1) /= self%npairs .or. size(kpk,2) /= self%npk ) THROW_HARD('packed kernel set is not on the band list; harvest_h')
+        rsum  = 0.d0
+        cnt   = 0
+        shmax = min(filtsz, self%Rnat)
+        do k = 1, self%cdim(3)
+            do j = 1, self%cdim(2)
+                do i = 1, self%cdim(1)
+                    sh = native_shell(self, phys_dist2(self, i, j, k))
+                    if( sh < 1 .or. sh > shmax ) cycle
+                    cnt(sh) = cnt(sh) + 1
+                    t = self%pmap(i,j,k)
+                    if( t == 0 ) cycle
+                    do q = 1, self%ncomp
+                        rsum(sh,q) = rsum(sh,q) + real(kpk(self%pidx(q,q),t),dp) * real(FLEX_MSTEP_KSCALE,dp)
+                    end do
+                end do
+            end do
+        end do
+        h = 0.0
+        do sh = 1, filtsz
+            if( cnt(sh) > 0 ) h(sh,:) = real(rsum(sh,:) / real(cnt(sh),dp))
+        end do
+    end subroutine harvest_h
+
     pure function dot_all( self, a, b ) result( d )
-        class(flex_pcg_t), intent(in) :: self
+        class(flex_coupled_op), intent(in) :: self
         real,              intent(in) :: a(:,:,:,:), b(:,:,:,:)
         real(dp) :: d
         d = sum(real(a,dp) * real(b,dp))
     end function dot_all
 
-    !> preconditioned CG on B x = b from the initial guess x (warm start), true-residual bookkeeping,
-    !! periodic residual replacement, dx/x diminishing-returns stop, one cold restart on indefiniteness
-    subroutine cg_core( self, b, x, rho, rho_lb, maxits, rtol, outcome, tag )
-        class(flex_pcg_t),        target, intent(inout)              :: self
+    !> preconditioned CG on B x = b from the initial guess x, true-residual bookkeeping, periodic residual
+    !! replacement, dx/x diminishing-returns stop, one cold restart on indefiniteness
+    subroutine cg_core( self, b, x, maxits, rtol, outcome, tag )
+        class(flex_coupled_op),        target, intent(inout)              :: self
         real,                     contiguous, target,  intent(in)    :: b(:,:,:,:)
         real,                     contiguous, target,  intent(inout) :: x(:,:,:,:)
-        real,                     contiguous, target,  intent(in)    :: rho(:,:,:,:)
-        integer,                  intent(in)                         :: rho_lb(3)
         integer,                  intent(in)                         :: maxits
         real,                     intent(in)                         :: rtol
-        type(flex_pcg_outcome_t), intent(inout)                      :: outcome
+        type(flex_mstep_outcome_t), intent(inout)                      :: outcome
         character(len=*),         intent(in)                         :: tag
         real, pointer            :: b_flat(:), x_flat(:)
-        type(flex_pcg_adapter)   :: op
+        type(flex_coupled_adapter)   :: op
         type(pcg_solver_options) :: options
         if( maxits > 0 .and. .not. self%l_kernel ) THROW_HARD('kernels are not finalized; cg_core')
-        call self%prep_floor(rho, rho_lb)
+        call self%prep_floor
+        call self%prep_precond
         if( self%verbose > 0 ) call audit_terms
         op%client => self
-        op%density => rho
-        op%density_lb = rho_lb
         b_flat(1:size(b)) => b
         x_flat(1:size(x)) => x
         options%maxits = maxits
@@ -1313,7 +1411,7 @@ contains
         call pcg_solve(op, b_flat, x_flat, options, outcome)
         ! a vanishing curvature means the search direction has reached the operator's null space (the
         ! unregularised masked problem is only positive semi-definite): the iterate so far is the answer
-        if( trim(outcome%stop_reason) == FLEX_PCG_STOP_INDEFINITE ) write(logfhandle,'(A,A,A,I0,A)') '>>> ', tag, &
+        if( trim(outcome%stop_reason) == FLEX_MSTEP_STOP_INDEFINITE ) write(logfhandle,'(A,A,A,I0,A)') '>>> ', tag, &
             &': curvature vanished after ', outcome%iteration_count, &
             &' iterations (null space reached); returning the current iterate'
         if( .not. all(ieee_is_finite(x)) ) THROW_HARD(tag//': non-finite solution')
@@ -1321,10 +1419,8 @@ contains
     contains
 
         !> How large are the two regularisers inside the operator, relative to the data term, on the
-        !! right-hand side as a probe? lam is derived from the GRIDDING density while the data term is
-        !! the doubled-lattice Toeplitz Gram, and the cross-FSC ridge arrives on the gridding scale too
-        !! (add_invtausq2rho_coupled adds the same numbers to rho). This states the ratios instead of
-        !! leaving the relative scaling to be inferred from the source.
+        !! right-hand side as a probe? lam and the cross-FSC ridge are on the density's scale (kpk times
+        !! FLEX_MSTEP_KSCALE) while the data term is the doubled-lattice Toeplitz Gram: this states the ratios.
         subroutine audit_terms
             real, allocatable :: h0(:,:,:,:), h1(:,:,:,:), lam_save(:)
             logical           :: ridge_save
@@ -1357,12 +1453,12 @@ contains
     end subroutine cg_core
 
     integer function flex_vector_size( self ) result(n)
-        class(flex_pcg_adapter), intent(in) :: self
+        class(flex_coupled_adapter), intent(in) :: self
         n = self%client%box**3 * self%client%ncomp
     end function flex_vector_size
 
     subroutine flex_vector_apply( self, x, y )
-        class(flex_pcg_adapter), intent(inout)                   :: self
+        class(flex_coupled_adapter), intent(inout)                   :: self
         real,                    contiguous, target, intent(in)  :: x(:)
         real,                    contiguous, target, intent(out) :: y(:)
         real, pointer :: x4(:,:,:,:), y4(:,:,:,:)
@@ -1372,17 +1468,17 @@ contains
     end subroutine flex_vector_apply
 
     subroutine flex_vector_precond( self, r, z )
-        class(flex_pcg_adapter), intent(inout)                   :: self
+        class(flex_coupled_adapter), intent(inout)                   :: self
         real,                    contiguous, target, intent(in)  :: r(:)
         real,                    contiguous, target, intent(out) :: z(:)
         real, pointer :: r4(:,:,:,:), z4(:,:,:,:)
         r4(1:self%client%box,1:self%client%box,1:self%client%box,1:self%client%ncomp) => r
         z4(1:self%client%box,1:self%client%box,1:self%client%box,1:self%client%ncomp) => z
-        call self%client%apply_precond(r4, self%density, self%density_lb, z4)
+        call self%client%apply_precond(r4, z4)
     end subroutine flex_vector_precond
 
     real(dp) function flex_vector_dot( self, a, b ) result(value)
-        class(flex_pcg_adapter), intent(in)                     :: self
+        class(flex_coupled_adapter), intent(in)                     :: self
         real,                    contiguous, target, intent(in) :: a(:), b(:)
         real, pointer :: a4(:,:,:,:), b4(:,:,:,:)
         a4(1:self%client%box,1:self%client%box,1:self%client%box,1:self%client%ncomp) => a
@@ -1390,117 +1486,43 @@ contains
         value = self%client%dot_all(a4,b4)
     end function flex_vector_dot
 
-    !> M-step solve on one half. maxits<=0 ships the gridding solution (solve_coupled_basis_exp); otherwise
-    !! CG on the 2x right-hand sides starts from it, masked to the support (cg_core rescales it).
-    !! Returns E*u on the expanded lattice.
-    subroutine solve( self, Y, rho, rpk, maxits, rtol, outcome, tag )
-        class(flex_pcg_t),          intent(inout)        :: self
-        type(reconstructor),        intent(inout)        :: Y(:)
-        real,                       intent(in)           :: rho(:,:,:,:)
+    !> M-step solve on one half: CG on the 2x right-hand sides rpk from zero, maxits iterations at most (the
+    !! kernels are finalized from the half's kpk first). Returns u, the native-lattice basis volumes.
+    subroutine solve( self, rpk, maxits, rtol, u, outcome, tag )
+        class(flex_coupled_op),          intent(inout)        :: self
         complex,                    intent(in)           :: rpk(:,:)
         integer,                    intent(in)           :: maxits
         real,                       intent(in)           :: rtol
-        type(flex_pcg_outcome_t),   intent(out)          :: outcome
+        real,                       intent(out)          :: u(:,:,:,:)
+        type(flex_mstep_outcome_t),   intent(out)          :: outcome
         character(len=*),           optional, intent(in) :: tag
-        real,             allocatable :: b(:,:,:,:), x(:,:,:,:), xgrid(:,:,:,:)
-        real,             pointer     :: rp(:,:,:)
-        integer                       :: q, rho_lb(3), verbose
-        real(dp)                      :: gnorm, dnorm, gdot
+        real,             allocatable :: b(:,:,:,:)
+        real,             allocatable :: x(:,:,:,:)
         integer(timer_int_kind)       :: t0
         character(len=:), allocatable :: ttag
         ttag = 'FLEX_PCA PCG MSTEP'
         if( present(tag) ) ttag = trim(tag)
-        if( size(Y) /= self%ncomp ) THROW_HARD('reconstructor count differs from the solver rank; solve')
+        if( maxits < 1 ) THROW_HARD('the M-step solve needs at least one iteration; solve')
+        if( .not. self%l_kernel ) THROW_HARD('kernels are not finalized; solve')
         t0 = tic()
         outcome%requested_maxits = maxits
-        rho_lb = lbound(Y(1)%cmat_exp)
-        verbose = self%verbose
-        allocate(x(self%box,self%box,self%box,self%ncomp))
-        ! Y(q) transforms run one at a time below (ifft, put_back's fft), so use unthreaded FFTW plans:
-        ! threaded plans driven serially stalled in os_sem_down. Set here to leave the gridding path alone.
-        do q = 1, self%ncomp
-            call Y(q)%set_wthreads(.false.)
-        end do
-        ! the gridding solution, physical units (the tail's inverse envelope undone here)
-        call solve_coupled_basis_exp(Y, rho, self%ncomp)
-        do q = 1, self%ncomp
-            Y(q)%rho_exp = 1.0
-            call Y(q)%compress_exp
-            call Y(q)%ifft
-            call Y(q)%get_rmat_ptr(rp)
-            x(:,:,:,q) = rp(1:self%box,1:self%box,1:self%box) / self%env
-        end do
-        ! budget 0 ships the gridding solution untouched (the tail's soft mask is inside the hard support
-        ! anyway, but the half-set FSC that sets the Wiener filter is taken on the unmasked halves and the
-        ! support would inflate it); with iterations the solution lives on the support by construction
-        if( maxits <= 0 )then
-            outcome%stop_reason     = 'block_jacobi'
-            outcome%iteration_count = 0
-            outcome%start_norm      = real(sqrt(self%dot_all(x,x)))
-            call put_back
-            outcome%seconds = real(toc(t0))
-            deallocate(x)
-            return
-        endif
-        if( .not. self%l_kernel ) THROW_HARD('kernels are not finalized; solve')
-        gnorm = 0._dp
-        if( verbose > 0 )then
-            allocate(xgrid, source=x)
-            ! compare on the SUPPORT: the CG solution is zero outside it while the gridding reference is a
-            ! full-box object, and with a 2%-occupancy envelope an unmasked comparison reports orthogonality
-            ! no matter how close the two solutions are where they are both defined
-            if( self%l_mask )then
-                do q = 1, self%ncomp
-                    xgrid(:,:,:,q) = xgrid(:,:,:,q) * self%mask
-                end do
-            endif
-            gnorm = sqrt(self%dot_all(xgrid,xgrid))
-        endif
-        ! warm start: the full-box gridding solution masked onto the support
-        if( self%l_mask )then
-            do q = 1, self%ncomp
-                x(:,:,:,q) = x(:,:,:,q) * self%mask
-            end do
-        endif
         allocate(b(self%box,self%box,self%box,self%ncomp))
+        allocate(x(self%box,self%box,self%box,self%ncomp), source=0.0)
         call self%finalize_rhs(rpk, b)
-        call self%cg_core(b, x, rho, rho_lb, maxits, rtol, outcome, ttag)
-        if( allocated(xgrid) )then
-            gdot  = self%dot_all(x,xgrid)
-            xgrid = x - xgrid
-            dnorm = sqrt(self%dot_all(xgrid,xgrid))
-            write(logfhandle,'(A,A,A,I0,A,ES10.3,A,F8.4)') '>>> ', ttag, ' warm-started solve vs the gridding &
-                &reference: iters=', outcome%iteration_count, '  ||x-xg||/||xg||=', &
-                &real(dnorm / max(gnorm, 1.0e-30_dp)), '  corr(x,xg)=', &
-                &real(gdot / max(sqrt(self%dot_all(x,x))*gnorm, 1.0e-30_dp))
-            deallocate(xgrid)
-        endif
-        call put_back
+        call self%cg_core(b, x, maxits, rtol, outcome, ttag)
+        u = x
         outcome%seconds = real(toc(t0))
         deallocate(b, x)
-
-    contains
-
-        !> E*u back into the reconstructors' expanded lattice: the tail divides by E and ships u
-        subroutine put_back
-            integer :: qq
-            do qq = 1, self%ncomp
-                call Y(qq)%set_rmat(x(:,:,:,qq) * self%env, .false.)
-                call Y(qq)%fft
-                call Y(qq)%expand_exp
-            end do
-        end subroutine put_back
-
     end subroutine solve
 
-    ! ---------------- envelope support (pcg_mskfile) ----------------
+    ! ---------------- envelope support (mskfile) ----------------
 
-    !> pcg_mskfile resampled to a target lattice under the note's 4.2 contract: Fourier crop, ringing
+    !> mskfile resampled to a target lattice under the note's 4.2 contract: Fourier crop, ringing
     !! diagnostics (min/max/out-of-range fraction before clamping), clamp to [0,1], floor to exactly 0
-    !! below FLEX_PCG_SUPPORT_FLOOR, occupancy of the box and of the mskdiam sphere on the native and
+    !! below FLEX_MSTEP_SUPPORT_FLOOR, occupancy of the box and of the mskdiam sphere on the native and
     !! the target lattice
-    subroutine flex_pcg_support_volume( pcg_mskfile, box, smpd, mskdiam, box_t, smpd_t, img, tag )
-        type(string),     intent(in)    :: pcg_mskfile
+    subroutine flex_support_volume( mskfile, box, smpd, mskdiam, box_t, smpd_t, img, tag )
+        type(string),     intent(in)    :: mskfile
         integer,          intent(in)    :: box, box_t
         real,             intent(in)    :: smpd, mskdiam, smpd_t
         type(image),      intent(inout) :: img
@@ -1509,19 +1531,19 @@ contains
         real, pointer :: rp(:,:,:)
         real          :: vmin, vmax, frac_out, occ_box_n, occ_sph_n, occ_box_t, occ_sph_t
         integer       :: ldim(3), ifoo, n
-        if( .not. flex_mskfile_set(pcg_mskfile) ) THROW_HARD('pcg_mskfile is not set; flex_pcg_support_volume')
-        call find_ldim_nptcls(pcg_mskfile, ldim, ifoo)
-        if( ldim(1) /= ldim(2) .or. ldim(1) /= ldim(3) ) THROW_HARD('pcg_mskfile must be a cubic volume')
-        if( ldim(1) /= box ) THROW_HARD('pcg_mskfile box differs from the project box')
+        if( .not. flex_mskfile_set(mskfile) ) THROW_HARD('mskfile is not set; flex_support_volume')
+        call find_ldim_nptcls(mskfile, ldim, ifoo)
+        if( ldim(1) /= ldim(2) .or. ldim(1) /= ldim(3) ) THROW_HARD('mskfile must be a cubic volume')
+        if( ldim(1) /= box ) THROW_HARD('mskfile box differs from the project box')
         ! native occupancy (the reference for the resampling diagnostic)
         call nat%new(ldim, smpd)
-        call nat%read(pcg_mskfile)
+        call nat%read(mskfile)
         call nat%get_rmat_ptr(rp)
         call occupancy(rp, ldim(1), 0.5*mskdiam/smpd, occ_box_n, occ_sph_n)
         call nat%kill
         ! Fourier crop to the target lattice; the result is copied into a fresh image of the target box so
         ! that its buffers are exactly the target's (the in-place clip keeps the native allocation)
-        call rc%read_and_crop(pcg_mskfile, smpd, box_t, smpd_t)
+        call rc%read_and_crop(mskfile, smpd, box_t, smpd_t)
         if( rc%is_ft() ) call rc%ifft
         call rc%get_rmat_ptr(rp)
         n        = box_t**3
@@ -1529,14 +1551,14 @@ contains
         vmax     = maxval(rp(1:box_t,1:box_t,1:box_t))
         frac_out = real(count(rp(1:box_t,1:box_t,1:box_t) < 0.0 .or. rp(1:box_t,1:box_t,1:box_t) > 1.0)) / real(n)
         rp(1:box_t,1:box_t,1:box_t) = min(1.0, max(0.0, rp(1:box_t,1:box_t,1:box_t)))
-        where( rp(1:box_t,1:box_t,1:box_t) < FLEX_PCG_SUPPORT_FLOOR ) rp(1:box_t,1:box_t,1:box_t) = 0.0
-        if( .not. any(rp(1:box_t,1:box_t,1:box_t) > 0.0) ) THROW_HARD('pcg_mskfile is empty after resampling')
+        where( rp(1:box_t,1:box_t,1:box_t) < FLEX_MSTEP_SUPPORT_FLOOR ) rp(1:box_t,1:box_t,1:box_t) = 0.0
+        if( .not. any(rp(1:box_t,1:box_t,1:box_t) > 0.0) ) THROW_HARD('mskfile is empty after resampling')
         call occupancy(rp, box_t, 0.5*mskdiam/smpd_t, occ_box_t, occ_sph_t)
         call img%new([box_t,box_t,box_t], smpd_t)
         call img%set_rmat(rp(1:box_t,1:box_t,1:box_t), .false.)
         call rc%kill
         write(logfhandle,'(A,A,A,I0,A,F7.3,A,F6.3,A,F6.3,A,F7.4)') '>>> FLEX_PCA PCG SUPPORT (', trim(tag), &
-            &'): pcg_mskfile at box ', box_t, ' smpd ', smpd_t, ': before clamp min=', vmin, ' max=', vmax, &
+            &'): mskfile at box ', box_t, ' smpd ', smpd_t, ': before clamp min=', vmin, ' max=', vmax, &
             &' out-of-[0,1] fraction=', frac_out
         write(logfhandle,'(A,F6.3,A,F6.3,A,F6.3,A,F6.3)') '>>> FLEX_PCA PCG SUPPORT occupancy (window>0): native box ', &
             &occ_box_n, ' / sphere ', occ_sph_n, '  ->  target box ', occ_box_t, ' / sphere ', occ_sph_t
@@ -1569,34 +1591,33 @@ contains
             if( nsph > 0 ) f_sph = real(nin) / real(nsph)
         end subroutine occupancy
 
-    end subroutine flex_pcg_support_volume
+    end subroutine flex_support_volume
 
-    !> whether pcg_mskfile was given (the string is unallocated when absent)
-    logical function flex_mskfile_set( pcg_mskfile )
-        type(string), intent(in) :: pcg_mskfile
+    !> whether mskfile was given (the string is unallocated when absent)
+    logical function flex_mskfile_set( mskfile )
+        type(string), intent(in) :: mskfile
         flex_mskfile_set = .false.
-        if( pcg_mskfile%is_allocated() ) flex_mskfile_set = len_trim(pcg_mskfile%to_char()) > 0
+        if( mskfile%is_allocated() ) flex_mskfile_set = len_trim(mskfile%to_char()) > 0
     end function flex_mskfile_set
 
-    !> idempotent: the envelope at the covariance box when pcg_mskfile is set on the PCG backend
-    subroutine flex_env_new( self, rec_backend, pcg_mskfile, box, smpd, mskdiam, box_crop, smpd_crop )
-        class(flex_pcg_environment), intent(inout) :: self
-        character(len=*),            intent(in)    :: rec_backend
-        type(string),                intent(in)    :: pcg_mskfile
+    !> idempotent: the envelope at the covariance box when mskfile is set
+    subroutine flex_env_new( self, mskfile, box, smpd, mskdiam, box_crop, smpd_crop )
+        class(flex_support_environment), intent(inout) :: self
+        type(string),                intent(in)    :: mskfile
         integer,                     intent(in)    :: box, box_crop
         real,                        intent(in)    :: smpd, mskdiam, smpd_crop
         call self%kill
         self%l_initialized = .true.
-        self%l_active = trim(rec_backend) == 'pcg' .and. flex_mskfile_set(pcg_mskfile)
+        self%l_active = flex_mskfile_set(mskfile)
         if( .not. self%l_active ) return
-        call flex_pcg_support_volume(pcg_mskfile, box, smpd, mskdiam, box_crop, smpd_crop, self%envelope, &
+        call flex_support_volume(mskfile, box, smpd, mskdiam, box_crop, smpd_crop, self%envelope, &
             &'covariance box')
     end subroutine flex_env_new
 
     !> Clone an already-resampled support environment without reading the mask again.
     subroutine flex_env_copy_from( self, source )
-        class(flex_pcg_environment), intent(inout) :: self
-        class(flex_pcg_environment), intent(in)    :: source
+        class(flex_support_environment), intent(inout) :: self
+        class(flex_support_environment), intent(in)    :: source
         if( .not. source%l_initialized ) THROW_HARD('flex_env_copy_from: source environment is not initialized')
         call self%kill
         self%l_initialized = .true.
@@ -1605,23 +1626,23 @@ contains
     end subroutine flex_env_copy_from
 
     subroutine flex_env_kill( self )
-        class(flex_pcg_environment), intent(inout) :: self
+        class(flex_support_environment), intent(inout) :: self
         call self%envelope%kill
         self%l_active = .false.
         self%l_initialized = .false.
     end subroutine flex_env_kill
 
     logical function flex_env_active( self )
-        class(flex_pcg_environment), intent(in) :: self
+        class(flex_support_environment), intent(in) :: self
         flex_env_active = self%l_initialized .and. self%l_active
     end function flex_env_active
 
 
     !> the window every basis-shaped volume is multiplied by: the envelope when it is set, else the
-    !! soft sphere of the gridding path (mask3D_soft at msk_crop). Typed entry points on purpose: a
+    !! soft sphere (mask3D_soft at msk_crop). A typed entry point on purpose: a
     !! class(image) dummy segfaulted at -O3 on the first call of the M-step tail (gfortran codegen).
     subroutine flex_window_apply( self, img, box_crop, msk_crop )
-        class(flex_pcg_environment), intent(inout) :: self
+        class(flex_support_environment), intent(inout) :: self
         type(image),                 intent(inout) :: img !< at the covariance box
         integer,                     intent(in)    :: box_crop
         real,                        intent(in)    :: msk_crop
@@ -1637,27 +1658,9 @@ contains
         endif
     end subroutine flex_window_apply
 
-    !> the same for a reconstructor (the initial basis is built on one)
-    subroutine flex_window_apply_rec( self, rec, box_crop, msk_crop )
-        class(flex_pcg_environment), intent(inout) :: self
-        type(reconstructor),         intent(inout) :: rec
-        integer,                     intent(in)    :: box_crop
-        real,                        intent(in)    :: msk_crop
-        real, pointer :: rp(:,:,:)
-        if( .not. self%l_initialized ) THROW_HARD('flex_window_apply_rec: flex environment is not initialized')
-        if( self%l_active )then
-            if( any(rec%get_ldim() /= box_crop) ) THROW_HARD('flex_window_apply_rec: volume is not at the covariance box')
-            if( rec%is_ft() ) call rec%ifft
-            call rec%get_rmat_ptr(rp)
-            call window_product(self, rp, box_crop)
-        else
-            if( msk_crop > TINY ) call rec%mask3D_soft(msk_crop, backgr=0.)
-        endif
-    end subroutine flex_window_apply_rec
-
     !> elementwise product with the envelope on the logical box (loops: no array temporary)
     subroutine window_product( self, rp, b )
-        class(flex_pcg_environment), intent(inout)          :: self
+        class(flex_support_environment), intent(inout)          :: self
         real,                        pointer, intent(inout) :: rp(:,:,:)
         integer,                     intent(in)             :: b
         real, pointer :: wp(:,:,:)
@@ -1674,15 +1677,15 @@ contains
     end subroutine window_product
 
     !> the solver's support at the covariance box: the envelope when set, else the sphere
-    subroutine flex_pcg_install_window( self, op, khi, msk_crop )
-        class(flex_pcg_environment), intent(inout) :: self
-        type(flex_pcg_t),            intent(inout) :: op
+    subroutine flex_install_window( self, op, khi, msk_crop )
+        class(flex_support_environment), intent(inout) :: self
+        type(flex_coupled_op),            intent(inout) :: op
         integer,                     intent(in)    :: khi
         real,                        intent(in)    :: msk_crop
-        if( .not. self%l_initialized ) THROW_HARD('flex_pcg_install_window: flex environment is not initialized')
+        if( .not. self%l_initialized ) THROW_HARD('flex_install_window: flex environment is not initialized')
         if( self%l_active )then
             call op%set_window_volume(self%envelope)
-            write(logfhandle,'(A,F6.3)') '>>> FLEX_PCA PCG support: envelope window (pcg_mskfile), hard support fraction ', &
+            write(logfhandle,'(A,F6.3)') '>>> FLEX_PCA PCG support: envelope window (mskfile), hard support fraction ', &
                 &sum(op%mask)/real(size(op%mask))
         else
             if( msk_crop > TINY ) call op%set_window_sphere(msk_crop)
@@ -1690,6 +1693,6 @@ contains
         ! the band the planes carry (projected_model_kfromto) plus two shells of margin: the
         ! accumulators and packed kernels of every operator live only on the points this band reaches
         call op%set_band(khi + 2)
-    end subroutine flex_pcg_install_window
+    end subroutine flex_install_window
 
-end module simple_flex_pca_pcg
+end module simple_flex_pca_coupled_op

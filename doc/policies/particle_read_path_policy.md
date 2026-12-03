@@ -75,11 +75,11 @@ reads its batches from the stacks. Each particle's alignment preparation
 normalizes and transforms the full box. The unshifted Fourier crop of that
 transform, back in real space, is the observation the reconstruction would
 make from the same image (`prep_rec_observation`, before its taper). The
-batch keeps it at `box_crop` in the particle's slot. The reconstruction (both
-backends) takes its observations from these records. It does not read the
+batch keeps it at `box_crop` in the particle's slot. The reconstruction takes
+its observations from these records. It does not read the
 stacks or transform the full box again. The outputs are bit for bit those of
 the raw buffer, and the buffer is `(box/box_crop)^2` smaller. One exception:
-the PCG backend's own observation image transforms with several threads when
+the PCG reconstruction's own observation image transforms with several threads when
 `box_crop` is 200 or more, and a record is transformed on one thread, so there
 the two may differ by rounding. A particle without a record is read from the
 stacks.

@@ -342,7 +342,7 @@ contains
         end subroutine write_radial_profiles
 
         ! one row per atom in the order of _ATMS.pdb and _atoms.csv; one posterior column per class, POST1 to POSTK; then
-        ! the three columns of the atomicity prior (simple_rec3D_pcg_strategy): the fully occupied intensity of the atom's
+        ! the three columns of the atomicity prior (simple_rec3D_exec): the fully occupied intensity of the atom's
         ! class at its coordination, the same averaged over the posterior, and the fitted intensity over the former, capped
         ! at one; then the standard error of the atom's class posterior and the coordination spread its variance carries
         subroutine write_species_table

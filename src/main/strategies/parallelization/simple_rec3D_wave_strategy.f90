@@ -19,12 +19,12 @@ use simple_sigma2_files,        only: load_sigma2
 use simple_nlcg_solver,         only: nlcg_objective, nlcg_solver_options, nlcg_solver_outcome, nlcg_solve
 use simple_wave_imaging,        only: WAVE_PROJECTION, WAVE_FIRST_BORN, WAVE_RYTOV, WAVE_MSLICE
 use simple_wave_projector,      only: wave_projector
-use simple_reconstructor_pcg,   only: reconstructor_pcg, pcg_solver_outcome, PCG_LAMBDA, PCG_OP_KERNEL, &
-    &handle_cold_restart_outcome, validate_solved_map, report_pcg_solve
+use simple_reconstructor,   only: reconstructor, pcg_solver_outcome, REC_LAMBDA, REC_OP_KERNEL, &
+    &handle_cold_restart_outcome, validate_solved_map, report_rec_solve
 use simple_matcher_ptcl_io,     only: prepimgbatch, killimgbatch, ptcl_read_session, rec_state_half, rec_obs_oris, &
     &rec_obs_inv_sig2, read_rec_obs_batch, ptcl_buffer_budget, fill_pass_buffer, release_pass_buffer, &
     &pass_buffer_status_name
-use simple_rec3D_pcg_strategy,  only: set_pcg_solve_support, calculate_pcg_state_diagnostics, accumulate_pcg_state_half
+use simple_rec3D_exec,  only: set_rec_solve_support, calculate_rec_state_diagnostics, accumulate_rec_state_half
 use simple_halfmap_diagnostics, only: halfmap_diagnostics_result, write_halfmap_diagnostics
 use simple_refine3D_fnames,     only: refine3D_state_halfvol_fname, refine3D_state_vol_fname, refine3D_fsc_fname, &
     &refine3D_resolution_txt_fbody, refine3D_state_vol_suffix_fname
@@ -53,7 +53,7 @@ type, extends(nlcg_objective) :: rec3D_wave_objective
     private
     class(parameters),        pointer     :: params  => null()
     class(builder),           pointer     :: build   => null()
-    class(reconstructor_pcg), pointer     :: pcgop   => null()
+    class(reconstructor), pointer     :: recop   => null()
     type(wave_projector),     allocatable :: wp
     type(ptcl_read_session),  allocatable :: rsess
     type(image),              allocatable :: obs(:)        !< per-thread observation work images
@@ -87,7 +87,7 @@ contains
     subroutine exec_rec3D_wave( params, build )
         type(parameters), target, intent(inout) :: params
         type(builder),    target, intent(inout) :: build
-        type(reconstructor_pcg),    allocatable, target :: pcgops(:)
+        type(reconstructor),    allocatable, target :: recops(:)
         type(raw_density)                               :: d_raws(2)
         type(rec3D_wave_objective), allocatable         :: obj
         type(ptcl_read_session),    allocatable         :: rsess
@@ -128,7 +128,7 @@ contains
         if( model == WAVE_PROJECTION .and. kappa /= 0 ) THROW_HARD('wave_model=projection samples the central section: ewald=no')
         if( model == WAVE_MSLICE .and. kappa == 0 ) THROW_HARD('wave_model=multislice propagates through the box: ewald=neg or pos')
         if( params%total_dose <= 0. ) THROW_HARD('total_dose must be positive; reconstruct3D_wave')
-        if( trim(params%automsk) /= 'no' ) THROW_HARD('reconstruct3D_wave solves on the mskdiam sphere or pcg_mskfile: automsk=no')
+        if( trim(params%automsk) /= 'no' ) THROW_HARD('reconstruct3D_wave solves on the mskdiam sphere or mskfile: automsk=no')
         ! the gain from relative intensity to the particles, normalised to unit noise at the native box
         gain = sqrt(params%total_dose) * params%smpd
         call ensure_field_halves(build%spproj, params%oritype, params%projfile)
@@ -167,7 +167,7 @@ contains
             write(logfhandle,'(A,I0,A)') '>>> RECONSTRUCT3D_WAVE: STATE ', state, ' particle buffer: '// &
                 &pass_buffer_status_name(buffer_status)
             ! the flat PCG start of each half, and the scale of its map in volts
-            allocate(pcgops(2))
+            allocate(recops(2))
             call state_scale(halves(1:nhalf(1),1), kv)
             call state_scale(halves(1:nhalf(2),2), kv2)
             if( abs(kv - kv2) > 1.e-3 ) THROW_HARD('the halves of a state differ in voltage; reconstruct3D_wave')
@@ -176,24 +176,24 @@ contains
                 call base_solve(ihalf, halves(1:nhalf(ihalf),ihalf), vols(ihalf))
             end do
             support_kind = 'sphere'
-            if( params%pcg_mskfile%is_allocated() )then
-                if( len_trim(params%pcg_mskfile%to_char()) > 0 ) support_kind = 'explicit'
+            if( params%mskfile%is_allocated() )then
+                if( len_trim(params%mskfile%to_char()) > 0 ) support_kind = 'explicit'
             endif
             call avg%copy(vols(1))
             call avg%add(vols(2))
             call avg%mul(0.5)
-            call calculate_pcg_state_diagnostics(params, state, 'WAVE START', vols(1), vols(2), avg, diag, &
+            call calculate_rec_state_diagnostics(params, state, 'WAVE START', vols(1), vols(2), avg, diag, &
                 &.false., support_kind%to_char())
             ! each half: the ML prior from the pair's FSC, the regularized flat map, then the wave solve
             do ihalf = 1, 2
-                call pcgops(ihalf)%set_ml_prior(diag%fsc, params%tau, params%hp)
+                call recops(ihalf)%set_ml_prior(diag%fsc, params%tau, params%hp)
                 call regularize_start(ihalf, vols(ihalf), xreg)
                 ! the flat start beside the wave maps: the flat model under the same prior and support
                 call vols(ihalf)%set_rmat(xreg, .false.)
                 fname = refine3D_state_vol_suffix_fname(state, '_'//trim(HALF_NAMES(ihalf))//'_flat')
                 call vols(ihalf)%write(fname)
                 allocate(obj)
-                call obj%new(params, build, pcgops(ihalf), halves(1:nhalf(ihalf),ihalf), model, kappa, gain, &
+                call obj%new(params, build, recops(ihalf), halves(1:nhalf(ihalf),ihalf), model, kappa, gain, &
                     &scale_volts)
                 v = xreg / scale_volts
                 opts%tag = 'WAVE STATE '//int2str_pad(state,2)//' '//trim(HALF_NAMES(ihalf))
@@ -208,14 +208,14 @@ contains
                 ! the regularized map and the unfiltered one (the Wiener factor undone), at SIMPLE's scale
                 call vols(ihalf)%set_rmat(v * scale_volts, .false.)
                 x = v
-                call pcgops(ihalf)%unshrink_by_ml_prior(x)
-                call pcgops(ihalf)%get_solve_support(supp)
+                call recops(ihalf)%unshrink_by_ml_prior(x)
+                call recops(ihalf)%get_solve_support(supp)
                 x = x * supp
                 call unfil(ihalf)%new([params%box_crop,params%box_crop,params%box_crop], params%smpd_crop)
                 call unfil(ihalf)%set_rmat(x * scale_volts, .false.)
-                call pcgops(ihalf)%kill
+                call recops(ihalf)%kill
             end do
-            deallocate(pcgops)
+            deallocate(recops)
             ! the maps, and the FSC of the unfiltered pair
             do ihalf = 1, 2
                 fname = refine3D_state_halfvol_fname(state, trim(HALF_NAMES(ihalf)))
@@ -231,7 +231,7 @@ contains
             call avg%copy(unfil(1))
             call avg%add(unfil(2))
             call avg%mul(0.5)
-            call calculate_pcg_state_diagnostics(params, state, 'WAVE', unfil(1), unfil(2), avg, diag, &
+            call calculate_rec_state_diagnostics(params, state, 'WAVE', unfil(1), unfil(2), avg, diag, &
                 &.false., support_kind%to_char())
             fname = refine3D_fsc_fname(state)
             call arr2file(diag%fsc, fname)
@@ -268,30 +268,30 @@ contains
         end subroutine state_scale
 
         !> the flat PCG solve of one half from its particle pass (the PCG worker's accumulation and the master's
-        !! base solve in one process); pcgops(ihalf_here) keeps its finalized operator for the regularization
+        !! base solve in one process); recops(ihalf_here) keeps its finalized operator for the regularization
         subroutine base_solve( ihalf_here, pinds_here, vol )
             integer,     intent(in)    :: ihalf_here, pinds_here(:)
             type(image), intent(inout) :: vol
-            type(pcg_solver_outcome) :: pcg_outcome
+            type(pcg_solver_outcome) :: rec_outcome
             real, allocatable        :: rel_res_hist(:), xbase(:,:,:)
             real(timer_int_kind)     :: rt_prep
             integer(timer_int_kind)  :: t0, t1, rate
             integer                  :: niters
             call system_clock(t0, rate)
-            associate( op => pcgops(ihalf_here) )
-            call op%new(params%box_crop, params%smpd_crop, PCG_LAMBDA, fft_nthreads=params%nthr)
-            call set_pcg_solve_support(op, params)
+            associate( op => recops(ihalf_here) )
+            call op%new(params%box_crop, params%smpd_crop, REC_LAMBDA, fft_nthreads=params%nthr)
+            call set_rec_solve_support(op, params)
             rt_prep = 0.
-            call accumulate_pcg_state_half(params, build, rsess, ihalf_here-1, pinds_here, op, rt_prep)
+            call accumulate_rec_state_half(params, build, rsess, ihalf_here-1, pinds_here, op, rt_prep)
             call op%end_accum(.true., d_raws(ihalf_here)%d)
-            call op%set_op_mode(PCG_OP_KERNEL)
+            call op%set_op_mode(REC_OP_KERNEL)
             allocate(xbase(params%box_crop,params%box_crop,params%box_crop), source=0.0)
-            call op%solve_with_cold_restart(xbase, .false., params%maxits_pcg, params%rtol, rel_res_hist, niters, pcg_outcome)
-            call handle_cold_restart_outcome(pcg_outcome, 'wave start', trim(HALF_NAMES(ihalf_here)), 'base')
+            call op%solve_with_cold_restart(xbase, .false., params%maxits_rec, params%rtol, rel_res_hist, niters, rec_outcome)
+            call handle_cold_restart_outcome(rec_outcome, 'wave start', trim(HALF_NAMES(ihalf_here)), 'base')
             call validate_solved_map(xbase, 'wave start', state, trim(HALF_NAMES(ihalf_here)), 'base')
             call system_clock(t1)
-            call report_pcg_solve('WAVE START', state, trim(HALF_NAMES(ihalf_here)), 'base', size(pinds_here), niters, &
-                &real(t1-t0,dp)/real(rate,dp), pcg_outcome)
+            call report_rec_solve('WAVE START', state, trim(HALF_NAMES(ihalf_here)), 'base', size(pinds_here), niters, &
+                &real(t1-t0,dp)/real(rate,dp), rec_outcome)
             end associate
             call vol%new([params%box_crop,params%box_crop,params%box_crop], params%smpd_crop)
             call vol%set_rmat(xbase, .false.)
@@ -304,20 +304,20 @@ contains
             integer,           intent(in)                 :: ihalf_here
             type(image),       intent(in)                 :: vol
             real,              allocatable, intent(inout) :: xout(:,:,:)
-            type(pcg_solver_outcome) :: pcg_outcome
+            type(pcg_solver_outcome) :: rec_outcome
             real, allocatable        :: rel_res_hist(:), x_cf(:,:,:)
             integer(timer_int_kind)  :: t0, t1, rate
             integer                  :: niters
             call system_clock(t0, rate)
-            call pcgops(ihalf_here)%regularize_finalized(d_raws(ihalf_here)%d)
-            call pcgops(ihalf_here)%set_op_mode(PCG_OP_KERNEL)
+            call recops(ihalf_here)%regularize_finalized(d_raws(ihalf_here)%d)
+            call recops(ihalf_here)%set_op_mode(REC_OP_KERNEL)
             xout = vol%get_rmat()
-            call pcgops(ihalf_here)%solve_regularized(xout, params%maxits_ml, rel_res_hist, niters, pcg_outcome, x_cf)
-            call handle_cold_restart_outcome(pcg_outcome, 'wave start', trim(HALF_NAMES(ihalf_here)), 'ml')
+            call recops(ihalf_here)%solve_regularized(xout, params%maxits_ml, rel_res_hist, niters, rec_outcome, x_cf)
+            call handle_cold_restart_outcome(rec_outcome, 'wave start', trim(HALF_NAMES(ihalf_here)), 'ml')
             call validate_solved_map(xout, 'wave start', state, trim(HALF_NAMES(ihalf_here)), 'ml')
             call system_clock(t1)
-            call report_pcg_solve('WAVE START', state, trim(HALF_NAMES(ihalf_here)), 'ml', nhalf(ihalf_here), niters, &
-                &real(t1-t0,dp)/real(rate,dp), pcg_outcome)
+            call report_rec_solve('WAVE START', state, trim(HALF_NAMES(ihalf_here)), 'ml', nhalf(ihalf_here), niters, &
+                &real(t1-t0,dp)/real(rate,dp), rec_outcome)
             if( allocated(x_cf) ) deallocate(x_cf)
         end subroutine regularize_start
 
@@ -362,14 +362,14 @@ contains
 
     ! THE OBJECTIVE
 
-    !> the objective of the particles pinds_here (one half of a state) on the operator pcgop_here, which
+    !> the objective of the particles pinds_here (one half of a state) on the operator recop_here, which
     !! holds the half's ML prior and preconditioner; model, kappa_here, gain_here as wave_projector%new;
     !! scale_volts the PCG map's scale per volt
-    subroutine objective_new( self, params, build, pcgop_here, pinds_here, model, kappa_here, gain_here, scale_volts )
+    subroutine objective_new( self, params, build, recop_here, pinds_here, model, kappa_here, gain_here, scale_volts )
         class(rec3D_wave_objective),      intent(inout)         :: self
         class(parameters),                target, intent(inout) :: params
         class(builder),                   target, intent(inout) :: build
-        class(reconstructor_pcg),         target, intent(inout) :: pcgop_here
+        class(reconstructor),         target, intent(inout) :: recop_here
         integer,                          intent(in)            :: pinds_here(:), model, kappa_here
         real,                             intent(in)            :: gain_here, scale_volts
         type(oris)           :: selection
@@ -379,7 +379,7 @@ contains
         call self%kill
         self%params => params
         self%build  => build
-        self%pcgop  => pcgop_here
+        self%recop  => recop_here
         self%n      =  size(pinds_here)
         self%box    =  params%box_crop
         ! PCG's normal operator and prior carry boxpd^3 beside kappa^2: its adjoint folds without the 1/boxpd^3 of
@@ -420,7 +420,7 @@ contains
             call self%wp%prep_particles(selection)
         endif
         call selection%kill
-        self%lims2 = pcgop_here%get_lims2()
+        self%lims2 = recop_here%get_lims2()
         self%sqlp  = self%lims2(1,2)**2
         allocate(self%ybatch(self%lims2(1,1):self%lims2(1,2), self%lims2(2,1):self%lims2(2,2), MAXIMGBATCHSZ))
         allocate(self%ysub(self%lims2(1,1):self%lims2(1,2), self%lims2(2,1):self%lims2(2,2), self%nsub))
@@ -435,7 +435,7 @@ contains
             call read_rec_obs_batch(params, build, self%rsess, self%pinds, batchlims, self%obs, self%lims2, self%sqlp, &
                 &self%ysub(:,:,batchlims(1):batchlims(2)), self%rt_prep)
         end do
-        call pcgop_here%get_solve_support(self%supp)
+        call recop_here%get_solve_support(self%supp)
     end subroutine objective_new
 
     integer function objective_size( self ) result( n )
@@ -465,7 +465,7 @@ contains
             loss = loss + self%wp%loss_grad(self%ybatch(:,:,1:nb), nb, i)
         end do
         call self%wp%get_grad(g3)
-        q    = self%pcgop%apply_ml_prior(x3)
+        q    = self%recop%apply_ml_prior(x3)
         loss = loss + 0.5_dp * self%kappa2 * sum(real(x3,dp) * real(q,dp))
         g3   = g3 + real(self%kappa2) * q
         self%npasses = self%npasses + 1
@@ -482,7 +482,7 @@ contains
         call self%wp%set_volume(x3)
         call self%wp%set_direction(d3)
         curv = self%subscale * self%wp%curvature(self%nsub, 1)
-        q    = self%pcgop%apply_ml_prior(d3)
+        q    = self%recop%apply_ml_prior(d3)
         curv = curv + self%kappa2 * sum(real(d3,dp) * real(q,dp))
         self%nsubpasses = self%nsubpasses + 1
     end function objective_curvature
@@ -501,8 +501,8 @@ contains
         call self%wp%set_volume(x3)
         call self%wp%set_direction(d3)
         call self%wp%line_losses(self%ysub, self%nsub, 1, t, losses)
-        qx  = self%pcgop%apply_ml_prior(x3)
-        qd  = self%pcgop%apply_ml_prior(d3)
+        qx  = self%recop%apply_ml_prior(x3)
+        qd  = self%recop%apply_ml_prior(d3)
         pxx = sum(real(x3,dp) * real(qx,dp))
         pxd = sum(real(x3,dp) * real(qd,dp))
         pdd = sum(real(d3,dp) * real(qd,dp))
@@ -517,7 +517,7 @@ contains
         real, pointer :: r3(:,:,:), z3(:,:,:)
         r3(1:self%box,1:self%box,1:self%box) => r
         z3(1:self%box,1:self%box,1:self%box) => z
-        z3 = self%pcgop%apply_preconditioner(r3)
+        z3 = self%recop%apply_preconditioner(r3)
     end subroutine objective_precond
 
     real(dp) function objective_dot( self, a, b ) result( value )
@@ -578,7 +578,7 @@ contains
         if( allocated(self%ybatch) ) deallocate(self%ybatch)
         if( allocated(self%ysub)   ) deallocate(self%ysub)
         if( allocated(self%supp)   ) deallocate(self%supp)
-        nullify(self%params, self%build, self%pcgop)
+        nullify(self%params, self%build, self%recop)
         self%n = 0; self%nsub = 0; self%box = 0
         self%kappa2 = 0.0_dp; self%subscale = 1.0_dp; self%gain = 1.0
         self%npasses = 0; self%nsubpasses = 0

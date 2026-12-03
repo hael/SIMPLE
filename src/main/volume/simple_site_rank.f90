@@ -405,7 +405,7 @@ contains
 
     end subroutine site_em
 
-    !> ranks the tail starts of the latent directions z(:,dirs) inside the site mask params%pcg_mskfile: one site EM per start,
+    !> ranks the tail starts of the latent directions z(:,dirs) inside the site mask params%mskfile: one site EM per start,
     !! the endpoints' cross-half deviation Grams, the endpoint merge into poles and the pole rule; writes site_seeds.txt
     !! (one state per project row, 0 = outside), site_poles.txt and site_pole_rule.txt
     subroutine rank( self, params, nrows, z, dirs )
@@ -432,7 +432,7 @@ contains
         rows    = self%rows
         n       = self%n
         ntail   = min(15000, n / 6)
-        sm      = self%site_mask(params%pcg_mskfile)
+        sm      = self%site_mask(params%mskfile)
         call starts_of
         ne = size(names)
         allocate(posts(n,ne), cls2(ne))

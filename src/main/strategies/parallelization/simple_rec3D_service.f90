@@ -1,5 +1,5 @@
 !@descr: reconstruction service: state maps from explicit particle rows, for reconstruct3D and its callers
-! A request names the particle rows, the weight source, the backend (gridding or kernel PCG), the
+! A request names the particle rows, the weight source, the
 ! output kind (raw half maps or delivered maps), a file-name prefix, the publication policy and the
 ! dispatch (in this process or the standard queue rounds). The caller owns sampling, sigma2 setup and
 ! the project; the service owns insertion, assembly, post-processing, naming and registration.
@@ -9,26 +9,18 @@ use simple_builder,              only: builder
 use simple_parameters,           only: parameters
 use simple_cmdline,              only: cmdline
 use simple_qsys_env,             only: qsys_env
-use simple_matcher_3Drec,        only: calc_3Drec
-use simple_volassemble_strategy, only: run_volassemble, filter_pcg_nonuniform_maps
 use simple_refine3D_fnames,      only: refine3D_fsc_fname, refine3D_state_vol_fname
-use simple_rec3D_pcg_strategy,   only: execute_rec3D_pcg_worker, execute_rec3D_pcg_distributed_master, remove_pcg_raw_files, &
-    &pcg_assemble_bench, write_pcg_assemble_bench
-use simple_sigma2_files,         only: load_sigma2
+use simple_rec3D_exec,   only: rec3D_worker_exec, rec3D_master_exec, remove_rec_raw_files, &
+    &rec_assemble_bench, write_rec_assemble_bench, filter_rec_nonuniform_maps
 use simple_state_weight_set,     only: state_weight_set, STATE_WEIGHTS_KIND_PARTITION
 implicit none
 
 public :: rec3D_request, rec3D_service
-public :: rec3D_backend_id, rec3D_backend_is_wired
-public :: REC3D_BACKEND_INVALID, REC3D_BACKEND_GRIDDING, REC3D_BACKEND_PCG
 public :: REC3D_WEIGHTS_HARD, REC3D_WEIGHTS_SET, REC3D_WEIGHTS_TABLE, REC3D_OUTPUT_RAW, REC3D_OUTPUT_DELIVERED
 public :: REC3D_DISPATCH_INPROC, REC3D_DISPATCH_QUEUE
 private
 #include "simple_local_flags.inc"
 
-integer,          parameter :: REC3D_BACKEND_INVALID  = 0
-integer,          parameter :: REC3D_BACKEND_GRIDDING = 1
-integer,          parameter :: REC3D_BACKEND_PCG      = 2
 !> weight source: the hard state labels of the particle field
 integer,          parameter :: REC3D_WEIGHTS_HARD     = 1
 !> weight source: the state weight set the project registers (m_estimator=flex; workers open it themselves)
@@ -47,7 +39,6 @@ type :: rec3D_request
     integer, allocatable :: pinds(:)                         !< particle rows of the field, increasing
     real,    allocatable :: weights_table(:,:)               !< REC3D_WEIGHTS_TABLE: (size(pinds), nstates)
     integer              :: weights  = REC3D_WEIGHTS_HARD
-    integer              :: backend  = REC3D_BACKEND_GRIDDING
     integer              :: output   = REC3D_OUTPUT_DELIVERED
     type(string)         :: prefix                           !< blank: the canonical recvol_stateNN names
     logical              :: register = .false.               !< state maps and FSCs into the project out segment
@@ -76,7 +67,6 @@ type :: rec3D_service
     type(qsys_env), allocatable :: qenv
     type(chash),    allocatable :: job_descr
     integer                     :: dispatch    = REC3D_DISPATCH_INPROC
-    integer                     :: nthr_master = 1
     logical                     :: exists      = .false.
   contains
     procedure :: new
@@ -86,34 +76,16 @@ end type rec3D_service
 
 contains
 
-    pure integer function rec3D_backend_id(name) result(backend_id)
-        character(len=*), intent(in) :: name
-        select case(trim(name))
-            case('gridding')
-                backend_id = REC3D_BACKEND_GRIDDING
-            case('pcg')
-                backend_id = REC3D_BACKEND_PCG
-            case DEFAULT
-                backend_id = REC3D_BACKEND_INVALID
-        end select
-    end function rec3D_backend_id
-
-    pure logical function rec3D_backend_is_wired(backend_id) result(l_wired)
-        integer, intent(in) :: backend_id
-        l_wired = backend_id == REC3D_BACKEND_GRIDDING .or. backend_id == REC3D_BACKEND_PCG
-    end function rec3D_backend_is_wired
-
     !> For the queue dispatch, the partitions (balanced over the particles with state > 0) and the
-    !! job description of cline; nthr_master is the thread count of master-side assembly
-    subroutine new( self, params, build, cline, dispatch, nthr_master )
+    !! job description of cline
+    subroutine new( self, params, build, cline, dispatch )
         class(rec3D_service), intent(inout) :: self
         type(parameters),     intent(inout) :: params
         type(builder),        intent(inout) :: build
         class(cmdline),       intent(inout) :: cline
-        integer,              intent(in)    :: dispatch, nthr_master
+        integer,              intent(in)    :: dispatch
         call self%kill
         self%dispatch    = dispatch
-        self%nthr_master = nthr_master
         select case(dispatch)
             case(REC3D_DISPATCH_INPROC)
             case(REC3D_DISPATCH_QUEUE)
@@ -147,7 +119,6 @@ contains
             case DEFAULT
                 THROW_HARD('unsupported weight source; rec3D_service%execute')
         end select
-        if( .not. rec3D_backend_is_wired(request%backend) ) THROW_HARD('unsupported backend; rec3D_service%execute')
         if( .not. allocated(request%pinds) ) THROW_HARD('request without particle rows; rec3D_service%execute')
         if( request%prefix%strlen_trim() > 0 .and. (request%register .or. request%output /= REC3D_OUTPUT_RAW) )then
             THROW_HARD('a file-name prefix applies to unregistered raw output only; rec3D_service%execute')
@@ -229,7 +200,6 @@ contains
             deallocate(self%job_descr)
         endif
         self%dispatch    = REC3D_DISPATCH_INPROC
-        self%nthr_master = 1
         self%exists      = .false.
     end subroutine kill
 
@@ -242,47 +212,19 @@ contains
         class(cmdline),       intent(inout) :: cline
         type(rec3D_request),  intent(in)    :: request
         type(state_weight_set) :: wset
-        type(string)           :: volname
-        integer                :: state
-        logical                :: l_sigma_loaded, l_set, l_table
+        logical                :: l_set, l_table
         l_set   = request%weights == REC3D_WEIGHTS_SET
         l_table = request%weights == REC3D_WEIGHTS_TABLE
         if( l_set ) call wset%new(build%spproj, build%spproj_field)
-        select case(request%backend)
-            case(REC3D_BACKEND_PCG)
-                call remove_pcg_raw_files(params%nstates, params%nparts, params%numlen)
-                if( l_set )then
-                    call execute_rec3D_pcg_worker(params, build, cline, request%pinds, wset)
-                else if( l_table )then
-                    call execute_rec3D_pcg_worker(params, build, cline, request%pinds, wtab=request%weights_table)
-                else
-                    call execute_rec3D_pcg_worker(params, build, cline, request%pinds)
-                endif
-                call assemble_pcg(params, build, cline)
-            case(REC3D_BACKEND_GRIDDING)
-                ! sigma weighting belongs to the Euclidean data objective; ML regularization is a separate
-                ! FSC/SSNR prior applied by volassemble
-                ! (a table caller works in its own process and has its noise model loaded already)
-                if( params%cc_objfun == OBJFUN_EUCLID .and. .not. (l_table .and. allocated(build%esig%sigma2_noise)) )then
-                    call load_sigma2(params, build%pftc, build%esig, build%spproj, build%spproj_field, &
-                        &l_sigma_loaded)
-                    if( .not. l_sigma_loaded ) THROW_HARD('gridding objfun=euclid requires sigma2 files')
-                endif
-                if( l_set )then
-                    call calc_3Drec(params, build, size(request%pinds), request%pinds, wset)
-                else if( l_table )then
-                    call calc_3Drec(params, build, size(request%pinds), request%pinds, wtab=request%weights_table)
-                else
-                    call calc_3Drec(params, build, size(request%pinds), request%pinds)
-                endif
-                call assemble_gridding(params, cline, params%nthr)
-                do state = 1, params%nstates
-                    volname = refine3D_state_vol_fname(state)
-                    params%vols(state) = volname
-                    call cline%set('vol'//int2str(state), volname)
-                end do
-                call volname%kill
-        end select
+        call remove_rec_raw_files(params%nstates, params%nparts, params%numlen)
+        if( l_set )then
+            call rec3D_worker_exec(params, build, cline, request%pinds, wset)
+        else if( l_table )then
+            call rec3D_worker_exec(params, build, cline, request%pinds, wtab=request%weights_table)
+        else
+            call rec3D_worker_exec(params, build, cline, request%pinds)
+        endif
+        call assemble_rec(params, build, cline)
         call wset%kill
     end subroutine execute_inproc
 
@@ -294,7 +236,7 @@ contains
         class(cmdline),       intent(inout) :: cline
         type(rec3D_request),  intent(in)    :: request
         type(string) :: pindfile
-        if( request%backend == REC3D_BACKEND_PCG ) call remove_pcg_raw_files(params%nstates, params%nparts, params%numlen)
+        call remove_rec_raw_files(params%nstates, params%nparts, params%numlen)
         call write_pinds(request%pinds)
         pindfile = simple_abspath(PINDS_FNAME)
         call self%job_descr%set('pindfile', pindfile%to_char())
@@ -302,66 +244,35 @@ contains
         call self%job_descr%delete('pindfile')
         call del_file(PINDS_FNAME)
         call pindfile%kill
-        if( request%backend == REC3D_BACKEND_PCG )then
-            call assemble_pcg(params, build, cline)
-        else
-            call assemble_gridding(params, cline, self%nthr_master)
-        endif
+        call assemble_rec(params, build, cline)
     end subroutine execute_queue
-
-    !> volassemble on the gridding partials; a vol<N> naming this run's own output is dropped when the
-    !! file does not exist yet, so the assembly does not take it as a previous reference
-    subroutine assemble_gridding( params, cline, nthr )
-        type(parameters), intent(in)    :: params
-        class(cmdline),   intent(inout) :: cline
-        integer,          intent(in)    :: nthr
-        type(cmdline)               :: cline_volassemble
-        type(string)                :: volname, vol_in
-        integer                     :: state
-        cline_volassemble = cline
-        call cline_volassemble%set('prg',  'volassemble')
-        call cline_volassemble%set('nthr', nthr)
-        do state = 1, params%nstates
-            volname = refine3D_state_vol_fname(state)
-            if( cline_volassemble%defined('vol'//int2str(state)) )then
-                vol_in = cline_volassemble%get_carg('vol'//int2str(state))
-                if( trim(vol_in%to_char()) == trim(volname%to_char()) )then
-                    if( .not. file_exists(volname) ) call cline_volassemble%delete('vol'//int2str(state))
-                endif
-            endif
-        end do
-        call run_volassemble(cline_volassemble)
-        call cline_volassemble%kill
-        call volname%kill
-        call vol_in%kill
-    end subroutine assemble_gridding
 
     !> The PCG master: reduce the parts' raw accumulators and solve; with nonuniform filtering also the
     !! NU competition and the matching low-pass handoff, so the outputs equal a refinement iteration's.
-    !! Appends the master's PCG_ASSEMBLE bench record (L_BENCH_GLOB)
-    subroutine assemble_pcg( params, build, cline )
+    !! Appends the master's REC_ASSEMBLE bench record (L_BENCH_GLOB)
+    subroutine assemble_rec( params, build, cline )
         type(parameters), intent(inout) :: params
         type(builder),    intent(inout) :: build
         class(cmdline),   intent(inout) :: cline
-        type(pcg_assemble_bench) :: bench
+        type(rec_assemble_bench) :: bench
         integer(timer_int_kind)  :: t_tot, t_handoff
         real, allocatable        :: nu_align_lps(:)
         if( L_BENCH_GLOB ) t_tot = tic()
         if( params%l_nonuniform )then
             allocate(nu_align_lps(params%nstates), source=0.0)
-            call execute_rec3D_pcg_distributed_master(params, build, cline, nu_align_lps=nu_align_lps, bench=bench)
+            call rec3D_master_exec(params, build, cline, nu_align_lps=nu_align_lps, bench=bench)
             if( L_BENCH_GLOB ) t_handoff = tic()
-            call filter_pcg_nonuniform_maps(params, build, nu_align_lps)
+            call filter_rec_nonuniform_maps(params, build, nu_align_lps)
             if( L_BENCH_GLOB ) bench%rt_nu_handoff = toc(t_handoff)
             deallocate(nu_align_lps)
         else
-            call execute_rec3D_pcg_distributed_master(params, build, cline, bench=bench)
+            call rec3D_master_exec(params, build, cline, bench=bench)
         endif
         if( L_BENCH_GLOB )then
             bench%rt_tot = toc(t_tot)
-            call write_pcg_assemble_bench(params, bench)
+            call write_rec_assemble_bench(params, bench)
         endif
-    end subroutine assemble_pcg
+    end subroutine assemble_rec
 
     !> The state maps and FSCs into the project out segment. A state this run did not reconstruct (no
     !! particles, or no weight) has no FSC file: assembly dropped it, and its entries are left as they are

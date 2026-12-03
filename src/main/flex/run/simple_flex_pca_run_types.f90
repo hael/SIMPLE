@@ -1,7 +1,6 @@
 !@descr: flex_pca run session: values that outlive one application phase
 module simple_flex_pca_run_types
 use simple_core_module_api,  only: dp, simple_exception
-use simple_reconstructor,    only: reconstructor
 use simple_flex_pca_records, only: flex_selection, flex_fit_model, flex_latent, flex_state_set, flex_latent_readout
 implicit none
 private

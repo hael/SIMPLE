@@ -58,9 +58,9 @@ The probabilistic routes have no pre-step:
 ## Current Partial Artifact
 
 `simple_strategy3D_matcher.f90` writes partition-local current updates after
-the assignment barrier (`write_partial_recs`): per state and half, partial
-even/odd sums and rho files (`simple_matcher_3Drec.f90`, one standalone
-half-map reconstructor at a time), or the PCG worker's raw accumulators.
+the assignment barrier (`write_partial_recs`): per state and half, the PCG
+worker's raw accumulators (`rec_raw_stateNN_{even,odd}_partPP.bin`; planes from
+`simple_matcher_3Drec.f90`).
 
 This is not a final reference yet. It is the current fractional update,
 partitioned for assembly.
@@ -74,28 +74,26 @@ explicitly changes.
 
 ## Assembly and Trailing Reconstruction
 
-`simple_volassemble_strategy.f90::volassemble_exec` owns gridding volume
-assembly (`commander_volassemble` is a thin wrapper; the distributed master
-calls the routine on its own builder):
+The PCG master (`rec3D_master_exec` in
+`simple_rec3D_exec.f90`; the refine3D master calls it on its own builder
+through `assemble_refine3D_rec`) owns volume assembly:
 
-- It reduces partial reconstructions (`restore_state_from_parts`).
-- It always computes realized per-state fractions `f`
-  (`determine_trailing_update_fraction`); the applied map-update weight `u`
-  equals `f` unless a single-state `ufrac_trec` override is parsed
+- It reduces the parts' raw accumulators (`add_raw_accum`).
+- It always computes realized per-state fractions `f`; the applied map-update
+  weight `u` equals `f` unless a single-state `ufrac_trec` override is parsed
   (`l_ufrac_trec_defined`).
 - If `trail_rec=yes`, trailing happens in the accumulator domain
-  (`blend_trailing_accumulators`), mirroring 2D class-average restoration. The
-  previous artifact is the per-state chain `trailrec_stateNN_{even,odd}.mrc` +
-  `rho_*` files + `trailrec_stateNN.txt` manifest: blended, unregularized e/o
-  Fourier sums and sampling densities at the mass `M` the manifest records.
+  (`set_chain_blend_weights`, `scale_raw_accum`), mirroring 2D class-average
+  restoration. The previous artifact is the per-state chain
+  `rec_trail_stateNN_{even,odd}.bin` + `rec_trail_stateNN.txt` manifest:
+  blended raw e/o accumulators at the mass `M` the manifest records.
   With `N`, `n` and `f = n/N` from the merged project, the population rule
   (`population_blend_weights`, `simple_oris`) gives:
 
 ```text
 s = u / f                 (current partials; 1 by default)
 w = (1 - u) * N / M       (chain; 1 - u when the population is unchanged)
-trailed_sums_eo = s * current_partial_sums_eo + w * chain_sums_eo
-trailed_rho_eo  = s * current_partial_rho_eo  + w * chain_rho_eo
+trailed_raw_eo = s * current_partial_raw_eo + w * chain_raw_eo
 M_new = s*n + w*M = N
 ```
 
@@ -104,15 +102,13 @@ M_new = s*n + w*M = N
   population: first-time particles add mass, deactivated rows take their
   share with them.
 - The blended accumulators are written back as the new chain BEFORE
-  restoration, because ML regularization adds 1/tau^2 to rho in place.
-- A single sampling-density correction after the blend restores the trailed
-  halves, so each Fourier component is weighted by its accumulated sampling
-  density. The FSC is estimated post-blend from the restored trailed halves and
+  `end_accum`, which consumes them.
+- A single solve after the blend gives the trailed halves. The FSC is estimated post-blend from the restored trailed halves and
   describes the artifact written to disk; the merged volume and nonuniform-filter
   inputs are derived from the same blended statistics.
 - Chain start (chain absent, blend due): no blend. The chain is seeded with the
   current partials scaled by `1/f`, so the stored chain carries full-dataset
-  mass (`M = N`), and the current partials are scaled back by `f` and restored,
+  mass (`M = N`), and the current partials are scaled back by `f` and solved,
   so this iteration's halves, FSC, merged volume and nonuniform-filter inputs
   are those of the current sample alone. Finished half maps are never blended
   and the previous volumes are not read. Without the `1/f` normalization a
@@ -121,34 +117,29 @@ M_new = s*n + w*M = N
   10 percent update would act like ~53 percent. From the next iteration every
   blend uses the chain.
 - No sample (realized fraction below 0.001 with at least one sampled particle):
-  a valid chain carries unchanged and the iteration is restored from it;
+  a valid chain carries unchanged and the iteration is solved from it;
   without a chain the state is carried forward (previous volume kept, nothing
   written) when the directory holds its previous volume, half maps and FSC
   file; with neither, the run stops with an error (a map of the sample alone
-  would be degenerate). In a multi-state run a state with no partials at all is
-  dropped before any trailing code runs (`determine_dropped_states`).
+  would be degenerate). In a multi-state run a state with no particles at all is
+  dropped before any trailing code runs (`find_empty_states`).
 - Full-weight seeding: a stage-boundary full reconstruction writes the chain at
   full-dataset weight when the internal `trail_seed=yes` cline handshake is set
   (`simple_solve3D_utils.f90::calc_rec`, gated on the consuming stage's
   `trail_rec`); the seed records the rows `sample4rec` reconstructs.
 - Artifact-set integrity: the manifest is deleted before and rewritten after
-  the four data files, recording per-component byte sizes, a generation
+  the two data files, recording per-component byte sizes, a generation
   counter, the format version, `M`, the contributor count, the state weight
   set identity, and provenance (box, sampling, particle population, state
-  layout). `validate_trail_chain` accepts a chain only when the manifest
-  parses, the provenance and weight-set identity match, every component size
-  matches, and the grid is not larger than the current one with the same
+  layout). `discard_stale_trail_chain_pair` accepts a chain only when the
+  manifest parses, the provenance and weight-set identity match, every component
+  size matches, and the grid is not larger than the current one with the same
   physical extent; any failure discards the complete set and re-seeds.
 - Continued runs from another directory carry chains over as complete sets
   only, destination cleaned first and manifest copied last
   (`simple_refine3D_strategy.f90::carry_over_trail_rec_chains`).
-- The PCG backend's master (`simple_rec3D_pcg_strategy.f90`) follows the same
-  rules on its raw accumulators; its halves share a `pcg_trail_stateNN.txt`
-  manifest.
-- The recurrence, population rule, override weighting, chain-start
-  normalization and the chain-start iteration's current-sample-only map are
-  covered by the deterministic `trailing-reconstruction blend` sub-suite of the
-  fast gate (`simple_test_exec test=unit_image suite=trailing_reconstruction_blend`).
+- The population rule is covered by `test=unit_ori suite=orientation_collection`,
+  the manifest by `unit_reconstruction suite=trailing_chain_identity`.
 
 The chain files become the previous artifact for the next iteration or stage.
 Their names deliberately avoid the `recvol_state` stem so partial-reconstruction
@@ -156,18 +147,13 @@ globs and cleanup never match them.
 
 ## Downsampling Compatibility
 
-`read_gridding_pair_accumulators`, contained in `restore_state_from_parts` in
-`simple_volassemble_strategy.f90`, is the previous-artifact compatibility
-mechanism, used for both partial reconstructions and the trailing
-accumulator chain:
+`rec_raw_accum_compatible` (`simple_reconstructor.f90`) is the
+previous-artifact compatibility check of the trailing chain:
 
-- It requires previous MRC and rho files for both even and odd halves.
-- When `l_update_frac` is active and previous dimensions are smaller than current
-  dimensions, it pads with zeros (the solve3D autoscale ramp).
-- It rejects previous dimensions larger than the current dimensions. For the
-  trailing chain, `validate_trail_chain` checks the grid and physical extent
-  before the read and discards + re-seeds a larger chain instead of failing the
-  run.
+- A previous chain on a smaller grid with the same physical extent is embedded
+  at constant field of view (the solve3D autoscale ramp).
+- A larger previous grid or another physical extent discards the set and
+  re-seeds instead of failing the run.
 
 This is a producer/reader contract for previous artifacts, not a license to
 invent a new fallback representation.

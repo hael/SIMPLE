@@ -70,26 +70,21 @@ contains
 
     !> a completed eligible solve3D run of nstates over spproj, built the way
     !! exec_solve3D builds it; its artifacts are those spproj registers
-    subroutine make_manifest( man, spproj, nstates, vol1, rec_backend, bundle, nu_stage, gold_std_stage )
+    subroutine make_manifest( man, spproj, nstates, vol1, bundle, nu_stage, gold_std_stage )
         type(solve3D_manifest),     intent(inout)        :: man
         type(sp_project),           intent(inout)        :: spproj
         integer,                    intent(in)           :: nstates
         character(len=*),           optional, intent(in) :: vol1        !< the starting-volume input (a path)
-        logical,                    optional, intent(in) :: rec_backend !< record rec_backend=pcg (default yes)
         character(len=*),           optional, intent(in) :: bundle      !< an add-on's carried bundle manifest
         integer,                    optional, intent(in) :: nu_stage    !< the nu_stage given on the run's command line
         integer,                    optional, intent(in) :: gold_std_stage
         type(cmdline) :: cl
-        logical       :: l_backend
         call man%new(RUN_ID, 'solve3D', .true., spproj)
         call man%set_solution(nstates, 'c3', 128, 1.3, 180.)
         call man%set_sampling(10000, 8000, 1., .true.)
         call man%set_stage_line(.false., 0., .true., 6.)
         call man%set_ladder(1, 5, ladder())
         call cl%set('pgrp',        'c3')
-        l_backend = .true.
-        if( present(rec_backend) ) l_backend = rec_backend
-        if( l_backend ) call cl%set('rec_backend', 'pcg')
         call cl%set('lpstop',      6.)
         call cl%set('balance',     'cavg')
         call cl%set('nclust',      12)
@@ -379,13 +374,8 @@ contains
         call write_with_checksum(MAN_FNAME, lines(1:iend))
         call back%read(string(MAN_FNAME), status, msg)
         call assert_int(0, status, 'records re-checksummed by the tester read back: '//trim(msg))
-        ! the previous schema version
-        tampered(1:n) = lines(1:n)
-        tampered(1)   = 'solve3D_manifest 2'
-        call write_lines(MAN_FNAME, tampered(1:n))
-        call back%read(string(MAN_FNAME), status, msg)
-        call assert_true(status /= 0, 'the previous schema version is refused')
         ! not a manifest
+        tampered(1:n) = lines(1:n)
         tampered(1) = 'solve3D_addon_frozen_context 1'
         call write_lines(MAN_FNAME, tampered(1:n))
         call back%read(string(MAN_FNAME), status, msg)
@@ -560,8 +550,7 @@ contains
         call make_manifest(man, spproj, 2)
         call cl%set('lp', 12.)   ! a stale limit the replay drops
         call man%replay(cl)
-        call assert_false(cl%defined('rec_backend'), 'the backend is not replayed: add-on chains are gridding only')
-        call assert_string_eq('pcg', man%get_rec_backend(), 'the base run''s recorded backend')
+        call assert_false(manifest_records_input('rec_backend'), 'one reconstruction: no backend is recorded')
         call assert_int(12, cl%get_iarg('nclust'), 'a replayed input keeps its value')
         call assert_string_eq('c3',  cl%get_carg('pgrp'),        'the point group of the solution')
         call assert_string_eq('c3',  cl%get_carg('pgrp_start'),  'the search starts in the point group of the solution')
@@ -585,18 +574,17 @@ contains
         call assert_int(7, cl_nu%get_iarg('nu_stage'), 'the NU start stage of the base run is replayed: the add-on filters as its base did')
         call cl_nu%kill
         call man%kill
-        call make_manifest(man, spproj, 1, rec_backend=.false., gold_std_stage=6)
+        call make_manifest(man, spproj, 1, gold_std_stage=6)
         call man%replay(cl_nu)
         call assert_true(manifest_records_input('gold_std_stage'), 'gold_std_stage is a recorded input')
         call assert_false(manifest_overridable_input('gold_std_stage'), 'gold_std_stage follows the frozen solution')
         call assert_int(6, cl_nu%get_iarg('gold_std_stage'), 'the gold-standard start stage is replayed')
         call man%kill
         call cl_nu%kill
-        call make_manifest(man, spproj, 1, rec_backend=.false., gold_std_stage=9)
+        call make_manifest(man, spproj, 1, gold_std_stage=9)
         call man%replay(cl_nu)
         call assert_int(9, cl_nu%get_iarg('gold_std_stage'), 'a switch deferred beyond the run is replayed')
         call cl_nu%kill
-        call assert_string_eq('gridding', man%get_rec_backend(), 'no recorded backend is the gridding default')
         call man%kill
         call spproj%kill
         call cl%kill
@@ -613,7 +601,7 @@ contains
         call assert_true(manifest_overridable_input('nclust'),  'nclust is overridable')
         call assert_true(manifest_overridable_input('mskdiam'), 'mskdiam is overridable')
         call assert_false(manifest_overridable_input('pgrp'),        'the point group is not overridable')
-        call assert_false(manifest_overridable_input('rec_backend'), 'the backend is not overridable')
+        call assert_false(manifest_overridable_input('maxits_rec'),  'the reconstruction budget is not overridable')
         call assert_false(manifest_overridable_input('nstates'),     'the state layout is not overridable')
         call assert_true(manifest_records_input('balance') .and. manifest_records_input('nclust') .and. &
             &manifest_records_input('mskdiam'), 'every overridable key is a recorded input')

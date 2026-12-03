@@ -1,7 +1,7 @@
 !@descr: library-tier end-to-end tests of the flex_pca application on a deterministic two-state phantom
-!! The fixture exercises the production shared-memory commander path for every basis/state backend pair,
-!! and once more on the gridding pair with the bandwidth cross-validation (nbins > 1) and a covariance box
-!! below the native one (trial maps at box_crop, delivered maps at the native box).
+!! The fixture exercises the production shared-memory commander path, and once more with the bandwidth
+!! cross-validation (nbins > 1) and a covariance box below the native one (trial maps at box_crop, delivered
+!! maps at the native box).
 !! It uses a project-backed simulation because publication is part of the application contract: state maps,
 !! kernel weights and hard labels must agree. Truth-quality metrics are printed for phase-0 calibration;
 !! state-count, chance-separation, same-frame map ordering and weight-set consistency are independent guards.
@@ -29,21 +29,16 @@ integer, parameter         :: DEFAULT_NPTCLS                  = FLEX_PHANTOM_NPT
 real,    parameter         :: SMPD                            = FLEX_PHANTOM_SMPD
 real,    parameter         :: MSKDIAM                         = FLEX_PHANTOM_MSKDIAM
 real,    parameter         :: LABEL_ACCURACY_MIN              = FLEX_PHANTOM_LABEL_ACCURACY_MIN
-integer, parameter         :: NARMS                           = 5
+integer, parameter         :: NARMS                           = 2
 integer, parameter         :: NTHR                            = 4
 integer, parameter         :: SEED_APP                        = 202610063
 real,    parameter         :: MAP_CORR_LP                     = 8.0
 
-character(len=8),  parameter :: BASIS_BACKEND(NARMS) = [character(len=8) :: &
-    &'gridding', 'pcg',      'gridding', 'pcg',      'gridding']
-character(len=8),  parameter :: STATE_BACKEND(NARMS) = [character(len=8) :: &
-    &'gridding', 'gridding', 'pcg',      'pcg',      'gridding']
-character(len=18), parameter :: ARM_TAG(NARMS)       = [character(len=18) :: &
-    &'grid_basis_grid', 'pcg_basis_grid', 'grid_basis_pcg', 'pcg_basis_pcg', 'grid_cv_crop48']
+character(len=18), parameter :: ARM_TAG(NARMS)       = [character(len=18) :: 'basis', 'cv_crop48']
 !> bandwidth cross-validation bins of each arm; 1 skips the cross-validation
-integer,           parameter :: ARM_NBINS(NARMS)     = [1, 1, 1, 1, 4]
+integer,           parameter :: ARM_NBINS(NARMS)     = [1, 4]
 !> covariance box of each arm (box_crop)
-integer,           parameter :: ARM_BOX_CROP(NARMS)  = [BOX, BOX, BOX, BOX, 48]
+integer,           parameter :: ARM_BOX_CROP(NARMS)  = [BOX, 48]
 
 type :: arm_result
     integer :: nstates        = 0
@@ -63,14 +58,14 @@ contains
         call enter_fixture('flex_pca_two_state', cwd_saved, root)
         CWD_GLOB = root%to_char()
         call make_ui
-        call test_two_state_backend_matrix(root)
+        call test_two_state_arms(root)
         call leave_fixture(cwd_saved, root, nfail0)
         CWD_GLOB = cwd_saved%to_char()
     end subroutine run_all_flex_pca_application_tests
 
-    !> The same simulated particles and truth are used in every arm. Backend changes therefore
-    !! cannot hide behind a changed random draw. The application itself is re-seeded per arm.
-    subroutine test_two_state_backend_matrix( root )
+    !> The same simulated particles and truth are used in every arm, so a setting cannot hide behind a changed
+    !! random draw. The application itself is re-seeded per arm.
+    subroutine test_two_state_arms( root )
         class(string), intent(in) :: root
         type(arm_result) :: result(NARMS)
         type(string)     :: truth_a, truth_b, truth_mean, truth_diff, oritab, stack, arm_dir
@@ -82,8 +77,7 @@ contains
             call build_flex_pca_phantom_project(arm_dir//'/phantom.simple', stack, oritab)
             call simple_chdir(arm_dir)
             CWD_GLOB = arm_dir%to_char()
-            call run_application_arm(BASIS_BACKEND(arm), STATE_BACKEND(arm), ARM_NBINS(arm), ARM_BOX_CROP(arm), &
-                &truth_mean, result(arm))
+            call run_application_arm(ARM_NBINS(arm), ARM_BOX_CROP(arm), truth_mean, result(arm))
             call validate_arm(ARM_TAG(arm), truth_a, truth_b, truth_diff, result(arm))
             call simple_chdir(root)
             CWD_GLOB = root%to_char()
@@ -95,10 +89,9 @@ contains
                 &' pc_corr=', result(arm)%pc_corr, ' min_matched_corr=', result(arm)%map_corr, &
                 &' commander_seconds=', result(arm)%seconds
         enddo
-    end subroutine test_two_state_backend_matrix
+    end subroutine test_two_state_arms
 
-    subroutine run_application_arm( basis_backend, state_backend, nbins, box_crop, truth_mean, result )
-        character(len=*), intent(in)  :: basis_backend, state_backend
+    subroutine run_application_arm( nbins, box_crop, truth_mean, result )
         integer,          intent(in)  :: nbins, box_crop
         class(string),    intent(in)  :: truth_mean
         type(arm_result), intent(out) :: result
@@ -108,8 +101,7 @@ contains
         integer                                :: levels_saved
         allocate(cline, flex_pca)
         result = arm_result()
-        call configure_flex_pca_phantom(cline, truth_mean, basis_backend, state_backend, 1, NTHR, nbins=nbins, &
-            &box_crop=box_crop)
+        call configure_flex_pca_phantom(cline, truth_mean, 1, NTHR, nbins=nbins, box_crop=box_crop)
         call set_fixed_seed(SEED_APP, propagate=.true.)
         ! the run leaves the process's OpenMP nesting level as it found it
         !$ levels_saved = omp_get_max_active_levels()

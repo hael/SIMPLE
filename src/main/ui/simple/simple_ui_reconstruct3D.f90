@@ -35,11 +35,6 @@ contains
         ! image input/output
         ! <empty>
         ! parameter input/output
-        call reconstruct3D%add_input(UI_PARM, 'rec_backend', 'multi', 'Reconstruction backend', &
-        &'Reconstruction backend; PCG runs independent kernel solves for the two halfsets(gridding|pcg){gridding}', &
-        &'', .false., 'gridding', &
-        &choices=ui_choices([character(len=8) :: 'gridding', 'pcg']), &
-        &visibility=UI_VIS_STANDARD)
         call reconstruct3D%add_input(UI_PARM, 'box_crop', 'num', 'Reconstruction box', &
         &'Even Fourier-cropped reconstruction box; native project geometry remains authoritative', &
         &'pixels{native box}', .false., 0.0, visibility=UI_VIS_ADVANCED)
@@ -68,19 +63,16 @@ contains
         &'Postprocess reconstructed volumes using the generated FSC curves','', .false., 'yes', &
         &choices=ui_choices([character(len=3) :: 'yes', 'no']), &
         &visibility=UI_VIS_ADVANCED)
-        call reconstruct3D%add_input(UI_FILT, 'maxits_pcg', 'num', 'PCG maximum iterations', &
-        &'Maximum kernel PCG iterations; used only when rec_backend=pcg', 'iterations{2}', .false., 2., &
-        &visibility=UI_VIS_ADVANCED, &
-        &activation=ui_activation_equals_any('rec_backend', [character(len=3) :: 'pcg']))
+        call reconstruct3D%add_input(UI_FILT, 'maxits_rec', 'num', 'PCG maximum iterations', &
+        &'Maximum kernel PCG iterations', 'iterations{2}', .false., 2., &
+        &visibility=UI_VIS_ADVANCED)
         call reconstruct3D%add_input(UI_FILT, 'maxits_ml', 'num', 'Regularized-solve PCG iterations', &
         &'Coupled PCG iterations of the ML-regularized system from the closed-form Wiener start; 0 = closed form only', 'iterations{0}', &
-        &.false., 0., visibility=UI_VIS_ADVANCED, &
-        &activation=ui_activation_equals_any('rec_backend', [character(len=3) :: 'pcg']))
+        &.false., 0., visibility=UI_VIS_ADVANCED)
         call reconstruct3D%add_input(UI_FILT, 'atm_prior', 'binary', 'PCG atomicity prior', &
         &'Atomicity prior: after the prior-free base solve, each half is solved again with the map outside the span of '//&
         &'the atom kernels of pdbfile penalized; the base pair stays the FSC authority(yes|no){no}', '', .false., 'no', &
-        &visibility=UI_VIS_ADVANCED, choices=ui_choices([character(len=3) :: 'yes', 'no']), &
-        &activation=ui_activation_equals_any('rec_backend', [character(len=3) :: 'pcg']))
+        &visibility=UI_VIS_ADVANCED, choices=ui_choices([character(len=3) :: 'yes', 'no']))
         call reconstruct3D%add_input(UI_FILT, 'pdbfile', 'file', 'Atom model', &
         &'Atom positions of the atomicity prior in PDB format, in the map frame (A = 0-based voxel times smpd)', &
         &'e.g. atoms.pdb', .false., '', group="filter", visibility=UI_VIS_ADVANCED, &
@@ -102,14 +94,12 @@ contains
         &.false., 0., visibility=UI_VIS_ADVANCED, &
         &activation=ui_activation_equals_any('atm_prior', [character(len=3) :: 'yes']))
         call reconstruct3D%add_input(UI_FILT, 'rtol', 'num', 'PCG relative residual tolerance', &
-        &'Stop at this true L2 relative residual; use <=0 for exactly maxits_pcg iterations', 'tolerance{0}', &
-        &.false., 0.0, visibility=UI_VIS_ADVANCED, &
-        &activation=ui_activation_equals_any('rec_backend', [character(len=3) :: 'pcg']))
-        call reconstruct3D%add_input(UI_FILT, 'pcg_mskfile', 'file', 'PCG support-constraint mask volume', &
+        &'Stop at this true L2 relative residual; use <=0 for exactly maxits_rec iterations', 'tolerance{0}', &
+        &.false., 0.0, visibility=UI_VIS_ADVANCED)
+        call reconstruct3D%add_input(UI_FILT, 'mskfile', 'file', 'PCG support-constraint mask volume', &
         &'Real-space [0,1] mask volume installed as the hard support constraint of the PCG solve (the projected '//&
         &'system P H P; experimental focused/support mode); spherical mskdiam support when absent', &
-        &'e.g. focusmask.mrc', .false., '', group="filter", visibility=UI_VIS_ADVANCED, &
-        &activation=ui_activation_equals_any('rec_backend', [character(len=3) :: 'pcg']))
+        &'e.g. focusmask.mrc', .false., '', group="filter", visibility=UI_VIS_ADVANCED)
         call reconstruct3D%add_input(UI_MASK, mskdiam, &
         &visibility=UI_VIS_STANDARD)
         ! computer controls
@@ -142,11 +132,6 @@ contains
         ! image input/output
         ! <empty>
         ! parameter input/output
-        call bootstrap_rec3D%add_input(UI_PARM, 'rec_backend', 'multi', 'Reconstruction backend', &
-        &'Reconstruction backend; PCG runs independent kernel solves for the two halfsets(gridding|pcg){gridding}', &
-        &'', .false., 'gridding', &
-        &choices=ui_choices([character(len=8) :: 'gridding', 'pcg']), &
-        &visibility=UI_VIS_STANDARD)
         call bootstrap_rec3D%add_input(UI_PARM, 'which_iter', 'num', 'Sigma iteration index',&
         &'Iteration number given to the residual sigma pass and its iteration files{1}', 'iteration{1}', .false., 1.0, &
         &visibility=UI_VIS_DEVELOPER)
@@ -168,18 +153,15 @@ contains
         &visibility=UI_VIS_DEVELOPER)
         call bootstrap_rec3D%add_input(UI_FILT, combine_eo, &
         &visibility=UI_VIS_DEVELOPER)
-        call bootstrap_rec3D%add_input(UI_FILT, 'maxits_pcg', 'num', 'PCG maximum iterations', &
-        &'Maximum kernel PCG iterations; used only when rec_backend=pcg', 'iterations{2}', .false., 2., &
-        &visibility=UI_VIS_ADVANCED, &
-        &activation=ui_activation_equals_any('rec_backend', [character(len=3) :: 'pcg']))
+        call bootstrap_rec3D%add_input(UI_FILT, 'maxits_rec', 'num', 'PCG maximum iterations', &
+        &'Maximum kernel PCG iterations', 'iterations{2}', .false., 2., &
+        &visibility=UI_VIS_ADVANCED)
         call bootstrap_rec3D%add_input(UI_FILT, 'maxits_ml', 'num', 'Regularized-solve PCG iterations', &
         &'Coupled PCG iterations of the ML-regularized system from the closed-form Wiener start; 0 = closed form only', 'iterations{0}', &
-        &.false., 0., visibility=UI_VIS_ADVANCED, &
-        &activation=ui_activation_equals_any('rec_backend', [character(len=3) :: 'pcg']))
+        &.false., 0., visibility=UI_VIS_ADVANCED)
         call bootstrap_rec3D%add_input(UI_FILT, 'rtol', 'num', 'PCG relative residual tolerance', &
-        &'Stop at this true L2 relative residual; use <=0 for exactly maxits_pcg iterations', 'tolerance{0}', &
-        &.false., 0.0, visibility=UI_VIS_ADVANCED, &
-        &activation=ui_activation_equals_any('rec_backend', [character(len=3) :: 'pcg']))
+        &'Stop at this true L2 relative residual; use <=0 for exactly maxits_rec iterations', 'tolerance{0}', &
+        &.false., 0.0, visibility=UI_VIS_ADVANCED)
         ! mask controls
         call bootstrap_rec3D%add_input(UI_MASK, mskdiam, &
         &visibility=UI_VIS_STANDARD)
@@ -225,7 +207,7 @@ contains
         call reconstruct3D_wave%add_input(UI_FILT, 'maxits', 'num', 'Wave solve iterations', &
         &'Nonlinear conjugate-gradient iterations of each half, one pass over its particles each', &
         &'iterations{4}', .false., 4., visibility=UI_VIS_STANDARD)
-        call reconstruct3D_wave%add_input(UI_FILT, 'maxits_pcg', 'num', 'PCG maximum iterations', &
+        call reconstruct3D_wave%add_input(UI_FILT, 'maxits_rec', 'num', 'PCG maximum iterations', &
         &'Maximum kernel PCG iterations of the flat start solves', 'iterations{2}', .false., 2., &
         &visibility=UI_VIS_ADVANCED)
         call reconstruct3D_wave%add_input(UI_FILT, 'maxits_ml', 'num', 'Regularized-solve PCG iterations', &
@@ -235,7 +217,7 @@ contains
         &'Half-width of the Kaiser-Bessel window of the wave operator''s lattice: 1.5 is the PCG backend''s three taps,&
         & 3 gives seven taps and ten times smaller interpolation errors at about 1.4 times the run time', &
         &'half-width in voxels{1.5}', .false., 1.5, visibility=UI_VIS_ADVANCED)
-        call reconstruct3D_wave%add_input(UI_FILT, 'pcg_mskfile', 'file', 'Support mask volume', &
+        call reconstruct3D_wave%add_input(UI_FILT, 'mskfile', 'file', 'Support mask volume', &
         &'Real-space [0,1] mask volume whose nonzero voxels are the support of the start and wave solves; '//&
         &'the spherical mskdiam support when absent', 'e.g. focusmask.mrc', .false., '', group="filter", &
         &visibility=UI_VIS_ADVANCED)

@@ -10,7 +10,7 @@ the pair's FSC), mask-packed cross-half costs, coarse-to-fine label selection wi
 smoothing, composition of the filtered pair, the local-resolution map, the NU-evidence envelope and
 the evidence state. It filters the one even/odd pair it is given. When NU runs, which pair is base,
 auxiliary or apply pair, which mask plays which role and what is written belong to the callers:
-`nonuniform_filter_state` (`volume/simple_nu_state_filter.f90`, both backends), `exec_nu_filt3D`
+`nonuniform_filter_state` (`volume/simple_nu_state_filter.f90`, the PCG master's), `exec_nu_filt3D`
 (`simple_commanders_resolest.f90`), `simple_commanders_postprocess_nu.f90`. The workflow contract is
 skill `simple-nonuniform-regularization`.
 
@@ -50,7 +50,7 @@ Silent ones first: nothing reports these.
 - `src/utils/filter/simple_tent_smooth.f90` is held bit for bit to a reference by
   `test_tent_smooth_exact` here.
 - A new timed phase follows `nu_rt_*` (reset in `init_nu_filter`); a new field also goes through
-  `get_nu_filter_timings` and `nu_state_filter_timings` (`volume/`) into the `VOLASSEMBLE` report.
+  `get_nu_filter_timings` and `nu_state_filter_timings` (`volume/`) into the `REC_ASSEMBLE` report.
 
 ## Where to start
 
@@ -63,9 +63,9 @@ Silent ones first: nothing reports these.
 - `build/bin/simple_test_exec test=unit_reconstruction suite=nonuniform_filtering` (about 3 s): closed
   form and noise level, the label field of a two-resolution phantom, composition, the evidence
   envelope, the tent identity, the label field repeated at every processor.
-- `suite=order_mask`: the density-domain order fraction, core guard, off paths, backend twin and thread invariance.
+- `suite=order_mask`: the density-domain order fraction, core guard, off paths, constrained/unconstrained twin and thread invariance.
 - `simple_exec prg=nu_filt3D` on a refined half-map pair before and after: `_nu_filt`, `_nu_locres`,
-  the `>>> NU` lines. In refinement: the `VOLASSEMBLE` NU split, `NU AUX MEMBER`, `NU HANDOFF`.
+  the `>>> NU` lines. In refinement: the `REC_ASSEMBLE` NU split, `NU AUX MEMBER`, `NU HANDOFF`.
 - Behaviour: `simulated_workflow_6vxx` (NU from solve3D stage 5; a robustness profile),
   `cont_refine3D_1jxy suite=nu_handoff`.
 

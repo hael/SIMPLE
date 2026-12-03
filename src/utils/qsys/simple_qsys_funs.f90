@@ -26,12 +26,10 @@ contains
         ! single files
         call del_file('FOO')
         call del_file('fort.0')
-        call del_file('VOLASSEMBLE_FINISHED')
         call del_file('CAVGASSEMBLE_FINISHED')
         call del_file('SYMSRCH')
         call del_file(SIMPLE_SUBPROC_OUT)
         ! state numbered files
-        call del_files('VOLASSEMBLE_FINISHED_STATE', nstates, numlen=NUMLEN_STATE)
         call del_files('simple_script_state',        nstates, numlen=NUMLEN_STATE)
         ! part numbered files
         call del_files('OUT',                  nparts)

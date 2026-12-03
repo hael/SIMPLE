@@ -7,7 +7,6 @@ type(category_descriptor), parameter :: UI_CATEGORY = category_descriptor('solve
 type(ui_program),          target    :: solve3D
 type(ui_program),          target    :: solve3D_cavgs
 type(ui_program),          target    :: solve3D_addon
-type(ui_program),          target    :: solve3D_chunks
 type(ui_program),          target    :: noisevol
 type(ui_program),          target    :: validate_pose_student
 
@@ -18,7 +17,6 @@ contains
         call new_solve3D(prgtab)
         call new_solve3D_cavgs(prgtab)
         call new_solve3D_addon(prgtab)
-        call new_solve3D_chunks(prgtab)
         call new_noisevol(prgtab)
         call new_validate_pose_student(prgtab)
     end subroutine construct_solve3D_programs
@@ -35,7 +33,7 @@ contains
         &.true.,&                                                                          ! requires sp_project
         &visibility=UI_VIS_STANDARD, display_name='Solve 3D Map Determination')
         ! INPUT PARAMETER SPECIFICATIONS
-        call add_solve3D_base_inputs(solve3D, l_stream_compatible=.false., l_include_nsample=.true., l_include_pcg=.true.)
+        call add_solve3D_base_inputs(solve3D, l_stream_compatible=.false., l_include_nsample=.true., l_include_rec=.true.)
         call solve3D%add_input(UI_SRCH, 'sigma2_anneal', 'binary', 'Anneal bootstrap noise for matching', &
             &'Start from white noise and reach the smoothed bootstrap over the sticky sampling stages (1-4), '//&
             &'then reach model-based noise before the final two stages. The same stage schedule applies to '//&
@@ -73,7 +71,7 @@ contains
         &'student; solve3D runs on all of it every iteration, the rest of the selected particles are predicted unseen', &
         &'# particles', .true., 0., group='search', visibility=UI_VIS_STANDARD)
         call add_solve3D_base_inputs(validate_pose_student, l_stream_compatible=.false., l_include_nsample=.false., &
-            &l_include_pcg=.true.)
+            &l_include_rec=.true.)
         call validate_pose_student%add_input(UI_FILE, 'dir_refine', 'file', 'Frozen teacher', &
         &'A solve3D directory of an earlier validation on the same sample (its training_set.simple and map), used '//&
         &'instead of a new solve3D; its pose_reference.txt, when present, replaces the reference pass', &
@@ -83,13 +81,13 @@ contains
     end subroutine new_validate_pose_student
 
     !> The solve3D inputs shared by solve3D and the stream-compatible workflows. l_stream_compatible leaves out the
-    !! inputs a stream base run does not have; l_include_nsample and l_include_pcg expose the public sample size
+    !! inputs a stream base run does not have; l_include_nsample and l_include_rec expose the public sample size
     !! and the reconstruction backend with its PCG controls.
-    subroutine add_solve3D_base_inputs( prg, l_stream_compatible, l_include_nsample, l_include_pcg )
+    subroutine add_solve3D_base_inputs( prg, l_stream_compatible, l_include_nsample, l_include_rec )
         type(ui_program), intent(inout) :: prg
         logical,          intent(in)    :: l_stream_compatible
         logical,          intent(in)    :: l_include_nsample
-        logical,          intent(in)    :: l_include_pcg
+        logical,          intent(in)    :: l_include_rec
         ! image input/output
         if( .not. l_stream_compatible )then
             call prg%add_input(UI_IMG, 'vol1', 'file', 'Starting template volume', 'Starting reference volume &
@@ -97,19 +95,13 @@ contains
             &visibility=UI_VIS_ADVANCED)
         endif
         ! parameter input/output
-        if( l_include_pcg )then
-            call prg%add_input(UI_PARM, 'rec_backend', 'multi', 'Reconstruction backend', &
-            &'Reconstruction backend of every particle stage and the final map; class-average stages use gridding(gridding|pcg){pcg}', &
-            &'', .false., 'pcg', group="search", &
-            &choices=ui_choices([character(len=8) :: 'gridding', 'pcg']), visibility=UI_VIS_ADVANCED)
-            call prg%add_input(UI_PARM, 'maxits_pcg', 'num', 'PCG maximum iterations', &
+        if( l_include_rec )then
+            call prg%add_input(UI_PARM, 'maxits_rec', 'num', 'PCG maximum iterations', &
             &'Maximum kernel PCG iterations per refinement iteration; the cold original-sampling final reconstruction uses at least 5', &
-            &'iterations{2}', .false., 2., group="search", visibility=UI_VIS_ADVANCED, &
-            &activation=ui_activation_equals_any('rec_backend', [character(len=3) :: 'pcg']))
+            &'iterations{2}', .false., 2., group="search", visibility=UI_VIS_ADVANCED)
             call prg%add_input(UI_PARM, 'maxits_ml', 'num', 'Regularized-solve PCG iterations', &
             &'Coupled PCG iterations of the ML-regularized system from the closed-form Wiener start; 0 = closed form only', 'iterations{0}', &
-            &.false., 0., group="search", visibility=UI_VIS_ADVANCED, &
-            &activation=ui_activation_equals_any('rec_backend', [character(len=3) :: 'pcg']))
+            &.false., 0., group="search", visibility=UI_VIS_ADVANCED)
         endif
         if( .not. l_stream_compatible )then
             call prg%add_input(UI_PARM, 'cavg_ini', 'binary', '3D initialization on class averages', '3D initialization on class averages(yes|no){no}','', .false., 'no', group="model", &
@@ -296,30 +288,6 @@ contains
         ! add to ui_hash
         call add_ui_program('solve3D_addon', solve3D_addon, prgtab, UI_CATEGORY)
     end subroutine new_solve3D_addon
-
-    !> Analyze the active particles in automatically balanced solve3D/solve3D_addon cohorts.
-    subroutine new_solve3D_chunks( prgtab )
-        class(ui_hash), intent(inout) :: prgtab
-        ! PROGRAM SPECIFICATION
-        call solve3D_chunks%new(&
-        &'solve3D_chunks',&                                                                    ! name
-        &'Run solve3D on automatically balanced particle cohorts',&                            ! summary
-        &'is a workflow that emulates the stream: it cuts the active ptcl2D rows (state > 0) into a base and '//&
-        &'add-on cohorts of consecutive whole stacks in arrival order, with balanced sizes. Every run samples 5000 '//&
-        &'particles per iteration in total, whatever the number of states (nsample = 5000/nstates), and '//&
-        &'searches 10000 to 30000 new particles. '//&
-        &'With at most 30000 active particles only the base run is executed',&                   ! help
-        &'simple_exec',&                                                                       ! executable
-        &.true., visibility=UI_VIS_ADVANCED, display_name='Solve 3D in Particle Chunks')       ! requires sp_project
-        ! INPUT PARAMETER SPECIFICATIONS
-        call solve3D_chunks%add_input(UI_PARM, 'addon_diag', 'binary', 'Cohort-only diagnostic map', &
-        &'Also reconstruct the searched particles of every add-on alone, without the frozen term(yes|no){yes}', &
-        &'', .false., 'yes', choices=ui_choices([character(len=3) :: 'yes', 'no']), visibility=UI_VIS_ADVANCED)
-        call add_solve3D_base_inputs(solve3D_chunks, l_stream_compatible=.true., l_include_nsample=.false., &
-            &l_include_pcg=.false.)
-        ! add to ui_hash
-        call add_ui_program('solve3D_chunks', solve3D_chunks, prgtab, UI_CATEGORY)
-    end subroutine new_solve3D_chunks
 
     subroutine new_solve3D_cavgs( prgtab )
         class(ui_hash), intent(inout) :: prgtab

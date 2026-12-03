@@ -823,11 +823,6 @@ contains
                 write(logfhandle,*) 'objfun flag: ', trim(self%objfun)
                 THROW_HARD('unsupported objective function')
         end select
-        select case(trim(self%rec_backend))
-            case('gridding','pcg')
-            case DEFAULT
-                THROW_HARD('rec_backend must be gridding or pcg')
-        end select
         select case(trim(self%wave_model))
             case('projection','first_born','rytov','multislice')
             case DEFAULT
@@ -844,11 +839,6 @@ contains
                 THROW_HARD('m_estimator must be no or flex')
         end select
         self%l_m_estimator_flex = trim(self%m_estimator) == 'flex'
-        select case(trim(self%rec_states_backend))
-            case('gridding','pcg')
-            case DEFAULT
-                THROW_HARD('rec_states_backend must be gridding or pcg')
-        end select
         select case(trim(self%mode))
             case('single','tree')
             case DEFAULT
@@ -867,18 +857,11 @@ contains
             case DEFAULT
                 THROW_HARD('rec_states must be yes or no')
         end select
-        ! automsk=density|nu implies envfsc=yes on both backends.
-        ! On PCG the density envelope is the solve support of BOTH the base
-        ! and the ML-regularized solve, so the FSC pair is envelope-constrained
-        ! in the estimator; on gridding the same envelope (automask3D at
-        ! envmsklp) is applied post hoc to the FSC pair with the
-        ! phase-randomized correction. envfsc=yes is the closest post-hoc
-        ! counterpart of the constrained estimate and keeps the two backends'
-        ! FSCs, and therefore their ML regularization, on the same footing;
-        ! it is derived here rather than requested separately.
+        ! automsk=density|nu|order implies envfsc=yes: the density envelope is the solve support of both the
+        ! base and the ML-regularized solve, so the FSC pair is envelope-constrained in the estimator
         if( trim(self%automsk) == 'density' .or. trim(self%automsk) == 'nu' .or. trim(self%automsk) == 'order' )then
             if( .not. self%l_envfsc ) write(logfhandle,'(A)') '>>> automsk='//trim(self%automsk)//&
-                &' implies envfsc=yes (rec_backend='//trim(self%rec_backend)//'); envfsc promoted'
+                &' implies envfsc=yes; envfsc promoted'
             self%envfsc   = 'yes'
             self%l_envfsc = .true.
         endif
@@ -988,20 +971,12 @@ contains
         if( self%l_ml_reg ) self%l_ml_reg = self%cc_objfun == OBJFUN_EUCLID
         self%l_gold_standard_resolved = self%stage > 0 .and. self%gold_std_stage > 0
         self%l_gold_standard = self%l_gold_standard_resolved .and. self%stage >= self%gold_std_stage
-        select case(trim(self%unfil_unmasked))
-            case('yes')
-                if( trim(self%rec_backend) /= 'gridding' ) THROW_HARD('unfil_unmasked=yes requires gridding reconstruction')
-                if( self%l_ml_reg ) THROW_HARD('unfil_unmasked=yes requires nonregularized reconstruction')
-            case('no')
-            case default
-                THROW_HARD('internal unfil_unmasked must be yes or no')
-        end select
-        if( cline%defined('pcg_mskfile') )then
-            ! accepted on both backends: the solve support under pcg, the envelope window under gridding
-            if( .not. file_exists(self%pcg_mskfile) ) &
-                &THROW_HARD('pcg_mskfile does not exist: '//self%pcg_mskfile%to_char())
+        if( cline%defined('mskfile') )then
+            ! the solve support
+            if( .not. file_exists(self%mskfile) ) &
+                &THROW_HARD('mskfile does not exist: '//self%mskfile%to_char())
         endif
-        ! opt-in atomicity prior of the PCG reconstruction (simple_pcg_atomic_prior)
+        ! opt-in atomicity prior of the PCG reconstruction (simple_rec_atomic_prior)
         select case(trim(self%atm_prior))
             case('yes')
                 self%l_atm_prior = .true.
@@ -1011,7 +986,6 @@ contains
                 THROW_HARD('atm_prior must be yes or no')
         end select
         if( self%l_atm_prior )then
-            if( trim(self%rec_backend) /= 'pcg' ) THROW_HARD('atm_prior=yes requires rec_backend=pcg')
             if( cline%defined('pdbfile') )then
                 if( .not. file_exists(self%pdbfile) ) THROW_HARD('atm_prior=yes: pdbfile does not exist')
             else

@@ -172,7 +172,7 @@ maps and FSC curves. Existing state-map/FSC registrations are removed from the
 copy before publishing interval products; the source interval project stays
 unchanged. Reconstruction directories must not already exist.
 
-Reconstruction uses gridding, `objfun=cc`, `ml_reg=no`, and
+Reconstruction uses PCG (gridding until 2026-12-02), `objfun=cc`, `ml_reg=no`, and
 `cc_emit_sigma=no`. There is no sigma2 bootstrap, loading, whitening, or
 emission. Maps use the saved 3D orientations, residual translations, CTF
 metadata, the interval stacks' native geometry, and the supplied `pgrp` and
@@ -181,16 +181,16 @@ supported cross-dispatch mode. Nonuniform filtering and automatic envelope
 masking are disabled. Classical postprocessing is enabled with `bfac=0` and
 `mirr=no`: `_pproc.mrc` receives FSC amplitude weighting and a Butterworth
 low-pass at FSC=0.143, with no B-factor fitting or sharpening. The native
-`_lp.mrc` companion is retained and no mirrored map is written. Ordinary
-gridding correction applies to every map; spherical support applies to standard outputs after writing the unmasked
-`_unfil` half maps. Each interval is reconstructed by a nested,
+`_lp.mrc` companion is retained and no mirrored map is written. Every map,
+the `_unfil` half maps included, is solved on the spherical support at
+`mskdiam`. Each interval is reconstructed by a nested,
 complete run of the `reconstruct3D` program on its own project copy, with its
 own freshly parsed parameters; the master then registers the delivered merged
 map and FSC in that copy.
 
-Before moving to the next interval, the master removes only the reconstruction's
-exact `recvol_stateNN_part...` and `rho_recvol_stateNN_part...` even/odd files,
-after validating every populated state's map/FSC and writing output registration.
+Before moving to the next interval, the reconstruction has removed its raw
+even/odd partials (the PCG master deletes each one as it reduces it); the master
+checks this after validating every populated state's map/FSC and writing output registration.
 Shared filename helpers identify the targets; canonical directory and file
 checks precede deletion. Failed reconstructions retain their partials. Fraction
 stacks and projects in `frames_a-b/` are removed after the last interval (see
@@ -204,18 +204,17 @@ active particles with `updatecnt>0` when any active particle was updated,
 otherwise all active particles. The master's working directory and thread
 settings are restored after each run; its own parameters are never edited.
 `nparts=1` reconstructs in the master process; larger values run the
-program's own distributed gridding master.
+program's own distributed PCG master.
 
 ## Dose-series export
 
-The `_even_unfil.mrc` and `_odd_unfil.mrc` maps are exported after density and
-interpolation correction, before spherical support. They are unmasked,
-unregularized real-space float32 volumes. Standard half maps and the merged
-volume retain their spherical mask, so the existing FSC surface describes the
-same standard half-map pair.
+The `_even_unfil.mrc` and `_odd_unfil.mrc` maps are the unregularized base
+half volumes, solved on the spherical support at `mskdiam` (real-space float32).
+Until 2026-12-02 the gridding route exported them before the spherical mask; a
+PCG map is never solved without one. The FSC surface describes the same pair.
 
 After all intervals complete, usable state-1 dose metadata produce a
-`dose_series.txt` manifest at the run root. Each row names the unmasked even/odd
+`dose_series.txt` manifest at the run root. Each row names the `_unfil` even/odd
 maps using paths relative to that file and records the original inclusive
 fraction range plus its accumulated physical dose bounds. The header includes
 native geometry, saved voltage, dose per fraction, contributor/half counts and
@@ -297,14 +296,14 @@ requirements. Standalone Python analysis scripts remain independent.
 ## Accumulated interval maps
 
 The 3D execution also writes one set of totals per populated state in
-`rec_frames_total/`. It sums every saved unmasked/unfiltered even interval map
+`rec_frames_total/`. It sums every saved unfiltered even interval map
 and every odd interval map separately, without averaging or dose weighting.
 Overlapping final intervals remain in the sum exactly as saved. These are
 restored-map sums, not a joint reconstruction from unique frames.
 
 The outputs are `recvol_stateNN_even_unfil.mrc`,
 `recvol_stateNN_odd_unfil.mrc`, and their literal sum
-`recvol_stateNN_unfil.mrc`. All three remain unfiltered and unmasked.
+`recvol_stateNN_unfil.mrc`. All three remain unfiltered, on the spherical support.
 `image_msk%automask3D` generates `automask3D_stateNN.mrc` from a copy of that
 merged sum using non-tight Otsu, largest-component selection and fixed
 `amsklp=15` Å, `binwidth=1`, `edge=1`. At this edge width the saved mask is

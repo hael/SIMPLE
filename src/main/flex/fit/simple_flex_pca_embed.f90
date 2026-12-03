@@ -20,6 +20,7 @@ use simple_flex_pca_fit_types,            only: cleanup_plane
 use simple_matcher_3Drec,                 only: init_rec, cleanup_rec_buffers
 use simple_matcher_ptcl_io,               only: prepimgbatch, ptcl_read_session
 use simple_flex_pca_planes,               only: flex_plane_store
+use simple_rec_samples,                   only: rec_samples
 implicit none
 private
 #include "simple_local_flags.inc"
@@ -50,6 +51,7 @@ contains
         logical, optional,      intent(in)    :: from_parts
         type(fplane_type), allocatable :: fpls(:)
         type(fplane_type), allocatable :: basis_fpls(:,:), mean_fpl(:), data_fpl(:)
+        type(rec_samples), allocatable :: smp_t(:)
         type(ori),         allocatable :: orientations(:)
         real(dp),          allocatable :: prior(:), rho(:), Gcache(:,:,:), bcache(:,:), ccache(:,:)
         real(dp),          allocatable :: zhalf(:,:,:), Ghf(:,:,:,:), bhf(:,:,:), chf(:,:,:)
@@ -123,10 +125,10 @@ contains
         allocate(Ainv_th(model%ncomp,model%ncomp,nthr), source=0.d0)
         allocate(gspec_thr(model%ncomp,nthr), source=0.d0)
         allocate(gcnt_thr(nthr), source=0)
-        allocate(basis_fpls(model%ncomp,nthr), mean_fpl(nthr), data_fpl(nthr), orientations(MAXIMGBATCHSZ))
-        call model%mean_rec%expand_exp
+        allocate(basis_fpls(model%ncomp,nthr), mean_fpl(nthr), data_fpl(nthr), smp_t(nthr), orientations(MAXIMGBATCHSZ))
+        if( .not. model%mean_vol%is_prepared() ) call model%mean_vol%prepare
         do q = 1, model%ncomp
-            call model%basis_recs(q)%expand_exp
+            if( .not. model%basis_vols(q)%is_prepared() ) call model%basis_vols(q)%prepare
         end do
         ! one read path for every pass of the run: the downscaled cache when it is in use
         l_pcache = plane_store%cache_in_use()
@@ -164,8 +166,8 @@ contains
                     if( orientations(i)%isstatezero() ) cycle
                     ithr = omp_get_thread_num() + 1
                     row  = batchlims(1) + i - 1
-                    call project_fplanes_mean_basis(model%mean_rec, model%basis_recs, orientations(i), fpls(i), &
-                        &mean_fpl(ithr), basis_fpls(:,ithr), apply_ctf_amp=.true.)
+                    call project_fplanes_mean_basis(model%mean_vol, model%basis_vols(1:model%ncomp), orientations(i), &
+                        &fpls(i), smp_t(ithr), mean_fpl(ithr), basis_fpls(:,ithr), apply_ctf_amp=.true.)
                     ! data plane = whitened observation (fpls(i)); mean_fpl = T mu ; basis = T U
                     e_yy = real(cov_herm_inner(fpls(i), fpls(i)), dp)
                     e_mm = real(cov_herm_inner(mean_fpl(ithr), mean_fpl(ithr)), dp)
@@ -419,12 +421,13 @@ contains
         end do
         do ithr = 1, nthr
             call cleanup_plane(mean_fpl(ithr)); call cleanup_plane(data_fpl(ithr))
+            call smp_t(ithr)%kill
             do q = 1, model%ncomp
                 call cleanup_plane(basis_fpls(q,ithr))
             end do
         end do
         call cleanup_rec_buffers(build, fpls)
-        deallocate(prior, Gth, Ath, zth, zbest, cth, bth, myth, Gtilth, basis_fpls, mean_fpl, data_fpl, orientations)
+        deallocate(prior, Gth, Ath, zth, zbest, cth, bth, myth, Gtilth, basis_fpls, mean_fpl, data_fpl, smp_t, orientations)
         deallocate(nzeroG_thr, nzeroR_thr, nzeroZ_thr)
         if( allocated(Gcache) ) deallocate(Gcache, bcache, ccache, zhalf)
         if( allocated(myhf) ) deallocate(myhf, emmhf)

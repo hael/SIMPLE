@@ -53,8 +53,8 @@ Silent ones first: nothing reports these.
   writes back `out`, and builds its child cline from nothing (`prep_final_rec_cline`): a refinement
   key the final map must honour (`m_estimator`, `automsk`) is passed there or lost.
 - `solve/`: run state is module-level in `simple_solve3D_utils` (`lpinfo`, `cline_refine3D`,
-  `update_frac`, override flags) and `solve3D_chunks` runs solve3D then solve3D_addon in one
-  process: set new state at every entry. Ruled to be converted to a type owned by each run: add no
+  `update_frac`, override flags) and `exec_solve3D_addon` runs solve3D in process: set new state at
+  every entry. Ruled to be converted to a type owned by each run: add no
   module state. A stage's cline is composed by `set_cline_refine3D` /
   `set_cline_refine2D_stage` and numbered from `endit`. A new key that shapes the solution joins
   `MANIFEST_INPUT_KEYS` (and `_REPLAY_KEYS`), or solve3D_addon runs it at its default.
@@ -64,7 +64,7 @@ Silent ones first: nothing reports these.
 - Seconds each: `test=unit_core suite=command_line`; `test=unit_cart_align3D` `suite=pose_statistics`
   (convergence), `suite=startup_state`; `unit_project suite=cavgs_work_project`;
   `unit_reconstruction suite=wave_simulation` (simulator).
-- `solve/`: `test=unit_project` (`solve3D_manifest`, `solve3D_addon_report`, `solve3D_chunks_plan`),
+- `solve/`: `test=unit_project` (`solve3D_manifest`, `solve3D_addon_report`),
   `test=unit_reconstruction` (`solve3D_cavgs_stage_rules`, `state_assignment_rules`),
   `test=unit_pftc_align2D3D suite=solve2D_stage_rules`, `lib_reconstruction suite=addon_report_docking`.
 - Builder, cmdline, convergence: `test=units`, then `test=simulated_workflow suite=6vxx`; a

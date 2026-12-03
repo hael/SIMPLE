@@ -4,9 +4,6 @@ use simple_core_module_api, only: dtiny, fdim, get_resarr, get_resolution_at_fsc
     &maximgbatchsz, mrc_ext, tiny
 use simple_defs_flex,          only: FLEX_FSC_SIGNAL_THRESHOLD
 use simple_image,              only: image
-use simple_gridding,           only: prep3D_inv_kbenvelope4mul
-use simple_flex_pca_crossfsc,  only: crossfsc_harvest_h
-use simple_flex_pca_mstep,     only: init_basis_reconstructor
 use simple_flex_pca_basis,     only: covariance_kfromto, orthonormalize_representatives, &
     &align_basis_to_reference, deflate_against_basis, cross_half_subspace_angles
 use simple_flex_pca_util,      only: dilation_template
@@ -20,18 +17,16 @@ contains
     !> Master tail of one EM iteration for one fit: Gamma and likelihood, cross-FSC ridge (when a record
     !! exists), coupled per-half solve, FSC-Wiener merge, mean-shaped deflation, re-orthonormalisation and
     !! basis swap. Frees per-iteration fields only; mix_* persist (see probe_fit_t).
-    module subroutine fit_iter_finish( params, build, fit, it_eff, nthr )
+    module subroutine fit_iter_finish( params, fit, it_eff, nthr )
         class(parameters),     intent(inout) :: params
-        type(builder),         intent(inout) :: build
         class(flex_probe_fit), intent(inout) :: fit
         integer,               intent(in)    :: it_eff, nthr
-        type(reconstructor), allocatable :: utilde(:)
         type(image),         allocatable :: realvols(:), utilde_real(:), eimgs(:), oimgs(:), dfl_basis(:)
-        type(image)                      :: img_o, mstep_gridcorr, mvol_dfl
+        type(image)                      :: img_o, mvol_dfl
         type(string)                     :: fname
         real,                allocatable :: filt(:), corrs(:), fscq_dg(:,:)
         real(dp),            allocatable :: sv_eo(:), Mconv(:,:), sconv(:)
-        real,                pointer     :: rmatp(:,:,:), rm_dfl(:,:,:), rv_dfl(:,:,:)
+        real,                pointer     :: rm_dfl(:,:,:), rv_dfl(:,:,:)
         real(dp)                         :: eo_dim, cos_mean, mu_q, sd_q
         real(dp)                         :: mm_dfl, mv_dfl, rem_dfl, tot_dfl, mnorm_dfl
         real(dp)                         :: fmean_dg(512), fbest_dg
@@ -62,33 +57,28 @@ contains
             &'  delta=',(fit%iter%nll_tot/real(max(1,fit%iter%nval),dp)) - fit%history%nll_prev
         fit%history%nll_prev = fit%iter%nll_tot/real(max(1,fit%iter%nval),dp)
         call flush(logfhandle)
-        ! Cross-FSC sampling profiles H: per-shell means of the rho_e/rho_o diagonal pair rows,
-        ! harvested before any invtau2 mutates them. On the single-fit engine h_a/h_b are the
-        ! internal even/odd halves; the paired writer sums e+o per fit.
+        ! Cross-FSC sampling profiles H: per-shell means of the kpk_e/kpk_o diagonal pair rows (at the
+        ! native density scale). On the single-fit engine h_a/h_b are the internal even/odd halves; the paired
+        ! writer sums e+o per fit.
         if( fit%diag%l_xf_harvest )then
             block
-                integer :: xf_lb(3), xf_nyq, xf_fsz
-                xf_lb  = lbound(fit%mstep%Yeven(1)%cmat_exp)
-                xf_nyq = fit%mstep%Yeven(1)%get_lfny(1)
+                integer :: xf_fsz
                 xf_fsz = max(1, fdim(params%box_crop) - 1)
                 if( allocated(fit%diag%xf_h_e) ) deallocate(fit%diag%xf_h_e)
                 if( allocated(fit%diag%xf_h_o) ) deallocate(fit%diag%xf_h_o)
                 allocate(fit%diag%xf_h_e(xf_fsz,fit%model%ncomp), fit%diag%xf_h_o(xf_fsz,fit%model%ncomp))
-                call crossfsc_harvest_h(fit%mstep%rho_e, fit%mstep%npairs, fit%model%ncomp, xf_lb, xf_nyq, &
-                    &xf_fsz, fit%diag%xf_h_e)
-                call crossfsc_harvest_h(fit%mstep%rho_o, fit%mstep%npairs, fit%model%ncomp, xf_lb, xf_nyq, &
-                    &xf_fsz, fit%diag%xf_h_o)
+                call fit%mstep%pcg%harvest_h(fit%mstep%kpk_e, xf_fsz, fit%diag%xf_h_e)
+                call fit%mstep%pcg%harvest_h(fit%mstep%kpk_o, xf_fsz, fit%diag%xf_h_o)
             end block
         endif
-        ! Cross-FSC SSNR ridge (flex analog of add_invtausq2rho): invtau2 from record t-1, built by
-        ! xfsc_prep_iter, added to the rho_e/rho_o diagonals right before the solves; one-shot.
+        ! Cross-FSC SSNR ridge: invtau2 from record t-1, built by xfsc_prep_iter, set on the operator and
+        ! its preconditioner right before the solves; one-shot.
         if( allocated(fit%diag%xf_invtau2) )then
-            call fit%mstep%apply_ridge(fit%model%ncomp, fit%diag%xf_invtau2)
+            call fit%mstep%apply_ridge(fit%diag%xf_invtau2)
             deallocate(fit%diag%xf_invtau2)
         endif
-        ! Coupled M-step solve: at every grid point the components share one k x k normal matrix
-        ! sum_i |CTF|^2 E[z_i z_i'], so the basis volumes are solved together per halfset. A unit
-        ! density is then handed to compress_exp (the divide has already happened).
+        ! Coupled M-step solve: the components share one k x k normal matrix sum_i |CTF|^2 E[z_i z_i'],
+        ! so the basis volumes are solved together per halfset, into u_e and u_o
         call fit%mstep%solve_halves(params, fit%model%ncomp, it_eff)
         ! finalize even/odd Y_q, half-set FSC Wiener-merge -> band-limited masked basis volume;
         ! the two half-bases are kept for the update-agreement diagnostic below
@@ -96,22 +86,13 @@ contains
         allocate(eimgs(fit%model%ncomp), oimgs(fit%model%ncomp))
         filtsz = max(1, fdim(params%box_crop) - 1)
         allocate(filt(filtsz), corrs(filtsz))
-        ! native-lattice inverse KB envelope, applied to each half before FSC/merge/mask
-        mstep_gridcorr = prep3D_inv_kbenvelope4mul([params%box_crop,params%box_crop,params%box_crop], params%smpd_crop)
         allocate(fscq_dg(filtsz, fit%model%ncomp), source=0.)
         do q = 1, fit%model%ncomp
-            ! even half -> band-limited real image (unmasked, for an unbiased FSC)
-            fit%mstep%Yeven(q)%rho_exp = 1.0
-            call fit%mstep%Yeven(q)%compress_exp; call fit%mstep%Yeven(q)%ifft
+            ! the solved halves u as real images (not windowed, for an unbiased FSC)
             call realvols(q)%new([params%box_crop,params%box_crop,params%box_crop], params%smpd_crop)
-            call fit%mstep%Yeven(q)%get_rmat_ptr(rmatp); call realvols(q)%set_rmat(rmatp, .false.)
-            call realvols(q)%mul(mstep_gridcorr)
-            ! odd half
-            fit%mstep%Yodd(q)%rho_exp = 1.0
-            call fit%mstep%Yodd(q)%compress_exp; call fit%mstep%Yodd(q)%ifft
+            call realvols(q)%set_rmat(fit%mstep%u_e(:,:,:,q), .false.)
             call img_o%new([params%box_crop,params%box_crop,params%box_crop], params%smpd_crop)
-            call fit%mstep%Yodd(q)%get_rmat_ptr(rmatp); call img_o%set_rmat(rmatp, .false.)
-            call img_o%mul(mstep_gridcorr)
+            call img_o%set_rmat(fit%mstep%u_o(:,:,:,q), .false.)
             ! half-set FSC -> Wiener filter 2F/(1+F)
             call realvols(q)%fft; call img_o%fft
             call realvols(q)%fsc(img_o, corrs)
@@ -136,7 +117,6 @@ contains
             call oimgs(q)%copy(img_o)
             call img_o%kill
         end do
-        call mstep_gridcorr%kill
         ! Band/rank diagnostic (report only): heterogeneity resolution, where the leading
         ! components' split-half FSC crosses 0.143, and the count of components with significant
         ! in-band FSC.
@@ -303,7 +283,7 @@ contains
             end do   ! iblk_dfl
         endif
         ! orthonormalize the probe volumes -> refined basis
-        call orthonormalize_representatives(params, build, realvols, fit%model%ncomp, utilde, utilde_real, d_new)
+        call orthonormalize_representatives(realvols, fit%model%ncomp, utilde_real, d_new)
         ! Convergence: principal angles between successive bases. Both come out of
         ! orthonormalize_representatives orthonormal, so the cross-Gram singular values are
         ! principal-angle cosines (align_basis_to_reference's per-vector normalisation is a no-op).
@@ -327,18 +307,17 @@ contains
         do q = 1, d_new
             call fit%history%prev_real(q)%copy(utilde_real(q))
         end do
-        ! replace basis_recs with the refined (projection-ready) basis; eigvals = latent variances
-        do q = 1, size(fit%model%basis_recs)
-            call fit%model%basis_recs(q)%dealloc_rho; call fit%model%basis_recs(q)%kill
+        ! replace basis_vols with the refined (projection-ready) basis; eigvals = latent variances
+        do q = 1, size(fit%model%basis_vols)
+            call fit%model%basis_vols(q)%kill
         end do
-        deallocate(fit%model%basis_recs); allocate(fit%model%basis_recs(d_new))
+        deallocate(fit%model%basis_vols); allocate(fit%model%basis_vols(d_new))
         if( allocated(fit%model%eigvals) ) deallocate(fit%model%eigvals); allocate(fit%model%eigvals(d_new))
         do q = 1, d_new
-            ! projection-ready basis reconstructor from the clean real basis image (mean_rec idiom)
-            call init_basis_reconstructor(params, build, fit%model%basis_recs(q))
-            call fit%model%basis_recs(q)%set_rmat(utilde_real(q)%get_rmat(), .false.)
-            call fit%model%basis_recs(q)%fft
-            call fit%model%basis_recs(q)%expand_exp
+            ! the refined basis vector as a model volume, prepared for the next E-step's gather
+            call fit%model%basis_vols(q)%new(params%box_crop, params%smpd_crop)
+            call fit%model%basis_vols(q)%set_image(utilde_real(q))
+            call fit%model%basis_vols(q)%prepare
             ! EM Gamma update: the posterior second moment (1/n) sum_i (z_iq^2 + [A_i^-1]_qq); the
             ! MAP point-estimate variance underestimates Gamma and collapses the prior
             fit%model%eigvals(q) = max(fit%iter%gam_acc(min(q,fit%model%ncomp)), DTINY)
@@ -376,9 +355,9 @@ contains
             do q = 1, size(fit%iter%basis_fpls,1); call cleanup_plane(fit%iter%basis_fpls(q,ithr)); end do
         end do
         call fit%mstep%kill_iteration
-        do q = 1, size(utilde); call utilde(q)%dealloc_rho; call utilde(q)%kill; call utilde_real(q)%kill; end do
+        do q = 1, size(utilde_real); call utilde_real(q)%kill; end do
         do q = 1, size(realvols); call realvols(q)%kill; end do
-        deallocate(utilde, utilde_real, realvols)
+        deallocate(utilde_real, realvols)
         deallocate(fit%iter%prior)
         deallocate(fit%iter%Gth, fit%iter%Ath, fit%iter%bth, fit%iter%cth, fit%iter%zth, fit%iter%basis_fpls, fit%iter%mean_fpl, fit%iter%mean_es, fit%iter%zbatch, fit%iter%dens, fit%iter%valid, fit%iter%valid_e, fit%iter%valid_o)
         deallocate(fit%iter%Ainvth, fit%iter%Acpth, fit%iter%gam_thr, fit%iter%gam_acc, fit%iter%nval_thr, fit%iter%hth, fit%iter%nll_thr)
@@ -434,14 +413,13 @@ contains
 
     !> Per-iteration begin: band/lp schedule, prior from the current Gamma, MCFA freeze +
     !! rank-change resize, the per-iteration accumulators and thread scratch, and the
-    !! projection-ready expansion of the fit's mean + basis.
-    module subroutine fit_iter_begin( params, build, fit, mean_rec, it_eff, niters_eff, nthr )
-        class(parameters),     intent(inout) :: params
-        type(builder),         intent(inout) :: build
-        class(flex_probe_fit), intent(inout) :: fit
-        type(reconstructor),   intent(inout) :: mean_rec
-        integer,               intent(in)    :: it_eff, niters_eff, nthr
-        integer :: q
+    !! the fit's mean and basis prepared for the gather.
+    module subroutine fit_iter_begin( params, fit, mean_vol, it_eff, niters_eff, nthr )
+        class(parameters),         intent(inout) :: params
+        class(flex_probe_fit),     intent(inout) :: fit
+        type(flex_lattice_volume), intent(inout) :: mean_vol
+        integer,                   intent(in)    :: it_eff, niters_eff, nthr
+        integer                                  :: q
         fit%spec%lp_it  = params%lp
         fit%diag%sec_bank_thr  = 0.d0; fit%diag%sec_ring_thr = 0.d0
         fit%diag%sec_exact_thr = 0.d0; fit%diag%sec_solve_thr = 0.d0
@@ -477,9 +455,8 @@ contains
             endif
             fit%history%mxa_sr = 0.d0; fit%history%mxa_sm = 0.d0; fit%history%mxa_smm = 0.d0; fit%history%mxa_sainv = 0.d0
         endif
-        ! the M-step system at this rank: even/odd numerators, the coupled normal matrix and,
-        ! under rec_backend=pcg, the solver's lattice, support and packed kernel sums
-        call fit%mstep%begin_iteration(params, build, fit%model%ncomp)
+        ! the M-step system at this rank: the solver's lattice, support and packed sums
+        call fit%mstep%begin_iteration(params, fit%model%ncomp)
         allocate(fit%iter%Gth(fit%model%ncomp,fit%model%ncomp,nthr), fit%iter%Ath(fit%model%ncomp,fit%model%ncomp,nthr), fit%iter%bth(fit%model%ncomp,nthr), fit%iter%cth(fit%model%ncomp,nthr), fit%iter%zth(fit%model%ncomp,nthr))
         allocate(fit%iter%Ainvth(fit%model%ncomp,fit%model%ncomp,nthr), fit%iter%Acpth(fit%model%ncomp,fit%model%ncomp,nthr))
         allocate(fit%iter%basis_fpls(fit%model%ncomp,nthr), fit%iter%mean_fpl(nthr), fit%iter%mean_es(nthr))
@@ -497,9 +474,9 @@ contains
         ! master's part reduce; freed by fit_iter_finish at the gam_acc step)
         allocate(fit%iter%gam_sum(fit%model%ncomp), source=0.d0)
         fit%iter%nval = 0
-        call mean_rec%expand_exp
+        if( .not. mean_vol%is_prepared() ) call mean_vol%prepare
         do q = 1, fit%model%ncomp
-            call fit%model%basis_recs(q)%expand_exp
+            if( .not. fit%model%basis_vols(q)%is_prepared() ) call fit%model%basis_vols(q)%prepare
         end do
     end subroutine fit_iter_begin
 

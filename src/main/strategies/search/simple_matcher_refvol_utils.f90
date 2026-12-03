@@ -396,7 +396,7 @@ contains
         endif
         have_even = file_exists(vol_even)
         have_odd  = file_exists(vol_odd)
-        ! fall back to regular refs if nonuniform versions don't exist yet (will be created later in volassemble)
+        ! fall back to regular refs if nonuniform versions don't exist yet (the assembly creates them later)
         l_nu_refs_missing = .false.
         if( .not. have_even .or. .not. have_odd )then
             if( l_nonuniform_mode )then
@@ -640,7 +640,7 @@ contains
         if( lpstart < lpstop )then
             THROW_HARD('Invalid low-pass range ordering: lpstart must be >= lpstop')
         endif
-        ! Use circular mask for low-pass estimation (volassemble handles automasking)
+        ! Use circular mask for low-pass estimation (the assembly handles automasking)
         call mskvol%disc([params%box_crop,  params%box_crop, params%box_crop], params%smpd_crop,&
             &params%msk_crop, npix )
         vol_even = params%vols_even(state)

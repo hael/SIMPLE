@@ -25,11 +25,11 @@ Two uses are supported:
   computed on a harsh selection; the add-on adds what a more permissive
   selection of the same particles contains. The two projects have the same
   rows and differ in their selection.
-- **A growing set in an offline chain.** Each add-on of `solve3D_chunks`
-  appends new particles to the previous step's and is frozen on the previous
-  step's output, so it searches only the new particles (section 12). The stream
-  no longer runs add-ons (13 October 2026): its 3D stage assigns class averages
-  to fixed reference volumes.
+- **A growing set.** An add-on may append new particles to a previous run's and
+  be frozen on that run's output, so it searches only the new particles. The
+  stream no longer runs add-ons (13 October 2026): its 3D stage assigns class
+  averages to fixed reference volumes. (`solve3D_chunks`, which chained add-ons
+  over a whole project, was removed on 2026-12-03.)
 
 It is not a refinement of the frozen particles, not a class-average route
 (the add-on aligns particles only and never runs `solve3D_cavgs`) and not
@@ -85,12 +85,12 @@ Ordinary `solve3D` and `solve3D_cavgs` refuse `projfile_frozen` and
 `center=no` is forced: a re-centred reference would map a shift onto cohort
 particles that the frozen accumulators never receive.
 
-`rec_backend=gridding` is forced. Add-on chains look for initial solutions and
-speed, not the precision of the kernel preconditioned conjugate-gradient (PCG)
-reconstruction, so they reconstruct by gridding only (ruled 2026-10-13): the
-UI entry offers no PCG controls, the backend is not replayed from the
-manifest, and `rec_backend` or a PCG control (`maxits_pcg`, `maxits_ml`) on the command line
-is refused by name.
+The add-on reconstructs with the one reconstruction, PCG, at the default
+budgets (the 2026-10-13 ruling that add-on chains reconstruct by gridding was
+replaced on 2026-12-02, when gridding was removed; the add-on was ported
+mechanically): the UI entry offers no reconstruction controls, the budgets are
+not replayed from the manifest, and `maxits_rec` or `maxits_ml` on the command
+line is refused by name.
 
 ## 3. The Frozen Input
 
@@ -115,11 +115,7 @@ validates against the project that registered it:
   grouped-section identity; manifest validation never scans its particle spectra;
 - the current project's native box and sampling equal the frozen solution's;
 - the frozen run reached stage 3 or later, and its last stage's box does not
-  exceed the native box;
-- the frozen run reconstructed by gridding: a base run whose manifest records
-  `rec_backend=pcg` is refused, naming its backend, before anything is
-  written (`solve3D_manifest%get_rec_backend`; no recorded backend is the
-  gridding default). A `solve3D` base run keeps both backends.
+  exceed the native box.
 
 The manifest reader keeps no backwards compatibility (release 4): a field
 or input key it does not know, such as those of removed features
@@ -194,9 +190,12 @@ inherited state are refused.
   is never written (rollback).
 - **Frozen sets.** One set per state at the last stage's box, plus the native
   box, under a run context (`solve3D_addon_frozen_context.txt`) that records
-  the backend (always gridding), the state layout, the frozen counts and the
-  row counts of both projects. A set is written as `frozen_stateNN_boxBBBB_*`
-  with its manifest. Sets are never clipped or padded. Their source depends on
+  the state layout, the frozen counts and the row counts of both projects.
+  A set is the even and the odd raw `(B, D)` reduction of the frozen
+  particles in the raw PCG format (`frozen_stateNN_boxBBBB_{even,odd}.bin`)
+  with its manifest. The context, the set manifests and the carried bundle
+  carry no version and no backend (2026-12-02): a file of an earlier build is
+  refused as an unknown field or a size mismatch. Sets are never clipped or padded. Their source depends on
   the frozen run (section 8):
   - *The first add-on of a chain* (the frozen run is a `solve3D`, or records
     no carried bundle) reads the frozen particles once per box: a
@@ -246,9 +245,9 @@ inherited state are refused.
   (`last_stage`, with the whole planned ladder). The add-on's own manifest
   records that stage as its first and last stage, so a further add-on on the
   result runs the same stage.
-  Manifest version 3 records the default-on gold-standard stage policy;
-  earlier manifests are rejected so an old merged-reference solution cannot
-  silently change policy on replay.
+  The manifest records the default-on gold-standard stage policy; it carries
+  no version since 2026-12-02 (add-ons run on base runs of the same build), and
+  a field it does not know is refused.
 
 ## 6. Sampling, Trailing and Multi-State
 
@@ -282,13 +281,14 @@ The frozen term is summed into every stage reconstruction, with coefficient
 one, before any restoration or prior:
 
 ```text
-S_eo = S_eo(cohort) + S_eo(frozen),  rho_eo = rho_eo(cohort) + rho_eo(frozen)
+B_eo = B_eo(cohort) + B_eo(frozen),  D_eo = D_eo(cohort) + D_eo(frozen)
 ```
 
-Gridding adds it in `restore_state_from_parts`, after the trailing blend; the
-frozen sets have no PCG side, and the PCG backend refuses the frozen-set
-handshakes. It is added before every zero-current early-out, so a state or half
-with no cohort contribution is assembled from the frozen term alone. Consumers
+The PCG master adds it in `close_distributed_half_job`, after the cohort's
+trailing chain is written and before `end_accum`, with weight one
+(`add_raw_accum_weighted`); the master's checks against the sampled cohort
+count the cohort alone. A state or half with no cohort contribution is solved
+from the frozen term alone, and no state of an add-on run is dropped. Consumers
 open frozen sets only through the internal `frozen_rec` handshake, which names
 the run context and cannot be set on a command line; every set is validated
 against the context and the consumer's grid before a byte is read, and a set
@@ -310,8 +310,8 @@ no record changes, the generation advances), then the frozen rows are masked
 again:
 
 1. **Bootstrap map:** the frozen set at the native box plus the cohort at its
-   final poses, on the stage's sigmas (euclid, ML-regularized gridding, the
-   stage's filtering).
+   final poses, on the stage's sigmas (euclid, ML-regularized, the stage's
+   filtering).
 2. **Residual pass:** the cohort against the bootstrap map at native sampling
    (`refine=sigma`); it commits the cohort's new sigmas, leaving the frozen
    records as they are. The particle field is left as it was found
@@ -448,25 +448,13 @@ rules:
 - **Execution.** `mkdir=no` in each update's own directory; `nparts`,
   `worker_server` and `worker_priority` pass through.
 
-### Automatic balanced chunks
-
-`simple_exec prg=solve3D_chunks projfile=<project> <solve3D inputs>` runs the
-same base-then-add-on chain on all selected particles of a project, without
-caller-chosen chunk sizes. Every run samples 5000 particles per iteration in
-total and searches 10000 to 30000 new particles. Its runs are consecutive
-whole stacks in arrival order, every add-on is adopted, and the final union is
-published over the workflow's project copy. The policy is
-[solve3D_chunks_policy.md](solve3D_chunks_policy.md).
-
 ## 13. Tests
 
 - Unit sub-suites: `project superset` (a 20-row current project with a 14-row
   frozen project, every identity refusal, membership, masking and restoration),
   `solve3D manifest` and `solve3D addon report` in `unit_project`;
   `frozen accumulator` and `volume pair metrics` in `unit_reconstruction`;
-  `addon report docking` in `lib_reconstruction`; `solve3D chunks plan`
-  (the `nsample` rule, the run count, balanced whole-stack partitioning, source
-  preparation, step projects and reports) in `unit_project`.
+  `addon report docking` in `lib_reconstruction`.
 - Unit cases of the carried sums: a two-add-on chain of frozen set, carried
   sums and adopted sums equal to the direct union (sums, densities and the
   restored map) and the bundle refusals (`frozen accumulator`); the
@@ -494,10 +482,9 @@ published over the workflow's project copy. The policy is
 | `src/main/solve/simple_solve3D_manifest.f90` | the run manifest: writing, reading, `validate_frozen`, `replay`, the recorded inputs (`manifest_records_input`) |
 | `src/main/project/simple_project_superset.f90` | identity, membership, masking and restoration |
 | `src/main/volume/simple_frozen_accum.f90` | the frozen sets and their run context; the carried sets, their bundle manifest and membership |
-| `src/main/strategies/parallelization/simple_volassemble_strategy.f90` | the frozen add (gridding only) |
+| `src/main/strategies/parallelization/simple_rec3D_exec.f90` | the frozen add, the frozen and carried set writes (`close_distributed_half_job`) |
 | `src/main/solve/simple_solve3D_controller.f90`, `src/main/solve/simple_solve3D_utils.f90` | the add-on context (the registration pass, stage-3 early stopping, the `frozen_rec` handshake), `calc_frozen_rec`, the ladder from the manifest |
 | `src/main/solve/simple_solve3D_addon_report.f90`, `src/main/volume/simple_volpair_metrics.f90` | the validation report |
-| `src/main/commanders/simple/simple_commanders_solve3D_chunks.f90`, `src/main/solve/simple_solve3D_chunks_plan.f90` | `solve3D_chunks`: the automatic orchestration with its source preparation, cumulative step projects, statistics and report leaf utilities |
 | `src/main/simple_final_rec.f90` (`calc_final_rec_addon`) | the incremental final reconstruction and the carried sums |
 | `src/main/sigma2/simple_sigma2_state.f90` (`sigma2_state_extend`, `sigma2_state_union_means`) | the copy-on-write sigma2 transaction |
 | `src/utils/simple_map_reduce.f90` (`split_nobjs_active`), `src/utils/qsys/simple_qsys_env.f90` (`new`, `l_active`), `src/main/project/simple_sp_project_core.f90` (`merge_algndocs`) | partitions that balance the active particles, and the range-checked merge |

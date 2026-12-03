@@ -34,25 +34,20 @@ type, extends(commander_base) :: commander_test_simulated_workflow
     procedure :: execute      => exec_test_simulated_workflow
 end type commander_test_simulated_workflow
 
-type, extends(commander_base) :: commander_test_pcg_recon
+type, extends(commander_base) :: commander_test_rec3D_solve
   contains
-    procedure :: execute      => exec_test_pcg_recon
-end type commander_test_pcg_recon
+    procedure :: execute      => exec_test_rec3D_solve
+end type commander_test_rec3D_solve
 
-type, extends(commander_base) :: commander_test_pcg_precond_bench
+type, extends(commander_base) :: commander_test_rec3D_precond_bench
   contains
-    procedure :: execute      => exec_test_pcg_precond_bench
-end type commander_test_pcg_precond_bench
+    procedure :: execute      => exec_test_rec3D_precond_bench
+end type commander_test_rec3D_precond_bench
 
-type, extends(commander_base) :: commander_test_pcg_frac_update
+type, extends(commander_base) :: commander_test_rec3D_frac_update
   contains
-    procedure :: execute      => exec_test_pcg_frac_update
-end type commander_test_pcg_frac_update
-
-type, extends(commander_base) :: commander_test_rec3D_backends
-  contains
-    procedure :: execute      => exec_test_rec3D_backends
-end type commander_test_rec3D_backends
+    procedure :: execute      => exec_test_rec3D_frac_update
+end type commander_test_rec3D_frac_update
 
 type, extends(commander_base) :: commander_test_cont_refine3D_1jxy
   contains
@@ -95,16 +90,11 @@ type, extends(commander_base) :: commander_test_polar_matching_bench
 end type commander_test_polar_matching_bench
 
 !> the gridding reconstructor's plane insertion timed per team on synthetic planes (measure only)
-type, extends(commander_base) :: commander_test_rec_insert_bench
-  contains
-    procedure :: execute      => exec_test_rec_insert_bench
-end type commander_test_rec_insert_bench
-
 !> the PCG reconstructor's batch accumulation timed per team on synthetic planes (measure only)
-type, extends(commander_base) :: commander_test_pcg_accum_bench
+type, extends(commander_base) :: commander_test_rec3D_accum_bench
   contains
-    procedure :: execute      => exec_test_pcg_accum_bench
-end type commander_test_pcg_accum_bench
+    procedure :: execute      => exec_test_rec3D_accum_bench
+end type commander_test_rec3D_accum_bench
 
 type, extends(commander_base) :: commander_test_flex_pca_blobs
   contains
@@ -199,25 +189,20 @@ interface
         class(cmdline),                           intent(inout) :: cline
     end subroutine exec_test_simulated_workflow
 
-    module subroutine exec_test_pcg_recon( self, cline )
-        class(commander_test_pcg_recon), intent(inout) :: self
+    module subroutine exec_test_rec3D_solve( self, cline )
+        class(commander_test_rec3D_solve), intent(inout) :: self
         class(cmdline),                  intent(inout) :: cline
-    end subroutine exec_test_pcg_recon
+    end subroutine exec_test_rec3D_solve
 
-    module subroutine exec_test_pcg_precond_bench( self, cline )
-        class(commander_test_pcg_precond_bench), intent(inout) :: self
+    module subroutine exec_test_rec3D_precond_bench( self, cline )
+        class(commander_test_rec3D_precond_bench), intent(inout) :: self
         class(cmdline),                          intent(inout) :: cline
-    end subroutine exec_test_pcg_precond_bench
+    end subroutine exec_test_rec3D_precond_bench
 
-    module subroutine exec_test_pcg_frac_update( self, cline )
-        class(commander_test_pcg_frac_update), intent(inout) :: self
+    module subroutine exec_test_rec3D_frac_update( self, cline )
+        class(commander_test_rec3D_frac_update), intent(inout) :: self
         class(cmdline),                        intent(inout) :: cline
-    end subroutine exec_test_pcg_frac_update
-
-    module subroutine exec_test_rec3D_backends( self, cline )
-        class(commander_test_rec3D_backends), intent(inout) :: self
-        class(cmdline),                       intent(inout) :: cline
-    end subroutine exec_test_rec3D_backends
+    end subroutine exec_test_rec3D_frac_update
 
     module subroutine exec_test_solve3D_addon( self, cline )
         class(commander_test_solve3D_addon), intent(inout) :: self
@@ -269,15 +254,10 @@ interface
         class(cmdline),                             intent(inout) :: cline
     end subroutine exec_test_polar_matching_bench
 
-    module subroutine exec_test_rec_insert_bench( self, cline )
-        class(commander_test_rec_insert_bench), intent(inout) :: self
-        class(cmdline),                         intent(inout) :: cline
-    end subroutine exec_test_rec_insert_bench
-
-    module subroutine exec_test_pcg_accum_bench( self, cline )
-        class(commander_test_pcg_accum_bench), intent(inout) :: self
+    module subroutine exec_test_rec3D_accum_bench( self, cline )
+        class(commander_test_rec3D_accum_bench), intent(inout) :: self
         class(cmdline),                        intent(inout) :: cline
-    end subroutine exec_test_pcg_accum_bench
+    end subroutine exec_test_rec3D_accum_bench
 
     module subroutine exec_test_flex_pca_blobs( self, cline )
         class(commander_test_flex_pca_blobs), intent(inout) :: self

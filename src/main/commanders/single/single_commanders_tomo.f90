@@ -1,6 +1,6 @@
 !@descr: SINGLE tilt-series commanders for atomic electron tomography: import with angle conventions, staged pose refinement
 ! import_tilt_series makes a refine=cont-ready project from an MRC stack and an angle file (SIMPLE, single-axis tilt or
-! GENFIRE/RESIRE convention); refine_tomo runs gridding, a density mask, masked PCG and a short refine=cont pass at a
+! GENFIRE/RESIRE convention); refine_tomo runs PCG on the sphere, a density mask, masked PCG and a short refine=cont pass at a
 ! fixed low-pass. Plan: doc/refactoring_notes/completed/refine_tomo.md
 module single_commanders_tomo
 use simple_commanders_api
@@ -137,7 +137,7 @@ contains
         real,             parameter :: MASK_GROW_A        = 2.   ! envelope dilation and soft edge (A)
         integer,          parameter :: NSTAGES_DEFAULT    = 1
         integer,          parameter :: MAXITS_DEFAULT     = 2
-        integer,          parameter :: MAXITS_PCG_DEFAULT = 5
+        integer,          parameter :: MAXITS_REC_DEFAULT = 5
         type(parameters)            :: params
         type(commander_rec3D)       :: xrec3D
         type(commander_refine3D)    :: xrefine3D
@@ -150,7 +150,7 @@ contains
         if( .not. cline%defined('lpstop')          ) call cline%set('lpstop',          LPSTOP_DEFAULT)
         if( .not. cline%defined('nstages')         ) call cline%set('nstages',         NSTAGES_DEFAULT)
         if( .not. cline%defined('maxits')          ) call cline%set('maxits',          MAXITS_DEFAULT)
-        if( .not. cline%defined('maxits_pcg')      ) call cline%set('maxits_pcg',      MAXITS_PCG_DEFAULT)
+        if( .not. cline%defined('maxits_rec')      ) call cline%set('maxits_rec',      MAXITS_REC_DEFAULT)
         if( .not. cline%defined('amsklp')          ) call cline%set('amsklp',          AMSKLP_DEFAULT)
         if( .not. cline%defined('trs')             ) call cline%set('trs',             TRS_DEFAULT)
         if( .not. cline%defined('athres_cont')     ) call cline%set('athres_cont',     ATHRES_DEFAULT)
@@ -164,12 +164,12 @@ contains
         ! a tilt series is sampled at sub-angstrom pixels: grow the envelope by a fixed distance, not by pixels
         if( .not. cline%defined('binwidth') ) params%binwidth = max(params%binwidth, nint(MASK_GROW_A / params%smpd_crop))
         if( .not. cline%defined('edge')     ) params%edge     = max(params%edge,     nint(MASK_GROW_A / params%smpd_crop))
-        ! the first reference: gridding, its density envelope, masked PCG
-        write(logfhandle,'(A)') '>>> REFINE_TOMO: GRIDDING FROM THE INPUT POSES'
-        call reconstruct('gridding', .false.)
+        ! the first reference: PCG on the sphere, its density envelope, masked PCG
+        write(logfhandle,'(A)') '>>> REFINE_TOMO: PCG ON THE SPHERE FROM THE INPUT POSES'
+        call reconstruct(.false.)
         call make_mask(refine3D_state_vol_fname(1))
         write(logfhandle,'(A)') '>>> REFINE_TOMO: MASKED PCG, THE FIRST REFERENCE'
-        call reconstruct('pcg', .true.)
+        call reconstruct(.true.)
         stage_vol = 'tomo_stage00.mrc'
         call simple_copy_file(refine3D_state_vol_fname(1), stage_vol)
         ! pose refinement at the native sampling; with several stages the iteration count runs on across them
@@ -189,9 +189,8 @@ contains
             call cline_ref%set('oritype',         'ptcl3D')
             call cline_ref%set('objfun',          'cc')
             call cline_ref%set('ml_reg',          'no')
-            call cline_ref%set('rec_backend',     'pcg')
-            call cline_ref%set('pcg_mskfile',     MASK_FNAME)
-            call cline_ref%set('maxits_pcg',      params%maxits_pcg)
+            call cline_ref%set('mskfile',     MASK_FNAME)
+            call cline_ref%set('maxits_rec',      params%maxits_rec)
             call cline_ref%set('mskdiam',         params%mskdiam)
             call cline_ref%set('pgrp',            'c1')
             call cline_ref%set('lp',              lp_stage)
@@ -217,7 +216,7 @@ contains
         end do
         ! the final map from the final poses, and the poses in both conventions
         write(logfhandle,'(A)') '>>> REFINE_TOMO: FINAL MASKED PCG MAP'
-        call reconstruct('pcg', .true.)
+        call reconstruct(.true.)
         call simple_copy_file(refine3D_state_vol_fname(1),             string(FINAL_FBODY//'.mrc'))
         call simple_copy_file(refine3D_state_halfvol_fname(1, 'even'), string(FINAL_FBODY//'_even.mrc'))
         call simple_copy_file(refine3D_state_halfvol_fname(1, 'odd'),  string(FINAL_FBODY//'_odd.mrc'))
@@ -231,21 +230,19 @@ contains
     contains
 
         !> reconstruct3D in this directory from the project's current poses, with the mask as PCG support
-        subroutine reconstruct( backend, l_mask )
-            character(len=*), intent(in) :: backend
+        subroutine reconstruct( l_mask )
             logical,          intent(in) :: l_mask
             type(cmdline) :: cline_rec
             call cline_rec%set('prg',         'reconstruct3D')
             call cline_rec%set('projfile',    params%projfile)
-            call cline_rec%set('rec_backend', backend)
             call cline_rec%set('mskdiam',     params%mskdiam)
             call cline_rec%set('pgrp',        'c1')
             call cline_rec%set('objfun',      'cc')
             call cline_rec%set('ml_reg',      'no')
-            call cline_rec%set('maxits_pcg',  params%maxits_pcg)
+            call cline_rec%set('maxits_rec',  params%maxits_rec)
             call cline_rec%set('nthr',        params%nthr)
             call cline_rec%set('mkdir',       'no')
-            if( l_mask ) call cline_rec%set('pcg_mskfile', MASK_FNAME)
+            if( l_mask ) call cline_rec%set('mskfile', MASK_FNAME)
             call xrec3D%execute(cline_rec)
             call cline_rec%kill
         end subroutine reconstruct

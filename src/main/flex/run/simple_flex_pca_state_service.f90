@@ -45,7 +45,7 @@ contains
     !! in this process on the covariance box (D9), no delivery filter, the shell density floor of
     !! fractional weights; written as <prefix>_stateNN{,_even,_odd}.mrc (state_half_fname)
     subroutine reconstruct_state_halves( params, build, cline, pinds, weights, prefix )
-        use simple_rec3D_service, only: rec3D_service, rec3D_request, rec3D_backend_id, REC3D_WEIGHTS_TABLE, &
+        use simple_rec3D_service, only: rec3D_service, rec3D_request, REC3D_WEIGHTS_TABLE, &
             &REC3D_OUTPUT_RAW, REC3D_DISPATCH_INPROC
         class(parameters), intent(inout) :: params
         class(builder),    intent(inout) :: build
@@ -63,15 +63,13 @@ contains
         if( any(maxval(weights, dim=1) <= 0.) ) THROW_HARD('a state of the weight table has no weight; reconstruct_state_halves')
         ! The service reconstructs every column as a state of a single in-process part. Raw maps carry no
         ! nonuniform filter, envelope support, trailing chain or state selection, whatever the caller's
-        ! command line holds: the request's settings (volassemble rebuilds its parameters from cline_rec).
+        ! command line holds: the request's settings.
         cline_rec = cline
         call cline_rec%set('nstates',     size(weights,2))
         call cline_rec%set('box_crop',    params%box_crop)
         call cline_rec%set('mkdir',       'no')
         call cline_rec%set('ml_reg',      'no')
         call cline_rec%set('postprocess', 'no')
-        call cline_rec%set('rec_backend', trim(params%rec_states_backend))
-        call cline_rec%set('rho_floor',   'yes')
         call cline_rec%set('filt_mode',   'none')
         call cline_rec%set('automsk',     'no')
         call cline_rec%delete('nparts')
@@ -85,7 +83,6 @@ contains
         request%pinds         = pinds
         request%weights_table = weights
         request%weights       = REC3D_WEIGHTS_TABLE
-        request%backend       = rec3D_backend_id(trim(params%rec_states_backend))
         request%output        = REC3D_OUTPUT_RAW
         request%prefix        = prefix
         request%register      = .false.
@@ -97,7 +94,7 @@ contains
         request%all_states    = .true.
         request%no_automsk    = .true.
         allocate(service)
-        call service%new(params, build, cline_rec, REC3D_DISPATCH_INPROC, params%nthr)
+        call service%new(params, build, cline_rec, REC3D_DISPATCH_INPROC)
         call service%execute(params, build, cline_rec, request)
         call service%kill
         deallocate(service)

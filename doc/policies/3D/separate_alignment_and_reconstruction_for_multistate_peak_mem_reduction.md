@@ -15,12 +15,13 @@ complete all-state reprojection model; reconstruction begins only after final
 assignments are frozen and alignment-only memory is released.
 
 Distributed workers reconstruct one `(state, even_or_odd)` group at a time.
-They use one standalone half-map `reconstructor`, write its existing Cartesian
-partial, and destroy it before the next group. Workers must not hold both half
+They use one standalone half-map `reconstructor`, write its raw PCG
+accumulator (`rec_raw_stateNN_{even,odd}_partPP.bin`), and destroy it before
+the next group (`rec3D_worker_exec`). Workers must not hold both half
 maps at once during normal CPU reconstruction.
 
-`volassemble_exec` is the first stage that holds both half maps concurrently
-(its even, odd, read and sum accumulators) for reduction, FSC, restoration, and
+The PCG master (`rec3D_master_exec`) is the first stage
+that holds both half maps concurrently, for reduction, the solve, FSC and
 postprocessing.
 
 ```text
@@ -36,28 +37,27 @@ Phase B — worker partial reconstruction
     for each populated state
         for even, then odd
             construct one standalone reconstructor
-            reread and grid only this state/half particle group
-            write the existing half-map partial and rho artifact
+            reread and accumulate only this state/half particle group
+            write the half's raw PCG accumulator
             destroy the reconstructor
         end for
     end for
 ```
 
-An empty half of a populated state still writes an explicit zero partial. This
-preserves the paired even/odd partial-file contract consumed by `volassemble`.
+An empty half of a populated state still writes an explicit zero raw
+accumulator. This preserves the paired even/odd part-file contract consumed by
+the PCG master.
 
 Under a state weight set (`m_estimator=flex`: a frozen weight per particle and
 state, published by `flex_pca`), the grouping follows the weights instead of
-the labels (`group_pinds_by_weights` in `simple_matcher_3Drec`). A particle
+the labels (`collect_weighted_state_half` in `rec3D_worker_exec`). A particle
 joins the group of every state the set makes it a member of (the states that
 carry 95% of its squared weights; refine3D policy, "Per-state M-estimation"),
 in the half
 of its even/odd label, and enters that state's reconstructor with its weight.
 With `state=` only that state is grouped. A particle is therefore read once per
 state it weighs into. The weight scales both the data term and the density term
-of the inserted plane; partial names and payload formats are unchanged. The PCG
-(preconditioned conjugate gradients) worker groups the same way, from the same
-members.
+of the inserted plane; part-file names and payload formats are unchanged.
 
 ## Ownership and lifetime
 
@@ -95,11 +95,11 @@ It must be independent of `nstates` in cubic reconstruction storage.
    `(state, half)` group. Under a state weight set, a valid selected particle
    belongs to one group per state it weighs into: it may enter several states,
    once per state, and in each it is in the half of its even/odd label. A
-   particle without a weight above the backend's threshold belongs to no group.
+   particle without a weight above `STATE_WEIGHT_FLOOR` belongs to no group.
 4. A worker has at most one initialized standalone half-map reconstructor.
 5. Each populated state produces both expected half-map partial artifacts.
    Under a weight set, a state is populated when it has weighted members.
-6. Existing Cartesian partial names, payloads, CTF handling, interpolation,
+6. Existing raw part-file names, payloads, CTF handling, interpolation,
    symmetry, and downstream assembly behavior are unchanged.
 7. Euclidean sigma data may remain available through reconstruction; retaining
    it must not retain PFTC or reprojection allocations.
@@ -107,14 +107,9 @@ It must be independent of `nstates` in cubic reconstruction storage.
 ## Scope limits
 
 This policy does not change alignment search order, objectives, or reprojection
-model residency. It does not change the Cartesian worker-partial contract or
-the `volassemble` reduction and postprocessing path. Any alternative artifact
+model residency. It does not change the raw worker part-file contract or
+the PCG master's reduction and postprocessing path. Any alternative artifact
 or reconstruction-ownership model requires a separate design decision.
-
-The OpenMP-offload kernel (`calc_3Drec_gpu`, built only with
-`USE_OPENMP_OFFLOAD`; no caller routes to it) keeps one expanded even/odd
-accumulator pair for `nstates=1`. For `nstates>1`, it dispatches to the normal
-state/half CPU path before allocating that pair.
 
 ## Verification
 
@@ -124,13 +119,12 @@ execution, hard labels and fractional state weights, and normal downstream
 assembly/postprocessing.
 
 Check particle counts (under weights, memberships) by state and half,
-Cartesian partial payloads, restored half maps, FSC/resolution, final map
+raw part-file payloads, solved half maps, FSC/resolution, final map
 quality, reconstruction runtime, and peak RSS. Confirm at the assignment
 barrier that PFTC and alignment image/search objects are absent before the
 first half-map reconstructor is created.
 
-Implementation anchors: `simple_strategy3D_matcher`, `simple_matcher_3Drec`,
-`simple_state_weight_set`, `simple_reconstructor_openmpoffload`, and volume
-assembly (`volassemble_exec` in `simple_volassemble_strategy.f90`, which the
-distributed `refine3D` master runs on its own builder and the
-`commander_volassemble` wrapper runs for the command-line callers).
+Implementation anchors: `simple_strategy3D_matcher`, `simple_state_weight_set`,
+and `simple_rec3D_exec.f90` (the worker `rec3D_worker_exec` and
+the master `rec3D_master_exec`, which the distributed
+`refine3D` master runs on its own builder).

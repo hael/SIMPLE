@@ -61,7 +61,6 @@ contains
         type(string)         :: projfile
         logical              :: l_flex_init
         if( .not. cline%defined('autoscale')   ) call cline%set('autoscale', 'yes')
-        if( .not. cline%defined('rec_backend') ) call cline%set('rec_backend', 'pcg')
         call refine3D_sweep_states(cline, states, projfile, l_flex_init)
         if( l_flex_init .or. size(states) > 1 )then
             call run_refine3D_state_sweep(cline, .false., states, projfile, l_flex_init)
@@ -77,7 +76,6 @@ contains
         type(string)         :: projfile
         logical              :: l_flex_init
         if( .not. cline%defined('autoscale')   ) call cline%set('autoscale', 'no')
-        if( .not. cline%defined('rec_backend') ) call cline%set('rec_backend', 'pcg')
         call refine3D_sweep_states(cline, states, projfile, l_flex_init)
         if( l_flex_init .or. size(states) > 1 )then
             call run_refine3D_state_sweep(cline, .true., states, projfile, l_flex_init)
@@ -201,7 +199,7 @@ contains
         type(state_weight_set)          :: wset
         type(refine3D_flex_init_policy) :: flex_policy
         type(refine3D_provenance)       :: record
-        type(string)                    :: entry_dir, sweep_dir, projfile, parent_projfile, prg, map, fsc, rec_backend_arg
+        type(string)                    :: entry_dir, sweep_dir, projfile, parent_projfile, prg, map, fsc
         type(string),      allocatable  :: child_dirs(:), work_projfiles(:), flex_vols(:)
         logical,           allocatable  :: l_sel(:), sel(:,:)
         integer,           allocatable  :: rows(:), states(:)
@@ -234,9 +232,6 @@ contains
         if( l_flex_init )then
             ! flex_pca labels the sweep's copy and publishes the weight set whose states the children refine
             call make_sweep_directory()
-            rec_backend_arg                = cline%get_carg('rec_backend')
-            flex_policy%rec_backend        = rec_backend_arg%to_char()
-            flex_policy%rec_states_backend = flex_policy%rec_backend
             ! M-estimation needs soft weights: no population floor, whose placement assigns hard states
             flex_policy%l_pop_floor        = .false.
             flex_policy%l_keep_weights     = .true.
@@ -1126,8 +1121,6 @@ contains
         type(commander_bootstrap_rec3D) :: xbootstrap_rec3D
         type(commander_refine3D)        :: xrefine3D
         policy%label            = WORKFLOW_LABEL
-        ! the gridding M-step for the initialization: no PCG kernels and no solvent support needed
-        policy%flex%rec_backend = 'gridding'
         call states_ctrl%new(policy)
         call cline%set('prg', 'refine3D_states')
         ! no weighted mode: the refinement moves the labels the frozen flex_pca weights were computed for;
@@ -1199,7 +1192,7 @@ contains
         type(refine3D_states_controller) :: states_ctrl
         type(refine3D_states_policy)     :: policy
         type(cavgs_work_project)         :: wp
-        type(string)                     :: input_projfile, mean_vol, rec_backend_arg, ref_vols(1), checkpoint_vols(1)
+        type(string)                     :: input_projfile, mean_vol, ref_vols(1), checkpoint_vols(1)
         type(string),        allocatable :: final_vols(:)
         logical,             allocatable :: ptcl_active(:)
         integer,             allocatable :: cls_label(:), cls_state(:), new_state(:)
@@ -1224,13 +1217,9 @@ contains
         type(commander_refine3D)        :: xrefine3D
         call cline%set('prg', 'refine3D_states_cavgs')
         call refuse_inputs()
-        if( .not. cline%defined('rec_backend') ) call cline%set('rec_backend', 'pcg')
-        rec_backend_arg = cline%get_carg('rec_backend')
-        ! the class-average lineage: one backend everywhere (PCG unless overridden), flex at the native box on
+        ! the class-average lineage: flex at the native box on
         ! the march's lpstart band and in shared memory, every row in every iteration, no stage maps for the GUI
         policy%label                   = WORKFLOW_LABEL
-        policy%flex%rec_backend        = rec_backend_arg%to_char()
-        policy%flex%rec_states_backend = rec_backend_arg%to_char()
         policy%flex%min_neff           = FLEX_MIN_NEFF
         policy%flex%l_native_box       = .true.
         policy%flex%l_lp_lpstart       = .true.
@@ -1327,22 +1316,13 @@ contains
             call refuse_key('update_frac')
             call refuse_key('sticky_sampling')
             call refuse_key('trail_seed')
-            call refuse_key('pcg_mskfile')
+            call refuse_key('mskfile')
             call require_value('filt_mode',   'none')
             call require_value('automsk',     'no')
             call require_value('envfsc',      'no')
             call require_value('combine_eo',  'no')
             call require_value('trail_rec',   'no')
             call require_value('objfun',      'euclid')
-            if( cline%defined('rec_backend') )then
-                val = cline%get_carg('rec_backend')
-                select case(val%to_char())
-                    case('pcg', 'gridding')
-                        ! supported
-                    case default
-                        THROW_HARD(WORKFLOW_LABEL//' supports rec_backend=pcg|gridding')
-                end select
-            endif
             if( .not. cline%defined('mskdiam') ) THROW_HARD(WORKFLOW_LABEL//' needs mskdiam, the support of the PCG solves')
             call val%kill
         end subroutine refuse_inputs
@@ -2175,7 +2155,7 @@ contains
         use simple_commanders_rec,    only: commander_rec3D
         use simple_commanders_euclid, only: commander_calc_pspec
         use simple_sigma2_bootstrap,  only: prepare_pspec_cline, prepare_residual_sigma2_pass_cline
-        use simple_solve3D_utils,     only: configure_final_pcg_solve_budget
+        use simple_solve3D_utils,     only: configure_final_rec_solve_budget
         class(commander_bootstrap_rec3D), intent(inout) :: self
         class(cmdline),                   intent(inout) :: cline
         type(commander_rec3D)      :: xrec3D
@@ -2234,15 +2214,12 @@ contains
         ! residual sigmas, on the caller's backend. A PCG solve at the native
         ! box starts from nothing (no warm start exists at this sampling), so
         ! it gets the cold-solve iteration budget (at least
-        ! FINAL_PCG_MAXITS_FLOOR) whoever the caller is.
+        ! FINAL_REC_MAXITS_FLOOR) whoever the caller is.
         cline_rec = cline
         call prepare_bootstrap_rec_cline(cline_rec, which_iter + 1, l_final=.true.)
         write(logfhandle,'(A,I0)') '>>> BOOTSTRAP_REC3D: EUCLID ML-REGULARIZED RECONSTRUCTION ON RESIDUAL SIGMAS, SIGMA ITERATION ', &
             &which_iter + 1
-        if( cline_rec%defined('rec_backend') )then
-            if( cline_rec%get_carg('rec_backend') == 'pcg' ) write(logfhandle,'(A,I0)') &
-                &'>>> BOOTSTRAP_REC3D: FINAL PCG COLD-SOLVE ITERATION BUDGET: ', cline_rec%get_iarg('maxits_pcg')
-        endif
+        write(logfhandle,'(A,I0)') '>>> BOOTSTRAP_REC3D: FINAL PCG COLD-SOLVE ITERATION BUDGET: ', cline_rec%get_iarg('maxits_rec')
         call xrec3D%execute(cline_rec)
         call cline_rec%kill
         call register_bootstrap_rec_outputs()
@@ -2273,14 +2250,11 @@ contains
                 ! is valid only in an NU filt_mode: there the caller's
                 ! filt_mode is kept, as on the direct route (simple_final_rec)
                 if( .not. l_automsk_nu ) call cline_rec%set('filt_mode', 'none')
-                if( cline_rec%defined('rec_backend') )then
-                    if( cline_rec%get_carg('rec_backend') == 'pcg' ) &
-                        &call configure_final_pcg_solve_budget(cline, cline_rec)
-                endif
+                call configure_final_rec_solve_budget(cline, cline_rec)
             else
                 ! the bootstrap map is a matching reference for the residual pass: the caller's backend at the
                 ! default refinement iteration budget
-                call cline_rec%delete('maxits_pcg')
+                call cline_rec%delete('maxits_rec')
                 call cline_rec%set('postprocess',       'no')
             endif
             call cline_rec%set('prg',       'reconstruct3D')
@@ -2305,15 +2279,11 @@ contains
                 call cline_rec%delete('vol'//int2str(istate))
             enddo
             ! Under automsk the shipped PCG map is estimated on the density envelope like every refinement iteration
-            ! (build_pcg_state_support derives it from vol<state>); the step-2 bootstrap map is that reference.
+            ! (build_rec_state_support derives it from vol<state>); the step-2 bootstrap map is that reference.
             if( l_final )then
-                if( cline_rec%defined('rec_backend') )then
-                    if( cline_rec%get_carg('rec_backend') == 'pcg' )then
-                        do istate = 1, params%nstates
-                            call cline_rec%set('vol'//int2str(istate), refine3D_state_vol_fname(istate))
-                        enddo
-                    endif
-                endif
+                do istate = 1, params%nstates
+                    call cline_rec%set('vol'//int2str(istate), refine3D_state_vol_fname(istate))
+                enddo
             endif
         end subroutine prepare_bootstrap_rec_cline
 

@@ -15,8 +15,8 @@ use simple_decay_funs,          only: inv_cos_decay, cos_decay
 use simple_cluster_seed,        only: gen_labelling
 use simple_strategy_sigma2,     only: prepare_canonical_sigma_update, prepare_canonical_sigma_anchor, &
     &report_sigma2_anchor, read_sigma2_bench_counts, commit_sigma2_exec
-use simple_rec3D_pcg_strategy,  only: execute_rec3D_pcg_distributed_master, rec3D_master_nthr, &
-    &pcg_assemble_bench, write_pcg_assemble_bench, remove_pcg_raw_files
+use simple_rec3D_exec,  only: rec3D_master_exec, rec3D_master_nthr, &
+    &rec_assemble_bench, write_rec_assemble_bench, remove_rec_raw_files
 use simple_halfmap_diagnostics, only: rename_support_provenance
 use simple_syslib,              only: get_peak_rss_bytes
 use simple_strategy3D_cont,     only: check_cont_seeds
@@ -109,7 +109,6 @@ type, extends(refine3D_strategy) :: refine3D_distr_strategy
     ! Prototypes / persistent command lines
     type(cmdline)     :: cline_rec3D
     type(cmdline)     :: cline_commit_sigma2
-    type(cmdline)     :: cline_volassemble
     type(cmdline)     :: cline_postprocess
     type(convergence) :: conv
     ! the master's general toolbox, made on its builder at the first iteration's reprojection model
@@ -473,8 +472,7 @@ contains
 
     ! Validates/stages accumulator files using the caller's project; no project-file I/O.
     logical function stage_refine3D_local_chain( params, project, source_vol, box_crop, smpd_crop ) result(valid)
-        use simple_refine3D_fnames,      only: refine3D_trail_rec_fname, refine3D_trail_rho_fname, &
-            &refine3D_trail_manifest_fname, refine3D_pcg_trail_accum_fname, refine3D_pcg_trail_manifest_fname
+        use simple_refine3D_fnames,      only: refine3D_rec_trail_accum_fname, refine3D_rec_trail_manifest_fname
         use simple_trail_chain_manifest,   only: trail_chain_manifest, TRAIL_MANIFEST_OK
         use simple_state_weight_set,       only: state_weight_set
         use simple_refine3D_provenance,    only: reuse_provenance_matches, provenance_file, provenance_pending_file
@@ -488,8 +486,8 @@ contains
         class(state_weight_set), allocatable :: weights
         type(trail_chain_manifest)           :: manifest
         type(string)                         :: source_dir, src_manifest, dst_manifest, source_file
-        type(string)                         :: components(4), files(5), src_record, dst_record
-        integer(int64)                       :: actual_sizes(4), actual_size
+        type(string)                         :: components(2), files(3), src_record, dst_record
+        integer(int64)                       :: actual_sizes(2), actual_size
         integer(int64)                       :: wset_id(2)
         integer                              :: ncomponents, i, status
         character(len=STDLEN)                :: message
@@ -504,19 +502,10 @@ contains
         endif
         source_dir = get_fpath(source_vol)
         if( .not. source_dir%is_allocated() ) source_dir = './'
-        if( trim(params%rec_backend) == 'pcg' )then
-            components(1) = refine3D_pcg_trail_accum_fname(1, 'even')
-            components(2) = refine3D_pcg_trail_accum_fname(1, 'odd')
-            ncomponents = 2
-            dst_manifest = refine3D_pcg_trail_manifest_fname(1)
-        else
-            components(1) = refine3D_trail_rec_fname(1, 'even')
-            components(2) = refine3D_trail_rho_fname(1, 'even')
-            components(3) = refine3D_trail_rec_fname(1, 'odd')
-            components(4) = refine3D_trail_rho_fname(1, 'odd')
-            ncomponents = 4
-            dst_manifest = refine3D_trail_manifest_fname(1)
-        endif
+        components(1) = refine3D_rec_trail_accum_fname(1, 'even')
+        components(2) = refine3D_rec_trail_accum_fname(1, 'odd')
+        ncomponents = 2
+        dst_manifest = refine3D_rec_trail_manifest_fname(1)
         src_manifest = source_dir//basename(dst_manifest)
         valid = file_exists(src_manifest)
         do i = 1, ncomponents
@@ -570,7 +559,7 @@ contains
         call source_dir%kill
         call src_manifest%kill
         call dst_manifest%kill
-        do i = 1, 4
+        do i = 1, ncomponents
             call components(i)%kill
         enddo
     end function stage_refine3D_local_chain
@@ -623,55 +612,28 @@ contains
         call strategy%startup%read_cline(cline)
     end function create_refine3D_strategy
 
-    subroutine prepare_assembly_cline( cline, params, nthr, cline_assembly )
-        type(cmdline),    intent(in)    :: cline
-        type(parameters), intent(in)    :: params
-        integer,          intent(in)    :: nthr
-        type(cmdline),    intent(inout) :: cline_assembly
-        type(string) :: volname, vol_in
-        integer      :: state
-        cline_assembly = cline
-        call strip_refine3D_search_only_args(cline_assembly)
-        call cline_assembly%set('which_iter', params%which_iter)
-        call cline_assembly%set('nthr',       nthr)
-        call cline_assembly%set('combine_eo', params%combine_eo)
-        if( params%l_update_frac ) call cline_assembly%set('update_frac', params%update_frac)
-        do state = 1, params%nstates
-            volname = refine3D_state_vol_fname(state)
-            if( cline_assembly%defined('vol'//int2str(state)) )then
-                vol_in = cline_assembly%get_carg('vol'//int2str(state))
-                if( trim(vol_in%to_char()) == trim(volname%to_char()) )then
-                    if( .not. file_exists(volname) ) call cline_assembly%delete('vol'//int2str(state))
-                endif
-            endif
-        end do
-        call volname%kill
-        call vol_in%kill
-    end subroutine prepare_assembly_cline
-
     !> write: the NU matching low-pass handoff goes to the project file as well{.true.}
-    subroutine assemble_refine3D_pcg( cline, params, build, write )
-        use simple_volassemble_strategy, only: filter_pcg_nonuniform_maps
+    subroutine assemble_refine3D_rec( cline, params, build, write )
+        use simple_rec3D_exec, only: filter_rec_nonuniform_maps
         type(cmdline),     intent(inout)        :: cline
         type(parameters),  intent(inout)        :: params
         type(builder),     intent(inout)        :: build
         logical,           optional, intent(in) :: write
-        type(pcg_assemble_bench) :: bench
+        type(rec_assemble_bench) :: bench
         integer(timer_int_kind)  :: t_tot, t_handoff
         real                     :: nu_align_lps(params%nstates)
         if( L_BENCH_GLOB ) t_tot = tic()
-        ! the PCG master runs the same assembly-owned NU competition as the
-        ! gridding volassemble and hands off the matching low-pass
-        call execute_rec3D_pcg_distributed_master(params, build, cline, nu_align_lps=nu_align_lps, bench=bench, &
+        ! the PCG master runs the assembly-owned NU competition and hands off the matching low-pass
+        call rec3D_master_exec(params, build, cline, nu_align_lps=nu_align_lps, bench=bench, &
             &refinement=.true.)
         if( L_BENCH_GLOB ) t_handoff = tic()
-        call filter_pcg_nonuniform_maps(params, build, nu_align_lps, write=write)
+        call filter_rec_nonuniform_maps(params, build, nu_align_lps, write=write)
         if( L_BENCH_GLOB )then
             bench%rt_nu_handoff = toc(t_handoff)
             bench%rt_tot        = toc(t_tot)
-            call write_pcg_assemble_bench(params, bench)
+            call write_rec_assemble_bench(params, bench)
         endif
-    end subroutine assemble_refine3D_pcg
+    end subroutine assemble_refine3D_rec
 
     subroutine invalidate_fresh_start_refs_from_volumes( params, cline, startit )
         type(parameters), intent(in) :: params
@@ -686,12 +648,11 @@ contains
 
     ! Project I/O: none; read assembled FSCs and write per-state iteration plots.
     subroutine plot_refine3D_state_fsc( params, state, iter )
-        use simple_fsc, only: plot_fsc, plot_phrand_fsc
+        use simple_fsc, only: plot_fsc
         type(parameters), intent(in) :: params
         integer,          intent(in) :: state, iter
-        type(string)      :: fsc_file, fsc_templ, fname_u, fname_t, fname_n
-        real, allocatable :: res(:), fsc(:), fsc_u(:), fsc_t(:), fsc_n(:)
-        logical           :: have_u, have_t, have_n
+        type(string)      :: fsc_file, fsc_templ
+        real, allocatable :: res(:), fsc(:)
         fsc_file = refine3D_fsc_fname(state)
         if( .not. file_exists(fsc_file) ) return
         res = get_resarr(params%box_crop, params%smpd_crop)
@@ -701,26 +662,6 @@ contains
             return
         endif
         fsc_templ = refine3D_fsc_plot_fbody(state, iter)
-        if( params%l_envfsc .and. trim(params%rec_backend) == 'gridding' )then
-            fname_u = refine3D_fsc_unmasked_fname(state)
-            fname_t = refine3D_fsc_masked_fname(state)
-            fname_n = refine3D_fsc_randomized_fname(state)
-            have_u = file_exists(fname_u)
-            have_t = file_exists(fname_t)
-            have_n = file_exists(fname_n)
-            if( have_u .and. have_t .and. have_n )then
-                fsc_u = file2rarr(fname_u)
-                fsc_t = file2rarr(fname_t)
-                fsc_n = file2rarr(fname_n)
-                if( size(fsc_u) == size(fsc) .and. size(fsc_t) == size(fsc) .and. size(fsc_n) == size(fsc) )then
-                    call plot_phrand_fsc(size(fsc), fsc, fsc_u, fsc_t, fsc_n, res, params%smpd_crop, fsc_templ%to_char())
-                    return
-                endif
-                THROW_WARN('Using ordinary FSC plot: incompatible curves for state '//int2str(state))
-            else if( have_u .or. have_t .or. have_n )then
-                THROW_WARN('Using ordinary FSC plot: incomplete curves for state '//int2str(state))
-            endif
-        endif
         call plot_fsc(size(fsc), fsc, res, params%smpd_crop, fsc_templ%to_char())
     end subroutine plot_refine3D_state_fsc
 
@@ -856,97 +797,38 @@ contains
         call lp_project%kill
     end subroutine refresh_matching_lp_from_project
 
-    !> Copy a previous run's trailing accumulator chains into the current
-    !! directory as complete artifact sets only. PCG requires its paired raw
-    !! (B,D) artifacts because a halfmap cannot reconstruct those sufficient
-    !! statistics. The gridding path retains its four-file-plus-manifest
-    !! validation; a missing chain is seeded from the current sample.
+    !> Copy a previous run's trailing accumulator chains into the current directory as complete artifact sets
+    !! only: the paired raw (B,D) artifacts, since a halfmap cannot reconstruct those sufficient statistics
     subroutine carry_over_trail_rec_chains( params, prev_refine_path )
         use simple_refine3D_provenance, only: provenance_file
         type(parameters), intent(in) :: params
         class(string),    intent(in) :: prev_refine_path
-        type(string) :: chain_files(4), manifest, record
+        type(string) :: chain_files(2), manifest, record
         integer      :: state, ifile
         logical      :: l_complete
-        if( trim(params%rec_backend) == 'pcg' )then
-            do state = 1, params%nstates
-                chain_files(1) = refine3D_pcg_trail_accum_fname(state, 'even')
-                chain_files(2) = refine3D_pcg_trail_accum_fname(state, 'odd')
-                manifest = refine3D_pcg_trail_manifest_fname(state)
-                if( simple_abspath(prev_refine_path//manifest, check_exists=.false.) == &
-                    &simple_abspath(manifest, check_exists=.false.) ) cycle
-                record = provenance_file(manifest)
-                if( file_exists(manifest) ) call del_file(manifest)
-                if( file_exists(record) ) call del_file(record)
-                do ifile = 1, 2
-                    if( file_exists(chain_files(ifile)) ) call del_file(chain_files(ifile))
-                enddo
-                l_complete = file_exists(prev_refine_path//chain_files(1)) .and. &
-                    &file_exists(prev_refine_path//chain_files(2)) .and. file_exists(prev_refine_path//manifest)
-                if( .not. l_complete ) THROW_HARD('continued PCG refinement requires complete even/odd accumulator chains')
-                call simple_copy_file(prev_refine_path//chain_files(1), chain_files(1))
-                call simple_copy_file(prev_refine_path//chain_files(2), chain_files(2))
-                if( file_exists(prev_refine_path//record) ) call simple_copy_file(prev_refine_path//record, record)
-                call simple_copy_file(prev_refine_path//manifest, manifest)
-                call chain_files(1)%kill
-                call chain_files(2)%kill
-            enddo
-            return
-        endif
-        do state = 1,params%nstates
-            chain_files(1) = refine3D_trail_rec_fname(state, 'even')
-            chain_files(2) = refine3D_trail_rho_fname(state, 'even')
-            chain_files(3) = refine3D_trail_rec_fname(state, 'odd')
-            chain_files(4) = refine3D_trail_rho_fname(state, 'odd')
-            manifest       = refine3D_trail_manifest_fname(state)
+        do state = 1, params%nstates
+            chain_files(1) = refine3D_rec_trail_accum_fname(state, 'even')
+            chain_files(2) = refine3D_rec_trail_accum_fname(state, 'odd')
+            manifest = refine3D_rec_trail_manifest_fname(state)
             if( simple_abspath(prev_refine_path//manifest, check_exists=.false.) == &
                 &simple_abspath(manifest, check_exists=.false.) ) cycle
             record = provenance_file(manifest)
-            ! never leave stale destination components that could combine with
-            ! a later partial write into an apparently complete chain
-            do ifile = 1,4
-                if( file_exists(chain_files(ifile)) ) call del_file(chain_files(ifile))
-            enddo
             if( file_exists(manifest) ) call del_file(manifest)
             if( file_exists(record) ) call del_file(record)
-            ! copy only complete source sets, manifest last
-            l_complete = file_exists(prev_refine_path//manifest)
-            do ifile = 1,4
-                if( .not. file_exists(prev_refine_path//chain_files(ifile)) ) l_complete = .false.
+            do ifile = 1, 2
+                if( file_exists(chain_files(ifile)) ) call del_file(chain_files(ifile))
             enddo
-            if( l_complete )then
-                do ifile = 1,4
-                    call simple_copy_file(prev_refine_path//chain_files(ifile), chain_files(ifile))
-                enddo
-                if( file_exists(prev_refine_path//record) ) call simple_copy_file(prev_refine_path//record, record)
-                call simple_copy_file(prev_refine_path//manifest, manifest)
-            endif
-            do ifile = 1,4
-                call chain_files(ifile)%kill
-            enddo
-            call manifest%kill
+            l_complete = file_exists(prev_refine_path//chain_files(1)) .and. &
+                &file_exists(prev_refine_path//chain_files(2)) .and. file_exists(prev_refine_path//manifest)
+            if( .not. l_complete ) THROW_HARD('continued refinement requires complete even/odd accumulator chains')
+            call simple_copy_file(prev_refine_path//chain_files(1), chain_files(1))
+            call simple_copy_file(prev_refine_path//chain_files(2), chain_files(2))
+            if( file_exists(prev_refine_path//record) ) call simple_copy_file(prev_refine_path//record, record)
+            call simple_copy_file(prev_refine_path//manifest, manifest)
+            call chain_files(1)%kill
+            call chain_files(2)%kill
         enddo
     end subroutine carry_over_trail_rec_chains
-
-    subroutine remove_partial_rec_files( params )
-        type(parameters), intent(in) :: params
-        type(string) :: fname
-        integer      :: state, ipart, numlen_part
-        numlen_part = max(1, params%numlen)
-        do state = 1,max(1, params%nstates)
-            do ipart = 1,max(1, params%nparts)
-                fname = refine3D_partial_rec_fname(state, ipart, numlen_part, 'even')
-                if( file_exists(fname) ) call del_file(fname)
-                fname = refine3D_partial_rec_fname(state, ipart, numlen_part, 'odd')
-                if( file_exists(fname) ) call del_file(fname)
-                fname = refine3D_partial_rho_fname(state, ipart, numlen_part, 'even')
-                if( file_exists(fname) ) call del_file(fname)
-                fname = refine3D_partial_rho_fname(state, ipart, numlen_part, 'odd')
-                if( file_exists(fname) ) call del_file(fname)
-            enddo
-        enddo
-        call fname%kill
-    end subroutine remove_partial_rec_files
 
     subroutine activate_ptcl3D_states_from_selection( build, params )
         type(builder),    intent(inout) :: build
@@ -1274,7 +1156,6 @@ contains
 
     subroutine inmem_execute_iteration(self, params, build, cline, converged)
         use simple_strategy3D_matcher,   only: refine3D_exec
-        use simple_volassemble_strategy, only: volassemble_exec
         use simple_rnd,                  only: seed_rnd
         use simple_eul_prob_tab_utils,   only: prob_readout
         class(refine3D_inmem_strategy), intent(inout) :: self
@@ -1283,7 +1164,6 @@ contains
         type(cmdline),                  intent(inout) :: cline
         logical,                        intent(out)   :: converged
         type(prob_readout)                :: readout
-        type(cmdline)                     :: cline_volassemble
         type(cmdline)                     :: cline_followup
         integer(timer_int_kind)           :: t_recphase
         integer                           :: state, iter, extr_iter
@@ -1343,8 +1223,7 @@ contains
         ! main refinement step
         l_write_partial_recs = trim(params%volrec) .eq. 'yes'
         if( l_write_partial_recs )then
-            call remove_partial_rec_files(params)
-            if( trim(params%rec_backend) == 'pcg' ) call remove_pcg_raw_files(params%nstates, params%nparts, params%numlen)
+            call remove_rec_raw_files(params%nstates, params%nparts, params%numlen)
         endif
         if( self%l_sigma )then
             if( L_BENCH_GLOB ) self%bench%t_sigma_prep = tic()
@@ -1396,15 +1275,7 @@ contains
         endif
         if( l_write_partial_recs )then
             t_recphase = tic()
-            if( trim(params%rec_backend) == 'pcg' )then
-                call assemble_refine3D_pcg(cline, params, build)
-            else
-                call prepare_assembly_cline(cline, params, params%nthr, cline_volassemble)
-                call seed_rnd
-                call build%new_vols(params)
-                call volassemble_exec(params, build, cline_volassemble, params%nthr, write=.false.)
-                call cline_volassemble%kill
-            endif
+            call assemble_refine3D_rec(cline, params, build)
             call report_rec_master_phase(params, t_recphase, params%nthr)
             if( trim(params%volrec) .eq. 'yes' )then
                 do state = 1, params%nstates
@@ -1631,12 +1502,12 @@ contains
                     fsc_file  = refine3D_fsc_fname(state)
                     if( .not.file_exists(fsc_file)) THROW_HARD('Missing file: '//fsc_file%to_char())
                 end do
-                if( params%l_trail_rec .and. trim(params%rec_backend) == 'pcg' )then
+                if( params%l_trail_rec )then
                     do state = 1, params%nstates
-                        chain_files(1) = refine3D_pcg_trail_accum_fname(state, 'even')
-                        chain_files(2) = refine3D_pcg_trail_accum_fname(state, 'odd')
+                        chain_files(1) = refine3D_rec_trail_accum_fname(state, 'even')
+                        chain_files(2) = refine3D_rec_trail_accum_fname(state, 'odd')
                         if( .not. file_exists(chain_files(1)) .or. .not. file_exists(chain_files(2)) )then
-                            THROW_HARD('continued PCG refinement requires complete even/odd accumulator chains')
+                            THROW_HARD('continued refinement requires complete even/odd accumulator chains')
                         endif
                         call chain_files(1)%kill
                         call chain_files(2)%kill
@@ -1689,9 +1560,7 @@ contains
                 ! reconstructions needed
                 cline_tmp = self%cline_rec3D
                 call cline_tmp%delete('trail_rec')
-                if( trim(params%rec_backend) == 'pcg' )then
-                    if( params%l_trail_rec .and. params%cc_objfun == OBJFUN_CC ) call cline_tmp%set('trail_seed', 'yes')
-                endif
+                if( params%l_trail_rec .and. params%cc_objfun == OBJFUN_CC ) call cline_tmp%set('trail_seed', 'yes')
                 call cline_tmp%delete('objfun')
                 call cline_tmp%set('objfun', 'cc')
                 call xrec3D%execute( cline_tmp )
@@ -1762,7 +1631,6 @@ contains
 
 
     subroutine distr_execute_iteration(self, params, build, cline, converged)
-        use simple_volassemble_strategy, only: volassemble_exec
         use simple_postprocess_strategy, only: run_postprocess
         use simple_eul_prob_tab_utils,   only: merge_prob_readouts, prob_insert_cone, insert_cone_from_fsc, prob_readout
         !$ use omp_lib,                  only: omp_get_max_threads, omp_set_num_threads
@@ -1772,7 +1640,6 @@ contains
         type(builder),                  intent(inout) :: build
         type(cmdline),                  intent(inout) :: cline
         logical,                        intent(out)   :: converged
-        type(cmdline)           :: cline_volassemble
         type(string)            :: str
         integer(timer_int_kind) :: t_recphase
         type(string)            :: vol, vol_iter, fsc_file
@@ -1851,8 +1718,7 @@ contains
             &call self%job_descr%set('sigma2_weight', real2str(params%sigma2_weight))
         if( params%l_nonuniform_lpset .and. params%l_lpset ) call self%job_descr%set('lp', real2str(params%lp))
         if( trim(params%volrec).eq.'yes' )then
-            call remove_partial_rec_files(params)
-            if( trim(params%rec_backend) == 'pcg' ) call remove_pcg_raw_files(params%nstates, params%nparts, params%numlen)
+            call remove_rec_raw_files(params%nstates, params%nparts, params%numlen)
         endif
         if( sigma_update_enabled(params) )then
             if( L_BENCH_GLOB ) self%bench%t_sigma_prep = tic()
@@ -1909,26 +1775,9 @@ contains
                 case('eval')
                     ! nothing
                 case DEFAULT
-                    ! one wall-clock line per iteration for the master-side reconstruction phase, same
-                    ! thread budget (rec3D_master_nthr) for both backends, so their costs compare in the log
+                    ! one wall-clock line per iteration for the master-side reconstruction phase
                     t_recphase = tic()
-                    if( trim(params%rec_backend) == 'pcg' )then
-                        call assemble_refine3D_pcg(cline, params, build, write=.false.)
-                    else
-                        call prepare_assembly_cline(cline, params, rec3D_master_nthr(params, self%nthr_master), &
-                            &cline_volassemble)
-                        ! on the master's parameters and builder: its particle field gets this iteration's resolution
-                        ! fields (cfar, lp_est) in memory, for the matching low-pass refresh, the convergence report
-                        ! and the sigma2 commit; the assembly runs on its own thread count, the master's is restored
-                        nthr_here      = params%nthr
-                        !$ nthr_here   = omp_get_max_threads()
-                        nthr_glob_here = nthr_glob
-                        call build%new_vols(params)
-                        call volassemble_exec(params, build, cline_volassemble, &
-                            &rec3D_master_nthr(params, self%nthr_master), write=.false.)
-                        !$ call omp_set_num_threads(nthr_here)
-                        nthr_glob = nthr_glob_here
-                    endif
+                    call assemble_refine3D_rec(cline, params, build, write=.false.)
                     call report_rec_master_phase(params, t_recphase, rec3D_master_nthr(params, self%nthr_master))
                     if( trim(params%volrec).eq.'yes' )then
                         ! rename & add volumes to project & update job_descr
@@ -1944,7 +1793,7 @@ contains
                                 fsc_file  = refine3D_fsc_fname(state)
                                 if( .not. file_exists(vol_iter) .or. .not. file_exists(fsc_file) )then
                                     ! The project holds particles in this state (those not sampled this
-                                    ! iteration keep their labels) but volassemble reconstructed none of
+                                    ! iteration keep their labels) but the assembly reconstructed none of
                                     ! them, and no earlier map exists to carry forward (iteration 1 of a
                                     ! run started from input volumes). The input volume stays the
                                     ! reference: vol<state> in the command line and the job description

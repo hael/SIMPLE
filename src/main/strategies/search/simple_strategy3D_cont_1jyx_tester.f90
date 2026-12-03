@@ -10,13 +10,12 @@ use ieee_arithmetic,            only: ieee_is_finite
 !$  use omp_lib, only: omp_get_max_threads, omp_get_thread_num
 use simple_atoms,               only: atoms
 use simple_cartft_calc,         only: cartft_calc
-use simple_fplane_grid,         only: fplane_grid
 use simple_builder,             only: builder
 use simple_cartft_pose_opt,     only: right_increment_rotation, CARTFT_ACCEPTED, CARTFT_NO_IMPROVEMENT
 use simple_cmdline,             only: cmdline
 use simple_commanders_sim,      only: commander_simulate_particles
-use simple_type_defs,           only: ctfparams, fplane_type, OBJFUN_CC, OBJFUN_EUCLID, CTFFLAG_YES
-use simple_defs,                only: dp, logfhandle, OSMPL_PAD_FAC, PI
+use simple_type_defs,           only: ctfparams, OBJFUN_CC, OBJFUN_EUCLID, CTFFLAG_YES
+use simple_defs,                only: dp, logfhandle, PI
 use simple_estimate_ssnr,       only: get_resolution
 use simple_error,               only: simple_exception
 use simple_string,              only: string
@@ -34,9 +33,8 @@ use simple_matcher_2Dprep,      only: prepimg4align_cart
 use simple_strategy3D,          only: strategy3D
 use simple_strategy3D_cont,     only: strategy3D_cont
 use simple_strategy3D_srch,     only: strategy3D_spec
-use simple_reconstructor,       only: reconstructor
-use simple_sp_project,          only: sp_project
-use simple_sym,                 only: sym
+use simple_reconstructor,   only: reconstructor, REC_OP_KERNEL, REC_LAMBDA
+use simple_cartesian_fourier,   only: extract_native_fourier_plane
 use simple_syslib,              only: del_file
 use simple_ui,                  only: make_ui
 use simple_test_utils,          only: assert_false, assert_int, assert_true, set_fixed_seed, tests_failed, tests_run
@@ -594,7 +592,7 @@ contains
     end function rotation_distance
 
     !> Reconstruct the exact, perturbed and (per objective) refined pose sets of band iband
-    !! with matched gridding accumulators, compare every map with the same masked truth by
+    !! with matched PCG solves (one plane set, the poses differ), compare every map with the same masked truth by
     !! correlation and FSC, and apply the map gates: the exact-pose control is valid, each
     !! refined map beats the perturbed one and lies within MAP_CORR_MARGIN of the exact-pose map
     !! (F4).
@@ -609,58 +607,42 @@ contains
         real(dp),        intent(in) :: initial_rotations(:, :, :), initial_shifts(:, :)
         real(dp),        intent(in) :: terminal_rotations(:, :, :, :), terminal_shifts(:, :, :)
         integer,           parameter           :: NMAPS = 2 + NOBJFUNS !< exact, perturbed, refined per objective
-        type(fplane_type)                      :: plane
-        type(fplane_grid)                      :: grid
-        type(image)                            :: particle, padded_particle, maps(NMAPS), truth_metric, metric
+        integer,           parameter           :: REC_MAXITS = 2       !< the production budget
+        type(image)                            :: particle, maps(NMAPS), truth_metric, metric
         type(ori)                              :: orientation
-        class(parameters), allocatable, target :: reconstruction_parameters
-        type(reconstructor)                    :: reconstructors(NMAPS)
-        class(sp_project), allocatable         :: empty_project
-        type(sym)                              :: c1
-        real,              allocatable         :: map_array(:, :, :), truth_array(:, :, :), fsc(:), resolutions(:)
+        type(oris)                             :: arm_oris
+        complex,           allocatable         :: planes(:, :, :)
+        real,              allocatable         :: map_array(:, :, :), truth_array(:, :, :), fsc(:), resolutions(:), vol(:, :, :)
         real(dp)                               :: correlations(NMAPS)
         real                                   :: fsc05(NMAPS), fsc0143(NMAPS)
-        integer                                :: i, imap
+        integer                                :: i, imap, lims2(2, 2), sqlp
         logical                                :: finite_fsc(NMAPS)
         character(len=16)                      :: map_names(NMAPS)
-        allocate(reconstruction_parameters, empty_project)
 
         map_names(1) = 'exact'
         map_names(2) = 'perturbed'
         do imap = 1, NOBJFUNS
             map_names(2 + imap) = 'refined '//trim(OBJFUN_NAMES(imap))
         end do
-        ! Step 1: matched gridding accumulators; the exact-pose arm validates the harness.
-        reconstruction_parameters%box = TEST_BOX
-        reconstruction_parameters%box_crop = TEST_BOX
-        reconstruction_parameters%box_croppd = OSMPL_PAD_FAC*TEST_BOX
-        reconstruction_parameters%smpd_crop = TEST_SMPD
-        reconstruction_parameters%nstates = 1
-        reconstruction_parameters%numlen = 1
-        reconstruction_parameters%oritype = 'cls3D'
-        do imap = 1, NMAPS
-            call reconstructors(imap)%new_accumulator(reconstruction_parameters, empty_project, &
-                &expand=.true., wthreads=.false.)
-            call reconstructors(imap)%set_ft(.true.)
-            call maps(imap)%new([TEST_BOX, TEST_BOX, TEST_BOX], TEST_SMPD, wthreads=.false.)
-        end do
+        ! Step 1: the noise-normalized observations as native planes, one set for every map
         call particle%new([TEST_BOX, TEST_BOX, 1], TEST_SMPD, wthreads=.false.)
-        call padded_particle%new([OSMPL_PAD_FAC*TEST_BOX, OSMPL_PAD_FAC*TEST_BOX, 1], &
-            &TEST_SMPD, wthreads=.false.)
-        call grid%new(OSMPL_PAD_FAC*TEST_BOX)
         call orientation%new(.false.)
-        call c1%new('c1')
-        call memoize_ft_maps([OSMPL_PAD_FAC*TEST_BOX, OSMPL_PAD_FAC*TEST_BOX, 1], TEST_SMPD)
-
-        ! Step 2: insert each noisy observation into every accumulator; only the pose differs.
+        lims2(:, 1) = -TEST_BOX/2
+        lims2(:, 2) =  TEST_BOX/2
+        sqlp = (TEST_BOX/2)**2
+        allocate(planes(lims2(1, 1):lims2(1, 2), lims2(2, 1):lims2(2, 2), size(particles, 3)))
         do i = 1, size(particles, 3)
             call particle%set_rmat(particles(:, :, i:i), .false.)
-            call particle%norm_noise_taper_edge_pad_fft(noise_mask, padded_particle)
-            call insert(1, truth_rotations(:, :, i), truth_shifts(:, i))
-            call insert(2, initial_rotations(:, :, i), initial_shifts(:, i))
-            do imap = 1, NOBJFUNS
-                call insert(2 + imap, terminal_rotations(:, :, i, imap), terminal_shifts(:, i, imap))
-            end do
+            call particle%norm_noise_fft(noise_mask)
+            planes(:, :, i) = extract_native_fourier_plane(particle, lims2, sqlp)
+        end do
+        ! Step 2: one PCG solve per pose set on the masked support; only the poses differ, and the
+        ! exact-pose arm validates the harness
+        call arm_oris%new(size(particles, 3), is_ptcl=.true.)
+        call solve_arm(1, truth_rotations, truth_shifts)
+        call solve_arm(2, initial_rotations, initial_shifts)
+        do imap = 1, NOBJFUNS
+            call solve_arm(2 + imap, terminal_rotations(:, :, :, imap), terminal_shifts(:, :, imap))
         end do
 
         ! Step 3: finalize the maps and compare each with the same masked truth.
@@ -673,8 +655,6 @@ contains
             resolutions(i) = real(TEST_BOX)*TEST_SMPD/real(i)
         end do
         do imap = 1, NMAPS
-            call reconstructors(imap)%compress_exp()
-            call reconstructors(imap)%restore_final(maps(imap))
             call metric%copy(maps(imap))
             call metric%mask3D_soft(TEST_MSKRAD, backgr=0.)
             map_array = metric%get_rmat()
@@ -703,32 +683,44 @@ contains
                 &trim(case_label(iroute, imap, iband))//': the refined map is within the margin of the exact-pose map (F4)')
         end do
 
-        if (allocated(plane%cmplx_plane)) deallocate (plane%cmplx_plane)
-        if (allocated(plane%ctfsq_plane)) deallocate (plane%ctfsq_plane)
-        if (allocated(plane%transfer_plane)) deallocate (plane%transfer_plane)
-        call forget_ft_maps()
-        call c1%kill
         call orientation%kill
+        call arm_oris%kill
         call truth_metric%kill
         do imap = 1, NMAPS
             call maps(imap)%kill
-            call reconstructors(imap)%kill
         end do
-        call padded_particle%kill
-        call grid%kill
         call particle%kill
-        call empty_project%kill
-        deallocate(reconstruction_parameters, empty_project)
 
     contains
 
-        subroutine insert(imap_insert, rotation, shift)
-            integer,  intent(in) :: imap_insert
-            real(dp), intent(in) :: rotation(3, 3), shift(2)
-            call orientation%set_euler(real(dm2euler(rotation)))
-            call padded_particle%gen_fplane4rec(TEST_SMPD, ctf_parameters(i), real(shift), plane, grid)
-            call reconstructors(imap_insert)%insert_plane_oversamp(c1, orientation, plane)
-        end subroutine insert
+        !> map imap: the planes at the pose set (rotations, shifts) with each particle's CTF, solved from zero
+        subroutine solve_arm( imap_solve, rotations, shifts )
+            integer,  intent(in) :: imap_solve
+            real(dp), intent(in) :: rotations(:, :, :), shifts(:, :)
+            class(reconstructor), allocatable :: recop
+            integer :: ip, niters
+            do ip = 1, size(particles, 3)
+                call orientation%set_euler(real(dm2euler(rotations(:, :, ip))))
+                call orientation%set_shift(real(shifts(:, ip)))
+                call orientation%set_ctfvars(ctf_parameters(ip))
+                call arm_oris%set_ori(ip, orientation)
+            end do
+            allocate(recop)
+            call recop%new(TEST_BOX, TEST_SMPD, REC_LAMBDA)
+            call recop%set_window_sphere(TEST_MSKRAD)
+            call recop%prep_particles(arm_oris, use_ctf=.true.)
+            call recop%begin_accum
+            call recop%accumulate_batch(planes, size(particles, 3), 1)
+            call recop%end_accum(.true.)
+            call recop%set_op_mode(REC_OP_KERNEL)
+            allocate(vol(TEST_BOX, TEST_BOX, TEST_BOX), source=0.)
+            call recop%solve_accum(vol, maxits=REC_MAXITS, rtol=0., niters=niters)
+            call maps(imap_solve)%new([TEST_BOX, TEST_BOX, TEST_BOX], TEST_SMPD, wthreads=.false.)
+            call maps(imap_solve)%set_rmat(vol, .false.)
+            deallocate(vol)
+            call recop%kill
+            deallocate(recop)
+        end subroutine solve_arm
 
     end subroutine reconstruct_and_score
 

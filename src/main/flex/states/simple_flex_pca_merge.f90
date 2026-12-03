@@ -10,7 +10,7 @@ use simple_defs_flex,        only: FLEX_FSC_SIGNAL_THRESHOLD
 use simple_flex_pca_records, only: flex_state_set
 use simple_image,            only: image
 use simple_parameters,       only: parameters
-use simple_flex_pca_pcg,     only: flex_pcg_environment
+use simple_flex_pca_coupled_op,     only: flex_support_environment
 use simple_stat,             only: median, mad
 use simple_hac,              only: hac
 implicit none
@@ -183,7 +183,7 @@ contains
 
     !> Two-gate merge. Returns the state each input state was merged into (1..nstates_out).
     subroutine two_gate_state_merge( params, env, views, states, half_prefix, label_out, nstates_out )
-        class(flex_pcg_environment), intent(inout) :: env
+        class(flex_support_environment), intent(inout) :: env
         type(flex_state_set),        intent(in)    :: states
         integer :: nptcls
         class(parameters),    intent(in)  :: params

@@ -4,7 +4,7 @@ use, intrinsic :: iso_fortran_env, only: int64
 use simple_commanders_api
 use simple_defs_automask,     only: ORDER_ENVMASK_FBODY
 use simple_parameters,        only: parameters
-use simple_solve3D_utils,     only: configure_final_pcg_solve_budget, write_final_rec_outputs, &
+use simple_solve3D_utils,     only: configure_final_rec_solve_budget, write_final_rec_outputs, &
     &gen_ortho_reprojs4viz
 use simple_refine3D_fnames,   only: refine3D_fsc_fname, refine3D_state_vol_fname
 use simple_vol_pproc_policy,  only: state_mask_is_compatible
@@ -91,14 +91,12 @@ contains
             call prep_final_rec_cline(params, projfile, cline_refine, l_postprocess, cline_final, 'bootstrap_rec3D')
             call cline_final%set('which_iter', bootstrap_sigma_iter)
             write(logfhandle,'(A,I0)') '>>> FINAL RECONSTRUCTION BOOTSTRAP SIGMA ITERATION: ', bootstrap_sigma_iter
-            if( trim(params%rec_backend) == 'pcg' ) write(logfhandle,'(A,I0)') &
-                &'>>> FINAL PCG COLD-SOLVE ITERATION BUDGET: ', cline_final%get_iarg('maxits_pcg')
+            write(logfhandle,'(A,I0)') '>>> FINAL PCG COLD-SOLVE ITERATION BUDGET: ', cline_final%get_iarg('maxits_rec')
             ! bootstrap_rec3D owns the whole sequence (image-power seed, euclid ML bootstrap map, one residual
             ! sigma2 pass at the final sampling, shipped euclid ML map); prg=bootstrap_rec3D runs it standalone.
             call xbootstrap_rec3D%execute(cline_final)
         else
-            if( trim(params%rec_backend) == 'pcg' ) write(logfhandle,'(A,I0)') &
-                &'>>> FINAL PCG COLD-SOLVE ITERATION BUDGET: ', cline_final%get_iarg('maxits_pcg')
+            write(logfhandle,'(A,I0)') '>>> FINAL PCG COLD-SOLVE ITERATION BUDGET: ', cline_final%get_iarg('maxits_rec')
             call xrec3D%execute(cline_final)
         endif
         if( .not. l_postprocess )then
@@ -210,7 +208,6 @@ contains
         type(string)                  :: stkname
         real                          :: smpd
         integer                       :: ldim(3), nptcls, stkind, ind_in_stk, iter, state, pop
-        if( trim(params%rec_backend) /= 'gridding' ) THROW_HARD('solve3D_addon reconstructs by gridding only')
         if( params%l_m_estimator_flex ) THROW_HARD('solve3D_addon carries hard-label sums only; no state weight set')
         if( .not. final_stage_uses_ml_reg(cline_refine) ) &
             &THROW_HARD('solve3D_addon carries euclid ML-regularized sums; the stage is not')
@@ -283,7 +280,7 @@ contains
 
     contains
 
-        !> a euclid ML-regularized gridding reconstruct3D with the frozen term, and the carried sums
+        !> a euclid ML-regularized reconstruct3D with the frozen term, and the carried sums
         subroutine set_addon_rec_cline( cline_here, iter_here, l_carry )
             class(cmdline),    intent(inout)        :: cline_here
             integer,           intent(in)           :: iter_here
@@ -296,7 +293,6 @@ contains
             call cline_here%set('combine_eo',  'no')
             call cline_here%set('objfun',      'euclid')
             call cline_here%set('ml_reg',      'yes')
-            call cline_here%set('rec_backend', 'gridding')
             call cline_here%set('frozen_rec',  frozen_rec)
             if( present(l_carry) )then
                 if( l_carry ) call cline_here%set('frozen_carry', frozen_carry)
@@ -374,7 +370,7 @@ contains
         call child_cline%set('prg',      prg)
         call child_cline%set('mkdir',    'no')
         call child_cline%set('projfile', projfile)
-        ! volassemble appends _STATENN and writes the extension-less
+        ! the assembly appends _STATENN and writes the extension-less
         ! resolution document next to rec_final_stateNN.mrc.
         call child_cline%set('outfile', 'RESOLUTION_FINAL.txt')
         call child_cline%set('pgrp',    params%pgrp)
@@ -418,16 +414,14 @@ contains
                 &call child_cline%set('nu_msk_sig', cline_refine%get_rarg('nu_msk_sig'))
         else
             ! the direct route ships a classical map (no nonuniform
-            ! filtering, a matching-reference feature); on PCG the
-            ! last refinement volume at this box is the lag-one
+            ! filtering, a matching-reference feature); the last
+            ! refinement volume at this box is the lag-one
             ! reference the solve support derives from
             if( .not. l_nu_mask ) call child_cline%set('filt_mode', 'none')
-            if( trim(params%rec_backend) == 'pcg' )then
-                do istate = 1, params%nstates
-                    if( file_exists(refine3D_state_vol_fname(istate)) ) &
-                        &call child_cline%set('vol'//int2str(istate), refine3D_state_vol_fname(istate))
-                enddo
-            endif
+            do istate = 1, params%nstates
+                if( file_exists(refine3D_state_vol_fname(istate)) ) &
+                    &call child_cline%set('vol'//int2str(istate), refine3D_state_vol_fname(istate))
+            enddo
         endif
         if( .not. l_postprocess )then
             call child_cline%set('postprocess', 'no')
@@ -436,14 +430,11 @@ contains
             call child_cline%set('objfun', 'cc')
             call child_cline%set('ml_reg', 'no')
         endif
-        ! the final reconstruction runs on the refinement's backend;
-        ! final-map postprocessing is classical on both backends
-        if( trim(params%rec_backend) == 'pcg' )then
-            call child_cline%set('rec_backend', 'pcg')
-            call configure_final_pcg_solve_budget(cline_refine, child_cline)
-            if( cline_refine%defined('rtol') )&
-                &call child_cline%set('rtol', cline_refine%get_rarg('rtol'))
-        endif
+        ! the final reconstruction's cold-solve budget and the refinement's tolerance; final-map
+        ! postprocessing is classical
+        call configure_final_rec_solve_budget(cline_refine, child_cline)
+        if( cline_refine%defined('rtol') )&
+            &call child_cline%set('rtol', cline_refine%get_rarg('rtol'))
     end subroutine prep_final_rec_cline
 
     !> The final reconstruction's mask settings, from the command line of the refinement it continues

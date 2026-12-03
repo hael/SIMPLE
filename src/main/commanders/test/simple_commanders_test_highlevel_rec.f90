@@ -1,18 +1,18 @@
 !@descr: PCG operator and solver gate, and the PCG preconditioner benchmark (measure only), of simple_commanders_test_highlevel
-submodule (simple_commanders_test_highlevel) simple_commanders_test_highlevel_pcg
+submodule (simple_commanders_test_highlevel) simple_commanders_test_highlevel_rec
 implicit none
 #include "simple_local_flags.inc"
 
 contains
 
 !>  \brief  Fail-fast gate of the PCG operator and solver: stages 1-14 plus 1b; stages after a failure are skipped.
-!  Stage table: doc/policies/3D/reconstruct3D_pcg_policy.md sec. 9. Operator data are the operator's own lattice
+!  Stage table: doc/policies/3D/reconstruct3D_policy.md sec. 9. Operator data are the operator's own lattice
 !  gather of phantom/env, the envelope-free sections, so the deapodized solve targets the phantom; stage 6 checks it.
-module subroutine exec_test_pcg_recon( self, cline )
-    use simple_reconstructor_pcg, only: reconstructor_pcg, pcg_solver_outcome, &
-        &PCG_OP_MATRIXFREE, PCG_OP_KERNEL
+module subroutine exec_test_rec3D_solve( self, cline )
+    use simple_reconstructor, only: reconstructor, pcg_solver_outcome, &
+        &REC_OP_MATRIXFREE, REC_OP_KERNEL
     use simple_pcg_solver,        only: PCG_STOP_INDEFINITE
-    use simple_test_pcg_fixture,  only: compare_raw
+    use simple_test_rec_fixture,  only: compare_raw
     use simple_sym,               only: sym
     use simple_image,             only: image
     use simple_matcher_ptcl_io,   only: prep_rec_observation
@@ -20,7 +20,7 @@ module subroutine exec_test_pcg_recon( self, cline )
     use simple_cartesian_fourier, only: center_embed_real3d
     use simple_gridding,          only: kb_stencil_centered_crop_inv_envelope_1d
     !$ use omp_lib,               only: omp_get_max_threads, omp_set_num_threads
-    class(commander_test_pcg_recon), intent(inout) :: self
+    class(commander_test_rec3D_solve), intent(inout) :: self
     class(cmdline),                  intent(inout) :: cline
     integer,          parameter :: BOX             = 32, CROP_BOX = 16, NPROJS = 40, NBLOBS = 4, NCTF = 5
     integer,          parameter :: BATCHSZ         = 7  ! deliberately not a divisor of NPROJS
@@ -49,8 +49,8 @@ module subroutine exec_test_pcg_recon( self, cline )
     real,             parameter :: CROP_RAW_RELTOL     = 2.0e-5
     integer,          parameter :: STREAM_ITS          = 20
     integer,          parameter :: KERNEL_COMPARE_ITS  = 8
-    ! stage 11: the two backends' cropped observations differ only by the
-    ! single-precision FFT round trips of the fused gridding route
+    ! stage 11: the two preparations' cropped observations differ only by the
+    ! single-precision FFT round trips of the fused plane route
     real,             parameter :: OBS_PARITY_RELTOL   = 1.0e-5
     ! stage 12: window band = mask3D_soft's soft ramp (values in
     ! [SUPPORT_BAND_LO,SUPPORT_BAND_HI]); repeated output-space warm starts
@@ -81,7 +81,7 @@ module subroutine exec_test_pcg_recon( self, cline )
     real,             parameter   :: DFX_VALS(NCTF)    = [1.0, 1.5, 2.0, 2.5, 3.0]
     real,             parameter   :: ASTIG_VALS(NCTF)  = [0.10, 0.15, 0.20, 0.12, 0.18]
     real,             parameter   :: ANGAST_VALS(NCTF) = [0., 20., 40., 60., 80.]
-    type(reconstructor_pcg)       :: pcgop, pcg_reduce, pcg_crop, pcg_ml, pcg_c, pcg_dot
+    type(reconstructor)       :: recop, rec_reduce, rec_crop, rec_ml, rec_c, rec_dot
     type(image)                   :: ptcl_native, ptcl_work, obs_g, obs_p, pad_g, mskimg, wimg
     logical,          allocatable :: lmsk_native(:,:,:), lmsk_crop(:,:,:)
     real,             allocatable :: rm_pad(:,:,:), obsg(:,:), obsp(:,:), proj2d(:,:,:), window(:,:,:)
@@ -139,7 +139,7 @@ module subroutine exec_test_pcg_recon( self, cline )
 
     ! ---- deterministic, asymmetric phantom (sum of off-centre Gaussian blobs).
     !      Asymmetric on purpose: a symmetric phantom hides orientation bugs. ----
-    write(logfhandle,'(a)') '>>> TEST_PCG_RECON: building deterministic phantom'
+    write(logfhandle,'(a)') '>>> TEST_REC3D_SOLVE: building deterministic phantom'
     allocate(phantom(BOX,BOX,BOX), source=0.0)
     ctr = real(BOX)/2.0 + 0.5
     do k = 1,BOX
@@ -153,10 +153,10 @@ module subroutine exec_test_pcg_recon( self, cline )
         end do
     end do
 
-    call pcgop%new(BOX, SMPD, LAMBDA)
+    call recop%new(BOX, SMPD, LAMBDA)
     ! 1/env as build_env makes it, the product of the centred-crop inverse factors (the envelope itself is
     ! gated in unit_cart_align3D suite=cartesian_fourier); the gather of x/env is FT[x], no inverse crime
-    call kb_stencil_centered_crop_inv_envelope_1d(pcgop%kbwin, pcgop%boxpd, BOX, inv1d)
+    call kb_stencil_centered_crop_inv_envelope_1d(recop%kbwin, recop%boxpd, BOX, inv1d)
     allocate(invenv(BOX,BOX,BOX))
     do k = 1, BOX
         do j = 1, BOX
@@ -167,14 +167,14 @@ module subroutine exec_test_pcg_recon( self, cline )
     end do
     allocate(xdiv(BOX,BOX,BOX))
     xdiv = phantom * invenv
-    lims2 = pcgop%get_lims2()
+    lims2 = recop%get_lims2()
     R     = lims2(1,2)
     allocate(sig2arr(0:R))
     do i = 0, R
         sig2arr(i) = 1.0 + 0.15*real(i)
     end do
     call e%new(.false.)
-    ! the adjoint pair of the plane gather and scatter is gated in unit_reconstruction suite=pcg_lattice
+    ! the adjoint pair of the plane gather and scatter is gated in unit_reconstruction suite=rec_lattice
 
     ! ---- heterogeneous selection used by stages 1-5 ----
     call projdirs%new(NPROJS, .false.)
@@ -195,15 +195,15 @@ module subroutine exec_test_pcg_recon( self, cline )
     ! two independent random probes; PSD by a single quadratic form.
     if( all_ok )then
         write(logfhandle,'(a)') '>>> STAGE 1: normal-operator symmetry and positive-definiteness'
-        call pcgop%prep_particles(projdirs, use_ctf=.true., inv_sig2=1.0/sig2arr)
+        call recop%prep_particles(projdirs, use_ctf=.true., inv_sig2=1.0/sig2arr)
         allocate(p_probe(BOX,BOX,BOX), q_probe(BOX,BOX,BOX))
         call random_number(p_probe); call random_number(q_probe)
         p_probe = p_probe - 0.5; q_probe = q_probe - 0.5
-        hp = pcgop%apply_normal(p_probe)
-        hq = pcgop%apply_normal(q_probe)
-        dp_p_hq = pcgop%dot_real_volume(p_probe, hq)
-        dp_hp_q = pcgop%dot_real_volume(hp, q_probe)
-        dp_p_hp = pcgop%dot_real_volume(p_probe, hp)
+        hp = recop%apply_normal(p_probe)
+        hq = recop%apply_normal(q_probe)
+        dp_p_hq = recop%dot_real_volume(p_probe, hq)
+        dp_hp_q = recop%dot_real_volume(hp, q_probe)
+        dp_p_hp = recop%dot_real_volume(p_probe, hp)
         adjoint_err = real(abs(dp_p_hq-dp_hp_q) / max(1.0_dp, abs(dp_p_hq), abs(dp_hp_q)))
         write(logfhandle,'(a,es14.6,a,es14.6,a,es14.6)') '    dot(p,Hq)=', real(dp_p_hq), &
             &' dot(Hp,q)=', real(dp_hp_q), ' rel_err=', adjoint_err
@@ -228,12 +228,12 @@ module subroutine exec_test_pcg_recon( self, cline )
         ! makes P non-idempotent, so a one-sided or asymmetric mask application
         ! breaks the dot-product identity where the unmasked check cannot see it.
         write(logfhandle,'(a)') '>>> STAGE 1b: masked-operator (P H P) symmetry and positive-definiteness'
-        call pcgop%set_window_sphere(real(BOX)/3.0)
-        hp = pcgop%apply_normal(p_probe)
-        hq = pcgop%apply_normal(q_probe)
-        dp_p_hq = pcgop%dot_real_volume(p_probe, hq)
-        dp_hp_q = pcgop%dot_real_volume(hp, q_probe)
-        dp_p_hp = pcgop%dot_real_volume(p_probe, hp)
+        call recop%set_window_sphere(real(BOX)/3.0)
+        hp = recop%apply_normal(p_probe)
+        hq = recop%apply_normal(q_probe)
+        dp_p_hq = recop%dot_real_volume(p_probe, hq)
+        dp_hp_q = recop%dot_real_volume(hp, q_probe)
+        dp_p_hp = recop%dot_real_volume(p_probe, hp)
         adjoint_err = real(abs(dp_p_hq-dp_hp_q) / max(1.0_dp, abs(dp_p_hq), abs(dp_hp_q)))
         write(logfhandle,'(a,es14.6,a,es14.6,a,es14.6)') '    dot(p,PHPq)=', real(dp_p_hq), &
             &' dot(PHPp,q)=', real(dp_hp_q), ' rel_err=', adjoint_err
@@ -255,7 +255,7 @@ module subroutine exec_test_pcg_recon( self, cline )
         else
             write(logfhandle,'(a)') '    PASS: masked normal operator is positive-definite'
         endif
-        call pcgop%set_window_sphere(0.0)   ! stages 2+ assert on the unmasked operator
+        call recop%set_window_sphere(0.0)   ! stages 2+ assert on the unmasked operator
     else
         write(logfhandle,'(a)') '>>> STAGE 1 SKIPPED: an earlier stage failed'
     endif
@@ -265,9 +265,9 @@ module subroutine exec_test_pcg_recon( self, cline )
         write(logfhandle,'(a)') '>>> STAGE 2: synthetic recovery through CTF + shift + sigma'
         allocate(y_planes(lims2(1,1):lims2(1,2), lims2(2,1):lims2(2,2), NPROJS))
         call project_planes(xdiv, projdirs, y_planes, .true.)
-        call accumulate_all(pcgop, y_planes, NPROJS, .false.)
+        call accumulate_all(recop, y_planes, NPROJS, .false.)
         allocate(recon(BOX,BOX,BOX), source=0.0)
-        call pcgop%solve_accum(recon, maxits=40, rtol=1.0e-3, &
+        call recop%solve_accum(recon, maxits=40, rtol=1.0e-3, &
             &rel_res_hist=rel_res_hist, niters=niters)
         write(logfhandle,'(a,i0,a)') '    PCG ran ', niters, ' iterations'
         l_stage_ok = .true.
@@ -278,7 +278,7 @@ module subroutine exec_test_pcg_recon( self, cline )
                 l_stage_ok = .false.
             endif
         end do
-        call gate%check('pcg_residual_monotonic', l_stage_ok)
+        call gate%check('rec_residual_monotonic', l_stage_ok)
         corr = corr_of(recon, phantom)
         write(logfhandle,'(a,f8.5)') '    recon-vs-phantom correlation = ', corr
         call gate%metric('recon_phantom_corr', corr, RECON_CORR_THRES, corr >= RECON_CORR_THRES)
@@ -295,9 +295,9 @@ module subroutine exec_test_pcg_recon( self, cline )
     ! ===== STAGE 3: kernel vs matrix-free operator and solve baseline =====
     if( all_ok )then
         write(logfhandle,'(a)') '>>> STAGE 3: kernelized vs matrix-free normal operator'
-        call accumulate_all(pcgop, y_planes, NPROJS, .true.)
-        hm = pcgop%apply_normal_matrixfree(p_probe)
-        hk = pcgop%apply_normal_kernel(p_probe)
+        call accumulate_all(recop, y_planes, NPROJS, .true.)
+        hm = recop%apply_normal_matrixfree(p_probe)
+        hk = recop%apply_normal_kernel(p_probe)
         den_all = max(1.0, sqrt(sum(hm*hm)))
         err_all = sqrt(sum((hk-hm)**2)) / den_all
         ! interior margin at least the KB support, so the shift-invariance
@@ -318,8 +318,8 @@ module subroutine exec_test_pcg_recon( self, cline )
         else
             write(logfhandle,'(a)') '    PASS: kernelized operator agrees with the reference in the interior'
         endif
-        dp_p_hq = pcgop%dot_real_volume(p_probe, hm)
-        dp_hp_q = pcgop%dot_real_volume(p_probe, hk)
+        dp_p_hq = recop%dot_real_volume(p_probe, hm)
+        dp_hp_q = recop%dot_real_volume(p_probe, hk)
         energy_ratio = real(dp_hp_q / max(abs(dp_p_hq), epsilon(1.0_dp)))
         write(logfhandle,'(a,es14.6)') '    kernel/matrix-free probe energy ratio = ', energy_ratio
         ! A scale error of a few percent would pass the interior check above but
@@ -335,9 +335,9 @@ module subroutine exec_test_pcg_recon( self, cline )
                 end do
             end do
         end do
-        lambda_eff = pcgop%get_effective_lambda()
-        hm = pcgop%apply_normal_matrixfree(g_probe) - lambda_eff * g_probe
-        hk = pcgop%apply_normal_kernel(g_probe)     - lambda_eff * g_probe
+        lambda_eff = recop%get_effective_lambda()
+        hm = recop%apply_normal_matrixfree(g_probe) - lambda_eff * g_probe
+        hk = recop%apply_normal_kernel(g_probe)     - lambda_eff * g_probe
         kscale = 1.0
         if( sum(real(hk,dp)**2) > 0.0_dp ) kscale = real(sum(real(hm,dp)*real(hk,dp)) / sum(real(hk,dp)**2))
         deallocate(g_probe)
@@ -355,10 +355,10 @@ module subroutine exec_test_pcg_recon( self, cline )
         ! Same RHS, initial state and iteration count prevent convergence-stop
         ! jitter from masquerading as an operator difference.
         allocate(recon_mf(BOX,BOX,BOX), recon_kernel(BOX,BOX,BOX), source=0.0)
-        call pcgop%set_op_mode(PCG_OP_MATRIXFREE)
-        call pcgop%solve_accum(recon_mf, maxits=KERNEL_COMPARE_ITS, rtol=0.0)
-        call pcgop%set_op_mode(PCG_OP_KERNEL)
-        call pcgop%solve_accum(recon_kernel, maxits=KERNEL_COMPARE_ITS, rtol=0.0)
+        call recop%set_op_mode(REC_OP_MATRIXFREE)
+        call recop%solve_accum(recon_mf, maxits=KERNEL_COMPARE_ITS, rtol=0.0)
+        call recop%set_op_mode(REC_OP_KERNEL)
+        call recop%solve_accum(recon_kernel, maxits=KERNEL_COMPARE_ITS, rtol=0.0)
         solution_err = sqrt(sum((recon_kernel-recon_mf)**2)) / &
             &max(1.0, sqrt(sum(recon_mf*recon_mf)))
         solution_norm_ratio = sqrt(sum(recon_kernel*recon_kernel)) / &
@@ -374,7 +374,7 @@ module subroutine exec_test_pcg_recon( self, cline )
     ! ========= STAGE 4: kernel invariants and preconditioner =========
     if( all_ok )then
         write(logfhandle,'(a)') '>>> STAGE 4: kernel invariants and preconditioner'
-        khat_a = pcgop%apply_normal_kernel(p_probe)
+        khat_a = recop%apply_normal_kernel(p_probe)
         ! changing ONLY the shifts must leave the normal operator unchanged: the
         ! shift is a unit-modulus phase and cancels in |T|^2
         do i = 1, NPROJS
@@ -382,9 +382,9 @@ module subroutine exec_test_pcg_recon( self, cline )
             call e%set_shift([-2.0+0.11*real(i), 3.0-0.07*real(i)])
             call projdirs%set_ori(i, e)
         end do
-        call pcgop%prep_particles(projdirs, use_ctf=.true., inv_sig2=1.0/sig2arr)
-        call accumulate_all(pcgop, y_planes, NPROJS, .true.)
-        khat_b = pcgop%apply_normal_kernel(p_probe)
+        call recop%prep_particles(projdirs, use_ctf=.true., inv_sig2=1.0/sig2arr)
+        call accumulate_all(recop, y_planes, NPROJS, .true.)
+        khat_b = recop%apply_normal_kernel(p_probe)
         kdiff  = sqrt(sum((khat_b-khat_a)**2)) / max(1.0, sqrt(sum(khat_a*khat_a)))
         write(logfhandle,'(a,es14.6)') '    relative change after shift-only edit = ', kdiff
         ! measured bit-identical (the shift cancels in |T|**2); 1e-5 is round-off slack
@@ -404,9 +404,9 @@ module subroutine exec_test_pcg_recon( self, cline )
             call e%set_ctfvars(ctfparms)
             call projdirs%set_ori(i, e)
         end do
-        call pcgop%prep_particles(projdirs, use_ctf=.true., inv_sig2=1.0/sig2arr)
-        call accumulate_all(pcgop, y_planes, NPROJS, .true.)
-        khat_b = pcgop%apply_normal_kernel(p_probe)
+        call recop%prep_particles(projdirs, use_ctf=.true., inv_sig2=1.0/sig2arr)
+        call accumulate_all(recop, y_planes, NPROJS, .true.)
+        khat_b = recop%apply_normal_kernel(p_probe)
         kdiff  = sqrt(sum((khat_b-khat_a)**2)) / max(1.0, sqrt(sum(khat_a*khat_a)))
         write(logfhandle,'(a,es14.6)') '    relative change after CTF edit        = ', kdiff
         ! a negative control: the change measures 0.44; 1e-4 only rules out none
@@ -418,8 +418,8 @@ module subroutine exec_test_pcg_recon( self, cline )
             write(logfhandle,'(a)') '    PASS: kernel tracks the CTF'
         endif
         ! the accumulation of the edited CTFs rebuilt the preconditioner too
-        call pcgop%set_op_mode(PCG_OP_MATRIXFREE)
-        hm = pcgop%apply_normal_matrixfree(p_probe)
+        call recop%set_op_mode(REC_OP_MATRIXFREE)
+        hm = recop%apply_normal_matrixfree(p_probe)
         call gate%check('operator_finite_after_rebuild', .not. any(hm /= hm))
         if( any(hm /= hm) )then
             write(logfhandle,'(a)') '    FAIL: operator produced non-finite values after the rebuild'
@@ -441,7 +441,7 @@ module subroutine exec_test_pcg_recon( self, cline )
     ! is exercised.
     if( all_ok )then
         write(logfhandle,'(a)') '>>> STAGE 5: streaming accumulation vs monolithic solve'
-        call pcgop%prep_particles(projdirs, use_ctf=.true., inv_sig2=1.0/sig2arr)
+        call recop%prep_particles(projdirs, use_ctf=.true., inv_sig2=1.0/sig2arr)
         ! regenerate observations: stage 4 edited the shifts and CTFs
         call project_planes(xdiv, projdirs, y_planes, .true.)
         ! BOTH paths run a FIXED number of iterations with the tolerance
@@ -453,9 +453,9 @@ module subroutine exec_test_pcg_recon( self, cline )
         ! only difference between the two paths, which is what is being tested.
         ! reference path: one shot (the right-hand side of apply_adjoint_all), with the
         ! preconditioner of a single-batch accumulation
-        call accumulate_all(pcgop, y_planes, NPROJS, .false.)
+        call accumulate_all(recop, y_planes, NPROJS, .false.)
         recon = 0.0
-        call pcgop%solve(y_planes, recon, maxits=STREAM_ITS, rtol=0.0, &
+        call recop%solve(y_planes, recon, maxits=STREAM_ITS, rtol=0.0, &
             &niters=niters, outcome=solver_outcome)
         write(logfhandle,'(a,i0,a)') '    monolithic: ', niters, ' iterations'
         call gate%check('fixed_iteration_solver_outcome', .not. (trim(solver_outcome%stop_reason) /= 'fixed_iterations' &
@@ -481,9 +481,9 @@ module subroutine exec_test_pcg_recon( self, cline )
             else
                 nb = BATCHSZ                    ! many batches, short final one
             endif
-            call accumulate_all(pcgop, y_planes, nb, .false.)
+            call accumulate_all(recop, y_planes, nb, .false.)
             recon_str = 0.0
-            call pcgop%solve_accum(recon_str, maxits=STREAM_ITS, rtol=0.0, niters=niters)
+            call recop%solve_accum(recon_str, maxits=STREAM_ITS, rtol=0.0, niters=niters)
             stream_err = sqrt(sum((recon_str-recon)**2)) / max(1.0, sqrt(sum(recon*recon)))
             write(logfhandle,'(a,i3,a,es14.6)') '    batch size ', nb, ': rel_err(x) = ', stream_err
             call gate%metric('fused_solve_rel_error_batch'//int2str(nb), stream_err, STREAM_SOLVE_RELTOL, &
@@ -499,10 +499,10 @@ module subroutine exec_test_pcg_recon( self, cline )
         ! end_accum(.true.) -- a branch the runs above never touch, since they
         ! pass .false. Deriving Khat from a batched accumulator must match
         ! deriving it from a single pass, or the default path is untested.
-        call accumulate_all(pcgop, y_planes, NPROJS, .true.)
-        khat_a = pcgop%apply_normal_kernel(p_probe)
-        call accumulate_all(pcgop, y_planes, BATCHSZ, .true.)
-        khat_b = pcgop%apply_normal_kernel(p_probe)
+        call accumulate_all(recop, y_planes, NPROJS, .true.)
+        khat_a = recop%apply_normal_kernel(p_probe)
+        call accumulate_all(recop, y_planes, BATCHSZ, .true.)
+        khat_b = recop%apply_normal_kernel(p_probe)
         kdiff  = sqrt(sum((khat_b-khat_a)**2)) / max(1.0, sqrt(sum(khat_a*khat_a)))
         write(logfhandle,'(a,i3,a,es14.6)') '    kernel batch size ', BATCHSZ, &
             &': batched vs single-pass rel_err = ', kdiff
@@ -519,29 +519,29 @@ module subroutine exec_test_pcg_recon( self, cline )
         ! finalizes. Split the same particle sequence into two artifacts so the
         ! gate covers serialization, fixed-order reduction and master-only
         ! finalization without involving a scheduler.
-        raw_part1 = 'test_pcg_raw_part1.dat'
-        raw_part2 = 'test_pcg_raw_part2.dat'
-        call pcgop%begin_accum
-        call pcgop%accumulate_batch(y_planes(:,:,1:NPROJS/2), NPROJS/2, 1)
-        call pcgop%write_raw_accum(raw_part1, 1, 0, 1, 2, NPROJS/2, 'pcg_recon_test_v1')
-        call pcgop%begin_accum
-        call pcgop%accumulate_batch(y_planes(:,:,NPROJS/2+1:NPROJS), NPROJS/2, NPROJS/2+1)
-        call pcgop%write_raw_accum(raw_part2, 1, 0, 2, 2, NPROJS/2, 'pcg_recon_test_v1')
-        call pcgop%end_accum(.false.)
-        call pcg_reduce%new(BOX, SMPD, LAMBDA)
-        call pcg_reduce%begin_reduction
+        raw_part1 = 'test_rec_raw_part1.dat'
+        raw_part2 = 'test_rec_raw_part2.dat'
+        call recop%begin_accum
+        call recop%accumulate_batch(y_planes(:,:,1:NPROJS/2), NPROJS/2, 1)
+        call recop%write_raw_accum(raw_part1, 1, 0, 1, 2, NPROJS/2, 'rec3D_solve_test_v1')
+        call recop%begin_accum
+        call recop%accumulate_batch(y_planes(:,:,NPROJS/2+1:NPROJS), NPROJS/2, NPROJS/2+1)
+        call recop%write_raw_accum(raw_part2, 1, 0, 2, 2, NPROJS/2, 'rec3D_solve_test_v1')
+        call recop%end_accum(.false.)
+        call rec_reduce%new(BOX, SMPD, LAMBDA)
+        call rec_reduce%begin_reduction
         nraw_total = 0
-        call pcg_reduce%add_raw_accum(raw_part1, 1, 0, 1, 2, 'pcg_recon_test_v1', nraw)
+        call rec_reduce%add_raw_accum(raw_part1, 1, 0, 1, 2, 'rec3D_solve_test_v1', nraw)
         nraw_total = nraw_total + nraw
-        call pcg_reduce%add_raw_accum(raw_part2, 1, 0, 2, 2, 'pcg_recon_test_v1', nraw)
+        call rec_reduce%add_raw_accum(raw_part2, 1, 0, 2, 2, 'rec3D_solve_test_v1', nraw)
         nraw_total = nraw_total + nraw
         ! the reduced raw sums against one pass over every particle, both accumulators still open
-        call pcgop%begin_accum
-        call pcgop%accumulate_batch(y_planes(:,:,1:NPROJS), NPROJS, 1)
-        call compare_raw(pcg_reduce, pcgop, b_err, d_err)
-        call pcgop%end_accum(.false.)
-        call pcg_reduce%end_accum(.true.)
-        khat_b = pcg_reduce%apply_normal_kernel(p_probe)
+        call recop%begin_accum
+        call recop%accumulate_batch(y_planes(:,:,1:NPROJS), NPROJS, 1)
+        call compare_raw(rec_reduce, recop, b_err, d_err)
+        call recop%end_accum(.false.)
+        call rec_reduce%end_accum(.true.)
+        khat_b = rec_reduce%apply_normal_kernel(p_probe)
         kdiff  = sqrt(sum((khat_b-khat_a)**2)) / max(1.0, sqrt(sum(khat_a*khat_a)))
         write(logfhandle,'(a,i0,3(a,es14.6))') '    raw reduction particles ', nraw_total, &
             &': rel_err(B) = ', b_err, '   rel_err(D) = ', d_err, '   rel_err(kernel) = ', kdiff
@@ -559,7 +559,7 @@ module subroutine exec_test_pcg_recon( self, cline )
         else
             write(logfhandle,'(a)') '    PASS: raw fixed-order reduction reproduces single-pass accumulation'
         endif
-        call pcg_reduce%kill
+        call rec_reduce%kill
         call del_file(raw_part1)
         call del_file(raw_part2)
         call raw_part1%kill
@@ -577,9 +577,9 @@ module subroutine exec_test_pcg_recon( self, cline )
         call projdirs%new(NPROJS, .false.)
         call projdirs%spiral
         call project_planes(xdiv, projdirs, y_planes, .false.)
-        call pcgop%prep_particles(projdirs)
+        call recop%prep_particles(projdirs)
         allocate(recon_on(BOX,BOX,BOX), source=0.0)
-        call pcgop%solve(y_planes, recon_on, maxits=40, rtol=1.0e-3, niters=niters)
+        call recop%solve(y_planes, recon_on, maxits=40, rtol=1.0e-3, niters=niters)
         corr_on   = corr_of(recon_on, phantom)
         corr_apod = corr_of(recon_on / invenv, phantom)
         corr_over = corr_of(recon_on * invenv, phantom)
@@ -605,7 +605,7 @@ module subroutine exec_test_pcg_recon( self, cline )
         call c1sym%new('c1')
         call c2sym%new('c2')
         nsym = c2sym%get_nsym()
-        call pcgop%set_op_mode(PCG_OP_KERNEL)
+        call recop%set_op_mode(REC_OP_KERNEL)
         ! fresh, well-conditioned data: spiral projections of the phantom, T = 1
         call projdirs%new(NPROJS, .false.)
         call projdirs%spiral
@@ -613,11 +613,11 @@ module subroutine exec_test_pcg_recon( self, cline )
         allocate(y_planes(lims2(1,1):lims2(1,2), lims2(2,1):lims2(2,2), NPROJS))
         call project_planes(xdiv, projdirs, y_planes, .false.)
         ! Path A: in-operator replication over c2 on NPROJS particles
-        call pcgop%set_sym(c2sym)
-        call pcgop%prep_particles(projdirs)
-        call accumulate_all(pcgop, y_planes, NPROJS, .true.)
-        khat_a = pcgop%apply_normal_kernel(p_probe)
-        b_mono = pcgop%apply_adjoint_all(y_planes)
+        call recop%set_sym(c2sym)
+        call recop%prep_particles(projdirs)
+        call accumulate_all(recop, y_planes, NPROJS, .true.)
+        khat_a = recop%apply_normal_kernel(p_probe)
+        b_mono = recop%apply_adjoint_all(y_planes)
         ! Path B: explicit c1 build of the c2-expanded particle set. The mate
         ! orientation is composed through sym%apply -- production's own symmetry
         ! adaptor, the one commander_reconstruct3D reaches through insert_fplane
@@ -638,11 +638,11 @@ module subroutine exec_test_pcg_recon( self, cline )
                 y_exp(:,:,c) = y_planes(:,:,i)
             end do
         end do
-        call pcgop%set_sym(c1sym)          ! back to no replication
-        call pcgop%prep_particles(projdirs_exp)
-        call accumulate_all(pcgop, y_exp, NPROJS*nsym, .true.)
-        khat_b = pcgop%apply_normal_kernel(p_probe)
-        b_str  = pcgop%apply_adjoint_all(y_exp)
+        call recop%set_sym(c1sym)          ! back to no replication
+        call recop%prep_particles(projdirs_exp)
+        call accumulate_all(recop, y_exp, NPROJS*nsym, .true.)
+        khat_b = recop%apply_normal_kernel(p_probe)
+        b_str  = recop%apply_adjoint_all(y_exp)
         kdiff      = sqrt(sum((khat_b-khat_a)**2)) / max(1.0, sqrt(sum(khat_a*khat_a)))
         stream_err = sqrt(sum((b_str -b_mono)**2)) / max(1.0, sqrt(sum(b_mono*b_mono)))
         write(logfhandle,'(a,es14.6,a,es14.6)') '    rel_err(Khat) = ', kdiff, '   rel_err(b) = ', stream_err
@@ -670,21 +670,21 @@ module subroutine exec_test_pcg_recon( self, cline )
     ! a fixed-iteration PCG solve remains invariant.
     if( all_ok )then
         write(logfhandle,'(a)') '>>> STAGE 8: lambda scaling with effective data mass'
-        call pcgop%kill
-        call pcgop%new(BOX, SMPD, 0.0)
-        call pcgop%set_lambda_relative(MASS_LAMBDA_REL)
+        call recop%kill
+        call recop%new(BOX, SMPD, 0.0)
+        call recop%set_lambda_relative(MASS_LAMBDA_REL)
         call projdirs%new(NPROJS, .false.)
         call projdirs%spiral
         call project_planes(xdiv, projdirs, y_planes, .false.)
-        call pcgop%prep_particles(projdirs)
-        call pcgop%begin_accum
-        call pcgop%accumulate_batch(y_planes, NPROJS, 1)
-        call pcgop%end_accum(.true.)
-        call pcgop%set_op_mode(PCG_OP_KERNEL)
-        data_scale = pcgop%get_data_scale()
-        lambda_eff = pcgop%get_effective_lambda()
+        call recop%prep_particles(projdirs)
+        call recop%begin_accum
+        call recop%accumulate_batch(y_planes, NPROJS, 1)
+        call recop%end_accum(.true.)
+        call recop%set_op_mode(REC_OP_KERNEL)
+        data_scale = recop%get_data_scale()
+        lambda_eff = recop%get_effective_lambda()
         allocate(recon_mass(BOX,BOX,BOX), source=0.0)
-        call pcgop%solve_accum(recon_mass, maxits=2, rtol=0.0)
+        call recop%solve_accum(recon_mass, maxits=2, rtol=0.0)
 
         call projdirs_exp%kill
         call projdirs_exp%new(2*NPROJS, .false.)
@@ -700,29 +700,29 @@ module subroutine exec_test_pcg_recon( self, cline )
         ! Reach the doubled-data solve through the production distributed
         ! boundary: two raw worker artifacts, fixed-order master reduction,
         ! then relative-lambda derivation from the reduced D.
-        raw_part1 = 'test_pcg_mass_part1.dat'
-        raw_part2 = 'test_pcg_mass_part2.dat'
-        call pcgop%kill
-        call pcgop%new(BOX, SMPD, 0.0)
-        call pcgop%prep_particles(projdirs_exp)
-        call pcgop%begin_accum
-        call pcgop%accumulate_batch(y_exp(:,:,1:NPROJS), NPROJS, 1)
-        call pcgop%write_raw_accum(raw_part1, 1, 0, 1, 2, NPROJS, 'pcg_lambda_mass_v1')
-        call pcgop%begin_accum
-        call pcgop%accumulate_batch(y_exp(:,:,NPROJS+1:2*NPROJS), NPROJS, NPROJS+1)
-        call pcgop%write_raw_accum(raw_part2, 1, 0, 2, 2, NPROJS, 'pcg_lambda_mass_v1')
-        call pcgop%kill
-        call pcg_reduce%new(BOX, SMPD, 0.0)
-        call pcg_reduce%set_lambda_relative(MASS_LAMBDA_REL)
-        call pcg_reduce%begin_reduction
-        call pcg_reduce%add_raw_accum(raw_part1, 1, 0, 1, 2, 'pcg_lambda_mass_v1', nraw)
-        call pcg_reduce%add_raw_accum(raw_part2, 1, 0, 2, 2, 'pcg_lambda_mass_v1', nraw)
-        call pcg_reduce%end_accum(.true.)
-        call pcg_reduce%set_op_mode(PCG_OP_KERNEL)
-        data_scale_dup = pcg_reduce%get_data_scale()
-        lambda_eff_dup = pcg_reduce%get_effective_lambda()
+        raw_part1 = 'test_rec_mass_part1.dat'
+        raw_part2 = 'test_rec_mass_part2.dat'
+        call recop%kill
+        call recop%new(BOX, SMPD, 0.0)
+        call recop%prep_particles(projdirs_exp)
+        call recop%begin_accum
+        call recop%accumulate_batch(y_exp(:,:,1:NPROJS), NPROJS, 1)
+        call recop%write_raw_accum(raw_part1, 1, 0, 1, 2, NPROJS, 'rec_lambda_mass_v1')
+        call recop%begin_accum
+        call recop%accumulate_batch(y_exp(:,:,NPROJS+1:2*NPROJS), NPROJS, NPROJS+1)
+        call recop%write_raw_accum(raw_part2, 1, 0, 2, 2, NPROJS, 'rec_lambda_mass_v1')
+        call recop%kill
+        call rec_reduce%new(BOX, SMPD, 0.0)
+        call rec_reduce%set_lambda_relative(MASS_LAMBDA_REL)
+        call rec_reduce%begin_reduction
+        call rec_reduce%add_raw_accum(raw_part1, 1, 0, 1, 2, 'rec_lambda_mass_v1', nraw)
+        call rec_reduce%add_raw_accum(raw_part2, 1, 0, 2, 2, 'rec_lambda_mass_v1', nraw)
+        call rec_reduce%end_accum(.true.)
+        call rec_reduce%set_op_mode(REC_OP_KERNEL)
+        data_scale_dup = rec_reduce%get_data_scale()
+        lambda_eff_dup = rec_reduce%get_effective_lambda()
         allocate(recon_mass_dup(BOX,BOX,BOX), source=0.0)
-        call pcg_reduce%solve_accum(recon_mass_dup, maxits=2, rtol=0.0)
+        call rec_reduce%solve_accum(recon_mass_dup, maxits=2, rtol=0.0)
 
         mass_scale_err = abs(data_scale_dup - 2.0*data_scale) / max(TINY, 2.0*data_scale)
         mass_lambda_err = abs(lambda_eff_dup - 2.0*lambda_eff) / max(TINY, 2.0*lambda_eff)
@@ -763,8 +763,8 @@ module subroutine exec_test_pcg_recon( self, cline )
     ! retain the matrix-free equivalence already required at the native box.
     if( all_ok )then
         write(logfhandle,'(a)') '>>> STAGE 9: full vs cropped raw accumulators and cropped kernel'
-        call pcgop%kill
-        call pcgop%new(BOX, SMPD, 0.0)
+        call recop%kill
+        call recop%new(BOX, SMPD, 0.0)
         call projdirs%kill
         call projdirs%new(NPROJS, .false.)
         call projdirs%spiral
@@ -786,25 +786,25 @@ module subroutine exec_test_pcg_recon( self, cline )
             call projdirs_crop%set_ori(i, e)
         enddo
         call project_planes(xdiv, projdirs, y_planes, .true.)
-        call pcgop%prep_particles(projdirs, use_ctf=.true., inv_sig2=1.0/sig2arr)
-        call pcgop%begin_accum
-        call pcgop%accumulate_batch(y_planes, NPROJS, 1)
-        call pcgop%get_raw_accum(braw_full, draw_full)
+        call recop%prep_particles(projdirs, use_ctf=.true., inv_sig2=1.0/sig2arr)
+        call recop%begin_accum
+        call recop%accumulate_batch(y_planes, NPROJS, 1)
+        call recop%get_raw_accum(braw_full, draw_full)
 
-        call pcg_crop%new(CROP_BOX, CROP_SMPD, 0.0)
-        lims2_crop = pcg_crop%get_lims2()
-        lims3_crop = pcg_crop%lims3
+        call rec_crop%new(CROP_BOX, CROP_SMPD, 0.0)
+        lims2_crop = rec_crop%get_lims2()
+        lims3_crop = rec_crop%lims3
         allocate(sig2_crop(0:CROP_BOX/2), source=sig2arr(0:CROP_BOX/2))
         allocate(y_crop(lims2_crop(1,1):lims2_crop(1,2), &
                        &lims2_crop(2,1):lims2_crop(2,2), NPROJS))
         y_crop = y_planes(lims2_crop(1,1):lims2_crop(1,2), &
             &lims2_crop(2,1):lims2_crop(2,2),:)
-        call pcg_crop%prep_particles(projdirs_crop, use_ctf=.true., inv_sig2=1.0/sig2_crop)
-        call pcg_crop%begin_accum
-        call pcg_crop%accumulate_batch(y_crop, NPROJS, 1)
-        call pcg_crop%get_raw_accum(braw_crop, draw_crop)
-        raw_ml = 'test_pcg_ml_prior.dat'
-        call pcg_crop%write_raw_accum(raw_ml, 1, 0, 1, 1, NPROJS, 'pcg_ml_prior_v1')
+        call rec_crop%prep_particles(projdirs_crop, use_ctf=.true., inv_sig2=1.0/sig2_crop)
+        call rec_crop%begin_accum
+        call rec_crop%accumulate_batch(y_crop, NPROJS, 1)
+        call rec_crop%get_raw_accum(braw_crop, draw_crop)
+        raw_ml = 'test_rec_ml_prior.dat'
+        call rec_crop%write_raw_accum(raw_ml, 1, 0, 1, 1, NPROJS, 'rec_ml_prior_v1')
 
         raw_lim    = CROP_BOX - 5
         crop_b_num = 0.0_dp
@@ -837,12 +837,12 @@ module subroutine exec_test_pcg_recon( self, cline )
             write(logfhandle,'(a)') '    PASS: cropped raw accumulators preserve the full-box common band'
         endif
 
-        call pcg_crop%end_accum(.true.)
+        call rec_crop%end_accum(.true.)
         allocate(p_crop(CROP_BOX,CROP_BOX,CROP_BOX))
         call random_number(p_crop)
         p_crop = p_crop - 0.5
-        hm_crop = pcg_crop%apply_normal_matrixfree(p_crop)
-        hk_crop = pcg_crop%apply_normal_kernel(p_crop)
+        hm_crop = rec_crop%apply_normal_matrixfree(p_crop)
+        hk_crop = rec_crop%apply_normal_kernel(p_crop)
         margin = 4
         lo = margin + 1
         hi = CROP_BOX - margin
@@ -868,18 +868,18 @@ module subroutine exec_test_pcg_recon( self, cline )
     ! independent-half FSC has been measured.
     if( all_ok )then
         write(logfhandle,'(a)') '>>> STAGE 10: FSC/SSNR ML prior positivity and operator parity'
-        call pcg_ml%new(CROP_BOX, CROP_SMPD, 0.0)
-        call pcg_ml%prep_particles(projdirs_crop, use_ctf=.true., inv_sig2=1.0/sig2_crop)
-        call pcg_ml%begin_reduction
-        call pcg_ml%add_raw_accum(raw_ml, 1, 0, 1, 1, 'pcg_ml_prior_v1', nraw)
+        call rec_ml%new(CROP_BOX, CROP_SMPD, 0.0)
+        call rec_ml%prep_particles(projdirs_crop, use_ctf=.true., inv_sig2=1.0/sig2_crop)
+        call rec_ml%begin_reduction
+        call rec_ml%add_raw_accum(raw_ml, 1, 0, 1, 1, 'rec_ml_prior_v1', nraw)
         allocate(fsc_prior(CROP_BOX/2), source=0.5)
         do i = 1, size(fsc_prior)
             fsc_prior(i) = max(0.05, 0.9 - 0.1*real(i-1))
         enddo
-        call pcg_ml%set_ml_prior(fsc_prior, 1.0, 100.0)
-        call pcg_ml%end_accum(.true.)
+        call rec_ml%set_ml_prior(fsc_prior, 1.0, 100.0)
+        call rec_ml%end_accum(.true.)
         ! the summary stops on a prior without positive bins and on non-finite ratios
-        call pcg_ml%get_ml_prior_stats(ml_prior_npositive, ml_prior_positive_min, ml_prior_positive_max, &
+        call rec_ml%get_ml_prior_stats(ml_prior_npositive, ml_prior_positive_min, ml_prior_positive_max, &
             &ml_prior_to_khat_l1, ml_prior_to_khat_rms)
         write(logfhandle,'(a,i0,4(a,es14.6))') '    positive bins = ', ml_prior_npositive, &
             &' min+ = ', ml_prior_positive_min, ' max+ = ', ml_prior_positive_max, &
@@ -894,8 +894,8 @@ module subroutine exec_test_pcg_recon( self, cline )
         else
             write(logfhandle,'(a)') '    PASS: ML prior summary diagnostics are consistent'
         endif
-        hm_ml = pcg_ml%apply_normal_matrixfree(p_crop)
-        hk_ml = pcg_ml%apply_normal_kernel(p_crop)
+        hm_ml = rec_ml%apply_normal_matrixfree(p_crop)
+        hk_ml = rec_ml%apply_normal_kernel(p_crop)
         margin = 4
         lo = margin + 1
         hi = CROP_BOX - margin
@@ -922,12 +922,12 @@ module subroutine exec_test_pcg_recon( self, cline )
         write(logfhandle,'(a)') '>>> STAGE 10 SKIPPED: an earlier stage failed'
     endif
 
-    ! ============ STAGE 11: prepared-observation parity (gridding vs PCG) ============
-    ! Cropping and edge tapering do not commute, so both backends prepare a
-    ! cropped particle through prep_rec_observation. The gridding route is the
-    ! fused crop/taper/pad/FFT chain of prep_imgs4rec; that routine leaves its
+    ! ============ STAGE 11: prepared-observation parity (FLEX planes vs PCG) ============
+    ! Cropping and edge tapering do not commute, so both preparations take a
+    ! cropped particle through prep_rec_observation. The plane route FLEX reads is
+    ! the fused crop/taper/pad/FFT chain of prep_imgs4rec; that routine leaves its
     ! cropped input in the tapered real-space state. Compare that input with
-    ! the PCG preparation before backend-specific transforms or accumulation.
+    ! the PCG preparation before route-specific transforms or accumulation.
     if( all_ok )then
         write(logfhandle,'(a)') '>>> STAGE 11: prepared-observation parity for box_crop < box'
         call ptcl_native%new([BOX,BOX,1], SMPD)
@@ -948,7 +948,7 @@ module subroutine exec_test_pcg_recon( self, cline )
             end do
         end do
         call ptcl_native%set_rmat(proj2d, .false.)
-        ! gridding route (prep_imgs4rec); obs_g retains the tapered crop
+        ! plane route (prep_imgs4rec); obs_g retains the tapered crop
         call ptcl_work%copy(ptcl_native)
         call ptcl_work%norm_noise_fft_clip_shift(lmsk_native, obs_g, [0.,0.])
         call obs_g%ifft
@@ -963,15 +963,15 @@ module subroutine exec_test_pcg_recon( self, cline )
         obsp   = rm_pad(:,:,1)
         obs_scale = sum(obsg*obsp) / max(sum(obsp*obsp), TINY)
         obs_err   = sqrt(sum((obsg - obs_scale*obsp)**2) / max(sum(obsg**2), TINY))
-        write(logfhandle,'(a,f10.6,a,es12.4)') '    gridding/PCG observation scale = ', obs_scale, &
+        write(logfhandle,'(a,f10.6,a,es12.4)') '    plane/PCG observation scale = ', obs_scale, &
             &'  scaled relative error = ', obs_err
         call gate%metric('observation_parity_rel_error', obs_err, OBS_PARITY_RELTOL, .not. obs_err > OBS_PARITY_RELTOL, &
             &upper=.true.)
         if( .not. (obs_err <= OBS_PARITY_RELTOL) )then
-            write(logfhandle,'(a)') '    FAIL: gridding and PCG prepare different cropped observations'
+            write(logfhandle,'(a)') '    FAIL: the plane route and PCG prepare different cropped observations'
             all_ok = .false.
         else
-            write(logfhandle,'(a)') '    PASS: gridding and PCG prepare the same cropped observation'
+            write(logfhandle,'(a)') '    PASS: the plane route and PCG prepare the same cropped observation'
         endif
         call ptcl_native%kill
         call ptcl_work%kill
@@ -990,15 +990,15 @@ module subroutine exec_test_pcg_recon( self, cline )
     ! extra window multiplication on solver entry would).
     if( all_ok )then
         write(logfhandle,'(a)') '>>> STAGE 12: support semantics and warm-start band stability'
-        call pcg_c%new(BOX, SMPD, LAMBDA)
-        call pcg_c%set_window_sphere(SUPPORT_MSKRAD)
-        call pcg_c%prep_particles(projdirs, use_ctf=.true., inv_sig2=1.0/sig2arr)
-        call pcg_c%begin_accum
-        call pcg_c%accumulate_batch(y_planes, NPROJS, 1)
-        call pcg_c%end_accum(.true.)
-        call pcg_c%set_op_mode(PCG_OP_KERNEL)
+        call rec_c%new(BOX, SMPD, LAMBDA)
+        call rec_c%set_window_sphere(SUPPORT_MSKRAD)
+        call rec_c%prep_particles(projdirs, use_ctf=.true., inv_sig2=1.0/sig2arr)
+        call rec_c%begin_accum
+        call rec_c%accumulate_batch(y_planes, NPROJS, 1)
+        call rec_c%end_accum(.true.)
+        call rec_c%set_op_mode(REC_OP_KERNEL)
         allocate(x_c(BOX,BOX,BOX), source=0.0)
-        call pcg_c%solve_accum(x_c, maxits=SUPPORT_ITS, rtol=SUPPORT_RTOL, outcome=solver_outcome)
+        call rec_c%solve_accum(x_c, maxits=SUPPORT_ITS, rtol=SUPPORT_RTOL, outcome=solver_outcome)
         write(logfhandle,'(a,a,a,i0,a,es12.4)') '    constrained solve: ', trim(solver_outcome%stop_reason), &
             &' after ', solver_outcome%iteration_count, ' iterations, residual = ', solver_outcome%final_rel_residual
         call gate%check('support_constrained_solve_positive_definite', &
@@ -1028,7 +1028,7 @@ module subroutine exec_test_pcg_recon( self, cline )
         rms_first = -1.0
         rms_last  = -1.0
         do irep = 1, SUPPORT_NREP
-            call pcg_c%solve_accum(x_c, maxits=2, rtol=0.0)
+            call rec_c%solve_accum(x_c, maxits=2, rtol=0.0)
             call band_rms(x_c, rms_c)
             if( irep == 1 ) rms_first = rms_c
             rms_last = rms_c
@@ -1042,7 +1042,7 @@ module subroutine exec_test_pcg_recon( self, cline )
         else
             write(logfhandle,'(a)') '    PASS: the window band is stable under repeated warm starts'
         endif
-        call pcg_c%kill
+        call rec_c%kill
         deallocate(x_c, window)
     else
         write(logfhandle,'(a)') '>>> STAGE 12 SKIPPED: an earlier stage failed'
@@ -1053,20 +1053,20 @@ module subroutine exec_test_pcg_recon( self, cline )
     ! MRES of the iteration before the exit, marked by its iteration
     if( all_ok )then
         write(logfhandle,'(a)') '>>> STAGE 13: fixed-iteration solve without the exit preconditioner application'
-        call pcg_c%new(BOX, SMPD, LAMBDA)
-        call pcg_c%set_window_sphere(SUPPORT_MSKRAD)
-        call pcg_c%prep_particles(projdirs, use_ctf=.true., inv_sig2=1.0/sig2arr)
-        call pcg_c%begin_accum
-        call pcg_c%accumulate_batch(y_planes, NPROJS, 1)
-        call pcg_c%end_accum(.true.)
-        call pcg_c%set_op_mode(PCG_OP_KERNEL)
+        call rec_c%new(BOX, SMPD, LAMBDA)
+        call rec_c%set_window_sphere(SUPPORT_MSKRAD)
+        call rec_c%prep_particles(projdirs, use_ctf=.true., inv_sig2=1.0/sig2arr)
+        call rec_c%begin_accum
+        call rec_c%accumulate_batch(y_planes, NPROJS, 1)
+        call rec_c%end_accum(.true.)
+        call rec_c%set_op_mode(REC_OP_KERNEL)
         allocate(x_c(BOX,BOX,BOX), x_m(BOX,BOX,BOX))
         l_stage_ok = .true.
         do i = 1, size(MRES_ITS)
             x_c = 0.
             x_m = 0.
-            call pcg_c%solve_accum(x_c, maxits=MRES_ITS(i), rtol=0.0, outcome=solver_outcome)
-            call pcg_c%solve_accum(x_m, maxits=MRES_ITS(i), rtol=0.0, outcome=mres_out, mres_at_exit=.false.)
+            call rec_c%solve_accum(x_c, maxits=MRES_ITS(i), rtol=0.0, outcome=solver_outcome)
+            call rec_c%solve_accum(x_m, maxits=MRES_ITS(i), rtol=0.0, outcome=mres_out, mres_at_exit=.false.)
             write(logfhandle,'(a,i2,a,es14.6,a,i2,a,es14.6,a,i2,a,l1)') '    k=', MRES_ITS(i), ' MRES ', &
                 &solver_outcome%final_rel_residual_m, ' (it', solver_outcome%final_rel_residual_m_iter, &
                 &'), without the exit application ', mres_out%final_rel_residual_m, ' (it', &
@@ -1077,7 +1077,7 @@ module subroutine exec_test_pcg_recon( self, cline )
             l_stage_ok = l_stage_ok .and. mres_out%final_rel_residual_m == &
                 &solver_outcome%preconditioned_residual_history(MRES_ITS(i) - 1)
         end do
-        call pcg_c%kill
+        call rec_c%kill
         deallocate(x_c, x_m)
         call gate%check('mres_before_exit_iterate_unchanged', l_stage_ok)
         if( l_stage_ok )then
@@ -1095,7 +1095,7 @@ module subroutine exec_test_pcg_recon( self, cline )
     ! engine's kinds of product (squares, a positive diagonal form, a cross term); the bytes at forced teams
     if( all_ok )then
         write(logfhandle,'(a)') '>>> STAGE 14: line-partial inner product against the double sum, at forced teams'
-        call pcg_dot%new(DOT_BOX, SMPD, LAMBDA)
+        call rec_dot%new(DOT_BOX, SMPD, LAMBDA)
         allocate(dot_u(DOT_BOX,DOT_BOX,DOT_BOX), dot_v(DOT_BOX,DOT_BOX,DOT_BOX), dot_w(DOT_BOX,DOT_BOX,DOT_BOX))
         nthr_saved = 1
         !$ nthr_saved = omp_get_max_threads()
@@ -1115,7 +1115,7 @@ module subroutine exec_test_pcg_recon( self, cline )
             call check_line_partials(dot_u, dot_v, 'r.(r+s)      ')
         end do
         deallocate(dot_u, dot_v, dot_w)
-        call pcg_dot%kill
+        call rec_dot%kill
         write(logfhandle,'(a,es10.3,a,es10.3)') '    largest relative error ', dot_err_max, ' tolerance ', DOT_RELTOL
         call gate%metric('dot_line_partial_rel_err', dot_err_max, DOT_RELTOL, dot_err_max <= DOT_RELTOL, upper=.true.)
         call gate%check('dot_line_partial_team_identical', l_dot_team)
@@ -1129,10 +1129,10 @@ module subroutine exec_test_pcg_recon( self, cline )
         write(logfhandle,'(a)') '>>> STAGE 14 SKIPPED: an earlier stage failed'
     endif
 
-    call pcgop%kill
-    call pcg_reduce%kill
-    call pcg_crop%kill
-    call pcg_ml%kill
+    call recop%kill
+    call rec_reduce%kill
+    call rec_crop%kill
+    call rec_ml%kill
     call projdirs%kill
     call projdirs_exp%kill
     call projdirs_crop%kill
@@ -1143,9 +1143,9 @@ module subroutine exec_test_pcg_recon( self, cline )
     call gate%check('every_stage_passed', all_ok)
     call gate%kill
     if( all_ok )then
-        call simple_end('**** SIMPLE_TEST_PCG_RECON NORMAL STOP ****')
+        call simple_end('**** SIMPLE_TEST_REC3D_SOLVE NORMAL STOP ****')
     else
-        THROW_HARD('TEST_PCG_RECON FAILED')
+        THROW_HARD('TEST_REC3D_SOLVE FAILED')
     endif
 
   contains
@@ -1161,17 +1161,17 @@ module subroutine exec_test_pcg_recon( self, cline )
         type(ori)            :: o
         complex, allocatable :: cmat(:,:,:)
         integer              :: iori
-        call padded%new([pcgop%boxpd,pcgop%boxpd,pcgop%boxpd], SMPD)
-        call padded%set_rmat(center_embed_real3d(vol, pcgop%boxpd), .false.)
+        call padded%new([recop%boxpd,recop%boxpd,recop%boxpd], SMPD)
+        call padded%set_rmat(center_embed_real3d(vol, recop%boxpd), .false.)
         call padded%fft()
         cmat = padded%get_cmat()
         call padded%kill
         call o%new(.false.)
         do iori = 1, os%get_noris()
             call os%get_ori(iori, o)
-            call pcgop%gather_plane(cmat, o%get_mat(), 0., planes(:,:,iori))
+            call recop%gather_plane(cmat, o%get_mat(), 0., planes(:,:,iori))
             if( l_transfer ) planes(:,:,iori) = planes(:,:,iori) * &
-                &pcgop%build_transfer(o%get_ctfvars(), o%get_2Dshift(), 1.0/sqrt(sig2arr))
+                &recop%build_transfer(o%get_ctfvars(), o%get_2Dshift(), 1.0/sqrt(sig2arr))
         end do
         call o%kill
     end subroutine project_planes
@@ -1179,7 +1179,7 @@ module subroutine exec_test_pcg_recon( self, cline )
     !> the right-hand side, preconditioner and (l_kernel) kernel of op from planes, accumulated in
     !! batches of nb as a worker does
     subroutine accumulate_all( op, planes, nb, l_kernel )
-        class(reconstructor_pcg), intent(inout) :: op
+        class(reconstructor), intent(inout) :: op
         complex,                  intent(in)    :: planes(lims2(1,1):,lims2(2,1):,:)
         integer,                  intent(in)    :: nb
         logical,                  intent(in)    :: l_kernel
@@ -1221,11 +1221,11 @@ module subroutine exec_test_pcg_recon( self, cline )
         real     :: err
         dref = sum(real(a,dp) * real(b,dp))
         !$ call omp_set_num_threads(1)
-        d1 = pcg_dot%dot_real_volume(a, b)
+        d1 = rec_dot%dot_real_volume(a, b)
         !$ call omp_set_num_threads(DOT_TEAM)
-        dt(1) = pcg_dot%dot_real_volume(a, b)
+        dt(1) = rec_dot%dot_real_volume(a, b)
         !$ call omp_set_num_threads(max(2, nthr_saved))
-        dt(2) = pcg_dot%dot_real_volume(a, b)
+        dt(2) = rec_dot%dot_real_volume(a, b)
         !$ call omp_set_num_threads(nthr_saved)
         err = real(abs(d1 - dref) / abs(dref))
         dot_err_max = max(dot_err_max, err)
@@ -1234,26 +1234,26 @@ module subroutine exec_test_pcg_recon( self, cline )
             &' rel err ', err, ' teams identical ', all(dt == d1)
     end subroutine check_line_partials
 
-end subroutine exec_test_pcg_recon
+end subroutine exec_test_rec3D_solve
 
 !> The PCG preconditioner benchmark (measure only, no CTest entry): per synthetic or raw system the solves of 2 and
 !! 5 iterations from zero (the PCG overfits from about ten) with their seconds, RESID, MRES, the true relative
 !! residual, the distance to the truth and one preconditioner application; iterates written for suite=compare
-module subroutine exec_test_pcg_precond_bench( self, cline )
-    use simple_reconstructor_pcg, only: reconstructor_pcg, pcg_solver_outcome, PCG_OP_KERNEL, PCG_LAMBDA, &
-        &read_pcg_raw_accum_header
-    use simple_test_pcg_fixture,  only: pcg_bench_phantom, pcg_bench_views, pcg_bench_planes
+module subroutine exec_test_rec3D_precond_bench( self, cline )
+    use simple_reconstructor, only: reconstructor, pcg_solver_outcome, REC_OP_KERNEL, REC_LAMBDA, &
+        &read_rec_raw_accum_header
+    use simple_test_rec_fixture,  only: rec_bench_phantom, rec_bench_views, rec_bench_planes
     use simple_image,             only: image
     use simple_timer,             only: clock_count, clock_seconds_since
     use simple_rnd,               only: unset_run_seed
     !$ use omp_lib,               only: omp_get_max_threads, omp_set_num_threads
-    class(commander_test_pcg_precond_bench), intent(inout) :: self
+    class(commander_test_rec3D_precond_bench), intent(inout) :: self
     class(cmdline),                          intent(inout) :: cline
-    character(len=*), parameter :: BENCH_TSV    = 'pcg_precond_bench.tsv'
-    character(len=*), parameter :: FSC_TSV      = 'pcg_precond_fsc.tsv'
-    character(len=*), parameter :: COMPARE_TSV  = 'pcg_precond_compare.tsv'
-    character(len=*), parameter :: SYSTEMS_TXT  = 'pcg_precond_systems.txt'
-    character(len=*), parameter :: PROVENANCE   = 'pcg_precond_bench'
+    character(len=*), parameter :: BENCH_TSV    = 'rec3D_precond_bench.tsv'
+    character(len=*), parameter :: FSC_TSV      = 'rec_precond_fsc.tsv'
+    character(len=*), parameter :: COMPARE_TSV  = 'rec_precond_compare.tsv'
+    character(len=*), parameter :: SYSTEMS_TXT  = 'rec_precond_systems.txt'
+    character(len=*), parameter :: PROVENANCE   = 'rec3D_precond_bench'
     character(len=5), parameter :: VIEW_SETS(3) = ['dense', 'cone ', 'tilt ']
     real,             parameter :: SMPD         = 1.5    !< A
     real,             parameter :: MSKFRAC      = 0.4    !< support radius over the box, beyond the phantoms
@@ -1275,7 +1275,7 @@ module subroutine exec_test_pcg_precond_bench( self, cline )
         case( 'measure' )
             call unset_run_seed
         case default
-            THROW_HARD('fftw_plans is measure or estimate; pcg_precond_bench')
+            THROW_HARD('fftw_plans is measure or estimate; rec3D_precond_bench')
     end select
     box = 32
     if( cline%defined('box') ) box = cline%get_iarg('box')
@@ -1311,9 +1311,9 @@ module subroutine exec_test_pcg_precond_bench( self, cline )
             dir2 = simple_abspath(cline%get_carg('dir2'))
             call compare_dirs(dir1, dir2)
         case default
-            THROW_HARD('unknown suite; pcg_precond_bench suite=list prints them')
+            THROW_HARD('unknown suite; rec3D_precond_bench suite=list prints them')
     end select
-    call simple_end('**** SIMPLE_TEST_PCG_PRECOND_BENCH NORMAL STOP ****')
+    call simple_end('**** SIMPLE_TEST_REC3D_PRECOND_BENCH NORMAL STOP ****')
 
 contains
 
@@ -1323,7 +1323,7 @@ contains
         character(len=*), intent(in) :: kind, phantom_kind, label
         integer,          intent(in) :: sbox, ihalf, seed
         real,             intent(in) :: snr_here
-        class(reconstructor_pcg), allocatable :: op
+        class(reconstructor), allocatable :: op
         type(oris)                            :: os
         complex,                  allocatable :: planes(:,:,:)
         real,                     allocatable :: vol(:,:,:)
@@ -1331,17 +1331,17 @@ contains
         type(image)                           :: img
         real                                  :: mskrad
         integer                               :: nviews
-        write(logfhandle,'(a)') '>>> PCG_PRECOND_BENCH: system '//label
+        write(logfhandle,'(a)') '>>> REC3D_PRECOND_BENCH: system '//label
         call set_fixed_seed(seed)
         mskrad = MSKFRAC * real(sbox)
-        call pcg_bench_views(kind, sbox, SMPD, ihalf, os)
+        call rec_bench_views(kind, sbox, SMPD, ihalf, os)
         nviews = os%get_noris()
-        call pcg_bench_phantom(phantom_kind, sbox, vol)
+        call rec_bench_phantom(phantom_kind, sbox, vol)
         allocate(op)
-        call op%new(sbox, SMPD, PCG_LAMBDA, fft_nthreads=nthr)
+        call op%new(sbox, SMPD, REC_LAMBDA, fft_nthreads=nthr)
         call install_hard_support(op, mskrad)
         call op%prep_particles(os, use_ctf=.true.)
-        call pcg_bench_planes(op, vol, os, snr_here, planes)
+        call rec_bench_planes(op, vol, os, snr_here, planes)
         call op%begin_accum
         call op%accumulate_batch(planes, nviews, 1)
         raw = label//'_raw.bin'
@@ -1349,7 +1349,7 @@ contains
         absraw = simple_abspath(raw)
         call append_line(SYSTEMS_TXT, label//' '//trim(real2str(mskrad))//' '//absraw%to_char())
         call op%end_accum(.true.)
-        call op%set_op_mode(PCG_OP_KERNEL)
+        call op%set_op_mode(REC_OP_KERNEL)
         deallocate(planes)
         call os%kill
         call img%new([sbox,sbox,sbox], SMPD)
@@ -1403,27 +1403,27 @@ contains
         character(len=*), intent(in) :: label
         real,             intent(in) :: mskrad
         type(string),     intent(in) :: files(:)
-        class(reconstructor_pcg), allocatable :: op
+        class(reconstructor), allocatable :: op
         character(len=256)                    :: prov_file
         real                                  :: rsmpd
         integer                               :: i, state, eo, part, nparts, nptcls, rbox, status, ntot, nread
-        write(logfhandle,'(a)') '>>> PCG_PRECOND_BENCH: raw system '//label
-        call read_pcg_raw_accum_header(files(1), state, eo, part, nparts, nptcls, rbox, rsmpd, prov_file, status)
+        write(logfhandle,'(a)') '>>> REC3D_PRECOND_BENCH: raw system '//label
+        call read_rec_raw_accum_header(files(1), state, eo, part, nparts, nptcls, rbox, rsmpd, prov_file, status)
         if( status /= 0 ) THROW_HARD('unreadable raw accumulator: '//files(1)%to_char())
         if( nparts /= size(files) ) THROW_HARD('the list does not hold every part of a raw set')
         allocate(op)
-        call op%new(rbox, rsmpd, PCG_LAMBDA, fft_nthreads=nthr)
+        call op%new(rbox, rsmpd, REC_LAMBDA, fft_nthreads=nthr)
         call install_hard_support(op, mskrad)
         call op%begin_reduction
         ntot = 0
         do i = 1, size(files)
-            call read_pcg_raw_accum_header(files(i), state, eo, part, nparts, nptcls, rbox, rsmpd, prov_file, status)
+            call read_rec_raw_accum_header(files(i), state, eo, part, nparts, nptcls, rbox, rsmpd, prov_file, status)
             if( status /= 0 ) THROW_HARD('unreadable raw accumulator: '//files(i)%to_char())
             call op%add_raw_accum(files(i), state, eo, part, nparts, trim(prov_file), nread)
             ntot = ntot + nread
         end do
         call op%end_accum(.true.)
-        call op%set_op_mode(PCG_OP_KERNEL)
+        call op%set_op_mode(REC_OP_KERNEL)
         call solve_and_record(op, label, ntot, mskrad, rbox, rsmpd)
         call op%kill
         deallocate(op)
@@ -1432,7 +1432,7 @@ contains
     !> the solves of KS iterations from zero; the true relative residual |b - H x|/|b| of each iterate is the
     !! initial residual of a solve started from it (the engine evaluates it with the operator before iterating)
     subroutine solve_and_record( op, label, nviews, mskrad, sbox, ssmpd, truth )
-        class(reconstructor_pcg), intent(inout) :: op
+        class(reconstructor), intent(inout) :: op
         character(len=*),         intent(in)    :: label
         integer,                  intent(in)    :: nviews, sbox
         real,                     intent(in)    :: mskrad, ssmpd
@@ -1603,7 +1603,7 @@ contains
     !! preconditioner see only the support (window > 0), so the system is production's, and the iterate the
     !! solve returns is the solver's unknown itself (a soft window would be divided out at a warm start)
     subroutine install_hard_support( op, mskrad )
-        class(reconstructor_pcg), intent(inout) :: op
+        class(reconstructor), intent(inout) :: op
         real,                     intent(in)    :: mskrad
         type(image)       :: hard
         real, allocatable :: supp(:,:,:)
@@ -1630,6 +1630,6 @@ contains
         close(funit)
     end subroutine append_line
 
-end subroutine exec_test_pcg_precond_bench
+end subroutine exec_test_rec3D_precond_bench
 
-end submodule simple_commanders_test_highlevel_pcg
+end submodule simple_commanders_test_highlevel_rec

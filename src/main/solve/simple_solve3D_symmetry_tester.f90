@@ -12,8 +12,8 @@ use simple_commanders_rec,   only: commander_rec3D
 use simple_syslib,           only: simple_chdir, simple_mkdir, file_exists
 use simple_fileio,           only: simple_copy_file, files_identical
 use simple_type_defs,        only: lp_crop_inf
-use simple_refine3D_fnames,  only: refine3D_state_vol_fname, refine3D_trail_manifest_fname, &
-    &refine3D_trail_rec_fname, refine3D_trail_rho_fname
+use simple_refine3D_fnames,  only: refine3D_state_vol_fname, refine3D_rec_trail_manifest_fname, &
+    &refine3D_rec_trail_accum_fname
 use simple_trail_chain_manifest, only: trail_chain_manifest, TRAIL_MANIFEST_OK
 use simple_refine3D_provenance,  only: reuse_provenance_matches
 use simple_solve3D_utils, only: symmetrize, lpinfo, cline_refine3D, cline_reconstruct3D, cline_symmap, &
@@ -27,7 +27,7 @@ public :: run_all_solve3D_symmetry_tests
 
 integer, parameter :: NPTCLS     = 128, BOX = FLEX_PHANTOM_BOX
 real,    parameter :: SMPD       = FLEX_PHANTOM_SMPD, MSKDIAM = FLEX_PHANTOM_MSKDIAM
-real,    parameter :: MAP_RELTOL = 256. * epsilon(1.) !< single-precision gridding and restoration roundoff
+real,    parameter :: MAP_RELTOL = 256. * epsilon(1.) !< single-precision reduction and solve roundoff
 
 contains
 
@@ -37,7 +37,7 @@ contains
     end subroutine run_all_solve3D_symmetry_tests
 
     !> A chain made before a nonidentity symmetry alignment must not enter the next fractional blend. Covered:
-    !! one state, gridding, equal stage crops; the stale old-frame chain is the negative control, and a run whose
+    !! one state, equal stage crops; the stale old-frame chain is the negative control, and a run whose
     !! next stage does not trail must leave no chain at all.
     subroutine test_symmetry_trailing_handoff()
         class(parameters), allocatable :: params
@@ -47,7 +47,7 @@ contains
         type(commander_rec3D)          :: xrec3D
         type(trail_chain_manifest)     :: manifest
         type(ori)                      :: before, after
-        type(string)                   :: cwd, root, truth_a, truth_b, truth_mean, truth_diff, oritab, stack, projfile, files(5)
+        type(string)                   :: cwd, root, truth_a, truth_b, truth_mean, truth_diff, oritab, stack, projfile, files(3)
         logical                        :: saved_flags(3), valid
         integer                        :: nfail0, i, status, nthr_saved, saved_nptcls_eff
         character(len=256)             :: message
@@ -72,11 +72,13 @@ contains
         call project%os_ptcl3D%set_all2single('sampled', 1.)
         call project%write_segment_inside('ptcl3D', projfile)
         call project%os_ptcl3D%get_ori(1, before)
-        call reconstruct(projfile, 'c1', .true., .false.)
-        call simple_copy_file(refine3D_trail_rec_fname(1, 'even'), string('old_frame_even.mrc'))
+        ! the old-frame seed under the target point group: a chain's identity holds the point group, so a seed of
+        ! another one would be discarded on identity alone and the negative control below would not be live
+        call reconstruct(projfile, 'c2', .true., .false.)
+        call simple_copy_file(refine3D_rec_trail_accum_fname(1, 'even'), string('old_frame_even.bin'))
         ! the old-frame chain, kept for the negative control
-        files = [refine3D_trail_manifest_fname(1), refine3D_trail_rec_fname(1, 'even'), &
-            &refine3D_trail_rho_fname(1, 'even'), refine3D_trail_rec_fname(1, 'odd'), refine3D_trail_rho_fname(1, 'odd')]
+        files = [refine3D_rec_trail_manifest_fname(1), refine3D_rec_trail_accum_fname(1, 'even'), &
+            &refine3D_rec_trail_accum_fname(1, 'odd')]
         call simple_mkdir(string('stale'))
         do i = 1, size(files)
             call simple_copy_file(files(i), string('stale/')//files(i))
@@ -101,7 +103,6 @@ contains
         l_cavgs_mode = .false.
         call cline_refine3D%kill
         call cline_refine3D%set('trail_rec', 'yes')
-        call cline_refine3D%set('rec_backend', 'gridding')
         call cline_refine3D%set('objfun', 'cc')
         call cline_refine3D%set('ml_reg', 'no')
         call cline_refine3D%set('endit', 10)
@@ -120,14 +121,14 @@ contains
         call project%os_ptcl3D%get_ori(1, after)
         call assert_true(maxval(abs(after%get_mat() - before%get_mat())) > 1.e-3, &
             &'the handoff applies a rotation well above Euler roundoff (precondition: the frame changes)')
-        call manifest%read(refine3D_trail_manifest_fname(1), status)
+        call manifest%read(refine3D_rec_trail_manifest_fname(1), status)
         call assert_int(TRAIL_MANIFEST_OK, status, 'the symmetry reconstruction publishes a trailing seed')
         call assert_int(1, manifest%get_gen(), 'the new frame starts a fresh chain')
         call assert_real(real(NPTCLS), manifest%get_mrep(), 0., 'the new seed represents the full updated population')
-        call assert_false(files_identical(string('old_frame_even.mrc'), refine3D_trail_rec_fname(1, 'even')), &
+        call assert_false(files_identical(string('old_frame_even.bin'), refine3D_rec_trail_accum_fname(1, 'even')), &
             &'the symmetric reconstruction replaces the old-frame accumulators')
-        files = [refine3D_trail_manifest_fname(1), refine3D_trail_rec_fname(1, 'even'), &
-            &refine3D_trail_rho_fname(1, 'even'), refine3D_trail_rec_fname(1, 'odd'), refine3D_trail_rho_fname(1, 'odd')]
+        files = [refine3D_rec_trail_manifest_fname(1), refine3D_rec_trail_accum_fname(1, 'even'), &
+            &refine3D_rec_trail_accum_fname(1, 'odd')]
         valid = reuse_provenance_matches(params, project, project%os_ptcl3D, 'chain', files(1), files, message)
         call assert_true(valid, 'the seed provenance describes the transformed particle poses: '//trim(message))
 
@@ -143,7 +144,7 @@ contains
         call simple_copy_file(projfile, string('stale/phantom.simple'))
         call reconstruct(projfile, 'c2', .false., .true.)
         call simple_copy_file(refine3D_state_vol_fname(1), string('actual_next.mrc'))
-        call manifest%read(refine3D_trail_manifest_fname(1), status)
+        call manifest%read(refine3D_rec_trail_manifest_fname(1), status)
         call assert_int(TRAIL_MANIFEST_OK, status, 'the next fractional update publishes its chain')
         call assert_int(2, manifest%get_gen(), 'the next fractional update blends with the new-frame seed')
 
@@ -158,7 +159,7 @@ contains
         ! Negative control: the old-frame chain, had it survived, is accepted and blended, and gives another map.
         call simple_chdir(string('stale'))
         call reconstruct(root//'/stale/phantom.simple', 'c2', .false., .true.)
-        call manifest%read(refine3D_trail_manifest_fname(1), status)
+        call manifest%read(refine3D_rec_trail_manifest_fname(1), status)
         call assert_int(TRAIL_MANIFEST_OK, status, 'the stale chain is read')
         call assert_int(2, manifest%get_gen(), 'the stale chain is blended, not discarded (the control is live)')
         call assert_true(map_reldiff(refine3D_state_vol_fname(1), root//'/fresh/'//refine3D_state_vol_fname(1)) > &
@@ -208,7 +209,6 @@ contains
         call cline%set('nstates', 1)
         call cline%set('pgrp', pgrp)
         call cline%set('mskdiam', MSKDIAM)
-        call cline%set('rec_backend', 'gridding')
         call cline%set('objfun', 'cc')
         call cline%set('ml_reg', 'no')
         call cline%set('postprocess', 'no')

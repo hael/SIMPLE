@@ -10,11 +10,10 @@ use simple_builder,                    only: builder
 use simple_eo_partition,               only: ensure_field_halves
 use simple_eul_prob_tab,               only: eul_prob_tab
 use simple_eul_prob_tab_neigh,         only: eul_prob_tab_neigh
-use simple_matcher_3Drec,              only: calc_3Drec
 use simple_eul_prob_tab_utils,         only: prob_insert_poses, insert_cone_from_fsc, prob_readout, prob_readout_fname, &
     &prob_fill_profile, write_fill_profile_bench, &
     &write_prob_readout, PROB_READOUT_3D_DENSE, PROB_READOUT_3D_NEIGH
-use simple_rec3D_pcg_strategy,         only: execute_rec3D_pcg_worker
+use simple_rec3D_exec,         only: rec3D_worker_exec
 use simple_matcher_smpl_and_lplims,    only: sample_ptcls4iter3D, master_draws_sample3D, sample_ptcls4prob3D
 use simple_qsys_funs,                  only: qsys_declare_part_finished
 use simple_bench_io,                   only: open_bench_report
@@ -184,8 +183,7 @@ contains
                 call b_ptr%esig%write_sigma2
             endif
             call maybe_write_orientations()
-            if( ctrl%do_write_partial_recs .and. trim(params%rec_backend) == 'pcg' ) &
-                &call write_partial_recs(params, build, cline, 0, pinds)
+            if( ctrl%do_write_partial_recs ) call write_partial_recs(params, build, cline, pinds)
             ! the master merges every part's readout record: an empty part's is zero
             if( ctrl%do_pipeline .and. p_ptr%l_distr_worker ) call write_empty_readout()
             converged = .true.
@@ -389,7 +387,7 @@ contains
                 t_rec  = tic()
                 reads0 = ptcl_read_counts_now()
             endif
-            call write_partial_recs(params, build, cline, nptcls2update, pinds, extra_poses)
+            call write_partial_recs(params, build, cline, pinds, extra_poses)
             if( ctrl%do_bench )then
                 rt_rec_write = rt_rec_write + toc(t_rec)
                 reads_rec    = ptcl_read_counts_since(reads0)
@@ -436,8 +434,7 @@ contains
             write(fnr,'(a,i0)') 'match3D worker threads              : ', p_ptr%nthr
             write(fnr,'(a,i0)') 'match3D box                         : ', p_ptr%box
             write(fnr,'(a,i0)') 'match3D box_crop                    : ', p_ptr%box_crop
-            write(fnr,'(a,a)')  'match3D rec_backend                 : ', trim(p_ptr%rec_backend)
-            write(fnr,'(a,i0)') 'match3D maxits_pcg                  : ', p_ptr%maxits_pcg
+            write(fnr,'(a,i0)') 'match3D maxits_rec                  : ', p_ptr%maxits_rec
             write(fnr,'(a,es12.4)') 'match3D rtol                        : ', p_ptr%rtol
             write(fnr,'(a,i0)') 'match3D peak RSS (bytes)            : ', peak_rss
             write(fnr,'(a,f0.3)') 'match3D peak RSS (GiB)              : ', peak_rss_gib
@@ -818,28 +815,20 @@ contains
 
     !> This part's partial reconstructions of the updated particles: by hard state labels, or with
     !! m_estimator=flex by the frozen weights of the project's state weight set
-    subroutine write_partial_recs( params, build, cline, nptcls, pinds, extra )
+    subroutine write_partial_recs( params, build, cline, pinds, extra )
         use simple_state_weight_set, only: state_weight_set
         class(parameters),               intent(inout)        :: params
         class(builder),                  intent(inout)        :: build
         class(cmdline),                  intent(inout)        :: cline
-        integer,                         intent(in)           :: nptcls, pinds(:)
+        integer,                         intent(in)           :: pinds(:)
         type(prob_insert_poses),         optional, intent(in) :: extra !< the weighted insertion's poses (topk > 1)
         type(state_weight_set) :: wset
         if( params%l_m_estimator_flex )then
             call wset%new(build%spproj, build%spproj_field)
-            if( trim(params%rec_backend) == 'pcg' )then
-                call execute_rec3D_pcg_worker(params, build, cline, pinds, wset, extra=extra)
-            else
-                call calc_3Drec(params, build, nptcls, pinds, wset, extra=extra)
-            endif
+            call rec3D_worker_exec(params, build, cline, pinds, wset, extra=extra)
             call wset%kill
         else
-            if( trim(params%rec_backend) == 'pcg' )then
-                call execute_rec3D_pcg_worker(params, build, cline, pinds, extra=extra)
-            else
-                call calc_3Drec(params, build, nptcls, pinds, extra=extra)
-            endif
+            call rec3D_worker_exec(params, build, cline, pinds, extra=extra)
         endif
     end subroutine write_partial_recs
 

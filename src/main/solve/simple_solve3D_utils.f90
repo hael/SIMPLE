@@ -33,7 +33,7 @@ type(string)                   :: refine3D_mode_override
 real                           :: update_frac                = 1.0
 integer                        :: nstates_glob               = 1, nptcls_eff = 0
 integer                        :: nstages_refine3D           = 0
-integer,           parameter   :: FINAL_PCG_MAXITS_FLOOR     = 5
+integer,           parameter   :: FINAL_REC_MAXITS_FLOOR     = 5
 ! state reseeding of multi-state solve3D_cavgs (reseed_states=yes); provisional until validated
 integer, parameter :: RESEED_MIN_POP  = 5     ! a state of no more entries leaves the probabilistic search (eul_prob_tab MIN_POP)
 real,    parameter :: RESEED_MIN_FRAC = 0.02  ! a state with less of the selected entries is reseeded too
@@ -224,7 +224,7 @@ contains
         call cline_refine3D%delete('smpd_crop')
         ! symmetrization
         call cline_symmap%set('prg',                'symmetrize_map')
-        call strip_pcg_backend_keys(cline_symmap)
+        call strip_reconstruction_keys(cline_symmap)
         call cline_symmap%set('pgrp',                    params%pgrp)
         call cline_symmap%set('projfile',                   projfile)
         call cline_symmap%set('center',                        'yes')
@@ -247,7 +247,7 @@ contains
         call cline_reconstruct3D%delete('refs_odd')
         ! re-project volume, only with cavgs
         call cline_reproject%set('prg',                  'reproject')
-        call strip_pcg_backend_keys(cline_reproject)
+        call strip_reconstruction_keys(cline_reproject)
         call cline_reproject%set('pgrp',                 params%pgrp)
         call cline_reproject%set('outstk',        'reprojs'//MRC_EXT)
         call cline_reproject%set('smpd',                 params%smpd)
@@ -282,28 +282,23 @@ contains
         call child_cline%delete('nclust')
     end subroutine strip_sampling_keys
 
-    ! Remove the PCG backend key together with every PCG-only control. Any
-    ! child command line that leaves the PCG backend must go through here.
-    ! This list is the strip-side dual of the PCG subset copied by
+    ! Remove the reconstruction controls from the command line of a child that does not reconstruct.
+    ! This list is the strip-side dual of the subset copied by
     ! apply_refine3D_reconstruction_controls below -- extend both together.
-    subroutine strip_pcg_backend_keys( child_cline )
+    subroutine strip_reconstruction_keys( child_cline )
         class(cmdline), intent(inout) :: child_cline
-        call child_cline%delete('rec_backend')
-        call child_cline%delete('maxits_pcg')
+        call child_cline%delete('maxits_rec')
         call child_cline%delete('maxits_ml')
         call child_cline%delete('rtol')
-    end subroutine strip_pcg_backend_keys
+    end subroutine strip_reconstruction_keys
 
     ! Copy only controls that genuinely define the reconstruction performed at
     ! the current refinement stage. refine3D maxits is an outer alignment count
     ! and is deliberately not part of this interface.
     subroutine apply_refine3D_reconstruction_controls( child_cline )
         class(cmdline), intent(inout) :: child_cline
-        if( cline_refine3D%defined('rec_backend') )then
-            call child_cline%set('rec_backend', cline_refine3D%get_carg('rec_backend'))
-        endif
-        if( cline_refine3D%defined('maxits_pcg') )then
-            call child_cline%set('maxits_pcg', cline_refine3D%get_iarg('maxits_pcg'))
+        if( cline_refine3D%defined('maxits_rec') )then
+            call child_cline%set('maxits_rec', cline_refine3D%get_iarg('maxits_rec'))
         endif
         if( cline_refine3D%defined('maxits_ml') )then
             call child_cline%set('maxits_ml', cline_refine3D%get_iarg('maxits_ml'))
@@ -699,27 +694,19 @@ contains
         endif
     end subroutine symmetrize
 
-    !> Remove the trailing chains of every state, gridding and PCG, with their provenance and pending records.
+    !> Remove the trailing chains of every state, with their provenance and pending records.
     subroutine discard_trailing_chains( nstates )
-        use simple_refine3D_fnames,     only: refine3D_trail_rec_fname, refine3D_trail_rho_fname, &
-            &refine3D_trail_manifest_fname, refine3D_pcg_trail_accum_fname, refine3D_pcg_trail_manifest_fname
+        use simple_refine3D_fnames,     only: refine3D_rec_trail_accum_fname, refine3D_rec_trail_manifest_fname
         use simple_refine3D_provenance, only: provenance_file, provenance_pending_file
         integer, intent(in) :: nstates
-        type(string) :: fnames(12)
+        type(string) :: fnames(5)
         integer      :: state, i
         do state = 1, nstates
-            fnames(1)  = refine3D_trail_manifest_fname(state)
-            fnames(2)  = provenance_file(fnames(1))
-            fnames(3)  = refine3D_trail_rec_fname(state, 'even')
-            fnames(4)  = refine3D_trail_rho_fname(state, 'even')
-            fnames(5)  = refine3D_trail_rec_fname(state, 'odd')
-            fnames(6)  = refine3D_trail_rho_fname(state, 'odd')
-            fnames(7)  = refine3D_pcg_trail_manifest_fname(state)
-            fnames(8)  = provenance_file(fnames(7))
-            fnames(9)  = refine3D_pcg_trail_accum_fname(state, 'even')
-            fnames(10) = refine3D_pcg_trail_accum_fname(state, 'odd')
-            fnames(11) = provenance_pending_file(fnames(1))
-            fnames(12) = provenance_pending_file(fnames(7))
+            fnames(1) = refine3D_rec_trail_manifest_fname(state)
+            fnames(2) = provenance_file(fnames(1))
+            fnames(3) = refine3D_rec_trail_accum_fname(state, 'even')
+            fnames(4) = refine3D_rec_trail_accum_fname(state, 'odd')
+            fnames(5) = provenance_pending_file(fnames(1))
             do i = 1, size(fnames)
                 if( file_exists(fnames(i)) ) call del_file(fnames(i))
             enddo
@@ -851,7 +838,7 @@ contains
         type(cmdline)     :: cline_rec
         integer           :: state, sigma_iter
         real              :: lp_snapshot
-        logical           :: have_even_stage, have_odd_stage, l_seed_trail_chain, l_pcg_rec
+        logical           :: have_even_stage, have_odd_stage, l_seed_trail_chain
         logical           :: l_sigma_bootstrapped
         ! Seed the trailing accumulator chain only when the stage this boundary
         ! feeds actually trails (its refine3D cline is already configured);
@@ -872,8 +859,6 @@ contains
         call cline_rec%set('box_crop',  solve3D_stage_box_crop(params, istage))
         call cline_rec%set('trail_rec', 'no')
         if( cline_rec%get_carg('ml_reg').ne.'yes' ) call cline_rec%set('objfun','cc')
-        l_pcg_rec = cline_rec%defined('rec_backend')
-        if( l_pcg_rec ) l_pcg_rec = cline_rec%get_carg('rec_backend').eq.'pcg'
         do state = 1,params%nstates
             call cline_rec%delete('vol'//int2str(state))
         enddo
@@ -927,7 +912,7 @@ contains
             if( file_exists(vol_even) )then
                 dest = tmpl//'_even_unfil'//MRC_EXT
                 vol_even_unfil = refine3D_state_halfvol_fname(state, 'even', unfil=.true.)
-                if( l_pcg_rec .and. file_exists(vol_even_unfil) )then
+                if( file_exists(vol_even_unfil) )then
                     call simple_rename(vol_even_unfil, dest)
                 else
                     call simple_copy_file(vol_even, dest)
@@ -943,7 +928,7 @@ contains
             if( file_exists(vol_odd) )then
                 dest = tmpl//'_odd_unfil'//MRC_EXT
                 vol_odd_unfil = refine3D_state_halfvol_fname(state, 'odd', unfil=.true.)
-                if( l_pcg_rec .and. file_exists(vol_odd_unfil) )then
+                if( file_exists(vol_odd_unfil) )then
                     call simple_rename(vol_odd_unfil, dest)
                 else
                     call simple_copy_file(vol_odd, dest)
@@ -1054,17 +1039,17 @@ contains
         call final_vol%kill
     end subroutine gen_ortho_reprojs4viz
 
-    subroutine configure_final_pcg_solve_budget( source_cline, final_cline )
+    subroutine configure_final_rec_solve_budget( source_cline, final_cline )
         class(cmdline), intent(in)    :: source_cline
         class(cmdline), intent(inout) :: final_cline
         integer :: maxits_final
-        maxits_final = FINAL_PCG_MAXITS_FLOOR
-        if( source_cline%defined('maxits_pcg') ) &
-            &maxits_final = max(FINAL_PCG_MAXITS_FLOOR, source_cline%get_iarg('maxits_pcg'))
-        call final_cline%set('maxits_pcg', maxits_final)
+        maxits_final = FINAL_REC_MAXITS_FLOOR
+        if( source_cline%defined('maxits_rec') ) &
+            &maxits_final = max(FINAL_REC_MAXITS_FLOOR, source_cline%get_iarg('maxits_rec'))
+        call final_cline%set('maxits_rec', maxits_final)
         if( source_cline%defined('maxits_ml') ) &
             &call final_cline%set('maxits_ml', source_cline%get_iarg('maxits_ml'))
-    end subroutine configure_final_pcg_solve_budget
+    end subroutine configure_final_rec_solve_budget
 
     subroutine write_final_rec_outputs( params, spproj, lp )
         class(parameters), intent(in) :: params

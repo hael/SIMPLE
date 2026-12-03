@@ -1,6 +1,6 @@
 ---
 name: simple-refine3d
-description: Use when working on SIMPLE's refine3D workflow, including CLI/UI entrypoints, the thin commanders and the strategy routines they wrap (refine3D strategy, volassemble_exec, commit_sigma2_exec), the distributed master as project owner and its sample draw, the per-iteration reprojection model, the probabilistic batch pipeline of refine3D_exec (dense/neighbourhood tables, keyed draws, readout records), 3D search and matcher strategies, the particle buffer and partial reconstruction, volume assembly, automasking, nonuniform filtering, multi-state behavior, distributed execution, and related solve3D refinement code paths.
+description: Use when working on SIMPLE's refine3D workflow, including CLI/UI entrypoints, the thin commanders and the strategy routines they wrap (refine3D strategy, the PCG master, commit_sigma2_exec), the distributed master as project owner and its sample draw, the per-iteration reprojection model, the probabilistic batch pipeline of refine3D_exec (dense/neighbourhood tables, keyed draws, readout records), 3D search and matcher strategies, the particle buffer and partial reconstruction, volume assembly, automasking, nonuniform filtering, multi-state behavior, distributed execution, and related solve3D refinement code paths.
 ---
 
 # SIMPLE Refine3D
@@ -8,8 +8,8 @@ description: Use when working on SIMPLE's refine3D workflow, including CLI/UI en
 This is the single 3D refinement skill. Treat `refine3D` as a layered
 fixed-point workflow: commanders choose the route, strategies control iteration,
 execution mode and the reprojection model, matcher/search modules update
-particle poses and write partial reconstructions, and the volume-assembly
-strategy routine owns assembled-volume work.
+particle poses and write partial reconstructions, and the PCG master
+owns assembled-volume work.
 
 ## Start Here
 
@@ -19,7 +19,7 @@ strategy routine owns assembled-volume work.
 4. `src/main/commanders/simple/simple_commanders_refine3D.f90`
 5. `src/main/strategies/parallelization/simple_refine3D_strategy.f90`
 6. `src/main/strategies/search/simple_strategy3D_matcher.f90`
-7. `src/main/strategies/parallelization/simple_volassemble_strategy.f90`
+7. `src/main/strategies/parallelization/simple_rec3D_exec.f90`
 8. `src/main/strategies/search/probabilistic/simple_eul_prob_tab.f90` (the batch pipeline's table)
 
 For deeper navigation, read:
@@ -35,47 +35,39 @@ For deeper navigation, read:
 - Iteration, execution mode, reprojection model: `simple_refine3D_strategy.f90`
 - Particle-domain update/search: `refine3D_exec` in `simple_strategy3D_matcher.f90` and neighboring `search/` modules
 - Probabilistic alignment: the batch pipeline in `refine3D_exec` (`begin_pipeline`, `pipeline_batch`; tables `search/probabilistic/simple_eul_prob_tab.f90`, `simple_eul_prob_tab_neigh.f90`); the sample is the project owner's (`sample_ptcls4prob3D`)
-- Volume assembly: `volassemble_exec` (`simple_volassemble_strategy.f90`); PCG master: `simple_rec3D_pcg_strategy.f90`
+- Volume assembly: the PCG master `rec3D_master_exec` (`simple_rec3D_exec.f90`), called through `assemble_refine3D_rec`
 - Sigma2 commit: `commit_sigma2_exec` (`simple_strategy_sigma2.f90`)
 - Final reconstruction ending shared by all 3D workflows: `simple_final_rec.f90` (`calc_final_rec`)
 
 ## Strategy Routines And The Project Owner
 
-- `volassemble_exec` and `commit_sigma2_exec` run on a caller's
-  `(params, build)` with explicit arguments (thread count, `which_iter`, a
-  `write` flag). They do not run `params%new`, set their own thread count (the
+- The PCG master and `commit_sigma2_exec` run on a caller's
+  `(params, build)`. They do not run `params%new`, set their own thread count (the
   caller restores its own) and draw random numbers without reseeding; the
   probabilistic routes draw on the keyed generator (`simple_rnd`), which no
-  reseed moves. Volume assembly returns the volume
-  names it wrote (`vols`, `vols_even`, `vols_odd`), not `params%vols`.
-- `commander_volassemble` (`simple_commanders_rec_distr.f90`) and
-  `commander_commit_sigma2` (`simple_commanders_euclid.f90`) are thin
-  `execute(cline)` wrappers (`run_*`) for shared-memory `refine3D`,
-  `reconstruct3D` and other command-line callers. Put new logic in the
-  routine, not the wrapper.
+  reseed moves. The PCG master sets `params%vols`, `vols_even`, `vols_odd`.
+- `commander_commit_sigma2` (`simple_commanders_euclid.f90`) is a thin
+  `execute(cline)` wrapper (`run_*`) for shared-memory `refine3D` and other
+  command-line callers. Put new logic in the routine, not the wrapper.
 - The distributed master owns its project. It builds the reprojection model on
   its own builder (`materialize_reprojection_model_master`: general toolbox and
   segment reads plus `update_projinfo` at the first iteration only), draws the
   iteration's sample (`sample_ptcls4prob3D`, keyed, under `refine=prob*`; else
   `sample_ptcls4iter3D` when `master_draws_sample3D` holds), merges the parts'
-  readout records in part order (`merge_prob_readouts`) and runs gridding
-  assembly (`write=.false.`) and the sigma commit on it. It writes the
+  readout records in part order (`merge_prob_readouts`) and runs the PCG
+  master (`assemble_refine3D_rec(write=.false.)`) and the sigma commit on it. It writes the
   particle field once before the workers, once after the merge only when a
   follow-up pass comes next, and once at the end of the iteration;
   `merge_algndocs(..., write=.false.)` merges in memory; `out` is written once,
-  before postprocessing. The PCG master (`rec_backend=pcg`) additionally writes
-  the particle field once at the end of its call (`execute_rec3D_pcg_distributed_master`
-  has no `write` flag). Workers read only the file. Do not add project
-  rereads, a second kept builder, or project writes from gridding assembly on
-  this path.
-- Shared-memory gridding assembly (`run_volassemble`) reads the project file,
-  so the strategy writes the particle field before it
-  (`publish_before_file_assembly`).
+  before postprocessing. The PCG master additionally writes the particle field
+  once at the end of its call (`rec3D_master_exec` has no
+  `write` flag). Workers read only the file. Do not add project rereads, a
+  second kept builder, or further project writes on this path.
 
 ## Conceptual Boundary
 
 - Particle-domain work: sampling, candidate generation, matching, pose/state updates, partial reconstructions
-- Volume-domain work: assembly, even/odd handling, gridding correction, automask, nonuniform filtering, merged outputs
+- Volume-domain work: assembly, the PCG solve, even/odd handling, automask, nonuniform filtering, merged outputs
 
 Preserve that split when refactoring.
 
@@ -105,7 +97,7 @@ Preserve that split when refactoring.
   (`fill_pass_buffer`, `simple_matcher_ptcl_io.f90`), and the reconstruction
   after the assignment barrier copies from it. With `box_crop < box` the search
   batches keep cropped observations as records (`open_record_buffer`,
-  `put_record`, `seal_record_buffer`) and both reconstruction backends take
+  `put_record`, `seal_record_buffer`) and the reconstruction takes
   them (`take_records`, `get_rec_observation`). Over budget the buffer stays
   empty and each phase reads the stacks once; outputs are the same.
 - Preserve artifact handoffs: the parts' readout records
@@ -128,7 +120,7 @@ Preserve that split when refactoring.
 ## Adjacent Files Worth Reading
 
 - `doc/policies/3D/automasking_policy.md`
-- `doc/policies/3D/reconstruct3D_pcg_policy.md`
+- `doc/policies/3D/reconstruct3D_policy.md`
 - `doc/policies/3D/separate_alignment_and_reconstruction_for_multistate_peak_mem_reduction.md`
 - `doc/policies/NU/nonuniform_filtering_policy.md`
 - `src/main/strategies/search/simple_matcher_refvol_utils.f90` (reprojection model)
@@ -145,7 +137,7 @@ Preserve that split when refactoring.
   trailing-reconstruction weighting,
   read `.github/skills/simple-solve3d-importance-sampling/SKILL.md`.
 - For fractional-update contracts, current partial reconstruction handoffs,
-  the trailing accumulator chain or previous even/odd/rho compatibility, read
+  the trailing accumulator chain or previous chain compatibility, read
   `.github/skills/simple-frac-update-trailing/SKILL.md`.
 - For `filt_mode=nonuniform`, `_nu_filt` reference products, spherical NU
   support, independent automask consumers, or `simple_nu_filter` changes, read
@@ -155,7 +147,7 @@ Preserve that split when refactoring.
 
 - `refine3D` file references in docs may use logical names; verify real paths under `strategies/parallelization`, `strategies/search` (`search/probabilistic` for the tables), and `volume/`.
 - Shared-memory and distributed routes should differ in launch/orchestration, not scientific ownership boundaries.
-- `volassemble_exec` is the execution site for expensive volume-domain work; keep it out of the refine3D strategy, the matcher and the commander wrapper.
+- The PCG master is the execution site for expensive volume-domain work; keep it out of the refine3D strategy's iteration code, the matcher and the commander wrapper.
 - `execute_from_project`, `execute_hand_on` and the builder's `spproj_src` are gone; do not reintroduce a handed-on project.
 - The distributed master draws each iteration's sample over the whole project when `master_draws_sample3D` holds (every `refine=prob*` pass, `sample_ptcls4prob3D`, keyed; else a fractional pass other than the follow-up, `update_missing`, `eval` or `sigma`) and writes it before the parts; they reproduce it with `sample4update_reprod`. Shared memory draws in `refine3D_exec`.
 - There is no global table and no part file: a batch's rows (`batch_rows(nrefs, i_first:i_last)`, the active states' references only) live from `fill_tab_range` to `assign_batch`; what lives across batches is the part's per-particle state (`assgn_map`, `temps`, the seed shifts), the insertion table and the readout counts, from `open_assignment` to `close_assignment`.

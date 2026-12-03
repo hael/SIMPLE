@@ -228,8 +228,8 @@ This sampling is not the same as the outer `update_frac` selection:
 
 ### 8. Volume assembly consumes the realized fraction
 
-`volassemble_exec` (`src/main/strategies/parallelization/simple_volassemble_strategy.f90`)
-does not choose particles.
+The PCG master (`rec3D_master_exec` in
+`src/main/strategies/parallelization/simple_rec3D_exec.f90`) does not choose particles.
 
 Its coupling to sampling appears when `trail_rec=yes`:
 
@@ -254,7 +254,7 @@ For explanations:
 5. `simple_refine3D_strategy.f90` (the master's draw)
 6. `simple_strategy3D_matcher.f90`
 7. `search/probabilistic/simple_eul_prob_tab*.f90`
-8. `simple_volassemble_strategy.f90`
+8. `simple_rec3D_exec.f90`
 
 For modifications:
 

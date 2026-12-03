@@ -51,8 +51,8 @@ Open workflow integration and validation are tracked in
 
 ## Implementation
 
-- [Prior domain object](../../src/main/volume/simple_pcg_atomic_prior.f90): `new`, `build`,
+- [Prior domain object](../../src/main/volume/simple_rec_atomic_prior.f90): `new`, `build`,
   `project`, `apply`, `solve_gram` and `estimate_lambda`.
-- [PCG strategy](../../src/main/strategies/parallelization/simple_rec3D_pcg_strategy.f90):
+- [PCG strategy](../../src/main/strategies/parallelization/simple_rec3D_exec.f90):
   `prepare_atomic_prior_on_pair`, `read_species_prior_fields` and `write_atomic_prior_products`.
-- [PCG reconstruction policy](../policies/3D/reconstruct3D_pcg_policy.md) owns the solver contract.
+- [PCG reconstruction policy](../policies/3D/reconstruct3D_policy.md) owns the solver contract.

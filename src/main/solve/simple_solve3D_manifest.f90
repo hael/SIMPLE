@@ -1,11 +1,11 @@
-!@descr: the typed, versioned run manifest of solve3D: identity, solution, ladder, inputs and artifact identities of a completed run
+!@descr: the typed run manifest of solve3D: identity, solution, ladder, inputs and artifact identities of a completed run
 ! Written last, atomically and never fatally by exec_solve3D (write_run_manifest),
 ! then registered in projinfo by bare name. It is the only route into solve3D_addon:
 ! read_registered, validate_frozen against the frozen project, then replay. The replayed inputs are
 ! the add-on's defaults; the overridable ones (balance, nclust, mskdiam: how the cohort is sampled and
 ! masked, nothing the frozen term was built with) yield to the add-on's own command line.
 ! Plain key-value text with a schema line, a completion status and an FNV-1a checksum over
-! every preceding line; read refuses unknown fields, a bad checksum, truncation and other versions.
+! every preceding line; read refuses unknown fields, a bad checksum and truncation.
 module simple_solve3D_manifest
 use, intrinsic :: iso_fortran_env, only: int64
 use simple_core_module_api
@@ -21,7 +21,6 @@ private
 #include "simple_local_flags.inc"
 
 character(len=*), parameter :: MANIFEST_SCHEMA       = 'solve3D_manifest'
-integer,          parameter :: MANIFEST_VERSION      = 3
 character(len=*), parameter :: MANIFEST_FNAME        = 'solve3D_manifest.txt'
 character(len=*), parameter :: MANIFEST_PROJINFO_KEY = 'solve3D_manifest'
 character(len=*), parameter :: RUN_ID_PROJINFO_KEY   = 'solve3D_run_id'
@@ -30,8 +29,8 @@ integer,          parameter :: KLEN                  = 24
 !> Keys of the base run's command line, as given at entry (before any default
 !! is injected), that the manifest records: the solution, reconstruction and
 !! search policy plus the entry routes (provenance)
-character(len=KLEN), parameter :: MANIFEST_INPUT_KEYS(34) = [character(len=KLEN) :: &
-    &'pgrp', 'mskdiam', 'nstates', 'nstages', 'rec_backend', 'maxits_pcg', &
+character(len=KLEN), parameter :: MANIFEST_INPUT_KEYS(33) = [character(len=KLEN) :: &
+    &'pgrp', 'mskdiam', 'nstates', 'nstages', 'maxits_rec', &
     &'maxits_ml', 'filt_mode', 'nu_stage', 'automsk', 'envfsc', 'envmsklp', &
     &'objfun', 'hp', 'lp', 'lpstart', 'lpstop', 'force_lp_range', 'gold_std_stage', 'sigma2_anneal', &
     &'prob_athres', 'shift_prior', 'bfac', 'gauref', 'balance', 'nclust', &
@@ -42,9 +41,8 @@ character(len=KLEN), parameter :: MANIFEST_INPUT_KEYS(34) = [character(len=KLEN)
 !! add-on's defaults. Entry routes and their controls, the state
 !! layout (derived from the completed solution), the stage range
 !! (from the ladder), centring (forced off) and the compute/convergence keys
-!! the add-on accepts from its own command line are not replayed; neither is
-!! the reconstruction backend, since add-on chains reconstruct by gridding only
-!! and refuse a base run of another backend (get_rec_backend). Scoring-noise
+!! the add-on accepts from its own command line are not replayed; neither are
+!! the reconstruction budgets (the add-on runs the defaults). Scoring-noise
 !! annealing is startup provenance only: add-ons use the frozen model's residual sigmas.
 character(len=KLEN), parameter :: MANIFEST_REPLAY_KEYS(21) = [character(len=KLEN) :: &
     &'pgrp', 'mskdiam', &
@@ -130,7 +128,6 @@ type :: solve3D_manifest
     procedure, private :: find_artifact
     ! getters
     procedure          :: get_fname
-    procedure          :: get_rec_backend
     procedure          :: get_run_id
     procedure          :: get_nstates
     procedure          :: get_box
@@ -405,7 +402,7 @@ contains
         type(solve3D_stage_record)    :: st
         n = 0
         allocate(buf(512))
-        call push(MANIFEST_SCHEMA//' '//int2str(MANIFEST_VERSION))
+        call push(MANIFEST_SCHEMA)
         call push('run_id '//trim(self%run_id))
         call push('program '//trim(self%program))
         call push('status '//trim(merge('complete  ', 'incomplete', self%complete)))
@@ -472,7 +469,7 @@ contains
 
     ! READER
 
-    !> Parse and verify a manifest: schema and version, checksum over every
+    !> Parse and verify a manifest: schema, checksum over every
     !! preceding line, completion marker, no unknown field. Validation against
     !! a project is validate_frozen.
     subroutine read( self, fname, status, msg )
@@ -485,7 +482,7 @@ contains
         character(len=64)             :: key, word, word2
         character(len=24)             :: flag
         integer(int64)                :: checksum, checksum_file
-        integer                       :: funit, io_stat, io_stat_tail, version, istage, nstages, state, pos
+        integer                       :: funit, io_stat, io_stat_tail, istage, nstages, state, pos
         logical                       :: l_end, l_checksum
         call self%kill
         status     = 1
@@ -506,15 +503,10 @@ contains
         call rec%readline(funit, io_stat)
         if( io_stat == 0 )then
             line = rec%to_char()
-            read(line,*,iostat=io_stat) word, version
+            read(line,*,iostat=io_stat) word
         endif
         if( io_stat /= 0 .or. trim(word) /= MANIFEST_SCHEMA )then
             msg = 'not a solve3D manifest'
-            call fclose(funit)
-            return
-        endif
-        if( version /= MANIFEST_VERSION )then
-            msg = 'unsupported solve3D manifest schema version'
             call fclose(funit)
             return
         endif
@@ -903,16 +895,6 @@ contains
         class(solve3D_manifest), intent(in) :: self
         nstates = self%nstates
     end function get_nstates
-
-    !> the base run's reconstruction backend: its recorded rec_backend input,
-    !! gridding (the solve3D default) when none was given
-    function get_rec_backend( self ) result( backend )
-        class(solve3D_manifest), intent(in) :: self
-        type(string) :: backend
-        logical      :: found
-        call self%get_input('rec_backend', backend, found)
-        if( .not. found ) backend = 'gridding'
-    end function get_rec_backend
 
     !> native box of the solution
     integer function get_box( self ) result( box )

@@ -12,8 +12,6 @@ public :: refine3D_flex_init_policy, run_refine3D_flex_init, refine3D_flex_init_
 
 !> the flex_pca settings that differ between the callers
 type :: refine3D_flex_init_policy
-    character(len=STDLEN) :: rec_backend        = 'gridding' !< rec_backend of the basis M-step
-    character(len=STDLEN) :: rec_states_backend = ''         !< backend of the state maps; blank keeps flex's default
     integer               :: min_neff           = 0          !< minimum effective state size; 0 keeps flex's default
     logical               :: l_native_box       = .false.    !< flex works at the native box
     logical               :: l_lp_lpstart       = .false.    !< flex's covariance band is params%lpstart
@@ -72,7 +70,6 @@ contains
         call cline_flex%set('projfile',   params%projfile)
         call cline_flex%set('mkdir',      'no')
         call cline_flex%set('npreimages', nstates)
-        call cline_flex%set('rec_backend', trim(policy%rec_backend))
         call cline_flex%delete('nstates')
         ! the refinement's own keys: flex labels every particle and reads no weight set
         call cline_flex%delete('m_estimator')
@@ -88,8 +85,6 @@ contains
                 if( cline_flex%get_rarg('min_state_frac') > 0. ) THROW_HARD(trim(label)//' min_state_frac makes hard states; remove it')
             endif
         endif
-        if( len_trim(policy%rec_states_backend) > 0 ) &
-            &call cline_flex%set('rec_states_backend', trim(policy%rec_states_backend))
         if( policy%min_neff > 0 ) call cline_flex%set('min_neff', policy%min_neff)
         if( policy%l_native_box ) call cline_flex%set('box_crop', params%box)
         if( policy%l_lp_lpstart ) call cline_flex%set('lp', params%lpstart)

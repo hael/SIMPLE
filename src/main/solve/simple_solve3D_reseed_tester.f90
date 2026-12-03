@@ -170,7 +170,7 @@ contains
         real,             parameter :: P3_LPS(6)      = [8.428571,  8.428571,  15.5,    16., 16.892857, 23.142857]
         real,             parameter :: P4_LPS(6)      = [7.642857,  7.642857,  13.5625, 14., 14.714286, 19.714286]
         real,             parameter :: P5_LPS(6)      = [6.857143,  6.857143,  11.625,  12., 12.535714, 16.285714]
-        integer                     :: saved_nptcls_eff, saved_nstages, nfail0, backend, istage, imode, i
+        integer                     :: saved_nptcls_eff, saved_nstages, nfail0, istage, imode, i
         integer                     :: saved_logfhandle, log_unit
         character(len=7), parameter :: mask_modes(4)  = [character(len=7) :: 'no', 'density', 'nu', 'order']
         write(*,'(A)') 'test_gold_standard_stages'
@@ -350,38 +350,33 @@ contains
         call set_cline_refine3D(params, 5, 1, .false.)
         call assert_real(5.3, cline_refine3D%get_rarg('lp'), 1.e-6, 'without NU, stage 5 matches at FSC=0.5')
         l_nonuniform = .true.
-        do backend = 1, 2
-            params%rec_backend = 'gridding'
-            if( backend == 2 ) params%rec_backend = 'pcg'
-            params%filt_mode = 'nonuniform_lpset'
-            call set_cline_refine3D(params, 5, 1, .false.)
-            call assert_string_eq('nonuniform_lpset', cline_refine3D%get_carg('filt_mode'), 'stage 5 uses merged NU references')
-            call assert_real(5.3, cline_refine3D%get_rarg('lp'), 1.e-6, 'FSC=0.5 sets NU stage 5''s limit')
-            call assert_false(cline_refine3D%defined('lpstop'), 'NU stage 5 has no added stage ceiling')
-            ! Stage 6 is passed over here: stage 7 must clear the preceding LP-set command.
-            call set_cline_refine3D(params, 7, 1, .false.)
-            call assert_string_eq('nonuniform', cline_refine3D%get_carg('filt_mode'), 'stage 7 uses half-specific NU references')
-            call assert_false(cline_refine3D%defined('lp'), 'transition clears the preceding scheduled lp')
-            call assert_false(cline_refine3D%defined('lpstop'), 'gold-standard stage has no scheduled ceiling')
-            call assert_real(0.25, cline_refine3D%get_rarg('update_frac'), 1.e-6, 'the transition keeps fractional updates')
-            call assert_string_eq('yes', cline_refine3D%get_carg('trail_rec'), 'the transition keeps trailing reconstruction')
-            call assert_string_eq(params%rec_backend, cline_refine3D%get_carg('rec_backend'), 'backend selection is preserved')
-            call assert_string_eq('density', cline_refine3D%get_carg('automsk'), 'automsk=density: stage 7 masks by the density envelope')
-            call assert_string_eq('yes', cline_refine3D%get_carg('envfsc'), 'automsk=density: stage 7 FSC uses the envelope')
-            l_refine3D_lpstop_override = .true.
-            params%lpstop = 7.5
-            call set_cline_refine3D(params, 8, 1, .false.)
-            call assert_false(cline_refine3D%defined('lp'), 'stage 8 still selects its matching band adaptively')
-            call assert_real(7.5, cline_refine3D%get_rarg('lpstop'), 1.e-6, 'explicit user ceiling survives')
-            call assert_string_eq('density', cline_refine3D%get_carg('automsk'), 'automsk=density: stage 8 masks by the density envelope')
-            call assert_string_eq('yes', cline_refine3D%get_carg('envfsc'), 'automsk=density: stage 8 FSC uses the envelope')
-            params%automsk = 'no'
-            call set_cline_refine3D(params, 8, 1, .false.)
-            call assert_string_eq('no', cline_refine3D%get_carg('automsk'), 'automsk=no: stage 8 keeps spherical support')
-            call assert_string_eq('no', cline_refine3D%get_carg('envfsc'), 'automsk=no: FSC uses no generated envelope')
-            params%automsk = 'density'
-            l_refine3D_lpstop_override = .false.
-        enddo
+        params%filt_mode = 'nonuniform_lpset'
+        call set_cline_refine3D(params, 5, 1, .false.)
+        call assert_string_eq('nonuniform_lpset', cline_refine3D%get_carg('filt_mode'), 'stage 5 uses merged NU references')
+        call assert_real(5.3, cline_refine3D%get_rarg('lp'), 1.e-6, 'FSC=0.5 sets NU stage 5''s limit')
+        call assert_false(cline_refine3D%defined('lpstop'), 'NU stage 5 has no added stage ceiling')
+        ! Stage 6 is passed over here: stage 7 must clear the preceding LP-set command.
+        call set_cline_refine3D(params, 7, 1, .false.)
+        call assert_string_eq('nonuniform', cline_refine3D%get_carg('filt_mode'), 'stage 7 uses half-specific NU references')
+        call assert_false(cline_refine3D%defined('lp'), 'transition clears the preceding scheduled lp')
+        call assert_false(cline_refine3D%defined('lpstop'), 'gold-standard stage has no scheduled ceiling')
+        call assert_real(0.25, cline_refine3D%get_rarg('update_frac'), 1.e-6, 'the transition keeps fractional updates')
+        call assert_string_eq('yes', cline_refine3D%get_carg('trail_rec'), 'the transition keeps trailing reconstruction')
+        call assert_string_eq('density', cline_refine3D%get_carg('automsk'), 'automsk=density: stage 7 masks by the density envelope')
+        call assert_string_eq('yes', cline_refine3D%get_carg('envfsc'), 'automsk=density: stage 7 FSC uses the envelope')
+        l_refine3D_lpstop_override = .true.
+        params%lpstop = 7.5
+        call set_cline_refine3D(params, 8, 1, .false.)
+        call assert_false(cline_refine3D%defined('lp'), 'stage 8 still selects its matching band adaptively')
+        call assert_real(7.5, cline_refine3D%get_rarg('lpstop'), 1.e-6, 'explicit user ceiling survives')
+        call assert_string_eq('density', cline_refine3D%get_carg('automsk'), 'automsk=density: stage 8 masks by the density envelope')
+        call assert_string_eq('yes', cline_refine3D%get_carg('envfsc'), 'automsk=density: stage 8 FSC uses the envelope')
+        params%automsk = 'no'
+        call set_cline_refine3D(params, 8, 1, .false.)
+        call assert_string_eq('no', cline_refine3D%get_carg('automsk'), 'automsk=no: stage 8 keeps spherical support')
+        call assert_string_eq('no', cline_refine3D%get_carg('envfsc'), 'automsk=no: FSC uses no generated envelope')
+        params%automsk = 'density'
+        l_refine3D_lpstop_override = .false.
         do imode = 1, size(mask_modes)
             params%automsk = mask_modes(imode)
             do istage = 1, 8
@@ -421,13 +416,8 @@ contains
         call set_cline_refine3D(params, 6, 1, .false.)
         call assert_false(cline_refine3D%defined('lp'), 'stage 6 removes scheduled lp with plain NU input')
         call assert_string_eq('nonuniform', cline_refine3D%get_carg('filt_mode'), 'stage 6 keeps plain NU half references')
-        call assert_string_eq('pcg', cline_refine3D%get_carg('rec_backend'), 'stage 6 runs the requested PCG backend')
         call assert_string_eq('no', cline_refine3D%get_carg('automsk'), 'automsk=density: stage 6 keeps spherical support')
         call assert_string_eq('no', cline_refine3D%get_carg('envfsc'), 'automsk=density: stage 6 FSC uses no envelope')
-        call set_cline_refine3D(params, 1, 1, .false.)
-        call assert_string_eq('pcg', cline_refine3D%get_carg('rec_backend'), 'stage 1 runs the requested PCG backend')
-        call set_cline_refine3D(params, 7, 1, .false.)
-        call assert_string_eq('pcg', cline_refine3D%get_carg('rec_backend'), 'stage 7 runs the requested PCG backend')
         addon%active = .true.
         addon%l_register = .true.
         addon%frozen_rec = 'frozen_context.txt'

@@ -178,7 +178,7 @@ contains
         allocate(rec%match_a(km), rec%match_b(km), rec%fsc_cross(ctx%filtsz,km))
         allocate(rec%h_a(ctx%filtsz,nc_a), rec%h_b(ctx%filtsz,nc_b))
         ! a paired-engine fit stores its OWN e+o sampling sum: H is the per-shell
-        ! mean of (rho_e + rho_o) diagonals = mean_e + mean_o (same voxel counts)
+        ! mean of (kpk_e + kpk_o) diagonals = mean_e + mean_o (same voxel counts)
         rec%h_a = fits(1)%diag%xf_h_e(:,1:nc_a) + fits(1)%diag%xf_h_o(:,1:nc_a)
         rec%h_b = fits(2)%diag%xf_h_e(:,1:nc_b) + fits(2)%diag%xf_h_o(:,1:nc_b)
         ! ---- greedy signed |cos| matching on the realized bases ----

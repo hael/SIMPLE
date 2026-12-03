@@ -9,16 +9,15 @@ use simple_flex_pca_records,              only: flex_fit_model, flex_selection
 use simple_builder,                       only: builder
 use simple_image,                         only: image
 use simple_parameters,                    only: parameters
-use simple_reconstructor,                 only: reconstructor, exp_samples
-use simple_gridding,                      only: prep3D_inv_kbenvelope4mul
+use simple_flex_lattice_volume,           only: flex_lattice_volume
+use simple_rec_samples,                   only: rec_samples
 use simple_linalg,                        only: jacobi, eigsrt
 use simple_math,                          only: ceil_div, floor_div
 use simple_flex_reconstructor_latent_ops, only: project_fplanes_mean_basis, prep_imgs4projected_model, &
     &planes_batch_load
-use simple_flex_pca_pcg,                  only: flex_pcg_environment
+use simple_flex_pca_coupled_op,                  only: flex_support_environment
 use simple_ori,                           only: ori
 use simple_flex_pca_rounds,               only: flex_pca_rounds
-use simple_flex_pca_mstep,                only: init_basis_reconstructor
 use simple_flex_pca_util,                 only: cov_signal_rank, cov_stage_subsample, cov_accum_bytes, &
     &cov_dim_budget
 use simple_flex_pca_fit_types,            only: cleanup_plane
@@ -29,11 +28,11 @@ implicit none
 private
 #include "simple_local_flags.inc"
 
-public :: estimate_covariance_mean, apply_cached_mean_scale, estimate_mean_scale, init_mean_reconstructor, cov_herm_inner
+public :: estimate_covariance_mean, apply_cached_mean_scale, estimate_mean_scale, init_mean_volume, cov_herm_inner
 public :: init_basis_datafree, save_probe_state, load_probe_state, load_probe_basis
 public :: covariance_kfromto, orthonormalize_representatives, align_basis_to_reference
-public :: basis_recs_from_images, deflate_against_basis, cross_half_subspace_angles, COV_EIG_REL_FLOOR, COV_MAX_DTILDE
-public :: COV_DEFAULT_DTILDE, COV_SAMPLES_PER_PARAM, COV_UNIT_CONTRAST, COV_MEAN_FROM_DATA, COV_PROBE_META
+public :: basis_vols_from_images, deflate_against_basis, cross_half_subspace_angles, COV_EIG_REL_FLOOR, COV_MAX_DTILDE
+public :: COV_DEFAULT_DTILDE, COV_SAMPLES_PER_PARAM, COV_UNIT_CONTRAST, COV_PROBE_META
 
 real(dp),         parameter :: COV_EIG_REL_FLOOR     = 1.0d-6
 ! Calibration estimates two global scalars; 20k particles keeps the master-only pass bounded.
@@ -45,7 +44,6 @@ integer,          parameter :: COV_MAX_DTILDE        = 320
 integer,          parameter :: COV_DEFAULT_DTILDE    = 128
 real(dp),         parameter :: COV_SAMPLES_PER_PARAM = 10.0d0
 logical,          parameter :: COV_UNIT_CONTRAST     = .true.
-logical,          parameter :: COV_MEAN_FROM_DATA    = .false.
 character(len=*), parameter :: COV_PROBE_META        = 'flex_pca_probe.txt'
 
 character(len=*), parameter :: MEAN_SCALE_FNAME      = 'flex_pca_mean_scale.bin'
@@ -53,100 +51,29 @@ character(len=*), parameter :: MEAN_SCALE_FNAME      = 'flex_pca_mean_scale.bin'
 
 contains
 
-    !> Single entry point for the covariance mean.
-    subroutine estimate_covariance_mean( params, build, plane_store, mean_rec, pinds, nptcls , rounds)
-        class(flex_pca_rounds),  intent(inout) :: rounds
-        class(parameters),       intent(inout) :: params
-        type(builder),           intent(inout) :: build
-        class(flex_plane_store), intent(inout) :: plane_store
-        type(reconstructor),     intent(inout) :: mean_rec
-        integer,                 intent(in)    :: pinds(:), nptcls
+    !> Single entry point for the covariance mean: the supplied consensus volume, scaled to the data.
+    subroutine estimate_covariance_mean( params, build, plane_store, mean_vol, pinds, nptcls , rounds)
+        class(flex_pca_rounds),    intent(inout) :: rounds
+        class(parameters),         intent(inout) :: params
+        type(builder),             intent(inout) :: build
+        class(flex_plane_store),   intent(inout) :: plane_store
+        type(flex_lattice_volume), intent(inout) :: mean_vol
+        integer,                   intent(in)    :: pinds(:), nptcls
         write(logfhandle,'(A)') '>>> FLEX_PCA SPLIT-HALF: hashed lattice split (alias-free)'
         call flush(logfhandle)
-        if( COV_MEAN_FROM_DATA )then
-            call estimate_mean_from_data(params, build, plane_store, mean_rec, pinds, nptcls)
+        call init_mean_volume(params, mean_vol)
+        if( rounds%is_worker() )then
+            call apply_cached_mean_scale(params, mean_vol)
         else
-            call init_mean_reconstructor(params, build, mean_rec)
-            if( rounds%is_worker() )then
-                call apply_cached_mean_scale(params, mean_rec)
-            else
-                call estimate_mean_scale(params, build, plane_store, mean_rec, pinds, nptcls, rounds=rounds)
-            endif
+            call estimate_mean_scale(params, build, plane_store, mean_vol, pinds, nptcls, rounds=rounds)
         endif
     end subroutine estimate_covariance_mean
 
-    !> Kernel-regression consensus mean (eq. S.1) estimated from the particles themselves, as an
-    !! alternative to reading the supplied consensus volume. Selected by COV_MEAN_FROM_DATA.
-    subroutine estimate_mean_from_data( params, build, plane_store, mean_rec, pinds, nptcls )
-        class(parameters),       intent(inout) :: params
-        type(builder),           intent(inout) :: build
-        class(flex_plane_store), intent(inout) :: plane_store
-        type(reconstructor),     intent(inout) :: mean_rec
-        integer,                 intent(in)    :: pinds(:), nptcls
-        type(fplane_type), allocatable :: fpls(:)
-        type(fplane_type)              :: num_fpl
-        type(ori)                      :: orientation
-        type(image)                    :: gridcorr_img
-        type(string)                   :: fname
-        integer                        :: batchlims(2), batchsz, ibatch, i, iptcl, used
-        logical                        :: l_pcache
-        integer(timer_int_kind)        :: t_phase
-        type(ptcl_read_session)        :: reads
-        call init_basis_reconstructor(params, build, mean_rec)
-        ! one read path for every pass of the run: the downscaled cache when it is in use
-        l_pcache = plane_store%cache_in_use()
-        call init_rec(params, build, MAXIMGBATCHSZ, fpls, cropped=l_pcache)
-        if( l_pcache )then
-            call prepimgbatch(params, build, MAXIMGBATCHSZ, box=params%box_crop, smpd=params%smpd_crop)
-        else
-            call prepimgbatch(params, build, MAXIMGBATCHSZ)
-        endif
-        used    = 0
-        t_phase = tic()
-        write(logfhandle,'(A)') '>>> FLEX_PCA MEAN ESTIMATION (eq. S.1 kernel regression)'
-        call flush(logfhandle)
-        call reads%new(params)
-        do ibatch = 1, nptcls, MAXIMGBATCHSZ
-            batchlims = [ibatch, min(nptcls, ibatch + MAXIMGBATCHSZ - 1)]
-            batchsz   = batchlims(2) - batchlims(1) + 1
-            call planes_batch_load(plane_store, params, build, nptcls, pinds, batchlims, fpls, l_pcache, reads)
-            do i = 1, batchsz
-                iptcl = pinds(batchlims(1)+i-1)
-                call build%spproj_field%get_ori(iptcl, orientation)
-                if( orientation%isstatezero() ) cycle
-                call form_reconstruction_plane(fpls(i), num_fpl)
-                call mean_rec%insert_plane_oversamp(build%pgrpsyms, orientation, num_fpl)
-                used = used + 1
-            end do
-        end do
-        call reads%kill
-        call orientation%kill
-        call cleanup_plane(num_fpl)
-        call cleanup_rec_buffers(build, fpls)
-        if( used < 1 ) THROW_HARD('flex_pca mean estimation found no valid particles')
-        ! canonical gridding finalization, identical to reconstruct3D_reference
-        call mean_rec%compress_exp
-        call mean_rec%sampl_dens_correct
-        call mean_rec%ifft
-        gridcorr_img = prep3D_inv_kbenvelope4mul([params%box_crop,params%box_crop,params%box_crop], params%smpd_crop)
-        call mean_rec%mul(gridcorr_img)
-        call gridcorr_img%kill
-        fname = 'flex_pca_mean'//MRC_EXT
-        call mean_rec%write(fname, del_if_exists=.true.)
-        call fname%kill
-        ! back to the projectable expanded-Fourier state
-        call mean_rec%fft
-        call mean_rec%expand_exp
-        write(logfhandle,'(A,I0,A,F8.1)') '>>> FLEX_PCA mean estimated from ',used, &
-            &' particles, seconds=',toc(t_phase)
-        call flush(logfhandle)
-    end subroutine estimate_mean_from_data
-
     !> Worker-side mean scaling: apply the radial scale the MASTER fitted, rather than re-fitting it
     !! from this part's particles (which would use a different stride and hence a different subset).
-    subroutine apply_cached_mean_scale( params, mean_rec, cache_fname )
+    subroutine apply_cached_mean_scale( params, mean_vol, cache_fname )
         class(parameters),          intent(inout) :: params
-        type(reconstructor),        intent(inout) :: mean_rec
+        type(flex_lattice_volume),  intent(inout) :: mean_vol
         !> per-fit namespace (paired engine); default flex_pca_mean_scale.bin
         character(len=*), optional, intent(in)    :: cache_fname
         real, allocatable :: filt(:)
@@ -158,27 +85,27 @@ contains
         filt = file2rarr(fname)
         if( size(filt) /= nyq ) THROW_HARD('mean-scale band mismatch; master and worker disagree on box_crop')
         call fname%kill
-        call mean_rec%apply_filter(filt)
-        call mean_rec%expand_exp
+        call mean_vol%apply_shell_filter(filt)
+        call mean_vol%prepare
         deallocate(filt)
     end subroutine apply_cached_mean_scale
 
     !> Self-estimate the amplitude scale of the consensus mean map relative to the whitened data, which
-    !! carry SIMPLE's non-unitary gridding convention. A smoothed, clamped per-shell scale is applied to
+    !! carry SIMPLE's non-unitary transform convention. A smoothed, clamped per-shell scale is applied to
     !! the mean so that y - T*mu is a residual rather than a difference of two amplitude conventions.
-    subroutine estimate_mean_scale( params, build, plane_store, mean_rec, pinds, nptcls, cache_fname , rounds)
+    subroutine estimate_mean_scale( params, build, plane_store, mean_vol, pinds, nptcls, cache_fname , rounds)
         class(flex_pca_rounds),     intent(inout) :: rounds
         class(parameters),          intent(inout) :: params
         type(builder),              intent(inout) :: build
         class(flex_plane_store),    intent(inout) :: plane_store
-        type(reconstructor),        intent(inout) :: mean_rec
+        type(flex_lattice_volume),  intent(inout) :: mean_vol
         integer,                    intent(in)    :: pinds(:), nptcls
         !> per-fit cache namespace (paired distributed master writes one per fit)
         character(len=*), optional, intent(in)    :: cache_fname
         integer,           parameter   :: NSAMPLE = 4000
         type(fplane_type), allocatable :: fpls(:)
         type(fplane_type), allocatable :: mean_fpl_t(:)
-        type(exp_samples), allocatable :: es_t(:)
+        type(rec_samples), allocatable :: es_t(:)
         type(ori),         allocatable :: ori_t(:)
         integer                        :: batchlims(2), batchsz, ibatch, i, iptcl, stride, used, nyq, sh, j, nsub
         integer                        :: nthr_here, ithr, t, levels_saved
@@ -204,7 +131,7 @@ contains
         allocate(s_my_t(nthr_here), s_mm_t(nthr_here), source=0.d0)
         allocate(smy_sh_t(0:nyq,nthr_here), smm_sh_t(0:nyq,nthr_here), source=0.d0)
         used_t = 0
-        call mean_rec%expand_exp
+        if( .not. mean_vol%is_prepared() ) call mean_vol%prepare
         ! one read path for every pass of the run: the downscaled cache when it is in use
         l_pcache = plane_store%cache_in_use()
         call init_rec(params, build, MAXIMGBATCHSZ, fpls, cropped=l_pcache)
@@ -237,8 +164,7 @@ contains
                 iptcl = sub_pinds(batchlims(1)+i-1)
                 call build%spproj_field%get_ori(iptcl, ori_t(ithr))
                 if( ori_t(ithr)%isstatezero() ) cycle
-                call mean_rec%project_fplane(ori_t(ithr), fpls(i), mean_fpl_t(ithr), apply_ctf_amp=.true., &
-                    &samples=es_t(ithr))
+                call mean_vol%project_plane(es_t(ithr), ori_t(ithr), fpls(i), mean_fpl_t(ithr), .true.)
                 s_my_t(ithr) = s_my_t(ithr) + real(cov_herm_inner(mean_fpl_t(ithr), fpls(i)), dp)
                 s_mm_t(ithr) = s_mm_t(ithr) + real(cov_herm_inner(mean_fpl_t(ithr), mean_fpl_t(ithr)), dp)
                 call plane_shell_cross_accum(mean_fpl_t(ithr), fpls(i), nyq, smy_sh_t(:,ithr), smm_sh_t(:,ithr))
@@ -292,8 +218,8 @@ contains
             endif
             filt(sh) = real(min(2.d0*s, max(0.5d0*s, sm)))
         end do
-        call mean_rec%apply_filter(filt)
-        call mean_rec%expand_exp
+        call mean_vol%apply_shell_filter(filt)
+        call mean_vol%prepare
         if( rounds%is_master() ) call write_mean_scale(filt, cache_fname=cache_fname)
         deallocate(smy_sh, smm_sh, sprof, filt)
         !$ call omp_set_max_active_levels(levels_saved)
@@ -322,37 +248,13 @@ contains
         end do
     end subroutine plane_shell_cross_accum
 
-    subroutine init_mean_reconstructor( params, build, mean_rec )
-        class(parameters),   intent(inout) :: params
-        type(builder),       intent(inout) :: build
-        type(reconstructor), intent(inout) :: mean_rec
-        type(image) :: meanvol
-        ! alloc_rho() ends with reset(), which zeros the reconstructor's cmat (and, since rmat/cmat
-        ! share the in-place FFT buffer, the real map too).
-        call mean_rec%read_and_crop(params%vols(1),params%smpd,params%box_crop,params%smpd_crop)
-        call mean_rec%alloc_rho(params,build%spproj,expand=.true.)
-        call meanvol%read_and_crop(params%vols(1),params%smpd,params%box_crop,params%smpd_crop)
-        call mean_rec%set_rmat(meanvol%get_rmat(), .false.)
-        call meanvol%kill
-        call mean_rec%fft
-        call mean_rec%expand_exp
-    end subroutine init_mean_reconstructor
-
-    !> Reconstruction-mode plane from a whitened observation-model plane: numerator T*y and density |T|^2.
-    subroutine form_reconstruction_plane( fpl, num )
-        type(fplane_type), intent(in)    :: fpl
-        type(fplane_type), intent(inout) :: num
-        integer :: h1, h2, k1, k2
-        h1 = lbound(fpl%cmplx_plane,1); h2 = ubound(fpl%cmplx_plane,1)
-        k1 = lbound(fpl%cmplx_plane,2); k2 = ubound(fpl%cmplx_plane,2)
-        if( .not. allocated(num%cmplx_plane) ) allocate(num%cmplx_plane(h1:h2,k1:k2))
-        if( .not. allocated(num%ctfsq_plane) ) allocate(num%ctfsq_plane(h1:h2,k1:k2))
-        num%cmplx_plane = conjg(fpl%transfer_plane) * fpl%cmplx_plane
-        num%ctfsq_plane = fpl%ctfsq_plane
-        num%frlims  = fpl%frlims
-        num%nyq     = fpl%nyq
-        num%shconst = fpl%shconst
-    end subroutine form_reconstruction_plane
+    !> the consensus volume (vols(1)) at the covariance box, prepared for the gather
+    subroutine init_mean_volume( params, mean_vol )
+        class(parameters),         intent(inout) :: params
+        type(flex_lattice_volume), intent(inout) :: mean_vol
+        call mean_vol%read_and_crop(params%vols(1), params%smpd, params%box_crop, params%smpd_crop)
+        call mean_vol%prepare
+    end subroutine init_mean_volume
 
     !> Split half (1 or 2) of lattice point (ih,ik) of the unpadded plane, by an integer hash with no
     !! spatial structure, so half1 - half2 carries no coherent term. A structured split such as ih+ik
@@ -511,52 +413,38 @@ contains
         class(flex_pca_rounds),      intent(inout)        :: rounds
         class(parameters),           intent(inout)        :: params
         type(builder),               intent(inout)        :: build
-        class(flex_pcg_environment), intent(inout)        :: env
+        class(flex_support_environment), intent(inout)        :: env
         integer,                     intent(in)           :: col_sep, neigs_req
         character(len=*),            optional, intent(in) :: fprefix
-        type(reconstructor)              :: work
-        type(reconstructor), allocatable :: utilde(:)
         type(image),         allocatable :: realvols(:), utilde_real(:)
         integer,             allocatable :: col_hkl(:,:)
-        complex,             allocatable :: colvol(:,:,:,:)
         real(dp),            allocatable :: svals(:)
-        integer                          :: lb(3), ub(3), ncols_req, ncol, nreal, d_tilde, s, q, h, k, l
+        integer                          :: ncols_req, ncol, nreal, d_tilde, s, q
         integer,             allocatable :: cpinds(:)
         integer                          :: ncal
         real(dp)                         :: gam0
         type(string)                     :: fname, pfx
-        if( allocated(model%basis_recs) )then
-            do q = 1, size(model%basis_recs)
-                call model%basis_recs(q)%dealloc_rho; call model%basis_recs(q)%kill
+        if( allocated(model%basis_vols) )then
+            do q = 1, size(model%basis_vols)
+                call model%basis_vols(q)%kill
             end do
-            deallocate(model%basis_recs)
+            deallocate(model%basis_vols)
         endif
         if( allocated(model%eigvals) ) deallocate(model%eigvals)
-        call init_basis_reconstructor(params, build, work)
-        lb = lbound(work%cmat_exp)
-        ub = ubound(work%cmat_exp)
         ! each impulse yields a cos AND a sin volume, so half as many impulses as components are
         ! needed; a small margin covers the pairs orthonormalisation drops at the energy floor
         ncols_req = max(1, (neigs_req + 1)/2 + 2)
         call select_frequencies_lowfreq(params, ncols_req, col_sep, col_hkl, ncol)
-        allocate(colvol(lb(1):ub(1),lb(2):ub(2),lb(3):ub(3),ncol), source=cmplx(0.,0.))
-        do s = 1, ncol
-            h = col_hkl(1,s); k = col_hkl(2,s); l = col_hkl(3,s)
-            if( h < lb(1) .or. h > ub(1) .or. k < lb(2) .or. k > ub(2) &
-                &.or. l < lb(3) .or. l > ub(3) ) cycle
-            colvol(h,k,l,s) = cmplx(1.,0.)
-        end do
-        call basis_to_real_representatives(params, env, work, colvol, ncol, lb, ub, realvols, nreal)
-        deallocate(colvol, col_hkl)
+        call basis_to_real_representatives(params, env, col_hkl, ncol, realvols, nreal)
+        deallocate(col_hkl)
         if( nreal < 1 ) THROW_HARD('flex_pca EM initialiser produced no basis representatives')
-        call orthonormalize_representatives(params, build, realvols, nreal, utilde, utilde_real, &
-            &d_tilde, svals, nptcls_basis=sel%nptcls)
+        call orthonormalize_representatives(realvols, nreal, utilde_real, d_tilde, svals, nptcls_basis=sel%nptcls)
         do s = 1, nreal
             call realvols(s)%kill
         end do
         deallocate(realvols)
         model%ncomp = max(1, min(neigs_req, d_tilde))
-        call basis_recs_from_images(params, build, utilde_real(1:model%ncomp), model%ncomp, model%basis_recs)
+        call basis_vols_from_images(utilde_real(1:model%ncomp), model%ncomp, model%basis_vols)
         ! The eigenvolume MRCs are the master->worker handoff for every distributed probe round, so the
         ! initial basis is written here or the first PROBE round finds no flex_pca_pc001.mrc.
         pfx = 'flex_pca_pc'
@@ -579,31 +467,30 @@ contains
         ! master only, so nparts=1 and the budget is not divided
         call cov_stage_subsample(build%spproj_field, sel%pinds, sel%nptcls, 1, COV_CALIB_MAX_PTCLS, &
             &'EM CALIBRATION', cpinds, ncal)
-        call em_calibrate_noise_prior(params, build, model%mean_rec, model%basis_recs, model%ncomp, cpinds, ncal, &
+        call em_calibrate_noise_prior(params, build, model%mean_vol, model%basis_vols, model%ncomp, cpinds, ncal, &
             &model%sig2_eff, gam0)
         deallocate(cpinds)
         allocate(model%eigvals(model%ncomp), source=gam0)
         do s = 1, d_tilde
-            call utilde(s)%dealloc_rho; call utilde(s)%kill
             call utilde_real(s)%kill
         end do
-        deallocate(utilde, utilde_real)
+        deallocate(utilde_real)
         if( allocated(svals) ) deallocate(svals)
-        call work%dealloc_rho; call work%kill
     end subroutine init_basis_datafree
 
     !> One data pass for the two scalars the EM cannot invent: sig2 from the shells above 0.7*Nyquist and
     !! Gamma^(0) from the mean-deflated residual minus that noise floor. Gamma^(0) over-estimates on purpose:
     !! a loose prior is corrected by the first M-step, a tight one shrinks z and so tightens itself.
-    subroutine em_calibrate_noise_prior( params, build, mean_rec, basis_recs, ncomp, pinds, nptcls, &
+    subroutine em_calibrate_noise_prior( params, build, mean_vol, basis_vols, ncomp, pinds, nptcls, &
         &sig2_out, gam0 )
-        class(parameters),   intent(inout) :: params
-        type(builder),       intent(inout) :: build
-        type(reconstructor), intent(inout) :: mean_rec
-        type(reconstructor), intent(inout) :: basis_recs(:)
-        integer,             intent(in)    :: ncomp, pinds(:), nptcls
-        real(dp),            intent(out)   :: sig2_out, gam0
+        class(parameters),         intent(inout) :: params
+        type(builder),             intent(inout) :: build
+        type(flex_lattice_volume), intent(inout) :: mean_vol
+        type(flex_lattice_volume), intent(inout) :: basis_vols(:)
+        integer,                   intent(in)    :: ncomp, pinds(:), nptcls
+        real(dp),                  intent(out)   :: sig2_out, gam0
         type(fplane_type), allocatable :: fpls(:), basis_fpls(:,:), mean_fpl(:)
+        type(rec_samples), allocatable :: smp_t(:)
         type(ori),         allocatable :: orientations(:)
         real(dp),          allocatable :: res_thr(:), trg_thr(:), hfp_thr(:), hfc_thr(:), aa_thr(:)
         integer,           allocatable :: nval_thr(:)
@@ -612,14 +499,14 @@ contains
         real(dp)                       :: a, aa, e_mm, e_yy, myv, res, trg, pw, cnt, wcnt
         real(dp)                       :: res_sum, trg_sum, aa_sum, hfpw, hfcnt
         nthr    = omp_get_max_threads()
-        nyq_rec = mean_rec%get_lfny(1)
-        call mean_rec%expand_exp
+        nyq_rec = mean_vol%get_nyq()
+        if( .not. mean_vol%is_prepared() ) call mean_vol%prepare
         do q = 1, ncomp
-            call basis_recs(q)%expand_exp
+            if( .not. basis_vols(q)%is_prepared() ) call basis_vols(q)%prepare
         end do
         call init_rec(params, build, MAXIMGBATCHSZ, fpls)
         call prepimgbatch(params, build, MAXIMGBATCHSZ)
-        allocate(mean_fpl(nthr), basis_fpls(ncomp,nthr), orientations(MAXIMGBATCHSZ))
+        allocate(mean_fpl(nthr), basis_fpls(ncomp,nthr), smp_t(nthr), orientations(MAXIMGBATCHSZ))
         allocate(res_thr(nthr), trg_thr(nthr), hfp_thr(nthr), hfc_thr(nthr), aa_thr(nthr), source=0.d0)
         allocate(nval_thr(nthr), source=0)
         wcnt = 0.d0
@@ -639,8 +526,8 @@ contains
             do i = 1, batchsz
                 if( orientations(i)%isstatezero() ) cycle
                 ithr = omp_get_thread_num() + 1
-                call project_fplanes_mean_basis(mean_rec, basis_recs, orientations(i), fpls(i), &
-                    &mean_fpl(ithr), basis_fpls(:,ithr), apply_ctf_amp=.true.)
+                call project_fplanes_mean_basis(mean_vol, basis_vols(1:ncomp), orientations(i), fpls(i), &
+                    &smp_t(ithr), mean_fpl(ithr), basis_fpls(:,ithr), apply_ctf_amp=.true.)
                 e_mm = real(cov_herm_inner(mean_fpl(ithr), mean_fpl(ithr)), dp)
                 myv  = real(cov_herm_inner(mean_fpl(ithr), fpls(i)), dp)
                 e_yy = real(cov_herm_inner(fpls(i), fpls(i)), dp)
@@ -679,6 +566,7 @@ contains
         call flush(logfhandle)
         do ithr = 1, nthr
             call cleanup_plane(mean_fpl(ithr))
+            call smp_t(ithr)%kill
             do q = 1, ncomp
                 call cleanup_plane(basis_fpls(q,ithr))
             end do
@@ -687,7 +575,7 @@ contains
             call orientations(i)%kill
         end do
         call cleanup_rec_buffers(build, fpls)
-        deallocate(mean_fpl, basis_fpls, orientations)
+        deallocate(mean_fpl, basis_fpls, smp_t, orientations)
         deallocate(res_thr, trg_thr, hfp_thr, hfc_thr, aa_thr, nval_thr)
     end subroutine em_calibrate_noise_prior
 
@@ -736,31 +624,27 @@ contains
         call fn%kill
     end subroutine load_probe_state
 
-    !>  Rebuild the projection-ready basis a probe worker needs from the master's flex_pca_pc*.mrc:
-    !!  set_rmat then fft then expand_exp, never add(), which would leave the reconstructor flagged
-    !!  Fourier and propagate an untransformed grid.
-    subroutine load_probe_basis( params, build, ncomp, basis_recs, fprefix )
-        class(parameters),                intent(inout)            :: params
-        type(builder),                    intent(inout)            :: build
-        integer,                          intent(in)               :: ncomp
-        type(reconstructor),              allocatable, intent(out) :: basis_recs(:)
-        character(len=*),                 optional,    intent(in)  :: fprefix
+    !> The projection-ready basis a probe worker needs, from the master's flex_pca_pc*.mrc
+    subroutine load_probe_basis( params, ncomp, basis_vols, fprefix )
+        class(parameters),                      intent(inout) :: params
+        integer,                                intent(in)    :: ncomp
+        type(flex_lattice_volume), allocatable, intent(out)   :: basis_vols(:)
+        character(len=*),          optional,    intent(in)    :: fprefix
         type(image)  :: vol
         type(string) :: fname, pfx
         integer      :: q
         pfx = 'flex_pca_pc'
         if( present(fprefix) ) pfx = trim(fprefix)
-        allocate(basis_recs(ncomp))
+        allocate(basis_vols(ncomp))
         call vol%new([params%box_crop,params%box_crop,params%box_crop], params%smpd_crop)
         do q = 1, ncomp
             fname = pfx//int2str_pad(q,3)//MRC_EXT
             if( .not. file_exists(fname) ) &
                 &THROW_HARD('flex_pca probe worker found no '//fname%to_char()//' from the master')
             call vol%read(fname)
-            call init_basis_reconstructor(params, build, basis_recs(q))
-            call basis_recs(q)%set_rmat(vol%get_rmat(), .false.)
-            call basis_recs(q)%fft
-            call basis_recs(q)%expand_exp
+            call basis_vols(q)%new(params%box_crop, params%smpd_crop)
+            call basis_vols(q)%set_image(vol)
+            call basis_vols(q)%prepare
             call fname%kill
         end do
         call pfx%kill
@@ -849,99 +733,68 @@ contains
         endif
     end function covariance_kfromto
 
-    !> Convert each merged complex column C_q into its two real spatial representatives Re(ifft
-    !! C_q)=Sigma*cos_q and Im(ifft C_q)=Sigma*sin_q.
-    subroutine basis_to_real_representatives( params, env, work, colvol, ncol, lb, ub, realvols, nreal )
+    !> Each impulse (h,k,l) of col_hkl as its two real representatives, cos and sin of the lattice wave on the
+    !! native box, band-limited and windowed; a representative with no energy left is dropped
+    subroutine basis_to_real_representatives( params, env, col_hkl, ncol, realvols, nreal )
         class(parameters),          intent(inout)            :: params
-        type(flex_pcg_environment), intent(inout)            :: env
-        type(reconstructor),        intent(inout)            :: work
-        complex,                    intent(in)               :: colvol(:,:,:,:)
-        integer,                    intent(in)               :: ncol, lb(3), ub(3)
+        type(flex_support_environment), intent(inout)            :: env
+        integer,                    intent(in)               :: col_hkl(:,:), ncol
         type(image),                allocatable, intent(out) :: realvols(:)
         integer,                    intent(out)              :: nreal
-        type(image)          :: gridcorr_img
-        complex, allocatable :: vr(:,:,:), vi(:,:,:)
-        integer              :: s, i1, i2, i3, n1, n2, n3, hn, kn, ln, h, k, l
-        real                 :: energy
-        n1 = ub(1)-lb(1)+1; n2 = ub(2)-lb(2)+1; n3 = ub(3)-lb(3)+1
-        allocate(vr(lb(1):ub(1),lb(2):ub(2),lb(3):ub(3)))
-        allocate(vi(lb(1):ub(1),lb(2):ub(2),lb(3):ub(3)))
-        gridcorr_img = prep3D_inv_kbenvelope4mul([params%box_crop,params%box_crop,params%box_crop], params%smpd_crop)
+        type(image) :: work
+        integer     :: s, ipart
+        real        :: energy
+        call work%new([params%box_crop,params%box_crop,params%box_crop], params%smpd_crop)
         allocate(realvols(2*ncol))
         nreal = 0
         do s = 1, ncol
-            do i3 = 1, n3
-                l = lb(3)+i3-1; ln = -l
-                do i2 = 1, n2
-                    k = lb(2)+i2-1; kn = -k
-                    do i1 = 1, n1
-                        h = lb(1)+i1-1; hn = -h
-                        if( hn < lb(1) .or. hn > ub(1) .or. kn < lb(2) .or. kn > ub(2) &
-                            &.or. ln < lb(3) .or. ln > ub(3) )then
-                            vr(h,k,l) = 0.5*colvol(i1,i2,i3,s)
-                            vi(h,k,l) = cmplx(0.,-0.5)*colvol(i1,i2,i3,s)
-                        else
-                            vr(h,k,l) = 0.5*(colvol(i1,i2,i3,s) + conjg(colvol(n1-i1+1,n2-i2+1,n3-i3+1,s)))
-                            vi(h,k,l) = cmplx(0.,-0.5)*(colvol(i1,i2,i3,s) - conjg(colvol(n1-i1+1,n2-i2+1,n3-i3+1,s)))
-                        endif
-                    end do
-                end do
+            do ipart = 1, 2
+                call realize_impulse(params, env, work, col_hkl(:,s), ipart == 2, energy)
+                if( energy > 0. )then
+                    nreal = nreal + 1
+                    call realvols(nreal)%copy(work)
+                endif
             end do
-            call realize_hermitian_volume(params, env, work, vr, gridcorr_img, energy)
-            if( energy > 0. )then
-                nreal = nreal + 1
-                call realvols(nreal)%copy(work)
-            endif
-            call realize_hermitian_volume(params, env, work, vi, gridcorr_img, energy)
-            if( energy > 0. )then
-                nreal = nreal + 1
-                call realvols(nreal)%copy(work)
-            endif
         end do
-        call gridcorr_img%kill
-        deallocate(vr, vi)
+        call work%kill
     end subroutine basis_to_real_representatives
 
-    !>  Load a Hermitian expanded Fourier volume into the work reconstructor, fold to
-    !!  compressed storage, inverse-FFT to a real volume, deapodize, low-pass and mask.
-    subroutine realize_hermitian_volume( params, env, work, vherm, gridcorr_img, energy )
+    !>  The real wave of the Fourier impulse hkl (its Hermitian pair, 1/2 each: cos, or sin with l_sin) in work:
+    !!  band-limited to lp first, then inverse-transformed and windowed; energy is its sum of squares
+    subroutine realize_impulse( params, env, work, hkl, l_sin, energy )
         class(parameters),          intent(in)    :: params
-        type(flex_pcg_environment), intent(inout) :: env
-        type(reconstructor),        intent(inout) :: work
-        complex,                    intent(in)    :: vherm(:,:,:)
-        type(image),                intent(inout) :: gridcorr_img
+        type(flex_support_environment), intent(inout) :: env
+        type(image),                intent(inout) :: work
+        integer,                    intent(in)    :: hkl(3)
+        logical,                    intent(in)    :: l_sin
         real,                       intent(out)   :: energy
         real, pointer :: rmat(:,:,:)
-        integer       :: ldim_work(3)
-        call work%reset
-        call work%reset_exp
-        work%cmat_exp = vherm
-        call work%compress_exp
-        ! Band-limit the covariance column to the signal band FIRST, in Fourier space, before any real-space
-        ! operation, so out-of-band shells never enter the masking or the Gram products downstream.
+        complex       :: a
+        integer       :: phys(3), ldim(3)
+        call work%zero_and_flag_ft
+        a = cmplx(0.5, 0.)
+        if( l_sin ) a = cmplx(0., -0.5)
+        phys = work%comp_addr_phys(hkl(1), hkl(2), hkl(3))
+        call work%set_fcomp(hkl, phys, a)
+        phys = work%comp_addr_phys(-hkl(1), -hkl(2), -hkl(3))
+        call work%set_fcomp(-hkl, phys, conjg(a))
+        ! band-limit to the signal band first, so out-of-band shells never enter the window or the Grams
         if( params%lp > 2.0*params%smpd_crop + TINY ) call work%bp(0., params%lp)
         call work%ifft
-        ! deapodize on the native lattice (same correction as production gridding)
-        call work%mul(gridcorr_img)
-        ! the envelope window when pcg_mskfile is set (the sphere otherwise): the data-free representatives
-        ! must live on the same support as every later basis, or the calibration Gram and the whole
-        ! latent scale differ from the pcg line by the sphere-to-envelope volume ratio
-        call env%apply_rec(work, params%box_crop, params%msk_crop)
+        ! the envelope window when mskfile is set (the sphere otherwise): the data-free representatives
+        ! live on the support of every later basis
+        call env%apply(work, params%box_crop, params%msk_crop)
         if( work%is_ft() ) call work%ifft
         call work%get_rmat_ptr(rmat)
-        ldim_work = work%get_ldim()
-        energy = sum(rmat(1:ldim_work(1),1:ldim_work(2),1:ldim_work(3))**2)
-    end subroutine realize_hermitian_volume
+        ldim   = work%get_ldim()
+        energy = sum(rmat(1:ldim(1),1:ldim(2),1:ldim(3))**2)
+    end subroutine realize_impulse
 
     !> Orthonormalize the real column representatives into the column subspace Utilde by Gram
     !! eigendecomposition, keeping every direction above a relative energy floor.
-    subroutine orthonormalize_representatives( params, build, realvols, nreal, utilde, utilde_real, d_tilde, svals, &
-        &nptcls_basis )
-        class(parameters),                intent(inout)            :: params
-        type(builder),                    intent(inout)            :: build
+    subroutine orthonormalize_representatives( realvols, nreal, utilde_real, d_tilde, svals, nptcls_basis )
         type(image),                      intent(inout)            :: realvols(:)
         integer,                          intent(in)               :: nreal
-        type(reconstructor),              allocatable, intent(out) :: utilde(:)
         type(image),                      allocatable, intent(out) :: utilde_real(:)
         integer,                          intent(out)              :: d_tilde
         !> squared singular values of the representative set.
@@ -1008,23 +861,15 @@ contains
                 &memory budget would have allowed ',d_budget,'.'
         endif
         call flush(logfhandle)
-        allocate(utilde(d_tilde), utilde_real(d_tilde))
+        allocate(utilde_real(d_tilde))
         do q = 1, d_tilde
             nrm = sqrt(max(eval(q), DTINY))
-            ! Build the unit-norm orthonormal basis vector as a CLEAN plain image via image arithmetic on
-            ! the (verified band-limited) representatives, rather than raw rmat-pointer math on padded
-            ! reconstructor buffers.
+            ! the unit-norm basis vector by image arithmetic on the band-limited representatives
             call utilde_real(q)%copy(realvols(1))
             call utilde_real(q)%zero_and_unflag_ft
             do i = 1, nreal
                 call utilde_real(q)%add(realvols(i), real(evec(i,q)/nrm))
             end do
-            ! set_rmat(...,.false.) then fft then expand_exp -- NEVER add(), which leaves the reconstructor
-            ! flagged as Fourier and silently propagates an untransformed grid
-            call init_basis_reconstructor(params, build, utilde(q))
-            call utilde(q)%set_rmat(utilde_real(q)%get_rmat(), .false.)
-            call utilde(q)%fft
-            call utilde(q)%expand_exp
         end do
         if( present(svals) )then
             allocate(svals(d_tilde))
@@ -1074,22 +919,20 @@ contains
         deallocate(nrm_r, nrm_t, Mwork, V, ev)
     end subroutine align_basis_to_reference
 
-    !> Turn a set of real-space basis volumes into embedding-ready column reconstructors.
-    subroutine basis_recs_from_images( params, build, imgs, ncomp, basis_recs )
-        class(parameters),                intent(inout)            :: params
-        type(builder),                    intent(inout)            :: build
-        integer,                          intent(in)               :: ncomp
-        type(image),                      intent(inout)            :: imgs(ncomp)
-        type(reconstructor),              allocatable, intent(out) :: basis_recs(:)
-        integer :: q
-        allocate(basis_recs(ncomp))
+    !> A set of real-space basis volumes as model volumes prepared for the gather
+    subroutine basis_vols_from_images( imgs, ncomp, basis_vols )
+        integer,                                intent(in)    :: ncomp
+        type(image),                            intent(inout) :: imgs(ncomp)
+        type(flex_lattice_volume), allocatable, intent(out)   :: basis_vols(:)
+        integer :: q, ldim(3)
+        allocate(basis_vols(ncomp))
         do q = 1, ncomp
-            call init_basis_reconstructor(params, build, basis_recs(q))
-            call basis_recs(q)%set_rmat(imgs(q)%get_rmat(), .false.)
-            call basis_recs(q)%fft
-            call basis_recs(q)%expand_exp
+            ldim = imgs(q)%get_ldim()
+            call basis_vols(q)%new(ldim(1), imgs(q)%get_smpd())
+            call basis_vols(q)%set_image(imgs(q))
+            call basis_vols(q)%prepare
         end do
-    end subroutine basis_recs_from_images
+    end subroutine basis_vols_from_images
 
     !> Project a stack of volumes onto the orthogonal complement of an ORTHONORMAL basis stack.
     !! Used to isolate what an EM update ADDS to the current basis, so two half-updates can be

@@ -519,8 +519,8 @@ contains
         logical                    :: l_done, l_gdone
         character(len=24), parameter :: keys(*) = [character(len=24) :: &
             'neigs', 'npreimages', 'preimage_auto', 'n_probe_iters', 'nkern', 'state_axis', &
-            'state_placement', 'min_neff', 'min_state_frac', 'column_separation', 'rec_backend', &
-            'rec_states_backend', 'maxits_pcg', 'rtol', 'lp', 'box_crop', 'smpd_target', 'umap']
+            'state_placement', 'min_neff', 'min_state_frac', 'column_separation', &
+            'maxits_rec', 'rtol', 'lp', 'box_crop', 'smpd_target', 'umap']
         directory = self%stage_directory(inode, 'flex', l_done)
         project = directory%to_char()//'/flex.simple'
         ! a child's mean: its parent's recB map (stage B's starting map, all rows) of the state it holds
@@ -532,7 +532,7 @@ contains
         endif
         call prepare_tree_flex(node, project, mean, ready, l_write=.not. l_done)
         if( .not. ready ) return
-        if( .not. params%pcg_mskfile%is_blank() ) mask = params%pcg_mskfile
+        if( .not. params%mskfile%is_blank() ) mask = params%mskfile
         if( allocated(self%jparent) )then
             ! a child's mask: the parent's recB0 maps (its seeding states, full box) of the states its rows occupy
             parent = self%jparent
@@ -591,7 +591,7 @@ contains
             call flex_cline%set('vol1', mean)
             call flex_cline%set('rec_states', 'yes')
             if( self%nrows >= FLEX_WIDE_PTCLS ) call flex_cline%set('nthr', params%nthr)
-            if( .not. mask%is_blank() ) call flex_cline%set('pcg_mskfile', mask)
+            if( .not. mask%is_blank() ) call flex_cline%set('mskfile', mask)
             call self%execute_stage(flex_runner, flex_cline, stage_dir)
             call flex_cline%kill
         end subroutine fit
@@ -663,7 +663,7 @@ contains
             call self%stage_command(params, kdir//'/s.simple', 'site_rank', rank_cline)
             call rank_cline%delete('nparts')
             call rank_cline%set('infile', get_fpath(fit)//'flex_pca_coordinates.txt')
-            call rank_cline%set('pcg_mskfile', sdir//'/site_'//int2str_pad(k, 2)//'.mrc')
+            call rank_cline%set('mskfile', sdir//'/site_'//int2str_pad(k, 2)//'.mrc')
             call self%execute_stage(xrank, rank_cline, kdir)
             call rank_cline%kill
             deallocate(rank_cline)
@@ -787,7 +787,6 @@ contains
             call refine_cline%set('trail_rec', 'no')
             call refine_cline%set('m_estimator', 'no')
             call refine_cline%set('objfun', 'euclid')
-            call refine_cline%set('rec_backend', 'pcg')
             ! unmasked references: the node mask kept fewer closed rows together on the closed lineage (clin21 vs clin19)
             do i = 1, size(keys)
                 call refine_cline%copy_arg(cline, trim(keys(i)))

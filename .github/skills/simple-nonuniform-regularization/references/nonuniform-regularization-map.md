@@ -33,24 +33,22 @@ has no gold-standard stage), and does not enable NU on the class-average route.
 
 Owners:
 
-- `volassemble_exec` in
-  `src/main/strategies/parallelization/simple_volassemble_strategy.f90`, on
-  the caller's `(params, build)`: the distributed `refine3D` master runs it on
-  its own builder; `run_volassemble` (behind `commander_volassemble` in
-  `simple_commanders_rec_distr.f90`) builds its own for command-line callers
-- the PCG master in `simple_rec3D_pcg_strategy.f90`, whose project handoff is
-  `filter_pcg_nonuniform_maps` in the same strategy module
-- `nonuniform_filter_state` in `src/main/volume/simple_nu_state_filter.f90`,
-  shared by both backends: the per-state NU competition
+- the PCG master (`rec3D_master_exec` in
+  `src/main/strategies/parallelization/simple_rec3D_exec.f90`), on the
+  caller's `(params, build)` (the `refine3D` master through
+  `assemble_refine3D_rec`); its project handoff is `filter_rec_nonuniform_maps`
+  in the same module
+- `nonuniform_filter_state` in `src/main/volume/simple_nu_state_filter.f90`:
+  the per-state NU competition
 
-High-level order for each state in gridding assembly:
+High-level order for each state in the PCG master:
 
-1. Reduce the partition-local even/odd sums (trailing blend when active).
-2. Restore the even/odd pair (`restore_gridding_pair`: deapodized, soft sphere
-   at `msk_crop` once), keep the halves as written as the NU inputs (and the
-   ML-regularized pair as the auxiliary inputs when `ml_reg=yes`), and write
-   the FSC and resolution diagnostics.
-3. Restore and write the merged state volume.
+1. Reduce the parts' raw even/odd sums (trailing blend when active) and solve
+   the base pair.
+2. Write the base pair (also as `_unfil`), the FSC and resolution diagnostics
+   of the base pair; with `ml_reg=yes` solve the regularized pair (the
+   auxiliary NU member).
+3. Write the shipped halves, the merged state volume and its support sidecar.
 4. `nonuniform_filter_state`:
    - under active `automsk`, build the conservative density envelope of the
      base pair (`automask3D` at `envmsklp`); `automsk=nu` writes it as
@@ -80,8 +78,7 @@ Mask artifact compatibility is
 `state_mask_is_compatible(mskfile_state, box, smpd, exists, compatible)` in
 `src/main/volume/simple_vol_pproc_policy.f90`: all three dimensions match the
 box and the sampling distance matches within tolerance. It protects reused
-mask artifacts (the lag-one NU-evidence mask of the gridding `envfsc` in
-volume assembly, postprocess, the solve3D final reconstruction), not NU
+mask artifacts (the lag-one masks of volume assembly, postprocess, the solve3D final reconstruction), not NU
 support.
 
 Artifacts:
@@ -211,7 +208,7 @@ end to end with `simple_exec prg=nu_filt3D` on a refined half-map pair.
 For code changes, consider:
 
 - `simple_exec prg=nu_filt3D` before and after the change on the same maps
-- the `VOLASSEMBLE` bench report's NU split before and after
+- the `REC_ASSEMBLE` bench report's NU split before and after
 - checking nonuniform mode still falls back to regular references before
   `_nu_filt` files exist
 - checking multi-state automask naming and compatibility

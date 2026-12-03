@@ -106,7 +106,7 @@ subroutine run_cont_refine3D_gate( nthr, metrics_file, all_ok, nu_handoff_only )
     use simple_image,              only: image
     use simple_commanders_refine3D, only: commander_refine3D, commander_refine3D_auto, commander_refine3D_local
     use simple_cartft_pose_opt,    only: right_increment_rotation
-    use simple_refine3D_fnames,    only: refine3D_reproj_model_fname, refine3D_trail_manifest_fname
+    use simple_refine3D_fnames,    only: refine3D_reproj_model_fname, refine3D_rec_trail_manifest_fname
     use simple_trail_chain_manifest, only: trail_chain_manifest, TRAIL_MANIFEST_OK
     use simple_test_gate,          only: test_gate, NO_FLOOR
     use simple_test_truth_metrics, only: pair_pose_error, group_errors, axis_operator
@@ -565,8 +565,6 @@ subroutine run_cont_refine3D_gate( nthr, metrics_file, all_ok, nu_handoff_only )
         call cl%set('mskdiam',   MSKDIAM)
         call cl%set('maxits',    1)
         call cl%set('nthr',      nthr)
-        ! the producer's backend (base refine3D: gridding); rec_backend is part of the reference settings staging matches
-        call cl%set('rec_backend', 'gridding')
         call xlocal%execute(cl)
         call cl%kill
         staged_base = refine3D_startvol_fname(1)
@@ -759,7 +757,7 @@ subroutine run_cont_refine3D_gate( nthr, metrics_file, all_ok, nu_handoff_only )
         call xrefine3D%execute(cl)
         call cl%kill
         call out%read(simple_abspath(string(PROJNAME//'.simple')))
-        call manifest%read(refine3D_trail_manifest_fname(1), mstatus)
+        call manifest%read(refine3D_rec_trail_manifest_fname(1), mstatus)
         call out%os_ptcl3D%get_group_update_counts('state', 1, nrep, nsmp)
         call gate%check(dir//'_trailing_population_of_the_current_sample', &
             &mstatus == TRAIL_MANIFEST_OK .and. nint(manifest%get_mrep()) == nrep(1))

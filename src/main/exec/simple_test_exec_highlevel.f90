@@ -2,12 +2,12 @@
 module simple_test_exec_highlevel
 use simple_cmdline,                   only: cmdline
 use simple_commanders_test_highlevel, only: commander_test_mini_stream, commander_test_simulate_particles, &
-                                            commander_test_simulated_workflow, commander_test_pcg_recon, &
-                                            commander_test_pcg_precond_bench, &
-                                            commander_test_pcg_frac_update, commander_test_rec3D_backends, &
+                                            commander_test_simulated_workflow, commander_test_rec3D_solve, &
+                                            commander_test_rec3D_precond_bench, &
+                                            commander_test_rec3D_frac_update, &
                                             commander_test_solve3D_addon, commander_test_cont_refine3D_1jxy, &
                                             commander_test_cont_refine3D_bench, commander_test_polar_matching_bench, &
-                                            commander_test_rec_insert_bench, commander_test_pcg_accum_bench, &
+                                            commander_test_rec3D_accum_bench, &
                                             commander_test_pose_student, commander_test_pose_student_bench, &
                                             commander_test_center_ptcls, commander_test_class_student, &
                                             commander_test_particle_sieving_2, &
@@ -36,14 +36,12 @@ type(commander_test_center_ptcls)                :: xcenter_ptcls
 type(commander_test_class_student)               :: xclass_student
 type(commander_test_particle_sieving_2)          :: xparticle_sieving_2
 type(commander_test_polar_matching_bench)        :: xpolar_matching_bench
-type(commander_test_rec_insert_bench)            :: xrec_insert_bench
-type(commander_test_pcg_accum_bench)             :: xpcg_accum_bench
+type(commander_test_rec3D_accum_bench)             :: xrec3D_accum_bench
 type(commander_test_multistate_workflows)        :: xmultistate_workflows
 type(commander_test_state_fixture)               :: xstate_fixture
-type(commander_test_pcg_recon)                   :: xpcg_recon
-type(commander_test_pcg_precond_bench)           :: xpcg_precond_bench
-type(commander_test_pcg_frac_update)             :: xpcg_frac_update
-type(commander_test_rec3D_backends)              :: xrec3D_backends
+type(commander_test_rec3D_solve)                   :: xrec3D_solve
+type(commander_test_rec3D_precond_bench)           :: xrec3D_precond_bench
+type(commander_test_rec3D_frac_update)             :: xrec3D_frac_update
 type(commander_test_flex_pca_blobs)              :: xflex_pca_blobs
 type(commander_test_write_state_weights_labels)  :: xwrite_state_weights_labels
 type(commander_test_write_state_weights_mixed)   :: xwrite_state_weights_mixed
@@ -86,24 +84,20 @@ contains
                 call xparticle_sieving_2%execute(cline)
             case( 'polar_matching_bench' )
                 call xpolar_matching_bench%execute(cline)
-            case( 'rec_insert_bench' )
-                call xrec_insert_bench%execute(cline)
-            case( 'pcg_accum_bench' )
-                call xpcg_accum_bench%execute(cline)
+            case( 'rec3D_accum_bench' )
+                call xrec3D_accum_bench%execute(cline)
             case( 'multistate_workflows' )
                 call xmultistate_workflows%execute(cline)
             case( 'state_fixture' )
                 call xstate_fixture%execute(cline)
             case( 'simulated_workflow' )
                 call xsimulated_workflow%execute(cline)
-            case( 'pcg_recon' )
-                call xpcg_recon%execute(cline)
-            case( 'pcg_precond_bench' )
-                call xpcg_precond_bench%execute(cline)
-            case( 'pcg_frac_update' )
-                call xpcg_frac_update%execute(cline)
-            case( 'rec3D_backends' )
-                call xrec3D_backends%execute(cline)
+            case( 'rec3D_solve' )
+                call xrec3D_solve%execute(cline)
+            case( 'rec3D_precond_bench' )
+                call xrec3D_precond_bench%execute(cline)
+            case( 'rec3D_frac_update' )
+                call xrec3D_frac_update%execute(cline)
             case( 'flex_pca_blobs' )
                 call xflex_pca_blobs%execute(cline)
             case( 'write_state_weights_labels' )

@@ -117,6 +117,9 @@ Each stage is configured through the shared solve3D stage controller with
 - `update_frac` is deleted from emitted refine3D child commands
 - `snr_noise_reg` is set from the stage controls
 - early Gaussian reference filtering remains available through stage policy
+- the stage reconstructs by PCG, as every stage does (2026-12-02; gridding
+  before), on the spherical support at `mskdiam`; the class averages carry
+  no CTF (`ctfflag=no`), which the PCG transfer honours
 
 For multi-state runs, class-average stages 1 and 2 run direct `refine=shc`,
 as particle-based multi-state `solve3D` does (ruling of 18 October 2026;

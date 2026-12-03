@@ -11,7 +11,7 @@ adapter of the library's Levenberg-Marquardt engine, `lm_solve` in `src/utils/ma
 which the Cartesian pose solve (`cftc/`) also runs on; its contract is `lm_optimizer.md`. It owns no objective:
 the cost, its gradient and the meaning and scale of `x` belong to the client (shift searches in `pftc/`
 and `image/simple_ftexp_shsrch`, CTF fitting, `volume/simple_volpft_symsrch`, `quality/`; PCG:
-`volume/simple_reconstructor_pcg`, `simple_pcg_atomic_prior`, `flex/fit/simple_flex_pca_pcg`; NLCG:
+`volume/simple_reconstructor`, `simple_rec_atomic_prior`, `flex/fit/simple_flex_pca_coupled_op`; NLCG:
 `strategies/parallelization/simple_rec3D_wave_strategy`). A wrong result is usually the client's cost
 or gradient: check those first.
 
@@ -71,7 +71,7 @@ Silent ones first: nothing reports these.
 - `pcg_solve` needs `apply` and `precond` symmetric positive definite. Non-positive curvature returns
   `stop_reason='indefinite'`, `converged=.false.`, no error (one cold retry if `cold_restart` and the
   start was warm): the caller checks. `rtol <= 0` runs `maxits`. Contract:
-  `doc/policies/3D/reconstruct3D_pcg_policy.md`.
+  `doc/policies/3D/reconstruct3D_policy.md`.
 - `nlcg_solve` (contract: `doc/policies/3D/wave_model_policy.md` 6.1): `indefinite` and `no_descent`
   return without error; `line_losses` compare only with each other within one iteration, not with
   `eval`; `project` must satisfy P^2 = P. Both engines stop (`THROW_HARD`) on a size mismatch and
@@ -90,7 +90,7 @@ Silent ones first: nothing reports these.
 - `build/bin/simple_test_exec test=unit_numerics suite=optimisers` (spec bookkeeping, L-BFGS-B, DE,
   simplex, `lm` L1-L6, PCG with cold restart) and `suite=nonlinear_conjugate_gradient`; all of `unit_numerics`
   takes about 2 s. Clients: `suite=shift_search` (`ftexp_shsrch`), `test=unit_pftc_align2D3D`.
-- PCG engine: `test=pcg_recon`, `test=lib_reconstruction` (its wave reconstruction takes about five
+- PCG engine: `test=rec3D_solve`, `test=lib_reconstruction` (its wave reconstruction takes about five
   minutes), `unit_reconstruction`, `unit_heterogeneity`.
 - Each factory client's solver is one private constant (its testers run both): `lm` for the polar joint mode
   (`SHSRCH_JOINT_SOLVER`) and `quality_logistic` (`LOGISTIC_SOLVER`); `lbfgsb` for the polar shift mode

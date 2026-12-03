@@ -199,7 +199,7 @@ end type prob_insert_table
 !! the committed pose's weight and its extra poses as Euler triplets, absolute stored shifts and weights. setup
 !! lays the structure out from the part's table (counts, weights, slots); the search fills a particle's slots
 !! when it commits the particle's pose (strategy3D_prob, through candidate_pose, the rule the committed pose is
-!! converted by); calc_3Drec inserts. The weights of a particle sum to 1, so the reconstruction's mass is the
+!! converted by); the reconstruction worker inserts. The weights of a particle sum to 1, so the reconstruction's mass is the
 !! particle count as without the extras
 type :: prob_insert_poses
     integer              :: nptcls = 0, npose = 0

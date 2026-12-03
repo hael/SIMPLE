@@ -153,9 +153,9 @@ Preserve the sample-once-and-reproduce contract between the owner's draw
 
 Inspect:
 
-- `src/main/strategies/parallelization/simple_volassemble_strategy.f90`
-  (`volassemble_exec`; trailing blend, chain and gridding pair I/O inside
-  `restore_state_from_parts`)
+- `src/main/strategies/parallelization/simple_rec3D_exec.f90`
+  (`rec3D_master_exec`; trailing blend and chain I/O,
+  `set_chain_blend_weights`)
 - `src/main/volume/simple_halfmap_diagnostics.f90`
 
 Remember that volume assembly blends the current partial accumulators with the

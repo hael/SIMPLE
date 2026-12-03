@@ -3,19 +3,15 @@
 ! population placement, weights and latent deconvolution. Fixed seeds. The fast suite uses the
 ! compact numerical fixtures; the library suite deconvolves 20000 particles at realistic noise.
 module simple_flex_pca_tester
-use simple_core_module_api,               only: dp, DPI, CMPLX_ZERO, OSMPL_PAD_FAC, KBWINSZ, KBALPHA, &
+use simple_core_module_api,               only: dp, DPI, CMPLX_ZERO, OSMPL_PAD_FAC, &
     &fdim, file_exists, fplane_type, string
 use simple_defs_flex,                     only: FLEX_MAX_BW_GROW
 use simple_syslib,                        only: del_file
 use simple_parameters,                    only: parameters
 use simple_sp_project,                    only: sp_project
-use simple_reconstructor,                 only: reconstructor, insert_planes_multi
-use simple_image,                         only: image
+use simple_flex_lattice_volume,           only: flex_lattice_volume
+use simple_rec_samples,                   only: rec_samples
 use simple_ori,                           only: ori
-use simple_sym,                           only: sym
-use simple_kbinterpol,                    only: kbinterpol
-use simple_linalg,                        only: jacobi
-use simple_gridding,                      only: prep3D_inv_kbenvelope4mul
 use simple_rnd,                           only: seed_rnd_fixed
 use simple_flex_pca_embedding_io,         only: write_embedding_cache, read_embedding_cache, write_noise_scale, &
     &read_noise_scale, write_deconv_block, read_deconv_block
@@ -29,10 +25,7 @@ use simple_flex_pca_posterior,            only: probe_solve_plain
 use simple_flex_pca_polar,                only: polar_grid_build, polar_project_recs, polar_assign_directions
 use simple_flex_pca_plane_cache,          only: plane_cache_contract_header, &
     &plane_cache_master_matches, plane_cache_worker_matches
-use simple_flex_reconstructor_latent_ops, only: project_fplanes_mean_basis, &
-    &solve_coupled_basis_exp, LATENT_WDIM
-use simple_flex_pca_pcg,                  only: flex_pcg_t, flex_pcg_outcome_t
-use simple_flex_pca_basis,                only: cross_half_subspace_angles
+use simple_flex_reconstructor_latent_ops, only: project_fplanes_mean_basis
 use simple_flex_pca_crossfsc,             only: COV_XFSC_FNAME
 use simple_flex_probe_fit,                only: flex_probe_fit, fit_estep_former_polar, xfsc_paired_record, &
     &polar_ring_gram, polar_ring_selfpower
@@ -56,7 +49,6 @@ contains
         call test_assign_directions()
         call test_state_weights()
         call test_deconvolution(4000, 0.5d0, 5.d0)
-        call test_mstep_toy()
     end subroutine run_all_flex_pca_tests
 
     subroutine run_all_flex_pca_lib_tests()
@@ -613,10 +605,10 @@ contains
             end do
         end do
         fit%model%ncomp = NC
-        allocate(fit%model%basis_recs(NC))
-        call prepare_reconstructor(fit%model%mean_rec, r0)
+        allocate(fit%model%basis_vols(NC))
+        call prepare_volume(fit%model%mean_vol, r0)
         do q = 1, NC
-            call prepare_reconstructor(fit%model%basis_recs(q), rq(:,:,:,q))
+            call prepare_volume(fit%model%basis_vols(q), rq(:,:,:,q))
         end do
         call o%new(.false.)
         call o%set_euler([0.0, 0.0, 0.0])
@@ -633,8 +625,8 @@ contains
         fpl%frlims(2,:) = [-lim,lim]
         fpl%nyq = pf*BAND
         allocate(fit%iter%mean_fpl(NTHR), fit%iter%basis_fpls(NC,NTHR), fit%iter%mean_es(NTHR))
-        call project_fplanes_mean_basis(fit%model%mean_rec, fit%model%basis_recs, o, fpl, &
-            &fit%iter%mean_fpl(1), fit%iter%basis_fpls(:,1), apply_ctf_amp=.true.)
+        call project_fplanes_mean_basis(fit%model%mean_vol, fit%model%basis_vols, o, fpl, &
+            &fit%iter%mean_es(1), fit%iter%mean_fpl(1), fit%iter%basis_fpls(:,1), apply_ctf_amp=.true.)
         fpl%cmplx_plane = fit%iter%mean_fpl(1)%cmplx_plane
         do q = 1, NC
             fpl%cmplx_plane = fpl%cmplx_plane + real(COEFF(q))*fit%iter%basis_fpls(q,1)%cmplx_plane
@@ -665,7 +657,7 @@ contains
         allocate(fit%estep%wr_es(fit%estep%nk_es,NTHR), fit%estep%wrd_es(fit%estep%nk_es,NTHR))
         allocate(fit%estep%Reb_es(0:NC,NTHR))
         rot = o%get_mat()
-        call polar_project_recs(fit%model%mean_rec, fit%model%basis_recs, NC, rot, fit%estep%pg_es, bank)
+        call polar_project_recs(fit%model%mean_vol, fit%model%basis_vols, NC, rot, fit%estep%pg_es, bank)
         do q = 0, NC
             do r = 1, fit%estep%nsamp_es
                 fit%estep%UsallE(2*r-1,q,1) = fit%estep%pg_es%sqwq(r)*real(bank(r,q))
@@ -683,11 +675,11 @@ contains
         allocate(fit%iter%Gth(NC,NC,NTHR), fit%iter%bth(NC,NTHR), fit%iter%cth(NC,NTHR))
         allocate(fit%diag%sec_ring_thr(NTHR), fit%diag%sec_exact_thr(NTHR), &
             &fit%diag%sec_solve_thr(NTHR), source=0.d0)
-        call fit_estep_former_polar(fit, fit%model%mean_rec, o, fpl, 1, 1, a, e_mm, myv)
+        call fit_estep_former_polar(fit, fit%model%mean_vol, o, fpl, 1, 1, a, e_mm, myv)
         G = fit%iter%Gth(:,:,1); b = fit%iter%bth(:,1); c = fit%iter%cth(:,1)
         call direct_polar_stats(fit%estep%UsallE(:,:,1), fit%estep%xws_es(:,1), &
             &fit%estep%wrd_es(:,1), Ghi, bhi, chi, ehi, myhi)
-        call direct_cartesian_stats(fit%model%mean_rec, fit%model%basis_recs, o, fpl, RHYB, &
+        call direct_cartesian_stats(fit%model%mean_vol, fit%model%basis_vols, o, fpl, RHYB, &
             &Glref, blref, clref, elref, mylref)
         Gsame = Ghi + Glref; bsame = bhi + blref; csame = chi + clref
         esame = ehi + elref; mysame = myhi + mylref
@@ -696,7 +688,7 @@ contains
             ring_fraction = min(ring_fraction, &
                 &abs(Ghi(q,q))/max(abs(Gsame(q,q)),tiny(1.0_dp)))
         end do
-        call direct_cartesian_stats(fit%model%mean_rec, fit%model%basis_recs, o, fpl, BAND, &
+        call direct_cartesian_stats(fit%model%mean_vol, fit%model%basis_vols, o, fpl, BAND, &
             &Gref, bref, cref, eref, myref)
 
         full_rel = stats_relerr(G, b, c, e_mm, myv, Gsame, bsame, csame, esame, mysame)
@@ -742,14 +734,13 @@ contains
             val = exp(-sum((xyz-centre)**2)/(2.0*sigma2))
         end function blob
 
-        subroutine prepare_reconstructor( rec, rmat )
-            type(reconstructor), intent(inout) :: rec
-            real,                intent(in)    :: rmat(BOX,BOX,BOX)
-            call rec%new_accumulator(params, project, expand=.true., wthreads=.false.)
-            call rec%set_rmat(rmat, .false.)
-            call rec%fft
-            call rec%expand_exp
-        end subroutine prepare_reconstructor
+        subroutine prepare_volume( vol, rmat )
+            type(flex_lattice_volume), intent(inout) :: vol
+            real,                      intent(in)    :: rmat(BOX,BOX,BOX)
+            call vol%new(BOX, params%smpd_crop)
+            call vol%set_rmat(rmat)
+            call vol%prepare
+        end subroutine prepare_volume
 
         subroutine build_exact_positions( hs, ks, npos )
             integer,              allocatable, intent(out) :: hs(:), ks(:)
@@ -811,40 +802,34 @@ contains
             end do
         end subroutine direct_polar_stats
 
+        !> the Cartesian statistics of the half-plane disc khi, one gather per lattice point (the oracle the
+        !! former's ring/exact split must reproduce)
         subroutine direct_cartesian_stats( rec0, recs, ori_here, plane, khi, &
                 &Go, bo, co, eo, myo )
-            type(reconstructor), intent(in)    :: rec0, recs(NC)
-            class(ori),          intent(inout) :: ori_here
-            type(fplane_type),   intent(in)    :: plane
-            integer,             intent(in)    :: khi
-            real(dp),            intent(out)   :: Go(NC,NC), bo(NC), co(NC), eo, myo
-            type(kbinterpol) :: kb
-            real             :: rmat(3,3), loc(3), wx(LATENT_WDIM), wy(LATENT_WDIM), wz(LATENT_WDIM)
-            integer          :: h, kk, iq, jq, win(2,3), lb(3), ub(3)
-            logical          :: l_conjg
-            complex          :: u0, uq(NC), val, tf, yv
-            complex(dp)      :: u0d, yd
+            type(flex_lattice_volume), intent(in)    :: rec0, recs(NC)
+            class(ori),                intent(inout) :: ori_here
+            type(fplane_type),         intent(in)    :: plane
+            integer,                   intent(in)    :: khi
+            real(dp),                  intent(out)   :: Go(NC,NC), bo(NC), co(NC), eo, myo
+            type(rec_samples) :: smp1
+            real              :: rmat(3,3), loc(3,1)
+            integer           :: h, kk, iq, jq
+            complex           :: u0, uq(NC), val(1), tf, yv
+            complex(dp)       :: u0d, yd
             Go = 0.d0; bo = 0.d0; co = 0.d0; eo = 0.d0; myo = 0.d0
-            kb   = kbinterpol(KBWINSZ, KBALPHA)
             rmat = ori_here%get_mat()
-            lb   = lbound(rec0%cmat_exp); ub = ubound(rec0%cmat_exp)
             do kk = -khi, 0
                 do h = -khi, merge(0,khi,kk==0)
                     if( h*h + kk*kk > khi*(khi+1) ) cycle
-                    loc = real(h)*rmat(1,:) + real(kk)*rmat(2,:)
-                    l_conjg = loc(1) < 0.
-                    if( l_conjg ) loc = -loc
-                    call oracle_weights(kb, loc, win, wx, wy, wz)
-                    if( any(win(1,:) < lb) .or. any(win(2,:) > ub) ) cycle
+                    loc(:,1) = real(h)*rmat(1,:) + real(kk)*rmat(2,:)
+                    call rec0%point_samples(smp1, loc)
                     tf = plane%transfer_plane(h,kk)
                     yv = plane%cmplx_plane(h,kk)
-                    val = oracle_gather(rec0, win, wx, wy, wz)
-                    if( l_conjg ) val = conjg(val)
-                    u0 = tf*val
+                    call rec0%gather(smp1, val)
+                    u0 = tf*val(1)
                     do iq = 1, NC
-                        val = oracle_gather(recs(iq), win, wx, wy, wz)
-                        if( l_conjg ) val = conjg(val)
-                        uq(iq) = tf*val
+                        call recs(iq)%gather(smp1, val)
+                        uq(iq) = tf*val(1)
                     end do
                     u0d = cmplx(u0,kind=dp); yd = cmplx(yv,kind=dp)
                     eo  = eo  + real(conjg(u0d)*u0d,dp)
@@ -864,46 +849,8 @@ contains
                     Go(iq,jq) = Go(jq,iq)
                 end do
             end do
+            call smp1%kill
         end subroutine direct_cartesian_stats
-
-        subroutine oracle_weights( kb, loc, win, wx, wy, wz )
-            type(kbinterpol), intent(in)  :: kb
-            real,             intent(in)  :: loc(3)
-            integer,          intent(out) :: win(2,3)
-            real,             intent(out) :: wx(LATENT_WDIM), wy(LATENT_WDIM), wz(LATENT_WDIM)
-            real    :: base(3), w3(3), s
-            integer :: d, iw
-            iw = ceiling(KBWINSZ - 0.5)
-            win(1,:) = nint(loc) - iw
-            win(2,:) = nint(loc) + iw
-            base = real(win(1,:)) - loc
-            do d = 1, LATENT_WDIM
-                w3 = kb%apod(base + real(d-1))
-                wx(d) = w3(1); wy(d) = w3(2); wz(d) = w3(3)
-            end do
-            s = sum(wx)
-            if( abs(s) > epsilon(1.0) )then; wx = wx/s; else; wx = 1.0/real(LATENT_WDIM); endif
-            s = sum(wy)
-            if( abs(s) > epsilon(1.0) )then; wy = wy/s; else; wy = 1.0/real(LATENT_WDIM); endif
-            s = sum(wz)
-            if( abs(s) > epsilon(1.0) )then; wz = wz/s; else; wz = 1.0/real(LATENT_WDIM); endif
-        end subroutine oracle_weights
-
-        complex function oracle_gather( rec, win, wx, wy, wz ) result( val )
-            type(reconstructor), intent(in) :: rec
-            integer,             intent(in) :: win(2,3)
-            real,                intent(in) :: wx(LATENT_WDIM), wy(LATENT_WDIM), wz(LATENT_WDIM)
-            integer :: ix, iy, iz
-            val = CMPLX_ZERO
-            do iz = 1, LATENT_WDIM
-                do iy = 1, LATENT_WDIM
-                    do ix = 1, LATENT_WDIM
-                        val = val + rec%cmat_exp(win(1,1)+ix-1,win(1,2)+iy-1,win(1,3)+iz-1) * &
-                            &(wx(ix)*wy(iy)*wz(iz))
-                    end do
-                end do
-            end do
-        end function oracle_gather
 
         real(dp) function stats_relerr( Ga, ba, ca, ea, ma, Ge, be, ce, ee, me ) result( err )
             real(dp), intent(in) :: Ga(NC,NC), ba(NC), ca(NC), ea, ma
@@ -1027,350 +974,5 @@ contains
         end subroutine init_context
 
     end subroutine test_flex_crossfsc
-
-    !> Coupled two-component M-step on known noiseless planes, with a dense PCG reference.
-    subroutine test_mstep_toy()
-        integer,             parameter           :: BOX            = 8, NC = 2, NPROJ = 40, BAND = 3
-        integer,             parameter           :: NPAIRS         = (NC*(NC+1))/2
-        real(dp),            parameter           :: SUBSPACE_FLOOR = 0.90_dp
-        class(parameters),   allocatable, target :: params
-        class(sp_project),   allocatable         :: project
-        class(sym),          allocatable         :: c1
-        class(flex_pcg_t),   allocatable         :: pcg
-        type(reconstructor), allocatable         :: zero_rec, truth_recs(:), grid_recs(:), pcg_recs(:)
-        type(image),         allocatable         :: truth_imgs(:), grid_imgs(:), pcg_imgs(:), gridcorr, mask_img
-        type(fplane_type),   allocatable         :: fpls(:), basis_fpls(:), mean_fpl
-        type(ori),           allocatable         :: orientations(:)
-        type(flex_pcg_outcome_t)                 :: outcome
-        real,                allocatable         :: truth(:,:,:,:), mask(:,:,:), rho(:,:,:,:)
-        real,                allocatable         :: kacc(:,:), kpk(:,:), rhs_zero(:,:,:,:), precond_zero(:,:,:,:), bvol(:,:,:,:)
-        real,                allocatable         :: ridge_probe(:,:,:,:), h_unreg(:,:,:,:), h_reg(:,:,:,:)
-        complex,             allocatable         :: racc(:,:), rpk(:,:)
-        real(dp),            allocatable         :: z(:,:), dens(:,:,:), sv_grid(:), sv_pcg(:)
-        real(dp),            allocatable         :: hdense(:,:), bdense(:), xdense(:), xpcg(:)
-        integer,             allocatable         :: dof(:,:)
-        real(dp)                                 :: grid_cos, pcg_cos, dense_rel, dense_resid, resid_tol, condition
-        real(dp)                                 :: theta, proj, nrm, roundoff, ridge_lift(NC), ridge_rel, ridge_tol
-        real(dp)                                 :: u(3)
-        real                                     :: xyz(3), ctr, rr
-        real,                pointer             :: rp(:,:,:)
-        integer                                  :: i, j, k, q, r, n, lim, ndof, mid
-        logical,             allocatable         :: valid(:)
-        logical                                  :: dense_ok
-        write(*,'(A)') 'test_mstep_toy'
-        allocate(params, project, c1, pcg, zero_rec, mask_img)
-        allocate(truth_recs(NC), grid_recs(NC), pcg_recs(NC))
-        allocate(truth_imgs(NC), grid_imgs(NC), pcg_imgs(NC))
-        allocate(fpls(NPROJ), basis_fpls(NC), mean_fpl, orientations(NPROJ))
-        allocate(truth(BOX,BOX,BOX,NC), mask(BOX,BOX,BOX), z(NC,NPROJ), dens(NC,NC,NPROJ))
-        allocate(valid(NPROJ), source=.true.)
-        params%box        = BOX
-        params%box_crop   = BOX
-        params%box_croppd = OSMPL_PAD_FAC*BOX
-        params%smpd_crop  = 1.0
-        params%oritype    = 'cls3D'
-        call c1%new('c1')
-
-        ctr = 0.5*real(BOX+1)
-        do k = 1, BOX
-            xyz(3) = real(k)-ctr
-            do j = 1, BOX
-                xyz(2) = real(j)-ctr
-                do i = 1, BOX
-                    xyz(1) = real(i)-ctr
-                    rr = sum(xyz*xyz)
-                    mask(i,j,k) = merge(1.0, 0.0, rr <= 2.8)
-                    truth(i,j,k,1) = mask(i,j,k) * (exp(-sum((xyz-[0.8,-0.3,0.2])**2)/0.9) - &
-                        &0.55*exp(-sum((xyz-[-0.7,0.4,-0.3])**2)/1.1))
-                    truth(i,j,k,2) = mask(i,j,k) * (exp(-sum((xyz-[-0.2,0.8,0.5])**2)/0.8) - &
-                        &0.50*exp(-sum((xyz-[0.4,-0.7,-0.5])**2)/1.0))
-                end do
-            end do
-        end do
-        nrm = sqrt(sum(real(truth(:,:,:,1),dp)**2))
-        truth(:,:,:,1) = truth(:,:,:,1)/real(nrm)
-        proj = sum(real(truth(:,:,:,1),dp)*real(truth(:,:,:,2),dp))
-        truth(:,:,:,2) = truth(:,:,:,2) - real(proj)*truth(:,:,:,1)
-        nrm = sqrt(sum(real(truth(:,:,:,2),dp)**2))
-        truth(:,:,:,2) = truth(:,:,:,2)/real(nrm)
-
-        call new_empty_reconstructor(zero_rec)
-        do q = 1, NC
-            call new_empty_reconstructor(truth_recs(q))
-            call truth_recs(q)%set_rmat(truth(:,:,:,q), .false.)
-            call truth_recs(q)%fft
-            call truth_recs(q)%expand_exp
-            call new_empty_reconstructor(grid_recs(q))
-            call new_empty_reconstructor(pcg_recs(q))
-            call truth_imgs(q)%new([BOX,BOX,BOX], 1.0, wthreads=.false.)
-            call truth_imgs(q)%set_rmat(truth(:,:,:,q), .false.)
-        end do
-        call mask_img%new([BOX,BOX,BOX], 1.0, wthreads=.false.)
-        call mask_img%set_rmat(mask, .false.)
-
-        do n = 1, NPROJ
-            theta = 2.0_dp*DPI*real(n-1,dp)/real(NPROJ,dp)
-            z(1,n) = cos(theta) + 0.25_dp*cos(3.0_dp*theta)
-            z(2,n) = sin(theta) - 0.20_dp*sin(2.0_dp*theta)
-            do r = 1, NC
-                do q = 1, NC
-                    dens(q,r,n) = z(q,n)*z(r,n)
-                end do
-            end do
-        end do
-
-        call seed_rnd_fixed(20261009)
-        lim = OSMPL_PAD_FAC*BAND
-        do n = 1, NPROJ
-            call random_number(u)
-            call orientations(n)%new(.false.)
-            call orientations(n)%set_euler(real([360.0_dp*u(1), &
-                &acos(max(-1.0_dp,min(1.0_dp,2.0_dp*u(2)-1.0_dp)))*180.0_dp/DPI, 360.0_dp*u(3)]))
-            call init_reference_plane(fpls(n), lim)
-            call project_fplanes_mean_basis(zero_rec, truth_recs, orientations(n), fpls(n), mean_fpl, &
-                &basis_fpls, apply_ctf_amp=.true.)
-            fpls(n)%cmplx_plane = CMPLX_ZERO
-            do q = 1, NC
-                fpls(n)%cmplx_plane = fpls(n)%cmplx_plane + real(z(q,n))*basis_fpls(q)%cmplx_plane
-            end do
-        end do
-
-        allocate(rho(NPAIRS,size(grid_recs(1)%cmat_exp,1),size(grid_recs(1)%cmat_exp,2), &
-            &size(grid_recs(1)%cmat_exp,3)), source=0.0)
-        call insert_planes_multi(grid_recs, rho, c1, orientations, fpls, &
-            &z, dens, valid, NPROJ)
-        do q = 1, NC
-            pcg_recs(q)%cmat_exp = grid_recs(q)%cmat_exp
-        end do
-
-        call pcg%new(BOX, 1.0, NC)
-        call pcg%set_band(BAND)
-        call pcg%set_window_volume(mask_img)
-        call pcg%alloc_accum(kacc)
-        call pcg%alloc_rhs_accum(racc)
-        call pcg%accumulate(kacc, c1, orientations, fpls, dens, valid, NPROJ)
-        call pcg%accumulate_rhs(racc, c1, orientations, fpls, z, valid, NPROJ)
-        call pcg%alloc_packed(kpk)
-        call pcg%alloc_rhs_packed(rpk)
-        call pcg%fold_accum(kacc, kpk)
-        call pcg%fold_rhs(racc, rpk)
-        call pcg%finalize(kpk)
-        allocate(bvol(BOX,BOX,BOX,NC), rhs_zero(BOX,BOX,BOX,NC), &
-            &precond_zero(BOX,BOX,BOX,NC), source=0.0)
-        call pcg%finalize_rhs(rpk, bvol)
-        allocate(ridge_probe(BOX,BOX,BOX,NC), h_unreg(BOX,BOX,BOX,NC), &
-            &h_reg(BOX,BOX,BOX,NC), source=0.0)
-        mid = BOX/2
-        ridge_probe(mid,mid,mid,:) = 1.0
-        call pcg%apply_operator(ridge_probe, h_unreg)
-        ! A zero-vector preconditioner application finalizes the density-derived floors and lam.
-        call pcg%apply_precond(rhs_zero, rho, lbound(pcg_recs(1)%cmat_exp), precond_zero)
-        call pcg%apply_operator(ridge_probe, h_reg)
-        do q = 1, NC
-            ridge_lift(q) = real(h_reg(mid,mid,mid,q)-h_unreg(mid,mid,mid,q),dp)
-        end do
-        ridge_tol = 64.0_dp*real(epsilon(1.0),dp) * max(1.0_dp, &
-            &(sqrt(sum(real(h_unreg,dp)**2))+sqrt(sum(real(h_reg,dp)**2))) / &
-            &max(sqrt(sum(ridge_lift**2)),tiny(1.0_dp)))
-        h_reg = h_reg - h_unreg
-        do q = 1, NC
-            h_reg(mid,mid,mid,q) = h_reg(mid,mid,mid,q) - real(ridge_lift(q))
-        end do
-        ridge_rel = sqrt(sum(real(h_reg,dp)**2)) / max(sqrt(sum(ridge_lift**2)),tiny(1.0_dp))
-        call assemble_dense_system(pcg, bvol, mask, hdense, bdense, xdense, dof, condition, dense_ok)
-        ndof = size(xdense)
-
-        call pcg%solve(pcg_recs, rho, rpk, ndof, 0.0, outcome, 'FLEX PCG MSTEP TOY')
-        call solve_coupled_basis_exp(grid_recs, rho, NC)
-        allocate(gridcorr, source=prep3D_inv_kbenvelope4mul([BOX,BOX,BOX], 1.0))
-        call finalize_reconstructors(grid_recs, gridcorr, mask, grid_imgs)
-        call finalize_reconstructors(pcg_recs,  gridcorr, mask, pcg_imgs)
-        call cross_half_subspace_angles(truth_imgs, grid_imgs, NC, sv_grid)
-        call cross_half_subspace_angles(truth_imgs, pcg_imgs,  NC, sv_pcg)
-        grid_cos = minval(sv_grid)
-        pcg_cos  = minval(sv_pcg)
-
-        allocate(xpcg(ndof))
-        do n = 1, ndof
-            q = dof(1,n)
-            call pcg_imgs(q)%get_rmat_ptr(rp)
-            xpcg(n) = real(rp(dof(2,n),dof(3,n),dof(4,n)),dp)
-        end do
-        dense_resid = sqrt(sum((matmul(hdense,xpcg)-bdense)**2)) / &
-            &max(sqrt(sum(bdense**2)), tiny(1.0_dp))
-        dense_rel = sqrt(sum((xpcg-xdense)**2)) / max(sqrt(sum(xdense**2)), tiny(1.0_dp))
-        roundoff = 256.0_dp*real(epsilon(1.0),dp)*sqrt(real(ndof,dp))
-        ! The residual is the guard.  A factor two covers order/compiler variation around
-        ! the single-precision accumulation estimate without condition-number amplification.
-        resid_tol = 2.0_dp*roundoff
-
-        call assert_true(all(ridge_lift > 0.0_dp), &
-            &'the M-step toy dense operator includes a positive density-derived Tikhonov lift')
-        call assert_true(ridge_rel <= ridge_tol, &
-            &'the M-step toy Tikhonov lift is a diagonal shift on the supported probe')
-        call assert_true(dense_ok, 'the M-step toy dense PCG operator is positive definite')
-        call assert_true(grid_cos >= SUBSPACE_FLOOR, &
-            &'the coupled gridding M-step recovers both directions of the known blob span')
-        call assert_true(pcg_cos >= SUBSPACE_FLOOR, &
-            &'the coupled PCG M-step recovers both directions of the known blob span')
-        call assert_true(dense_resid <= resid_tol, &
-            &'the coupled PCG M-step satisfies the independently assembled dense system')
-        write(*,'(A,2(ES11.3,1X),A,ES11.3,A,ES11.3)') '  Tikhonov lift=', ridge_lift, &
-            &' off-diagonal relative error=', ridge_rel, ' tolerance=', ridge_tol
-        write(*,'(A,ES11.3,A,ES11.3)') '  min subspace cosine: gridding=', grid_cos, ' PCG=', pcg_cos
-        write(*,'(A,ES11.3,A,ES11.3)') '  PCG/dense relative-error observation=', dense_rel, &
-            &' condition=', condition
-        write(*,'(A,ES11.3,A,ES11.3,A,ES11.3)') '  dense residual=', dense_resid, &
-            &' tolerance=', resid_tol, ' accumulation estimate=', roundoff
-
-        do n = 1, NPROJ
-            call cleanup_plane(fpls(n))
-            call orientations(n)%kill
-        end do
-        call cleanup_plane(mean_fpl)
-        do q = 1, NC
-            call cleanup_plane(basis_fpls(q))
-            call truth_recs(q)%dealloc_rho; call truth_recs(q)%kill
-            call grid_recs(q)%dealloc_rho;  call grid_recs(q)%kill
-            call pcg_recs(q)%dealloc_rho;   call pcg_recs(q)%kill
-            call truth_imgs(q)%kill; call grid_imgs(q)%kill; call pcg_imgs(q)%kill
-        end do
-        call zero_rec%dealloc_rho; call zero_rec%kill
-        call gridcorr%kill; call mask_img%kill
-        call pcg%kill; call c1%kill; call project%kill
-        deallocate(params, project, c1, pcg, zero_rec)
-
-    contains
-
-        subroutine new_empty_reconstructor( rec )
-            type(reconstructor), intent(inout) :: rec
-            call rec%new_accumulator(params, project, expand=.true., wthreads=.false.)
-            call rec%reset
-            call rec%reset_exp
-        end subroutine new_empty_reconstructor
-
-        !> native lattice, k<=0, as gen_fplane4rec stores it; bound (a multiple of OSMPL_PAD_FAC),
-        !! frlims and nyq are padded
-        subroutine init_reference_plane( plane, bound )
-            type(fplane_type), intent(inout) :: plane
-            integer,           intent(in)    :: bound
-            integer :: nb
-            nb = bound / OSMPL_PAD_FAC
-            allocate(plane%cmplx_plane(-nb:nb,-nb:0), source=CMPLX_ZERO)
-            allocate(plane%transfer_plane(-nb:nb,-nb:0), source=cmplx(1.0,0.0))
-            allocate(plane%ctfsq_plane(-nb:nb,-nb:0), source=1.0)
-            plane%frlims = 0
-            plane%frlims(1,:) = [-bound,bound]
-            plane%frlims(2,:) = [-bound,bound]
-            plane%nyq = bound
-        end subroutine init_reference_plane
-
-        subroutine finalize_reconstructors( recs, correction, support, imgs )
-            type(reconstructor), intent(inout) :: recs(NC)
-            type(image),         intent(in)    :: correction
-            real,                intent(in)    :: support(BOX,BOX,BOX)
-            type(image),         intent(inout) :: imgs(NC)
-            real, pointer :: rmat(:,:,:)
-            integer       :: iq
-            do iq = 1, NC
-                recs(iq)%rho_exp = 1.0
-                call recs(iq)%compress_exp
-                call recs(iq)%ifft
-                call recs(iq)%get_rmat_ptr(rmat)
-                call imgs(iq)%new([BOX,BOX,BOX], 1.0, wthreads=.false.)
-                call imgs(iq)%set_rmat(rmat(1:BOX,1:BOX,1:BOX), .false.)
-                call imgs(iq)%mul(correction)
-                call imgs(iq)%get_rmat_ptr(rmat)
-                rmat(1:BOX,1:BOX,1:BOX) = rmat(1:BOX,1:BOX,1:BOX)*support
-            end do
-        end subroutine finalize_reconstructors
-
-        subroutine assemble_dense_system( op, rhs, support, amat, bvec, xref, indices, cond, ok )
-            class(flex_pcg_t),     intent(inout)            :: op
-            real,                  intent(in)               :: rhs(BOX,BOX,BOX,NC), support(BOX,BOX,BOX)
-            real(dp),              allocatable, intent(out) :: amat(:,:), bvec(:), xref(:)
-            integer,               allocatable, intent(out) :: indices(:,:)
-            real(dp),              intent(out)              :: cond
-            logical,               intent(out)              :: ok
-            real,     allocatable :: unit(:,:,:,:), hunit(:,:,:,:)
-            real(dp), allocatable :: awork(:,:), eval(:), evec(:,:)
-            real(dp)              :: lmax, lmin
-            integer               :: col, row, iq, ii, jj, kk, id, nrot, nsys
-            nsys = NC*count(support > 0.0)
-            allocate(indices(4,nsys))
-            id = 0
-            do iq = 1, NC
-                do kk = 1, BOX
-                    do jj = 1, BOX
-                        do ii = 1, BOX
-                            if( support(ii,jj,kk) <= 0.0 ) cycle
-                            id = id + 1
-                            indices(:,id) = [iq,ii,jj,kk]
-                        end do
-                    end do
-                end do
-            end do
-            allocate(amat(nsys,nsys), bvec(nsys), xref(nsys), source=0.0_dp)
-            allocate(unit(BOX,BOX,BOX,NC), hunit(BOX,BOX,BOX,NC), source=0.0)
-            do col = 1, nsys
-                unit = 0.0
-                unit(indices(2,col),indices(3,col),indices(4,col),indices(1,col)) = 1.0
-                call op%apply_operator(unit, hunit)
-                do row = 1, nsys
-                    amat(row,col) = real(hunit(indices(2,row),indices(3,row),indices(4,row),indices(1,row)),dp)
-                end do
-            end do
-            amat = 0.5_dp*(amat+transpose(amat))
-            do row = 1, nsys
-                bvec(row) = real(rhs(indices(2,row),indices(3,row),indices(4,row),indices(1,row)),dp)
-            end do
-            allocate(awork, source=amat)
-            allocate(eval(nsys), evec(nsys,nsys))
-            call jacobi(awork, nsys, nsys, eval, evec, nrot)
-            lmax = maxval(eval)
-            lmin = minval(eval)
-            ok = lmin > 128.0_dp*epsilon(1.0_dp)*max(1.0_dp,lmax)
-            cond = huge(1.0_dp)
-            if( ok ) cond = lmax/lmin
-            call dense_cholesky(amat, bvec, xref, ok)
-            deallocate(unit, hunit, awork, eval, evec)
-        end subroutine assemble_dense_system
-
-        subroutine dense_cholesky( amat, bvec, xvec, ok )
-            real(dp), intent(in)    :: amat(:,:), bvec(:)
-            real(dp), intent(out)   :: xvec(:)
-            logical,  intent(inout) :: ok
-            real(dp), allocatable :: lower(:,:), y(:)
-            real(dp)              :: pivot, tol
-            integer               :: ii, jj, nsys
-            if( .not. ok ) return
-            nsys = size(bvec)
-            allocate(lower(nsys,nsys), y(nsys), source=0.0_dp)
-            tol = 128.0_dp*epsilon(1.0_dp)*max(1.0_dp,maxval(abs(amat)))
-            do ii = 1, nsys
-                do jj = 1, ii
-                    pivot = amat(ii,jj) - dot_product(lower(ii,1:jj-1),lower(jj,1:jj-1))
-                    if( ii == jj )then
-                        if( pivot <= tol )then
-                            ok = .false.
-                            deallocate(lower, y)
-                            return
-                        endif
-                        lower(ii,jj) = sqrt(pivot)
-                    else
-                        lower(ii,jj) = pivot/lower(jj,jj)
-                    endif
-                end do
-            end do
-            do ii = 1, nsys
-                y(ii) = (bvec(ii)-dot_product(lower(ii,1:ii-1),y(1:ii-1)))/lower(ii,ii)
-            end do
-            do ii = nsys, 1, -1
-                xvec(ii) = (y(ii)-dot_product(lower(ii+1:nsys,ii),xvec(ii+1:nsys)))/lower(ii,ii)
-            end do
-            deallocate(lower, y)
-        end subroutine dense_cholesky
-
-    end subroutine test_mstep_toy
 
 end module simple_flex_pca_tester

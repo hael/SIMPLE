@@ -1,7 +1,7 @@
 !@descr: module defining the user interfaces for heterogeneity-analysis programs in the simple_exec suite
 module simple_ui_heterogeneity
 use simple_ui_modules
-use simple_defs_flex, only: COV_LP_DEFAULT, FLEX_PCG_MAXITS_DEFAULT, FLEX_PCG_RTOL_DEFAULT
+use simple_defs_flex, only: COV_LP_DEFAULT
 implicit none
 
 type(category_descriptor), parameter :: UI_CATEGORY = &
@@ -92,17 +92,6 @@ contains
             &components by observed spread over posterior variance and keep those above ~1.5', &
             'leading components, 0=all', .false., 0.0, &
         &visibility=UI_VIS_ADVANCED)
-        call flex_pca%add_input(UI_FILT, 'rec_states_backend', 'multi', &
-            'Backend for the final state maps (default gridding)', &
-            'Independent of rec_backend, which governs the coupled M-step. The two stages want &
-            &different estimators: the PCG M-step with a support constraint gives a markedly more &
-            &reproducible basis, while PCG state maps have been measured to spread their integrated &
-            &density several-fold across states at identical placement, which makes cross-state &
-            &difference maps mix real change with amplitude change. Gridding is therefore the default &
-            &here even when rec_backend=pcg(gridding|pcg){gridding}', &
-            '', .false., 'gridding', &
-        &choices=ui_choices([character(len=8) :: 'gridding', 'pcg']), &
-        &visibility=UI_VIS_ADVANCED)
         call flex_pca%add_input(UI_PARM, 'infile', 'file', &
             'Cached embedding to resume from', &
             'Path to a flex_pca_embedding.bin written by an earlier run. Skips the covariance &
@@ -166,28 +155,17 @@ contains
         &visibility=UI_VIS_ADVANCED)
         call flex_pca%add_input(UI_MASK, mskdiam, required_override=.false., &
             group="mask", visibility=UI_VIS_STANDARD)
-        ! preserve_default: these defaults live in apply_flex_pca_defaults, which default_audit.py does not trace
-        call flex_pca%add_input(UI_PARM, 'rec_backend', 'multi', 'Reconstruction backend', &
-        &'Backend of the coupled M-step basis solve (the state maps follow rec_states_backend); PCG solves &
-        &the same weighted least-squares problem with the support constraint inside the solve(gridding|pcg){pcg}', &
-        &'', .false., 'pcg', &
-        &choices=ui_choices([character(len=8) :: 'gridding', 'pcg']), &
-        &visibility=UI_VIS_ADVANCED, preserve_default=.true.)
-        call flex_pca%add_input(UI_FILT, 'maxits_pcg', 'num', 'PCG maximum iterations', &
-        &'Iterations of each warm-started PCG basis solve (every M-step and the merge''s joint solve); &
-        &used only when rec_backend=pcg', 'iterations{4}', .false., real(FLEX_PCG_MAXITS_DEFAULT), &
-        &visibility=UI_VIS_ADVANCED, preserve_default=.true., &
-        &activation=ui_activation_equals_any('rec_backend', [character(len=3) :: 'pcg']))
+        call flex_pca%add_input(UI_FILT, 'maxits_rec', 'num', 'PCG maximum iterations', &
+        &'Iterations of each PCG basis solve from zero (every M-step and the merge''s joint solve)', &
+        &'iterations{2}', .false., 2., visibility=UI_VIS_ADVANCED)
         call flex_pca%add_input(UI_FILT, 'rtol', 'num', 'PCG relative residual tolerance', &
         &'Stop at this true L2 relative residual (a diminishing-returns stop on the update applies too); &
-        &<=0, the default, runs exactly maxits_pcg iterations', 'tolerance{0}', &
-        &.false., FLEX_PCG_RTOL_DEFAULT, visibility=UI_VIS_ADVANCED, preserve_default=.true., &
-        &activation=ui_activation_equals_any('rec_backend', [character(len=3) :: 'pcg']))
-        call flex_pca%add_input(UI_FILT, 'pcg_mskfile', 'file', 'PCG support-constraint mask volume', &
+        &<=0, the default, runs exactly maxits_rec iterations', 'tolerance{0}', &
+        &.false., 0., visibility=UI_VIS_ADVANCED)
+        call flex_pca%add_input(UI_FILT, 'mskfile', 'file', 'PCG support-constraint mask volume', &
         &'Real-space [0,1] mask volume at the project box installed as the hard support of every PCG solve &
         &(state maps and basis); spherical mskdiam support when absent', &
-        &'e.g. automask3D_state01.mrc', .false., '', group="mask", visibility=UI_VIS_ADVANCED, &
-        &activation=ui_activation_equals_any('rec_backend', [character(len=3) :: 'pcg']))
+        &'e.g. automask3D_state01.mrc', .false., '', group="mask", visibility=UI_VIS_ADVANCED)
         call flex_pca%add_input(UI_COMP, nparts, required_override=.false., &
             group="compute", visibility=UI_VIS_ADVANCED)
         call flex_pca%add_input(UI_COMP, nthr, group="compute", visibility=UI_VIS_STANDARD)
@@ -311,10 +289,6 @@ call flex_pca%add_input(UI_FILT, 'min_state_frac', 'num', &
         &'Final low-pass limit of the frequency march', 'low-pass limit in Angstroms', &
         &.false., 6., group='filter', visibility=UI_VIS_ADVANCED)
         call refine3D_states_cavgs%add_input(UI_FILT, ml_reg, group='filter', visibility=UI_VIS_ADVANCED)
-        call refine3D_states_cavgs%add_input(UI_FILT, 'rec_backend', 'multi', 'Reconstruction backend', &
-        &'Reconstruction backend of the flex PCA initialization, the frequency march and the final maps(pcg|gridding){pcg}', &
-        &'', .false., 'pcg', group='filter', choices=ui_choices([character(len=8) :: 'pcg', 'gridding']), &
-        &visibility=UI_VIS_ADVANCED)
         call refine3D_states_cavgs%add_input(UI_MASK, mskdiam, group='mask', visibility=UI_VIS_STANDARD)
         call refine3D_states_cavgs%add_input(UI_COMP, nparts, group='compute', visibility=UI_VIS_STANDARD)
         call refine3D_states_cavgs%add_input(UI_COMP, nthr, group='compute', visibility=UI_VIS_STANDARD)

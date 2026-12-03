@@ -5,7 +5,8 @@
 ! match the Cartesian cov_herm_inner path.
 module simple_flex_pca_polar
 use simple_core_module_api, only: cmplx_zero, dp, kbalpha, kbinterpol, kbwinsz, pi, simple_exception, tiny
-use simple_reconstructor,                 only: reconstructor, exp_samples
+use simple_flex_lattice_volume,           only: flex_lattice_volume
+use simple_rec_samples,                   only: rec_samples
 use simple_flex_reconstructor_latent_ops, only: LATENT_WDIM
 implicit none
 private
@@ -177,17 +178,16 @@ contains
         self%sec_bank = 0.
     end subroutine flex_polar_bank_kill
 
-    !> Polar central sections of `nrec` reconstructors at ONE direction, all at once: one sample set
-    !! (window geometry once per sample, exp_samples), gathered from every volume; a sample outside the
-    !! lattice reads zero.
+    !> Polar central sections (S) of the mean and `nrec` basis volumes at ONE direction, all at once: one
+    !! sample set (window geometry once per sample), gathered from every volume
     subroutine polar_project_recs( rec0, recs, nrec, rotmat, g, out )
-        type(reconstructor), intent(in)  :: rec0        !< slot 0 (the mean)
-        type(reconstructor), intent(in)  :: recs(nrec)  !< slots 1..nrec (the basis)
-        integer,             intent(in)  :: nrec
-        real,                intent(in)  :: rotmat(3,3)
-        type(polar_grid_t),  intent(in)  :: g
-        complex,             intent(out) :: out(:,0:)   !< (nsamp, 0:nrec)
-        type(exp_samples) :: samples
+        type(flex_lattice_volume), intent(in)  :: rec0        !< slot 0 (the mean)
+        type(flex_lattice_volume), intent(in)  :: recs(nrec)  !< slots 1..nrec (the basis)
+        integer,                   intent(in)  :: nrec
+        real,                      intent(in)  :: rotmat(3,3)
+        type(polar_grid_t),        intent(in)  :: g
+        complex,                   intent(out) :: out(:,0:)   !< (nsamp, 0:nrec)
+        type(rec_samples) :: samples
         real, allocatable :: locs(:,:)
         real              :: hb, kb
         integer           :: j, q
@@ -199,10 +199,10 @@ contains
             locs(2,j) = hb*rotmat(1,2) + kb*rotmat(2,2)
             locs(3,j) = hb*rotmat(1,3) + kb*rotmat(2,3)
         end do
-        call samples%new(rec0, locs)
-        call samples%gather(rec0, out(1:g%nsamp,0))
+        call rec0%point_samples(samples, locs)
+        call rec0%gather(samples, out(1:g%nsamp,0))
         do q = 1, nrec
-            call samples%gather(recs(q), out(1:g%nsamp,q))
+            call recs(q)%gather(samples, out(1:g%nsamp,q))
         end do
         call samples%kill
         deallocate(locs)
@@ -254,7 +254,7 @@ contains
                 s1 = g%sn(j)*ca + g%cs(j)*sa            ! sin(phi + alpha)
                 hu =  g%rad(j) * c1
                 ku = -g%rad(j) * s1
-                ! window geometry once per sample (the x/y axes of the reconstructor's exp_samples weights)
+                ! window geometry once per sample: normalized 2D KB weights on the particle plane
                 wlox = nint(hu) - iwinsz
                 wloy = nint(ku) - iwinsz
                 bx   = real(wlox) - hu

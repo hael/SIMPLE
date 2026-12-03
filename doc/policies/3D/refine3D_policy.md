@@ -17,7 +17,7 @@ Related workflow policies:
 - [classify3D_refs_policy.md](classify3D_refs_policy.md)
 - [automasking_policy.md](automasking_policy.md)
 - [nonuniform filtering policy](../NU/nonuniform_filtering_policy.md)
-- [reconstruct3D_pcg_policy.md](reconstruct3D_pcg_policy.md)
+- [reconstruct3D_policy.md](reconstruct3D_policy.md)
 - [particle cache policy](../2D/particle_cache_policy.md)
 - [separate_alignment_and_reconstruction_for_multistate_peak_mem_reduction.md](separate_alignment_and_reconstruction_for_multistate_peak_mem_reduction.md)
 
@@ -44,7 +44,7 @@ non-Cartesian reconstruction branch.
 Particle-domain work stays in the matcher: its preparation, the probabilistic
 fills and draws, the search strategies, pose/state/shift updates, sigma updates
 during Euclidean matching, and partial reconstruction writing. Volume-domain work stays in
-`volassemble` and the volume postprocessing helpers it calls.
+the PCG master (`rec3D_master_exec`) and the volume postprocessing helpers it calls.
 
 Shared-memory and distributed `refine3D` must preserve the same scientific
 workflow and artifact contracts. Only toolbox lifetime, process launch, and
@@ -63,7 +63,7 @@ normal polar joint objective at a collapsed angular bound. It requires
 bank direction; exact bank directions are needed to isolate translation
 accuracy from view discretization. It does not use the shift-map draw.
 The simulated `refinement_loop` suite pairs this control with fixed-shift
-and unconstrained probabilistic loops, including gridding and sigma2 feedback.
+and unconstrained probabilistic loops, including reconstruction and sigma2 feedback.
 
 The public command is `refine3D`, registered in `simple_ui_refine3D.f90` and
 routed by `simple_exec_refine3D.f90`.
@@ -144,21 +144,23 @@ the n_eff readout. No table, assignment or insertion file exists: the master
 table, the table workers, the `prob_align` step and their files were retired on
 2026-11-05.
 
-`simple_volassemble_strategy.f90` owns volume assembly (`volassemble_exec`):
-reducing partials, restoring even/odd volumes, calculating FSCs, running
-volume postprocessing, writing state volumes, and updating the particles'
-resolution fields. It returns the names of the volumes each state ends with
-and leaves `params%vols` alone.
+`simple_rec3D_exec.f90` owns volume assembly (the PCG master
+`rec3D_master_exec`, which `assemble_refine3D_rec` calls with
+`filter_rec_nonuniform_maps`): reducing the parts' raw accumulators, the
+trailing blend, solving the even/odd volumes, calculating FSCs, running
+nonuniform filtering, writing state volumes, and updating the particles'
+resolution fields. It sets `params%vols`, `vols_even` and `vols_odd` to the
+volumes each state ends with.
 
 `simple_strategy_sigma2.f90` owns the canonical sigma2 commit
 (`commit_sigma2_exec`).
 
 These are strategy routines on a caller's `(params, build)` with explicit
 arguments for what differs from the caller's own settings (the thread count,
-`which_iter`, a write flag). The commanders `volassemble` and `commit_sigma2`
-are thin wrappers: their `execute(cline)` builds parameters and a builder from
-the command line and calls the routine. Both refine3D execution modes call
-`volassemble_exec` and `commit_sigma2_exec` on their own project. Standalone
+`which_iter`, a write flag). The commander `commit_sigma2` is a thin wrapper:
+its `execute(cline)` builds parameters and a builder from the command line and
+calls the routine. Both refine3D execution modes call the PCG master
+(`assemble_refine3D_rec`) and `commit_sigma2_exec` on their own project. Standalone
 reconstruction and command-line callers retain the `run_*` wrappers. A routine that runs on the caller's parameters does
 not run `params%new`: it sets the thread count it needs and the caller restores
 its own afterwards, and it draws from the random generator without a reseed
@@ -183,14 +185,14 @@ and prepared model; it retains symmetry, direction geometry and masks. The
 matcher releases all-state alignment data before reconstruction. The Cartesian
 follow-up consumes the same in-memory project and sample, with its own parameters
 constructed once and its iteration/sampling settings refreshed explicitly.
-Gridding assembly updates the owner's project without publishing it, and sigma2
-consolidation uses that same project. The completed particle field is written
-at iteration finalization; no project-file handoff is needed between phases.
-The PCG master retains its additional particle-field write below. Startup
+Sigma2 consolidation uses the owner's in-memory project. The completed
+particle field is written at iteration finalization; no project-file handoff is
+needed between phases. The PCG master retains its additional particle-field
+write below. Startup
 mutations needed by sigma2 bootstrap are still published before bootstrap.
 
 Shared-memory strategies explicitly reset the intrinsic random stream at their
-alignment, follow-up, gridding-assembly and sigma-commit phase boundaries, preserving
+alignment, follow-up, assembly and sigma-commit phase boundaries, preserving
 the reseed sequence of their command-based execution. Owner routines never
 reseed. The probabilistic generator and its key version are unchanged.
 
@@ -213,8 +215,8 @@ non-data segments, `out`, `optics` and the particle field, then
 project the run was copied from), because the start reconstruction may
 have written them; on later iterations the builder's volumes again
 (`new_vols`), the search toolbox, the band and the model. The iteration's
-sample draw (`sample_ptcls4prob3D`, keyed), volume assembly (gridding) and the
-sigma commit run on the master's `(params, build)`; the PCG master already did. The particle
+sample draw (`sample_ptcls4prob3D`, keyed), volume assembly (the PCG master) and the
+sigma commit run on the master's `(params, build)`. The particle
 field therefore holds this iteration's resolution fields (`cfar`,
 `lp_est`) in memory, and the matching low-pass refresh reads the master's
 own project.
@@ -226,8 +228,7 @@ merged field), and once at the end of the iteration; the parts of a
 probabilistic iteration reproduce the master's sample over their ranges
 (`sample4update_reprod`) and publish their readout records, which the master
 merges in part order after the schedule; `merge_algndocs(..., write=.false.)`
-merges the workers' documents in memory, and gridding assembly does not write
-the project on this path. The PCG master (`rec_backend=pcg`) writes the
+merges the workers' documents in memory. The PCG master writes the
 particle field once, at the end of its call. The `out` segment is written once,
 before postprocessing, which reads it from the file. The final full write
 is unchanged. Workers read only the file; the master reads only what the
@@ -362,17 +363,17 @@ an empty directory, and every final reconstruction at a new sampling. Since
   classify3D_refs,
   calls it and carries no copy of the sequence. It runs standalone on any project with 3D orientations
   and is the test entry point for the final-reconstruction stage. The
-  bootstrap map only serves as the residual reference, so it is an
-  assembly on the workflow's backend (gridding until 2026-12-01; on PCG at the default
-  refinement budget) with ML regularization (one particle pass, no
+  bootstrap map only serves as the residual reference, so it is a PCG
+  assembly at the default refinement budget (gridding until 2026-12-01,
+  removed 2026-12-02) with ML regularization (one particle pass, no
   postprocessing) that keeps the workflow's `filt_mode` and
   `automsk`: the residual sigmas depend on the regularization of the
   reference they are scored against, so that reference is regularized
   exactly as the refinement's matching references were; the shipped map keeps the
-  caller's backend and `automsk` (so on PCG it is estimated on the same
+  caller's `automsk` (so it is estimated on the same
   density-envelope support as the refinement, 2026-09-09; `filt_mode=none`
-  keeps it classical) and, on PCG, starts from nothing at the native box and
-  therefore gets the cold-solve budget of at least `FINAL_PCG_MAXITS_FLOOR`
+  keeps it classical) and starts from nothing at the native box and
+  therefore gets the cold-solve budget of at least `FINAL_REC_MAXITS_FLOOR`
   (5) iterations whoever the caller is (2026-09-07). The base plus ML solve
   pair of that final PCG reconstruction is inherent to ML regularization:
   the prior is built from the base pair's independent-half FSC, which is
@@ -389,9 +390,9 @@ an empty directory, and every final reconstruction at a new sampling. Since
   Nothing reads the bump: the pass only closes final reconstructions, and a
   later refinement starts its own sampling round.
 - The unfiltered pair belongs to the assembly that wrote the map it
-  accompanies (2026-09-12): every gridding `volassemble` writes the `_unfil`
-  halves, the unregularized pair under ML regularization and copies of the
-  halves otherwise, so `postprocess_nu` always finds a current pair; and
+  accompanies (2026-09-12): the PCG master writes the `_unfil` halves, the
+  unregularized base pair, in every run (2026-12-02), so `postprocess_nu`
+  always finds a current pair; and
   postprocessing ignores a pair whose box differs from the map. A final
   reconstruction at native sampling therefore never reads the cropped pair
   left behind by the last refinement block.
@@ -433,8 +434,7 @@ candidate. The matcher multiplies references that are not NU products by the
 density envelope under `yes`, and under `nu` while no `_nu_filt` references
 exist by the lagged NU envelope with density fallback. `automsk=density` also
 implies `envfsc=yes` (policy 2026-09-09), so FSC evaluation follows the density
-envelope (post hoc with solvent correction on gridding; inside the estimator on
-PCG, reported as `>>> FSC MODE`). Particles and matching-bandwidth selection
+envelope (inside the estimator, reported as `>>> FSC MODE`). Particles and matching-bandwidth selection
 are unchanged.
 
 `automsk=nu` requires `filt_mode=nonuniform|nonuniform_lpset`; `automsk=density` is
@@ -445,7 +445,7 @@ The lifecycle is lag-by-one: volume assembly from iteration N writes the NU
 envelope used when iteration N+1 materializes its reprojection model. A missing
 mask at the initial bootstrap is therefore expected.
 
-`volassemble` must not generate or promote matcher reprojections. The next
+Volume assembly must not generate or promote matcher reprojections. The next
 iteration's reprojection model is generated by the strategy from the current
 Cartesian outputs.
 
@@ -675,8 +675,8 @@ dense (`process_particle_with_map`) and neighbourhood (`refine_best_neighbors`) 
   every rotation retire wherever the key runs (Phase 4); `shift_sigma=0` keeps them;
 - a disk particle is prepared under the box's mask (`ptcl_on_disk`,
   `prepimg4align`), the others under the stage's; the preparation records the
-  choice per particle (`builder%note_obs_mask`) and both reconstruction backends
-  read it when they read the particle again instead of taking its record
+  choice per particle (`builder%note_obs_mask`) and the reconstruction
+  reads it when they read the particle again instead of taking its record
   (`prep_rec_observation_ptcl`, `obs_on_box`), so the observation does not depend
   on the record buffer's budget (the review's M2, 2026-11-03);
 - the width: every coarse map's draw measures the standard deviation of the shift
@@ -948,14 +948,10 @@ the table's pose), so every inserted pose is at its local optimum in angle
 and shift and the direction is the only variable the insertion averages
 over; the weights stay the table's (the solve is local and bounded, so the
 losses move little and alike; Hans, 2026-11-01), and the particle's route
-status is the committed pose's. `calc_3Drec` then inserts the committed plane with its weight and
-each extra pose from the committed plane re-shifted by the pose difference
-(`fplane_shift`: a phase ramp over the stored lattice, no second read or
-transform; the CTF^2 plane is shift-free), so the cost of an extra pose is
-one gridding insertion. The PCG worker takes the same poses (2026-11-03):
-each extra pose is one more weighted entry of the operator from the same
-observation, laid out after the committed ones (`pcg_extra_entries`,
-`accumulate_pcg_extras`; `test_pcg_extra_entries` pins the layout). The
+status is the committed pose's. The PCG worker then accumulates the committed
+pose with its weight and each extra pose as one more weighted entry of the
+operator from the same observation, laid out after the committed ones (`rec_extra_entries`,
+`accumulate_rec_extras`; `test_rec_extra_entries` pins the layout). The
 weights of a particle sum to 1, so the trailing reconstruction's population
 accounting is unchanged. The final and bootstrap reconstructions use the
 committed poses, so the last iteration's map and a `reconstruct3D` from the
@@ -987,9 +983,7 @@ occupancy count), the cone (`test_insert_cone`: the half-angle, the joint
 rotation-and-shift bound, a near and a far direction on a C1 spiral, the
 half-turn and the one-step in-plane, the polar pair that the direction and
 psi angles alone misjudge, the C4 seam), the table's round trip with its
-occupancy counters, the two-state assignment, the plane re-shift against a
-plane generated at the new shift (`test_fplane_shift`, with the insertion),
-and the exits' margin (`test_posterior_exits_weighted_insertion`). The
+occupancy counters, the two-state assignment, and the exits' margin (`test_posterior_exits_weighted_insertion`). The
 readout: the four sets at `topk=10`, stage-3 maps and finals against the
 control, with the cone's occupancy line read beside them.
 
@@ -1001,7 +995,7 @@ to the insertion cone with the table's view weights standing
 ([the plan and its record](../../implementation_notes/completed/inpl_quadrature_insertion_3D.md)). On 2026-11-17
 the maintainer removed it from 3D: "Remove the in-plane posterior weighting that we put in as default. It causes
 more failures than pose weighting alone. In-plane posterior weighting doesn't work in 3D but works well in 2D."
-refine3D and solve3D (gridding and PCG) insert each pose at its own angle with the table's pose weights: the
+refine3D and solve3D insert each pose at its own angle with the table's pose weights: the
 committed pose with its weight and, under `topk > 1`, the extras with theirs (above); the insertion cone opens
 only under `topk > 1`, the resolution exits take the margin only under `topk > 1` (`l_margin`), and the log
 reports `POSES INSERTED`. 2D keeps its in-plane insertion (`strategy2D_prob%insert_inplane`;
@@ -1644,8 +1638,8 @@ are taken in decreasing order until they carry 95% of that energy
 state tied with the last one taken is a member too. No weight at or below 0.01
 (`STATE_WEIGHT_FLOOR`) makes a member: PCG divides a member's noise spectrum by
 its weight. A particle split between two states is a member of the second when
-its weight there is above about 23% of its larger weight. Alignment and both
-reconstruction backends use these members and nothing else, so a particle that
+its weight there is above about 23% of its larger weight. Alignment and the
+reconstruction use these members and nothing else, so a particle that
 no reconstruction would insert is never aligned. The set's mass and effective
 sample size of a state are those of its members.
 Without `state=`, a project with more than one state to refine is refined state
@@ -1686,11 +1680,11 @@ live in the run's own directory.
 **Reconstruction.** With `m_estimator=flex`, every reconstruction of the run
 reads the work project's weight set, from the startup reconstruction to the
 final native one. In each iteration the matcher's `write_partial_recs`
-(`simple_strategy3D_matcher`) passes the set to `calc_3Drec` on gridding, or to
-the PCG (preconditioned conjugate gradients) worker. Every row of the work
-project is a member, and each backend inserts it with its weight. Volume
+(`simple_strategy3D_matcher`) passes the set to the PCG (preconditioned
+conjugate gradients) worker. Every row of the work project is a member, and the
+worker inserts it with its weight. Volume
 assembly, update fractions and trailing
-reconstruction count applied mass (the sum of the weights as the backend
+reconstruction count applied mass (the sum of the weights as the worker
 applies them) instead of rows; see the
 [importance-sampling and fractional-update policy](../importance_sampling_fractional_update_policy.md).
 
@@ -1716,7 +1710,7 @@ child command line it builds. That line drives both of its routes, the direct
 has changed when it registers. The `vol` entry of each weighted map carries
 three separate numbers: the hard population `pop` (the parent's label count of
 X, for reporting), the applied mass `mass` and the ESS `ess`. Mass and ESS are
-computed over the reconstructed rows, from the weights as the backend applied
+computed over the reconstructed rows, from the weights as the worker applied
 them.
 
 The refined map of X, its FSC and the refined poses live in the work project.
@@ -1746,8 +1740,7 @@ one the command is refused and `nstates` must be left out. `nstates > 1` without
 `m_estimator=flex` is refused. The sweep makes its directory and copy first, then
 runs `flex_pca` in place on the copy (`mkdir=no`) through
 `run_refine3D_flex_init` (`simple_refine3D_flex_init.f90`), the routine
-`refine3D_states` initializes with: `npreimages=N`, the run's `rec_backend` for
-the basis M-step and the state maps, and the consensus map of the project's `out`
+`refine3D_states` initializes with: `npreimages=N`, the PCG M-step, and the consensus map of the project's `out`
 segment. Unlike `refine3D_states` it keeps the weight set and runs without the
 population floor: the floor's placement (`min_state_frac > 0`) assigns hard
 states, whose one-hot weights would make the M-estimation a hard-label
@@ -1885,31 +1878,26 @@ per reason.
 
 ## 9. Volume Assembly
 
-When `volrec=yes`, matcher workers write partition-local Cartesian partials and
-the strategy dispatches `volassemble`.
+When `volrec=yes`, matcher workers publish raw PCG accumulators
+(`rec_raw_stateNN_{even,odd}_partPP.bin`) and the strategy runs the PCG master
+(`assemble_refine3D_rec`, `rec3D_master_exec`). The master:
 
-`volassemble`:
-
-- reduces partition-local partial reconstructions
-- restores dense even/odd half-volumes, deapodizes them and applies the soft
-  spherical support at `msk_crop` (identical to the PCG solve support) before
-  writing; the merged volume gets the same support; the support is recorded
-  in the `<vol>_pcg_support.txt` sidecar so downstream consumers never mask
-  again (2026-09-09)
-- calculates FSC curves and state resolutions on the halves as shipped
-- calculates conical FSC and cFAR from copies of the shipped halves; with
-  `envfsc=yes` the copies are additionally masked by the on-the-fly density
-  envelope low-pass filtered at `envmsklp`, and the phase-randomized radial FSC
-  uses the shipped half-volumes to determine its 0.8 randomization onset. No
-  second spherical mask is applied anywhere in the FSC evaluation. `envmsklp` defaults to `ENVMSKLP_DEFAULT` (20 A) and is separate from
-  the `amsklp` NU-evidence smoothing scale
-- writes `automask3D_stateNN.mrc` when `envfsc=yes`; the same density envelope
-  is available to compatible non-PCG final postprocessing
-- restores merged state volumes
+- reduces the parts' raw accumulators in ascending part order and blends the
+  trailing chain
+- solves dense even/odd half-volumes on the solve support (the soft sphere at
+  `msk_crop`, or a density support); the merged volume carries the same
+  support; the support is recorded in the `<vol>_support.txt` sidecar so
+  downstream consumers never mask again (2026-09-09)
+- calculates FSC curves, state resolutions, conical FSC and cFAR on the halves
+  as shipped; no mask is applied in the FSC evaluation and no
+  phase-randomization correction
+- builds the density envelope (low-pass `envmsklp`, default `ENVMSKLP_DEFAULT`,
+  20 A, separate from the `amsklp` NU-evidence smoothing scale) and writes
+  `automask3D_stateNN.mrc` when `envfsc=yes` (not under `automsk=nu`)
 - derives the NU-evidence envelope from the completed accepted NU bank before
   unary storage is released
-- writes derived NU reference products (`_nu_filt`, `_nu_locres`) on both
-  backends through the shared `simple_nu_state_filter` competition
+- writes derived NU reference products (`_nu_filt`, `_nu_locres`) through the
+  `simple_nu_state_filter` competition
 - records diagnostics and NU matching metadata in the project: per-particle
   `res` (state FSC=0.143 resolution), `res05` (state FSC=0.5 resolution), and
   `cfar` (state conical FSC area ratio),
@@ -1925,50 +1913,46 @@ the strategy dispatches `volassemble`.
   matching band), per state when `nstates > 1`, and
   persists them as `RESOLUTION`, `RESOLUTION_FSC05`, `LP_MATCHING` (the
   matched band), `LP_NU_HANDOFF`, `LP_ESTIMATED` (plus `_STATEnn` variants)
-  in the iteration stats. Both
-  backends write the same fields. `cfar` occupies particle-record slot 53;
+  in the iteration stats. `cfar` occupies particle-record slot 53;
   older, narrower binary records zero-fill appended diagnostic slots when read
 
 Volume assembly does not refresh matcher PFTC references. It only produces
 Cartesian volumes and metadata for the next iteration.
 
-The shared helper `restore_state_from_parts` owns the restoration sequence.
-Changes to ML ordering, sampling-density correction, FSC handling, trailing
-reconstruction, low-resolution even/odd insertion, or LP-set behavior must go
-through that shared helper rather than duplicated assembly branches.
+The PCG master (`simple_rec3D_exec.f90`) owns the assembly sequence
+for refine3D and `reconstruct3D` alike. Changes to ML ordering, FSC handling,
+trailing reconstruction or LP-set behavior go there rather than into
+duplicated assembly branches.
 
 FSCs and FSC-derived diagnostics are calculated from dense Cartesian
 half-volumes, not from sparse, intermediate, or low-resolution-blended
 registration-reference representations.
 
-The nonuniform filter's source halves are the restored halves kept in memory
+The nonuniform filter's source halves are the solved halves kept in memory
 as they are written (the box only, as a read of the file gives them). The
 trailing counts use the particle field in memory. Assembly back-fills
 missing projection labels before it; the labels do not enter the counts and
 are kept in the field it writes (since 2026-10-18; before, the counts reread
 the field and so dropped the labels on trailing runs).
 
-### 9.1 PCG reconstruction backend
+### 9.1 PCG reconstruction
 
-`rec_backend=gridding|pcg` selects the reconstruction backend; `gridding` is
-the unchanged default and protects all existing workflows. The PCG solver
+PCG is the one reconstruction (ruled 2026-12-02; the backend-selection keys and the
+gridding assembly are deleted). The PCG solver
 contract, output convention, ML two-map behavior, warm starts, and
 diagnostics are owned by
-[reconstruct3D_pcg_policy.md](reconstruct3D_pcg_policy.md); this section
+[reconstruct3D_policy.md](reconstruct3D_policy.md); this section
 records only the refine3D-side integration contract:
 
 - **Solver controls are distinct from refinement controls.** `maxits` counts
-  refinement iterations; the PCG solve budget is `maxits_pcg` (default 2;
+  refinement iterations; the PCG solve budget is `maxits_rec` (default 2;
   more than 8 warns, more than 100 is refused) and `rtol` is PCG-specific
-  (`rtol <= 0` demands exactly `maxits_pcg` iterations).
-- **The backend seam is dense even/odd half maps.** `volassemble` dispatches
-  to a backend-specific state restorer: gridding reduces `(cmat,rho)` and
-  sampling-density-corrects; PCG reduces raw `(B,D)`, finalizes the kernel
-  and solves. FSC/cFAR diagnostics, filenames, and project updates share
-  policy helpers, and both backends synthesize `_nu_filt` references through
-  the same assembly-owned NU competition (base pair = the unregularized
+  (`rtol <= 0` demands exactly `maxits_rec` iterations).
+- **The master's output is dense even/odd half maps.** The PCG master reduces
+  raw `(B,D)`, finalizes the kernel and solves; `_nu_filt` references come
+  from the assembly-owned NU competition (base pair = the unregularized
   `_unfil` halves, auxiliary member = the `P_tau`-regularized halves). PCG
-  maps never receive gridding correction, a second sampling-density
+  maps never receive an external deapodization, a second sampling-density
   correction, or a post-hoc mask.
 - **Raw statistics boundary.** Workers accumulate and atomically publish raw,
   unregularized `(B,D)` per `(state,half,part)`; only the master folds,
@@ -1989,9 +1973,9 @@ records only the refine3D-side integration contract:
   (voxelwise, `shrink_by_ml_prior`, 2026-09-14; the replay solve is retired);
   NU filtering is applied afterwards by the shared competition, never inside
   the solve (policy 2026-09-06).
-- **Solve support.** `automsk=density` uses the conservative density envelope;
-  `automsk=nu` prefers the lagged NU-evidence envelope and falls back to
-  density; an explicit `pcg_mskfile` remains an override. The selected mask
+- **Solve support.** `automsk=density|nu|order` uses the conservative density
+  envelope (the NU-evidence envelope is never a solve support); an explicit
+  `mskfile` remains an override. The selected mask
   constrains both base and replay and `envfsc=yes` is implied. PCG reports FSC
   on the constrained pair without post-hoc masking or phase randomization,
   logged as `>>> FSC MODE`. Before either mask source exists, the base
@@ -2008,11 +1992,11 @@ records only the refine3D-side integration contract:
 Trailing reconstruction blends the even accumulators (sums and sampling
 density) with the previous even chain and the odd with the previous odd chain,
 in the accumulator domain (importance-sampling policy, section 7); finished
-half maps are never blended. It runs before restoration, NU-evidence envelope
+half maps are never blended. It runs before the solve, NU-evidence envelope
 generation and derived reference filtering.
 
 In LP-set mode, if trailing is active, assembly blends the even and odd
-accumulators first and restores the merged volume from the blended sums.
+accumulators first and solves from the blended sums.
 Assembly must not use low-resolution even/odd docking insertion for LP-set
 outputs.
 
@@ -2043,9 +2027,8 @@ iteration and partition (3,104 for a solve3D run of 94 refine3D iterations).
 | --- | --- | --- |
 | `REFINE3D_STRATEGY_BENCH.txt` | the refine3D strategy | one per iteration |
 | `REFINE3D_BENCH_PARTppp.txt` | each 3D search partition | one per iteration |
-| `REC3D_BENCH_PARTppp.txt` | each partition's reconstruction (gridding or PCG) | one per pass |
-| `VOLASSEMBLE_BENCH.txt` | volume assembly | one per iteration |
-| `PCG_ASSEMBLE_BENCH.txt` | the PCG master (`rec_backend=pcg`), in refine3D and in `reconstruct3D` | one per assembly |
+| `REC3D_BENCH_PARTppp.txt` | each partition's PCG worker | one per pass |
+| `REC_ASSEMBLE_BENCH.txt` | the PCG master, in refine3D and in `reconstruct3D` | one per assembly |
 | `SIGMA2_COMMIT_BENCH.txt` | the sigma2 commit | one per commit |
 | `SOLVE3D_BENCH.txt` | `solve3D`, `solve3D_addon` | one per run |
 | `REFINE2D_STRATEGY_BENCH.txt`, `REFINE2D_BENCH_PARTppp.txt` | the refine2D strategy; each 2D search partition | one per iteration |
@@ -2082,34 +2065,23 @@ summary table, a long table of every record, a text report and the figure;
 for refine2D iterations also their critical path (`bench_iterations2D.csv`,
 `bench_profile2D.svg`).
 
-`REC3D_BENCH_PARTppp.txt` has the same timings with the same meaning for both
-backends (`write_rec3D_bench`): initialisation, particle reading, particle
-preparation, accumulator set-up (making, zeroing and releasing each state
-half's accumulators; for PCG also the poses' set-up), accumulation (the
-insertion alone: `update_state_half_rec`, or `accumulate_batch` with the extra
-poses), partial write (the part's accumulators to disk), total and
-`% accounted for`. Compare the backends' workers line by line.
+`REC3D_BENCH_PARTppp.txt` (`write_rec3D_bench`) gives initialisation, particle
+reading, particle preparation, accumulator set-up (making, zeroing and
+releasing each state half's accumulators and the poses' set-up), accumulation
+(`accumulate_batch` with the extra poses), partial write (the part's
+accumulators to disk), total and `% accounted for`.
 
-Both assembly records end with a section `BACKEND-COMMON TIMINGS (s)`
-(`write_rec3D_assembly_common`): the same six phases under the same labels,
-each the sum of the record's own timings. They are `rec3D assembly read and
-sum of parts`, `trailing chain`, `solve, fsc and maps` (gridding: the pair and
-merged restorations with their FSC and map writes; PCG: support, operator
-setup and finalize, the solves, solve finish, FSC and cFAR, map output),
-`nonuniform filter` (PCG: with the low-pass handoff), `project write`, `other`
-(the rest of the total) and `total time`. Gridding times its restoration, FSC
-and map writes as one, so the common section does not split them.
+The assembly record ends with a section `BACKEND-COMMON TIMINGS (s)`
+(`write_rec3D_assembly_common`), each phase the sum of the record's own
+timings: `rec3D assembly read and sum of parts`, `trailing chain`, `solve, fsc
+and maps` (support, operator setup and finalize, the solves, solve finish, FSC
+and cFAR, map output), `nonuniform filter` (with the low-pass handoff),
+`project write`, `other` (the rest of the total) and `total time`. (Until
+2026-12-02 the gridding assembly's bench file ended with the same section.)
 
-`VOLASSEMBLE_BENCH.txt` has, after its `% accounted for` line, a section
-`SPLIT TIMINGS (s)`: the nonuniform filter split into candidate filtering,
-objective, label optimisation and composition, and per state the restore and
-the filter. These are parts of the timings above and are not added to the
-accounted total. The summary script adds the filter split as columns of
-`bench_iterations.csv`.
-
-`PCG_ASSEMBLE_BENCH.txt` is the PCG backend's counterpart, written by
-`assemble_refine3D_pcg` and by `reconstruct3D`'s `assemble_pcg` around
-`execute_rec3D_pcg_distributed_master` and the NU low-pass handoff. Its `TIMINGS (s)` are disjoint wall-clock phases summed
+`REC_ASSEMBLE_BENCH.txt` is the PCG master's record, written by
+`assemble_refine3D_rec` and by `reconstruct3D`'s `assemble_rec` around
+`rec3D_master_exec` and the NU low-pass handoff. Its `TIMINGS (s)` are disjoint wall-clock phases summed
 over states and halves: init, solve support, operator setup, raw read (I/O,
 headers and validation of the partitions' accumulators, or of a carried
 chain), raw summation, trailing chain (scaling, reading and blending the
@@ -2122,8 +2094,9 @@ handoff, total and `% accounted for`. Its context gives the raw files and
 bytes read and the solve iterations per half; its `SPLIT TIMINGS (s)` give
 the operator finalize per solve kind, each half's solve time and the NU
 filter split. The summary script
-splits the strategy's assembly into volassemble, four PCG master groups (raw
-reduction; operator and solves; FSC, maps and NU filter; other) and the rest,
+splits the strategy's assembly into four PCG master groups (raw
+reduction; operator and solves; FSC, maps and NU filter; other) and the rest
+(and the gridding assembly's bench files from before 2026-12-02),
 and reports the PCG phases over the run and by stage.
 
 On each iteration, the strategy report should stay simple: context plus one
@@ -2156,12 +2129,8 @@ new image. Failure to write this JPEG warns but does not invalidate the
 refinement iteration.
 
 After assembly, both strategies write one per-state
-`fsc_stateNN_iterNNN.pdf` plot. Gridding with `envfsc=yes` uses a complete set
-of diagnostic binaries (`fscu_stateNN.bin`, `fsct_stateNN.bin`,
-`fscn_stateNN.bin`) with matching shell counts to show the corrected,
-pre-envelope, envelope-masked and phase-randomized FSCs, identified by a legend.
-PCG, `envfsc=no`, or missing/incompatible diagnostics use the ordinary FSC
-curve under the same filename. No separate `_phrand` plot is written.
+`fsc_stateNN_iterNNN.pdf` plot of the ordinary FSC curve. No unmasked, masked
+or phase-randomized FSC files or plots are written.
 
 On finalization:
 
@@ -2176,13 +2145,12 @@ On finalization:
 - `JOB_FINISHED` is touched by the shared-memory path
 
 The original-sampling final reconstruction is distinct from an ordinary
-refinement iteration. On the PCG backend, every `calc_final_rec` caller
+refinement iteration. Every `calc_final_rec` caller
 applies the shared minimum five-iteration budget to this cold solve. An explicit
 positive residual tolerance may still stop convergence earlier. Final
 automatic sharpening follows the isotropic postprocess protocol
 (2026-09-21, the postprocess_nu v2 recipe with one cutoff): the cutoff is
-the FSC=0.143 of the reconstruction's FSC file (the base pair's curve,
-envfsc-corrected where that applies), or of the `_even_unfil/_odd_unfil`
+the FSC=0.143 of the reconstruction's FSC file (the base pair's curve), or of the `_even_unfil/_odd_unfil`
 pair beside the map computed by postprocess when no file is given, one
 Guinier B-factor of the density-windowed unfiltered pair average
 (windowing restored 2026-10-16; see the PCG policy's final-sharpening
@@ -2197,12 +2165,11 @@ The terminal summary reports the actual B-factor in A^2 (including zero),
 whether FSC weighting is applied or already carried by the prior, and the
 Butterworth cutoff. The FSC-source line retains `0.5/0.143 at <res05>/<res143> A`.
 Exactly once (2026-09-26): an ML-regularized map (support-provenance
-`solve_kind=regularized`, or `gridding_regularized` from a gridding
-reconstruction with `ml_reg=yes`) already carries it -- its prior shrank
+`solve_kind=regularized`) already carries it -- its prior shrank
 every Fourier component by `rho/(rho + <rho>/(tau SSNR_half))`, about FSC
 per shell -- and is only B-sharpened and Butterworth-filtered; every
-other map (the `imgkind=unfil|solvent` pair averages, base or mixed PCG
-solves, unregularized gridding maps, foreign maps) gets RELION's
+other map (the `imgkind=unfil|solvent` pair averages, base PCG
+solves, foreign maps) gets RELION's
 weighting `sqrt(2FSC/(1+FSC))` (Rosenthal & Henderson's C_ref,
 `postprocessing.cpp` `applyFscWeighting`, zero from the first shell with
 FSC < 1e-4). The 2026-09-22 recipe applied the Wiener `2FSC/(1+FSC)` on

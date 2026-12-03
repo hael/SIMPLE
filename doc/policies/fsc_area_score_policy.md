@@ -47,41 +47,16 @@ Masking follows the same broad policy as ordinary half-map FSC estimation:
 The maps are Fourier transformed after masking. No explicit FFT normalization
 is applied because the scale cancels in the FSC ratio.
 
-When cFAR is calculated during refinement volume assembly, masking follows the
-active radial FSC policy rather than the standalone `automsk` switch. With the
-gridding backend:
-
-- `envfsc=yes`: the on-the-fly density envelope generated from the merged
-  half-map is applied to both half-maps before conical FSC and cFAR
-  calculation; under `automsk=nu` the state's lag-one NU envelope is applied
-  instead when it is valid, with the density envelope as the fallback
-- `envfsc=no`: both half-maps are evaluated as shipped; they already carry the
-  soft spherical support at `msk_crop` from the gridding restoration, and no
-  second mask is applied
-
-With the PCG backend the half-maps are always evaluated as shipped, on the PCG
-solve support: under `envfsc=yes` (and `automsk` other than `nu`) the density
-envelope is generated and written but not applied, and there is no
-phase-randomized correction.
-
-The density envelope used for cFAR is the same mask used by the masked and
-randomized-masked radial FSC calculations. The raw radial FSC that determines
-the phase-randomization onset remains genuinely unmasked. Density-envelope
+When cFAR is calculated during refinement volume assembly, the half-maps are
+evaluated as shipped, on the solve support of the PCG reconstruction
+(`evaluate_halfmap_pair`): no post-hoc mask and no phase randomization. Under
+`envfsc=yes` (and `automsk` other than `nu`) the density envelope is generated
+and written as `automask3D_stateNN.mrc` but not applied. Density-envelope
 construction averages the current half maps, low-pass filters at `envmsklp`
 (default `ENVMSKLP_DEFAULT`, 20 A), uses non-tight Otsu segmentation, retains
 the largest connected component, grows by `binwidth`, and adds a cosine edge of
 width `edge`. This refinement-only `envfsc` control is distinct from the
 standalone command's `amsklp` automasking scale.
-
-The first genuinely unmasked FSC shell below 0.8 sets the randomization onset.
-The half maps are independently phase-randomized beyond that shell, and the
-corrected curve begins two shells later. If there is no usable crossing, the
-radial FSC falls back to the genuinely unmasked curve; cFAR still reports the
-curve calculated from its selected mask. Refinement writes the density mask as
-`automask3D_stateNN.mrc` whenever it generates one, and, with the gridding
-backend and a mask, writes `fscu_stateNN.bin`, `fsct_stateNN.bin`, and
-`fscn_stateNN.bin` for the unmasked, masked, and randomized-masked radial FSC
-diagnostics.
 
 ## Direction sampling
 

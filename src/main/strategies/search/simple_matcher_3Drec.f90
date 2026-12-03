@@ -1,163 +1,30 @@
-!@descr: Cartesian online/offline 3D reconstruction module
+!@descr: the reconstruction planes of particles (preparation, the plane of one particle) and the reconstruction pass's bench record
 module simple_matcher_3Drec
 use simple_core_module_api
 use simple_timer
 use simple_builder,         only: builder
-use simple_matcher_ptcl_io, only: ptcl_read_session, prepimgbatch, prep_rec_observation_ptcl, killimgbatch, &
-    &ptcl_read_counts, ptcl_read_counts_now, ptcl_read_counts_since, write_ptcl_read_bench_context, &
-    &write_mem_bench_context, take_records, get_rec_observation, pass_team
-use simple_memoize_ft_maps, only: memoize_ft_maps, forget_ft_maps
-use simple_fplane_grid,     only: fplane_grid
-use simple_parameters,      only: parameters
-use simple_reconstructor,   only: reconstructor, plane_batch
-use simple_refine3D_fnames, only: refine3D_partial_rec_fbody
-use simple_state_weight_set, only: state_weight_set, STATE_WEIGHT_FLOOR
+use simple_matcher_ptcl_io,    only: prep_rec_observation_ptcl, killimgbatch, ptcl_read_counts, &
+    &write_ptcl_read_bench_context, write_mem_bench_context, take_records, get_rec_observation, pass_team
+use simple_memoize_ft_maps,    only: memoize_ft_maps, forget_ft_maps
+use simple_fplane_grid,        only: fplane_grid
+use simple_parameters,         only: parameters
 use simple_eul_prob_tab_utils, only: prob_insert_poses
 implicit none
 
-public :: init_rec, prep_imgs4rec, gen_rec_plane, cleanup_rec_buffers, write_state_half_partial, calc_3Drec
+public :: init_rec, prep_imgs4rec, gen_rec_plane, cleanup_rec_buffers
 public :: write_rec3D_bench, count_inserted_poses
 private
 #include "simple_local_flags.inc"
 
 contains
 
-    !> volumetric 3d reconstruction
-    !> Writes the even/odd partial accumulators of every state; the caller
-    !! assembles them (volassemble) and names the output volumes. With a state weight set, or a
-    !! caller's weight table wtab(nptcls,nstates) aligned with pinds, a particle enters every state it is a
-    !! member of (the set decides; in a table every weight above STATE_WEIGHT_FLOOR), with that weight, as on PCG.
-    subroutine calc_3Drec( params, build, nptcls, pinds, wset, wtab, extra )
-        use simple_image,        only: image
-        use simple_imgarr_utils, only: alloc_imgarr, dealloc_imgarr
-        class(parameters),                 target,         intent(inout) :: params
-        class(builder),                    intent(inout)                 :: build
-        integer,                           intent(in)                    :: nptcls
-        integer,                           intent(in)                    :: pinds(nptcls)
-        class(state_weight_set),           optional, intent(inout)       :: wset
-        real,                              optional, intent(in)          :: wtab(:,:)
-        type(prob_insert_poses),           optional, intent(in)          :: extra !< the weighted insertion's poses (topk > 1)
-        type(fplane_type), allocatable   :: fpls(:)
-        type(image),       allocatable   :: crop_imgs(:)
-        type(reconstructor)              :: recvol
-        integer,           allocatable   :: grouped_pinds(:), state_eo_offsets(:)
-        real,              allocatable   :: grouped_w(:)
-        integer                          :: batchlims(2), ibatch, batchsz, state, eo, group
-        real                             :: shift_scale
-        logical                          :: l_records, l_extra
-        type(ptcl_read_counts)           :: reads0
-        type(ptcl_read_session)          :: reads
-        integer(timer_int_kind)          :: t, t0
-        real(timer_int_kind)             :: rt_init, rt_prep, rt_grid, rt_setup, rt_write
-        if( nptcls < 1 ) return
-        if( L_BENCH_GLOB )then
-            t0     = tic()
-            reads0 = ptcl_read_counts_now()
-        endif
-        if( present(wset) .or. present(wtab) )then
-            call group_pinds_by_weights(params, build, nptcls, pinds, grouped_pinds, grouped_w, state_eo_offsets, &
-                &wset=wset, wtab=wtab)
-        else
-            call group_pinds_by_state_eo(params, build, nptcls, pinds, grouped_pinds, state_eo_offsets)
-        endif
-        ! Initialize state-independent reconstruction buffers only after
-        ! registration and assignment are complete.
-        if( L_BENCH_GLOB ) t = tic()
-        call init_rec(params, build, MAXIMGBATCHSZ, fpls, &
-            &cropped=params%box_crop < params%box)
-        if( params%box_crop < params%box )then
-            call alloc_imgarr(pass_team(), [params%box_crop,params%box_crop,1], &
-                &params%smpd_crop, crop_imgs)
-        endif
-        call prepimgbatch(params, build, MAXIMGBATCHSZ)
-        call reads%new(params)
-        ! the extra poses' shifts are in the original pixels, the planes' in the cropped ones when cropped
-        l_extra     = .false.
-        shift_scale = 1.
-        if( present(extra) ) l_extra = extra%nptcls > 0
-        if( l_extra .and. params%box_crop < params%box ) shift_scale = real(params%box_crop) / real(params%box)
-        if( L_BENCH_GLOB )then
-            rt_init  = toc(t)
-            rt_prep  = 0.
-            rt_grid  = 0.
-            rt_setup = 0.
-            rt_write = 0.
-        endif
-        do state = 1,params%nstates
-            if( state_eo_offsets(2*state+1) <= state_eo_offsets(2*state-1) )then
-                call mark_empty_state(build, state)
-                cycle
-            endif
-            do eo = 0,1
-                group = state_eo_group(state, eo)
-                if( L_BENCH_GLOB ) t = tic()
-                call init_state_half_rec(params, build, recvol)
-                if( L_BENCH_GLOB ) rt_setup = rt_setup + toc(t)
-                do ibatch = state_eo_offsets(group),state_eo_offsets(group+1)-1,MAXIMGBATCHSZ
-                    batchlims = [ibatch, min(state_eo_offsets(group+1)-1, ibatch+MAXIMGBATCHSZ-1)]
-                    batchsz   = batchlims(2) - batchlims(1) + 1
-                    ! the search's records of a cropped pass are the batch's observations, else the batch is read
-                    l_records = .false.
-                    if( allocated(crop_imgs) ) l_records = take_records(grouped_pinds(batchlims(1):batchlims(2)))
-                    if( .not. l_records ) call reads%read(params, build, size(grouped_pinds), grouped_pinds, batchlims)
-                    if( L_BENCH_GLOB ) t = tic()
-                    call prep_imgs4rec(params, build, batchsz, build%imgbatch(:batchsz), &
-                        &grouped_pinds(batchlims(1):batchlims(2)), fpls(:batchsz), &
-                        &crop_imgs=crop_imgs, records=l_records)
-                    if( L_BENCH_GLOB )then
-                        rt_prep = rt_prep + toc(t)
-                        t       = tic()
-                    endif
-                    if( l_extra )then
-                        if( allocated(grouped_w) )then
-                            call update_state_half_rec(state, eo, build, batchsz, &
-                                &grouped_pinds(batchlims(1):batchlims(2)), fpls(:batchsz), recvol, &
-                                &weights=grouped_w(batchlims(1):batchlims(2)), extra=extra, shift_scale=shift_scale)
-                        else
-                            call update_state_half_rec(state, eo, build, batchsz, &
-                                &grouped_pinds(batchlims(1):batchlims(2)), fpls(:batchsz), recvol, &
-                                &extra=extra, shift_scale=shift_scale)
-                        endif
-                    else if( allocated(grouped_w) )then
-                        call update_state_half_rec(state, eo, build, batchsz, &
-                            &grouped_pinds(batchlims(1):batchlims(2)), fpls(:batchsz), recvol, &
-                            &grouped_w(batchlims(1):batchlims(2)))
-                    else
-                        call update_state_half_rec(state, eo, build, batchsz, &
-                            &grouped_pinds(batchlims(1):batchlims(2)), fpls(:batchsz), recvol)
-                    endif
-                    if( L_BENCH_GLOB ) rt_grid = rt_grid + toc(t)
-                enddo
-                ! Preserve the paired Cartesian partial contract even when a
-                ! populated state has no particles in one half.
-                if( L_BENCH_GLOB ) t = tic()
-                call write_state_half_partial(params, recvol, state, eo)
-                if( L_BENCH_GLOB )then
-                    rt_write = rt_write + toc(t)
-                    t        = tic()
-                endif
-                call kill_state_half_rec(recvol)
-                if( L_BENCH_GLOB ) rt_setup = rt_setup + toc(t)
-            enddo
-        enddo
-        call reads%kill
-        call cleanup_rec_buffers(build, fpls)
-        if( allocated(crop_imgs) ) call dealloc_imgarr(crop_imgs)
-        if( L_BENCH_GLOB ) call write_rec3D_bench(params, 'gridding', nptcls, size(grouped_pinds), &
-            &ptcl_read_counts_since(reads0), rt_init, rt_prep, rt_setup, rt_grid, rt_write, toc(t0), &
-            &nposes=count_inserted_poses(grouped_pinds, extra))
-        deallocate(grouped_pinds, state_eo_offsets)
-        if( allocated(grouped_w) ) deallocate(grouped_w)
-    end subroutine calc_3Drec
-
-    !> Appends one reconstruction pass to the partition's REC3D bench file, the same phases for gridding and PCG:
+    !> Appends one reconstruction pass to the partition's REC3D bench file:
     !! reading, preparation, the accumulators' set-up and tear-down, the insertion alone (accumulation) and the
     !! write of the part's accumulators, with the pass's read counts
-    subroutine write_rec3D_bench( params, backend, nptcls, nimgs, reads, rt_init, rt_prep, rt_setup, rt_accum, rt_write, &
+    subroutine write_rec3D_bench( params, nptcls, nimgs, reads, rt_init, rt_prep, rt_setup, rt_accum, rt_write, &
         &rt_tot, nposes )
         use simple_bench_io, only: open_bench_report
         class(parameters),      intent(in) :: params
-        character(len=*),       intent(in) :: backend
         integer,                intent(in) :: nptcls, nimgs
         type(ptcl_read_counts), intent(in) :: reads
         real(timer_int_kind),   intent(in) :: rt_init, rt_prep, rt_setup, rt_accum, rt_write, rt_tot
@@ -166,7 +33,6 @@ contains
         call open_bench_report(fnr, 'REC3D', iter=params%which_iter, part=params%part, numlen=params%numlen)
         write(fnr,'(a)') '*** BENCHMARK CONTEXT ***'
         write(fnr,'(a,a)')  'rec3D program                       : ', params%prg%to_char()
-        write(fnr,'(a,a)')  'rec3D backend                       : ', backend
         write(fnr,'(a,i0)') 'rec3D process partition             : ', params%part
         write(fnr,'(a,i0)') 'rec3D process pid                   : ', params%pid
         write(fnr,'(a,i0)') 'rec3D worker threads                : ', params%nthr
@@ -194,197 +60,6 @@ contains
         call fclose(fnr)
     end subroutine write_rec3D_bench
 
-    pure integer function state_eo_group( state, eo )
-        integer, intent(in) :: state, eo
-        state_eo_group = 2 * (state - 1) + eo + 1
-    end function state_eo_group
-
-    !> Group the selected reconstruction particles by final hard state and
-    !! even/odd half.  This lets a worker construct only one half-volume at a
-    !! time while preserving the existing paired partial-file contract.
-    subroutine group_pinds_by_state_eo( params, build, nptcls, pinds, grouped_pinds, state_eo_offsets )
-        class(parameters),              intent(in)                         :: params
-        class(builder),                 intent(in)                         :: build
-        integer,                        intent(in)                         :: nptcls, pinds(nptcls)
-        integer,                        allocatable,           intent(out) :: grouped_pinds(:), state_eo_offsets(:)
-        integer, allocatable :: group_counts(:), next_pos(:)
-        integer              :: i, iptcl, state, eo, group, nvalid, ninvalid
-        allocate(group_counts(2*params%nstates), source=0)
-        ninvalid = 0
-        do i = 1,nptcls
-            iptcl = pinds(i)
-            state = build%spproj_field%get_state(iptcl)
-            if( state < 1 .or. state > params%nstates )then
-                ninvalid = ninvalid + 1
-                cycle
-            endif
-            eo = build%spproj_field%get_half(iptcl)
-            group = state_eo_group(state, eo)
-            group_counts(group) = group_counts(group) + 1
-        enddo
-        allocate(state_eo_offsets(2*params%nstates+1))
-        state_eo_offsets(1) = 1
-        do group = 1,2*params%nstates
-            state_eo_offsets(group+1) = state_eo_offsets(group) + group_counts(group)
-        enddo
-        nvalid = state_eo_offsets(2*params%nstates+1) - 1
-        allocate(grouped_pinds(nvalid), next_pos(2*params%nstates))
-        next_pos = state_eo_offsets(1:2*params%nstates)
-        do i = 1,nptcls
-            iptcl = pinds(i)
-            state = build%spproj_field%get_state(iptcl)
-            if( state < 1 .or. state > params%nstates ) cycle
-            eo = build%spproj_field%get_half(iptcl)
-            group = state_eo_group(state, eo)
-            grouped_pinds(next_pos(group)) = iptcl
-            next_pos(group) = next_pos(group) + 1
-        enddo
-        if( nvalid + ninvalid /= nptcls ) THROW_HARD('invalid state/even-odd grouping count; group_pinds_by_state_eo')
-        if( ninvalid > 0 )then
-            write(logfhandle,'(A,I0)') '>>> RECONSTRUCTION: SKIPPING PARTICLES WITH INVALID STATE: ', ninvalid
-        endif
-        deallocate(group_counts, next_pos)
-    end subroutine group_pinds_by_state_eo
-
-    !> Group the selected particles by (state, even/odd) from the weight set: a particle is a member
-    !! of the states the set makes it a member of (only params%state when state= was given),
-    !! in selection order within a group, with its weight beside it
-    subroutine group_pinds_by_weights( params, build, nptcls, pinds, grouped_pinds, grouped_w, state_eo_offsets, wset, wtab )
-        class(parameters),                 intent(in)                            :: params
-        class(builder),                    intent(in)                            :: build
-        integer,                           intent(in)                            :: nptcls, pinds(nptcls)
-        integer,                           allocatable,              intent(out) :: grouped_pinds(:), state_eo_offsets(:)
-        real,                              allocatable,              intent(out) :: grouped_w(:)
-        class(state_weight_set),           optional, intent(inout)               :: wset
-        real,                              optional, intent(in)                  :: wtab(:,:)
-        type :: state_members
-            integer, allocatable :: rows(:)
-            real,    allocatable :: w(:)
-        end type state_members
-        type(state_members), allocatable :: mem(:)
-        integer,             allocatable :: next_pos(:)
-        integer                          :: i, state, eo, group, ntot
-        if( present(wset) )then
-            if( wset%get_nstates() /= params%nstates ) THROW_HARD('nstates differs from the state weight set; group_pinds_by_weights')
-        else
-            if( size(wtab,1) /= nptcls .or. size(wtab,2) /= params%nstates ) THROW_HARD('weight table shape; group_pinds_by_weights')
-        endif
-        allocate(mem(params%nstates), state_eo_offsets(2*params%nstates+1), next_pos(2*params%nstates))
-        ! counts per (state, half)
-        state_eo_offsets = 0
-        do state = 1,params%nstates
-            if( params%l_state_defined .and. state /= params%state )then
-                allocate(mem(state)%rows(0), mem(state)%w(0))
-                cycle
-            endif
-            if( present(wset) )then
-                call wset%get_members(state, pinds, mem(state)%rows, mem(state)%w)
-            else
-                mem(state)%rows = pack(pinds,         wtab(:,state) > STATE_WEIGHT_FLOOR)
-                mem(state)%w    = pack(wtab(:,state), wtab(:,state) > STATE_WEIGHT_FLOOR)
-            endif
-            do i = 1,size(mem(state)%rows)
-                eo = build%spproj_field%get_half(mem(state)%rows(i))
-                group = state_eo_group(state, eo)
-                state_eo_offsets(group+1) = state_eo_offsets(group+1) + 1
-            enddo
-        enddo
-        state_eo_offsets(1) = 1
-        do group = 1,2*params%nstates
-            state_eo_offsets(group+1) = state_eo_offsets(group) + state_eo_offsets(group+1)
-        enddo
-        ntot = state_eo_offsets(2*params%nstates+1) - 1
-        allocate(grouped_pinds(ntot), grouped_w(ntot))
-        next_pos = state_eo_offsets(1:2*params%nstates)
-        do state = 1,params%nstates
-            do i = 1,size(mem(state)%rows)
-                eo = build%spproj_field%get_half(mem(state)%rows(i))
-                group = state_eo_group(state, eo)
-                grouped_pinds(next_pos(group)) = mem(state)%rows(i)
-                grouped_w(next_pos(group))     = mem(state)%w(i)
-                next_pos(group) = next_pos(group) + 1
-            enddo
-        enddo
-        deallocate(mem, next_pos)
-    end subroutine group_pinds_by_weights
-
-    !> Initialize one half-map worker reconstructor. Pair assembly owns explicit
-    !! even and odd operands only where both halves are required.
-    subroutine init_state_half_rec( params, build, recvol )
-        class(parameters),     target, intent(inout) :: params
-        class(builder),        intent(inout)         :: build
-        class(reconstructor),  intent(inout)         :: recvol
-        call recvol%new_accumulator(params, build%spproj, expand=.true.)
-    end subroutine init_state_half_rec
-
-    subroutine kill_state_half_rec( recvol )
-        class(reconstructor), intent(inout) :: recvol
-        call recvol%kill
-    end subroutine kill_state_half_rec
-
-    !> A state/even-odd homogeneous batch into one half-map, in order, by the batch insertion (plane_batch): with weights
-    !! (a state's membership) each plane with its weight; with extra (topk > 1) a particle with an entry also at each extra
-    !! pose, its plane re-shifted by the shift difference (fplane_shift); topk = 1 is the plain path bit for bit
-    subroutine update_state_half_rec( state, eo, build, nptcls, pinds, fplanes, recvol, weights, extra, shift_scale )
-        integer,                           intent(in)           :: state, eo, nptcls, pinds(nptcls)
-        class(builder),                    intent(inout)        :: build
-        type(fplane_type),                 intent(inout)        :: fplanes(nptcls)
-        class(reconstructor),              intent(inout)        :: recvol
-        real,                              optional, intent(in) :: weights(nptcls)
-        type(prob_insert_poses),           optional, intent(in) :: extra
-        real,                              optional, intent(in) :: shift_scale !< the planes' pixels per stored-shift pixel
-        type(plane_batch) :: batch
-        type(ori)         :: orientation
-        real              :: wbase, scale, sh_committed(2), dshift(2)
-        integer           :: iptcl, i, iloc, k, ipose, nx
-        logical           :: l_entry
-        scale = 1.
-        if( present(shift_scale) ) scale = shift_scale
-        call batch%new(nptcls, fplanes(1))
-        do i = 1,nptcls
-            iptcl = pinds(i)
-            call build%spproj_field%get_ori(iptcl, orientation)
-            if( .not. present(weights) )then
-                if( orientation%get_state() /= state )then
-                    THROW_HARD('non-homogeneous state reconstruction batch; update_state_half_rec')
-                endif
-            endif
-            if( orientation%get_eo() /= eo )then
-                THROW_HARD('non-homogeneous even-odd reconstruction batch; update_state_half_rec')
-            endif
-            l_entry = .false.
-            if( present(extra) ) l_entry = extra%has(iptcl)
-            if( l_entry )then
-                iloc  = extra%loc(iptcl)
-                wbase = 1.
-                if( present(weights) ) wbase = weights(i)
-                ! a slot the search left unfilled (weight 0: a particle without a valid assignment) is skipped
-                nx = 0
-                do k = 1,extra%nextra(iloc)
-                    if( extra%w(extra%first(iloc) + k - 1) > 0. ) nx = nx + 1
-                enddo
-                ! a particle's records stay in one insert: its plane and its extras' planes
-                if( .not. batch%room(nx) ) call batch%insert(recvol, build%pgrpsyms, fplanes)
-                call batch%add(fplanes, i, orientation, wbase * extra%wc(iloc))
-                sh_committed = orientation%get_2Dshift()
-                do k = 1,extra%nextra(iloc)
-                    ipose = extra%first(iloc) + k - 1
-                    if( .not. (extra%w(ipose) > 0.) ) cycle
-                    dshift = (extra%shift(:,ipose) - sh_committed) * scale
-                    call batch%add_extra(dshift, extra%euler(:,ipose), wbase * extra%w(ipose))
-                enddo
-            else if( present(weights) )then
-                call batch%add(fplanes, i, orientation, weights(i))
-            else
-                ! weight one is the unweighted insertion bit for bit
-                call batch%add(fplanes, i, orientation, 1.)
-            endif
-        enddo
-        call batch%insert(recvol, build%pgrpsyms, fplanes)
-        call batch%kill
-        call orientation%kill
-    end subroutine update_state_half_rec
-
     !> the poses a reconstruction pass inserts: one per particle image (its committed pose) and one per extra of the
     !! weighted insertion that the search filled with a positive weight
     integer(int64) function count_inserted_poses( pinds, extra ) result( nposes )
@@ -402,38 +77,6 @@ contains
             enddo
         enddo
     end function count_inserted_poses
-
-    !> Write one half-map partial in the existing Cartesian volume/rho format.
-    subroutine write_state_half_partial( params, recvol, state, eo )
-        class(parameters),     intent(in)    :: params
-        class(reconstructor),  intent(inout) :: recvol
-        integer,               intent(in)    :: state, eo
-        type(string) :: fbody, numerator_fname, density_fname
-        integer      :: numlen_part
-        numlen_part = max(1, params%numlen)
-        fbody = refine3D_partial_rec_fbody(state, params%part, numlen_part)
-        call recvol%compress_exp
-        select case(eo)
-            case(0)
-                numerator_fname = fbody//'_even'//MRC_EXT
-                density_fname   = string('rho_')//fbody//'_even'//MRC_EXT
-            case(1)
-                numerator_fname = fbody//'_odd'//MRC_EXT
-                density_fname   = string('rho_')//fbody//'_odd'//MRC_EXT
-            case default
-                THROW_HARD('unsupported even-odd half; write_state_half_partial')
-        end select
-        call recvol%write_raw_accum(numerator_fname, density_fname)
-        call fbody%kill
-        call numerator_fname%kill
-        call density_fname%kill
-    end subroutine write_state_half_partial
-
-    subroutine mark_empty_state( build, state )
-        class(builder),    intent(inout) :: build
-        integer,           intent(in)    :: state
-        if( allocated(build%fsc) ) build%fsc(state,:) = 0.
-    end subroutine mark_empty_state
 
     !> Release reconstruction-only buffers after the final state is written.
     subroutine cleanup_rec_buffers( build, fplanes )
@@ -470,7 +113,7 @@ contains
         l_cropped = .false.
         if( present(cropped) ) l_cropped = cropped
         ! Sigma weighting is part of the Euclidean data objective, independent
-        ! of whether volassemble subsequently adds the ML prior.
+        ! of whether the assembly adds the ML prior.
         if( params%cc_objfun == OBJFUN_EUCLID )then
             if( .not. allocated(build%esig%sigma2_noise) )then
                 THROW_HARD('sigma2_noise is not allocated for Euclidean reconstruction')

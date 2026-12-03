@@ -1,15 +1,16 @@
 !@descr: flex_pca probe-fit parent; E-step, update, cross-FSC and engine bodies live in four submodule files
 module simple_flex_probe_fit
-use simple_core_module_api, only: dp, fplane_type, ori, simple_exception, string
-use simple_flex_pca_records,   only: flex_fit_model, flex_selection
-use simple_builder,            only: builder
-use simple_parameters,         only: parameters
-use simple_reconstructor,      only: reconstructor
-use simple_ori,                only: ori
-use simple_flex_pca_rounds,    only: flex_pca_rounds
-use simple_flex_pca_fit_types, only: flex_fit, flex_probe_part, xfsc_ctx_t
-use simple_flex_pca_planes,    only: flex_plane_store
-use simple_flex_pca_pcg,       only: flex_pcg_environment
+use simple_core_module_api,     only: dp, fplane_type, ori, simple_exception, string
+use simple_flex_pca_records,    only: flex_fit_model, flex_selection
+use simple_builder,             only: builder
+use simple_parameters,          only: parameters
+use simple_flex_lattice_volume, only: flex_lattice_volume
+use simple_rec_samples,         only: rec_samples
+use simple_ori,                 only: ori
+use simple_flex_pca_rounds,     only: flex_pca_rounds
+use simple_flex_pca_fit_types,  only: flex_fit, flex_probe_part, xfsc_ctx_t
+use simple_flex_pca_planes,     only: flex_plane_store
+use simple_flex_pca_coupled_op,        only: flex_support_environment
 implicit none
 private
 #include "simple_local_flags.inc"
@@ -47,26 +48,26 @@ type, extends(flex_fit) :: flex_probe_fit
 end type flex_probe_fit
 
 type :: flex_mean_ref
-    type(reconstructor), pointer :: p => null()
+    type(flex_lattice_volume), pointer :: p => null()
 end type flex_mean_ref
 
 interface
 
-    module subroutine fit_polar_bank_build( build, fit, mean_rec, fpl1, nthr )
-        type(builder),        intent(inout) :: build
-        type(flex_probe_fit), intent(inout) :: fit
-        type(reconstructor),  intent(inout) :: mean_rec
-        type(fplane_type),    intent(in)    :: fpl1
-        integer,              intent(in)    :: nthr
+    module subroutine fit_polar_bank_build( build, fit, mean_vol, fpl1, nthr )
+        type(builder),             intent(inout) :: build
+        type(flex_probe_fit),      intent(inout) :: fit
+        type(flex_lattice_volume), intent(inout) :: mean_vol
+        type(fplane_type),         intent(in)    :: fpl1
+        integer,                   intent(in)    :: nthr
     end subroutine fit_polar_bank_build
 
-    module subroutine fit_estep_former_polar( fit, mean_rec, o, fpl, row, ithr, a, e_mm, myv )
-        type(flex_probe_fit), intent(inout) :: fit
-        type(reconstructor),  intent(inout) :: mean_rec
-        class(ori),           intent(inout) :: o
-        type(fplane_type),    intent(inout) :: fpl
-        integer,              intent(in)    :: row, ithr
-        real(dp),             intent(out)   :: a, e_mm, myv
+    module subroutine fit_estep_former_polar( fit, mean_vol, o, fpl, row, ithr, a, e_mm, myv )
+        type(flex_probe_fit),      intent(inout) :: fit
+        type(flex_lattice_volume), intent(inout) :: mean_vol
+        class(ori),                intent(inout) :: o
+        type(fplane_type),         intent(inout) :: fpl
+        integer,                   intent(in)    :: row, ithr
+        real(dp),                  intent(out)   :: a, e_mm, myv
     end subroutine fit_estep_former_polar
 
     module subroutine fit_estep_solve_stats( fit, fpl, i, row, ithr, a )
@@ -76,14 +77,14 @@ interface
         real(dp),             intent(in)    :: a
     end subroutine fit_estep_solve_stats
 
-    module subroutine fit_estep_bank_prepare( fit, params, build, mean_rec, fpl1, nthr, it_eff, tag )
-        class(flex_probe_fit), intent(inout) :: fit
-        class(parameters),     intent(inout) :: params
-        type(builder),         intent(inout) :: build
-        type(reconstructor),   intent(inout) :: mean_rec
-        type(fplane_type),     intent(in)    :: fpl1
-        integer,               intent(in)    :: nthr, it_eff
-        character(len=*),      intent(in)    :: tag
+    module subroutine fit_estep_bank_prepare( fit, params, build, mean_vol, fpl1, nthr, it_eff, tag )
+        class(flex_probe_fit),     intent(inout) :: fit
+        class(parameters),         intent(inout) :: params
+        type(builder),             intent(inout) :: build
+        type(flex_lattice_volume), intent(inout) :: mean_vol
+        type(fplane_type),         intent(in)    :: fpl1
+        integer,                   intent(in)    :: nthr, it_eff
+        character(len=*),          intent(in)    :: tag
     end subroutine fit_estep_bank_prepare
 
     module subroutine fit_estep_batch_begin( fit, batchsz )
@@ -91,12 +92,12 @@ interface
         integer,               intent(in)    :: batchsz
     end subroutine fit_estep_batch_begin
 
-    module subroutine fit_estep_particle( fit, mean_rec, o, fpl, row, i, ithr )
-        class(flex_probe_fit), intent(inout) :: fit
-        type(reconstructor),   intent(inout) :: mean_rec
-        class(ori),            intent(inout) :: o
-        type(fplane_type),     intent(inout) :: fpl
-        integer,               intent(in)    :: row, i, ithr
+    module subroutine fit_estep_particle( fit, mean_vol, o, fpl, row, i, ithr )
+        class(flex_probe_fit),     intent(inout) :: fit
+        type(flex_lattice_volume), intent(inout) :: mean_vol
+        class(ori),                intent(inout) :: o
+        type(fplane_type),         intent(inout) :: fpl
+        integer,                   intent(in)    :: row, i, ithr
     end subroutine fit_estep_particle
 
     module subroutine fit_batch_insert( build, fit, orientations, fpls, eo, batchsz )
@@ -142,16 +143,17 @@ interface
         real,    intent(in) :: Us(ldu,0:*)
     end function polar_ring_selfpower
 
-    module subroutine polar_hybrid_exact_accum( rec0, recs, ncomp, o, fpl, hex, kex, npos, &
+    module subroutine polar_hybrid_exact_accum( rec0, recs, ncomp, o, fpl, samples, hex, kex, npos, &
             &Gd, bd, cd, e_mm, myv )
-        type(reconstructor), intent(in)    :: rec0
-        type(reconstructor), intent(in)    :: recs(ncomp)
-        integer,             intent(in)    :: ncomp, npos
-        class(ori),          intent(inout) :: o
-        type(fplane_type),   intent(in)    :: fpl
-        integer,             intent(in)    :: hex(npos), kex(npos)
-        real(dp),            intent(inout) :: Gd(ncomp,ncomp), bd(ncomp), cd(ncomp)
-        real(dp),            intent(inout) :: e_mm, myv
+        type(flex_lattice_volume), intent(in)    :: rec0
+        type(flex_lattice_volume), intent(in)    :: recs(ncomp)
+        integer,                   intent(in)    :: ncomp, npos
+        class(ori),                intent(inout) :: o
+        type(fplane_type),         intent(in)    :: fpl
+        type(rec_samples),         intent(inout) :: samples !< the thread's set
+        integer,                   intent(in)    :: hex(npos), kex(npos)
+        real(dp),                  intent(inout) :: Gd(ncomp,ncomp), bd(ncomp), cd(ncomp)
+        real(dp),                  intent(inout) :: e_mm, myv
     end subroutine polar_hybrid_exact_accum
 
     module subroutine subtract_mean_banded( fpl, mean_fpl, a, rec_nyq )
@@ -161,9 +163,8 @@ interface
         integer,           intent(in)    :: rec_nyq
     end subroutine subtract_mean_banded
 
-    module subroutine fit_iter_finish( params, build, fit, it_eff, nthr )
+    module subroutine fit_iter_finish( params, fit, it_eff, nthr )
         class(parameters),     intent(inout) :: params
-        type(builder),         intent(inout) :: build
         class(flex_probe_fit), intent(inout) :: fit
         integer,               intent(in)    :: it_eff, nthr
     end subroutine fit_iter_finish
@@ -174,12 +175,11 @@ interface
         integer,               intent(in)    :: nthr
     end subroutine fit_estep_begin_stage
 
-    module subroutine fit_iter_begin( params, build, fit, mean_rec, it_eff, niters_eff, nthr )
-        class(parameters),     intent(inout) :: params
-        type(builder),         intent(inout) :: build
-        class(flex_probe_fit), intent(inout) :: fit
-        type(reconstructor),   intent(inout) :: mean_rec
-        integer,               intent(in)    :: it_eff, niters_eff, nthr
+    module subroutine fit_iter_begin( params, fit, mean_vol, it_eff, niters_eff, nthr )
+        class(parameters),         intent(inout) :: params
+        class(flex_probe_fit),     intent(inout) :: fit
+        type(flex_lattice_volume), intent(inout) :: mean_vol
+        integer,                   intent(in)    :: it_eff, niters_eff, nthr
     end subroutine fit_iter_begin
 
     module subroutine probe_fit_merge_stash( fit )
@@ -236,13 +236,13 @@ interface
         class(string), intent(in) :: fname
     end subroutine close_probe_part_read
 
-    module subroutine probe_subspace_iteration( params, build, plane_store, pcg_env, model, sel, niters, it_glob, &
+    module subroutine probe_subspace_iteration( params, build, plane_store, rec_env, model, sel, niters, it_glob, &
         &niters_glob, fprefix, meta_fname, rounds )
         class(flex_pca_rounds),      intent(inout)         :: rounds
         class(parameters),           intent(inout)         :: params
         type(builder),               intent(inout)         :: build
         class(flex_plane_store),     intent(inout)         :: plane_store
-        class(flex_pcg_environment), intent(in)            :: pcg_env
+        class(flex_support_environment), intent(in)            :: rec_env
         type(flex_fit_model),        intent(inout), target :: model
         type(flex_selection),        intent(in)            :: sel
         integer,                     intent(in)            :: niters

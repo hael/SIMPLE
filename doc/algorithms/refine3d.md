@@ -112,7 +112,7 @@ One iteration:
    Fourier planes into per-state, per-half accumulators under the committed
    poses ([reconstruction](reconstruction.md)).
 6. **Volume assembly.** Reduce the partial accumulators, blend with the
-   trailing chain if fractional updates are on, restore even and odd maps,
+   trailing chain if fractional updates are on, solve the even and odd maps,
    compute the FSC, regularize, and produce the filtered and masked references
    for the next iteration.
 7. **Bandwidth update.** Set the next iteration's low-pass limit from the FSC
@@ -124,17 +124,10 @@ are reduced; the sequence above is the same.
 
 ## Resolution estimate
 
-The FSC between the even and odd maps is corrected for the mask by phase
-randomization: the unmasked FSC gives the first shell below 0.8, both halves
-are phase-randomized beyond it, and for shells two beyond that onset the
-reported curve is
-
-```text
-FSC = (FSC_masked - FSC_randomized) / (1 - FSC_randomized),
-```
-
-clamped to `[0, 1]`. This removes the correlation that the mask itself
-induces between the halves. Resolution is quoted at FSC 0.143 and 0.5. A
+The FSC between the even and odd maps is computed on the halves as solved,
+on the PCG solve support (the `mskdiam` sphere or the density envelope): no
+post-hoc mask and no phase-randomization correction, because the support is
+part of the estimator rather than applied to its result. Resolution is quoted at FSC 0.143 and 0.5. A
 directional diagnostic, the conical FSC area ratio (cFAR), computes the FSC
 inside 256 cones of half-angle 20 degrees and reports the ratio of the
 smallest to the largest shell-weighted area under the curve: 1 is isotropic,
@@ -142,31 +135,27 @@ values toward 0 indicate preferred orientation.
 
 ## ML regularization
 
-With `ml_reg=yes` (Euclidean objective only), the restored half map is the
+With `ml_reg=yes` (Euclidean objective only), the solved half map is the
 MAP estimate under a Gaussian signal prior whose per-shell power `tau2` is
 inferred from the FSC:
 
 ```text
 SSNR(k) = FSC(k) / (1 - FSC(k)),      sigma2(k) = 1 / mean_shell(D),
 tau2(k) = SSNR(k) sigma2(k),
-x_hat(q) = B(q) / [ D(q) + 1/(tau tau2(k)) ],
+( H + 1/(tau tau2(k)) ) x_hat = B,
 ```
 
-where `B` and `D` are the noise-weighted numerator and CTF-squared density of
-[reconstruction](reconstruction.md), and `tau` (default 1) is a fudge factor.
-Shells below index 6 are not regularized; the FSC is floored at 0.001, so a
-shell of zero or negative FSC is shrunk a thousandfold, and an unsampled
-shell (no density, so no `sigma2`) gets a ridge of a thousand times its own
-density, the same shrinkage whatever the scale of `D` (`wiener_ridge`). The
-scale matters: with the Euclidean weights `D` runs to 1e7 and beyond, and
-until 2026-10-25 a floor on `tau2` against an absolute 1e-10 with the ridge
-then capped at 1e3 left every zero-FSC shell of such a reconstruction
-unregularized (PfCRT's final map carried 6.7 times more power beyond the
-FSC=0.143 cutoff than in its 10 A to cutoff band). Because `1/tau2` grows as
+where `H`, `B` and `D` are the normal operator, the noise-weighted right-hand
+side and the CTF-squared density of [reconstruction](reconstruction.md), and
+`tau` (default 1) is a fudge factor; its diagonal approximation is
+`x_hat(q) = B(q) / [ D(q) + 1/(tau tau2(k)) ]`. Shells below index 6 (or
+below `hp`) are not regularized, the FSC is clamped to `[0.001, 0.999]`, so a
+shell of zero or negative FSC is shrunk a thousandfold, and a shell without
+density gets no prior. Because `1/tau2` grows as
 the FSC falls, the estimator shrinks poorly determined high-frequency
 coefficients toward zero in proportion to their expected signal, which is
-the same operation as the Wiener filter but applied before the density
-division rather than after, where it also regularizes the division itself.
+the same operation as the Wiener filter but applied inside the solve
+rather than after it.
 
 ## Automasking and nonuniform filtering
 
@@ -211,7 +200,7 @@ merged.
   and explores; exhaustive neighborhood search late is accurate. The
   probabilistic mode combines both by decoupling scoring from assignment.
 - The FSC drives everything downstream (filter, prior, bandwidth), so it is
-  computed on masked, phase-randomization-corrected halves that were
+  computed on halves solved on their support and
   reconstructed independently, and never from references that have been
   blended for matching.
 
@@ -223,7 +212,7 @@ merged.
   polar gather in `src/main/image/simple_projector_pft_batch.f90`.
 - Search strategies: `src/main/strategies/search/simple_strategy3D_*.f90`.
 - Volume assembly, FSC, regularization:
-  `src/main/commanders/simple/simple_commanders_rec_distr.f90`,
+  `src/main/strategies/parallelization/simple_rec3D_exec.f90`,
   `src/main/volume/simple_halfmap_diagnostics.f90`, `src/utils/filter/simple_fsc.f90`.
 - Convergence: `src/main/simple_convergence.f90`.
 - Policy: `doc/policies/3D/refine3D_policy.md`.

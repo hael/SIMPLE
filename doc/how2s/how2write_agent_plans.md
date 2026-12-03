@@ -31,7 +31,7 @@ The comparison separates cleanly along a few lines.
 | Decisions closed before launch, numbered and quantified (`flex_on_simple_machinery` D1-D12, the stream fix plan's 32-row table) | Open decisions "taken as recommended" under delegation (`pose_cont_refactoring` O4-O8: two reversed at review) |
 | A change-type table naming the gate per phase (`cont_lm_acceleration`: identical / endpoints change / rounding changes) | Floors from an emulation or a closed form applied to real maps whose physics the design had not measured (`species_discovery`: four stops in one phase) |
 | Pre-registered verdict thresholds with a measured calibration control (`multistate_posterior_state_draw`) | Verdicts on three to ten restarts without a decision rule (`pose_marginalization`: "three of seven against two of ten") |
-| A statement of what is reserved for the maintainer, with the artifact to collect (`nano_pipeline_pt`: "the maps are not judged here") | A gate the agent cannot judge left as a gate ("rounder atoms and a cleaner background", `single_pcg_integration`) |
+| A statement of what is reserved for the maintainer, with the artifact to collect (`nano_pipeline_pt`: "the maps are not judged here") | A gate the agent cannot judge left as a gate ("rounder atoms and a cleaner background", `single_rec_integration`) |
 | Code built and run before a phase is marked done | Phases written without a compiler (`flex_on_simple_machinery` 5-6, `prob_search_speedup`, the stream plans of 5-8 October: "nothing has been compiled or run") |
 | A new rule backed by a gate script (`check_cli_chain.py`, `check_guide_imports.py`) | A rule in a policy only: the compile-time rules were "widely violated with no check" four weeks later; dated comment lines regrew from 5 to about 90 |
 
@@ -396,7 +396,7 @@ Defaults taken without a question: ...
 | Validation contract that forbids integration | Correct numerics with no home for three months (`continuous_3D_pose_end_polishing`) |
 | Plan on top of an unvalidated component | Five of nine never-implemented rejections |
 | Coverage metric without a size bound | Satisfied by the whole sphere (`learned_pose_state_assignment`) |
-| Qualitative gate ("rounder", "cleaner") | Could not close (`single_pcg_integration`) |
+| Qualitative gate ("rounder", "cleaner") | Could not close (`single_rec_integration`) |
 | One-machine code-generation measurement | 1.30× on the Mac, 0.80× on the Dell (`polar_kernel_codegen`) |
 | Rule in a policy without a gate script | Compile-time rules violated unchecked; dated comments regrew |
 | Plan written against code a concurrent run rewrites | A page-long re-mapping ruling, stale names at review (`multistate_posterior_state_draw`) |
@@ -421,9 +421,9 @@ performance runs (`single_state_speed_week`, `multistate_speed_run`, `speed2D_ru
 `particle_io_few_particle_stacks`, `hardware_resource_planning`), the nano and wave
 runs (`species_discovery`, `nano_pipeline_pt`, `trajectory_solve3D`,
 `atomic_density_model`, `nano_cavgs_rejection`, `ghostbuster_operators`,
-`single_pcg_integration`), the interactive-era plans of July to September
+`single_rec_integration`), the interactive-era plans of July to September
 (continuous in-plane rotation, continuous pose refinement, `drop_legacy_box_division`,
-`pcg_priors_history`, `uniform_test_environment_refactoring`, `abinitio3D_addon`, the
+`rec_priors_history`, `uniform_test_environment_refactoring`, `abinitio3D_addon`, the
 sigma2 and reconstructor refactors), the stream chain of October, the test-suite plans
 and handovers, the policy-set audit, all eighteen rejected notes and the three cleanup
 records.

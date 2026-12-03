@@ -4,22 +4,18 @@
 !! summed, the cross-fit-FSC ridge is added with the summed H, and one joint coupled solve runs;
 !! deflation, orthonormalisation and a gauge fix to A's frame follow.
 module simple_flex_pca_pairmerge
-use simple_core_module_api, only: del_file, dp, dtiny, eigsrt, fdim, file_exists, int2str_pad, jacobi, logfhandle, &
+use simple_core_module_api,               only: del_file, dp, dtiny, eigsrt, fdim, file_exists, int2str_pad, jacobi, logfhandle, &
     &mode, mrc_ext, simple_exception, string, tiny
 use simple_flex_pca_records,              only: flex_fit_model
-use simple_builder,                       only: builder
 use simple_image,                         only: image
 use simple_parameters,                    only: parameters
-use simple_reconstructor,                 only: reconstructor
-use simple_gridding,                      only: prep3D_inv_kbenvelope4mul
+use simple_flex_lattice_volume,           only: flex_lattice_volume
 use simple_linalg,                        only: jacobi, eigsrt
-use simple_flex_pca_crossfsc,             only: crossfsc_to_invtau2, crossfsc_harvest_h, crossfsc_inband_mean
-use simple_flex_reconstructor_latent_ops, only: pair_index, solve_coupled_basis_exp, add_invtausq2rho_coupled, &
-    &projected_model_kfromto
-use simple_flex_pca_pcg,                  only: flex_pcg_outcome_t
-use simple_flex_pca_mstep,                only: init_basis_reconstructor
+use simple_flex_pca_crossfsc,             only: crossfsc_to_invtau2, crossfsc_inband_mean
+use simple_flex_reconstructor_latent_ops, only: pair_index, projected_model_kfromto
+use simple_flex_pca_coupled_op,                  only: flex_mstep_outcome_t
 use simple_flex_pca_basis,                only: save_probe_state, covariance_kfromto, orthonormalize_representatives, &
-    &align_basis_to_reference, basis_recs_from_images
+    &align_basis_to_reference, basis_vols_from_images
 use simple_flex_pca_util,                 only: dilation_template
 use simple_flex_pca_artifacts,            only: MERGED_PC_FBODY, MERGED_META, MERGED_EIG_FNAME, PAIRED_MANIFEST
 use simple_flex_probe_fit,                only: flex_probe_fit
@@ -159,33 +155,31 @@ contains
 
     !> The merge: consumes the two fits' stashes and delivered state; returns the merged model
     !! and the match cosines, and writes the merged eigenvolumes, meta and manifest lines.
-    subroutine probe_paired_merge( params, build, fits, model, m_matchcos )
+    subroutine probe_paired_merge( params, fits, model, m_matchcos )
         type(flex_fit_model),  intent(inout) :: model   !< the merged basis, prior variances, rank and noise level
         class(parameters),     intent(inout) :: params
-        type(builder),         intent(inout) :: build
         type(flex_probe_fit),  intent(inout) :: fits(2)
         !> per merged component: the init-deflated subspace cosine (raw A<-B match |cos| when no
         !! it000 stamps exist); the caller turns it into axis weights
         real(dp), allocatable, intent(out)   :: m_matchcos(:)
-        type(reconstructor), allocatable :: Ymrg(:), utilde(:)
+        type(flex_lattice_volume), allocatable :: utilde(:)
         type(image),         allocatable :: realvols(:), utilde_real(:)
-        type(image)                      :: mstep_gridcorr, imga, imgb
+        type(image)                      :: imga, imgb
         type(string)                     :: fname
         real(dp),            allocatable :: Mba(:,:), Rm(:,:), sv_ab(:), eigvals_m(:)
-        real,                allocatable :: rho_me(:,:,:,:), rho_mo(:,:,:,:), kpk_m(:,:)
+        real,                allocatable :: kpk_m(:,:)
         complex,             allocatable :: rpk_m(:,:)
-        type(flex_pcg_outcome_t)         :: pcg_out
-        logical                          :: l_pcg_m
-        real,                allocatable :: h_e(:,:), h_o(:,:), h_sum(:,:), invtau2(:,:), fscq(:,:), corrs(:)
+        real,                allocatable :: u_m(:,:,:,:)
+        type(flex_mstep_outcome_t)         :: rec_out
+        real,                allocatable :: h_sum(:,:), invtau2(:,:), fscq(:,:), corrs(:)
         integer,             allocatable :: pstar(:), psign(:)
-        real,                pointer     :: rmatp(:,:,:)
         real(dp)                         :: rdev, gA, gB, paircos
         real                             :: lp_m, fmean
-        integer                          :: ncm, ncb, npairs_m, es(3), lb(3), nyq, filtsz, klo, kfr(2), kfr_pcg(2), khi_m
+        integer                          :: ncm, ncb, filtsz, klo, kfr(2), kfr_rec(2), khi_m
         integer                          :: q, p, d_new, ncA_del, ncB_del
         ! ---- gate-4 pair-algebra self-check: packed R^T rho R vs brute-force dense, K=2 and a
         ! rectangular 3->2 case, deterministic values; THROWs on mismatch ----
-        if( allocated(model%basis_recs) ) deallocate(model%basis_recs)
+        if( allocated(model%basis_vols) ) deallocate(model%basis_vols)
         if( allocated(model%eigvals) ) deallocate(model%eigvals)
         call merge_pair_algebra_selfcheck
         model%ncomp = 0
@@ -200,12 +194,8 @@ contains
             &THROW_HARD('paired merge: entry-frame bases missing; the merge needs n_probe_iters >= 2')
         ncm = fits(1)%mstep%mg_ncomp        ! merged rank = fit A's stash (entry) rank
         ncb = fits(2)%mstep%mg_ncomp
-        npairs_m = (ncm*(ncm+1))/2
-        if( size(fits(1)%mstep%mg_ye,1) /= size(fits(2)%mstep%mg_ye,1) .or. &
-           &size(fits(1)%mstep%mg_ye,2) /= size(fits(2)%mstep%mg_ye,2) .or. &
-           &size(fits(1)%mstep%mg_ye,3) /= size(fits(2)%mstep%mg_ye,3) ) &
-            &THROW_HARD('paired merge: the two stashes live on different exp lattices')
-        es(1) = size(fits(1)%mstep%mg_ye,1); es(2) = size(fits(1)%mstep%mg_ye,2); es(3) = size(fits(1)%mstep%mg_ye,3)
+        if( size(fits(1)%mstep%mg_kpe,2) /= size(fits(2)%mstep%mg_kpe,2) ) &
+            &THROW_HARD('paired merge: the two stashes live on different band lists')
         if( ncb /= ncm ) write(logfhandle,'(A,I0,A,I0,A)') &
             &'>>> FLEX_PCA MERGE WARNING: per-fit stash ranks differ (A=',ncm,' B=',ncb, &
             &'); the frame map is semi-orthogonal and B contributes only its matched span'
@@ -279,58 +269,27 @@ contains
                 call flush(logfhandle)
             endif
         end block
-        ! ---- step 2a: merged even/odd pair -- numerators (Y' = Y.R) and densities
-        ! (rho' = R^T rho R), the four quarter-sets summed ----
-        allocate(Ymrg(ncm))
-        do q = 1, ncm
-            call init_basis_reconstructor(params, build, Ymrg(q))
-            call Ymrg(q)%reset; call Ymrg(q)%reset_exp
-            ! A-even + A-odd
-            Ymrg(q)%cmat_exp = fits(1)%mstep%mg_ye(:,:,:,q) + fits(1)%mstep%mg_yo(:,:,:,q)
-            ! + rotated B-even + B-odd
-            do p = 1, ncb
-                if( abs(Rm(p,q)) < 1.d-8 ) cycle
-                Ymrg(q)%cmat_exp = Ymrg(q)%cmat_exp &
-                    &+ real(Rm(p,q))*(fits(2)%mstep%mg_ye(:,:,:,p) + fits(2)%mstep%mg_yo(:,:,:,p))
-            end do
-        end do
-        allocate(rho_me(npairs_m,es(1),es(2),es(3)), rho_mo(npairs_m,es(1),es(2),es(3)), source=0.)
-        rho_me = fits(1)%mstep%mg_rhe        ! A-even (npairs_m == fit A's stash npairs by construction)
-        rho_mo = fits(1)%mstep%mg_rho        ! A-odd
-        call rotate_rho4_packed_add(Rm, ncb, ncm, fits(2)%mstep%mg_rhe, rho_me)
-        call rotate_rho4_packed_add(Rm, ncb, ncm, fits(2)%mstep%mg_rho, rho_mo)
-        ! rec_backend=pcg: the merged pair kernels, the same congruence on the packed sums, both halves
-        l_pcg_m = fits(1)%mstep%l_pcg .and. fits(2)%mstep%l_pcg
-        if( l_pcg_m )then
-            if( .not. (allocated(fits(1)%mstep%mg_kpe) .and. allocated(fits(2)%mstep%mg_kpe)) ) &
-                &THROW_HARD('probe_paired_merge: PCG fits without stashed pair kernels')
-            call fits(1)%mstep%pcg%new(params%box_crop, params%smpd_crop, ncm)
-            kfr_pcg = projected_model_kfromto(params%box_crop, params%smpd_crop, params%lp)
-            call fits(1)%mstep%env%install_window(fits(1)%mstep%pcg, kfr_pcg(2), params%msk_crop)
-            call fits(1)%mstep%pcg%alloc_packed(kpk_m)
-            kpk_m = fits(1)%mstep%mg_kpe + fits(1)%mstep%mg_kpo
-            call rotate_rho_packed_add(Rm, ncb, ncm, fits(2)%mstep%mg_kpe, kpk_m)
-            call rotate_rho_packed_add(Rm, ncb, ncm, fits(2)%mstep%mg_kpo, kpk_m)
-            deallocate(fits(1)%mstep%mg_kpe, fits(1)%mstep%mg_kpo, fits(2)%mstep%mg_kpe, fits(2)%mstep%mg_kpo)
-            ! the merged right-hand sides: the same congruence as the numerators, Y' = Y.R
-            call fits(1)%mstep%pcg%alloc_rhs_packed(rpk_m)
-            rpk_m = fits(1)%mstep%mg_rpe + fits(1)%mstep%mg_rpo
-            call rotate_rhs_packed_add(Rm, ncb, ncm, fits(2)%mstep%mg_rpe, rpk_m)
-            call rotate_rhs_packed_add(Rm, ncb, ncm, fits(2)%mstep%mg_rpo, rpk_m)
-            deallocate(fits(1)%mstep%mg_rpe, fits(1)%mstep%mg_rpo, fits(2)%mstep%mg_rpe, fits(2)%mstep%mg_rpo)
-        endif
+        ! ---- step 2a: the merged sums, the four quarter-sets summed: pair kernels (K' = R^T K R) and
+        ! right-hand sides (b' = b.R) on the merged rank's operator ----
+        call fits(1)%mstep%pcg%new(params%box_crop, params%smpd_crop, ncm)
+        kfr_rec = projected_model_kfromto(params%box_crop, params%smpd_crop, params%lp)
+        call fits(1)%mstep%env%install_window(fits(1)%mstep%pcg, kfr_rec(2), params%msk_crop)
+        call fits(1)%mstep%pcg%alloc_packed(kpk_m)
+        kpk_m = fits(1)%mstep%mg_kpe + fits(1)%mstep%mg_kpo
+        call rotate_rho_packed_add(Rm, ncb, ncm, fits(2)%mstep%mg_kpe, kpk_m)
+        call rotate_rho_packed_add(Rm, ncb, ncm, fits(2)%mstep%mg_kpo, kpk_m)
+        call fits(1)%mstep%pcg%alloc_rhs_packed(rpk_m)
+        rpk_m = fits(1)%mstep%mg_rpe + fits(1)%mstep%mg_rpo
+        call rotate_rhs_packed_add(Rm, ncb, ncm, fits(2)%mstep%mg_rpe, rpk_m)
+        call rotate_rhs_packed_add(Rm, ncb, ncm, fits(2)%mstep%mg_rpo, rpk_m)
         ! stashes are consumed; free before the solve allocations peak
-        deallocate(fits(1)%mstep%mg_ye, fits(1)%mstep%mg_yo, fits(1)%mstep%mg_rhe, fits(1)%mstep%mg_rho)
-        deallocate(fits(2)%mstep%mg_ye, fits(2)%mstep%mg_yo, fits(2)%mstep%mg_rhe, fits(2)%mstep%mg_rho)
+        deallocate(fits(1)%mstep%mg_kpe, fits(1)%mstep%mg_kpo, fits(2)%mstep%mg_kpe, fits(2)%mstep%mg_kpo)
+        deallocate(fits(1)%mstep%mg_rpe, fits(1)%mstep%mg_rpo, fits(2)%mstep%mg_rpe, fits(2)%mstep%mg_rpo)
         fits(1)%mstep%l_mg_stash = .false.; fits(2)%mstep%l_mg_stash = .false.
-        ! step 2b: per-shell sampling H from the merged halves' pair diagonals; the ridge
-        ! consumes the summed H (h_e + h_o), equivalent to per-half addition
-        lb  = lbound(Ymrg(1)%cmat_exp)
-        nyq = Ymrg(1)%get_lfny(1)
-        allocate(h_e(filtsz,ncm), h_o(filtsz,ncm), h_sum(filtsz,ncm))
-        call crossfsc_harvest_h(rho_me, npairs_m, ncm, lb, nyq, filtsz, h_e)
-        call crossfsc_harvest_h(rho_mo, npairs_m, ncm, lb, nyq, filtsz, h_o)
-        h_sum = h_e + h_o
+        ! step 2b: per-shell sampling H from the merged sums' pair diagonals (both halves together, the
+        ! summed H the ridge consumes)
+        allocate(h_sum(filtsz,ncm))
+        call fits(1)%mstep%pcg%harvest_h(kpk_m, filtsz, h_sum)
         ! step 2c: cross-fit FSC per merged axis (fit A entry component q vs sign * fit B entry
         ! component pstar(q)) -> sampling-aware ridge
         kfr = covariance_kfromto(params)
@@ -346,12 +305,8 @@ contains
             call imga%kill; call imgb%kill
             call crossfsc_to_invtau2(fscq(:,q), h_sum(:,q), params%tau, klo, invtau2(q,:))
         end do
-        ! ---- step 2d: sum the merged halves and run ONE joint per-voxel coupled solve on the
-        ! total statistics (numerators already hold e+o; densities summed here). The ridge is
-        ! added ONCE with the summed H == per-half ridge added to each half. ----
-        rho_me = rho_me + rho_mo
-        deallocate(rho_mo)
-        call add_invtausq2rho_coupled(Ymrg, rho_me, ncm, invtau2)
+        ! ---- step 2d: ONE joint coupled solve on the total statistics (the sums hold e+o), the ridge
+        ! set once from the summed H ----
         lp_m = max(fits(1)%spec%lp_it, fits(2)%spec%lp_it)   ! inherited band: min(khi_A, khi_B)
         khi_m = filtsz
         if( lp_m > 2.0*params%smpd_crop + TINY ) &
@@ -365,58 +320,42 @@ contains
                 &sum(invtau2(q,2:khi_m))/real(max(1,khi_m-1))
         end do
         call flush(logfhandle)
-        if( l_pcg_m )then
-            call fits(1)%mstep%pcg%finalize(kpk_m)
-            call fits(1)%mstep%pcg%set_ridge(invtau2)
-            call fits(1)%mstep%pcg%solve(Ymrg, rho_me, rpk_m, params%maxits_pcg, params%rtol, pcg_out, 'FLEX_PCA PCG MERGE')
-            call fits(1)%mstep%pcg%clear_ridge
-            write(logfhandle,'(A,I0,A,ES10.3,A,ES10.3,A,ES10.3,A,A,A,F8.1)') '>>> FLEX_PCA PCG MERGE joint solve: iters=', &
-                &pcg_out%iteration_count, '  init=', pcg_out%initial_rel_residual, '  resid=', pcg_out%final_rel_residual, &
-                &'  update=', pcg_out%final_rel_update, '  stop=', trim(pcg_out%stop_reason), '  seconds=', pcg_out%seconds
-            call flush(logfhandle)
-            deallocate(kpk_m, rpk_m)
-        else
-            call solve_coupled_basis_exp(Ymrg, rho_me, ncm)
-        endif
-        deallocate(rho_me)
-        ! realize through the existing tail: compress, deapodize, band-limit, mask
+        allocate(u_m(params%box_crop,params%box_crop,params%box_crop,ncm))
+        call fits(1)%mstep%pcg%finalize(kpk_m)
+        call fits(1)%mstep%pcg%set_ridge(invtau2)
+        call fits(1)%mstep%pcg%solve(rpk_m, params%maxits_rec, params%rtol, u_m, rec_out, 'FLEX_PCA PCG MERGE')
+        call fits(1)%mstep%pcg%clear_ridge
+        write(logfhandle,'(A,I0,A,ES10.3,A,ES10.3,A,ES10.3,A,A,A,F8.1)') '>>> FLEX_PCA PCG MERGE joint solve: iters=', &
+            &rec_out%iteration_count, '  init=', rec_out%initial_rel_residual, '  resid=', rec_out%final_rel_residual, &
+            &'  update=', rec_out%final_rel_update, '  stop=', trim(rec_out%stop_reason), '  seconds=', rec_out%seconds
+        call flush(logfhandle)
+        deallocate(kpk_m, rpk_m)
+        ! the merged u through the tail: band-limit, window
         allocate(realvols(ncm))
-        mstep_gridcorr = prep3D_inv_kbenvelope4mul([params%box_crop,params%box_crop,params%box_crop], &
-            &params%smpd_crop)
         do q = 1, ncm
-            Ymrg(q)%rho_exp = 1.0
-            call Ymrg(q)%compress_exp; call Ymrg(q)%ifft
             call realvols(q)%new([params%box_crop,params%box_crop,params%box_crop], params%smpd_crop)
-            call Ymrg(q)%get_rmat_ptr(rmatp); call realvols(q)%set_rmat(rmatp, .false.)
-            call realvols(q)%mul(mstep_gridcorr)
+            call realvols(q)%set_rmat(u_m(:,:,:,q), .false.)
             if( lp_m > 2.0*params%smpd_crop + TINY )then
                 call realvols(q)%fft; call realvols(q)%bp(0., lp_m); call realvols(q)%ifft
             endif
             call fits(1)%mstep%env%apply(realvols(q), params%box_crop, params%msk_crop)
-            call Ymrg(q)%dealloc_rho; call Ymrg(q)%kill
         end do
-        call mstep_gridcorr%kill
-        deallocate(Ymrg)
+        deallocate(u_m)
         ! mean-shaped/background deflation as the per-fit tail applies it: the joint solve's raw
         ! output carries the same re-entering contrast/background component
         call merge_deflate_mean_shaped(params, fits(1), realvols, ncm)
-        call orthonormalize_representatives(params, build, realvols, ncm, utilde, utilde_real, d_new)
+        call orthonormalize_representatives(realvols, ncm, utilde_real, d_new)
         ! gauge fix: the joint solve + re-orthonormalisation return an arbitrary in-span frame, so
         ! the merged set is rotated onto fit A's entry frame (where the statistics and the
         ! index-aligned Gamma live); span, model and embedding are unchanged
         if( d_new == ncm )then
             call gauge_fix_to_frame(fits(1)%mstep%mg_prev, ncm, utilde_real, d_new)
-            ! utilde was realized from the pre-gauge images; rebuild in the fixed gauge
-            do q = 1, size(utilde)
-                call utilde(q)%dealloc_rho; call utilde(q)%kill
-            end do
-            deallocate(utilde)
-            call basis_recs_from_images(params, build, utilde_real, d_new, utilde)
         else
             write(logfhandle,'(A,I0,A,I0,A)') '>>> FLEX_PCA MERGE gauge fix skipped: the &
                 &orthonormalisation dropped rank (',d_new,' of ',ncm,'); frame left as realized'
             call flush(logfhandle)
         endif
+        call basis_vols_from_images(utilde_real, d_new, utilde)
         ! merged Gamma: index-aligned average of fit A's Gamma and fit B's rotated Gamma
         ! (R^2 weights), the existing tail's idiom
         allocate(eigvals_m(d_new))
@@ -435,7 +374,7 @@ contains
         call merged_delivery(fits, 1, utilde_real, d_new, eigvals_m, model%sig2_eff, &
             &Rm=Rm, Mba=Mba, sv_ab=sv_ab, pstar=pstar, psign=psign, fscq=fscq, khi_m=khi_m)
         ! hand the merged model to the caller (the all-N embedding stage)
-        call move_alloc(utilde, model%basis_recs)
+        call move_alloc(utilde, model%basis_vols)
         call move_alloc(eigvals_m, model%eigvals)
         model%ncomp = d_new
         do q = 1, size(realvols)
@@ -445,7 +384,7 @@ contains
             call utilde_real(q)%kill
         end do
         deallocate(realvols, utilde_real, Mba, Rm, sv_ab, pstar, psign)
-        deallocate(h_e, h_o, h_sum, fscq, invtau2, corrs)
+        deallocate(h_sum, fscq, invtau2, corrs)
     end subroutine probe_paired_merge
 
     !> Merged delivery: merged probe meta + eigenvalue table, the merged-vs-fitA / merged-vs-fitB
@@ -696,31 +635,6 @@ contains
             end do
         end do
     end subroutine rotate_rhs_packed_add
-
-    !> the coupled rho of fit B (pair-leading on the crop lattice) rotated into the merged frame and added
-    subroutine rotate_rho4_packed_add( Rm, ncb, ncm, rho_b, rho_acc )
-        real(dp), intent(in)    :: Rm(:,:)
-        integer,  intent(in)    :: ncb, ncm
-        real,     intent(in)    :: rho_b(:,:,:,:)
-        real,     intent(inout) :: rho_acc(:,:,:,:)
-        real, allocatable :: dout(:)
-        integer           :: i1, i2, i3, n1, n2, n3, npb, npm
-        npb = (ncb*(ncb+1))/2
-        npm = (ncm*(ncm+1))/2
-        if( size(rho_b,1) /= npb .or. size(rho_acc,1) /= npm ) &
-            &THROW_HARD('rotate_rho4_packed_add: packed leading extents do not match the ranks')
-        n1 = size(rho_b,2); n2 = size(rho_b,3); n3 = size(rho_b,4)
-        allocate(dout(npm))
-        do i3 = 1, n3
-            do i2 = 1, n2
-                do i1 = 1, n1
-                    call rotate_pair_voxel(Rm, ncb, ncm, rho_b(:,i1,i2,i3), dout)
-                    rho_acc(:,i1,i2,i3) = rho_acc(:,i1,i2,i3) + dout
-                end do
-            end do
-        end do
-        deallocate(dout)
-    end subroutine rotate_rho4_packed_add
 
     !> the packed pair kernels of fit B rotated into the merged frame and added, slot by slot
     subroutine rotate_rho_packed_add( Rm, ncb, ncm, rho_b, rho_acc )

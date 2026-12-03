@@ -6,7 +6,6 @@ use simple_math,                          only: ceil_div, floor_div
 use simple_flex_pca_polar,                only: polar_grid_build, polar_project_recs, polar_relative_inplane, &
     &polar_assign_directions, polar_sample_particle_fused
 use simple_flex_reconstructor_latent_ops, only: planes_batch_load
-use simple_reconstructor,                 only: exp_samples
 use simple_flex_pca_posterior,            only: probe_solve_plain, probe_solve_mix, mcfa_init, mcfa_condition, mcfa_mstep
 use simple_matcher_3Drec,                 only: init_rec, cleanup_rec_buffers
 use simple_matcher_ptcl_io,               only: prepimgbatch, ptcl_read_session
@@ -18,18 +17,18 @@ contains
     !> Polar E-step bank for one fit: grid geometry + pose-fixed direction assignment (once per
     !! stage), then the per-iteration shared-direction bank + ring Gram tables at the fit's
     !! current rank, restricted to the directions the fit's current window touches.
-    module subroutine fit_polar_bank_build( build, fit, mean_rec, fpl1, nthr )
-        type(builder),        intent(inout) :: build
-        type(flex_probe_fit), intent(inout) :: fit
-        type(reconstructor),  intent(inout) :: mean_rec
-        type(fplane_type),    intent(in)    :: fpl1
-        integer,              intent(in)    :: nthr
-        type(oris)           :: dirs_es
-        type(ori)            :: o_es
-        real,    allocatable :: rmatp_es(:,:,:), nrmp_es(:,:)
-        real                 :: ca1, sa1
-        real(dp)             :: t_bank0, t_bank1
-        integer              :: i, q, r, ir, id_es, ithr, jx_es, kx_es
+    module subroutine fit_polar_bank_build( build, fit, mean_vol, fpl1, nthr )
+        type(builder),             intent(inout) :: build
+        type(flex_probe_fit),      intent(inout) :: fit
+        type(flex_lattice_volume), intent(inout) :: mean_vol
+        type(fplane_type),         intent(in)    :: fpl1
+        integer,                   intent(in)    :: nthr
+        type(oris)                               :: dirs_es
+        type(ori)                                :: o_es
+        real,                      allocatable   :: rmatp_es(:,:,:), nrmp_es(:,:)
+        real                                     :: ca1, sa1
+        real(dp)                                 :: t_bank0, t_bank1
+        integer                                  :: i, q, r, ir, id_es, ithr, jx_es, kx_es
         if( .not. fit%estep%l_pol_grid )then
             ! grid geometry from the first prepped plane: the identical derivation
             ! embed_accumulate_polar uses, so polar embed and polar E-step share
@@ -37,7 +36,7 @@ contains
             fit%estep%hlo_es  = lbound(fpl1%cmplx_plane,1)
             fit%estep%hhi_es  = ubound(fpl1%cmplx_plane,1)
             fit%estep%klo_es  = lbound(fpl1%cmplx_plane,2)
-            fit%estep%nyqr_es = mean_rec%get_lfny(1)
+            fit%estep%nyqr_es = mean_vol%get_nyq()
             fit%estep%nyqb_es = fit%estep%nyqr_es
             if( fpl1%nyq > 0 ) fit%estep%nyqb_es = min(fit%estep%nyqb_es, max(1, fpl1%nyq / OSMPL_PAD_FAC))
             ! hybrid split point: auto at 0.72*band -- the measured knee of the
@@ -137,7 +136,7 @@ contains
             if( .not. fit%estep%dused_es(id_es) ) cycle
             ithr = omp_get_thread_num() + 1
             t_bank0 = omp_get_wtime()
-            call polar_project_recs(mean_rec, fit%model%basis_recs, fit%model%ncomp, fit%estep%rmatb_es(:,:,id_es), &
+            call polar_project_recs(mean_vol, fit%model%basis_vols, fit%model%ncomp, fit%estep%rmatb_es(:,:,id_es), &
                 &fit%estep%pg_es, fit%estep%UbankE(:,:,ithr))
             do q = 0, fit%model%ncomp
                 do r = 1, fit%estep%nsamp_es
@@ -160,24 +159,22 @@ contains
 
     !> Production polar shared-direction former for one particle: banded mean projection,
     !! fused polar sampling, bank GEMVs, hybrid low-k exact statistics, contrast fit.
-    module subroutine fit_estep_former_polar( fit, mean_rec, o, fpl, row, ithr, a, e_mm, myv )
-        type(flex_probe_fit), intent(inout) :: fit
-        type(reconstructor),  intent(inout) :: mean_rec
-        class(ori),           intent(inout) :: o
-        type(fplane_type),    intent(inout) :: fpl
-        integer,              intent(in)    :: row, ithr
-        real(dp),             intent(out)   :: a, e_mm, myv
-        integer  :: idp_es, q
-        real     :: taz_es
-        real(dp) :: twp0, twp1, twp2
+    module subroutine fit_estep_former_polar( fit, mean_vol, o, fpl, row, ithr, a, e_mm, myv )
+        type(flex_probe_fit),      intent(inout) :: fit
+        type(flex_lattice_volume), intent(inout) :: mean_vol
+        class(ori),                intent(inout) :: o
+        type(fplane_type),         intent(inout) :: fpl
+        integer,                   intent(in)    :: row, ithr
+        real(dp),                  intent(out)   :: a, e_mm, myv
+        integer                                  :: idp_es, q
+        real                                     :: taz_es
+        real(dp)                                 :: twp0, twp1, twp2
         twp0 = omp_get_wtime()
         idp_es  = fit%estep%dir_es(row)
-        ! mean only, in Cartesian: the M-step backprojects y - a*(T mu) and
-        ! there is no polar->volume adjoint. project_fplane writes only the
-        ! samples of the disc and zeroes the plane only when its geometry changes;
-        ! the thread's sample set is reused across particles
-        call mean_rec%project_fplane(o, fpl, fit%iter%mean_fpl(ithr), apply_ctf_amp=.true., &
-            &samples=fit%iter%mean_es(ithr))
+        ! mean only, in Cartesian: the M-step backprojects y - a*(T mu) and there is no polar->volume
+        ! adjoint. project_plane writes only the samples of the disc and zeroes the plane only when its
+        ! geometry changes; the thread's sample set is reused across particles
+        call mean_vol%project_plane(fit%iter%mean_es(ithr), o, fpl, fit%iter%mean_fpl(ithr), .true.)
         ! polar-sample the prepped data plane ONCE at (bank direction, relative
         ! in-plane angle): CTF amplitude, shift phase and per-shell whitening all
         ! ride in from the same cmplx/transfer planes the Cartesian former reads.
@@ -204,8 +201,8 @@ contains
         fit%diag%sec_ring_thr(ithr) = fit%diag%sec_ring_thr(ithr) + (twp1 - twp0)
         ! hybrid: the low-k shells enter as exact Cartesian statistics
         if( fit%estep%l_pol_hyb )then
-            call polar_hybrid_exact_accum(mean_rec, fit%model%basis_recs, &
-                &fit%model%ncomp, o, fpl, fit%estep%hex_es, fit%estep%kex_es, fit%estep%npos_es, &
+            call polar_hybrid_exact_accum(mean_vol, fit%model%basis_vols, fit%model%ncomp, o, fpl, &
+                &fit%iter%mean_es(ithr), fit%estep%hex_es, fit%estep%kex_es, fit%estep%npos_es, &
                 &fit%iter%Gth(:,:,ithr), fit%iter%bth(:,ithr), fit%iter%cth(:,ithr), e_mm, myv)
         endif
         twp2 = omp_get_wtime()
@@ -268,21 +265,21 @@ contains
     end subroutine fit_estep_solve_stats
 
     !> Per-iteration bank of a polar fit, built at the first prepped batch of the iteration
-    !! (basis_recs change every M-step, so the bank cannot be cached across iterations; the grid
+    !! (basis_vols change every M-step, so the bank cannot be cached across iterations; the grid
     !! and the pose-fixed direction assignment are built once per stage). A no-op for the
     !! Cartesian formulation and once the iteration's bank exists.
-    module subroutine fit_estep_bank_prepare( fit, params, build, mean_rec, fpl1, nthr, it_eff, tag )
-        class(flex_probe_fit), intent(inout) :: fit
-        class(parameters),     intent(inout) :: params
-        type(builder),         intent(inout) :: build
-        type(reconstructor),   intent(inout) :: mean_rec
-        type(fplane_type),     intent(in)    :: fpl1
-        integer,               intent(in)    :: nthr, it_eff
-        character(len=*),      intent(in)    :: tag   !< ' ' single fit; '  fit=A' / '  fit=B' paired
-        integer(timer_int_kind) :: t_bank
+    module subroutine fit_estep_bank_prepare( fit, params, build, mean_vol, fpl1, nthr, it_eff, tag )
+        class(flex_probe_fit),     intent(inout) :: fit
+        class(parameters),         intent(inout) :: params
+        type(builder),             intent(inout) :: build
+        type(flex_lattice_volume), intent(inout) :: mean_vol
+        type(fplane_type),         intent(in)    :: fpl1
+        integer,                   intent(in)    :: nthr, it_eff
+        character(len=*),          intent(in)    :: tag   !< ' ' single fit; '  fit=A' / '  fit=B' paired
+        integer(timer_int_kind)                  :: t_bank
         if( fit%estep%l_pol_bank_it ) return
         t_bank = tic()
-        call fit_polar_bank_build(build, fit, mean_rec, fpl1, nthr)
+        call fit_polar_bank_build(build, fit, mean_vol, fpl1, nthr)
         fit%estep%sec_bank      = fit%estep%sec_bank + real(toc(t_bank))
         fit%estep%l_pol_bank_it = .true.
         write(logfhandle,'(A,I0,A,A,I0,A,I0,A,F7.1)') '>>> FLEX_PCA POLAR ESTEP BANK it=', it_eff, tag, &
@@ -303,14 +300,14 @@ contains
     !> One particle: the formulation's former (G, b, c, e_mm, myv and the contrast) then the shared
     !! posterior tail (solve, batch rows, Gamma/likelihood accounting, the in-place residual).
     !! Thread-safe over distinct (i, ithr); called from the batch loops.
-    module subroutine fit_estep_particle( fit, mean_rec, o, fpl, row, i, ithr )
-        class(flex_probe_fit), intent(inout) :: fit
-        type(reconstructor),   intent(inout) :: mean_rec
-        class(ori),            intent(inout) :: o
-        type(fplane_type),     intent(inout) :: fpl
-        integer,               intent(in)    :: row, i, ithr
-        real(dp) :: a, e_mm, myv
-        call fit_estep_former_polar(fit, mean_rec, o, fpl, row, ithr, a, e_mm, myv)
+    module subroutine fit_estep_particle( fit, mean_vol, o, fpl, row, i, ithr )
+        class(flex_probe_fit),     intent(inout) :: fit
+        type(flex_lattice_volume), intent(inout) :: mean_vol
+        class(ori),                intent(inout) :: o
+        type(fplane_type),         intent(inout) :: fpl
+        integer,                   intent(in)    :: row, i, ithr
+        real(dp)                                 :: a, e_mm, myv
+        call fit_estep_former_polar(fit, mean_vol, o, fpl, row, ithr, a, e_mm, myv)
         call fit_estep_solve_stats(fit, fpl, i, row, ithr, a)
     end subroutine fit_estep_particle
 
@@ -590,23 +587,23 @@ contains
     !> Exact Cartesian G/b/c/e_mm/myv increments over the hybrid E-step's low-k positions (hex,kex), equal
     !! to what project_fplanes_mean_basis + cov_herm_inner add there, DC included; one KB window per position
     !! serves all ncomp+1 volumes. Rings sample these few, steep shells worst and would bias the latent scale.
-    module subroutine polar_hybrid_exact_accum( rec0, recs, ncomp, o, fpl, hex, kex, npos, &
+    module subroutine polar_hybrid_exact_accum( rec0, recs, ncomp, o, fpl, samples, hex, kex, npos, &
             &Gd, bd, cd, e_mm, myv )
-        type(reconstructor), intent(in)    :: rec0
-        type(reconstructor), intent(in)    :: recs(ncomp)
-        integer,             intent(in)    :: ncomp, npos
-        class(ori),          intent(inout) :: o
-        type(fplane_type),   intent(in)    :: fpl
-        integer,             intent(in)    :: hex(npos), kex(npos)
-        real(dp),            intent(inout) :: Gd(ncomp,ncomp), bd(ncomp), cd(ncomp)
-        real(dp),            intent(inout) :: e_mm, myv
-        type(exp_samples) :: samples
-        real              :: rotmat(3,3), locs(3,npos)
-        integer           :: j, q, r
-        logical           :: l_tf
-        complex           :: tf, yv, u0
-        complex           :: uq(ncomp), v0(npos), vq(npos,ncomp)
-        complex(dp)       :: u0d, yd
+        type(flex_lattice_volume), intent(in)    :: rec0
+        type(flex_lattice_volume), intent(in)    :: recs(ncomp)
+        integer,                   intent(in)    :: ncomp, npos
+        class(ori),                intent(inout) :: o
+        type(fplane_type),         intent(in)    :: fpl
+        type(rec_samples),         intent(inout) :: samples !< the thread's set
+        integer,                   intent(in)    :: hex(npos), kex(npos)
+        real(dp),                  intent(inout) :: Gd(ncomp,ncomp), bd(ncomp), cd(ncomp)
+        real(dp),                  intent(inout) :: e_mm, myv
+        real        :: rotmat(3,3), locs(3,npos)
+        integer     :: j, q, r
+        logical     :: l_tf
+        complex     :: tf, yv, u0
+        complex     :: uq(ncomp), v0(npos), vq(npos,ncomp)
+        complex(dp) :: u0d, yd
         rotmat = o%get_mat()
         l_tf   = allocated(fpl%transfer_plane)
         do j = 1, npos
@@ -614,14 +611,12 @@ contains
             locs(2,j) = real(hex(j))*rotmat(1,2) + real(kex(j))*rotmat(2,2)
             locs(3,j) = real(hex(j))*rotmat(1,3) + real(kex(j))*rotmat(2,3)
         end do
-        ! one window per position serves all ncomp+1 volumes; a position outside the lattice reads
-        ! zero in every volume and adds nothing
-        call samples%new(rec0, locs)
-        call samples%gather(rec0, v0)
+        ! one window per position serves all ncomp+1 volumes
+        call rec0%point_samples(samples, locs)
+        call rec0%gather(samples, v0)
         do q = 1, ncomp
-            call samples%gather(recs(q), vq(:,q))
+            call recs(q)%gather(samples, vq(:,q))
         end do
-        call samples%kill
         do j = 1, npos
             ! (hex,kex) are native lattice positions, the planes' own indices
             if( l_tf )then
@@ -656,9 +651,9 @@ contains
     end subroutine polar_hybrid_exact_accum
 
     !> Banded residual subtraction, fpl = fpl - a*mean over EXACTLY the disc the mean projection
-    !! (reconstructor project_fplane) wrote. Everywhere outside that disc the mean plane is
+    !! (flex_lattice_volume project_plane) wrote. Everywhere outside that disc the mean plane is
     !! identically zero, so a full-array statement would only rewrite unchanged values there.
-    !! The loop bounds are the same expressions as the plane sample set's (exp_samples new_plane),
+    !! The loop bounds are the same expressions as the plane sample set's (rec_samples new_plane),
     !! so written and subtracted sample sets coincide by construction.
     module subroutine subtract_mean_banded( fpl, mean_fpl, a, rec_nyq )
         type(fplane_type), intent(inout) :: fpl
@@ -676,7 +671,7 @@ contains
         fpllims(2,2)= floor_div(fpllims_pd(2,2), pf)
         nyq_eff = rec_nyq
         if( fpl%nyq > 0 ) nyq_eff = min(nyq_eff, max(1, fpl%nyq / pf))
-        nyq_disk = nyq_eff * (nyq_eff + 1)
+        nyq_disk = min(nyq_eff * (nyq_eff + 1), rec_nyq * rec_nyq)
         do h = fpllims(1,1), fpllims(1,2)
             h_sq = h*h
             if( h_sq > nyq_disk ) cycle
