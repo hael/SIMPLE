@@ -179,18 +179,19 @@ contains
     !> the resume path: every payload survives a write/read round trip bit for bit, and the trailing
     !! block (noise scale, then the deconvolution) replaces itself without touching the raw block
     subroutine test_embedding_cache_io()
-        integer,          parameter   :: NP = 37, NC = 4
-        character(len=*), parameter   :: FN = 'test_flex_pca_cache.bin'
-        integer                       :: pinds(NP), lab(NP), i, q, r, ncomp_rd
-        real(dp)                      :: z(NP,NC), eigvals(NC), contrast(NP), re(NP), rme(NP)
-        real(dp)                      :: prec(NC,NC,NP), sig2, sig2_rd, ns_rd
-        real(dp),         allocatable :: z_rd(:,:), eig_rd(:), con_rd(:), re_rd(:), rme_rd(:), prec_rd(:,:,:)
-        real(dp),         allocatable :: zd_rd(:,:), pd_rd(:,:,:)
-        integer,          allocatable :: lab_rd(:)
-        logical                       :: l_found
-        type(flex_selection)          :: sel
-        type(flex_fit_model)          :: model, model_rd
-        type(flex_latent)             :: latent, latent_rd
+        integer,              parameter   :: NP = 37, NC = 4
+        character(len=*),     parameter   :: FN = 'test_flex_pca_cache.bin'
+        integer                           :: pinds(NP), lab(NP), i, q, r, ncomp_rd
+        real(dp)                          :: z(NP,NC), eigvals(NC), contrast(NP), re(NP), rme(NP)
+        real(dp)                          :: prec(NC,NC,NP), sig2, sig2_rd, ns_rd
+        real(dp),             allocatable :: z_rd(:,:), eig_rd(:), con_rd(:), re_rd(:), rme_rd(:), prec_rd(:,:,:)
+        real(dp),             allocatable :: zd_rd(:,:), pd_rd(:,:,:)
+        integer,              allocatable :: lab_rd(:)
+        logical                           :: l_found
+        type(flex_selection)              :: sel
+        type(flex_fit_model)              :: model
+        type(flex_fit_model), allocatable :: model_rd
+        type(flex_latent)                 :: latent, latent_rd
         write(*,'(A)') 'test_embedding_cache_io'
         do i = 1, NP
             pinds(i)    = 3*i + 1                   ! non-contiguous, as a real selection is
@@ -213,6 +214,7 @@ contains
         model%ncomp = NC; model%eigvals = eigvals; model%sig2_eff = sig2
         latent%z = z; latent%contrast = contrast; latent%resid_energy = re; latent%resid_mean_energy = rme; latent%precision = prec
         call write_embedding_cache(FN, 0, 0., sel, model, latent)
+        allocate(model_rd)
         call read_embedding_cache(FN, 0, 0., sel, model_rd, latent_rd)
         ncomp_rd = model_rd%ncomp; sig2_rd = model_rd%sig2_eff
         call move_alloc(latent_rd%z, z_rd); call move_alloc(model_rd%eigvals, eig_rd); call move_alloc(latent_rd%contrast, con_rd)
