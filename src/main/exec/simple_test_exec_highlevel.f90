@@ -5,6 +5,7 @@ use simple_commanders_test_highlevel, only: commander_test_mini_stream, commande
                                             commander_test_simulated_workflow, commander_test_rec3D_solve, &
                                             commander_test_rec3D_precond_bench, &
                                             commander_test_rec3D_frac_update, &
+                                            commander_test_automask_modes, &
                                             commander_test_solve3D_addon, commander_test_cont_refine3D_1jxy, &
                                             commander_test_cont_refine3D_bench, commander_test_polar_matching_bench, &
                                             commander_test_rec3D_accum_bench, &
@@ -42,6 +43,7 @@ type(commander_test_state_fixture)               :: xstate_fixture
 type(commander_test_rec3D_solve)                   :: xrec3D_solve
 type(commander_test_rec3D_precond_bench)           :: xrec3D_precond_bench
 type(commander_test_rec3D_frac_update)             :: xrec3D_frac_update
+type(commander_test_automask_modes)              :: xautomask_modes
 type(commander_test_flex_pca_blobs)              :: xflex_pca_blobs
 type(commander_test_write_state_weights_labels)  :: xwrite_state_weights_labels
 type(commander_test_write_state_weights_mixed)   :: xwrite_state_weights_mixed
@@ -98,6 +100,8 @@ contains
                 call xrec3D_precond_bench%execute(cline)
             case( 'rec3D_frac_update' )
                 call xrec3D_frac_update%execute(cline)
+            case( 'automask_modes' )
+                call xautomask_modes%execute(cline)
             case( 'flex_pca_blobs' )
                 call xflex_pca_blobs%execute(cline)
             case( 'write_state_weights_labels' )

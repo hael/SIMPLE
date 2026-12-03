@@ -49,6 +49,12 @@ type, extends(commander_base) :: commander_test_rec3D_frac_update
     procedure :: execute      => exec_test_rec3D_frac_update
 end type commander_test_rec3D_frac_update
 
+!> automsk=density, nu and order on one even/odd pair, each mask measured (measure only)
+type, extends(commander_base) :: commander_test_automask_modes
+  contains
+    procedure :: execute      => exec_test_automask_modes
+end type commander_test_automask_modes
+
 type, extends(commander_base) :: commander_test_cont_refine3D_1jxy
   contains
     procedure :: execute      => exec_test_cont_refine3D_1jxy
@@ -203,6 +209,11 @@ interface
         class(commander_test_rec3D_frac_update), intent(inout) :: self
         class(cmdline),                        intent(inout) :: cline
     end subroutine exec_test_rec3D_frac_update
+
+    module subroutine exec_test_automask_modes( self, cline )
+        class(commander_test_automask_modes), intent(inout) :: self
+        class(cmdline),                       intent(inout) :: cline
+    end subroutine exec_test_automask_modes
 
     module subroutine exec_test_solve3D_addon( self, cline )
         class(commander_test_solve3D_addon), intent(inout) :: self

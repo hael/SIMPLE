@@ -97,8 +97,8 @@ real,             parameter   :: NU_ENVMASK_EXCLUDED_SCORE    = -1.0e3
 !! fraction of the label domain, for its median/MAD to be trusted
 integer,          parameter   :: NU_ENVMASK_MIN_NULL_VOX      = 1000
 real,             parameter   :: NU_ENVMASK_MIN_NULL_FRAC     = 0.02
-! Order attenuation (automsk=order): fixed depth and a conservative guard on ordered core signal.
-real,             parameter   :: NU_ORDER_LAMBDA              = 1.0
+! Order envelope (automsk=order): a conservative guard on each core resolution level's signal; the outline takes the
+! evidence envelope's morphology (NU_ENVMASK_MINVOL_FRAC, _GROW_A, _EDGE_A) at the volume's sampling.
 real,             parameter   :: NU_ORDER_CORE_RES_FAC        = 1.5
 real,             parameter   :: NU_ORDER_CORE_KEEP           = 0.95
 integer,          parameter   :: NU_ORDER_CORE_MIN_VOX        = 1000
@@ -164,8 +164,8 @@ end type nu_envmask_params
 type :: nu_order_stats
     logical           :: l_off         = .true.
     logical           :: l_peri_signal = .false., l_fine_signal = .false.
-    integer           :: n_dense       = 0, n_core = 0, n_unobserved = 0
-    real              :: fraction      = 0., threshold = 0., width = 0., kept_core = 0.
+    integer           :: n_dense       = 0, n_core = 0, n_unobserved = 0, n_ordered = 0, n_ccs_kept = 0
+    real              :: fraction      = 0., threshold = 0., kept_core = 0., vol_frac = 0.
     real              :: removed_peri  = -1., kept_fine_peri = -1., core_share = 0.
     character(len=80) :: reason        = ''
 end type nu_order_stats
@@ -585,10 +585,12 @@ interface
     end subroutine nu_evidence_envelope
 
     ! In submodule: simple_nu_filter_ordermask.f90
-    !> automsk=order on arrays: the order factor M over the box and the ordered fraction of the dense set,
-    !! the smallest that keeps NU_ORDER_CORE_KEEP of the core's cross-half signal (factor 1 when off)
-    module subroutine select_nu_order_mask( margin, locres, dense, even, odd, res05, factor, st, coarsest_lp )
+    !> automsk=order on arrays: the soft envelope of the smallest ordered fraction of the dense set keeping
+    !! NU_ORDER_CORE_KEEP of each core resolution level's cross-half signal; smpd (A) sets the morphology
+    !! lengths in voxels, so a downscaled volume gets the same envelope in A (factor 1 when off)
+    module subroutine select_nu_order_mask( margin, locres, dense, even, odd, res05, smpd_vol, factor, st, coarsest_lp )
         real,                 intent(in)                 :: margin(:,:,:), locres(:,:,:), even(:,:,:), odd(:,:,:), res05
+        real,                 intent(in)                 :: smpd_vol
         logical,              intent(in)                 :: dense(:,:,:)
         real,                 intent(out)                :: factor(:,:,:)
         type(nu_order_stats), intent(out)                :: st

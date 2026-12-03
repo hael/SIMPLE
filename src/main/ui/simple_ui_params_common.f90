@@ -212,7 +212,7 @@ subroutine set_ui_params
 
     call automsk_refine3D%set_param('automsk',        'multi',  'Refinement envelope mode', &
                                    'Envelope policy: density mask, lag-one NU-evidence mask with density fallback, '//&
-                                   &'order attenuation, or none(density|nu|order|no){no}', &
+                                   &'ordered-density envelope, or none(density|nu|order|no){no}', &
                                    '', .false., 'no', choices=ui_choices([character(len=7) :: 'density', 'nu', 'order', 'no']))
 
     call backgr_subtr%set_param(   'backgr_subtr',    'binary', 'Perform micrograph background subtraction(new picker only)', &

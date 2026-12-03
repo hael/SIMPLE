@@ -197,7 +197,7 @@ subroutine new_filter( prgtab )
         call nu_filt3D%add_input(UI_MASK, mskdiam, &
         &visibility=UI_VIS_STANDARD)
         call nu_filt3D%add_input(UI_MASK, 'automsk', 'multi', 'Order reference mask', &
-        &'Apply the guarded order attenuation to the filtered references(no|order){no}', &
+        &'Apply the guarded ordered-density envelope to the filtered references(no|order){no}', &
         &'', .false., 'no', choices=ui_choices([character(len=5) :: 'no', 'order']), &
         &visibility=UI_VIS_ADVANCED)
         call nu_filt3D%add_input(UI_MASK, nu_envmsk, &

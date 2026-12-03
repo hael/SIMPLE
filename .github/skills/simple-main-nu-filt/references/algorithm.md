@@ -50,8 +50,9 @@ the stashed pair. The source pair is the setup pair.
 - The density envelope (`automask3D_stateNN.mrc`, `automask3D` at `envmsklp`) is independent of NU
   support: it feeds `envfsc` and, under `automsk=density` or as the `automsk=nu` fallback, is the
   background clamp and multiplies the `_nu_filt` references.
-- `automsk=order` keeps the density clamp and derives `E/(2-w)` from current evidence, with `w`'s
-  quantile over the observed density core and a cross-half core-signal guard. Subtract the density
+- `automsk=order` keeps the density clamp and derives `E` times the soft envelope of the ordered set
+  (evidence margin at the guarded quantile over the observed density core, closed by the evidence
+  envelope's morphology in Angstrom at the pair's sampling) from current evidence. Subtract the density
   skirt median before applying it. The order artifact is a reference mask, never an FSC or PCG support.
 - The NU-evidence envelope (`nu_envmask3D_stateNN.mrc`, `write_nu_evidence_envmask`) is a
   diagnostic under `automsk=density`; under `automsk=nu`, when valid, it is the clamp and reference mask

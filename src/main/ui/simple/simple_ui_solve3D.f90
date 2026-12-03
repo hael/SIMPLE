@@ -43,7 +43,7 @@ contains
             &visibility=UI_VIS_ADVANCED)
         call solve3D%add_input(UI_MASK, 'automsk', 'multi', 'Reference envelope in the last two stages', &
             &'Stages 7 and 8 and their final reconstruction, on either backend: density envelope, NU-evidence '//&
-            &'envelope with density fallback, or order attenuation, with the envelope-corrected FSC; spherical '//&
+            &'envelope with density fallback, or ordered-density envelope, with the envelope-corrected FSC; spherical '//&
             &'support before, and throughout a run that ends before stage 7(density|nu|order|no){no}', '', .false., 'no', &
             &group='mask', choices=ui_choices([character(len=7) :: 'density', 'nu', 'order', 'no']), &
             &visibility=UI_VIS_ADVANCED)

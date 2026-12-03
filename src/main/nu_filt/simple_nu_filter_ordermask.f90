@@ -1,24 +1,30 @@
-!@descr: density-domain order attenuation of nonuniform matching references
-! automsk=order: M = 1/(1 + NU_ORDER_LAMBDA (1 - w_f)), w_f a logistic of the NU evidence margin at the (1-f)
-! quantile over the observed dense set, f the smallest that keeps NU_ORDER_CORE_KEEP of the core's cross-half
-! signal. Serial on purpose: the choice of f must not depend on a reduction order. Design and rulings:
-! doc/implementation_notes/planned/automsk_order.md.
+!@descr: density-domain order envelope of nonuniform matching references
+! automsk=order: the dense voxels whose NU evidence margin reaches the (1-f) quantile over the dense set, f the
+! smallest that keeps NU_ORDER_CORE_KEEP of the cross-half signal of every local-resolution level of the core,
+! closed into a soft envelope by the evidence envelope's morphology. Serial selection on purpose: the choice of f
+! must not depend on a reduction order. Design and rulings: doc/implementation_notes/planned/automsk_order.md.
 submodule (simple_nu_filter) simple_nu_filter_ordermask
 implicit none
 #include "simple_local_flags.inc"
 contains
 
-    module subroutine select_nu_order_mask( margin, locres, dense, even, odd, res05, factor, st, coarsest_lp )
+    module subroutine select_nu_order_mask( margin, locres, dense, even, odd, res05, smpd_vol, factor, st, coarsest_lp )
+        use simple_image_msk, only: image_msk
         real,                 intent(in)                 :: margin(:,:,:), locres(:,:,:), even(:,:,:), odd(:,:,:), res05
+        real,                 intent(in)                 :: smpd_vol
         logical,              intent(in)                 :: dense(:,:,:)
         real,                 intent(out)                :: factor(:,:,:)
         type(nu_order_stats), intent(out)                :: st
         real,                 optional,       intent(in) :: coarsest_lp
-        real,    allocatable :: vals(:), core_margin(:), core_even(:), core_odd(:)
-        logical, allocatable :: core(:,:,:)
-        real(dp)             :: baseline, kept, sm, sm2, peri, peri_kept, fine, fine_kept
-        real                 :: threshold, width, arg, w, m, coarse_resolution
-        integer              :: nd, nc, ifr, it, i, j, k, v
+        type(image_msk)             :: envmask
+        real(kind=c_float), pointer :: penv(:,:,:)
+        real,     allocatable :: vals(:), core_margin(:), core_lr(:), levels(:)
+        real(dp), allocatable :: core_sig(:), base_lev(:), kept_lev(:)
+        integer,  allocatable :: ilev(:)
+        logical,  allocatable :: core(:,:,:), ordered(:,:,:)
+        real(dp)              :: baseline, sm, peri, peri_kept, fine, fine_kept
+        real                  :: threshold, m, coarse_resolution
+        integer               :: nd, nc, nlev, ifr, it, ic, i, j, k, grow_px, edge_px, n_ccs, bdim(3)
         st = nu_order_stats()
         factor = 1.
         coarse_resolution = lowpass_limits(1)
@@ -26,13 +32,15 @@ contains
         if( any(shape(margin) /= shape(dense)) .or. any(shape(locres) /= shape(dense)) .or. &
             &any(shape(even) /= shape(dense)) .or. any(shape(odd) /= shape(dense)) .or. &
             &any(shape(factor) /= shape(dense)) ) THROW_HARD('order mask input dimensions differ')
+        if( smpd_vol <= 0. ) THROW_HARD('order mask needs a positive sampling distance')
+        bdim = shape(dense)
         nd = count(dense)
         st%n_dense = nd
         if( res05 <= 0. )then
             st%reason = 'no positive FSC=0.5 resolution'
             return
         endif
-        allocate(core(size(dense,1),size(dense,2),size(dense,3)))
+        allocate(core(bdim(1),bdim(2),bdim(3)))
         core = dense .and. locres > 0. .and. locres <= NU_ORDER_CORE_RES_FAC * res05
         nc = count(core)
         st%n_core = nc
@@ -44,52 +52,85 @@ contains
         vals = pack(margin, dense)
         call hpsort(vals)
         core_margin = pack(margin, core)
-        core_even = pack(even, core)
-        core_odd = pack(odd, core)
-        baseline = sum(real(core_even,dp) * real(core_odd,dp))
+        core_sig    = real(pack(even, core),dp) * real(pack(odd, core),dp)
+        baseline    = sum(core_sig)
         if( baseline <= 0._dp )then
             st%reason = 'nonpositive core cross-half signal'
             return
         endif
+        ! one guard per local-resolution level of the core: the finest levels carry most of the signal
+        ! and would otherwise let a coarser core level go
+        core_lr = pack(locres, core)
+        levels  = core_lr
+        call hpsort(levels)
+        nlev = 1
+        do ic = 2, nc
+            if( levels(ic) > levels(nlev) )then
+                nlev = nlev + 1
+                levels(nlev) = levels(ic)
+            endif
+        enddo
+        allocate(ilev(nc), kept_lev(nlev))
+        allocate(base_lev(nlev), source=0._dp)
+        do ic = 1, nc
+            ilev(ic) = findloc(levels(:nlev), core_lr(ic), dim=1)
+            base_lev(ilev(ic)) = base_lev(ilev(ic)) + core_sig(ic)
+        enddo
+        ! the guard reads the binary ordered set, what the envelope keeps at full weight
         do ifr = 1, 99
             it = min(nd, max(2, nint((1. - real(ifr)*NU_ORDER_FRAC_STEP) * real(nd))))
             threshold = vals(it)
             if( threshold <= 0. ) cycle
-            sm = sum(real(vals(1:it-1),dp)) / real(it-1,dp)
-            sm2 = sum(real(vals(1:it-1),dp)**2) / real(it-1,dp)
-            width = max(real(sqrt(max(sm2-sm**2,0._dp))), 1.e-3*threshold)
-            kept = 0._dp
-            do v = 1, nc
-                arg = min(40., max(-40., (core_margin(v)-threshold)/width))
-                w = 1. / (1. + exp(-arg))
-                m = 1. / (1. + NU_ORDER_LAMBDA * (1.-w))
-                kept = kept + real(m,dp)**2 * real(core_even(v),dp) * real(core_odd(v),dp)
+            kept_lev = 0._dp
+            do ic = 1, nc
+                if( core_margin(ic) >= threshold ) kept_lev(ilev(ic)) = kept_lev(ilev(ic)) + core_sig(ic)
             enddo
-            if( kept / baseline < real(NU_ORDER_CORE_KEEP,dp) ) cycle
-            st%fraction = real(ifr)*NU_ORDER_FRAC_STEP
+            if( any(base_lev > 0._dp .and. kept_lev < real(NU_ORDER_CORE_KEEP,dp)*base_lev) ) cycle
+            st%fraction  = real(ifr)*NU_ORDER_FRAC_STEP
             st%threshold = threshold
-            st%width = width
-            st%kept_core = real(kept/baseline)
-            st%l_off = .false.
+            st%l_off     = .false.
             exit
         enddo
         if( st%l_off )then
             st%reason = 'no fraction satisfies the core guard'
             return
         endif
-        peri = 0._dp
+        allocate(ordered(bdim(1),bdim(2),bdim(3)))
+        ordered = dense .and. margin >= st%threshold
+        st%n_ordered = count(ordered)
+        ! lengths in A at this volume's sampling, floored at one voxel as the evidence envelope's
+        grow_px = max(1, nint(NU_ENVMASK_GROW_A / smpd_vol))
+        edge_px = max(1, nint(NU_ENVMASK_EDGE_A / smpd_vol))
+        call envmask%envmask3D_from_lmask(ordered, smpd_vol, grow_px, edge_px, NU_ENVMASK_MINVOL_FRAC, .true., &
+            &n_ccs, st%n_ccs_kept)
+        if( st%n_ccs_kept < 1 )then
+            st%l_off  = .true.
+            st%reason = 'the ordered set has no component'
+            return
+        endif
+        call envmask%get_rmat_ptr(penv)
+        factor = penv(:bdim(1),:bdim(2),:bdim(3))
+        nullify(penv)
+        call envmask%kill_bimg
+        st%vol_frac  = real(sum(real(factor,dp)) / real(product(bdim),dp))
+        kept_lev  = 0._dp
+        peri      = 0._dp
         peri_kept = 0._dp
-        fine = 0._dp
+        fine      = 0._dp
         fine_kept = 0._dp
-        do k=1,size(dense,3)
-            do j=1,size(dense,2)
-                do i=1,size(dense,1)
-                    arg = min(40., max(-40., (margin(i,j,k)-st%threshold)/st%width))
-                    w = 1. / (1. + exp(-arg))
-                    m = 1. / (1. + NU_ORDER_LAMBDA * (1.-w))
-                    factor(i,j,k) = m
-                    if( .not.dense(i,j,k) .or. core(i,j,k) ) cycle
+        ic = 0
+        ! array order, as pack: ic follows the core voxels
+        do k=1,bdim(3)
+            do j=1,bdim(2)
+                do i=1,bdim(1)
+                    if( .not.dense(i,j,k) ) cycle
+                    m  = factor(i,j,k)
                     sm = real(even(i,j,k),dp)*real(odd(i,j,k),dp)
+                    if( core(i,j,k) )then
+                        ic = ic + 1
+                        kept_lev(ilev(ic)) = kept_lev(ilev(ic)) + real(m,dp)**2*sm
+                        cycle
+                    endif
                     peri = peri + sm
                     peri_kept = peri_kept + real(m,dp)**2*sm
                     if( locres(i,j,k) > 0. .and. locres(i,j,k) < coarse_resolution )then
@@ -99,6 +140,14 @@ contains
                 enddo
             enddo
         enddo
+        st%kept_core = real(minval(kept_lev/base_lev, mask=base_lev > 0._dp))
+        ! dropping small components can take core signal the binary guard counted
+        if( st%kept_core < NU_ORDER_CORE_KEEP )then
+            factor    = 1.
+            st%l_off  = .true.
+            st%reason = 'the envelope components drop core signal'
+            return
+        endif
         if( peri > 0._dp )then
             st%l_peri_signal = .true.
             st%removed_peri = real(1._dp-peri_kept/peri)
@@ -140,8 +189,9 @@ contains
                 omitted = omitted + 1
             endif
         enddo
+        ! smpd is the sampling of the filtered pair (smpd_crop in assembly)
         call select_nu_order_mask(ev(:ldim(1),:ldim(2),:ldim(3)), lr(:ldim(1),:ldim(2),:ldim(3)), dense, &
-            &e(:ldim(1),:ldim(2),:ldim(3)), o(:ldim(1),:ldim(2),:ldim(3)), res05, &
+            &e(:ldim(1),:ldim(2),:ldim(3)), o(:ldim(1),:ldim(2),:ldim(3)), res05, smpd, &
             &f(:ldim(1),:ldim(2),:ldim(3)), st, coarsest_lp=nu_label_lowpass_limit(1))
         st%n_unobserved = omitted
         nullify(ev, lr, c, e, o, f)
@@ -155,15 +205,16 @@ contains
         character(len=24) :: removed, kept_fine
         if( st%l_off )then
             write(logfhandle,'(A,I0,A,A,A,I0)') '>>> NU ORDER MASK: STATE ', state, &
-                &', no attenuation this iteration: ', trim(st%reason), '; unobserved dense voxels ', st%n_unobserved
+                &', no order envelope this iteration: ', trim(st%reason), '; unobserved dense voxels ', st%n_unobserved
         else
             removed = 'unavailable'
             kept_fine = 'unavailable'
             if( st%l_peri_signal ) write(removed,'(F10.4)') st%removed_peri
             if( st%l_fine_signal ) write(kept_fine,'(F10.4)') st%kept_fine_peri
-            write(logfhandle,'(A,I0,A,F5.2,A,ES11.3,A,ES11.3,A,F7.4,A,A,A,A,A,F7.4,A,I0)') &
+            write(logfhandle,'(A,I0,A,F5.2,A,ES11.3,A,I0,A,I0,A,F7.3,A,F7.4,A,A,A,A,A,F7.4,A,I0)') &
                 &'>>> NU ORDER MASK: STATE ', state, ', f ', st%fraction, ', threshold ', st%threshold, &
-                &', width ', st%width, ', K_core ', st%kept_core, ', removed around core ', trim(adjustl(removed)), &
+                &', ordered voxels ', st%n_ordered, ', components ', st%n_ccs_kept, ', volume % ', 100.*st%vol_frac, &
+                &', K_core ', st%kept_core, ', removed around core ', trim(adjustl(removed)), &
                 &', kept fine outside core ', trim(adjustl(kept_fine)), ', core share ', st%core_share, &
                 &', unobserved dense voxels ', st%n_unobserved
         endif

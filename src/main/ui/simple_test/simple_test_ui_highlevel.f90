@@ -23,6 +23,7 @@ type(ui_program),          target    :: state_fixture
 type(ui_program),          target    :: rec3D_solve
 type(ui_program),          target    :: rec3D_precond_bench
 type(ui_program),          target    :: rec3D_frac_update
+type(ui_program),          target    :: automask_modes
 type(ui_program),          target    :: single_atoms_stats
 type(ui_program),          target    :: species_discovery
 type(ui_program),          target    :: single_workflow
@@ -58,6 +59,7 @@ contains
         call new_rec3D_solve(tsttab)
         call new_rec3D_precond_bench(tsttab)
         call new_rec3D_frac_update(tsttab)
+        call new_automask_modes(tsttab)
         call new_single_atoms_stats(tsttab)
         call new_species_discovery(tsttab)
         call new_single_workflow(tsttab)
@@ -92,6 +94,7 @@ contains
         write(logfhandle,'(A)') rec3D_solve%name%to_char()
         write(logfhandle,'(A)') rec3D_precond_bench%name%to_char()
         write(logfhandle,'(A)') rec3D_frac_update%name%to_char()
+        write(logfhandle,'(A)') automask_modes%name%to_char()
         write(logfhandle,'(A)') single_atoms_stats%name%to_char()
         write(logfhandle,'(A)') species_discovery%name%to_char()
         write(logfhandle,'(A)') single_workflow%name%to_char()
@@ -551,6 +554,34 @@ contains
         call add_ui_program('rec3D_frac_update', rec3D_frac_update, tsttab, UI_CATEGORY)
     end subroutine new_rec3D_frac_update
 
+
+    subroutine new_automask_modes( tsttab )
+        class(ui_hash), intent(inout) :: tsttab
+        call automask_modes%new(&
+        &'automask_modes',&
+        &'Compare the density, nu and order 3D automask modes on one half-map pair',&
+        &'Runs the refinement''s nonuniform filter of volume assembly on one even/odd pair once per automsk mode '//&
+        &'(density, nu, order), each in its own subdirectory of a numbered execution directory, and measures each '//&
+        &'mode''s mask: volume, soft edge, half-map signal capture and enrichment, half-map correlation inside and '//&
+        &'outside the mask, the masked FSC with and without phase randomization, cFAR, the NU handoff low-pass and '//&
+        &'the Dice overlap of the modes. Writes automask_modes_stats.txt. Measurement only, no thresholds.',&
+        &'simple_test_exec',&
+        &.false., display_name='Automask Mode Comparison')
+        call automask_modes%add_input(UI_IMG, 'vol1', 'file', 'Odd volume',  'Odd half-map',  'e.g. vol_odd.mrc',  .true., '')
+        call automask_modes%add_input(UI_IMG, 'vol2', 'file', 'Even volume', 'Even half-map', 'e.g. vol_even.mrc', .true., '')
+        call automask_modes%add_input(UI_PARM, smpd)
+        call automask_modes%add_input(UI_PARM, 'box_crop', 'num', 'Working box', &
+        &'Even Fourier-cropped box the modes run at, as refinement downscales; native box by default', &
+        &'pixels{native box}', .false., 0.0)
+        call automask_modes%add_input(UI_MASK, mskdiam)
+        call automask_modes%add_input(UI_MASK, envmsklp)
+        call automask_modes%add_input(UI_MASK, nu_msk_sig)
+        call automask_modes%add_input(UI_FILT, 'amsklp', 'num', 'NU envelope evidence scale',&
+        &'Physical scale for smoothing the NU evidence margin, in Angstroms{8}', &
+        &'evidence scale in Angstroms{8}', .false., 8.)
+        call automask_modes%add_input(UI_COMP, nthr)
+        call add_ui_program('automask_modes', automask_modes, tsttab, UI_CATEGORY)
+    end subroutine new_automask_modes
 
     subroutine new_single_atoms_stats( tsttab )
         class(ui_hash), intent(inout) :: tsttab

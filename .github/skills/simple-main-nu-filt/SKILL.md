@@ -63,7 +63,9 @@ Silent ones first: nothing reports these.
 - `build/bin/simple_test_exec test=unit_reconstruction suite=nonuniform_filtering` (about 3 s): closed
   form and noise level, the label field of a two-resolution phantom, composition, the evidence
   envelope, the tent identity, the label field repeated at every processor.
-- `suite=order_mask`: the density-domain order fraction, core guard, off paths, constrained/unconstrained twin and thread invariance.
+- `suite=order_mask`: the density-domain order fraction, the per-level core guard, the envelope's outline
+  in Angstrom at two samplings, off paths (a dropped component among them) and the constrained/unconstrained
+  twin.
 - `simple_exec prg=nu_filt3D` on a refined half-map pair before and after: `_nu_filt`, `_nu_locres`,
   the `>>> NU` lines. In refinement: the `REC_ASSEMBLE` NU split, `NU AUX MEMBER`, `NU HANDOFF`.
 - Behaviour: `simulated_workflow_6vxx` (NU from solve3D stage 5; a robustness profile),

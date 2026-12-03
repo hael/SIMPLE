@@ -6,6 +6,8 @@ every gridding arm, `volassemble` step and `rec_backend` setting below is void, 
 that tree before running any phase.
 
 Status as written, 2026-11-21: implemented locally; real-data validation outstanding. Rulings: section 3.
+2026-12-02/03: the mask is the envelope of the ordered density, not a half-depth attenuation (decision 16),
+and its core guard holds per local-resolution level (decision 17); validated on the PfCRT half maps.
 Base: `f9fd7ca21` (tree clean). Supersedes:
 [the PCG order prior](../rejected/pcg_order_prior.md), moved to `rejected/` during Phase 4. Depends on:
 the NU evidence margin and label field (validated: yes, in production since `7e81790da`); the density
@@ -31,9 +33,9 @@ envelope (validated: yes, production); the order weight and core guard (validate
 - **Density envelope `E`.** `automask3D` of the pair average: low-pass at `envmsklp` (20 Å), Otsu, largest
   component, dilation of at least 7.5 Å, cosine skirt. It keeps every density present at 20 Å, the micelle
   included. File `automask3D_stateNN.mrc`. Its *core* is the binary before dilation.
-- **Order weight `w_f`.** A logistic of the evidence margin whose threshold is the `(1-f)` quantile of the
-  margin over the dense set and whose width is the spread of the margin below the threshold: 1 on ordered
-  density, 0 on solvent and disordered density. `f` is the *ordered fraction* of the dense set.
+- **Ordered set.** The dense voxels whose evidence margin is at or above the `(1-f)` quantile of the
+  margin over the dense set. `f` is the *ordered fraction* of the dense set. (Until decision 16 a logistic
+  *order weight* `w_f` of the margin about that threshold.)
 - **Core, density around the core.** The core is the dense voxels (inside the envelope's core) whose NU label
   is at or finer than 1.5 × the pair's FSC=0.5 resolution; the density around the core is the dense voxels
   outside it, on a membrane protein mostly the micelle.
@@ -56,10 +58,12 @@ base is in the appendix.
 
 ## 2. Contract
 
-- **The mask.** `A(r) = E(r) · M(r)`, `M(r) = 1 / (1 + λ (1 - w_f(r)))` with `λ = 1`: a voxel without evidence
-  of order keeps half its amplitude, an ordered voxel all of it. `A` multiplies the composed `_nu_filt` pair
-  in `nonuniform_filter_state`, after the skirt median of `E` has been removed. Nothing else in the loop
-  sees `M`.
+- **The mask** (decision 16). `A(r) = E(r) · S(r)`, `S` the soft envelope of the ordered set: components of
+  at least a tenth of the largest, holes filled, `NU_ENVMASK_GROW_A` (1 Å) growth and a `NU_ENVMASK_EDGE_A`
+  (6 Å) cosine edge, the evidence envelope's morphology, with the lengths converted at the filtered pair's
+  sampling (`smpd_crop` in assembly). `A` is 1 on ordered density and 0 beyond the edge. `A` multiplies the
+  composed `_nu_filt` pair in `nonuniform_filter_state`, after the skirt median of `E` has been removed.
+  Nothing else in the loop sees `S`. Until decision 16: `M(r) = 1 / (1 + λ (1 - w_f(r)))`, `λ = 1`.
 - **Order is density plus one multiplication.** Under `automsk=order` the NU competition, its noise level,
   the label field, the handoff, `_nu_locres`, the background clamp (density), the PCG solve support
   (density envelope of the lag-one prior-free pair), the FSC (gridding: density, phase-randomized; PCG:
@@ -80,8 +84,9 @@ base is in the appendix.
 2. (2026-11-21, Hans) `automsk=no|density|nu|order`. `yes` is renamed `density` everywhere, the standalone
    mask programs included (`no|density|tight` there); `yes` is rejected, with no alias. The `automsk` field
    (`character(len=5)` at the base) is widened, since `density` would be cut to `densi`.
-3. (2026-11-21, Hans) Depth `λ = 1`: `M` runs from 1/2 to 1. Under the Euclidean objective a micelle kept at
-   1/2 leaves 25 % of the image/reference mismatch that full removal causes.
+3. (2026-11-21, Hans; superseded 2026-12-02 by decision 16) Depth `λ = 1`: `M` runs from 1/2 to 1. Under the
+   Euclidean objective a micelle kept at 1/2 leaves 25 % of the image/reference mismatch that full removal
+   causes.
 4. (2026-11-21, Hans; amended the same day by decision 14) The quantile domain is the dense set: the
    density envelope's core, restricted to the NU domain, on both backends. The first reading of the
    ruling was the `mskdiam` sphere ("as it is done now"). On PCG the sphere outside the solve support holds
@@ -99,8 +104,10 @@ base is in the appendix.
    on the command line solve3D is unchanged.
 7. (2026-11-21, Hans) solve3D's final reconstruction ships with the `automsk` the run used.
 8. (2026-11-21, Hans) `nu_filt3D` gains `automsk=order` and replaces `prg=order_prior` as the offline check.
-9. (2026-11-21) The ordered fraction: the smallest `f` on the grid 0.01, 0.02, …, 0.99 whose threshold is
-   positive and whose `K_core(f) = sum_core M_f² y_e y_o / sum_core y_e y_o >= 0.95`, with `y_e`, `y_o` the
+9. (2026-11-21; the guard's weight amended by decision 16, its scope by decision 17) The ordered fraction: the smallest `f` on the grid
+   0.01, 0.02, …, 0.99 whose threshold is positive and whose
+   `K_core(f) = sum_core M_f² y_e y_o / sum_core y_e y_o >= 0.95` (since decision 16 `M_f` is the indicator of
+   the ordered set), with `y_e`, `y_o` the
    composed halves after the skirt median of `E` is removed. The order prior's guard (0.95, ruled 2026-11-08)
    is kept; the strength is not scanned (decision 3 fixes it). The scan reads the core voxels once per `f`
    and uses no transform.
@@ -161,13 +168,28 @@ base is in the appendix.
     stage's `automsk=no`. `envmsklp` and `binwidth`, the envelope's construction parameters, still come from
     the caller's parameters; the stage command line is a copy of the caller's, so the values are the same.
 
+16. (2026-12-02, Hans: "the envelope looks bloated. We need to tighten the mask around the ordered density";
+    "an implementation that doesn't break for downscaled volumes") The order mask is `E` times the soft
+    envelope of the ordered set (section 2), replacing the half-depth attenuation of decision 3, which kept
+    the density envelope's outline (micelle and dilation included) at 1/2. The guard of decision 9 reads the
+    binary ordered set, what the envelope keeps at full weight; the closed envelope is measured again, and a
+    dropped component that takes the core below 0.95 turns the mask off (decision 10, `A = E`). The
+    morphology lengths are in Å at the pair's sampling, so a downscaled stage gets the same envelope in Å.
+    `NU_ORDER_LAMBDA` and the logistic width are deleted.
+17. (2026-12-03, Hans, after viewing the PfCRT masks: the order mask is "on the tight side, but following the
+    molecular envelope"; of five looser variants he chose "A") The guard of decision 9 holds per NU label
+    level of the core: every level keeps `K >= 0.95` of its own signal, and the reported `K_core` is the least
+    kept level's. Summed over the core, the finest levels (3.98 and 5.01 Å on PfCRT, 51 % of the core's
+    signal) let the 5.97 Å level go. The core's definition (1.5 × FSC=0.5) and the morphology are unchanged;
+    variants that widened the core to 2 or 2.5 × FSC=0.5 or grew the set by 3 Å were not taken.
+
 Defaults taken without a question:
 
 - The artifact is `order_envmask3D_stateNN.mrc` (`ORDER_ENVMASK_FBODY = 'order_envmask3D_state'` in
   `simple_defs_automask`), overwritten every iteration. The dedicated module follows the repository's
   rule against adding workflow constants to definitions re-exported by the core API.
-- The constants live beside `NU_ENVMASK_*` in `simple_nu_filter.f90`: `NU_ORDER_LAMBDA = 1.0`,
-  `NU_ORDER_CORE_RES_FAC = 1.5`, `NU_ORDER_CORE_KEEP = 0.95`, `NU_ORDER_CORE_MIN_VOX = 1000`,
+- The constants live beside `NU_ENVMASK_*` in `simple_nu_filter.f90`: `NU_ORDER_LAMBDA = 1.0` (deleted by
+  decision 16), `NU_ORDER_CORE_RES_FAC = 1.5`, `NU_ORDER_CORE_KEEP = 0.95`, `NU_ORDER_CORE_MIN_VOX = 1000`,
   `NU_ORDER_FRAC_STEP = 0.01`.
 - "Dense" is the density envelope's core (the binary before dilation that `automask3D` already returns),
   restricted to the NU domain and to observed voxels (`nu_observed_mask`). On gridding every voxel is
@@ -621,6 +643,27 @@ mask (0.5 to 1 inside the envelope) as `vol_msk`; nothing in SIMPLE reads it bac
 Still to run on the Mac build: `unit_reconstruction suite=order_mask` and
 `suite=solve3d_cavgs_stage_rules`, the six off-state identity cases, the
 order-against-density comparison, `nu_filt3D automsk=order` once, and the fast gate.
+
+### Order envelope (2026-12-02, interactive session)
+
+Decision 16. On the PfCRT final half maps (box 300, 1.035 Å) the half-depth mask had the density envelope's
+support (3.74 % of the box against 3.77 %) and sat at 0.5-0.6 on 75 % of the envelope's interior; only 0.68 %
+of the box was at or above 0.6. `select_nu_order_mask` now takes the pair's sampling, picks `f` on the binary
+ordered set, closes it with `envmask3D_from_lmask` and reports the closed envelope's statistics (ordered
+voxels, components, volume, `K_core`). The tester's fixture is a centred 16³ core in a 4-voxel shell; it pins
+`f`, the outline at 2 Å and 4 Å per voxel and the dropped-component off path. `test=automask_modes` takes
+`box_crop` to run the modes on Fourier-cropped halves as a downscaled stage does.
+
+Decision 17, same session, on PfCRT (density-masked FSC=0.5 4.44 Å, so a core of the 3.98, 5.01 and 5.97 Å
+levels). Inside the density envelope the decision-16 mask kept 65 % of the 7.96 Å level's signal and 1 % of
+the 10-12 Å levels'; the NU evidence envelope keeps both in full and drops most of 14.79 Å and all of 19.41 Å.
+Variants at `box_crop=200` (order mask volume, capture, FSC=0.143 corrected; density envelope 1003 nm³):
+decision 16 236 nm³, 58.9 %, 4.03 Å; A per-level guard 278 nm³, 62.5 %, 4.09 Å; B A with core 2 × FSC=0.5
+357 nm³, 72.1 %; C A with 2.5 × 467 nm³, 87.4 %; D B with 3 Å growth 398 nm³, 75.2 %; E C with 3 Å growth
+517 nm³, 89.1 %. Taken: A. With it, `f` 0.41 at box 200 (mask byte-identical to the variant run) and 0.40 at
+native sampling (268 nm³, capture 61.7 %, uncorrected masked FSC=0.143 3.88 Å where decision 16 reached
+Nyquist). The tester adds a second core level carrying nine times the signal per voxel: at `f = 0.28` the
+core's total keeps 0.989 and the coarser level 0.89, so the guard takes 0.29.
 
 ### Rebase onto `5481d42c5` (2026-11-21, interactive session, not built)
 

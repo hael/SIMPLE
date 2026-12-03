@@ -92,6 +92,7 @@ use simple_state_assignment,                 only: run_all_state_assignment_test
 use simple_project_superset_tester,          only: run_all_project_superset_tests
 use simple_solve3D_addon_report_tester,      only: run_all_solve3D_addon_report_tests
 use simple_volpair_metrics_tester,           only: run_all_volpair_metrics_tests
+use simple_mask_metrics_tester,              only: run_all_mask_metrics_tests
 use simple_volpft_symsrch,                   only: run_all_volpft_symsrch_tests
 use simple_fsc_tester,                       only: run_all_fsc_tests
 use simple_nu_filter,                        only: run_all_nu_filter_tests, run_all_nu_order_mask_tests
@@ -516,6 +517,7 @@ contains
         call add_suite(s, n, 'dose series manifest',        run_all_dose_series_manifest_tests)
         call add_suite(s, n, 'frozen accumulator',        run_all_frozen_accum_tests)
         call add_suite(s, n, 'volume pair metrics',       run_all_volpair_metrics_tests)
+        call add_suite(s, n, 'mask metrics',              run_all_mask_metrics_tests)
         call add_suite(s, n, 'symmetry axis candidates',  run_all_volpft_symsrch_tests)
         call add_suite(s, n, 'FSC phase repeatability',   run_all_fsc_tests)
         call add_suite(s, n, 'nonuniform filtering',      run_all_nu_filter_tests)

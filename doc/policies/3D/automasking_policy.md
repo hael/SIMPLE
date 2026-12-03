@@ -10,8 +10,8 @@ and the PCG master's volume assembly. The public refinement modes are:
 - `automsk=nu`: prefer the lagged NU-evidence envelope and use the density
   envelope whenever the NU artifact is absent, incompatible, empty, or has an
   invalid evidence null
-- `automsk=order`: multiply the current density envelope by a soft order
-  attenuation derived from NU evidence, for the matching references
+- `automsk=order`: multiply the current density envelope by the soft envelope
+  of the ordered density derived from NU evidence, for the matching references
 
 `automsk=nu|order` requires `filt_mode=nonuniform|nonuniform_lpset` in public and
 internal commands. Final native reconstruction preserves the refinement's NU
@@ -45,13 +45,21 @@ empty or incompatible artifact can never reactivate an old mask.
 For `automsk=order`, the current NU state filter selects an ordered fraction
 on the density envelope's undilated core within the observed NU domain. It
 uses the smallest one-percent increment with a positive evidence threshold
-that retains at least 95% of cross-half signal in the ordered core, whose NU
-label is at or finer than 1.5 times the pair's FSC=0.5 resolution. The
-logistic order weight `w` gives a factor `1/(2-w)`, multiplied by the density
-envelope. The density envelope's skirt sets the background level before that
-product is applied to the current `_nu_filt` pair. If the core has fewer than
-1000 voxels, nonpositive cross-half signal, or no qualifying fraction, there
-is no attenuation and a stale `order_envmask3D_stateNN.mrc` is removed.
+whose voxels at or above the threshold keep at least 95% of the cross-half
+signal of every NU label level of the core, the dense voxels whose NU label is
+at or finer than 1.5 times the pair's FSC=0.5 resolution (per level, so the
+finest levels, which carry most of the signal, cannot let a coarser one go). Those voxels are the ordered set; the
+NU-evidence envelope's morphology closes it (components of at least a tenth of
+the largest, holes filled, `NU_ENVMASK_GROW_A` growth, `NU_ENVMASK_EDGE_A`
+cosine edge, lengths in Angstrom converted at the filtered pair's sampling, so
+a downscaled stage gets the same envelope in Angstrom), and the result is
+multiplied by the density envelope: zero outside the ordered density, never
+larger than the density envelope. The density envelope's skirt sets the
+background level before that product is applied to the current `_nu_filt`
+pair. If the core has fewer than 1000 voxels, nonpositive cross-half signal, or
+no qualifying fraction, or the closed envelope keeps less than 95% of a core
+level's signal (a dropped component), the references take the density envelope and a
+stale `order_envmask3D_stateNN.mrc` is removed.
 In the order-mask log, a regional retention or removal value is unavailable
 when that region has no positive cross-half signal from which to form a ratio.
 While NU references are not yet assembled, the matcher multiplies its
@@ -63,13 +71,12 @@ mask when compatible and otherwise the density envelope. PCG solve support and
 the FSC policy remain the density-mode policy.
 
 In every mode the solvent region is the density envelope, built from the
-current base pair (maintainer, 2026-11-21). Under `automsk=order` the quantile,
-the logistic width and the core guard use the observed dense set alone, so the
-exact zero/zero voxels a density-constrained PCG pair carries outside its
-support never enter them, and the evidence margin enters only through ranks
-and the spread below the threshold, so the global noise normalisation cancels.
-PCG must hold its support before it solves, so its FSC is taken on the
-lag-one density envelope inside the estimator.
+current base pair (maintainer, 2026-11-21). Under `automsk=order` the quantile
+and the core guard use the observed dense set alone, so the exact zero/zero
+voxels a density-constrained PCG pair carries outside its support never enter
+them, and the evidence margin enters only through ranks, so the global noise
+normalisation cancels. PCG must hold its support before it solves, so its FSC
+is taken on the lag-one density envelope inside the estimator.
 
 When no usable lagged NU mask exists, `automsk=nu` uses the conservative
 density envelope. A PCG base solve with neither a NU artifact nor a prior
@@ -143,7 +150,7 @@ mask invalid and selects the density fallback.
 
 - `automask3D_stateNN.mrc`: conservative density envelope and fallback
 - `nu_envmask3D_stateNN.mrc`: NU-evidence envelope
-- `order_envmask3D_stateNN.mrc`: order mask (density envelope times order factor), `automsk=order`
+- `order_envmask3D_stateNN.mrc`: order mask (density envelope times the ordered-density envelope), `automsk=order`
 - `*_support.txt`: lagged solve-support provenance
 
 A state mask is compatible only when all three dimensions match the current

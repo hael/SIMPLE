@@ -2,7 +2,7 @@
 
 Under `automsk=order`, the same NU competition and density background as
 `automsk=density` produce the label field. The shared state filter computes a
-guarded order attenuation from current evidence and applies it only to the
+guarded envelope of the ordered density from current evidence and applies it only to the
 composed matching references, after subtracting the density envelope's skirt
 median. The density envelope remains the FSC mask and PCG solve support;
 the NU evidence envelope is diagnostic. See `3D/automasking_policy.md`.

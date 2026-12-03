@@ -137,8 +137,9 @@ The intended behavior is:
 
 ### Change the order reference mask
 
-`automsk=order` derives a guarded order weight from current NU evidence on the
-observed density core. The density envelope supplies the background median,
+`automsk=order` derives a guarded envelope of the ordered density from current
+NU evidence on the observed density core (morphology lengths in Angstrom, so a
+downscaled stage gets the same envelope). The density envelope supplies the background median,
 FSC mask and PCG support. Test the array-level `order_mask` suite and a refinement
 run. `nu_filt3D automsk=order` is the offline path.
 
