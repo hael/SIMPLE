@@ -86,7 +86,7 @@ unit conversion only.
 0. **Fix and tests.** Items 1 to 5 with the tests above. Exit: the testers and
    the external check pass; the fast gate passes; every path in "What is wrong"
    is accounted for in the progress section with the test that covers it.
-1. **Documents and report.** Where `doc/user_guide/user_guide.md` describes
+1. **Documents and report.** Where `docs/guides/project_workflows.md` describes
    `import_particles`, `import_starproject`, `export_starproject` and
    `export_relion`, it states the units and what is exported; this plan moved
    to `completed/` with the report beside it.
@@ -106,7 +106,7 @@ unit conversion only.
 | `src/main/star/simple_starfile_tester.f90` | "STAR file" sub-suite: origins of both writers | 0 |
 | `src/main/star/simple_starproject_tester.f90` | "STAR project" sub-suite: import paths, `export_relion`, the 3.0 refusal | 0 |
 | `src/main/star/simple_starproject_stream_tester.f90` | "STAR stream export" sub-suite: origins | 0 |
-| `doc/user_guide/user_guide.md` | units and exported fields of the four programs | 1 |
+| `docs/guides/project_workflows.md` | units and exported fields of the four programs | 1 |
 | `doc/implementation_notes/completed/star_origins_angstrom.md` | this plan, moved when done | 1 |
 | `doc/implementation_notes/completed/star_origins_angstrom_report.md` | the run's report | 1 |
 
@@ -254,7 +254,7 @@ cannot exist; this was already so and is outside the units fix. The
 
 ### Phase 1 (run star_wave, Phase 3), 2026-10-24: documents and report done
 
-`doc/user_guide/user_guide.md` has a new section, "Exchanging particles with
+`docs/guides/project_workflows.md` has a new section, "Exchanging particles with
 RELION (STAR files)": the units on each side (shifts in pixels of the
 particle's stack against Angstrom origins, defocus, phase shift), the refusal
 of the RELION 3.0 layout, and what `import_particles`, `import_starproject`,

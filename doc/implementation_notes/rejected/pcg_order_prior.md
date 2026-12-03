@@ -41,7 +41,7 @@ micelle. The final reconstruction never sees the prior.
 The NU evidence margin is about zero on a micelle and positive on ordered
 protein. The margin is the gain of the best finer candidate over the 20 A
 candidate in cross-half prediction, smoothed at `amsklp`
-([algorithm](../../algorithms/nu_evidence_envelope_mask.md)). A micelle is
+([algorithm](../../../docs/algorithms/nu_evidence_envelope_mask.md)). A micelle is
 reproducible at 20 A and at nothing finer.
 
 The order weight `w_ord` is a logistic on the margin. Its threshold is the

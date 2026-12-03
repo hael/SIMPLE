@@ -5,8 +5,9 @@ on:
   push:
     branches: [ master ]
     paths:
-      - "doc/**"
+      - "docs/**"
       - "mkdocs.yml"
+      - ".github/workflows/docs_build_and_deploy.yml"
 
 permissions:
   contents: write 
@@ -30,6 +31,6 @@ jobs:
           path: ~/.cache 
           restore-keys: |
             mkdocs-material-
-      - run: pip install mkdocs-material 
+      - run: pip install mkdocs-material pymdown-extensions
       - run: mkdocs gh-deploy --force
 

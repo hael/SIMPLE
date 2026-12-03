@@ -45,7 +45,7 @@ criteria. This navigation update supplies no new runtime validation.
 
 - [Implementation topics and completed investigations](../implementation_notes/README.md)
 - [Refactoring topics and validation closeout](../refactoring_notes/README.md)
-- [Current atomicity-prior algorithm](../algorithms/atomicity_prior.md), including
+- [Current atomicity-prior algorithm](../../docs/algorithms/atomicity_prior.md), including
   the fitted-model mode absent from the original methods study
 
 The delivered polar shift-search performance refactor, `refine3D_local`

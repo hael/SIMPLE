@@ -53,7 +53,7 @@
 > solvent false-positive rate 0.008 on the same fixture.
 
 The implemented standalone algorithm is described in
-[`NU-Evidence Envelope Mask in nu_filt3D`](../../algorithms/nu_evidence_envelope_mask.md).
+[`NU-Evidence Envelope Mask in nu_filt3D`](../../../docs/algorithms/nu_evidence_envelope_mask.md).
 
 ## 1. Summary
 

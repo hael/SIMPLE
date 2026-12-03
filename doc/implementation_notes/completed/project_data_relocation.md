@@ -4,7 +4,7 @@
 mappings, validates the complete relocation before writing, preserves the
 ordinary metadata-only route when no mapping is supplied, and writes a new
 project rather than modifying the input. The user-facing procedure is in
-[`doc/relocating_project_data.md`](../../relocating_project_data.md).
+[`docs/guides/relocating_project_data.md`](../../../docs/guides/relocating_project_data.md).
 
 ## Contract
 

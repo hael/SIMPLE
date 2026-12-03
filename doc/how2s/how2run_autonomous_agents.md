@@ -67,7 +67,7 @@ sudo apt-get install -y git python3 rsync util-linux coreutils curl
 These give bash, git, python3 (3.6 or newer), rsync, flock, timeout, setsid
 and curl, which arun needs. Add what the project needs to build and test. For
 SIMPLE that is the compiler toolchain, CMake and FFTW described in
-`doc/installation.md`.
+`docs/installation.md`.
 
 ### Step 2. Keep the box up and the run alive
 

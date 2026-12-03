@@ -448,7 +448,7 @@ An independent review of the change set found seven issues. All are resolved.
   - the maintainer's confirmation of the in-memory/on-disk record split;
   - a build on the Oracle Linux test machine without librt;
   - when v4.0.0 is tagged, the version strings in `README.md` and
-    `doc/installation.md`, which still name v3.0.0.
+    `docs/installation.md`, which still name v3.0.0.
 - **Trailing reconstruction: done (2026-10-04).** When `trail_rec=yes`
   starts without an accumulator chain, both backends used to blend finished
   half maps (restored, regularised volumes) with the previous ones for one

@@ -98,7 +98,7 @@ since `7d2096f96`.
 10. (2026-11-30, owner: "Linux coarray leg without GTK") CI: the Linux leg of `ci_build.yml`'s `Build_coarray`
     job runs `./compile_coarrays.sh --exclude-gtk` and drops `libgtk-3-dev` from its apt line, proving the OFF
     path on a host without GTK at no extra CI cost; every other job keeps GTK.
-11. (agent default) Docs: `README.md`, `doc/installation.md` (GTK becomes optional: how to turn it off, what
+11. (agent default) Docs: `README.md`, `docs/installation.md` (GTK becomes optional: how to turn it off, what
     is lost, an HPC paragraph that also says the pinned OpenBLAS archive is still downloaded at the first
     configure whatever `USE_GTK` says, so an offline host needs `.deps/downloads/` copied from a connected
     one), `doc/how2s/how2set_up_claude_code_dev.md` (dependency line),
@@ -185,7 +185,7 @@ Gates no ruling may waive: the ON fast gate and `test=gtk` PASS; the OFF build w
 | `src/main/commanders/viewer/viewer.inf` | new folder description | 1 |
 | `compile_{clean,debug,coarrays,conda,csbclust,gpu,gpu_debug,gui,windows}.sh` | `--exclude-gtk` | 2 |
 | `.github/workflows/ci_build.yml` | Linux coarray leg without GTK | 2 |
-| `README.md`, `doc/installation.md`, `doc/how2s/how2set_up_claude_code_dev.md` | GTK optional | 2 |
+| `README.md`, `docs/installation.md`, `doc/how2s/how2set_up_claude_code_dev.md` | GTK optional | 2 |
 | `doc/policies/test_environment_policy.md` | `gtk` platform row | 2 |
 | `.github/skills/simple-main-commanders/SKILL.md` | `viewer/` line, only if approved | 2 |
 | `doc/implementation_notes/planned/optional_gtk_build.md` | this plan, Progress | 0-2 |
@@ -220,7 +220,7 @@ moved to `src/main/commanders/viewer/` (byte-identical to `HEAD`), `viewer/viewe
   UI-defaults module byte-identical to the base; `if`/`endif` balance in the four CMake files.
 
 Phase 2 (decisions 9-11): the nine `compile_*.sh`, `.github/workflows/ci_build.yml`, `README.md`,
-`doc/installation.md` (new section "Building Without GTK (HPC Clusters)", with the OpenBLAS offline note),
+`docs/installation.md` (new section "Building Without GTK (HPC Clusters)", with the OpenBLAS offline note),
 `doc/how2s/how2set_up_claude_code_dev.md`, `doc/policies/test_environment_policy.md` (the platform row and,
 by the AGENTS.md rule, the "process budget" paragraph: 46 plus the gated entries). Evidence: `bash -n` passes
 for all nine; each `--help` lists `--exclude-gtk` (`compile_csbclust.sh`: `[--exclude-gtk|--include-gtk]`);

@@ -107,4 +107,4 @@ Explicit settings take precedence.
 
 The current source design, historical evidence and pending Linux checks are in the living
 [completed local-workflow record](../../refactoring_notes/completed/refine3d_local_workflow.md).
-The algorithm, for readers outside the code: [local 3D refinement](../../algorithms/refine3d_local.md).
+The algorithm, for readers outside the code: [local 3D refinement](../../../docs/algorithms/refine3d_local.md).

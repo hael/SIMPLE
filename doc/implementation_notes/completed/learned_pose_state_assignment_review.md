@@ -17,7 +17,7 @@ development commit and the reviewed HEAD.
 
 Related records: [implementation and decisions](learned_pose_state_assignment.md),
 [development run report](learned_pose_state_assignment_report.md) and
-[algorithm description](../../algorithms/pose_student.md).
+[algorithm description](../../../docs/algorithms/pose_student.md).
 
 ## Findings
 

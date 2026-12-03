@@ -158,7 +158,7 @@ Each is recorded in the plan's progress section of its phase.
   graphical interface's `metadata.json` (`src/utils/gui`).
 - **The graphical interface** (`nice/`, not edited): class selection is
   accepted only from `solve2D` (`nice/nice_lite/views/job_builder_views.py`),
-  so `refine2D` results cannot be selected there yet. `doc/user_guide/user_guide.md`
+  so `refine2D` results cannot be selected there yet. `docs/guides/project_workflows.md`
   does not list `refine2D`.
 - **Stream code**: nothing needed; the stream pool runs the distributed
   refine2D through its commander and all stream tests pass.

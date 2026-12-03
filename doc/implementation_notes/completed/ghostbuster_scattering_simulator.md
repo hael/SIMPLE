@@ -51,7 +51,7 @@
 
 Unchanged: the PDB route (`pdbfile`, `vol_dim`, `outvol`, `pdb2mrc`), the potential-volume route, the Poisson
 dose (`total_dose`), the Gaussian detector noise (`noise_sdev`), the defaults `bfac=64` and `total_dose=20`,
-the output stack and orientation table. The user guide is `doc/user_guide/simulate_scattering.md`.
+the output stack and orientation table. The user guide is `docs/reference/simulate_scattering.md`.
 
 ## Contract
 

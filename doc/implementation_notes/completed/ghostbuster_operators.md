@@ -972,9 +972,9 @@ edited.
 | `src/main/params/simple_parameters_phases.f90` | their checks | 3 |
 | `src/main/commanders/test/simple_commanders_test_class.f90` | sub-suite registration | 1, 2, 3, 4 |
 | `src/main/ui/simple_test/simple_test_ui_class.f90` | `suite=` help | 1, 2, 3, 4 |
-| `doc/user_guide/simulate_scattering.md` | updated keys and conventions (3); multislice on the lattice (4) | 3, 4, 5 |
-| `doc/user_guide/reconstruct3D_wave.md` | new user-guide page | 5 |
-| `doc/user_guide/user_guide.md` | index entry | 5 |
+| `docs/reference/simulate_scattering.md` | updated keys and conventions (3); multislice on the lattice (4) | 3, 4, 5 |
+| `docs/reference/reconstruct3D_wave.md` | new user-guide page | 5 |
+| `docs/guides/project_workflows.md` | index entry | 5 |
 | `doc/policies/3D/wave_model_policy.md` | new policy | 5 |
 | `doc/policies/test_environment_policy.md` | rows for the new sub-suites | 5 |
 | `doc/policies/3D/reconstruct3D_pcg_policy.md` | the gather, scatter, wrap test and fold it names now live in `pcg_lattice` (moved in Phase 1 and 2); a pointer to the wave-model policy | 5 |
@@ -1406,7 +1406,7 @@ prior and of the preconditioner); `simple_wave_projector.f90` and its tester
 `simple_ui_params_common.f90` (keys `wave_model` and `ewald`;
 `scattering_model` and `absorption` removed, no alias);
 `simple_commanders_sim.f90`, `simple_ui_sim.f90`,
-`simple_scattering_simulator.f90` and its tester, `doc/user_guide/simulate_scattering.md`
+`simple_scattering_simulator.f90` and its tester, `docs/reference/simulate_scattering.md`
 (`simulate_scattering` on the shared operator); `simple_commanders_test_class.f90`
 and `simple_test_ui_class.f90` (the library sub-suite); this plan.
 
@@ -1624,7 +1624,7 @@ chain per thread, gradient passes in chunks of the thread count whose cubes are
 scattered in particle order); `simple_rec3D_wave_strategy.f90` and its library
 tester (`wave_model=multislice`; the tester's data are now made by the shared
 operator's multislice); `simple_commanders_sim.f90`, `simple_ui_sim.f90`,
-`doc/user_guide/simulate_scattering.md` (`simulate_scattering`'s multislice on
+`docs/reference/simulate_scattering.md` (`simulate_scattering`'s multislice on
 the shared operator; particle shifts apply to every model);
 `simple_ui_reconstruct3D.f90` (help text); `simple_scattering_simulator.f90`
 and its tester deleted; `simple_commanders_test_class.f90` and
@@ -1791,7 +1791,7 @@ Open, for the maintainer:
   (whose prior comes from its own wave-model maps). A prior from the pair of a
   weakly regularised first wave solve is the candidate; a later phase or the
   maintainer decides.
-- For Phase 5 (its files): the index text in `doc/user_guide/user_guide.md`
+- For Phase 5 (its files): the index text in `docs/guides/project_workflows.md`
   and Ruben's `ghostbuster_scattering_simulator.md` still describe the deleted
   simulator.
 
@@ -1807,9 +1807,9 @@ what changed in his simulator and why; and the run's report sits beside this
 plan. Documents only: no source file changed in this phase.
 
 Files changed: the new `doc/policies/3D/wave_model_policy.md`,
-`doc/user_guide/reconstruct3D_wave.md` and
+`docs/reference/reconstruct3D_wave.md` and
 `doc/implementation_notes/completed/ghostbuster_operators_report.md`;
-`doc/user_guide/user_guide.md` (index entries), `doc/user_guide/simulate_scattering.md`
+`docs/guides/project_workflows.md` (index entries), `docs/reference/simulate_scattering.md`
 (pointers to the policy and the program), `doc/policies/test_environment_policy.md`
 (the sub-suites `nonlinear conjugate gradient`, `PCG lattice`, `wave field`,
 `wave imaging`, `wave multislice`, `wave projector` and `wave reconstruction`

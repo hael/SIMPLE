@@ -1,16 +1,9 @@
 # Install FFTW
 
-## Mac
-```shell
-sudo fink install fftw3 fftw3-shlibs
-```
-Then set link by: `-L/sw/lib/ -lfftw3f -lfftw3f_threads`
+Use the maintained [FFTW installation instructions](../../docs/installation.md#fftw-installation)
+for package-manager dependencies, a two-precision source build, and CMake search
+paths. SIMPLE needs FFTW 3 development headers, double- and single-precision
+libraries, and single-precision threading support.
 
-# Linux
-```shell
-make clean
-./configure prefix=/path/to/fftw/ --enable-float --enable-threads --with-openmp
-make
-make install
-```
-Then set link by: `-L/path/to/fftw/ -lfftw3f -lfftw3f_threads`
+The upstream [Unix installation manual](https://www.fftw.org/fftw3_doc/Installation-on-Unix.html)
+describes `--enable-float`, `--enable-threads`, and `--enable-openmp`.

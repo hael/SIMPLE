@@ -22,7 +22,7 @@ re-extraction and interval reconstruction using existing particle poses. Its
 estimate new motion against particle or volume references. Consumers must
 respect this producer's metadata conventions without changing its objective.
 
-The [algorithm description](../algorithms/motion_correction.md) explains the
+The [algorithm description](../../docs/algorithms/motion_correction.md) explains the
 alignment method. This policy owns its execution, representation, output, and
 validation requirements. Gain-orientation analysis has its own
 [policy](motion_gain_analysis_policy.md).

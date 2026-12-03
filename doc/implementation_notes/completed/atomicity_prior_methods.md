@@ -2,7 +2,7 @@
 
 > **Classification, 2026-11-02:** historical methods and FePt evidence for the 2026-10-16 prior.
 > The current implementation also supports per-atom widths and a fitted model with one free scale.
-> Read the [current algorithm reference](../../algorithms/atomicity_prior.md) for that distinction,
+> Read the [current algorithm reference](../../../docs/algorithms/atomicity_prior.md) for that distinction,
 > and [open integration work](../planned/single_pcg_integration_unfinished.md) before resuming development.
 > The mathematics, measurements and outlook below retain their original scope.
 

@@ -31,7 +31,7 @@ against the other raw half, scan a very small family, take the minimum, and
 flag a flat curve or a minimum on the grid edge.
 
 The envelope is built today as follows (`simple_nu_filter_envmask.f90`,
-[algorithm note](../../algorithms/nu_evidence_envelope_mask.md)):
+[algorithm note](../../../docs/algorithms/nu_evidence_envelope_mask.md)):
 
 ```text
 margin D = C_coarsest - min_c C_c, smoothed once at amsklp

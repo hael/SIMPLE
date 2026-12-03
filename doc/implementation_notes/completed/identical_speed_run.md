@@ -400,7 +400,7 @@ made with nothing else running on the Mac, three times each way:
   `scripts/check_test_registry.py`,
   `src/main/flex/run/simple_flex_pca_application_tester.f90`,
   `doc/policies/test_environment_policy.md`,
-  `doc/user_guide/simulate_particles.md` and
+  `docs/reference/simulate_particles.md` and
   `test_suite_truth_and_robustness.md`. A fix that needs one of them is
   recorded instead, for the maintainer. `test_truth` may also repair
   production code this run edits (the state handling of `ref_assign`, an

@@ -87,126 +87,107 @@ https://zenodo.org/records/18789533
 
 ## 📦 Installation
 
-### System Requirements
+The current source tree requires **CMake 3.25+** (**3.26+ for NICE**), GNU Fortran **14.0+**
+(automatic selection uses **14.2+**), C/C++ compilers, GNU make, Git, Perl,
+and Python **3.7+**. Install FFTW 3 with double, single, and single-precision
+threading support, plus TIFF, JPEG, zlib, and libcurl development libraries.
+SIMPLE builds its pinned OpenBLAS itself.
 
--   Linux (Ubuntu 16.04+ recommended)
--   macOS 10.10+
--   CMake ≥ 3.5
--   GNU gcc & gfortran ≥ 14.2
--   GNU make or make (SIMPLE downloads and builds its pinned OpenBLAS)
--   FFTW ≥ 3.3 (double + single + threaded builds)
--   libcurl ≥ 7 
--   libTIFF ≥ 4 
--   GTK 3 development files and pkg-config, for the viewer `simple_viewer` (SIMPLE downloads and builds its pinned gtk-fortran); optional: `cmake -DUSE_GTK=OFF` or `./compile_*.sh --exclude-gtk` builds without them, e.g. on an HPC cluster
--   jbigkit ≥ 2 (optional)
--   Python ≥ 3.10
+GTK 3 and pkg-config are required for the desktop `simple_viewer` by default.
+Set `USE_GTK=OFF` for a headless build. The optional NICE web interface requires
+Python **3.10–3.13** with `sqlite3` and `venv`; `compile_gui.sh` prefers 3.12.
 
-------------------------------------------------------------------------
+See the [installation guide](docs/installation.md) for Linux and macOS packages,
+custom paths, NICE, FFTW, and offline-build preparation.
 
-### Standard Build
+### Build and configure the environment
 
-#### 1️⃣ Obtain source
-
-Stable release:
-
-``` bash
-gunzip SIMPLE-3.0.0.tar.gz
-tar -xvf SIMPLE-3.0.0.tar
-cd SIMPLE-3.0.0
-```
-
-Or clone:
-
-``` bash
+```bash
 git clone https://github.com/hael/SIMPLE.git
 cd SIMPLE
+cmake -S . -B build -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release -DFORTLS=OFF
+cmake --build build --parallel 8
+scripts/run_fast_gate.sh build
+cmake --install build
+source build/add2.bashrc
+simple_exec prg=list
 ```
 
-------------------------------------------------------------------------
+Run each step after the previous one succeeds. Adjust `8` for your machine.
+The default install prefix is `build/`; `SIMPLE_PATH` must point to the install
+prefix. Add an absolute `source /path/to/SIMPLE/build/add2.bashrc` line to
+`~/.bashrc` or `~/.zshrc` for future terminals. C shell users source
+`build/add2.tcshrc` instead.
 
-#### 2️⃣ Build
+The manual build runs the fast gate explicitly before installation.
+`./compile_clean.sh --jobs 8` performs a fresh build, gate, and install, recreating
+`build/`. Other build helpers use `CMAKE_BUILD_PARALLEL_LEVEL` to limit jobs.
+`FORTLS=OFF` skips the optional Fortran language server/editor setup.
 
-``` bash
-mkdir build
-cd build
-cmake ..
-make -j install
+### Updating
+
+Save or commit local edits first, then run from the repository root:
+
+```bash
+git status --short
+git pull --ff-only
+cmake -S . -B build
+cmake --build build --parallel 8
+scripts/run_fast_gate.sh build
+cmake --install build
+source build/add2.bashrc
 ```
 
-------------------------------------------------------------------------
+Cached settings, including custom install paths, are preserved. Source the
+installed environment file from your chosen prefix when it differs from `build/`.
 
-#### 3️⃣ Environment Setup
+### NICE web interface
 
-For bash:
+Enable NICE with a compatible interpreter, then build, check, and install as
+above:
 
-``` bash
-cat add2.bashrc >> ~/.bashrc
-```
-
-For tcsh/csh:
-
-``` bash
-cat add2.tcshrc >> ~/.tcshrc
-```
-
-Minimal manual setup:
-
-Add to `PATH`:
-
-    <simple_path>/build/bin
-    <simple_path>/build/scripts
-
-Define:
-
-    SIMPLE_PATH=<simple_path>
-
-------------------------------------------------------------------------
-
-### ⚙ Advanced Configuration
-
-Custom install directory:
-
-``` bash
-cmake -DCMAKE_INSTALL_PREFIX=<install_dir> ..
-make -j install
-```
-
-Custom compiler / FFTW paths:
-
-``` bash
-FC=<gfortran_path> CC=<gcc_path> FFTW_DIR=<fftw_path> cmake ..
-make -j install
-```
-
-------------------------------------------------------------------------
-
-### 🔁 Updating
-
-``` bash
-cd ~/SIMPLE
-git stash
-git stash clear
-git pull
-cd build
-make -j install
-```
-------------------------------------------------------------------------
-
-### 🖥️ GUI Build (NICE)
-
-``` bash
-mkdir build
-cd build
-cmake .. -D NICE=on
-make -j install
+```bash
+cmake -S . -B build -DNICE=ON -DFORTLS=OFF \
+  -DPython3_EXECUTABLE="$(command -v python3.12)"
+cmake --build build --parallel 8
+scripts/run_fast_gate.sh build
+cmake --install build
+source build/add2.bashrc
 nice_local
 ```
+
+NICE runs from the configured build tree; retain `build/nice/` and its launcher.
+For a fresh GUI build, use `CMAKE_BUILD_PARALLEL_LEVEL=8 ./compile_gui.sh`.
 
 ------------------------------------------------------------------------
 
 ## 📚 Documentation
 
 https://hael.github.io/SIMPLE/
+
+The MkDocs site's pages and assets live in [docs/](docs/index.md), with
+configuration in `mkdocs.yml`. Internal policies and developer documentation live
+in `doc/`.
+
+Published content is organized into `tutorials/` for guided learning, `guides/`
+for practical tasks, `reference/` for command details,
+[`algorithms/`](docs/algorithms/README.md) for algorithm notes, and
+`release_notes/` for release announcements. Shared branding lives in `assets/images/`;
+tutorial-specific images stay beside their tutorial. The historical tutorial
+source, figures, and artwork live in [doc/simple_tutorials/](doc/simple_tutorials/).
+MkDocs generates the navigation from the directory structure in `docs/`.
+
+To preview the site locally, install Material for MkDocs and PyMdown Extensions,
+then run MkDocs from the repository root:
+
+```bash
+python3 -m pip install mkdocs-material pymdown-extensions
+python3 -m mkdocs serve
+```
+
+Use `$...$` for inline equations and `$$...$$` on separate lines for displayed
+equations. MathJax renders the LaTeX notation in the browser; keep equations
+outside code fences.
 
 ------------------------------------------------------------------------
 

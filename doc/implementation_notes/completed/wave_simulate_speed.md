@@ -140,7 +140,7 @@ in the phase that finds them; prose readable on its own.
 | `src/main/ui/simple/simple_ui_sim.f90` | `simulate_particles` keys | 0 |
 | `src/main/commanders/test/simple_commanders_test_class.f90` | sub-suite registration | 0, 1 |
 | `src/main/ui/simple_test/simple_test_ui_class.f90` | `suite=` help | 0, 1 |
-| `doc/user_guide/simulate_particles.md` | wave mode | 2 |
+| `docs/reference/simulate_particles.md` | wave mode | 2 |
 | `doc/policies/3D/wave_model_policy.md` | scale-link function, simulation, speed | 2 |
 | `doc/policies/test_environment_policy.md` | rows for new sub-suites | 2 |
 | `doc/implementation_notes/planned/wave_model_summary.md` | status of its section 3 | 2 |
@@ -447,8 +447,8 @@ rules, and the documents describe what the run built.
 `src/main/image/simple_wave_imaging.f90`, `src/main/volume/simple_wave_multislice.f90`,
 `src/main/volume/simple_wave_projector.f90`, `src/main/opt/simple_nlcg_solver.f90`,
 `src/main/strategies/parallelization/simple_rec3D_wave_strategy.f90` (comments
-and imports only); `doc/user_guide/simulate_particles.md`,
-`doc/user_guide/user_guide.md`, `doc/policies/3D/wave_model_policy.md`,
+and imports only); `docs/reference/simulate_particles.md`,
+`docs/guides/project_workflows.md`, `doc/policies/3D/wave_model_policy.md`,
 `doc/policies/test_environment_policy.md`,
 `doc/implementation_notes/planned/wave_model_summary.md`; the three plans,
 moved to `doc/implementation_notes/completed/`, and the run's report beside

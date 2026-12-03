@@ -131,7 +131,7 @@ needs the owner's agreement, then on x86 Linux and arm64 macOS: the in-team,
 start-time-cap and concurrency probes; the bounds re-read (`interface/gemm.c`,
 `gemv.c`); the fills' row invariance and the shift maps' team identity; the fast
 gate, `simulated_workflow suite=6vxx`, identity files re-baselined; the CMake and
-`simple_linalg` comments, `installation.md` and this policy updated together.
+`simple_linalg` comments, `docs/installation.md` and this policy updated together.
 
 ## 7. Open items
 

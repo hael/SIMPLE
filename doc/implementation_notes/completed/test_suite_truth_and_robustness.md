@@ -177,7 +177,7 @@ particle's state to 1. It learns:
   state.
 - **One state is unchanged.** With `nstates` absent or 1 the program's
   outputs are byte-identical to today's at one thread.
-- Its documentation (`doc/user_guide/simulate_particles.md` and the
+- Its documentation (`docs/reference/simulate_particles.md` and the
   interface text) describes the mixture.
 
 ### The fixture
@@ -887,11 +887,11 @@ Exit criteria: the gates pass; the report is written.
 | `src/utils/text/simple_string.f90`, `src/utils/text/simple_string_tester.f90` | one overflow-free FNV-1a hash, which the fixture's cache key uses, and its published test vectors | 5 |
 | `production/simple_test_exec.f90` | the seed offset survives a queue resubmission | 5 |
 | `src/main/ui/simple/simple_ui_sim.f90` | the interface text of the refused simulate_particles inputs | 5 |
-| `doc/user_guide/simulate_particles.md` | the refused inputs (state_pops beside oritab states, an empty state, ctf modes other than yes and no) | 5 |
+| `docs/reference/simulate_particles.md` | the refused inputs (state_pops beside oritab states, an empty state, ctf modes other than yes and no) | 5 |
 | `src/main/commanders/simple/simple_commanders_sim.f90` | `simulate_particles` with several states | 2 |
 | `src/main/ui/simple/simple_ui_sim.f90` | its interface | 2 |
 | `src/main/params/simple_parameters.f90`, `src/main/params/simple_parameters_parse.f90`, `src/main/params/simple_parameters_phases.f90` | the population key, if one is needed | 2 |
-| `doc/user_guide/simulate_particles.md` | the mixture | 2 6 |
+| `docs/reference/simulate_particles.md` | the mixture | 2 6 |
 | `src/main/flex/run/simple_flex_pca_application_tester.f90` | the flex tests moved onto the new fixture; in Phase 2 it exports `write_phantom_truths`, the blob truths the fixture reuses; in Phase 5 that writes the A-B difference only when there is a B (a one-state fixture crashed it) | 2 5 |
 | `production/CMakeLists.txt` | registrations, labels, processor counts, the budget | 0 3 4 5 |
 | `doc/policies/test_environment_policy.md` | the tools, the cards, the rules | 0 5 6 |
@@ -899,7 +899,7 @@ Exit criteria: the gates pass; the report is written.
 | `src/main/commanders/test/simple_commanders_test_highlevel_msworkflows.f90` | its header comment still described the class-average route before the rulings of 2026-10-18 (300 images); comment only | 6 |
 | `src/main/commanders/test/`, `src/main/ui/simple_test/`, `src/main/exec/simple_test_exec_highlevel.f90`, `production/CMakeLists.txt`, `scripts/check_test_registry.py` | the tests, their registration and their floors on the merged code | 7 8 9 |
 | `doc/policies/test_environment_policy.md` | `test=identity`: the entries that run no `solve3D` or `refine3D` declare their outputs, and an entry that works in a directory named by its process id is compared through that directory | 7 |
-| `doc/policies/test_environment_policy.md`, `doc/user_guide/simulate_particles.md` | the cards, floors and tools after the merge | 8 9 |
+| `doc/policies/test_environment_policy.md`, `docs/reference/simulate_particles.md` | the cards, floors and tools after the merge | 8 9 |
 | `scripts/simple_args_generator.pl` | the test front door accepts `keep_outputs=`, with which `test=profile` deletes each execution's outputs as it ends and counts only running executions against the disk budget | 8 |
 | `doc/implementation_notes/completed/identical_speed_run_report.md` | the speed week's identity on x86 and its timing | 7 9 |
 | `doc/implementation_notes/completed/test_suite_truth_and_robustness_report.md` (planned output, now archived) | the review report of the run | 9 |
@@ -1615,7 +1615,7 @@ or a volume of another box is refused.
   byte-identical `simulated_particles.mrc`, `simulated_oris.txt`, `reprojs.mrcs` and
   `reproject_oris.txt` (`logs/p2_simpart_p1.log`, `logs/p2_simpart_p2.log`, compared with `cmp`
   after the last change of the phase).
-- Interface text (`simple_ui_sim.f90`) and `doc/user_guide/simulate_particles.md` describe the
+- Interface text (`simple_ui_sim.f90`) and `docs/reference/simulate_particles.md` describe the
   mixture, the rule for the counts and the memory cost.
 
 **The fixture** (`simple_test_state_fixture.f90`). One `simulate_particles` call with all states
@@ -1722,7 +1722,7 @@ correlations; missing `volK` and unequal boxes refused; guards in `betagal_frame
 
 Files changed in this phase: `src/main/commanders/simple/simple_commanders_sim.f90`,
 `src/main/params/simple_parameters.f90`, `src/main/params/simple_parameters_parse.f90`,
-`src/main/ui/simple/simple_ui_sim.f90`, `doc/user_guide/simulate_particles.md`,
+`src/main/ui/simple/simple_ui_sim.f90`, `docs/reference/simulate_particles.md`,
 `src/main/flex/run/simple_flex_pca_application_tester.f90` (exports `write_phantom_truths`), in
 `src/main/commanders/test/`: `simple_test_truth_metrics.f90`, new
 `simple_test_truth_metrics_tester.f90` and `simple_test_state_fixture.f90`,
@@ -2291,7 +2291,7 @@ test_stream, workflow, addon, single, cont, frac, pcg and backends test modules)
 `src/main/exec/simple_test_exec_highlevel.f90`, `src/main/ui/simple_test/simple_test_ui_highlevel.f90`;
 documents `doc/policies/test_environment_policy.md`, `doc/policies/3D/solve3D_cavgs_policy.md`,
 `doc/policies/3D/solve3D_pyramid_policy.md`, `doc/policies/stream/stream_3D_ingestion_policy.md`,
-`doc/user_guide/simulate_particles.md` (file-table rows added for each) and this note.
+`docs/reference/simulate_particles.md` (file-table rows added for each) and this note.
 
 ### Phase 6, 2026-10-18: interrupted for the synchronisation with master
 
@@ -2568,7 +2568,7 @@ candidates again instead of reading them back, which the Mac's timing had chosen
   `simulated_workflow` and `multistate_workflows` brought to the merged code.
 - `production/CMakeLists.txt` comments: the fast gate's 60 s budget, the `PROCESSORS` argument of
   the registration helper, the fast gate's measured time, the heartbeat test's one child.
-- This note's header; `doc/user_guide/simulate_particles.md` needed no change.
+- This note's header; `docs/reference/simulate_particles.md` needed no change.
 - The [completed run report](test_suite_truth_and_robustness_report.md).
 
 **Exit criteria.**

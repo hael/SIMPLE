@@ -17,7 +17,7 @@ estimate new trajectories, or publish a newly refined motion model. Its local
 polynomial refit uses saved patch measurements. The reconstructed interval maps
 do not feed back into motion estimation or particle alignment in this workflow.
 
-The [algorithm description](../algorithms/fractionate_model.md) explains the
+The [algorithm description](../../docs/algorithms/fractionate_model.md) explains the
 coordinate operations and summation. The
 [motion-correction policy](motion_correction_policy.md) owns the producer's
 binary-model, EER, gain, and coordinate conventions. The

@@ -2205,7 +2205,7 @@ and ran the production programs of those names, checking nothing: runs of
 programs, not tests, and deleted. `nice` posted to an unresolvable
 "testserver" and slept 20 s: deleted. `install` ran `simple_test_units`,
 which no longer exists, so it checked nothing although CI ran it twice;
-deleted, and `doc/installation.md` now points to `simple_test_exec
+deleted, and `docs/installation.md` now points to `simple_test_exec
 test=units`. The standalone `coarrays` only synchronised two images; the
 `coarrays` platform entry now runs `simple_test_exec test=coarrays`, the
 production coarray path end to end (qsys=coarray images of the

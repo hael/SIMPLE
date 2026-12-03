@@ -47,7 +47,7 @@ To work in VS Code, install the Claude Code extension. It uses the same
 
 ## Step 2. Install the build toolchain (you, with sudo)
 
-[doc/installation.md](../installation.md) lists what SIMPLE needs:
+[docs/installation.md](../../docs/installation.md) lists what SIMPLE needs:
 
 - GNU `gcc`, `g++` and `gfortran` 14.2 or newer
 - CMake
@@ -74,7 +74,7 @@ sudo dnf install -y ripgrep     # from EPEL on enterprise Linux
 ```
 
 On macOS, follow the "New Mac Installation" section of
-[doc/installation.md](../installation.md) (Homebrew GCC, make and FFTW;
+[docs/installation.md](../../docs/installation.md) (Homebrew GCC, make and FFTW;
 SIMPLE builds its own OpenBLAS).
 
 ## Step 3. Make the toolchain visible to every shell (the session proposes, you approve)
@@ -105,7 +105,7 @@ export PATH=${SIMPLE_PATH}/scripts:${SIMPLE_PATH}/bin:${PATH}
 
 Keep only the lines this machine needs. `TMPDIR` is for a `/tmp` that is
 `noexec` or small. The SIMPLE lines are what `add2.bashrc` adds (see
-[doc/installation.md](../installation.md)). Shell changes take effect in a new
+[docs/installation.md](../../docs/installation.md)). Shell changes take effect in a new
 Claude Code session.
 
 Check from a session (its Bash tool is the non-interactive shell that

@@ -70,8 +70,8 @@ every phase.
 | `src/main/ui/simple/simple_ui_sim.f90` | `simulate_particles` keys | 1 |
 | `src/main/commanders/test/simple_commanders_test_class.f90` | sub-suite registration | 0, 1, 2 |
 | `src/main/ui/simple_test/simple_test_ui_class.f90` | `suite=` help | 0, 1, 2 |
-| `doc/user_guide/user_guide.md` | units and exported fields of the STAR programs | 3 |
-| `doc/user_guide/simulate_particles.md` | wave mode | 3 |
+| `docs/guides/project_workflows.md` | units and exported fields of the STAR programs | 3 |
+| `docs/reference/simulate_particles.md` | wave mode | 3 |
 | `doc/policies/3D/wave_model_policy.md` | scale-link function, simulation, speed | 3 |
 | `doc/policies/test_environment_policy.md` | rows for new sub-suites | 3 |
 | `doc/implementation_notes/planned/wave_model_summary.md` | status | 3 |

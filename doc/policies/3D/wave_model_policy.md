@@ -12,8 +12,8 @@ and section 8 for the evidence of every number below), the run's summary
 `doc/implementation_notes/completed/ghostbuster_operators_report.md`; the run that
 added the wave mode of `simulate_particles` and made the operator faster is
 `doc/implementation_notes/completed/star_origins_and_wave_simulate_run_report.md`.
-The user guides are `doc/user_guide/reconstruct3D_wave.md`,
-`doc/user_guide/simulate_scattering.md` and `doc/user_guide/simulate_particles.md`.
+The user guides are `docs/reference/reconstruct3D_wave.md`,
+`docs/reference/simulate_scattering.md` and `docs/reference/simulate_particles.md`.
 
 Terms used throughout:
 

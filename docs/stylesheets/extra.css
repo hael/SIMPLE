@@ -1,0 +1,4 @@
+/* The logo already includes the SIMPLE wordmark. */
+.md-header__topic:first-child {
+  display: none;
+}

@@ -4,7 +4,7 @@ Developer orientation: map, docs, wiki, and build environment
 
 May 21, 2026
 
-![](../SIMPLE_logo/SIMPLE_logo.png){width=72%}
+![](../../../docs/assets/images/SIMPLE_logo.png){width=72%}
 
 # What SIMPLE Is
 
@@ -19,7 +19,9 @@ May 21, 2026
 - `production/`: executables plus executable tests.
 - `scripts/`: generated runtime helpers, install helpers, and utility scripts.
 - `nice/`: NICE Django GUI, classic batch GUI, stream GUI, and local launcher support.
-- `doc/`: developer guides, policies, code map, how-tos, tutorials, release notes.
+- `doc/`: developer guides, policies, code map, and how-tos.
+- `docs/`: MkDocs website pages, installation and user guides, release notes, site assets,
+  and the [beta-galactosidase tutorial](../../../docs/tutorials/betagal/index.md).
 - `build/`: generated local build artifacts; useful for inspection, not source.
 
 # Mental Model
@@ -57,8 +59,6 @@ May 21, 2026
 | `algorithms/` | Focused algorithm notes such as motion correction and NU filter/Potts prior material. |
 | `microchunk_and_rejection/` | Microchunk/rejection model integration, model class-average rejection, and policy docs. |
 | `refactoring_notes/` | Design records for CMake, global-state removal, PFTC ranges, image/string/exec notes, and probability-neighborhood refactors. |
-| `simple_tutorials/` | Tutorial source and workflow figures for examples and user-facing walkthroughs. |
-| `release_notes/` | Historical release notes. |
 | `README_old.txt` | Legacy installation/reference material; useful when comparing older instructions. |
 
 # Build & Compilation Environment

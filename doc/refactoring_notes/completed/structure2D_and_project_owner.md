@@ -603,7 +603,7 @@ phase-end runs done.
 
 - **For the report** (not edited here): the graphical interface accepts a
   class selection only from `solve2D` (`nice/nice_lite/views/job_builder_views.py`),
-  so `refine2D` results cannot be selected there yet; `doc/user_guide/user_guide.md`
+  so `refine2D` results cannot be selected there yet; `docs/guides/project_workflows.md`
   does not list `refine2D`.
 
 ### Phase 2, 2026-10-20: the 3D bodies out of the commanders (pure moves)
