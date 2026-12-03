@@ -41,6 +41,10 @@ contains
             &'measured spectra. Requires Euclidean matching(yes|no){yes}', &
             &'', .false., 'yes', group='search', choices=ui_choices([character(len=3) :: 'yes', 'no']), &
             &visibility=UI_VIS_ADVANCED)
+        call solve3D%add_input(UI_SRCH, 'nstarts', 'num', 'Random starts of stage 1',&
+            &'Number of random starts of stage 1, 1 to 5. With more than one the stage maps of the starts are docked and averaged with &
+            &weights from their mutual agreement, and the particle poses continue from the best start; single-state runs &
+            &from a noise start only{1}', '# starts{1}', .false., 1., group="search", visibility=UI_VIS_ADVANCED)
         call solve3D%add_input(UI_MASK, 'automsk', 'multi', 'Reference envelope in the last two stages', &
             &'Stages 7 and 8 and their final reconstruction, on either backend: density envelope, NU-evidence '//&
             &'envelope with density fallback, or ordered-density envelope, with the envelope-corrected FSC; spherical '//&

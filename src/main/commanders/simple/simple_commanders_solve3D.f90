@@ -28,7 +28,8 @@ use simple_sigma2_state_file,                      only: sigma2_state_header, si
     &SIGMA2_STATE_FNAME
 use simple_ptcl_layout,                            only: ptcl_layout_digest
 use simple_solve3D_addon_report,                   only: solve3D_addon_report, ADDON_REPORT_FNAME
-use simple_defs_solve3D,                           only: CAVGS_SIGMA2_STATE_FNAME
+use simple_defs_solve3D,                           only: CAVGS_SIGMA2_STATE_FNAME, STARTS_MAX
+use simple_solve3D_starts,                         only: solve3D_starts
 implicit none
 
 public :: commander_solve3D_cavgs, commander_solve3D_cavgs_conditional_restarts
@@ -891,6 +892,7 @@ contains
         logical                         :: l_state_continue
         logical                         :: l_force_full_sampling
         logical                         :: l_sticky_prev !< the previous stage refined a sticky subset (release_sticky_subset)
+        logical                         :: l_starts      !< stage 1 runs from several random starts (nstarts > 1)
         logical                         :: l_no2D        !< the project carries no usable 2D solution (no classes, class averages or class FRCs): balance=none only
         logical                         :: l_virgin2D    !< ptcl2D never searched: no 2D shifts to transfer
         type(string)                    :: frcs_probe
@@ -1006,6 +1008,10 @@ contains
         if( cline%defined('gold_std_stage') )then
             if( cline%get_iarg('gold_std_stage') > 0 .and. nstates_on_cline /= 1 ) &
                 &THROW_HARD('gold_std_stage requires nstates=1')
+        endif
+        if( cline%defined('nstarts') )then
+            if( cline%get_iarg('nstarts') < 1 .or. cline%get_iarg('nstarts') > STARTS_MAX ) &
+                &THROW_HARD('solve3D takes nstarts from 1 to '//int2str(STARTS_MAX))
         endif
         ! make master parameters
         call params%new(cline)
@@ -1337,6 +1343,12 @@ contains
                 endif
             endif
         endif
+        ! stage 1 from several random starts: a single-state run from noise only
+        l_starts = params%nstarts > 1
+        if( l_starts )then
+            if( params%nstates /= 1 .or. start_stage /= 1 .or. l_ini3D .or. l_vol_ini_ext .or. l_addon ) &
+                &THROW_HARD('nstarts > 1 needs a single-state solve3D run from a noise start')
+        endif
         ! Frequency marching
         call print_states(params, 0)
         l_sticky_prev = .false.
@@ -1379,7 +1391,11 @@ contains
             ! Executing the refinement with the above settings
             call flush(logfhandle)
             if( L_BENCH_GLOB ) t_phase = tic()
-            call exec_refine3D(params, istage, xrefine3D)
+            if( l_starts .and. istage == 1 )then
+                call exec_stage1_starts
+            else
+                call exec_refine3D(params, istage, xrefine3D)
+            endif
             if( L_BENCH_GLOB ) rt_stages = rt_stages + toc(t_phase)
             call print_states(params, istage)
             ! Symmetrization
@@ -2197,6 +2213,53 @@ contains
             enddo
             if( nactive < 1 ) THROW_HARD('No active particles selected in ptcl2D for solve3D')
         end subroutine reset_ptcl3D_from_ptcl2D_selection
+
+        !> Stage 1 from params%nstarts random starts (nstarts > 1). Each start's run directory is stashed; the stage maps
+        !! are docked and weighted by their mutual agreement; the best start's files and poses continue, its
+        !! volumes replaced by the weighted average of the starts in its frame. The stashes are left for inspection.
+        subroutine exec_stage1_starts
+            type(solve3D_starts), allocatable :: starts
+            type(string) :: snapshot, vols(5)
+            real         :: smpd1, lp1
+            integer      :: istart
+            allocate(starts)
+            call starts%new(params%nstarts)
+            smpd1 = solve3D_stage_smpd_crop(params, 1)
+            lp1   = lpinfo(1)%lp
+            call starts%stash(0)
+            call starts%keep_cline(0, cline_refine3D)
+            do istart = 1, params%nstarts
+                write(logfhandle,'(A)') '>>>'
+                write(logfhandle,'(A,I2,A,I2)') '>>> SOLVE3D STAGE-1 START ', istart, ' OF ', params%nstarts
+                if( istart > 1 )then
+                    ! back to the state before stage 1, then new random orientations and noise volumes
+                    call starts%restore(0)
+                    call starts%give_cline(0, cline_refine3D)
+                    call spproj%read_segment(params%oritype, params%projfile)
+                    call spproj%os_ptcl3D%rnd_oris
+                    call spproj%write_segment_inside(params%oritype, params%projfile)
+                    call generate_random_volumes(params, solve3D_stage_box_crop(params, 1), smpd1, cline_refine3D)
+                endif
+                call exec_refine3D(params, 1, xrefine3D)
+                call starts%stash(istart)
+                call starts%keep_cline(istart, cline_refine3D)
+            enddo
+            snapshot = add2fbody(refine3D_state_vol_fname(1), string(MRC_EXT), '_stage01')
+            snapshot = add2fbody(snapshot, MRC_EXT, LP_SUFFIX)
+            call starts%score(snapshot, smpd1, lp1, params%mskdiam)
+            call starts%restore(starts%get_ref())
+            call starts%give_cline(starts%get_ref(), cline_refine3D)
+            vols(1) = refine3D_state_vol_fname(1)
+            vols(2) = refine3D_state_halfvol_fname(1, 'even')
+            vols(3) = refine3D_state_halfvol_fname(1, 'odd')
+            vols(4) = refine3D_state_halfvol_fname(1, 'even', unfil=.true.)
+            vols(5) = refine3D_state_halfvol_fname(1, 'odd',  unfil=.true.)
+            call starts%blend(snapshot, vols, smpd1, lp1, params%mskdiam)
+            call starts%write_report
+            call starts%kill
+            deallocate(starts)
+            call snapshot%kill
+        end subroutine exec_stage1_starts
 
         !> every active particle carries a pose and a label before the final reconstruction, which leaves out the
         !! rows no stage updated. A multi-state run gives every active particle its final label in one assignment at

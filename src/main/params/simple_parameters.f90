@@ -446,6 +446,7 @@ type :: parameters
     integer :: nspace_sub            = 500                 !< # projection directions in subspace
     integer :: nspace_pickrefs       = 0                   !< # reprojections of the stream's picking references (0: the initial analysis' default)
     integer :: nstages               = 8                   !< # low-pass limit stages
+    integer :: nstarts               = 1                   !< solve3D: # random starts of stage 1, 1 to 5{1}
     integer :: nu_stage              = 0                   !< solve3D stage NU filtering switches on at(0: the built-in default){0}
     integer :: gold_std_stage        = 0                   !< first gold-standard stage in solve2D/solve3D (0: workflow default, 2/6){0}
     integer :: nstages_pickrefs      = 0                   !< # solve3D_cavgs stages of the stream's picking references (0: the initial analysis' default)
