@@ -1248,3 +1248,24 @@ right-hand side by a rounded product and an add) are what a device reproduces. (
 the data scale, the prior and the preconditioner are the same words at every team. Left: on dell2 the walk still
 takes 2.1 to 2.6 times the deleted gridding insertion's time on the same fixtures, with the deposit at 50 to 60 % of
 the worker; `planned/accumulation_x86.md` measures that on the production node.
+
+## 2026-12-03 — the walk's location without a call; the rest of the x86 gap measured (run `acc_x86`)
+
+Run `acc_x86` on the x86 node `fwl-c142985` (two Xeon Platinum 8268, gfortran 15.2, base `bf3de7ae8`; the record is
+`planned/accumulation_x86.md` and its report). Kept, bytes identical in Release and Debug: `walk_range` evaluates
+`plane_loc`'s flat-section expression `padf * matmul([h, k, 0], rot)` in the private `row_sample_loc`, inlined, instead
+of calling `plane_loc`; the benchmark at boxes 240 and 256 takes 0.932 of the former time at eight threads and 0.946
+at sixteen (geometric means, three interleaved passes). Other forms of the same location change bytes in some build:
+`padf * (h*r1 + k*r2)` in Release (the sum fuses into the other multiply-add), the row term hoisted
+(`padf * (hr + k * rot(2,:))`, 0.924 and 0.916 in Release) in Debug, where `matmul` is a library call. Measured on scratch trees, identical in bytes and
+not adopted, with their gain at eight threads: the dropped half's samples left unlocated (a row interval along the
+first index; 5.4 % on the base, 0.7 % once the location is inline, the call it saved being the cost); huge pages for
+the accumulators (none: they are already on huge pages under THP `always`; without them the walk is 4.8 % slower);
+one interleaved accumulator `{b, d}` (0.1 % in 16 bytes with 6 % more memory, -0.9 % in 12; as three reals it
+changes bytes, B's add then fuses with its product); `nint` inline instead of `lroundf` (-0.7 %); zeroing the
+accumulators by the walk's ranges (-0.9 % at eight threads on one node, 0.9 % at sixteen across two). The node's
+placement matters more than any of them: the walk's memory on the other socket costs 25 to 28 %, sixteen threads
+split over both sockets 6 to 11 %. FLEX's two M-step accumulations were not threaded by range: they already run 5.3
+times faster at eight threads than at one (34.9 % of an M-step on a box-64 harness). Left: the deleted gridding
+insertion took 0.45 to 0.52 of the base walk's time on the same fixtures (about half the new walk's); the reads on real data (the Dell node,
+`flex_pca_blobs`) are the maintainer's, with the commands in the report.

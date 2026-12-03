@@ -1,9 +1,9 @@
 !@descr: unit tests of the PCG reconstructor's batch walk and accumulators (simple_reconstructor)
-! The walk's prepared records are the base plane-value expression's words at any team (a different association is seen).
-! The walk's right-hand side and density are the complete full-lattice accumulation's words in every kept row, in its
-! order (rows ascending, samples ascending, a wrapping window in its place), for every range count and geometry, chunk
-! cut, point group and team, at the lattice's edges and through a raw artifact (planted controls: the base's three-pass
-! order, a range layer left out, the batch in reverse); end_accum's shell sums and statistics are the same at every team.
+! The walk's prepared records are the base plane-value expression's words at any team and its locations plane_loc's
+! (controls: another association, a rotation row one spacing off). Its right-hand side and density are the full-lattice
+! accumulation's words in every kept row, in its order (rows, then samples ascending, a wrapping window in its place), for
+! every range count and geometry, chunk cut, point group and team, at the edges and through a raw artifact (controls: the
+! base's three-pass order, a range layer left out, the batch in reverse); end_accum's shell sums are team-independent.
 submodule (simple_reconstructor) simple_reconstructor_tester
 use, intrinsic :: iso_fortran_env, only: int32
 use simple_rec_lattice, only: scatter_window_pair, scatter_window_pair_nowrap
@@ -25,6 +25,8 @@ contains
         write(*,'(A)') '**** running all PCG reconstructor tests ****'
         write(*,'(A)') 'test_plane_value_records'
         call test_plane_value_records()
+        write(*,'(A)') 'test_row_sample_loc'
+        call test_row_sample_loc()
         write(*,'(A)') 'test_walk_identity'
         call test_walk_identity()
         write(*,'(A)') 'test_complete_accumulation'
@@ -186,6 +188,63 @@ contains
             enddo
         enddo
     end function record_diff
+
+    !> the walk's location (row_sample_loc) against plane_loc on the rows of a box-256 disk, for random,
+    !! symmetry-copied and rounding-critical rotations. Planted control: the rotation's first row one spacing off differs
+    subroutine test_row_sample_loc()
+        integer, parameter :: BX = 32, RDISK = 128
+        class(reconstructor), allocatable :: op
+        type(oris)           :: os
+        type(sym)            :: se
+        complex, allocatable :: y(:,:,:)
+        real,    allocatable :: w(:), isig2(:), rots(:,:,:)
+        character(len=200)   :: msg
+        real                 :: loc(3), ref(3), rctl(3,3)
+        integer(int64)       :: nsmp, nmiss, nctl
+        integer              :: i, g, h, k, kmax, nrot, ir
+        allocate(op)
+        call se%new('d2')
+        call make_particles(BX, .false., op, os, y, w, isig2)
+        call op%set_sym(se)
+        allocate(rots(3,3,TW_NP * op%nsym + 16))
+        nrot = 0
+        do i = 1,TW_NP
+            do g = 1,op%nsym
+                nrot = nrot + 1
+                rots(:,:,nrot) = matmul(op%rotmats(:,:,i), op%symmats(:,:,g))
+            enddo
+        enddo
+        do i = 1,16
+            nrot = nrot + 1
+            rots(:,:,nrot) = rounding_rotation(op, i)
+        enddo
+        nsmp  = 0_int64
+        nmiss = 0_int64
+        nctl  = 0_int64
+        do ir = 1,nrot
+            do h = -RDISK,RDISK
+                kmax = int(sqrt(real(RDISK * RDISK - h * h)))
+                rctl      = rots(:,:,ir)
+                rctl(1,:) = nearest(rctl(1,:), 1.)
+                do k = -kmax,kmax
+                    ref  = plane_loc(op, h, k, rots(:,:,ir), 0.)
+                    loc  = op%sample_loc(op%padf, h, k, rots(:,:,ir))
+                    nsmp = nsmp + 1_int64
+                    if( any(loc /= ref) ) nmiss = nmiss + 1_int64
+                    loc  = op%sample_loc(op%padf, h, k, rctl)
+                    if( any(loc /= ref) ) nctl = nctl + 1_int64
+                enddo
+            enddo
+        enddo
+        write(msg,'(a,i0,a,i0)') 'the walk''s location is plane_loc''s value: samples ', nsmp, ' differing ', nmiss
+        call assert_true(nmiss == 0_int64, trim(msg))
+        write(msg,'(a,i0)') 'planted control: the rotation''s first row one spacing off differs: samples ', nctl
+        call assert_true(nctl > 0_int64, trim(msg))
+        call op%kill
+        call se%kill
+        call os%kill
+        deallocate(op, y, w, isig2, rots)
+    end subroutine test_row_sample_loc
 
     !> the walk against the complete accumulation (accumulate_fullrow), word for word: every range count along both
     !! indices (box 16), thin ranges at the ends and in the middle, chunks of 1, 3 and all particles, the rule, two calls;

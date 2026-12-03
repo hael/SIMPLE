@@ -158,6 +158,7 @@ type, extends(rec_lattice) :: reconstructor
     procedure, private :: prepare_chunk
     procedure, private :: range_layout
     procedure, private :: walk_range
+    procedure, private, nopass :: sample_loc => row_sample_loc_bound
     procedure, private :: finalize_density_accum
     procedure, private :: density_shell_sums
     procedure, private :: layer_shell_sums
@@ -1853,7 +1854,7 @@ contains
                         do k = max(seg(1,jseg), knext), seg(2,jseg)
                             if( h*h + k*k > self%sqlp ) cycle
                             if( pv(3,k,h,ib) == 0. .and. pv(1,k,h,ib) == 0. .and. pv(2,k,h,ib) == 0. ) cycle
-                            loc = plane_loc(self, h, k, rot, 0.)
+                            loc = row_sample_loc(self%padf, h, k, rot)
                             i0  = nint(loc) - self%iwinsz
                             if( win_below_fold(self, i0) ) cycle
                             l_wrap = win_wraps(self, i0)
@@ -1883,6 +1884,23 @@ contains
             end do
         end do
     end subroutine walk_range
+
+    !> plane_loc's flat-section expression, here so that the walk inlines it: the same words in any build (a form
+    !! written out differently is fused or not by the build, and plane_loc's matmul is a library call at -O0)
+    pure function row_sample_loc( padf, h, k, rot ) result( loc )
+        integer, intent(in) :: padf, h, k
+        real,    intent(in) :: rot(3,3)
+        real :: loc(3)
+        loc = real(padf) * matmul(real([h,k,0]), rot)
+    end function row_sample_loc
+
+    !> row_sample_loc through the type, for the tester: a bound procedure is not inlined under -fPIC, the walk's call is
+    pure function row_sample_loc_bound( padf, h, k, rot ) result( loc )
+        integer, intent(in) :: padf, h, k
+        real,    intent(in) :: rot(3,3)
+        real :: loc(3)
+        loc = row_sample_loc(padf, h, k, rot)
+    end function row_sample_loc_bound
 
     !> closes accumulation: folds the RHS once, derives preconditioner and optionally Khat;
     !! with d_raw the raw density is handed out instead of freed and the RHS is also kept

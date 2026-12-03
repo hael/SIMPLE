@@ -333,8 +333,14 @@ removed in the same change, 0.42 to 0.69, with identical outputs. Since
 2026-12-03 the walk has one order per element of its own, independent of
 the team, and half accumulators (h >= 0): a further 0.79 to 0.84 at box 256
 on that machine and a worker peak of 1.98 GB instead of 2.76 GB. The
-gridding backend is deleted, so there is one cost; what the walk still
-costs on x86 is the subject of `planned/accumulation_x86.md`.
+gridding backend is deleted, so there is one cost. Since 2026-12-03 the walk
+evaluates a sample's location (`plane_loc`'s own expression) without a call:
+on the two-socket x86 node its benchmark at boxes 240 and 256 takes 0.93 of
+the former time at eight threads and 0.95 at sixteen, with identical bytes. The
+deleted gridding insertion still took about half the walk's time on the same
+fixtures there; huge pages, an interleaved accumulator, inline rounding, the
+dropped half's samples left unlocated and zeroing by range were measured and
+not adopted (decision log, `planned/accumulation_x86_report.md`).
 
 ## 9. Tests
 

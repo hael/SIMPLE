@@ -513,7 +513,12 @@ visits the rows' rim, whose windows may wrap along the range's index. An element
 therefore receives its additions in the order particle, symmetry copy, row,
 sample, whatever the ranges: `B` and `D` are the same words at any team, any
 range count and any chunk size. The tester writes that order as one loop over
-whole rows (`accumulate_fullrow`), the reference the walk is held to. This order
+whole rows (`accumulate_fullrow`), the reference the walk is held to. A sample's
+location is `plane_loc`'s flat-section expression, `padf * matmul([h, k, 0], rot)`,
+evaluated in the walk without a call (`row_sample_loc`, inlined into
+`walk_range`; the tester holds it to `plane_loc` word for word). The same
+expression keeps the same words in every build; a form written out differently
+is fused or not by the build (at `-O0` the `matmul` is a library call). This order
 and the deposit's form are what a device implementation reproduces: single
 precision throughout, per tap the weight `wx(i) * (wy(j) * wz(k))`, then
 `D + w * d` and `B + w * b`. No compile flag fixes whether a multiply is fused
