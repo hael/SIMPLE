@@ -37,7 +37,6 @@ subroutine exec_test_single_atoms_stats( self, cline )
     character(len=*), parameter :: SIM_VOL        = 'outvol.mrc'
     character(len=*), parameter :: SIM_PDB        = 'simatms.pdb'
     character(len=*), parameter :: DET_CC_VOL     = 'outvol_CC.mrc'
-    character(len=*), parameter :: DET_SIM_VOL    = 'outvol_SIM.mrc'
     character(len=*), parameter :: DET_PDB        = 'outvol_ATMS.pdb'
     character(len=*), parameter :: DET_FIT_VOL    = 'outvol_FIT.mrc'
     character(len=*), parameter :: DET_RES_VOL    = 'outvol_RES.mrc'
@@ -114,7 +113,6 @@ subroutine exec_test_single_atoms_stats( self, cline )
     call xdetat%execute(cline_detat)
     call cline_detat%kill()
     call check_volume(DET_CC_VOL, 'connected-component')
-    call check_volume(DET_SIM_VOL, 'detected-atom density')
     call compare_density_volumes
     if( file_exists(DET_PDB) )then
         call detected_atoms%new(string(DET_PDB))
@@ -191,11 +189,11 @@ subroutine exec_test_single_atoms_stats( self, cline )
         type(image) :: simulated_density, detected_density
         integer     :: simulated_ldim(3), detected_ldim(3), nsections
         real        :: simulated_smpd, detected_smpd
-        if( .not. file_exists(SIM_VOL) .or. .not. file_exists(DET_SIM_VOL) ) return
+        if( .not. file_exists(SIM_VOL) .or. .not. file_exists(DET_FIT_VOL) ) return
         call find_ldim_nptcls(string(SIM_VOL), simulated_ldim, nsections)
-        call find_ldim_nptcls(string(DET_SIM_VOL), detected_ldim, nsections)
+        call find_ldim_nptcls(string(DET_FIT_VOL), detected_ldim, nsections)
         simulated_smpd = find_img_smpd(string(SIM_VOL))
-        detected_smpd  = find_img_smpd(string(DET_SIM_VOL))
+        detected_smpd  = find_img_smpd(string(DET_FIT_VOL))
         if( any(simulated_ldim /= detected_ldim) )then
             call fail('simulated and detected-atom density dimensions differ')
             return
@@ -207,7 +205,7 @@ subroutine exec_test_single_atoms_stats( self, cline )
         call simulated_density%new(simulated_ldim, simulated_smpd, wthreads=.false.)
         call detected_density%new(detected_ldim, detected_smpd, wthreads=.false.)
         call simulated_density%read(string(SIM_VOL))
-        call detected_density%read(string(DET_SIM_VOL))
+        call detected_density%read(string(DET_FIT_VOL))
         density_corr = simulated_density%real_corr(detected_density)
         call simulated_density%kill
         call detected_density%kill
@@ -1068,8 +1066,7 @@ subroutine exec_test_species_discovery( self, cline )
     ! 1 A**2, and its measured transfer (_transfer.tsv) within terr_ceil of the notch where the atoms have power
     subroutine density_case( tag, beta0, gamma0, l_corr, seed, beta_tol, terr_ceil )
         use simple_rnd,                  only: gasdev
-        use simple_nano_density,         only: render_atoms, halo_kernel
-        use simple_test_nano_density_fixture, only: rendered_transfer
+        use simple_test_nano_density_fixture, only: rendered_transfer, notch_kernel, render_notch
         character(len=*), intent(in) :: tag
         real,             intent(in) :: beta0, gamma0, beta_tol, terr_ceil
         logical,          intent(in) :: l_corr
@@ -1100,8 +1097,8 @@ subroutine exec_test_species_discovery( self, cline )
             bfacs(j) = exp(log(BP) + gamma0 * real(12 - cn(j)) + gasdev(0., 0.02))
         enddo
         allocate(map(BOX,BOX,BOX), noise(BOX,BOX,BOX))
-        call render_atoms(map, SMPD_FIX, xyz, ints, bfacs, HAMP, HBFAC)
-        sig = halo_kernel(0., BP, HAMP, HBFAC) / PEAK_SNR
+        call render_notch(map, SMPD_FIX, xyz, ints, bfacs, HAMP, HBFAC)
+        sig = notch_kernel(0., BP, HAMP, HBFAC) / PEAK_SNR
         do k = 1,BOX
             do l = 1,BOX
                 do i = 1,BOX

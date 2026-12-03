@@ -683,7 +683,7 @@ contains
         if( ll_print ) write(logfhandle,'(A)') 'output, envelope mask map:        '//self%fbody%to_char()//'_MSK.mrc'
         call self%img_cc%write_bimg(self%fbody//'_CC.mrc')
         if( ll_print ) write(logfhandle,'(A)') 'output, connected components map: '//self%fbody%to_char()//'_CC.mrc'
-        ! the density model of the atoms (_SIM, _FIT, _RES, _atoms.csv, _model.txt), whose columns _ATMS.pdb carries
+        ! the density model of the atoms (_FIT, _RES, _atoms.csv, _model.txt), whose columns _ATMS.pdb carries
         call self%fit_density_model
         call self%write_centers
         ! destruct
@@ -1324,10 +1324,10 @@ contains
     ! The density model of the atoms (atomic_density_model.md, sections 2, 4, 5 and 12), fitted on the map as read less
     ! the mask's constant: the provisional fit of the level-1 (strong) atoms, the residual recovery of the weak atoms
     ! and their pruning, the full fit; the transfer is measured in the full fit, or read from transfer_tab and held; fills
-    ! atominfo (grown by the weak atoms); writes _SIM, _FIT, _RES, _atoms.csv, _model.txt, _transfer.tsv and
+    ! atominfo (grown by the weak atoms); writes _FIT, _RES, _atoms.csv, _model.txt, _transfer.tsv and
     ! _resid_extrema.csv
     subroutine fit_density_model( self )
-        use simple_nano_density, only: nano_density, render_atoms, gauss_filter3D
+        use simple_nano_density, only: nano_density, gauss_filter3D, read_transfer_tsv
         use simple_nano_species, only: calibrate_threshold, expected_false_count, local_maxima
         class(nanoparticle), intent(inout) :: self
         integer,             parameter   :: NREGION_MIN      = 20000                                         ! smallest noise region, voxels
@@ -1356,7 +1356,7 @@ contains
         logical,             allocatable :: t_rel(:)
         real                             :: dv, sig_n, s_int, f_corr, ln_s, beta, ln_bp, gamma, tau_b, resid_ratio, sig_ref, ds_t, t_change
         real                             :: gauge_scale, gauge_bfac
-        real                             :: z_mu, z_sd, k_a, k_b, c_search_a, c_region, efalse_a, efalse_b, corrs(3,4)
+        real                             :: z_mu, z_sd, k_a, k_b, c_search_a, c_region, efalse_a, efalse_b, corrs(4)
         integer                          :: n, n1, i, nsearch_a, nsearch_b, nadded(2,MAX_LEVELS), npruned, stage, level, nnew
         integer                          :: npeaks, nwells, n_held, n_gauge, round_kept
         logical                          :: l_region, l_resid, l_prof, l_measure, l_calibrated, l_rounds_capped
@@ -1390,7 +1390,7 @@ contains
         ! the transfer: measured in each fit, or the table of transfer_tab held throughout
         l_measure = .not. self%transfer_tab%is_allocated()
         if( .not. l_measure )then
-            call read_transfer_tab(ds_t, t_sm)
+            call read_transfer_tsv(self%transfer_tab, ds_t, t_sm)
             call dens%set_transfer(ds_t, t_sm)
             write(logfhandle,'(A)') 'transfer read from '//self%transfer_tab%to_char()
         endif
@@ -1493,23 +1493,17 @@ contains
             self%int_scale = median(ints)
         endif
         if( .not. self%int_scale > 0. ) self%int_scale = 1.
-        ! products: the atoms without the transfer (and the weak atoms' valid_corr against it), the full model, the residual;
-        ! the map correlations of the identical-atom render, _SIM and _FIT inside the mask, overall and by band
+        ! products: the model (_FIT, and the weak atoms' valid_corr against it) and its residual; the model's correlation
+        ! with the map inside the mask, overall and by band
         ! single-threaded transforms: the system FFTW's threaded ones are slow above 16 threads on some machines
         call img_band%new(self%ldim, self%smpd, wthreads=.false.)
         allocate(mband(self%ldim(1),self%ldim(2),self%ldim(3),3))
         do i = 1,3
             mband(:,:,:,i) = band_passed(map, i)
         enddo
-        call render_atoms(arr, self%smpd, reshape([(self%atominfo(i)%center, i=1,n)], [3,n]), spread(1., 1, n),&
-            &spread(B_REF_PSEUDO, 1, n), 0., 0.)
-        call map_corrs(arr, corrs(:,1), corrs(1,4))
-        call dens%render_sim(arr)
-        call map_corrs(arr, corrs(:,2), corrs(2,4))
-        call weak_valid_corr
-        call write_vol('_SIM.mrc', 'simulated atomic density: ')
         call dens%render_fit(arr)
-        call map_corrs(arr, corrs(:,3), corrs(3,4))
+        call map_corrs(arr, corrs(1:3), corrs(4))
+        call weak_valid_corr
         call write_vol('_FIT.mrc', 'density model of the map: ')
         resid_ratio = sqrt(sum((map - arr)**2, mask=envelope) / real(count(envelope))) / sig_n
         arr = map - arr
@@ -1769,7 +1763,7 @@ contains
             call fclose(funit)
         end subroutine count_extrema
 
-        ! valid_corr of the weak atoms against the model's atoms (arr holds _SIM), in the window of validate_atoms
+        ! valid_corr of the weak atoms against the model (arr holds _FIT), in the window of validate_atoms
         subroutine weak_valid_corr
             type(image)       :: simimg
             real, allocatable :: pix1(:), pix2(:)
@@ -1883,7 +1877,6 @@ contains
 
         ! the particle's parameters, key = value
         subroutine write_model_txt
-            character(len=*), parameter :: SETS(3)      = ['equal', 'sim  ', 'fit  ']
             character(len=*), parameter :: BAND_TAGS(3) = ['5.0-3.3', '2.5-2.0', '2.0-1.6']
             integer                     :: funit, ios, k, l
             call fopen(funit, file=self%fbody//'_model.txt', iostat=ios, status='replace')
@@ -1943,11 +1936,9 @@ contains
             write(funit,'(A,I0)') 'contact_ceiling = ', self%cscore_ceil
             write(funit,'(A,I0)') 'residual_peaks = ', npeaks
             write(funit,'(A,I0)') 'residual_wells = ', nwells
-            do k = 1,3
-                call kv(funit, 'corr_'//trim(SETS(k))//'_all', corrs(k,4))
-                do l = 1,3
-                    call kv(funit, 'corr_'//trim(SETS(k))//'_'//BAND_TAGS(l), corrs(l,k))
-                enddo
+            call kv(funit, 'corr_fit_all', corrs(4))
+            do l = 1,3
+                call kv(funit, 'corr_fit_'//BAND_TAGS(l), corrs(l))
             enddo
             call fclose(funit)
             write(logfhandle,'(A)') 'output, particle model parameters: '//self%fbody%to_char()//'_model.txt'
@@ -1982,34 +1973,6 @@ contains
             call fclose(funit)
             write(logfhandle,'(A)') 'output, transfer of the map:      '//self%fbody%to_char()//'_transfer.tsv'
         end subroutine write_transfer_tsv
-
-        ! the smoothed transfer of a _transfer.tsv (columns s_lo, s_hi, ..., T_smoothed), its shell width
-        subroutine read_transfer_tab( ds, t )
-            real,              intent(out)              :: ds
-            real,              allocatable, intent(out) :: t(:)
-            character(len=512) :: line
-            real               :: vals(6), tbuf(10000)
-            integer            :: funit, ios, m
-            call fopen(funit, file=self%transfer_tab, status='old', action='read', iostat=ios)
-            call fileiochk('simple_nanoparticle :: fit_density_model; ERROR when opening transfer_tab', ios)
-            read(funit,'(A)', iostat=ios) line
-            m  = 0
-            ds = 0.
-            do
-                read(funit,'(A)', iostat=ios) line
-                if( ios /= 0 ) exit
-                if( len_trim(line) == 0 ) cycle
-                read(line,*, iostat=ios) vals
-                if( ios /= 0 ) THROW_HARD('transfer_tab: a row does not start with six numbers (s_lo s_hi res_lo res_hi T_measured T_smoothed)')
-                m = m + 1
-                if( m > size(tbuf) ) THROW_HARD('transfer_tab: too many shells')
-                tbuf(m) = vals(6)
-                if( m == 1 ) ds = vals(2) - vals(1)
-            enddo
-            call fclose(funit)
-            if( m < 1 .or. .not. ds > 0. ) THROW_HARD('transfer_tab holds no shell')
-            t = tbuf(:m)
-        end subroutine read_transfer_tab
 
         subroutine kv( funit, key, val )
             integer,          intent(in) :: funit

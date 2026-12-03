@@ -1339,8 +1339,8 @@ contains
             type(atoms)                  :: model
             type(rec_atomic_prior_stats) :: astats
             real, allocatable            :: pos(:,:), supp(:,:,:), xb(:,:,:), model_map(:,:,:)
-            real, allocatable            :: atom_bfac(:), atom_occ(:), atom_prior_intensity(:)
-            real                         :: bdata, lambda_rel_est, shift_a
+            real, allocatable            :: atom_bfac(:), atom_occ(:), atom_prior_intensity(:), t_shells(:)
+            real                         :: bdata, lambda_rel_est, shift_a, t_ds
             integer                      :: i, nsh
             logical                      :: l_widths, l_fitted_model
             call model%new(params%pdbfile)
@@ -1352,13 +1352,15 @@ contains
                 pos(:,i) = (model%get_coord(i) - shift_a) / params%smpd_crop + real(params%box_crop/2 + 1)
             end do
             call read_species_prior_fields(model%get_n(), atom_bfac, atom_occ, atom_prior_intensity, l_widths, l_fitted_model)
+            if( l_widths ) call read_model_transfer(t_ds, t_shells)
             call model%kill
             call even_job%recop%get_solve_support(supp)
             if( l_fitted_model )then
-                call atm_prior%new(params%box_crop, params%smpd_crop, pos, supp, bfacs=atom_bfac,&
-                    &occupancies=atom_occ, intensities=atom_prior_intensity)
+                call atm_prior%new(params%box_crop, params%smpd_crop, pos, supp, bfacs=atom_bfac, t_ds=t_ds,&
+                    &t_shells=t_shells, occupancies=atom_occ, intensities=atom_prior_intensity)
             elseif( l_widths )then
-                call atm_prior%new(params%box_crop, params%smpd_crop, pos, supp, bfacs=atom_bfac)
+                call atm_prior%new(params%box_crop, params%smpd_crop, pos, supp, bfacs=atom_bfac, t_ds=t_ds,&
+                    &t_shells=t_shells)
             else
                 call atm_prior%new(params%box_crop, params%smpd_crop, pos, supp)
             endif
@@ -1390,7 +1392,8 @@ contains
             elseif( astats%atom_widths )then
                 write(logfhandle,'(A)') log_item('PCG ATOMIC PRIOR', 'per-atom B min/mean/max '//&
                     &fmt_dec(astats%bfac_model_min, 3)//' '//fmt_dec(astats%bfac_model_mean, 3)//' '//&
-                    &fmt_dec(astats%bfac_model_max, 3)//' A^2, amplitudes free')
+                    &fmt_dec(astats%bfac_model_max, 3)//' A^2 through the measured transfer (reach '//&
+                    &fmt_dec(astats%foot_reach, 2)//' A, footprint radius '//int2str(astats%foot_rad)//'), amplitudes free')
             else
                 write(logfhandle,'(A)') log_item('PCG ATOMIC PRIOR', 'B_min '//fmt_dec(astats%bfac_min, 3)//&
                     &' A^2 + B_data '//fmt_dec(astats%bfac_data, 3)//' A^2 (fit over '//int2str(nsh)//&
@@ -1496,6 +1499,33 @@ contains
                 write(logfhandle,'(A)') log_item('PCG ATOMIC PRIOR', 'per-atom widths read from '//csvfile%to_char())
             endif
         end subroutine read_species_prior_fields
+
+        !> the transfer the density model was fitted through: <fbody>_transfer.tsv beside <fbody>_ATMS.pdb or
+        !! <fbody>_species.pdb
+        subroutine read_model_transfer( ds, t )
+            use simple_nano_density, only: read_transfer_tsv
+            real,              intent(out) :: ds
+            real, allocatable, intent(out) :: t(:)
+            character(len=*), parameter   :: TAGS(2) = [character(len=8) :: '_ATMS', '_species']
+            character(len=:), allocatable :: stem
+            type(string)                  :: stem_str, tsvfile
+            integer                       :: it, lt
+            stem_str = get_fbody(params%pdbfile, 'pdb')
+            stem     = stem_str%to_char()
+            do it = 1, size(TAGS)
+                lt = len_trim(TAGS(it))
+                if( len(stem) > lt )then
+                    if( stem(len(stem)-lt+1:) == trim(TAGS(it)) )then
+                        stem = stem(:len(stem)-lt)
+                        exit
+                    endif
+                endif
+            enddo
+            tsvfile = string(stem//'_transfer.tsv')
+            if( .not. file_exists(tsvfile) ) THROW_HARD('the transfer of the density model is missing beside pdbfile: '//tsvfile%to_char())
+            call read_transfer_tsv(tsvfile, ds, t)
+            write(logfhandle,'(A)') log_item('PCG ATOMIC PRIOR', 'transfer read from '//tsvfile%to_char())
+        end subroutine read_model_transfer
 
         integer function nfields( line )
             character(len=*), intent(in) :: line
@@ -1606,6 +1636,8 @@ contains
             write(funit,'(A,L1)')     'bfac_data_fitted=',   params%l_bfac_data_fit .and. .not. astats%atom_widths
             write(funit,'(A,L1)')     'atom_widths=',        astats%atom_widths
             write(funit,'(A,L1)')     'fitted_model=',       astats%fitted_model
+            write(funit,'(A,L1)')     'atom_transfer=',      astats%transfer
+            write(funit,'(A,F10.4)')  'atom_reach=',         astats%foot_reach
             write(funit,'(A,F10.4)')  'bfac_model_min=',     astats%bfac_model_min
             write(funit,'(A,F10.4)')  'bfac_model_mean=',    astats%bfac_model_mean
             write(funit,'(A,F10.4)')  'bfac_model_max=',     astats%bfac_model_max

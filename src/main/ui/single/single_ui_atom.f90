@@ -211,7 +211,7 @@ subroutine new_atoms_register( prgtab )
         &'Each atom is then fitted as a Gaussian of its own intensity and width, seen through the transfer of the reconstruction, '//&
         &'measured on the map as a radial curve; atoms the first detection misses are recovered from the residual map as weak atoms. '//&
         &'_ATMS.pdb holds the atoms (chain A strong, B weak; occupancy the intensity over the particle scale, B the width), '//&
-        &'_SIM.mrc the atoms rendered from that model, _FIT.mrc the full model of the map, _RES.mrc its residual, '//&
+        &'_FIT.mrc the model of the map (every atom with its own intensity and width, through the transfer), _RES.mrc its residual, '//&
         &'_atoms.csv the per-atom table, _model.txt the particle parameters and _transfer.tsv the transfer by Fourier shell. '//&
         &'Detection is species-free: the element belongs to atoms_stats (lattice analyses) and detect_atomic_species (species call). '//&
         &'Outputs are gathered in a numbered execution directory by default; mkdir=no writes them in the current directory',& ! descr long

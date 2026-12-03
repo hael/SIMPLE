@@ -1,11 +1,13 @@
 !@descr: atomicity prior of PCG reconstruction, projected onto free atom kernels or a fitted per-atom density model
-! The map model is x = G c + e with a free amplitude per atom; per-atom widths (B) may shape the kernels. A fitted
-! model supplies B, occupancy and intensity per atom and restricts the unpenalized subspace to the global scale of
-! that model. G^T G is sparse and solved in double precision.
+! The map model is x = G c + e with a free amplitude per atom. With the density model of detect_atoms each kernel is
+! that model's atom: a Gaussian of the atom's B through the transfer measured on the map (simple_nano_density); a
+! fitted model also fixes the amplitudes up to one global scale. Without one, one Gaussian width serves every atom.
+! G^T G is sparse and solved in double precision.
 module simple_rec_atomic_prior
 use simple_core_module_api, only: dp, PI, simple_exception
 use simple_pcg_solver,      only: pcg_operator
 use simple_image,           only: image
+use simple_nano_density,    only: transfer_kernels, gauss_kernel
 implicit none
 private
 #include "simple_local_flags.inc"
@@ -17,6 +19,10 @@ real,     parameter :: SIGMA_MIN_VOX       = 1.0        !< width of the narrowes
 real,     parameter :: FOOT_NSIGMA         = 3.0        !< footprint half-width in kernel widths
 integer,  parameter :: FOOT_RAD_MIN        = 4          !< footprint half-width bounds, voxels
 integer,  parameter :: FOOT_RAD_MAX        = 8
+integer,  parameter :: FOOT_RAD_MAX_T      = 16         !< the same for the atoms through the transfer, voxels
+real,     parameter :: FOOT_T_FRAC         = 0.01       !< an atom through the transfer is kept where |K_T| >= this of its peak
+real,     parameter :: FOOT_T_DR           = 0.05       !< radial step of that reach, A
+real,     parameter :: FOOT_T_RMAX         = 16.        !< largest reach searched, A
 real,     parameter :: MIN_SEP_A           = 0.5        !< an atom closer than this (A) to an earlier one is a duplicate
 real(dp), parameter :: GRAM_RIDGE_REL      = 1.0e-7_dp  !< ridge of the Gram solve relative to each diagonal entry
 real(dp), parameter :: GRAM_TOL            = 1.0e-10_dp !< relative residual of the Gram solve
@@ -54,6 +60,8 @@ type :: rec_atomic_prior_stats
     real    :: intensity_mean    = 0.      !< mean posterior-weighted model intensity
     logical :: atom_widths       = .false. !< every kernel has its atom's B (amplitudes free unless fitted_model)
     logical :: fitted_model      = .false. !< B, occupancy and intensity define the active one-vector subspace
+    logical :: transfer          = .false. !< the kernels are the atoms through a measured transfer (T = 1 is the Gaussian)
+    real    :: foot_reach        = 0.      !< radius (A) where an atom through the transfer falls below FOOT_T_FRAC
 end type rec_atomic_prior_stats
 
 type :: rec_atomic_prior
@@ -69,6 +77,7 @@ type :: rec_atomic_prior
     real,     allocatable        :: amp(:)              !< column scale of each kernel
     real,     allocatable        :: bfac_atom(:)        !< fitted B of each retained atom (A^2)
     real(dp), allocatable        :: model_coeff(:)      !< fitted integrated intensity converted to Gaussian peak coefficient
+    type(transfer_kernels), allocatable :: tk           !< the measured transfer's kernel table of the density model
     integer,  allocatable        :: corner(:,:)         !< (3,natoms) lowest voxel of each footprint cube
     real,     allocatable        :: fval(:,:)           !< (nside**3,natoms) kernel values, zero off the support and box
     logical,  allocatable        :: support(:,:,:)      !< the solve support
@@ -114,17 +123,17 @@ end interface
 contains
 
     !> The model: atom positions in voxels (1-based, the solve box), the solve support (> 0) and optional
-    !! column scales; duplicates and atoms centred off the support are dropped. Kernels at B_min, or at each
-    !! atom's B when bfacs is given: alone, the amplitudes stay free; with occupancies and intensities, the
-    !! fitted model fixes them up to one global scale
-    subroutine new( self, box, smpd, pos_vox, support, amps, bfacs, occupancies, intensities )
+    !! column scales; duplicates and atoms centred off the support are dropped. Kernels at B_min, or the density
+    !! model's atoms: each atom's B (bfacs) through the measured transfer (t_shells per Fourier shell of width t_ds);
+    !! alone, the amplitudes stay free; with occupancies and intensities, the fitted model fixes them up to one scale
+    subroutine new( self, box, smpd, pos_vox, support, amps, bfacs, t_ds, t_shells, occupancies, intensities )
         class(rec_atomic_prior), intent(inout)        :: self
         integer,                 intent(in)           :: box
         real,                    intent(in)           :: smpd
         real,                    intent(in)           :: pos_vox(:,:)
         real,                    intent(in)           :: support(:,:,:)
         real,                    optional, intent(in) :: amps(:)
-        real,                    optional, intent(in) :: bfacs(:), occupancies(:), intensities(:)
+        real,                    optional, intent(in) :: bfacs(:), t_ds, t_shells(:), occupancies(:), intensities(:)
         logical, allocatable :: keep(:)
         integer              :: n, a, b, iv(3)
         real                 :: minsep2
@@ -138,6 +147,8 @@ contains
         l_model_fields = present(intensities)
         if( present(occupancies) .neqv. l_model_fields ) THROW_HARD('occupancy and intensity must be supplied together; new')
         if( l_model_fields .and. .not. l_widths ) THROW_HARD('a fitted atomic model needs its B factors; new')
+        if( present(t_ds) .neqv. present(t_shells) ) THROW_HARD('the transfer needs its shell width and its shells; new')
+        if( l_widths .neqv. present(t_shells) ) THROW_HARD('per-atom B factors come with the transfer they were fitted through; new')
         if( present(amps) )then
             if( size(amps) /= n ) THROW_HARD('one column scale per atom; new')
             if( any(amps <= 0.) ) THROW_HARD('column scales must be positive; new')
@@ -201,10 +212,33 @@ contains
             self%stats%occupancy_mean = sum(pack(occupancies, keep)) / real(self%natoms)
             self%stats%intensity_mean = sum(pack(intensities, keep)) / real(self%natoms)
         endif
+        if( l_widths )then
+            allocate(self%tk)
+            call self%tk%new(smpd, t_ds, t_shells)
+            self%stats%transfer   = .not. all(t_shells == 1.)
+            if( self%stats%transfer ) self%stats%foot_reach = transfer_reach()
+        endif
         self%exists = .true.
         call self%build(self%stats%bfac_min)
 
       contains
+
+        !> the largest radius (A) where an atom through the transfer, at the narrowest or the widest B, is at least
+        !! FOOT_T_FRAC of its peak
+        real function transfer_reach()
+            real    :: bb(2), peak, r, v
+            integer :: ib, ir
+            bb = [minval(self%bfac_atom), maxval(self%bfac_atom)]
+            transfer_reach = 0.
+            do ib = 1, 2
+                peak = gauss_kernel(0., bb(ib)) - self%tk%halo_at(0., bb(ib))
+                do ir = 0, nint(FOOT_T_RMAX / FOOT_T_DR)
+                    r = real(ir) * FOOT_T_DR
+                    v = gauss_kernel(r * r, bb(ib)) - self%tk%halo_at(r * r, bb(ib))
+                    if( abs(v) >= FOOT_T_FRAC * abs(peak) ) transfer_reach = max(transfer_reach, r)
+                end do
+            end do
+        end function transfer_reach
 
         !> drops an atom closer than MIN_SEP_A to an earlier kept one, by a cell grid of the separation
         subroutine drop_duplicates
@@ -247,8 +281,8 @@ contains
 
     end subroutine new
 
-    !> Kernels of width B (A^2): exp(-r^2/(2 sigma^2)), B = 8 pi^2 sigma^2, scaled by the column scale and
-    !! clipped to the support and the box; then the Gram matrix
+    !> Kernels of width B (A^2): exp(-r^2/(2 sigma^2)), B = 8 pi^2 sigma^2, scaled by the column scale, or the
+    !! density model's atoms (each atom's B through the transfer); clipped to the support and the box; then the Gram matrix
     subroutine build( self, bfac )
         class(rec_atomic_prior), intent(inout) :: self
         real,                    intent(in)    :: bfac
@@ -264,7 +298,11 @@ contains
             self%sigma = sum(sqrt(self%bfac_atom / (8. * PI * PI)) / self%smpd) / real(self%natoms)
             sigma_max  = sqrt(maxval(self%bfac_atom) / (8. * PI * PI)) / self%smpd
         endif
-        self%rad   = min(FOOT_RAD_MAX, max(FOOT_RAD_MIN, ceiling(FOOT_NSIGMA * sigma_max)))
+        if( self%stats%transfer )then
+            self%rad = min(FOOT_RAD_MAX_T, max(FOOT_RAD_MIN, ceiling(self%stats%foot_reach / self%smpd) + 1))
+        else
+            self%rad = min(FOOT_RAD_MAX, max(FOOT_RAD_MIN, ceiling(FOOT_NSIGMA * sigma_max)))
+        endif
         self%nside = 2 * self%rad + 1
         self%stats%foot_rad  = self%rad
         self%stats%sigma_vox = self%sigma
@@ -292,7 +330,14 @@ contains
                         if( .not. self%support(i,j,k) ) cycle
                         l  = 1 + di + self%nside * (dj + self%nside * dk)
                         d2 = (real(i) - self%pos(1,a))**2 + (real(j) - self%pos(2,a))**2 + (real(k) - self%pos(3,a))**2
-                        self%fval(l,a) = self%amp(a) * exp(-d2 / two_sig2)
+                        if( allocated(self%tk) )then
+                            ! the atom through the transfer over its Gaussian's peak, K_T(B) / K(0; B): with T = 1 the
+                            ! Gaussian of the other kernels exactly
+                            self%fval(l,a) = exp(-d2 / two_sig2) -&
+                                &self%tk%halo_at(d2 * self%smpd**2, self%bfac_atom(a)) / gauss_kernel(0., self%bfac_atom(a))
+                        else
+                            self%fval(l,a) = self%amp(a) * exp(-d2 / two_sig2)
+                        endif
                     end do
                 end do
             end do
@@ -824,6 +869,10 @@ contains
         if( allocated(self%gcol)    ) deallocate(self%gcol)
         if( allocated(self%gval)    ) deallocate(self%gval)
         if( allocated(self%gdiag)   ) deallocate(self%gdiag)
+        if( allocated(self%tk) )then
+            call self%tk%kill
+            deallocate(self%tk)
+        endif
         self%box    = 0
         self%natoms = 0
         self%rad    = 0

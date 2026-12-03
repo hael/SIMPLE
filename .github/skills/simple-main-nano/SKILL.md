@@ -24,19 +24,25 @@ Silent ones first: nothing reports these.
 - The PDB B-factor column is overloaded. `_ATMS.pdb` of `detect_atoms` holds the fitted width B, occupancy
   I/S and chain A (strong) or B (weak atoms); other `write_centers` outputs put `valid_corr`, `cn_gen`, ... there.
   `_ATMS.pdb` as written, weak atoms included, is a valid `atoms_stats` input (they get no component).
+- One atomic density model: every atom a Gaussian of its own intensity and B through the transfer measured on
+  the map. `_FIT.mrc` is that model and the only model map (the fitted background is a nuisance of the fit, not
+  in it); the loop's next reference is it, and the PCG atomic prior's kernels are its atoms. Do not add a second
+  render (no-transfer, identical-atom or halo forms were removed on 2026-12-03); the notch transfer lives only as a
+  closed-form test case in `simple_test_nano_density_fixture`.
 - The products of `detect_atoms`, named after the map (`_ATMS.pdb`, `_atoms.csv`, `_model.txt`,
-  `_transfer.tsv`, `_SIM`/`_FIT`/`_RES`/`_BIN`/`_MSK`/`_CC.mrc`), are a contract: `detect_atomic_species`
+  `_transfer.tsv`, `_FIT`/`_RES`/`_BIN`/`_MSK`/`_CC.mrc`), are a contract: `detect_atomic_species`
   pairs PDB row i with csv row i (count checked, order not); `atoms_stats` pairs it with component i of
   `vol2` (`_CC.mrc`); `autorefine3D_nano` copies them by name; the PCG atomic prior reads `BFAC`
-  (`_atoms.csv`) or `POSTERIOR_INTENSITY`/`OCCUPANCY` (`_species.csv`) by column name and, without `BFAC`,
-  falls back to a position-only prior at one width. Rename in all of them.
+  (`_atoms.csv`) or `POSTERIOR_INTENSITY`/`OCCUPANCY` (`_species.csv`) by column name with the
+  `_transfer.tsv` beside them (`read_transfer_tsv`; missing: stop) and, without `BFAC`, falls back to a
+  position-only Gaussian prior at one width. Rename in all of them.
 - Detection is species-free: `detect_atoms` refuses `element`, `nspecies`, `vol_even`, `vol_odd` and writes
   pseudo-atoms `X1` (`X1`-`X3` are Z 901-903; `convolve` renders them as occupancy x K(beta), no `lp` blur).
   The element serves `atoms_stats` (`fillin_atominfo` stops without one); `get_lattice_params` stops on an
   element its table lacks.
 - Thread-count identity: `convolve` gives each z-plane one writer and adds atoms in input order (`pdb2mrc`
   is byte-identical at 1 and 3 threads); the density fit colours its cells so the result depends on the
-  team only through the halo FFTs (capped at `FFT_NTHR_MAX`). Keep both.
+  team only through the transfer's FFTs (capped at `FFT_NTHR_MAX`). Keep both.
 - `init_graphene_subtr(params)` runs on the caller's parameters (the cc objective; the calculator points
   at them until `kill_graphene_subtr`): an initialiser leaves the process's threads and RNG alone.
 - `single_tseries_tracker` and `simple_tseries_graphene_subtr` keep module state: `init_*` -> use ->

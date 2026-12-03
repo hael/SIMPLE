@@ -113,10 +113,6 @@ subroutine new_solve3D_nano( prgtab )
         &'Strength relative to the data precision per voxel; 0 = the moment estimate of the base pair', 'coefficient{0}', &
         &.false., 0., visibility=UI_VIS_ADVANCED, &
         &activation=ui_activation_equals_any('atm_prior', [character(len=3) :: 'yes']))
-        call autorefine3D_nano%add_input(UI_FILT, 'bfac_data', 'num', 'Atomicity prior kernel B', &
-        &'B (A^2) added to the narrowest prior kernel; fitted on each base map when not given', 'B in A^2', &
-        &.false., 0., visibility=UI_VIS_ADVANCED, &
-        &activation=ui_activation_equals_any('atm_prior', [character(len=3) :: 'yes']))
         call autorefine3D_nano%add_input(UI_FILT, 'maxits_atm', 'num', 'Atomicity prior PCG iterations', &
         &'Cap of the PCG iterations of each atomicity-prior solve', 'iterations{30}', &
         &.false., 30., visibility=UI_VIS_ADVANCED, &

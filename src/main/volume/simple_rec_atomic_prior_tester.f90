@@ -7,6 +7,7 @@ use simple_oris,              only: oris
 use simple_reconstructor, only: reconstructor, REC_OP_KERNEL, REC_OP_MATRIXFREE, REC_LAMBDA
 use simple_cartesian_fourier, only: extract_native_fourier_plane
 use simple_test_utils,        only: assert_true
+use simple_test_nano_density_fixture, only: notch_kernel
 use ieee_arithmetic,          only: ieee_is_finite
 implicit none
 
@@ -28,6 +29,7 @@ real,     parameter :: R_SUPPORT    = 12.0       !< four voxels from the box edg
 integer,  parameter :: R_NATOMS     = 25
 real,     parameter :: R_SIGMA_VOX  = 1.2        !< phantom atom width = kernel width of the amplitude test
 real(dp), parameter :: MODE_TOL     = 1.0e-5_dp  !< the prior term is the same in both operator modes, relative
+real,     parameter :: DS_PLAIN     = 0.02       !< shell width of the transfer T = 1 (the plain Gaussian), 1/A
 real(dp), parameter :: INTERIOR_TOL = 5.0e-2_dp  !< kernel vs matrix-free with the prior on (EPS_INTERIOR of test=rec3D_solve)
 real(dp), parameter :: AMP_CORR_MIN = 0.99_dp    !< fitted against true amplitudes, dense noise-free views
 
@@ -40,6 +42,7 @@ contains
         call test_column_scaling()
         call test_fitted_model_projector()
         call test_atom_widths_projector()
+        call test_transfer_columns()
         call test_gram_solve()
         call test_width_fit()
         call test_reconstructor_zero_strength()
@@ -250,10 +253,10 @@ contains
         enddo
         q2     = q(NATOMS:1:-1)
         inten2 = inten(NATOMS:1:-1)
-        call p1%new(BOX, SMPD, pos, supp, bfacs=b,  occupancies=q,  intensities=inten)
-        call p2%new(BOX, SMPD, pos, supp, bfacs=b,  occupancies=q2, intensities=inten)
-        call p3%new(BOX, SMPD, pos, supp, bfacs=b,  occupancies=q,  intensities=inten2)
-        call p4%new(BOX, SMPD, pos, supp, bfacs=b2, occupancies=q,  intensities=inten)
+        call p1%new(BOX, SMPD, pos, supp, bfacs=b,  t_ds=DS_PLAIN, t_shells=[1.], occupancies=q,  intensities=inten)
+        call p2%new(BOX, SMPD, pos, supp, bfacs=b,  t_ds=DS_PLAIN, t_shells=[1.], occupancies=q2, intensities=inten)
+        call p3%new(BOX, SMPD, pos, supp, bfacs=b,  t_ds=DS_PLAIN, t_shells=[1.], occupancies=q,  intensities=inten2)
+        call p4%new(BOX, SMPD, pos, supp, bfacs=b2, t_ds=DS_PLAIN, t_shells=[1.], occupancies=q,  intensities=inten)
         coeff = real(q * inten * (4. * PI / b)**1.5,dp)
         model = p1%scatter(coeff)
         pmodel = p1%project(model)
@@ -308,10 +311,10 @@ contains
             inten(i) = 1.
         enddo
         allocate(bu(NATOMS), source=bfac_of_sigma(1.4, SMPD))
-        call pw%new(BOX, SMPD, pos, supp, bfacs=b)
-        call pw2%new(BOX, SMPD, pos, supp, bfacs=b2)
-        call pfit%new(BOX, SMPD, pos, supp, bfacs=b, occupancies=q, intensities=inten)
-        call pu%new(BOX, SMPD, pos, supp, bfacs=bu)
+        call pw%new(BOX, SMPD, pos, supp, bfacs=b, t_ds=DS_PLAIN, t_shells=[1.])
+        call pw2%new(BOX, SMPD, pos, supp, bfacs=b2, t_ds=DS_PLAIN, t_shells=[1.])
+        call pfit%new(BOX, SMPD, pos, supp, bfacs=b, t_ds=DS_PLAIN, t_shells=[1.], occupancies=q, intensities=inten)
+        call pu%new(BOX, SMPD, pos, supp, bfacs=bu, t_ds=DS_PLAIN, t_shells=[1.])
         call pref%new(BOX, SMPD, pos, supp)
         call pref%build(bu(1))
         ! amplitudes of both signs and a spread of five: nothing ties them to a model
@@ -346,6 +349,61 @@ contains
         call pu%kill
         call pref%kill
     end subroutine test_atom_widths_projector
+
+    !> through the notch 1 - a exp(-B_h s**2/4), whose atom is K(B) - a K(B + B_h) in closed form, every column is that
+    !! atom at its B within 2e-3 of its peak (the table's interpolation errs by 1e-3 at most, the density tester), and
+    !! the footprint holds the atom out to where it falls below FOOT_T_FRAC of its peak
+    subroutine test_transfer_columns()
+        real,    parameter :: HAMP = 0.6, HBFAC = 200., DS_FINE = 0.005
+        class(rec_atomic_prior), allocatable :: pt
+        type(rec_atomic_prior_stats)         :: stats
+        real,    allocatable :: pos(:,:), supp(:,:,:), b(:), t(:)
+        real                 :: err, d2, peak
+        integer              :: i, a, di, dj, dk, ii, jj, kk, l, nsh
+        write(*,'(A)') 'test_transfer_columns'
+        allocate(pt)
+        call build_atoms(NATOMS, ATOM_RAD, ATOM_DMIN, BOX, pos)
+        supp = sphere_support(BOX, SUPPORT_RAD)
+        allocate(b(NATOMS))
+        do i = 1, NATOMS
+            b(i) = 20. + 20. * modulo(real(i) * 0.414214, 1.)
+        enddo
+        nsh = int(sqrt(3.) * 0.5 / SMPD / DS_FINE) + 1
+        allocate(t(nsh))
+        do i = 1, nsh
+            t(i) = 1. - HAMP * exp(-HBFAC * ((real(i) - 0.5) * DS_FINE)**2 / 4.)
+        enddo
+        call pt%new(BOX, SMPD, pos, supp, bfacs=b, t_ds=DS_FINE, t_shells=t)
+        stats = pt%get_stats()
+        err = 0.
+        do a = 1, pt%natoms
+            peak = notch_kernel(0., pt%bfac_atom(a), HAMP, HBFAC)
+            do dk = 0, pt%nside-1
+                kk = pt%corner(3,a) + dk
+                if( kk < 1 .or. kk > BOX ) cycle
+                do dj = 0, pt%nside-1
+                    jj = pt%corner(2,a) + dj
+                    if( jj < 1 .or. jj > BOX ) cycle
+                    do di = 0, pt%nside-1
+                        ii = pt%corner(1,a) + di
+                        if( ii < 1 .or. ii > BOX ) cycle
+                        if( .not. pt%support(ii,jj,kk) ) cycle
+                        l  = 1 + di + pt%nside * (dj + pt%nside * dk)
+                        d2 = ((real(ii) - pt%pos(1,a))**2 + (real(jj) - pt%pos(2,a))**2 + (real(kk) - pt%pos(3,a))**2) * SMPD**2
+                        err = max(err, abs(pt%fval(l,a) * gauss_kernel(0., pt%bfac_atom(a)) -&
+                            &notch_kernel(d2, pt%bfac_atom(a), HAMP, HBFAC)) / peak)
+                    end do
+                end do
+            end do
+        end do
+        write(*,'(A,ES11.3,A,F7.3,A,I0)') '  column error over the peak ', err, ', reach (A) ', stats%foot_reach,&
+            &', footprint radius ', stats%foot_rad
+        call assert_true(stats%transfer, 'the kernels are the atoms through the transfer')
+        call assert_true(err <= 2.e-3, 'every column is its atom through the notch, K(B) - a K(B + B_h)')
+        call assert_true(stats%foot_reach > 0. .and. real(stats%foot_rad) * SMPD >= stats%foot_reach,&
+            &'the footprint holds the atom out to its reach')
+        call pt%kill
+    end subroutine test_transfer_columns
 
     !> the Gram solve returns a known solution of G^T G c = y
     subroutine test_gram_solve()

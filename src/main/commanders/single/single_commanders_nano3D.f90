@@ -70,7 +70,7 @@ contains
         type(string)                  :: iter_dir, cavgs_stk, fname
         real,             allocatable :: rstates(:), corrs(:)
         logical,          allocatable :: state_mask(:)
-        type(string)                  :: fbody, fbody_split, fname_recvol, fname_even, fname_odd, fname_simvol
+        type(string)                  :: fbody, fbody_split, fname_recvol, fname_even, fname_odd
         type(string)                  :: fname_recvol_base, fname_even_base, fname_odd_base, fname_res, fname_atmprior
         type(string)                  :: fname_atoms, fname_binary, fname_ccs, fname_reprojs, fname_reprojs_fit
         type(string)                  :: fname_fit, fname_resmap, fname_atoms_csv, fname_model_txt, fname_extrema, fname_transfer
@@ -88,7 +88,6 @@ contains
         fname_odd_base    = add2fbody(fname_odd,    MRC_EXT, '_base')
         fname_res         = add2fbody(fname_recvol, MRC_EXT, '_res')
         fname_atmprior    = fbody//'_atmprior.txt'
-        fname_simvol = fbody//'_SIM.mrc'
         fname_atoms  = fbody//'_ATMS.pdb'
         fname_binary = fbody//'_BIN.mrc'
         fname_ccs    = fbody//'_CC.mrc'
@@ -170,7 +169,6 @@ contains
             call simple_copy_file(fname_recvol,      iter_dir//fbody//'_iter'//int2str_pad(i,3)//'.mrc')
             call simple_copy_file(fname_even,        iter_dir//fbody//'_iter'//int2str_pad(i,3)//'_even.mrc')
             call simple_copy_file(fname_odd,         iter_dir//fbody//'_iter'//int2str_pad(i,3)//'_odd.mrc')
-            call simple_copy_file(fname_simvol,      iter_dir//fbody//'_iter'//int2str_pad(i,3)//'_SIM.mrc')
             call simple_copy_file(fname_atoms,       iter_dir//fbody//'_iter'//int2str_pad(i,3)//'_ATMS.pdb')
             call simple_copy_file(fname_binary,      iter_dir//fbody//'_iter'//int2str_pad(i,3)//'_BIN.mrc')
             call simple_copy_file(fname_ccs,         iter_dir//fbody//'_iter'//int2str_pad(i,3)//'_CC.mrc')
@@ -202,7 +200,6 @@ contains
         call simple_copy_file(fname_recvol,      string(FINAL_MAPS)//fbody//'_iter'//int2str_pad(iter,3)//'.mrc')
         call simple_copy_file(fname_even,        string(FINAL_MAPS)//fbody//'_iter'//int2str_pad(iter,3)//'_even.mrc')
         call simple_copy_file(fname_odd,         string(FINAL_MAPS)//fbody//'_iter'//int2str_pad(iter,3)//'_odd.mrc')
-        call simple_copy_file(fname_simvol,      string(FINAL_MAPS)//fbody//'_iter'//int2str_pad(iter,3)//'_SIM.mrc')
         call simple_copy_file(fname_atoms,       string(FINAL_MAPS)//fbody//'_iter'//int2str_pad(iter,3)//'_ATMS.pdb')
         call simple_copy_file(fname_binary,      string(FINAL_MAPS)//fbody//'_iter'//int2str_pad(iter,3)//'_BIN.mrc')
         call simple_copy_file(fname_ccs,         string(FINAL_MAPS)//fbody//'_iter'//int2str_pad(iter,3)//'_CC.mrc')
@@ -213,7 +210,6 @@ contains
         call spproj%read_segment('out', params%projfile)
         call gen_ortho_reprojs4viz(params, spproj)
         ! clean
-        call del_file(fname_simvol)
         call del_file(fname_atoms)
         call del_file(fname_binary)
         call del_file(fname_ccs)
@@ -334,7 +330,6 @@ contains
             type(string) :: base_stem
             if( .not. from_atomic_stage ) return
             base_stem = fbody//'_base'
-            call simple_copy_file(base_stem//'_SIM.mrc', fname_simvol)
             call simple_copy_file(base_stem//'_ATMS.pdb', fname_atoms)
             call simple_copy_file(base_stem//'_BIN.mrc', fname_binary)
             call simple_copy_file(base_stem//'_CC.mrc', fname_ccs)
@@ -344,7 +339,6 @@ contains
             call simple_copy_file(base_stem//'_model.txt',         fname_model_txt)
             call simple_copy_file(base_stem//'_resid_extrema.csv', fname_extrema)
             call simple_copy_file(base_stem//'_transfer.tsv',      fname_transfer)
-            call del_file(base_stem//'_SIM.mrc')
             call del_file(base_stem//'_ATMS.pdb')
             call del_file(base_stem//'_BIN.mrc')
             call del_file(base_stem//'_CC.mrc')
@@ -370,7 +364,7 @@ contains
             call stem%kill
         end subroutine copy_atomic_prior_products
 
-        !> the density model's products beside _ATMS.pdb and _SIM.mrc (atomic_density_model.md, section 5)
+        !> the density model's products beside _ATMS.pdb (atomic_density_model.md, section 5)
         subroutine copy_model_products( destination, iteration )
             type(string), intent(in) :: destination
             integer,      intent(in) :: iteration

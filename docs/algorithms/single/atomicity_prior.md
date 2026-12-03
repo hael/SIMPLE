@@ -1,6 +1,6 @@
 # Atomicity prior in PCG reconstruction
 
-Source checked 2026-11-02. This reference describes the implemented prior modes; the
+Source checked 2026-12-03. This reference describes the implemented prior modes; the
 [dated methods and FePt study](https://github.com/hael/SIMPLE/blob/master/doc/implementation_notes/completed/atomicity_prior_methods.md)
 preserves the original derivation and measurements. It is not evidence of a new validation run.
 
@@ -11,12 +11,16 @@ the model while retaining a linear PCG solve on a fixed real-space support.
 
 ## Model
 
-Let $G$ contain Gaussian atom kernels on the solve support and let $P$ project density into
-the allowed model subspace. The prior adds $\lambda_A(I-P)$ to the normal operator,
+Let $G$ contain the atom kernels on the solve support and let $P$ project density into
+the allowed model subspace. With the density model of `detect_atoms` (its per-atom table beside the PDB) each
+kernel is that model's atom, the atom's fitted B seen through the transfer measured on the map,
+$K_T(r;B)/K(0;B)$ of [the atomic density model](atomic_density_model.md), cut where it falls below 1 % of
+its peak; a flat transfer gives the plain Gaussian. A PDB without that table has no measured transfer and uses
+one Gaussian width for every atom. The prior adds $\lambda_A(I-P)$ to the normal operator,
 penalizing the density outside that subspace. The source supports two choices:
 
-- **Free atom amplitudes:** $Px=G(G^{\mathsf T}G)^{-1}G^{\mathsf T}x$. Each atom may have its own fitted B
-  factor; otherwise a common kernel width is estimated from the prior-free map or supplied.
+- **Free atom amplitudes:** $Px=G(G^{\mathsf T}G)^{-1}G^{\mathsf T}x$. With the density model each atom has its
+  own fitted B through the transfer; otherwise a common kernel width is estimated from the prior-free map or supplied.
   The sparse Gram solve uses a small diagonal ridge and double-precision inner CG.
 - **Fitted model:** per-atom widths, occupancy and posterior intensity define a model $m$.
   Only its overall scale is free: $Px=m\,\frac{m^{\mathsf T}x}{m^{\mathsf T}m}$. This is a one-dimensional
@@ -27,8 +31,9 @@ penalizing the density outside that subspace. The source supports two choices:
 
 The strategy first solves the prior-free even/odd pair. It reads the atom positions from
 `pdbfile`, converts them to the cropped solve grid and removes duplicates or atoms outside
-the support. A companion CSV with `BFAC` supplies per-atom widths; `POSTERIOR_INTENSITY`
-selects the fitted-model mode, with `OCCUPANCY` used when present.
+the support. A companion CSV with `BFAC` supplies per-atom widths, and the `_transfer.tsv` beside it the
+transfer they were fitted through (missing: the run stops); `POSTERIOR_INTENSITY` selects the fitted-model
+mode, with `OCCUPANCY` used when present.
 
 The strategy estimates the relative prior strength from the base pair's noise, signal and
 explained signal fraction. A positive `lambda_atm` overrides that estimate; zero retains the
@@ -54,5 +59,6 @@ Open workflow integration and validation are tracked in
 - [Prior domain object](https://github.com/hael/SIMPLE/blob/master/src/main/volume/simple_rec_atomic_prior.f90): `new`, `build`,
   `project`, `apply`, `solve_gram` and `estimate_lambda`.
 - [PCG strategy](https://github.com/hael/SIMPLE/blob/master/src/main/strategies/parallelization/simple_rec3D_exec.f90):
-  `prepare_atomic_prior_on_pair`, `read_species_prior_fields` and `write_atomic_prior_products`.
+  `prepare_atomic_prior_on_pair`, `read_species_prior_fields`, `read_model_transfer` and
+  `write_atomic_prior_products`.
 - [PCG reconstruction policy](https://github.com/hael/SIMPLE/blob/master/doc/policies/3D/reconstruct3D_policy.md) owns the solver contract.

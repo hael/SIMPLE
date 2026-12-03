@@ -6,7 +6,7 @@
 submodule (simple_nano_density) simple_nano_density_tester
 use simple_test_utils,   only: assert_true, assert_int, assert_real, set_fixed_seed
 use simple_rnd,          only: gasdev
-use simple_test_nano_density_fixture, only: rendered_transfer
+use simple_test_nano_density_fixture, only: rendered_transfer, notch_kernel, render_notch
 !$ use omp_lib, only: omp_get_max_threads, omp_set_num_threads
 implicit none
 #include "simple_local_flags.inc"
@@ -83,11 +83,11 @@ contains
             do j = -m,m
                 do i = -m,m
                     r2 = real(i*i + j*j + k*k) * h * h
-                    s2 = s2 + real(halo_kernel(r2, B2, HAMP, HBFAC), dp)
+                    s2 = s2 + real(notch_kernel(r2, B2, HAMP, HBFAC), dp)
                 enddo
             enddo
         enddo
-        call assert_real(1. - HAMP, real(s2) * h**3, 1.e-3, 'halo_kernel integrates to 1 - a')
+        call assert_real(1. - HAMP, real(s2) * h**3, 1.e-3, 'the atom through the notch integrates to 1 - a')
     end subroutine test_kernels
 
     ! the table of the notch 1 - a exp(-B_h s**2/4) on fine shells reproduces its closed-form kernel K(B) - a K(B + B_h)
@@ -109,7 +109,7 @@ contains
         ! the table's rows (0:ntab): TAB_R_MAX / (TAB_DR_VOX smpd), not a fixed count
         allocate(prof(0:tk%ntab()), dprof(0:tk%ntab()))
         do ib = 1,3
-            peak  = halo_kernel(0., BS(ib), HAMP, HBFAC)
+            peak  = notch_kernel(0., BS(ib), HAMP, HBFAC)
             bh    = BS(ib) + HBFAC
             peakd = 0.
             do i = 0,170
@@ -119,7 +119,7 @@ contains
             enddo
             do i = 0,170
                 r2  = (0.05 * real(i))**2
-                err = max(err, abs(tk%kernel_at(r2, BS(ib)) - halo_kernel(r2, BS(ib), HAMP, HBFAC)) / peak)
+                err = max(err, abs(tk%kernel_at(r2, BS(ib)) - notch_kernel(r2, BS(ib), HAMP, HBFAC)) / peak)
                 dref = HAMP * BS(ib) * gauss_kernel(r2, bh) * (4. * PI**2 * r2 / bh**2 - 1.5 / bh)
                 call tk%profile(BS(ib), prof, dprof, rch)
                 errd = max(errd, abs(table_value(dprof, sqrt(r2)) - dref) / peakd)
@@ -155,7 +155,7 @@ contains
     end subroutine test_transfer_kernels
 
     ! K(B1) * K(B2) = K(B1 + B2), with K(B2) applied as fit_transfer does (image%apply_bfac on a zero-padded
-    ! cube): the halo atom is K(B1) - a K(B1) * K(B2); render_atoms and atoms%convolve agree on it
+    ! cube); render_atoms and atoms%convolve agree on a pseudo-atom
     subroutine test_convolution_identity()
         use simple_atoms, only: atoms
         use simple_image, only: image
@@ -169,7 +169,7 @@ contains
         write(*,'(A)') 'test_convolution_identity'
         allocate(a1(N,N,N), a2(N,N,N), a3(N,N,N))
         xyz(:,1) = [32.3, 31.6, 33.2]
-        call render_atoms(a1, SMPD, xyz, [Q], [B1], 0., 0.)
+        call render_atoms(a1, SMPD, xyz, [Q], [B1])
         call vol%new([N,N,N], SMPD)
         call vol%set_rmat(a1, .false.)
         call vol%fft()
@@ -177,10 +177,8 @@ contains
         call vol%ifft()
         call vol%get_rmat_ptr(p)
         a2 = p
-        call render_atoms(a3, SMPD, xyz, [Q], [B1 + B2], 0., 0.)
+        call render_atoms(a3, SMPD, xyz, [Q], [B1 + B2])
         call assert_true(maxval(abs(a2 - a3)) <= 1.e-3 * maxval(a3), 'K(B1) convolved with K(B2) is K(B1 + B2)')
-        call render_atoms(a3, SMPD, xyz, [Q], [B1], HAMP, B2)
-        call assert_true(maxval(abs(a3 - (a1 - HAMP * a2))) <= 1.e-3 * maxval(a1), 'the halo atom is K(B) - a K(B) * K(B_h)')
         call vol%kill
         call vol%new([N,N,N], SMPD, wthreads=.false.)
         call atm%new(1, dummy=.true.)
@@ -188,13 +186,13 @@ contains
         call atm%set_coord(1, (xyz(:,1) - 1.) * SMPD)
         call atm%set_occupancy(1, Q)
         call atm%set_beta(1, B1)
-        call atm%convolve(vol, 4. * sqrt((B1 + B2) / (8. * PI**2)), halo_amp=HAMP, halo_bfac=B2)
-        call assert_true(maxval(abs(vol%get_rmat() - a3)) <= 1.e-4 * maxval(a1), 'render_atoms and atoms%convolve agree on the halo atom')
+        call atm%convolve(vol, 6. * sqrt(B1 / (8. * PI**2)))
+        call assert_true(maxval(abs(vol%get_rmat() - a1)) <= 1.e-4 * maxval(a1), 'render_atoms and atoms%convolve agree on the pseudo-atom')
         call vol%kill
         call atm%kill
     end subroutine test_convolution_identity
 
-    ! rendering adds the atoms; the rendered integral is sum I (1 - a)
+    ! rendering adds the atoms; the rendered integral is sum I
     subroutine test_render()
         integer, parameter   :: N = 64
         real,    allocatable :: arr(:,:,:)
@@ -203,11 +201,11 @@ contains
         allocate(arr(N,N,N))
         xyz(:,1) = [30.2, 32.7, 31.1]
         xyz(:,2) = [36.9, 31.4, 33.8]
-        call render_atoms(arr, SMPD, xyz, [1.0, 0.7], [25., 32.], HAMP, HBFAC)
-        call assert_real(1.7 * (1. - HAMP), sum(arr) * SMPD**3, 0.01 * 1.7 * (1. - HAMP), 'rendered integral is sum I (1 - a)')
+        call render_atoms(arr, SMPD, xyz, [1.0, 0.7], [25., 32.])
+        call assert_real(1.7, sum(arr) * SMPD**3, 0.01 * 1.7, 'rendered integral is sum I')
         r2 = (sum(([33., 32., 32.] - xyz(:,1))**2) * SMPD**2)
-        call assert_real(1.0 * halo_kernel(r2, 25., HAMP, HBFAC) + 0.7 * halo_kernel(sum(([33., 32., 32.] - xyz(:,2))**2) * SMPD**2,&
-            &32., HAMP, HBFAC), arr(33,32,32), 1.e-6, 'rendered voxel is the sum of the atoms')
+        call assert_real(1.0 * gauss_kernel(r2, 25.) + 0.7 * gauss_kernel(sum(([33., 32., 32.] - xyz(:,2))**2) * SMPD**2,&
+            &32.), arr(33,32,32), 1.e-6, 'rendered voxel is the sum of the atoms')
     end subroutine test_render
 
     ! the per-atom fit returns I and B of a noise-free atom, and in noise is unbiased with the spread it reports
@@ -232,7 +230,7 @@ contains
             enddo
         enddo
         r2 = r2(:m)
-        g  = halo_kernel(r2, B0, HAMP, HBFAC)
+        g  = notch_kernel(r2, B0, HAMP, HBFAC)
         y  = I0 * g
         call fit_atom(y, r2, SIG**2, log(B0), 10., tk, fint, fb, vi, vb)
         call assert_real(I0, fint, 1.e-3 * I0, 'fit_atom: intensity of a noise-free atom')
@@ -353,7 +351,7 @@ contains
         two(:,1) = [24.3, 31.6, 32.2]
         two(:,2) = [42.7, 32.4, 31.1]
         allocate(map(N,N,N), arr(N,N,N), one(N,N,N), region(N,N,N))
-        call render_atoms(map, SMPD, two, [I1, I2], [B1, B2], HAMP, HBFAC)
+        call render_notch(map, SMPD, two, [I1, I2], [B1, B2], HAMP, HBFAC)
         ! noise of 1e-4 of the peak gives the fit its noise variance; the region holds no atom
         call set_fixed_seed(99)
         sig = 1.e-4 * maxval(map)
@@ -385,7 +383,7 @@ contains
         call assert_true(sum((xyz(:,1) - two(:,1))**2) < 1.e-6, 'keep_atoms: the first atom kept')
         ! the model's halo is rendered from the table out to where the atom falls below 1e-4 of its peak, the render is
         ! the closed form: the same to that truncation (an atom's peak is the map's), the interpolation adding less
-        call render_atoms(one, SMPD, xyz, ints, bfacs, HAMP, HBFAC)
+        call render_notch(one, SMPD, xyz, ints, bfacs, HAMP, HBFAC)
         call assert_true(maxval(abs(arr - (map - one))) <= 2.e-4 * maxval(map), 'get_residual is the map less the model of the kept atoms')
         call dens%kill
     end subroutine test_atom_set
@@ -470,9 +468,6 @@ contains
         call assert_true(rms < 0.05 .and. rms < rms0 / 3., 'uniform: positions within 0.05 A and a third of the start error')
         call assert_true(all(dens%get_coordination() == cn), 'uniform: the coordination of the geometry')
         allocate(arr(BOX,BOX,BOX))
-        call dens%render_sim(arr)
-        ! not derived
-        call assert_real(sum(fints), sum(arr) * SMPD**3, 0.01 * sum(fints), 'uniform: the rendered atoms integrate to the sum of the intensities')
         call dens%render_fit(arr)
         ! 15 % here and below: met in phase 1 (atomic_density_model.md), not derived
         call assert_real(sig, sqrt(sum((map - arr)**2, mask=envelope) / real(count(envelope))), 0.15 * sig,&
@@ -747,8 +742,8 @@ contains
             enddo
         enddo
         allocate(map(BOX,BOX,BOX), noise(BOX,BOX,BOX))
-        call render_atoms(map, SMPD, xyz, ints, bfacs, HAMP, HBFAC)
-        peak = halo_kernel(0., BP, HAMP, HBFAC)
+        call render_notch(map, SMPD, xyz, ints, bfacs, HAMP, HBFAC)
+        peak = notch_kernel(0., BP, HAMP, HBFAC)
         sig  = peak / PEAK_SNR
         do k = 1,BOX
             do j = 1,BOX

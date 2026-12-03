@@ -20,7 +20,7 @@ use simple_error, only: simple_exception
 implicit none
 
 public :: nano_density, transfer_kernels
-public :: halo_kernel, render_atoms
+public :: render_atoms, read_transfer_tsv
 public :: gauss_filter3D
 public :: run_all_nano_density_tests, run_all_nano_density_lib_tests
 public :: gauss_kernel, fit_atom, regress_profile, robust_spread
@@ -136,7 +136,6 @@ contains
     procedure          :: keep_atoms
     procedure          :: get_residual
     procedure          :: aperture_intensities
-    procedure          :: render_sim
     procedure          :: render_fit
     procedure          :: get_natoms
     procedure          :: get_atoms
@@ -182,71 +181,85 @@ contains
         gauss_kernel = (4. * PI / bfac)**1.5 * exp(-4. * PI**2 * r2 / bfac)
     end function gauss_kernel
 
-    ! one atom as the reconstruction shows it: K(B) - a K(B + B_h), of integral 1 - a
-    elemental real function halo_kernel( r2, bfac, halo_amp, halo_bfac )
-        real, intent(in) :: r2, bfac, halo_amp, halo_bfac
-        halo_kernel = gauss_kernel(r2, bfac) - halo_amp * gauss_kernel(r2, bfac + halo_bfac)
-    end function halo_kernel
-
-    ! add sgn I [K(B) - a K(B + B_h)] of an atom at xyz (voxels) to arr, within RENDER_NSD of the widest term;
-    ! the Gaussians factor over the axes, so each is a product of three one-dimensional tables
-    subroutine add_atom( arr, smpd, xyz, intens, bfac, halo_amp, halo_bfac, sgn )
+    ! add sgn I K(B) of an atom at xyz (voxels) to arr, within RENDER_NSD standard deviations; the Gaussian factors
+    ! over the axes, so it is a product of three one-dimensional tables
+    subroutine add_atom( arr, smpd, xyz, intens, bfac, sgn )
         real, intent(inout) :: arr(:,:,:)
-        real, intent(in)    :: smpd, xyz(3), intens, bfac, halo_amp, halo_bfac, sgn
-        real, allocatable :: d2(:,:), g1(:,:), g2(:,:)
-        real              :: c1, e1, c2, e2, rc, rc2, s2
+        real, intent(in)    :: smpd, xyz(3), intens, bfac, sgn
+        real, allocatable :: d2(:,:), g1(:,:)
+        real              :: c1, e1, rc, rc2, s2
         integer           :: n(3), lo(3), hi(3), i, j, k, l, w
-        logical           :: l_halo
-        n      = shape(arr)
-        l_halo = halo_amp > 0.
-        c1 = sgn * intens * (4. * PI / bfac)**1.5
-        e1 = 4. * PI**2 / bfac
-        if( l_halo )then
-            c2 = sgn * intens * halo_amp * (4. * PI / (bfac + halo_bfac))**1.5
-            e2 = 4. * PI**2 / (bfac + halo_bfac)
-            rc = RENDER_NSD * sqrt((bfac + halo_bfac) / (8. * PI**2))
-        else
-            c2 = 0.
-            e2 = 0.
-            rc = RENDER_NSD * sqrt(bfac / (8. * PI**2))
-        endif
+        n   = shape(arr)
+        c1  = sgn * intens * (4. * PI / bfac)**1.5
+        e1  = 4. * PI**2 / bfac
+        rc  = RENDER_NSD * sqrt(bfac / (8. * PI**2))
         rc2 = rc * rc
         s2  = smpd * smpd
         lo  = max(1, floor(xyz - rc / smpd))
         hi  = min(n, ceiling(xyz + rc / smpd))
         if( any(hi < lo) ) return
         w = maxval(hi - lo) + 1
-        allocate(d2(w,3), g1(w,3), g2(w,3), source=0.)
+        allocate(d2(w,3), g1(w,3), source=0.)
         do l = 1,3
             do i = lo(l),hi(l)
                 d2(i-lo(l)+1,l) = (real(i) - xyz(l))**2 * s2
             enddo
             g1(:,l) = exp(-e1 * d2(:,l))
-            if( l_halo ) g2(:,l) = exp(-e2 * d2(:,l))
         enddo
         do k = lo(3),hi(3)
             do j = lo(2),hi(2)
                 do i = lo(1),hi(1)
                     if( d2(i-lo(1)+1,1) + d2(j-lo(2)+1,2) + d2(k-lo(3)+1,3) > rc2 ) cycle
-                    arr(i,j,k) = arr(i,j,k) + c1 * g1(i-lo(1)+1,1) * g1(j-lo(2)+1,2) * g1(k-lo(3)+1,3)&
-                        &- c2 * g2(i-lo(1)+1,1) * g2(j-lo(2)+1,2) * g2(k-lo(3)+1,3)
+                    arr(i,j,k) = arr(i,j,k) + c1 * g1(i-lo(1)+1,1) * g1(j-lo(2)+1,2) * g1(k-lo(3)+1,3)
                 enddo
             enddo
         enddo
     end subroutine add_atom
 
-    ! arr = sum_i I_i [K(B_i) - a K(B_i + B_h)], atoms at xyz(:,i) in voxels
-    subroutine render_atoms( arr, smpd, xyz, ints, bfacs, halo_amp, halo_bfac )
+    ! arr = sum_i I_i K(B_i), atoms at xyz(:,i) in voxels: the atoms before the transfer
+    subroutine render_atoms( arr, smpd, xyz, ints, bfacs )
         real, intent(out) :: arr(:,:,:)
-        real, intent(in)  :: smpd, xyz(:,:), ints(:), bfacs(:), halo_amp, halo_bfac
+        real, intent(in)  :: smpd, xyz(:,:), ints(:), bfacs(:)
         integer :: i
         arr = 0.
         do i = 1,size(ints)
-            call add_atom(arr, smpd, xyz(:,i), ints(i), bfacs(i), halo_amp, halo_bfac, 1.)
+            call add_atom(arr, smpd, xyz(:,i), ints(i), bfacs(i), 1.)
         enddo
     end subroutine render_atoms
 
     ! THE TRANSFER'S KERNEL TABLE
+
+    ! the shell width ds and the smoothed transfer t (sixth column) of a _transfer.tsv (s_lo s_hi res_lo res_hi
+    ! T_measured T_smoothed ...)
+    subroutine read_transfer_tsv( fname, ds, t )
+        use simple_string, only: string
+        use simple_fileio, only: fopen, fclose, fileiochk
+        class(string),     intent(in)  :: fname
+        real,              intent(out) :: ds
+        real, allocatable, intent(out) :: t(:)
+        character(len=512) :: line
+        real               :: vals(6), tbuf(10000)
+        integer            :: funit, ios, m
+        call fopen(funit, file=fname, status='old', action='read', iostat=ios)
+        call fileiochk('read_transfer_tsv opening '//fname%to_char(), ios)
+        read(funit,'(A)', iostat=ios) line
+        m  = 0
+        ds = 0.
+        do
+            read(funit,'(A)', iostat=ios) line
+            if( ios /= 0 ) exit
+            if( len_trim(line) == 0 ) cycle
+            read(line,*, iostat=ios) vals
+            if( ios /= 0 ) THROW_HARD('a transfer table row does not start with six numbers; read_transfer_tsv')
+            m = m + 1
+            if( m > size(tbuf) ) THROW_HARD('too many shells; read_transfer_tsv')
+            tbuf(m) = vals(6)
+            if( m == 1 ) ds = vals(2) - vals(1)
+        enddo
+        call fclose(funit)
+        if( m < 1 .or. .not. ds > 0. ) THROW_HARD('the transfer table holds no shell; read_transfer_tsv')
+        t = tbuf(:m)
+    end subroutine read_transfer_tsv
 
     ! the table of T (tsh per shell of width ds) for maps of sampling smpd: h and dh/d ln B by the radial transform
     ! h(r) = 4 pi int_0^smax s**2 exp(-B s**2/4) (1 - T(s)) sinc(2 pi s r) ds, smax the outer edge of the last shell
@@ -1419,20 +1432,13 @@ contains
 
     ! PRODUCTS AND GETTERS
 
-    ! sum_i I_i K(B_i): the atoms without the transfer and the background
-    subroutine render_sim( self, arr )
-        class(nano_density), intent(in)  :: self
-        real,                intent(out) :: arr(:,:,:)
-        if( any(shape(arr) /= self%ldim) ) THROW_HARD('array and map differ in size; render_sim')
-        arr = self%smod
-    end subroutine render_sim
-
-    ! the full model: the background plus the atoms through the transfer
+    ! the model of the map: every atom with its own intensity and width, through the transfer (the fitted background
+    ! is a nuisance of the fit and not part of it)
     subroutine render_fit( self, arr )
         class(nano_density), intent(in)  :: self
         real,                intent(out) :: arr(:,:,:)
         if( any(shape(arr) /= self%ldim) ) THROW_HARD('array and map differ in size; render_fit')
-        arr = self%backg + self%model
+        arr = self%model
     end subroutine render_fit
 
     integer function get_natoms( self )
@@ -1574,8 +1580,8 @@ contains
         integer,             intent(in)    :: i
         real,                intent(in)    :: sgn
         if( self%ints(i) <= 0. ) return
-        call add_atom(self%smod,  self%smpd, self%xyz(:,i), self%ints(i), self%bfacs(i), 0., 0., sgn)
-        call add_atom(self%model, self%smpd, self%xyz(:,i), self%ints(i), self%bfacs(i), 0., 0., sgn)
+        call add_atom(self%smod,  self%smpd, self%xyz(:,i), self%ints(i), self%bfacs(i), sgn)
+        call add_atom(self%model, self%smpd, self%xyz(:,i), self%ints(i), self%bfacs(i), sgn)
     end subroutine add_model
 
     ! the atoms from scratch, then the halo
@@ -1601,7 +1607,7 @@ contains
                 khi = ceiling(self%xyz(3,i) + rc)
                 if( k < klo .or. k > khi ) cycle
                 call add_atom(self%smod(:,:,k:k), self%smpd, self%xyz(:,i) - [0., 0., real(k - 1)], self%ints(i),&
-                    &self%bfacs(i), 0., 0., 1.)
+                    &self%bfacs(i), 1.)
             enddo
         enddo
         !$omp end parallel do

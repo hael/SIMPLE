@@ -1,12 +1,32 @@
-!@descr: the transfer a rendered nanoparticle was made with, as a perfect measurement returns it: a fixture shared by the nano density tester and the SINGLE high-level tests (simple_nano_density)
+!@descr: nanoparticles rendered through a known transfer, and that transfer as a perfect measurement returns it: a fixture shared by the nano density tester and the SINGLE high-level tests (simple_nano_density)
+! The known transfer is the notch 1 - a exp(-B_h s**2/4): the one transfer whose atom has a closed form,
+! K(B) - a K(B + B_h), so a particle through it is two renders of the library's Gaussians
 module simple_test_nano_density_fixture
 use simple_defs,         only: dp
-use simple_nano_density, only: render_atoms
+use simple_nano_density, only: render_atoms, gauss_kernel
 implicit none
 private
-public :: rendered_transfer
+public :: notch_kernel, render_notch, rendered_transfer
 
 contains
+
+    ! an atom of unit integral and width bfac through the notch of amp and bh at squared distance r2 (A**2)
+    elemental real function notch_kernel( r2, bfac, amp, bh )
+        real, intent(in) :: r2, bfac, amp, bh
+        notch_kernel = gauss_kernel(r2, bfac) - amp * gauss_kernel(r2, bfac + bh)
+    end function notch_kernel
+
+    ! the atoms (xyz in voxels) through the notch of amp and bh
+    subroutine render_notch( arr, smpd_r, xyz, ints, bfacs, amp, bh )
+        real, intent(out) :: arr(:,:,:)
+        real, intent(in)  :: smpd_r, xyz(:,:), ints(:), bfacs(:), amp, bh
+        real, allocatable :: wide(:,:,:)
+        call render_atoms(arr, smpd_r, xyz, ints, bfacs)
+        if( amp == 0. ) return
+        allocate(wide, mold=arr)
+        call render_atoms(wide, smpd_r, xyz, ints, bfacs + bh)
+        arr = arr - amp * wide
+    end subroutine render_notch
 
     ! the transfer a particle was rendered with, as a perfect measurement returns it: the atoms (xyz in voxels, ints,
     ! bfacs) rendered without a transfer in a box of nbox at smpd, then per Fourier shell of width ds (nsh shells from
@@ -25,7 +45,7 @@ contains
         integer               :: cs(3), i, j, l, h, k, m, ish
         real                  :: sf, w
         allocate(arr(nbox,nbox,nbox))
-        call render_atoms(arr, smpd_r, xyz, ints, bfacs, 0., 0.)
+        call render_atoms(arr, smpd_r, xyz, ints, bfacs)
         call img%new([nbox,nbox,nbox], smpd_r, wthreads=.false.)
         call img%set_rmat(arr, .false.)
         call img%fft()

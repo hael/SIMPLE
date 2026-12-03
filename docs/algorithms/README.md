@@ -236,8 +236,10 @@ individual features), `doc/refactoring_notes` (records of structural
 changes), and `doc/code_overview` (a map of the source tree).
 
 
-## Atomic reconstruction reference
+## SINGLE: atomic models of nanoparticles
 
-[Atomicity prior in PCG reconstruction](atomicity_prior.md) describes the free-amplitude and
-fitted-model subspaces, the half-pair solve and the evidence limits. The original methods study
-is retained as a dated implementation record.
+[The SINGLE overview](single/README.md) covers the nanoparticle workflow's own estimators:
+[the species-agnostic atomic density model](single/atomic_density_model.md), every atom a Gaussian of
+its own intensity and B factor seen through the transfer measured on the map, and
+[the atomicity prior](single/atomicity_prior.md), which regularises PCG reconstruction towards the span
+of the same atoms. The original methods study of the prior is retained as a dated implementation record.
