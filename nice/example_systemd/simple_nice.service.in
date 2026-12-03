@@ -17,7 +17,11 @@ UMask=0007
 RuntimeDirectory=gunicorn
 WorkingDirectory=@SIMPLE_PATH@/nice
 Environment=@LD_LIBRARY_PATH@
-ExecStart=@SIMPLE_PATH@/nice/venv/bin/gunicorn -w 8 -b localhost:8095 nice_project.wsgi
+# gthread workers: a volume download to a slow client can take minutes. A sync
+# worker reports to the master only between requests and is killed after
+# --timeout (30 s) mid-transfer; a gthread worker reports every second, so
+# --timeout no longer bounds a request. 8 x 4 = 32 requests at once.
+ExecStart=@SIMPLE_PATH@/nice/venv/bin/gunicorn -w 8 --worker-class gthread --threads 4 -b localhost:8095 nice_project.wsgi
 ExecReload=/bin/kill -s HUP $MAINPID
 KillMode=mixed
 TimeoutStopSec=5

@@ -1,8 +1,10 @@
 import gzip
 import io
 import os
+import shlex
 import tempfile
 import zipfile
+from pathlib import Path
 from unittest.mock import patch
 
 import mrcfile
@@ -230,3 +232,35 @@ class VolumeDownloadNameTests(SimpleTestCase):
         self.assertEqual(zip_archive_name(["/p/9 solve3D/a.mrc"], "../x y"), "9_solve3D_x_y_volumes.zip")
         self.assertEqual(zip_archive_name(["/a.mrc"], ""), "volumes.zip")
         self.assertEqual(zip_archive_name([], ""), "volumes.zip")
+
+
+class VolumeDownloadWorkerTests(SimpleTestCase):
+    """The example gunicorn unit must not let the worker timeout cut a slow download."""
+
+    def _exec_start_options(self):
+        """Return the example unit's ExecStart options as {flag: value}."""
+        folder = Path(__file__).resolve().parents[2] / "example_systemd"
+        # The source tree holds the template; a build tree only the configured unit.
+        for unit in (folder / "simple_nice.service.in", folder / "simple_nice.service"):
+            if not unit.is_file():
+                continue
+            lines = [line for line in unit.read_text().splitlines() if line.startswith("ExecStart=")]
+            self.assertEqual(len(lines), 1, f"{unit} needs one single-line ExecStart")
+            argv = shlex.split(lines[0][len("ExecStart="):])
+            options = {}
+            for index, arg in enumerate(argv):
+                if arg.startswith("--") and "=" in arg:
+                    flag, value = arg.split("=", 1)
+                    options[flag] = value
+                elif arg.startswith("-") and index + 1 < len(argv):
+                    options[arg] = argv[index + 1]
+            return options
+        self.skipTest(f"no example gunicorn unit in {folder}")
+
+    def test_example_unit_runs_threaded_workers(self):
+        # A sync worker reports to the gunicorn master only between requests, so a
+        # download still running after --timeout (30 s) gets the worker killed and
+        # the transfer cut; a gthread worker reports every second from its main thread.
+        options = self._exec_start_options()
+        self.assertEqual(options.get("--worker-class", options.get("-k", "sync")), "gthread")
+        self.assertGreater(int(options.get("--threads", "1")), 1)
