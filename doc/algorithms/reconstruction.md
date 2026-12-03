@@ -50,9 +50,9 @@ half of the lattice is stored; Friedel symmetry supplies the rest.
 Planes enter the accumulators in batches (`accumulate_batch`). Under the
 probabilistic modes' weighted insertion (`topk` > 1) a particle's extra poses
 are further weighted entries from the same observation (`rec_extra_entries`). The batch walk gives the
-per-particle loop's accumulators byte for byte at every team size; the policy
+same accumulators byte for byte at every team size, range count and chunk size; the policy
 is `doc/policies/3D/reconstruct3D_policy.md`, and
-`simple_test_exec test=rec3D_accum_bench` measures the two.
+`simple_test_exec test=rec3D_accum_bench` times it.
 
 ## Solve
 

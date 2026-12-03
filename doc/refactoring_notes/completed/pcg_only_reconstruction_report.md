@@ -116,7 +116,9 @@ section 1, item 1 are larger than the Part A tree's own shared-distributed sprea
   the maintainer's request, and the gridding helpers left without a user, `prep3D_inv_kbenvelope4mul`,
   `kb_stencil_inv_envelope_1d` and `deapodize3D_inplace`, the same day.)
 - `simulated_workflow_6vxx` fails on the base (section 1, item 6).
-- Part D: Phases 13 to 16 (the accumulation work of the superseded `shared_lattice_accumulation.md`).
+- Part D: Phases 13 to 16 (the accumulation work of the superseded `shared_lattice_accumulation.md`). Closed on
+  2026-12-03: Phase 15 is delivered by `doc/implementation_notes/completed/pcg_worker_accumulation.md`, the rest is
+  taken over by `doc/implementation_notes/planned/accumulation_x86.md`.
 
 ## 7. Commit message
 
@@ -147,5 +149,5 @@ Remove solve3D_chunks (its commander, chunk plan, program and policy) and
 the gridding helpers left without a user (prep3D_inv_kbenvelope4mul,
 kb_stencil_inv_envelope_1d, deapodize3D_inplace).
 
-Plan and report: doc/refactoring_notes/planned/pcg_only_reconstruction*.md
+Plan and report: doc/refactoring_notes/completed/pcg_only_reconstruction*.md
 ```

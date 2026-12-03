@@ -185,10 +185,10 @@ against the team and the blocks' other kernels at one thread, no thresholds;
 `doc/algorithms/pose_student.md`),
 `rec3D_accum_bench` (the PCG reconstructor's batch accumulation, `accumulate_batch`, on synthetic planes with
 one CTF, random shifts, one weight per plane and a noise spectrum: five orientation fixtures, boxes 96, 160
-and 256 and point groups c1, c4 and d2 unless one is given, 500 planes, at the team `nthr=` that the caller pins with `taskset`; two arms alternating in
-one process, `plane` (the per-particle loop, `nranges=0`) and `batch` (the batch walk by its rule, with its range
-count and lattice index); per arm the median, minimum and maximum seconds of the batch and the words of the
-right-hand side and of the density that differ from the per-particle loop at one thread, no thresholds;
+and 256 and point groups c1, c4 and d2 unless one is given, 500 planes, at the team `nthr=` that the caller pins with `taskset`; one arm,
+`batch` (the batch walk by its rule, with its range count and lattice index); the median, minimum and maximum
+seconds of the batch and the words of the right-hand side and of the density that differ from the walk at one
+thread, no thresholds;
 `doc/implementation_notes/completed/pcg_batch_accumulation.md`),
 and the input generators `solve3D_addon_snapshots`, `write_state_weights_labels`
 and `write_state_weights_mixed` (tools for manual runs). `rec3D_frac_update`,

@@ -15,7 +15,6 @@ private
 public :: rec_lattice, rec_fft_measured
 public :: plane_loc, rim_free, win_wraps, win_below_fold, scatter_window, scatter_window_pair
 public :: scatter_window_pair_nowrap, scatter_window_cmplx_nowrap
-public :: slab_count, slab_planes, slab_k_range
 public :: rim_row_start, range_k_interval, scatter_window_pair_range, scatter_window_pair_nowrap_range
 
 !> padded boxes from here may get measured FFTW plans for an operator's work image (the size from which the
@@ -50,6 +49,8 @@ type :: rec_lattice
     integer              :: wlims(2)   = 0   !< [lo,hi] canonical period-box wrap range
     integer              :: sq_rim     = 0   !< below this h^2+k^2 a KB window cannot wrap
     integer, allocatable :: wrap(:)          !< cyci_1d over every index a KB window can reach
+    integer              :: hlims(2)   = 0   !< first-index bounds of a half accumulator: margin rows, h >= 0, mate, sink
+    integer, allocatable :: hrow(:)          !< a tap's h (wrap's domain) -> its row in a half accumulator, see new_lattice
     real,    allocatable :: dep1d(:)         !< 1D deposition envelope of the padded lattice
     real,    allocatable :: mask(:,:,:)      !< hard solve support P (window > 0)
     real,    allocatable :: window(:,:,:)    !< soft output window; the shipped map is window*u
@@ -67,6 +68,7 @@ type :: rec_lattice
     procedure :: gather_cube
     procedure :: scatter_cube
     procedure :: fold_lattice_accum
+    procedure :: fold_half_accum
     procedure :: kill_lattice
 end type rec_lattice
 
@@ -147,6 +149,20 @@ contains
         allocate(self%wrap(lo:hi))
         do i = lo, hi
             self%wrap(i) = cyci_1d(self%wlims, i)
+        end do
+        ! The half accumulator of Hermitian planes keeps the rows its readers take (h = 0 to lims3(1,2) - 1, and the
+        ! wrapped Nyquist mate, here at lims3(1,2)), the rows a deposited window reaches below h = 0 (from -(wdim - 1),
+        ! win_below_fold) and a sink row for the taps nothing reads
+        self%hlims = [-(self%wdim - 1), self%lims3(1,2) + 1]
+        allocate(self%hrow(lo:hi))
+        do i = lo, hi
+            if( self%wrap(i) == self%wlims(1) )then
+                self%hrow(i) = self%lims3(1,2)
+            else if( self%wrap(i) >= self%hlims(1) )then
+                self%hrow(i) = self%wrap(i)
+            else
+                self%hrow(i) = self%hlims(2)
+            endif
         end do
         ! scattering through the KB window multiplies the real-space kernel by the window's transform
         call kb_stencil_envelope_1d(self%kbwin, self%boxpd, self%dep1d)
@@ -584,9 +600,51 @@ contains
         !$omp end parallel do
     end function fold_lattice_accum
 
+    !> fold_lattice_accum without l_hermitian for a half accumulator (hlims, the mate at h = lims3(1,2)): its rows
+    !! h = 0 to lims3(1,2) as they are, the same values the full accumulator's fold lays
+    function fold_half_accum( self, half, wimg ) result( z )
+        class(rec_lattice), intent(in)    :: self
+        complex,            intent(in)    :: half(self%hlims(1):self%hlims(2),&
+                                                 &self%lims3(2,1):self%lims3(2,2),&
+                                                 &self%lims3(3,1):self%lims3(3,2))
+        class(image),       intent(inout) :: wimg
+        real,                     allocatable :: z(:,:,:)
+        complex(c_float_complex), pointer     :: cptr(:,:,:)
+        real(c_float),            pointer     :: rptr(:,:,:)
+        integer                               :: h, k, m, pk, pm, n2, n3, o, j
+        call wimg%get_cmat_ptr(cptr)
+        call wimg%set_ft(.true.)
+        n2 = self%boxpd
+        n3 = self%boxpd
+        !$omp parallel do collapse(2) default(shared) private(h,k,m,pk,pm) &
+        !$omp schedule(static) proc_bind(close)
+        do m = self%lims3(3,1), self%lims3(3,2)
+            do k = self%lims3(2,1), self%lims3(2,2)
+                pm = m + 1; if( m < 0 ) pm = pm + n3
+                pk = k + 1; if( k < 0 ) pk = pk + n2
+                do h = 0, self%lims3(1,2)
+                    cptr(h+1,pk,pm) = half(h,k,m)
+                end do
+            end do
+        end do
+        !$omp end parallel do
+        call wimg%ifft()
+        call wimg%get_rmat_ptr(rptr)
+        o = self%pad_off
+        allocate(z(self%box,self%box,self%box))
+        !$omp parallel do collapse(2) default(shared) private(j,k) schedule(static) proc_bind(close)
+        do k = 1, self%box
+            do j = 1, self%box
+                z(:,j,k) = rptr(o+1:o+self%box,o+j,o+k)
+            end do
+        end do
+        !$omp end parallel do
+    end function fold_half_accum
+
     subroutine kill_lattice( self )
         class(rec_lattice), intent(inout) :: self
         if( allocated(self%wrap)   ) deallocate(self%wrap)
+        if( allocated(self%hrow)   ) deallocate(self%hrow)
         if( allocated(self%dep1d)  ) deallocate(self%dep1d)
         if( allocated(self%mask)   ) deallocate(self%mask)
         if( allocated(self%window) ) deallocate(self%window)
@@ -594,7 +652,7 @@ contains
         self%box = 0; self%boxpd = 0; self%padf = 1; self%pad_off = 0; self%Rnat = 0
         self%lims2 = 0; self%sqlp = 0; self%padsc = 1.0
         self%iwinsz = 0; self%wdim = 0; self%stride = 0; self%lims3 = 0; self%cdim = 0
-        self%wlims = 0; self%sq_rim = 0
+        self%wlims = 0; self%sq_rim = 0; self%hlims = 0
     end subroutine kill_lattice
 
     !> does the window straddle the periodic wrap boundary? The h-strided colouring
@@ -619,39 +677,6 @@ contains
         integer,                  intent(in) :: i0(3)
         win_below_fold = i0(1) + self%wdim - 1 < 0 .and. i0(1) > self%wlims(1)
     end function win_below_fold
-
-    ! SLAB OWNERSHIP: the alternative to colouring for a scatter of flat planes. The third axis of the
-    ! accumulator (its slowest in memory) is cut into slabs wdim planes thick and a window belongs to the
-    ! slab its first plane i0(3) lies in; the slabs are scattered in two phases, even-numbered then odd,
-    ! and within a phase each slab by one thread, so concurrent windows are a whole plane apart (no race,
-    ! no shared cache line) and every element receives its windows in a fixed order whatever the thread
-    ! count. A thread visits only the k-intervals of each plane row that fall into its slabs (slab_k_range)
-
-    !> the number of slabs of the period box, wdim planes each (the last may be thinner)
-    pure integer function slab_count( self )
-        class(rec_lattice), intent(in) :: self
-        slab_count = (self%wlims(2) - self%wlims(1) + self%wdim) / self%wdim
-    end function slab_count
-
-    !> the planes [slo, shi] a window's first plane i0(3) lies in to belong to slab islab (0-based)
-    pure subroutine slab_planes( self, islab, slo, shi )
-        class(rec_lattice), intent(in)  :: self
-        integer,            intent(in)  :: islab
-        integer,            intent(out) :: slo, shi
-        slo = self%wlims(1) + islab * self%wdim
-        shi = min(slo + self%wdim - 1, self%wlims(2))
-    end subroutine slab_planes
-
-    !> the k-interval [klo, khi] of plane row h (flat section at rot, loc = padf [h,k,0] rot) holding
-    !! every window that starts in the planes [slo, shi]: nint(loc(3)) - iwinsz in [slo, shi]. A superset
-    !! (row_k_interval), the caller applies the exact test; klo > khi when the row misses the slab
-    pure subroutine slab_k_range( self, h, rot, slo, shi, klo, khi )
-        class(rec_lattice), intent(in)  :: self
-        integer,            intent(in)  :: h, slo, shi
-        real,               intent(in)  :: rot(3,3)
-        integer,            intent(out) :: klo, khi
-        call row_k_interval(self, h, rot, 3, real(slo + self%iwinsz) - 0.5, real(shi + self%iwinsz) + 0.5, klo, khi)
-    end subroutine slab_k_range
 
     !> the k-interval [klo, khi] of plane row h holding every sample whose loc(idx) lies in [flo, fhi], clipped to the
     !! disk: the computed loc departs from the line a + b k by its rounding, so the interval is widened by that in
@@ -783,11 +808,13 @@ contains
         end do
     end subroutine scatter_window_cmplx_nowrap
 
-    ! RANGE OWNERSHIP: the batch walk of reconstructor gives each thread a contiguous range of layers along the
-    ! second or third index for a whole batch; it adds only the taps inside its range, so the deposits below are
-    ! scatter_window_pair(_nowrap) with the other taps left out, statement for statement. They take the window's
-    ! separable factors (kbinterpol's apod_vecs_3d_fast) and form apod_mat_3d_fast's weight wx(i) * (wy(j) * wz(k))
-    ! per tap, the same value
+    ! RANGE OWNERSHIP: the batch walk of reconstructor cuts the lattice into contiguous ranges of layers along the
+    ! second or third index, each walked by one thread for a whole chunk; it adds only the taps inside its range, so
+    ! the deposits below are scatter_window_pair(_nowrap) with the other taps left out, statement for statement, into
+    ! a half accumulator (hlims): the wrapping deposit sends a tap's h through hrow instead of wrap, the non-wrapping
+    ! one indexes h directly and takes no window starting at or below wlims(1) (hrow sends its taps to the mate and the
+    ! sink). They take the window's separable factors (kbinterpol's apod_vecs_3d_fast) and form apod_mat_3d_fast's
+    ! weight wx(i) * (wy(j) * wz(k)) per tap, the same value
 
     !> the k-interval [klo, khi] of plane row h (flat section at rot) holding every window that reaches the layers [lo, hi]
     !! along lattice index idx (2 or 3): nint(loc(idx)) - iwinsz in [lo - wdim + 1, hi]. A superset (row_k_interval);
@@ -801,16 +828,17 @@ contains
             &klo, khi)
     end subroutine range_k_interval
 
-    !> scatter_window_pair restricted to the taps whose wrapped layer along lattice index idx (2 or 3) lies in [lo, hi]
+    !> scatter_window_pair into a half accumulator (h through hrow), restricted to the taps whose wrapped layer along
+    !! lattice index idx (2 or 3) lies in [lo, hi]
     pure subroutine scatter_window_pair_range( self, i0, wx, wy, wz, bval, dval, idx, lo, hi, bacc, dacc )
         class(rec_lattice),       intent(in)    :: self
         integer,                  intent(in)    :: i0(3), idx, lo, hi
         real,                     intent(in)    :: wx(self%wdim), wy(self%wdim), wz(self%wdim), dval
         complex,                  intent(in)    :: bval
-        complex,                  intent(inout) :: bacc(self%lims3(1,1):self%lims3(1,2),&
+        complex,                  intent(inout) :: bacc(self%hlims(1):self%hlims(2),&
                                                        &self%lims3(2,1):self%lims3(2,2),&
                                                        &self%lims3(3,1):self%lims3(3,2))
-        real,                     intent(inout) :: dacc(self%lims3(1,1):self%lims3(1,2),&
+        real,                     intent(inout) :: dacc(self%hlims(1):self%hlims(2),&
                                                        &self%lims3(2,1):self%lims3(2,2),&
                                                        &self%lims3(3,1):self%lims3(3,2))
         integer :: di, dj, dk, hh, kk, mm
@@ -827,7 +855,7 @@ contains
                 endif
                 wyz = wy(dj) * wz(dk)
                 do di = 1, self%wdim
-                    hh = self%wrap(i0(1)+di-1)
+                    hh = self%hrow(i0(1)+di-1)
                     w  = wx(di) * wyz
                     bacc(hh,kk,mm) = bacc(hh,kk,mm) + w * bval
                     dacc(hh,kk,mm) = dacc(hh,kk,mm) + w * dval
@@ -836,16 +864,17 @@ contains
         end do
     end subroutine scatter_window_pair_range
 
-    !> scatter_window_pair_nowrap restricted to the taps whose layer along lattice index idx (2 or 3) lies in [lo, hi]
+    !> scatter_window_pair_nowrap into a half accumulator for a window starting above wlims(1), restricted to the taps
+    !! whose layer along lattice index idx (2 or 3) lies in [lo, hi]
     pure subroutine scatter_window_pair_nowrap_range( self, i0, wx, wy, wz, bval, dval, idx, lo, hi, bacc, dacc )
         class(rec_lattice),       intent(in)    :: self
         integer,                  intent(in)    :: i0(3), idx, lo, hi
         real,                     intent(in)    :: wx(self%wdim), wy(self%wdim), wz(self%wdim), dval
         complex,                  intent(in)    :: bval
-        complex,                  intent(inout) :: bacc(self%lims3(1,1):self%lims3(1,2),&
+        complex,                  intent(inout) :: bacc(self%hlims(1):self%hlims(2),&
                                                        &self%lims3(2,1):self%lims3(2,2),&
                                                        &self%lims3(3,1):self%lims3(3,2))
-        real,                     intent(inout) :: dacc(self%lims3(1,1):self%lims3(1,2),&
+        real,                     intent(inout) :: dacc(self%hlims(1):self%hlims(2),&
                                                        &self%lims3(2,1):self%lims3(2,2),&
                                                        &self%lims3(3,1):self%lims3(3,2))
         integer :: di, dj, dk, h0, kk, mm, dj_lo, dj_hi, dk_lo, dk_hi

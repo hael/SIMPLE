@@ -59,8 +59,9 @@ the state weight set the part was built under, its generation and layout
 digest, both zero under hard labels. The payload, present only when the
 contributor count is positive, is the half of each accumulator the fold reads,
 one record per `m`-slice: for every `k`-row the entries `h = 0 .. lims3(1,2)-1`
-followed by the wrapped Nyquist mate stored at `h = lims3(1,1)` (the row
-`lims3(1,2)` is never scattered into), cut after the row's last entry where `B`
+followed by the wrapped Nyquist mate, the lattice's lowest `h` (the half
+accumulators hold it at row `lims3(1,2)`, which no window reaches as itself),
+cut after the row's last entry where `B`
 or `D` is nonzero; the record leads with the kept length of every row. A cut
 entry is +0 and adding it leaves a sum unchanged, so the reduction is the
 same bytes as that of the whole half (version 3 wrote the whole half, about
@@ -211,9 +212,14 @@ reciprocal preconditioner and Krylov recurrence amplify single-precision
 accumulation roundoff; passing the volume gate cannot excuse failure of either
 direct accumulator gate.
 
-`B` is complex and `D` is real. Finalization computes deterministic per-thread
-rho shell statistics, then produces the reciprocal preconditioner and packed
-`Khat` together in one OpenMP pass limited to the reachable Fourier sphere.
+`B` is complex and `D` is real. Finalization computes the shell statistics of
+`D` (the data scale, the ML prior's shell means, the density floor) in double
+and in one order at every team: each layer of the third index is summed by one
+thread in memory order (`layer_shell_sums`) and the layers are then added in
+ascending order, so the sums do not depend on the team. They stay double sums on
+the host under a device accumulation too. Finalization then produces the
+reciprocal preconditioner and packed `Khat` together in one OpenMP pass limited
+to the reachable Fourier sphere.
 
 ## 2. Where the code lives
 
@@ -499,35 +505,48 @@ threads across a batch of particles: the batch walk (`accumulate_walk`,
 along the second or the third lattice index for a whole chunk of the batch and
 adds only the window taps inside its range (`scatter_window_pair_range`,
 `scatter_window_pair_nowrap_range` in `rec_lattice`), so no two threads write one
-element; the team meets once per particle while it prepares a chunk's plane
-values and never inside the walk (the reference loop meets 1 + 3 x symmetry
-copies times per particle). Every element receives its windows in the order of
-the per-particle reference loop (`accumulate_rhs_density`, run with
-`nranges=0`), whose slab ownership defines it: the third axis, the
-slowest in memory, is cut into slabs `wdim` planes thick, a window belongs to the
-slab its first plane lies in, and per particle and symmetry copy the windows of
-even slabs come before those of odd slabs, then the windows that wrap around the
-lattice's edge, each in the plane's row order. Within one parity the windows that
-reach an element all start in one slab, so a thread that sweeps each row once over
-its range's k-interval, deposits even-slab windows at once, keeps odd-slab windows
-in row order until the sweep ends and then visits the rim adds to each of its
-elements in exactly that order. `B` and `D` are therefore the reference loop's word
-for word at any team and any range layout, and do not depend on the team.
+element, and the team never meets inside the walk. The order is the walk's own
+(`walk_range`, 2026-12-02): per particle and symmetry copy one sweep, the
+plane's rows ascending in `h` and a row's samples ascending in `k`, a window that
+wraps around the lattice's edge deposited in its place; an end range also
+visits the rows' rim, whose windows may wrap along the range's index. An element
+therefore receives its additions in the order particle, symmetry copy, row,
+sample, whatever the ranges: `B` and `D` are the same words at any team, any
+range count and any chunk size. The tester writes that order as one loop over
+whole rows (`accumulate_fullrow`), the reference the walk is held to. This order
+and the deposit's form are what a device implementation reproduces: single
+precision throughout, per tap the weight `wx(i) * (wy(j) * wz(k))`, then
+`D + w * d` and `B + w * b`. No compile flag fixes whether a multiply is fused
+with its add, so bytes are compared within one build; in the x86 Release object
+read on 2026-12-02 the density's update was one fused multiply-add and the
+right-hand side's a rounded product followed by an add. Until 2026-12-02 the
+walk replayed the order of a per-particle loop that cut the third axis into
+slabs (even slabs, odd slabs, then the wrapping rim); that loop, its switch and
+the lattice's slab helpers are removed. The change of order changed the
+rounding of `B` and `D` once: on three data sets the resolutions at FSC 0.5 and
+0.143 stayed the same and the FSC between the old and the new merged map was at
+least 0.999998.
 
-A chunk holds the particles whose prepared plane values (`prepare_fused_planes`:
-the weighted, shifted, whitened value and `|T|^2`, 12 bytes per sample) fit in
+A chunk holds the particles whose prepared plane values fit in
 `REC_ACC_CHUNK_BYTES` (256 MiB, 338 particles at box 256); a cut changes no byte.
+The plane-value step (`prepare_chunk`) gives each plane whole to one thread
+(`plane_values`) and stores one record per sample, the real and imaginary part
+of the weighted, shifted, whitened value and `|T|^2` (12 bytes), in the order
+the walk reads them. Its transcendental calls (the CTF, the shift phase) are
+the only ones of the accumulation; `accumulate_batch` times the step apart
+(`get_plane_value_seconds`) and the worker books it as particle preparation.
 Per chunk the ranges are placed for equal estimated work, one per thread under a
 static schedule: a histogram of the chunk's samples per layer from every third
 row and column, a range costing the samples whose window reaches it plus a third
 of the window layers they put inside it, the contiguous partition whose heaviest
 range is lightest; the index whose heaviest range is lighter is taken, the third
-on a tie. Only `nranges=0` (the tester and the benchmark) takes the reference
-loop. The k-intervals of both (`slab_k_range`, `range_k_interval`) come from one
-rule, `row_k_interval`: widened by the rounding of the computed `loc` in k-steps,
+on a tie. More ranges per thread were measured and are not used (2, 4 and 8 per
+thread took 1.05, 1.17 and 1.43 times one range's time as geometric means over
+90 cells, dell2, 2026-12-02). A row's k-interval (`range_k_interval`) comes from
+`row_k_interval`: widened by the rounding of the computed `loc` in k-steps,
 the whole row when the slope is lost in that rounding, so an interval holds every
-window the exact ownership test accepts. Before 2026-11-30 the reference loop's
-interval had one sample of margin and could drop windows of rotations whose
+window the exact ownership test accepts. Before 2026-11-30 the per-particle
+loop's interval had one sample of margin and could drop windows of rotations whose
 `rot(2,3)` is tiny but not zero (an in-plane angle of 180 degrees in single
 precision), from both accumulators; no benchmark or production set measured then
 lost a window, but a particle with such a rotation has different bytes since.
@@ -540,29 +559,37 @@ one axis under any rotation, and far enough apart that the concurrent rows of
 one sweep do not share cache lines along the contiguous axis (at half the
 stride they do for a sixth of the orientations, and the scatter runs three
 times slower, 2026-10-26). The accumulator is periodic, so windows that reach
-the wrap boundary can collide after folding under colouring and slab
-ownership. Those scatter sites therefore split: the parallel pass skips any
+the wrap boundary can collide after folding under colouring. Those scatter
+sites therefore split: the parallel pass skips any
 window `win_wraps` (in `rec_lattice`) flags, and a serial pass handles the rim
 (pre-filtered by `sq_rim`, a radius below which wrapping is provably
 impossible). Serial, not `atomic` — an atomic would fix the race but leave
 summation order thread-dependent, and bitwise run-to-run reproducibility is what
 makes a residual trace usable as a regression signal. The rim is a thin outer
-shell, so the serial cost is small. The batch walk needs no serial pass: each
-range owner visits the rim after its parity sweeps and adds the wrapped taps
-that land in its range.
+shell, so the serial cost is small. The batch walk needs no serial pass: a
+wrapping window is deposited in its place in the sweep, and each range owner
+adds the wrapped taps that land in its range.
 
 **Half-lattice accumulation of Hermitian planes.** The `B` and `D` accumulators
 of the production route (`accumulate_batch`) are
-read only as their `h >= 0` half plus the wrapped Nyquist mate at
-`lims3(1,1)` (`fold_and_ifft`, `finalize_density_accum`). The planes they
+read only as their `h >= 0` half plus the wrapped Nyquist mate
+(`fold_and_ifft`, `finalize_density_accum`), and only that half is held
+(2026-12-02): along `h` they span `hlims` of `rec_lattice`, that is the rows
+`h = 0 .. lims3(1,2)-1`, the mate at row `lims3(1,2)`, the `wdim - 1` rows below
+zero that a deposited window reaches, and one sink row for the taps nothing
+reads; the table `hrow` sends a tap's `h` to its row. That is about half the
+elements of the both-sign lattice (a worker's peak memory at box 256 fell from
+2.76 to 1.98 GB), in the worker and in the master's reduction;
+`get_raw_accum` returns them on the full lattice. The planes they
 deposit are Hermitian (central sections of real images, real even `|T|^2`), so
 the mirrored window of each plane point's Friedel mate deposits the conjugate
 and the `h < 0` half carries nothing the fold needs. Windows wholly inside that
 dead half are therefore skipped (`win_below_fold`, 2026-10-26), halving the
 scatter with bit-identical sums; the raw artifact (above) carries only the
-read half. The exact adjoint pair `gather_plane`/`scatter_plane` and the
-matrix-free reference operator keep the full both-sign-`h` scatter, as does the
-two-cap fold of a wave model (`l_hermitian`).
+read half, and its format did not change with the accumulators' shape. The
+exact adjoint pair `gather_plane`/`scatter_plane` and the matrix-free reference
+operator keep the full both-sign-`h` scatter and the lattice's
+`fold_lattice_accum`, as does the two-cap fold of a wave model (`l_hermitian`).
 
 ## 5. Preconditioner and kernelized operator
 
@@ -778,13 +805,15 @@ correction. The adjoint pair `gather_plane`/`scatter_plane` is gated in `unit_re
 (`simple_rec_lattice_tester.f90`), the envelope and its inverse factors in `unit_cart_align3D`
 (`simple_cartesian_fourier_tester.f90`). The batch walk is gated in `unit_reconstruction`
 (`suite=batch_accumulation`, `simple_reconstructor_tester.f90`), word for word at teams of
-one and four: the walk at forced range layouts along both indices, chunk cuts, the layout rule and a
-batch given in two calls against the reference loop (c1 and d2); the reference loop, the walk at
-three layouts per index and the rule against the complete accumulation (every plane row walked
-whole), with rotations where rounding decides a window's slab, Euler angles on 90-degree grids and
-random ones (c1, c4 and d2); a planted control (the batch in reverse) must differ.
+one and four: the plane-value records against the expressions they replace; the walk at forced range
+layouts along both indices, chunk cuts, the layout rule and a batch given in two calls against the
+walk at one range (c1 and d2); the walk at three layouts per index and the rule against the complete
+accumulation (every plane row walked whole, `accumulate_fullrow`), with Euler angles on 90-degree
+grids and random ones (c1, c4 and d2); windows at the half accumulators' edges and the raw
+artifact's reductions on them; the shell statistics at two teams; planted controls (the batch in
+reverse, another association order, a wrong row table, per-thread partial sums) must differ.
 `simple_test_exec test=rec3D_accum_bench` times the walk
-against the reference loop and compares their words (measure-only, test policy section 1.3).
+and compares its words with the walk at one thread (measure-only, test policy section 1.3).
 
 Matrix-free is the oracle for kernel development. Any change to kernel
 construction, scale, masks, symmetry, resolution limiting, weights,

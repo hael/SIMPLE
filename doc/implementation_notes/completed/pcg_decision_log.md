@@ -1227,3 +1227,24 @@ stage (before (2)-(4), bootstrap map at 5 iterations) took 2701 s against 2708-3
 FSC 4.46/4.00 A as on gridding; the standalone `bootstrap_rec3D` at iteration 117 now takes 105 s against 141 s,
 bootstrap map and shipped map at the same FSC (4.52/4.05 A) and cFAR (0.374/0.375) as with 5 iterations. Left: the
 worker accumulation (about 16 s per part against gridding's 6 s).
+
+## 2026-12-03 — the worker's accumulation: half accumulators, one order for the walk (run `acc_walk`)
+
+Four changes, built on dell2 at `39369941b` and ported onto the PCG-only master (`f2d47c6ac`); the record is
+`pcg_worker_accumulation.md` and its report. (1) A chunk's plane values are computed in a step of their own in the
+walk's reading order (`prepare_chunk`) and booked as particle preparation in the bench record: bytes identical, no
+speed change (the step is 4 to 7 % of the accumulation line). (2) The working accumulators cover h >= 0 only
+(`hlims`, `hrow`, `fold_half_accum`): bytes identical, the raw artifact unchanged, the worker's peak 2.76 to 1.98 GB
+at box 256. (3) The walk has one order per element of its own (particle, symmetry copy, row, sample, a wrapping
+window in its place); the per-particle loop it replayed, `nranges=0` and the slab helpers are deleted, and the
+tester's `accumulate_fullrow` is the reference. This changed the rounding of `B` and `D` once: against a
+double-precision oracle the new order's error is within twice the old order's, the resolutions at FSC 0.5 and 0.143
+are unchanged on three sets and the FSC between old and new maps is at least 0.999998. The bytes no longer depend on
+the team, the range count or the chunk; the walk takes 0.79 to 0.84 of its former time at box 256 on dell2 and 0.92
+on the M5 Ultra. More ranges per thread were measured and not adopted (2, 4 and 8 per thread: 1.05, 1.17 and 1.43
+of one). The order and the deposit's form (weight `wx*(wy*wz)`, the density by one fused multiply-add, the
+right-hand side by a rounded product and an add) are what a device reproduces. (4) The shell statistics of
+`end_accum` are summed in double in one order (`layer_shell_sums`: a layer per thread, layers added ascending), so
+the data scale, the prior and the preconditioner are the same words at every team. Left: on dell2 the walk still
+takes 2.1 to 2.6 times the deleted gridding insertion's time on the same fixtures, with the deposit at 50 to 60 % of
+the worker; `planned/accumulation_x86.md` measures that on the production node.

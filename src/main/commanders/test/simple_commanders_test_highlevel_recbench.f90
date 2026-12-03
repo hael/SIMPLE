@@ -1,6 +1,6 @@
 !@descr: plane accumulation benchmark of simple_commanders_test_highlevel (measure only, no CTest entry)
 ! rec3D_accum_bench accumulates synthetic planes of one orientation fixture into the reconstructor's right-hand side and
-! density per arm (the per-particle loop, the batch walk). Every round's bytes are held to the first arm at one thread
+! density by its walk. Every round's bytes are held to the walk at one thread
 submodule (simple_commanders_test_highlevel) simple_commanders_test_highlevel_recbench
 use, intrinsic :: iso_fortran_env, only: int32, int64
 use simple_reconstructor, only: reconstructor
@@ -22,10 +22,9 @@ character(len=*), parameter :: RECBENCH_TSV         = 'rec3D_accum_bench.tsv'
 real,             parameter :: RECBENCH_KV          = 300., RECBENCH_CS = 2.7, RECBENCH_FRACA = 0.1
 real,             parameter :: RECBENCH_DFX         = 1.5, RECBENCH_DFY = 1.7, RECBENCH_ANGAST = 30. !< microns, degrees
 real,             parameter :: RECBENCH_SHIFT       = 2.        !< pixels: the shifts' half range
-integer,          parameter :: REC_ARM_PLANE        = 1         !< accumulate_batch's per-particle loop (nranges=0)
-integer,          parameter :: REC_ARM_BATCH        = 2         !< accumulate_batch's batch walk by its rule
-integer,          parameter :: REC_NARMS            = 2
-character(len=6), parameter :: REC_ARM_NAMES(REC_NARMS) = ['plane ', 'batch ']
+integer,          parameter :: REC_ARM_BATCH        = 1         !< accumulate_batch's batch walk by its rule
+integer,          parameter :: REC_NARMS            = 1
+character(len=6), parameter :: REC_ARM_NAMES(REC_NARMS) = ['batch ']
 
 contains
 
@@ -103,8 +102,7 @@ subroutine read_bench_keys( cline, prg, fixtures, boxes, pgrps, nplanes, nthr, n
 end subroutine read_bench_keys
 
 !> One cell of rec3D_accum_bench: the planes and particle records of the fixture (its poses, a shift each, one CTF),
-!! the one-thread reference, then a warm round and nrounds timed rounds at the team, the arms alternating within a
-!! round; a row per arm to the TSV
+!! the walk's one-thread reference, then a warm round and nrounds timed rounds at the team; a row to the TSV
 subroutine rec_bench_case( fixture, ifixture, box, pgrp, nplanes, nthr, nrounds, nprocs )
     !$ use omp_lib, only: omp_set_num_threads
     character(len=*), intent(in) :: fixture, pgrp
@@ -143,9 +141,9 @@ subroutine rec_bench_case( fixture, ifixture, box, pgrp, nplanes, nthr, nrounds,
         call os%set_ori(i, poses(i))
     enddo
     call op%prep_particles(os, use_ctf=.true., inv_sig2=inv_sig2, weights=w)
-    ! the reference: the first arm at one thread
+    ! the reference: the walk at one thread, whose bytes do not depend on the team or the ranges
     !$ call omp_set_num_threads(1)
-    tarm = run_rec_arm(REC_ARM_PLANE, op, y, nranges(1), lindex(1))
+    tarm = run_rec_arm(REC_ARM_BATCH, op, y, nranges(1), lindex(1))
     call op%get_raw_accum(ref_b, ref_d)
     !$ call omp_set_num_threads(nthr)
     ndiff = 0_int64
@@ -173,7 +171,7 @@ subroutine rec_bench_case( fixture, ifixture, box, pgrp, nplanes, nthr, nrounds,
 end subroutine rec_bench_case
 
 !> One arm of rec3D_accum_bench into zeroed accumulators (begin_accum, outside the time); returns the seconds of the
-!! batch alone and the walk's ranges and lattice index of its first chunk (zero for the per-particle loop)
+!! batch alone and the walk's ranges and lattice index of its first chunk
 function run_rec_arm( arm, op, y, nranges, lindex ) result( secs )
     integer,                  intent(in)    :: arm
     class(reconstructor), intent(inout) :: op
@@ -184,8 +182,6 @@ function run_rec_arm( arm, op, y, nranges, lindex ) result( secs )
     call op%begin_accum
     t0 = tic()
     select case(arm)
-        case(REC_ARM_PLANE)
-            call op%accumulate_batch(y, size(y,3), 1, nranges=0, ranges_used=nranges, index_used=lindex)
         case(REC_ARM_BATCH)
             call op%accumulate_batch(y, size(y,3), 1, ranges_used=nranges, index_used=lindex)
         case DEFAULT

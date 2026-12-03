@@ -1,6 +1,6 @@
 # automsk=order: the order weight as a reference mask on both backends
 
-Status, 2026-12-02: the gridding backend is deleted (`doc/refactoring_notes/planned/pcg_only_reconstruction.md`):
+Status, 2026-12-02: the gridding backend is deleted (`doc/refactoring_notes/completed/pcg_only_reconstruction.md`):
 every gridding arm, `volassemble` step and `rec_backend` setting below is void, and the PCG master
 (`rec3D_master_exec`, `simple_rec3D_exec.f90`) is the one assembly the order mask would serve. Re-read against
 that tree before running any phase.

@@ -1,6 +1,11 @@
 # PCG as the only 3D reconstruction backend
 
-Status, 2026-12-02: Parts A to C done (checkpoint B handed over, report beside this note); Part D not started. As planned: not launched. Every decision of section 3 was ruled by the maintainer on
+Status, 2026-12-03: closed. Parts A to C are done and committed (`f2d47c6ac`; checkpoint B handed over, report
+beside this note). Of Part D, Phase 15 (one order for the walk) is delivered by
+`doc/implementation_notes/completed/pcg_worker_accumulation.md`, and Phases 13, 14 and 16 (the base on the
+target, FLEX's accumulations by range, the documents) are taken over by
+`doc/implementation_notes/planned/accumulation_x86.md`; nothing of this plan is left open here.
+Every decision of section 3 was ruled by the maintainer on
 2026-12-02, in three rounds. Three readings of those rulings are the planner's and are listed under "Defaults
 taken without a question": the name map of decision 30, the scope of ruling 6 and the scope of ruling 13.
 Base: `a655468c2` (master at launch). The premises below were checked with `rg` and by reading the routines
@@ -1071,3 +1076,12 @@ unused `simple_projector` import; the interp skill's deapodization rule names th
 `kb_stencil_envelope_1d`, `kb_stencil_centered_crop_inv_envelope_1d`, `prep2D_inv_instrfun4mul` (production
 users). `REC_POOL_MAXPLANES`/`REC_POOL_MAXBYTES` had already gone with the gridding reconstructor in Phase 10.
 Exit: fast gate 15 of 15; `unit_numerics` 2,665 and `unit_reconstruction` 2,557 assertions, 0 failed.
+
+### Part D closed (2026-12-03)
+
+Part D was not run from this plan. Its Phase 15 (one order for the walk, the reference loop, `nranges=0` and the
+slab helpers removed) was built by the run `acc_walk` under `doc/implementation_notes/completed/pcg_worker_accumulation.md`
+and ported onto this plan's tree on 2026-12-03, with the reconstruction policy rewritten for it. Phase 13 (the base
+measurements), Phase 14 (FLEX's two accumulations by range, on the 15 % premise of decision 31) and what is left of
+Phase 16 are Phases 0, 4 and 5 of `doc/implementation_notes/planned/accumulation_x86.md`, on the same rulings. This
+note and its report moved to `completed/` the same day.

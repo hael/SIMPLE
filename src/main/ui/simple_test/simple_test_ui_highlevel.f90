@@ -356,10 +356,10 @@ contains
         &'time the PCG reconstructor''s batch accumulation per team',&
         &'Synthetic planes (random complex values, one weight per plane, a noise spectrum, one CTF, random shifts, '//&
         &'fixed seed) of one orientation fixture accumulated into the PCG reconstructor''s right-hand side and '//&
-        &'density by accumulate_batch, two arms alternating within each round: the per-particle loop (plane) and the '//&
-        &'batch walk by its rule (batch, its range count and lattice index reported); per fixture, box and point '//&
-        &'group, at the team nthr: a warm round, then niter timed rounds; each round''s bytes are compared word for '//&
-        &'word with the first arm at one thread. Pin the team with taskset. A measurement with no thresholds and no '//&
+        &'density by accumulate_batch''s batch walk by its rule (arm batch, its range count and lattice index '//&
+        &'reported); per fixture, box and point group, at the team nthr: a warm round, then niter timed rounds; each '//&
+        &'round''s bytes are compared word for word with the walk at one thread. Pin the team with taskset. A '//&
+        &'measurement with no thresholds and no '//&
         &'CTest entry: rows are appended to ./rec3D_accum_bench.tsv '//&
         &'(doc/implementation_notes/completed/pcg_batch_accumulation.md)',&
         &'simple_test_exec',&                       ! executable

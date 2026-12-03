@@ -449,7 +449,7 @@ contains
     !! noise scale that multiplies the B term and |T|^2 alike. extra (the weighted insertion, topk > 1): a particle
     !! with an entry enters at its committed pose with its committed weight and at each extra pose as one more
     !! entry from the same observation (rec_extra_entries). rt_setup, rt_accum
-    !! (L_BENCH_GLOB): the wall time before the first batch and of the insertions, added to the caller's
+    !! (L_BENCH_GLOB): the wall time before the first batch and of the insertions (less the plane values: rt_prep)
     subroutine accumulate_rec_state_half( params, build, rsess, eo_here, pinds, recop, rt_prep, weights, extra, &
         &rt_setup, rt_accum )
         class(parameters),                 intent(in)              :: params
@@ -468,6 +468,7 @@ contains
         integer,     allocatable :: xptcl(:), xfirst(:)
         integer                  :: lims2(2,2), R, batchlims(2), batchsz, ibatch, nthr, n, nxmax
         integer(timer_int_kind)  :: t_ph
+        real(timer_int_kind)     :: rt_pv
         logical                  :: l_extra, l_time
         l_time = L_BENCH_GLOB .and. present(rt_setup) .and. present(rt_accum)
         if( l_time ) t_ph = tic()
@@ -526,6 +527,12 @@ contains
             if( l_extra ) call accumulate_rec_extras(recop, y_batch, batchlims, n, xptcl, xfirst, y_x)
             if( l_time ) rt_accum = rt_accum + toc(t_ph)
         enddo
+        if( l_time )then
+            ! the plane-value step is particle preparation in the bench record
+            rt_pv    = real(recop%get_plane_value_seconds(), timer_int_kind)
+            rt_prep  = rt_prep  + rt_pv
+            rt_accum = rt_accum - rt_pv
+        endif
         call dealloc_imgarr(obs)
         call selection%kill
         call entries%kill

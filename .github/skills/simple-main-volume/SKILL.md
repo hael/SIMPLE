@@ -20,12 +20,17 @@ Silent ones first: nothing reports these.
 - PCG `accumulate_batch` opens its own parallel regions: call
   them from serial code, one object per caller, or they race. No module state in `reconstructor`:
   the master solves both halves at once (nested sections).
-- PCG `accumulate_batch` runs the batch walk (`accumulate_walk`), which must give the per-particle loop's
-  bytes (`accumulate_rhs_density`, reached only with `nranges=0`: the tester's and the benchmark's reference)
-  word for word at every team. Both take their k-intervals from `row_k_interval` and their windows, weights
-  and deposits from the lattice's routines: change the arithmetic there, and `suite=batch_accumulation`
-  (against the complete accumulation) decides. Inside the walk's parallel regions: no allocation, no string,
-  no module state.
+- PCG `accumulate_batch` runs the batch walk (`accumulate_walk`), which has one order per element of its own
+  (particle, symmetry copy, row ascending in h, sample ascending in k, a wrapping window in its place): the
+  bytes of `B` and `D` do not depend on the team, the range count or the chunk, and the order and the
+  deposit's form (weight `wx*(wy*wz)`) are what a device reproduces (`reconstruct3D_policy.md`, "Scatter
+  reproducibility"). The tester's `accumulate_fullrow` is the reference. Windows, weights and deposits come
+  from the lattice's routines: change the arithmetic there, and `suite=batch_accumulation` (word for word at
+  several teams) decides. Inside the walk's parallel regions: no allocation, no string, no module state.
+- The working accumulators are half accumulators (`hlims`: margin rows, h >= 0, the mate row, a sink row; a
+  tap's h goes through `hrow`, the fold is `fold_half_accum`). `get_raw_accum` returns full-lattice copies and
+  the raw artifact's format does not know the halves. The shell statistics of `end_accum` are summed in one
+  order (`layer_shell_sums`), so the data scale, the prior and the preconditioner do not depend on the team.
 - One accumulator per (state, half); it does not know its half. Planes are whitened by their half's
   sigma2; PCG `prep_particles` takes one spectrum: one half per call, or the others are whitened
   wrongly. CTF at `smpd_crop`, shifts in `box_crop` pixels, planes padded by `OSMPL_PAD_FAC`.
@@ -57,8 +62,8 @@ Call orders (callers `accumulate_rec_state_half`, `prepare_distributed_half_job`
 
 - `build/bin/simple_test_exec test=unit_reconstruction` (about 7 s; `suite=list`, e.g.
   `batch_accumulation`, `frozen_accumulator`).
-- `test=rec3D_accum_bench` (measure-only: the walk against the per-particle loop, bytes and seconds; pin the team
-  with `taskset` where there is one).
+- `test=rec3D_accum_bench` (measure-only, one arm: the walk's seconds per team and its bytes against the walk at
+  one thread; pin the team with `taskset` where there is one).
 - `test=rec3D_solve` (14 gated stages; 13 the fixed-iteration solve without the exit application, 14
   `dot_real_volume`'s line partials, added in double): a change to the PCG kernel, scale, masks, symmetry, weights,
   preconditioner or box conversion adds a kernel-versus-matrix-free gate there.

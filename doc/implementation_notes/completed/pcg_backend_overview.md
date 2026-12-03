@@ -329,7 +329,12 @@ the accumulation threads across each batch of particles instead of within
 each particle (decision log): on a 16-core Linux machine a batch takes 0.49
 of its former time at sixteen threads, and the reconstruction stage of
 `reconstruct3D`, with the parallel zeroing and the worker's FFT planning
-removed in the same change, 0.42 to 0.69, with identical outputs.
+removed in the same change, 0.42 to 0.69, with identical outputs. Since
+2026-12-03 the walk has one order per element of its own, independent of
+the team, and half accumulators (h >= 0): a further 0.79 to 0.84 at box 256
+on that machine and a worker peak of 1.98 GB instead of 2.76 GB. The
+gridding backend is deleted, so there is one cost; what the walk still
+costs on x86 is the subject of `planned/accumulation_x86.md`.
 
 ## 9. Tests
 

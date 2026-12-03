@@ -2066,10 +2066,14 @@ for refine2D iterations also their critical path (`bench_iterations2D.csv`,
 `bench_profile2D.svg`).
 
 `REC3D_BENCH_PARTppp.txt` (`write_rec3D_bench`) gives initialisation, particle
-reading, particle preparation, accumulator set-up (making, zeroing and
-releasing each state half's accumulators and the poses' set-up), accumulation
-(`accumulate_batch` with the extra poses), partial write (the part's
-accumulators to disk), total and `% accounted for`.
+reading, particle preparation (every step that makes the values a particle
+inserts: the observation planes, `read_rec_obs_batch`, and the plane-value
+step, the CTF, shift phase and noise weight of every sample, which
+`accumulate_batch` times and the worker moves here from accumulation),
+accumulator set-up (making, zeroing and releasing each state half's
+accumulators and the poses' set-up), accumulation (`accumulate_batch` with the
+extra poses less its plane-value step, that is the walk's layout and deposit),
+partial write (the part's accumulators to disk), total and `% accounted for`.
 
 The assembly record ends with a section `BACKEND-COMMON TIMINGS (s)`
 (`write_rec3D_assembly_common`), each phase the sum of the record's own

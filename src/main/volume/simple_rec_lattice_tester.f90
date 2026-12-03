@@ -7,7 +7,7 @@
 ! in-plane displacement shows, at kz up to 2.1 voxels. Gather and scatter are bitwise identical at
 ! 1, 11, 16 and 24 threads, each run twice. The cube of multislice: its scatter is the transpose of its gather
 ! to 1e-5 with point-group replication, its plane l = 0 is the flat plane gather bitwise, and both are bitwise
-! identical at 1, 11, 16 and 24 threads, twice each.
+! identical at 1, 11, 16 and 24 threads, twice each. The half accumulator's table and fold match the full lattice's.
 module simple_rec_lattice_tester
 use simple_defs,        only: dp, PI
 use simple_image,       only: image
@@ -33,7 +33,85 @@ contains
         call test_thread_identity()
         call test_cube()
         call test_fft_plan_rule()
+        call test_half_accum()
     end subroutine run_all_rec_lattice_tests
+
+    !> the half accumulator's table sends every tap's h to the row its readers take (h >= 0 as itself, the wrapped Nyquist
+    !! mate to lims3(1,2)), the margin rows below h = 0 to themselves and the rest to the sink; its fold lays the same
+    !! values as the full accumulator's, word for word; the control (the mate row left out) differs
+    subroutine test_half_accum()
+        type(image)                     :: wimg
+        class(rec_lattice), allocatable :: lat
+        complex,            allocatable :: full(:,:,:), half(:,:,:)
+        real,               allocatable :: zf(:,:,:), zh(:,:,:), re(:,:,:), im(:,:,:)
+        integer,            parameter   :: NTHR(4) = [1, 11, 16, 24]
+        integer,            allocatable :: hrow_plant(:)
+        integer                         :: hm, it, irep, nthr0
+        logical                         :: l_same
+        allocate(lat)
+        call lat%new_lattice(BOX, SMPD)
+        hm = lat%lims3(1,2)
+        call assert_true(lat%hlims(1) == -(lat%wdim - 1) .and. lat%hlims(2) == hm + 1, 'half accumulator bounds')
+        call assert_true(lbound(lat%hrow,1) == lbound(lat%wrap,1) .and. ubound(lat%hrow,1) == ubound(lat%wrap,1),&
+            &'the table covers the wrap table')
+        call assert_true(table_faults(lat, lat%hrow) == 0, 'the table sends a tap to its kept row, the lowest h to the mate')
+        hrow_plant = lat%hrow
+        hrow_plant(hm) = hm - 1
+        call assert_true(table_faults(lat, hrow_plant) > 0, 'control: the highest h sent to row lims3(1,2) - 1 is a fault')
+        allocate(re(lat%lims3(1,1):lat%lims3(1,2), lat%lims3(2,1):lat%lims3(2,2), lat%lims3(3,1):lat%lims3(3,2)))
+        allocate(im, mold=re)
+        call random_number(re)
+        call random_number(im)
+        allocate(full(lat%lims3(1,1):lat%lims3(1,2), lat%lims3(2,1):lat%lims3(2,2), lat%lims3(3,1):lat%lims3(3,2)))
+        full = cmplx(re - 0.5, im - 0.5)
+        allocate(half(lat%hlims(1):lat%hlims(2), lat%lims3(2,1):lat%lims3(2,2), lat%lims3(3,1):lat%lims3(3,2)))
+        half(lat%hlims(1):hm-1,:,:) = full(lat%hlims(1):hm-1,:,:)
+        half(hm,:,:)                = full(lat%lims3(1,1),:,:)
+        half(lat%hlims(2),:,:)      = cmplx(1.,1.)
+        call wimg%new([lat%boxpd,lat%boxpd,lat%boxpd], SMPD)
+        nthr0 = 1
+        !$ nthr0 = omp_get_max_threads()
+        l_same = .true.
+        do it = 1, size(NTHR)
+            do irep = 1, 2
+                !$ call omp_set_num_threads(NTHR(it))
+                zf = lat%fold_lattice_accum(full, wimg, .false.)
+                zh = lat%fold_half_accum(half, wimg)
+                l_same = l_same .and. all(transfer(zf, [0]) == transfer(zh, [0]))
+            end do
+        end do
+        !$ call omp_set_num_threads(nthr0)
+        call assert_true(l_same, 'the half fold is the full fold word for word at 1, 11, 16 and 24 threads, twice each')
+        half(hm,:,:) = cmplx(0.,0.)
+        zh = lat%fold_half_accum(half, wimg)
+        call assert_true(any(transfer(zf, [0]) /= transfer(zh, [0])), 'control: the half fold without the mate row differs')
+        call wimg%kill
+        call lat%kill_lattice
+        deallocate(lat)
+    end subroutine test_half_accum
+
+    !> the taps a table sends wrong: kept rows (wrap 0 to lims3(1,2) - 1) not to themselves, the lowest h not to the
+    !! mate row lims3(1,2), any other tap onto a row 0 to lims3(1,2), or outside the half accumulator
+    integer function table_faults( lat, hrow ) result( nbad )
+        class(rec_lattice), intent(in) :: lat
+        integer,            intent(in) :: hrow(lbound(lat%wrap,1):)
+        integer :: i, w, r, hm
+        hm   = lat%lims3(1,2)
+        nbad = 0
+        do i = lbound(lat%wrap,1), ubound(lat%wrap,1)
+            w = lat%wrap(i)
+            r = hrow(i)
+            if( r < lat%hlims(1) .or. r > lat%hlims(2) )then
+                nbad = nbad + 1
+            else if( w >= 0 .and. w <= hm - 1 )then
+                if( r /= w ) nbad = nbad + 1
+            else if( w == lat%lims3(1,1) )then
+                if( r /= hm ) nbad = nbad + 1
+            else if( r >= 0 .and. r <= hm )then
+                nbad = nbad + 1
+            endif
+        end do
+    end function table_faults
 
     !> the measured-plan rule against hand factorizations
     subroutine test_fft_plan_rule()
