@@ -3,8 +3,8 @@
 ## Problem
 
 Given particle images with fixed poses, shifts, CTFs, state labels (or
-per-state weights, see the weighted variant below), half-set labels, and
-per-shell noise powers, estimate the even and odd 3D volumes of each state. This is the linear inverse problem of tomography with a
+per-state weights, see the weighted variant below) and half-set labels,
+estimate the even and odd 3D volumes of each state. This is the linear inverse problem of tomography with a
 frequency-dependent, sign-changing transfer function. Poses are treated as
 known; their estimation is the concern of [refine3D](refine3d.md).
 
@@ -13,12 +13,14 @@ known; their estimation is the concern of [refine3D](refine3d.md).
 For volume `x` with Fourier transform `F`, particle `i` observes
 
 $$
-y_i=C_i S_i G_i F+n_i,\qquad n_i\sim \mathcal N(0,\operatorname{diag}(\sigma_i^2(k))),
+y_i=C_i S_i G_i F+n_i,\qquad n_i\sim \mathcal N(0,\sigma_i^2 I),
 $$
 
 where `G_i` gathers the central section at orientation `R_i` from the 3D
 Fourier grid with the Kaiser-Bessel (KB) kernel, `S_i` is the shift phase
-ramp, and `C_i` is the CTF. The KB kernel is
+ramp, and `C_i` is the CTF. The noise variance $\sigma_i^2$ is one for every
+particle and shell, or $1/w_i(s)$ under a weight set (below); the per-shell
+noise spectra of the Euclidean objective do not enter (Rationale). The KB kernel is
 
 $$
 \operatorname{apod}(u)=
@@ -46,10 +48,10 @@ D(q) &= \sum_i\sum_{g\in\mathrm{sym}}G_{ig}^{\mathsf T}
 \end{aligned}
 $$
 
-`B` is the CTF-weighted backprojection of the whitened data (the right-hand
+`B` is the CTF-weighted backprojection of the data (the right-hand
 side), `D` the CTF-squared sampling density. Each particle plane is deposited
 into the $3^3$ grid neighborhood of every sample with separable KB weights.
-Without ML regularization the $1/\sigma^2$ factors are absent. Only the $h\ge0$
+Without a weight set the $1/\sigma_i^2$ factors are one. Only the $h\ge0$
 half of the lattice is stored; Friedel symmetry supplies the rest.
 
 Planes enter the accumulators in batches (`accumulate_batch`). Under the
@@ -159,7 +161,7 @@ states. A particle is read once per state it weighs into. Part files and
 their summation are unchanged.
 
 A member's noise
-spectrum is divided by its weight, $\sigma_i^2/w_i(s)$, which multiplies its
+variance is $1/w_i(s)$, which multiplies its
 contribution to both `B` and `D` by `w_i(s)`; the 0.01 floor on a member's
 weight keeps that division well conditioned. The raw accumulator header records the applied
 mass beside the particle count, and the identity of the weight set. The
@@ -205,9 +207,17 @@ is exact.
 
 ## Rationale
 
-- Solving the normal equations of whitened, CTF-multiplied data is the
+- Solving the normal equations of CTF-multiplied data is the
   least-squares estimator for a frequency-dependent transfer function: where the CTF is near zero for one defocus, particles at other
   defoci fill the gap in `D`, and no particle is ever divided by its own CTF.
+- The accumulators carry no per-shell noise weights. The Euclidean objective
+  keeps one noise spectrum per half, so $1/\sigma^2(k)$ would be common to every
+  particle of a solve: it cancels in the diagonal estimate $B/D$ and in the
+  regularized one, whose prior scales with the shell mean of `D`
+  ([refine3D](refine3d.md)). The support-constrained solve is not invariant to
+  it. There it sets the metric of the fit, and the stored spectra step by
+  orders of magnitude where the shells a pass measured meet those it did not,
+  which two iterations do not overcome.
 - Kaiser-Bessel interpolation has near-optimal energy concentration for a
   given window, and its instrument function is known analytically, so the
   interpolation blur is removed exactly rather than approximately.
@@ -222,8 +232,8 @@ is exact.
 
 - KB kernel: `src/main/interp/simple_kbinterpol.f90`; envelope in
   `src/main/interp/simple_gridding.f90`.
-- Observation batches and the half's noise spectrum (`read_rec_obs_batch`,
-  `rec_obs_inv_sig2`): `src/main/strategies/search/simple_matcher_ptcl_io.f90`.
+- Observation batches (`read_rec_obs_batch`):
+  `src/main/strategies/search/simple_matcher_ptcl_io.f90`.
 - Reconstruction service (weight source, dispatch):
   `src/main/strategies/parallelization/simple_rec3D_service.f90`; weighted
   membership in `rec3D_worker_exec`.

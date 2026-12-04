@@ -52,10 +52,8 @@ type, extends(rec_lattice) :: wave_projector
     real,                  allocatable :: shifts(:,:)    !< (2,nptcls), native pixels
     real,                  allocatable :: curvs(:)       !< (nptcls) paraboloid coefficient
     type(ctfparams),       allocatable :: ctfparms(:)    !< (nptcls), at the native sampling
-    real,                  allocatable :: inv_sig2(:)    !< (0:R) 1/sigma2 of the selection's half (1 without)
     real,                  allocatable :: wts(:)         !< (nptcls) particle weights
     real,                  allocatable :: bfacs(:)       !< (nptcls) lens B-factors (A^2)
-    integer,               allocatable :: wshell(:,:)    !< (h,k) resolution shell, for the loss weights
     type(wave_imaging),    allocatable :: imgs(:)        !< one per thread (the single-scatter models)
     type(wave_multislice), allocatable :: ms(:)          !< one per thread (multislice)
     type(pass_work),       allocatable :: work(:)        !< one per thread
@@ -115,7 +113,7 @@ contains
         integer,               optional,     intent(in) :: osf, fft_nthreads
         real,                  optional,     intent(in) :: bfac, winsz
         real, allocatable :: inv1d(:)
-        integer           :: i, j, k, h
+        integer           :: i, j, k
         call self%kill
         select case(model)
             case(WAVE_PROJECTION, WAVE_FIRST_BORN, WAVE_RYTOV, WAVE_MSLICE)
@@ -152,13 +150,6 @@ contains
                 end do
             end do
         end do
-        ! the shell of each plane point, for the loss weights
-        allocate(self%wshell(self%lims2(1,1):self%lims2(1,2), self%lims2(2,1):self%lims2(2,2)))
-        do k = self%lims2(2,1), self%lims2(2,2)
-            do h = self%lims2(1,1), self%lims2(1,2)
-                self%wshell(h,k) = min(nint(sqrt(real(h*h + k*k))), self%Rnat)
-            end do
-        end do
         self%nsym = 1
         allocate(self%symmats(3,3,1), source=0.)
         self%symmats(1,1,1) = 1.; self%symmats(2,2,1) = 1.; self%symmats(3,3,1) = 1.
@@ -181,29 +172,26 @@ contains
     end subroutine set_sym
 
     !> the particles' orientations, shifts (native pixels) and CTF (at the native sampling) from os, as
-    !! rec_obs_oris gives them; inv_sig2(0:) the selection's noise spectrum at the native shells, weights
-    !! and bfacs (the lens B-factors, the operator's by default) one per particle
-    subroutine prep_particles( self, os, inv_sig2, weights, bfacs )
+    !! rec_obs_oris gives them; weights (the loss weights) and bfacs (the lens B-factors, the operator's
+    !! by default) one per particle
+    subroutine prep_particles( self, os, weights, bfacs )
         class(wave_projector), intent(inout)               :: self
         class(oris),           intent(inout)               :: os
-        real,                  optional,        intent(in) :: inv_sig2(0:)
         real,                  optional,        intent(in) :: weights(:), bfacs(:)
         type(ori)     :: o
         type(ctf)     :: tfun
         type(ctfvars) :: vars
-        integer       :: i, rtop
+        integer       :: i
         if( .not. self%exists ) THROW_HARD('new has not been called; wave_projector%prep_particles')
         self%nptcls = os%get_noris()
         if( allocated(self%rotmats)  ) deallocate(self%rotmats)
         if( allocated(self%shifts)   ) deallocate(self%shifts)
         if( allocated(self%curvs)    ) deallocate(self%curvs)
         if( allocated(self%ctfparms) ) deallocate(self%ctfparms)
-        if( allocated(self%inv_sig2) ) deallocate(self%inv_sig2)
         if( allocated(self%wts)      ) deallocate(self%wts)
         if( allocated(self%bfacs)    ) deallocate(self%bfacs)
         allocate(self%rotmats(3,3,self%nptcls), self%shifts(2,self%nptcls), self%curvs(self%nptcls), &
             &self%ctfparms(self%nptcls))
-        allocate(self%inv_sig2(0:self%Rnat), source=1.)
         allocate(self%wts(self%nptcls), source=1.)
         allocate(self%bfacs(self%nptcls), source=self%bfac)
         call o%new(.true.)
@@ -228,10 +216,6 @@ contains
             endif
         end do
         call o%kill
-        if( present(inv_sig2) )then
-            rtop = min(self%Rnat, ubound(inv_sig2,1))
-            self%inv_sig2(0:rtop) = inv_sig2(0:rtop)
-        endif
         if( present(weights) )then
             if( size(weights) /= self%nptcls ) THROW_HARD('one weight per particle; wave_projector%prep_particles')
             self%wts = weights
@@ -835,14 +819,14 @@ contains
         if( allocated(gcubes)  ) deallocate(gcubes)
     end subroutine pass
 
-    !> the loss weight of plane point (h,k) of particle i: inv_sig2(shell) w_i, zero at the origin
+    !> the loss weight of plane point (h,k) of particle i: w_i, zero at the origin
     pure real function weight( self, i, h, k )
         class(wave_projector), intent(in) :: self
         integer,               intent(in) :: i, h, k
         if( h == 0 .and. k == 0 )then
             weight = 0.
         else
-            weight = self%inv_sig2(self%wshell(h,k)) * self%wts(i)
+            weight = self%wts(i)
         endif
     end function weight
 
@@ -919,10 +903,8 @@ contains
         if( allocated(self%shifts)   ) deallocate(self%shifts)
         if( allocated(self%curvs)    ) deallocate(self%curvs)
         if( allocated(self%ctfparms) ) deallocate(self%ctfparms)
-        if( allocated(self%inv_sig2) ) deallocate(self%inv_sig2)
         if( allocated(self%wts)      ) deallocate(self%wts)
         if( allocated(self%bfacs)    ) deallocate(self%bfacs)
-        if( allocated(self%wshell)   ) deallocate(self%wshell)
         if( allocated(self%gacc)     ) deallocate(self%gacc)
         call self%kill_lattice
         self%nptcls = 0; self%nsym = 1; self%model = 0; self%kappa = 0

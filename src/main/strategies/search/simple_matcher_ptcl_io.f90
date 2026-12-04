@@ -7,7 +7,6 @@ use simple_syslib,            only: get_peak_rss_bytes, get_node_mem_in_use_byte
 use simple_image_slab,        only: image_slab, SLAB_OK, SLAB_OVER_BUDGET, SLAB_NO_MEMORY
 use simple_image,             only: image
 use simple_cartesian_fourier, only: extract_native_fourier_plane
-use simple_euclid_sigma2,     only: sigma2_half
 use, intrinsic :: iso_fortran_env, only: int64
 !$ use omp_lib,                only: omp_get_max_threads, omp_get_thread_num
 implicit none
@@ -15,7 +14,7 @@ implicit none
 
 public :: prepimgbatch, killimgbatch, read_imgbatch, ptcl_read_session
 public :: prep_rec_observation, prep_rec_observation_ptcl
-public :: rec_state_half, rec_obs_oris, rec_obs_inv_sig2, read_rec_obs_batch
+public :: rec_state_half, rec_obs_oris, read_rec_obs_batch
 public :: ptcl_read_counts, ptcl_read_counts_now, ptcl_read_counts_since
 public :: write_ptcl_read_bench_context, write_mem_bench_context
 public :: ptcl_buffer_budget, fill_pass_buffer, release_pass_buffer, pass_buffer_status_name, pass_buffer_bytes
@@ -640,21 +639,6 @@ contains
         enddo
         call orientation%kill
     end subroutine rec_obs_oris
-
-    !> 1/sigma2 of half eo_here at the native shells 0:R of the cropped box, read from the spectra's plane
-    !! grid at the padded shells OSMPL_PAD_FAC*n, which hold exactly sigma2(n) (objfun=euclid)
-    subroutine rec_obs_inv_sig2( params, build, eo_here, R, inv_sig2 )
-        class(parameters),  intent(in)                :: params
-        class(builder),     intent(inout)             :: build
-        integer,            intent(in)                :: eo_here, R
-        real,               allocatable,  intent(out) :: inv_sig2(:)
-        integer :: ih
-        call build%esig%prep_fplane_grid(params%box_croppd, lbound(build%esig%sigma2_noise,1))
-        ih = sigma2_half(eo_here)
-        allocate(inv_sig2(0:R))
-        if( OSMPL_PAD_FAC*R > build%esig%fplane%nyq ) THROW_HARD('the plane grid does not reach the reconstruction shells')
-        inv_sig2(0:R) = build%esig%fplane%inv_sig2(0:OSMPL_PAD_FAC*R:OSMPL_PAD_FAC, ih)
-    end subroutine rec_obs_inv_sig2
 
     !> y_batch(:,:,ii) receives the native Fourier plane (the disk lims2, h^2+k^2 <= sqlp) of the
     !! reconstruction observation of particle pinds(batchlims(1)+ii-1): from the search's records when

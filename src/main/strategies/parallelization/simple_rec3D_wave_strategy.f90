@@ -2,7 +2,7 @@
 ! (the program: doc/policies/3D/wave_model_policy.md, section 6)
 module simple_rec3D_wave_strategy
 use simple_defs,                only: dp, MAXIMGBATCHSZ, OSMPL_PAD_FAC, logfhandle
-use simple_type_defs,           only: ctfparams, OBJFUN_EUCLID
+use simple_type_defs,           only: ctfparams
 use simple_error,               only: simple_exception
 use simple_string,              only: string
 use simple_string_utils,        only: int2str_pad
@@ -15,14 +15,13 @@ use simple_imgarr_utils,        only: alloc_imgarr, dealloc_imgarr
 use simple_oris,                only: oris
 use simple_math_ctf,            only: electron_scale_link
 use simple_eo_partition,        only: ensure_field_halves
-use simple_sigma2_files,        only: load_sigma2
 use simple_nlcg_solver,         only: nlcg_objective, nlcg_solver_options, nlcg_solver_outcome, nlcg_solve
 use simple_wave_imaging,        only: WAVE_PROJECTION, WAVE_FIRST_BORN, WAVE_RYTOV, WAVE_MSLICE
 use simple_wave_projector,      only: wave_projector
 use simple_reconstructor,   only: reconstructor, pcg_solver_outcome, REC_LAMBDA, REC_OP_KERNEL, &
     &handle_cold_restart_outcome, validate_solved_map, report_rec_solve
 use simple_matcher_ptcl_io,     only: prepimgbatch, killimgbatch, ptcl_read_session, rec_state_half, rec_obs_oris, &
-    &rec_obs_inv_sig2, read_rec_obs_batch, ptcl_buffer_budget, fill_pass_buffer, release_pass_buffer, &
+    &read_rec_obs_batch, ptcl_buffer_budget, fill_pass_buffer, release_pass_buffer, &
     &pass_buffer_status_name
 use simple_rec3D_exec,  only: set_rec_solve_support, calculate_rec_state_diagnostics, accumulate_rec_state_half
 use simple_halfmap_diagnostics, only: halfmap_diagnostics_result, write_halfmap_diagnostics
@@ -103,7 +102,6 @@ contains
         integer                                         :: model, kappa, state, ihalf, nhalf(2), i, buffer_status, nstates_done
         real                                            :: gain, kv, kv2, scale_volts
         real(dp)                                        :: gain_fit, gain_num, gain_den
-        logical                                         :: l_sigma_loaded
         character(len=4),           parameter           :: HALF_NAMES(2) = ['even', 'odd ']
         select case(trim(params%wave_model))
             case('projection')
@@ -132,10 +130,6 @@ contains
         ! the gain from relative intensity to the particles, normalised to unit noise at the native box
         gain = sqrt(params%total_dose) * params%smpd
         call ensure_field_halves(build%spproj, params%oritype, params%projfile)
-        if( params%cc_objfun == OBJFUN_EUCLID )then
-            call load_sigma2(params, build%pftc, build%esig, build%spproj, build%spproj_field, l_sigma_loaded)
-            if( .not. l_sigma_loaded ) THROW_HARD('reconstruct3D_wave with objfun=euclid needs the project''s sigma2')
-        endif
         allocate(all_pinds(build%spproj_field%get_noris()))
         all_pinds = [(i, i = 1, size(all_pinds))]
         call prepimgbatch(params, build, MAXIMGBATCHSZ)
@@ -282,7 +276,7 @@ contains
             call op%new(params%box_crop, params%smpd_crop, REC_LAMBDA, fft_nthreads=params%nthr)
             call set_rec_solve_support(op, params)
             rt_prep = 0.
-            call accumulate_rec_state_half(params, build, rsess, ihalf_here-1, pinds_here, op, rt_prep)
+            call accumulate_rec_state_half(params, build, rsess, pinds_here, op, rt_prep)
             call op%end_accum(.true., d_raws(ihalf_here)%d)
             call op%set_op_mode(REC_OP_KERNEL)
             allocate(xbase(params%box_crop,params%box_crop,params%box_crop), source=0.0)
@@ -373,8 +367,7 @@ contains
         integer,                          intent(in)            :: pinds_here(:), model, kappa_here
         real,                             intent(in)            :: gain_here, scale_volts
         type(oris)           :: selection
-        real,    allocatable :: inv_sig2(:)
-        integer              :: i, j, stride, batchlims(2), eo, nthr
+        integer              :: i, j, stride, batchlims(2), nthr
         logical, allocatable :: l_sub(:)
         call self%kill
         self%params => params
@@ -412,13 +405,8 @@ contains
             &winsz=params%winsz)
         call self%wp%set_sym(build%pgrpsyms)
         call rec_obs_oris(params, build, self%pinds, selection)
-        if( params%cc_objfun == OBJFUN_EUCLID )then
-            eo = build%spproj_field%get_eo(self%pinds(1))
-            call rec_obs_inv_sig2(params, build, eo, params%box_crop/2, inv_sig2)
-            call self%wp%prep_particles(selection, inv_sig2=inv_sig2)
-        else
-            call self%wp%prep_particles(selection)
-        endif
+        ! no shell weights: the particles' noise is white at unit variance, as the start solve takes it
+        call self%wp%prep_particles(selection)
         call selection%kill
         self%lims2 = recop_here%get_lims2()
         self%sqlp  = self%lims2(1,2)**2

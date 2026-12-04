@@ -383,6 +383,7 @@ contains
         self%fill_profile%ts_refine = self%fill_profile%ts_refine + sum(ts_refine)
         self%fill_profile%nthr      = nthr_glob
         self%fill_profile%nrefs     = self%nrefs
+        self%fill_profile%nrots     = self%b_ptr%pftc%get_nrots()
         self%fill_profile%nptcls    = self%fill_profile%nptcls + int(i_last - i_first + 1, int64)
         if( self%p_ptr%l_doshift )then
             self%fill_profile%projs_ns = max(self%fill_profile%projs_ns, ncap)
@@ -414,6 +415,11 @@ contains
         !> one search object's counters into the cost record (read before kill resets them)
         subroutine add_counters( gso )
             type(pftc_shsrch_grad), intent(inout) :: gso
+            integer(int64) :: scans_ithr(2)
+            real(dp)       :: secs_ithr(3)
+            call gso%get_scan_profile(scans_ithr, secs_ithr)
+            self%fill_profile%scans      = self%fill_profile%scans      + scans_ithr
+            self%fill_profile%scan_times = self%fill_profile%scan_times + secs_ithr
             call gso%get_profile(obj_ithr, grad_ithr, alt_ithr, grid_ithr, min_ithr)
             self%fill_profile%objective_evals = self%fill_profile%objective_evals + obj_ithr
             self%fill_profile%gradient_evals  = self%fill_profile%gradient_evals  + grad_ithr

@@ -70,7 +70,7 @@ domain module imports a strategy.
 | `src/main/volume/simple_wave_multislice.f90` | `wave_multislice`: one thread's multislice of a particle from its rotated cube's spectrum, with its linearisation and the adjoint sweep |
 | `src/main/volume/simple_wave_projector.f90` | `wave_projector extends rec_lattice`: the operator over a particle set (the volume's padded transform, the particles' geometry and optics, one `wave_imaging` and one `wave_multislice` per thread); loss and gradient, curvature along a direction, line losses, linearised planes, predictions, exit waves, the terms of the fitted gain; a lens B-factor per particle; `plane_to_image`, a predicted plane as the relative intensity of the native box; per-thread work buffers |
 | `src/main/opt/simple_nlcg_solver.f90` | `nlcg_objective` (abstract) and `nlcg_solve`: preconditioned Polak-Ribiere nonlinear conjugate gradients with a Gauss-Newton step refined by a parabola, generic for later CTF and pose refinement |
-| `src/main/strategies/search/simple_matcher_ptcl_io.f90` | the observation-batch frame of reconstruction (`rec_state_half`, `rec_obs_oris`, `rec_obs_inv_sig2`, `read_rec_obs_batch`), one copy shared by the PCG worker and the wave objective |
+| `src/main/strategies/search/simple_matcher_ptcl_io.f90` | the observation-batch frame of reconstruction (`rec_state_half`, `rec_obs_oris`, `read_rec_obs_batch`), one copy shared by the PCG worker and the wave objective |
 | `src/main/strategies/parallelization/simple_rec3D_wave_strategy.f90` | `exec_rec3D_wave(params, build)`, the program body, and `rec3D_wave_objective extends nlcg_objective`, whose passes run on the caller's `params` and `build` |
 | `src/main/commanders/simple/simple_commanders_rec.f90` | `commander_rec3D_wave`: defaults and refusals on `cline`, one `params` and builder, the strategy call |
 | `src/main/simple_simulator.f90` | `simimg_wave`, the detector and the particle units of `simulate_particles`' wave mode (section 11) |
@@ -100,8 +100,8 @@ constant and `alpha = fraca`, so the amplitude contrast of the wave models is
 the project's per-particle `fraca`. The rules:
 
 - **Native disk.** `S_i` is zero beyond the native Nyquist radius; the residual
-  is formed on the native disk in Fourier space, whitened by the particle's
-  sigma2 when `objfun=euclid`, where the PCG backend forms its right-hand side.
+  is formed on the native disk in Fourier space, where the PCG backend forms its
+  right-hand side, with no shell weights (section 5).
 - **Oversampling 2.** The exponential and the intensity are formed on the
   twice-finer grid, which is the padded lattice's size. Oversampling 1 errs by
   0.7 to 2.7% on the protein and Pt sets against 3e-4 to 8e-3 for 2; no key
@@ -211,6 +211,12 @@ equal SIMPLE's at one voxel less defocus.
   carry a factor `boxpd^3` (`boxpd = 2N`, the padded box); the prior in volts is `kappa_s^2 P / boxpd^3` with
   `kappa_s = 2 g sigma a N` (the `wave projector` test holds the link to
   `1e-4`).
+- **No noise spectrum in the loss.** The link, the prior and the preconditioner
+  come from the flat PCG operator, whose sums carry no shell weights
+  (`reconstruct3D_policy.md`, section 8), so the wave loss carries none either:
+  the particles' noise is white at unit variance. A spectrum in one and not in
+  the other moves the prior off the data's scale shell by shell, without an
+  error; `objfun` does not reach the solve and the program reads no sigma2.
 - **The fitted gain** (`gain_fitted` in the diagnostics) is the one-scalar fit
   of the nonlinear part of the prediction to the data. It is a diagnostic, never
   used. It is meaningful for Rytov, projection and multislice; first Born's fit
@@ -249,7 +255,7 @@ Per state, in shared memory:
    is not written.
 
 Refused: `nparts`; `automsk` other than `no`; a missing or
-non-positive `total_dose`; `objfun=euclid` without the project's noise spectra;
+non-positive `total_dose`;
 `wave_model=projection` with a curvature and `multislice` without one; a state
 with particles in one half only; particles of a state at different voltages;
 a project in which no state has particles.

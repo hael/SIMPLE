@@ -52,7 +52,9 @@ once into its state/half accumulation and is never reread during PCG iterations.
 In distributed execution, each worker atomically publishes one versioned raw
 artifact per `(state,half,part)`. It contains the unfolded complex `B`, real
 `D`, contributor count, applied weight mass, weight-set identity, geometry, and
-provenance. The format is version 4 (magic `SIMPLE_REC_RAW04`, 2026-12-01). Its
+provenance. The format is version 5 (magic `SIMPLE_REC_RAW05`, 2026-12-03): the
+sums carry no shell weights (section 8), and a sum of an earlier version is
+refused, a trailing chain of one re-seeded. Its
 header carries the applied mass as a 64-bit real beside the integer contributor
 count; under hard labels the mass is the count. It also carries the identity of
 the state weight set the part was built under, its generation and layout
@@ -139,12 +141,11 @@ mass to a relative 1e-3 under a weight set.
 
 ## 1. Production scope and fixed inputs
 
-For each populated state and halfset, the master solves a CTF- and
-noise-weighted fixed-pose least-squares problem with PCG. Orientations, in-plane
+For each populated state and halfset, the master solves a CTF-weighted
+fixed-pose least-squares problem with PCG. Orientations, in-plane
 shifts, state assignments, half assignments, CTF parameters, phase shifts and
 `ctfflag` are read from the project and are never optimized by reconstruction.
-The Euclidean objective uses the noise spectrum of the particle's even/odd half
-(section 8); correlation is unweighted.
+Neither objective weights the shells by a noise spectrum (section 8).
 `mskdiam` supplies the spherical fallback support and `pgrp` is applied by
 coordinate replication. `automsk=density` and `automsk=nu` replace it with density
 support; the NU-evidence envelope is never a solve support.
@@ -153,11 +154,10 @@ Under `m_estimator=flex` the project's state weight set replaces the hard state
 labels (2026-10-07). The set decides which states a particle is a member of
 (the states that carry 95% of its squared weights, never a weight at or below
 0.01; `simple_state_weight_set`), so one particle
-can enter several states. The worker divides a member's noise
-spectrum by its weight before `prep_particles`. That weighs both the
+can enter several states. The worker passes a member's weight to
+`prep_particles`. That weighs both the
 right-hand side `B` and the density `D` by the weight, so `H` and `b` carry
-`w_i` beside `1/sigma2_i`. With `objfun=cc` the spectrum is one and the weight
-alone enters. Populations are applied masses of the members, summed after the
+`w_i`. Populations are applied masses of the members, summed after the
 threshold: the raw header mass, the trailing populations `N(s)` and `M(s)`, and
 the sampled mass behind `f`. Under hard labels they are row counts. The project
 handoff of the nonuniform-filter matching low-pass counts a weighted state as
@@ -245,8 +245,8 @@ to the reachable Fourier sphere.
 For volume `x` and 3-D transform `F`: `G_i` extracts an oriented Cartesian
 Fourier plane by Kaiser-Bessel (KB) interpolation, `S_i` is the shift phase,
 `C_i` the complex CTF (including the phase-flip convention), `N_i` the diagonal
-noise covariance from the particle's `sigma2` (divided by its state weight `w_i`
-under a weight set, section 1). With
+noise covariance `sigma2_i`: in production one on every shell, divided by the
+particle's state weight `w_i` under a weight set (sections 1 and 8). With
 `K_i = N_i^{-1/2} C_i S_i G_i F`, the solver targets
 
 ```text
@@ -754,21 +754,36 @@ iteration's `MRES`.
 
 ## 8. Sigma2 handling
 
-Gated on `objfun`, matching `reconstruct3D`: `objfun=cc` runs unweighted
-(`sigma2 = 1`), `objfun=euclid` requires sigma2 files and weights the fit by
-them. A missing sigma2 file under `objfun=euclid` is a hard error, never a silent
-unweighted fallback — that would quietly change which objective is minimised.
-Under a state weight set the worker divides each member's spectrum by its
-state weight, under `objfun=cc` too (section 1).
+Since 2026-12-03 the PCG reconstruction weights no shell by the noise spectra,
+under `objfun=euclid` as under `objfun=cc`: `accumulate_rec_state_half` gives
+`prep_particles` the state weights only (`sigma2_i = 1/w_i`), and the worker
+does not load sigma2. Matching, the residual records and the sigma2 commit are
+unchanged.
 
-Sigma2 is one global spectrum per even/odd half, read via `euclid_sigma2` from the
-canonical state file; every particle of one accumulation call is in the same half, so the
-call takes that half's inverse spectrum once from the plane-grid cache of `euclid_sigma2`
-(`prep_fplane_grid`, `simple_fplane_grid`) at the operator's shells, and a particle's state
-weight scales it (`sigma2_i = sigma2_half/w_i`, `prep_particles(inv_sig2=, weights=)`).
-Validation and loading (`load_sigma2`) live once in
-`src/fileio/simple_sigma2_files.f90`, called by the `reconstruct3D` commander,
-the reconstruction service, the PCG strategy and `flex_pca`. That module is
+Why. Sigma2 is one global spectrum per even/odd half, so `1/sigma2(k)` is common
+to every particle of a solve. It cancels in the diagonal estimate `B/D` and in
+the regularized closed form, whose prior scales with the shell mean of `D`
+(`build_ml_prior_from_density`). The support-constrained solve is not invariant
+to it: there it is the metric of the fit. A pass re-measures only its matching
+band, so the stored spectrum steps where measured shells meet shells that still
+hold the bootstrap, by two to three orders of magnitude where the residual is
+signal (high-SNR particles, class averages, an early model). Under that metric
+two iterations left the matching band unsolved: `simulated_workflow`
+`suite=6vxx` and `suite=refinement_loop` failed at master from the commits that
+made PCG the reconstruction, and pass with unit weights on every seed tried
+(four and six). A change that brings a spectrum back into the solve needs one
+without such steps and those two gates on several seeds.
+
+`reconstruct3D_wave` follows the rule: its loss has no shell weights and it
+reads no sigma2, since its start, prior and preconditioner are this operator's
+(`wave_model_policy.md`, section 5).
+
+Still in place: the strategy prepares the canonical sigma2 state at
+reconstruction entry (`ensure_canonical_sigma_state`), and the operator
+accepts one spectrum per call (`prep_particles(inv_sig2=)`), which only tests
+pass. Validation and loading (`load_sigma2`) live once in
+`src/fileio/simple_sigma2_files.f90`, called by
+`cls_expansion` and `flex_pca`. That module is
 deliberately builder-free: `builder` depends on `euclid_sigma2`, so the sigma2
 side must not depend back on `builder`; callers pass `pftc`, `esig` and
 orientations explicitly.

@@ -31,11 +31,17 @@ Silent ones first: nothing reports these.
   tap's h goes through `hrow`, the fold is `fold_half_accum`). `get_raw_accum` returns full-lattice copies and
   the raw artifact's format does not know the halves. The shell statistics of `end_accum` are summed in one
   order (`layer_shell_sums`), so the data scale, the prior and the preconditioner do not depend on the team.
-- One accumulator per (state, half); it does not know its half. Planes are whitened by their half's
-  sigma2; PCG `prep_particles` takes one spectrum: one half per call, or the others are whitened
-  wrongly. CTF at `smpd_crop`, shifts in `box_crop` pixels, planes padded by `OSMPL_PAD_FAC`.
+- One accumulator per (state, half); it does not know its half. Production gives `prep_particles` no noise
+  spectrum, under `objfun=euclid` too: unit shell weights and the state weights only
+  (`accumulate_rec_state_half`). The solve is not invariant to a per-shell factor, and the stored spectra step
+  by orders of magnitude at the ends of the matching band: with them two iterations left the band unsolved
+  (`doc/policies/3D/reconstruct3D_policy.md` section 8). `prep_particles(inv_sig2=)` takes one spectrum per
+  call and only tests pass it; bringing one back needs a spectrum without steps and `simulated_workflow`
+  `suite=6vxx` and `suite=refinement_loop` on several seeds (`seed_offset=`).
+  CTF at `smpd_crop`, shifts in `box_crop` pixels, planes padded by `OSMPL_PAD_FAC`.
 - PCG raw artifacts (parts, chains, frozen and carried sets) stop on any header mismatch; trailing chains
-  of an older manifest version are re-seeded.
+  of an older manifest or raw format version are re-seeded. A change in what the sums mean (their weights,
+  their scale) bumps `REC_RAW_ACCUM_VERSION` and the magic, or an old chain is blended at another scale.
 - FSCs are per Fourier shell of their box (`box_crop`) and carry no box: PCG `set_ml_prior(fsc)` takes
   the overlapping shells of whatever it gets.
 - PCG setters are read once: `set_sym` by the batches accumulated after it, the support and
@@ -53,6 +59,9 @@ Silent ones first: nothing reports these.
   `simple-frac-update-trailing`, addon policy §5-8).
 - Couplings: flex's coupled operator and the wave operators extend `rec_lattice`, flex's model volumes
   gather through `rec_samples`; deapodisation is the transform of the KB stencil (`interp/`).
+  `reconstruct3D_wave`'s loss takes its prior and preconditioner from the flat operator, so the two weight
+  the observations alike (no noise spectrum in either) or the prior silently leaves the data's scale
+  (`wave_model_policy.md` section 5).
 
 ## Where to start
 

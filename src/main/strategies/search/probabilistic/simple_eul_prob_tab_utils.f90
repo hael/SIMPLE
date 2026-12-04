@@ -418,6 +418,9 @@ type :: prob_fill_profile
     integer(int64) :: alternations      = 0_int64 !< L-BFGS-B / in-plane alternations
     integer(int64) :: grid_points       = 0_int64 !< coarse-grid points scored
     integer(int64) :: minimize_calls    = 0_int64 !< shift searches started
+    integer        :: nrots             = 0       !< in-plane rotations of one scan
+    integer(int64) :: scans(2)          = 0_int64 !< all-rotation scans of the searches: all, those the optimiser's callback asked for
+    real(dp)       :: scan_times(3)     = 0.d0    !< thread-seconds: the scans, the callback's of them, the optimiser with its callback
     integer(int64) :: bank_builds       = 0_int64 !< shifted particle memos built
     integer(int64) :: nscored           = 0_int64 !< references scored, summed over particles (neighbourhood tables; 0 in the full table, which scores nrefs per particle)
     integer(int64) :: screens           = 0_int64 !< coarse maps over either search domain
@@ -1319,6 +1322,12 @@ contains
         write(fnr,'(a,i0)') key('fill grid evaluations'), fill%grid_points
         write(fnr,'(a,i0)') key('fill objective evaluations'), fill%objective_evals
         write(fnr,'(a,i0)') key('fill gradient evaluations (E)'), fill%gradient_evals
+        if( fill%scans(1) > 0 )then
+            ! an objective evaluation count holds nrots per scan; the coarse grid's rows are grid evaluations
+            write(fnr,'(a,i0)') key('fill search scans'), fill%scans(1)
+            write(fnr,'(a,i0)') key('fill scans inside the solver'), fill%scans(2)
+            write(fnr,'(a,i0)') key('fill rotations per scan'), fill%nrots
+        endif
         if( nstates > 1 )then
             write(fnr,'(a,i0)') key('fill grid fits kept'), fill%fit_counts(0)
             write(fnr,'(a,i0)') key('fill fit fallback, edge'), fill%fit_counts(1)
@@ -1331,6 +1340,7 @@ contains
         if( fill%minimize_calls > 0 )then
             write(fnr,'(a,1x,f0.2)') key('fill alternations per search'), real(fill%alternations,dp) / real(fill%minimize_calls,dp)
             write(fnr,'(a,1x,f0.2)') key('fill gradient evals per search'), real(fill%gradient_evals,dp) / real(fill%minimize_calls,dp)
+            if( fill%scans(1) > 0 ) write(fnr,'(a,1x,f0.2)') key('fill scans per search'), real(fill%scans(1),dp) / real(fill%minimize_calls,dp)
         endif
         write(fnr,'(a,1x,f0.2)') key('fill map setup (within fill, s)'), fill%map_times(6)
         ! thread-seconds are never part of a report's '% accounted for'
@@ -1342,6 +1352,11 @@ contains
             write(fnr,'(a,1x,f0.4)') key('fill map construction (thread-s)'), fill%map_times(1)
             write(fnr,'(a,1x,f0.4)') key('fill map cell selection (thread-s)'), fill%map_times(4)
             write(fnr,'(a,1x,f0.4)') key('fill map posterior reduction (thread-s)'), fill%map_times(5)
+        endif
+        if( fill%scans(1) > 0 )then
+            ! parts of the refinement: the searches' scans, and the optimiser without the scans its callback asks for
+            write(fnr,'(a,1x,f0.4)') key('fill scans (thread-s)'), fill%scan_times(1)
+            write(fnr,'(a,1x,f0.4)') key('fill solver alone (thread-s)'), fill%scan_times(3) - fill%scan_times(2)
         endif
         write(fnr,'(a,1x,f0.2)') key('fill thread-seconds, sum'), ts_sum
         write(fnr,'(a,1x,f0.2)') key('fill region wall time (s)'), fill%wall_region

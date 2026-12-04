@@ -263,8 +263,9 @@ ordinary eight-stage schedule reaches the bootstrap spectrum during stage 4.
 
 This reuses the 2D scoring-only blend: weights -1, 0 and 1 denote the white
 ceiling over the matching band, the log-Savitzky–Golay smoothed bootstrap, and
-the current measured residual spectrum. Reconstruction weights and residual
-updates always use measured spectra. Bootstrap publication saves the anchor
+the current measured residual spectrum. Residual
+updates always use measured spectra; reconstruction uses no spectrum
+(`reconstruct3D_policy.md`, section 8). Bootstrap publication saves the anchor
 before an external-reference CC pose-initialization pass can replace the
 canonical seed. Class-average initialization and add-on registration retain
 their existing scoring. The run manifest records the switch as startup

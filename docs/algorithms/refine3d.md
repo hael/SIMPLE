@@ -154,7 +154,7 @@ $$
 \end{aligned}
 $$
 
-where `H`, `B` and `D` are the normal operator, the noise-weighted right-hand
+where `H`, `B` and `D` are the normal operator, the CTF-weighted right-hand
 side and the CTF-squared density of [reconstruction](reconstruction.md), and
 `tau` (default 1) is a fudge factor; its diagonal approximation is
 $\widehat{x}(q)=\frac{B(q)}{D(q)+1/(\tau\tau^2(k))}$. Shells below index 6 (or

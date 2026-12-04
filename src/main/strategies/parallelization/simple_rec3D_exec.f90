@@ -12,9 +12,8 @@ use simple_reconstructor,   only: reconstructor, pcg_solver_outcome, REC_OP_KERN
     &report_closed_form_agreement, write_closed_form_diagnostics, validate_solved_map, read_rec_raw_accum_header
 use simple_matcher_ptcl_io,     only: prepimgbatch, ptcl_read_session, killimgbatch, &
     &ptcl_read_counts, ptcl_read_counts_now, ptcl_read_counts_since, rec_state_half, rec_obs_oris, &
-    &rec_obs_inv_sig2, read_rec_obs_batch
+    &read_rec_obs_batch
 use simple_matcher_3Drec,       only: write_rec3D_bench, count_inserted_poses
-use simple_sigma2_files,        only: load_sigma2
 use simple_image,               only: image
 use simple_imgarr_utils,        only: alloc_imgarr, dealloc_imgarr
 use simple_refine3D_provenance,  only: begin_reference_set, publish_reference_set, publish_reuse_provenance
@@ -287,7 +286,7 @@ contains
     !! and real D for every local (state,half). Workers never call end_accum;
     !! folding and every nonlinear finalization step belong to the master.
     !! With a state weight set, a particle enters every state the set makes it a member of
-    !! (a caller's table: every weight above STATE_WEIGHT_FLOOR), with its noise spectrum over w.
+    !! (a caller's table: every weight above STATE_WEIGHT_FLOOR), weighted by w.
     subroutine rec3D_worker_exec( params, build, cline, selected_pinds, wset, wtab, extra )
         type(parameters),                  intent(inout)           :: params
         type(builder),                     intent(inout)           :: build
@@ -303,7 +302,6 @@ contains
         integer(int64)          :: wset_id(2)
         integer                 :: state, eo, n_half, nimgs
         integer(int64)          :: nposes
-        logical                 :: l_sigma_loaded
         type(ptcl_read_counts)  :: reads0, reads
         type(ptcl_read_session) :: rsess
         integer(timer_int_kind) :: t0, t_ph
@@ -321,14 +319,6 @@ contains
         nposes = 0_int64
         call validate_rec_common(params, check_solver=.false.)
         provenance = rec_raw_provenance(params)
-        if( params%cc_objfun == OBJFUN_EUCLID )then
-            l_sigma_loaded = allocated(build%esig%sigma2_noise)
-            if( .not. l_sigma_loaded )then
-                call load_sigma2(params, build%pftc, build%esig, build%spproj, &
-                    &build%spproj_field, l_sigma_loaded)
-            endif
-            if( .not. l_sigma_loaded ) THROW_HARD('PCG objfun=euclid requires sigma2 files')
-        endif
         if( size(selected_pinds) > 0 )then
             call prepimgbatch(params, build, MAXIMGBATCHSZ)
         endif
@@ -413,10 +403,10 @@ contains
                 &merge('odd ', 'even', eo_here == 1))
             if( size(pinds) > 0 )then
                 if( l_weighted )then
-                    call accumulate_rec_state_half(params, build, rsess, eo_here, pinds, recop, rt_prep, half_w, &
+                    call accumulate_rec_state_half(params, build, rsess, pinds, recop, rt_prep, half_w, &
                         &extra=extra, rt_setup=rt_setup, rt_accum=rt_accum)
                 else
-                    call accumulate_rec_state_half(params, build, rsess, eo_here, pinds, recop, rt_prep, &
+                    call accumulate_rec_state_half(params, build, rsess, pinds, recop, rt_prep, &
                         &extra=extra, rt_setup=rt_setup, rt_accum=rt_accum)
                 endif
             endif
@@ -442,20 +432,20 @@ contains
 
     end subroutine rec3D_worker_exec
 
-    !> The accumulation of the particles pinds, all in half eo_here, into recop (made by the caller): the
-    !! point group, the half's noise spectrum at the native shells (objfun=euclid), the particles' orientations
-    !! and CTF at the cropped box, and one pass over their observation batches through rsess. The frame the
+    !> The accumulation of the particles pinds of one half into recop (made by the caller): the point group,
+    !! the particles' orientations and CTF at the cropped box, and one pass over their observation batches
+    !! through rsess, with no shell weights (reconstruct3D_policy.md, section 8). The frame the
     !! PCG worker publishes and reconstruct3D_wave's start finalizes. weights: the state weights, an inverse
     !! noise scale that multiplies the B term and |T|^2 alike. extra (the weighted insertion, topk > 1): a particle
     !! with an entry enters at its committed pose with its committed weight and at each extra pose as one more
     !! entry from the same observation (rec_extra_entries). rt_setup, rt_accum
     !! (L_BENCH_GLOB): the wall time before the first batch and of the insertions (less the plane values: rt_prep)
-    subroutine accumulate_rec_state_half( params, build, rsess, eo_here, pinds, recop, rt_prep, weights, extra, &
+    subroutine accumulate_rec_state_half( params, build, rsess, pinds, recop, rt_prep, weights, extra, &
         &rt_setup, rt_accum )
         class(parameters),                 intent(in)              :: params
         class(builder),                    intent(inout)           :: build
         class(ptcl_read_session),          intent(inout)           :: rsess
-        integer,                           intent(in)              :: eo_here, pinds(:)
+        integer,                           intent(in)              :: pinds(:)
         class(reconstructor),          intent(inout)           :: recop
         real(timer_int_kind),              intent(inout)           :: rt_prep
         real,                              optional, intent(in)    :: weights(:)
@@ -464,7 +454,7 @@ contains
         type(oris)               :: selection, entries
         type(image), allocatable :: obs(:)
         complex,     allocatable :: y_batch(:,:,:), y_x(:,:,:)
-        real,        allocatable :: inv_sig2(:), wbase(:), wts(:)
+        real,        allocatable :: wbase(:), wts(:)
         integer,     allocatable :: xptcl(:), xfirst(:)
         integer                  :: lims2(2,2), R, batchlims(2), batchsz, ibatch, nthr, n, nxmax
         integer(timer_int_kind)  :: t_ph
@@ -476,8 +466,6 @@ contains
         lims2 = recop%get_lims2()
         R     = lims2(1,2)
         n     = size(pinds)
-        ! every particle of the call is in half eo_here: one inverse spectrum at the native shells 0:R
-        if( params%cc_objfun == OBJFUN_EUCLID ) call rec_obs_inv_sig2(params, build, eo_here, R, inv_sig2)
         call rec_obs_oris(params, build, pinds, selection)
         l_extra = .false.
         if( present(extra) ) l_extra = extra%nptcls > 0
@@ -486,29 +474,17 @@ contains
             if( present(weights) ) wbase = weights
             call rec_extra_entries(selection, pinds, wbase, extra, real(params%box_crop) / real(params%box), entries,&
                 &wts, xptcl, xfirst)
-            if( allocated(inv_sig2) )then
-                call recop%prep_particles(entries, use_ctf=.true., inv_sig2=inv_sig2, weights=wts)
-            else
-                call recop%prep_particles(entries, use_ctf=.true., weights=wts)
-            endif
+            call recop%prep_particles(entries, use_ctf=.true., weights=wts)
             ! the extra entries of a batch's particles, at most
             nxmax = 1
             do ibatch = 1, n, MAXIMGBATCHSZ
                 nxmax = max(nxmax, xfirst(min(n, ibatch+MAXIMGBATCHSZ-1)+1) - xfirst(ibatch))
             enddo
             allocate(y_x(lims2(1,1):lims2(1,2), lims2(2,1):lims2(2,2), nxmax))
-        else if( allocated(inv_sig2) )then
-            if( present(weights) )then
-                call recop%prep_particles(selection, use_ctf=.true., inv_sig2=inv_sig2, weights=weights)
-            else
-                call recop%prep_particles(selection, use_ctf=.true., inv_sig2=inv_sig2)
-            endif
+        else if( present(weights) )then
+            call recop%prep_particles(selection, use_ctf=.true., weights=weights)
         else
-            if( present(weights) )then
-                call recop%prep_particles(selection, use_ctf=.true., weights=weights)
-            else
-                call recop%prep_particles(selection, use_ctf=.true.)
-            endif
+            call recop%prep_particles(selection, use_ctf=.true.)
         endif
         allocate(y_batch(lims2(1,1):lims2(1,2), lims2(2,1):lims2(2,2), MAXIMGBATCHSZ))
         call recop%begin_accum
@@ -537,7 +513,6 @@ contains
         call selection%kill
         call entries%kill
         deallocate(y_batch)
-        if( allocated(inv_sig2) ) deallocate(inv_sig2)
         if( allocated(y_x) ) deallocate(y_x, wbase, wts, xptcl, xfirst)
     end subroutine accumulate_rec_state_half
 

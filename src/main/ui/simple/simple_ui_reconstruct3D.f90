@@ -200,7 +200,6 @@ contains
         call reconstruct3D_wave%add_input(UI_PARM, 'box_crop', 'num', 'Reconstruction box', &
         &'Even Fourier-cropped reconstruction box; native project geometry remains authoritative', &
         &'pixels{native box}', .false., 0.0, visibility=UI_VIS_ADVANCED)
-        call reconstruct3D_wave%add_input(UI_PARM, objfun, visibility=UI_VIS_ADVANCED)
         ! search controls
         call reconstruct3D_wave%add_input(UI_SRCH, pgrp, visibility=UI_VIS_STANDARD)
         ! filter controls

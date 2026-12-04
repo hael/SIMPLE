@@ -38,7 +38,7 @@ reconstruct with both and compare their half-map FSC (Fourier shell correlation)
 
 ```sh
 simple_exec prg=reconstruct3D_wave projfile=my_proj.simple \
-  wave_model=rytov ewald=neg total_dose=40 objfun=cc \
+  wave_model=rytov ewald=neg total_dose=40 \
   mskdiam=320 pgrp=c1 nthr=24
 ```
 
@@ -48,9 +48,8 @@ Required: `projfile` (particles with poses, states, CTF parameters `dfx`, `dfy`,
 - `total_dose`: the exposure in electrons per square angstrom. Its square root times the pixel size is the gain
   that links SIMPLE's noise-normalised particles to the relative intensity the wave models predict. The nonlinear
   models need the potential in absolute units (volts), so this is not optional.
-- `objfun=euclid` (SIMPLE's default) weights the misfit by the project's noise spectra, which an earlier
-  refinement or reconstruction registered; without them the program stops. `objfun=cc` weights every frequency
-  alike and needs none, as in the example.
+- The misfit weights every frequency alike: the particles are normalised to unit background noise, and the
+  program reads no noise spectra. `objfun` does not change the solve.
 - `maxits` (default 4): nonlinear conjugate-gradient iterations per half, one pass over its particles each.
 - `mskfile`: a real-space mask volume whose nonzero voxels are the solve's support; without it the
   `mskdiam` sphere is the support. `automsk` is refused.

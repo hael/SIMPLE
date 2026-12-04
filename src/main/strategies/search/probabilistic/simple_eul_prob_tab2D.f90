@@ -911,7 +911,8 @@ contains
         real(dp),               intent(in)              :: wall, ts_seed(:), ts_score(:), ts_refine(:)
         integer(int64),         intent(in)              :: nscored(:), nbank(:), nrefined(:), ndisk(:), nscreens(:)
         integer,                intent(in)              :: nfilled, nrefs, nrefine
-        integer(int64) :: obj_ithr, grad_ithr, alt_ithr, grid_ithr, min_ithr
+        integer(int64) :: obj_ithr, grad_ithr, alt_ithr, grid_ithr, min_ithr, scans_ithr(2)
+        real(dp)       :: secs_ithr(3)
         integer        :: ithr
         self%fill_profile%wall_region = self%fill_profile%wall_region + wall
         self%fill_profile%ts_seed     = self%fill_profile%ts_seed     + sum(ts_seed)
@@ -919,6 +920,7 @@ contains
         self%fill_profile%ts_refine   = self%fill_profile%ts_refine   + sum(ts_refine)
         self%fill_profile%nthr        = nthr_glob
         self%fill_profile%nrefs       = nrefs
+        self%fill_profile%nrots       = self%b_ptr%pftc%get_nrots()
         self%fill_profile%nptcls      = self%fill_profile%nptcls      + int(nfilled, int64)
         self%fill_profile%nscored     = self%fill_profile%nscored     + sum(nscored)
         self%fill_profile%bank_builds = self%fill_profile%bank_builds + sum(nbank)
@@ -929,11 +931,13 @@ contains
         self%fill_profile%projs_ns = max(self%fill_profile%projs_ns, nrefine)
         do ithr = 1,size(grad_obj)
             call grad_obj(ithr)%get_profile(obj_ithr, grad_ithr, alt_ithr, grid_ithr, min_ithr)
+            call grad_obj(ithr)%get_scan_profile(scans_ithr, secs_ithr)
             call add_counters
         enddo
         if( present(grad_disk) )then
             do ithr = 1,size(grad_disk)
                 call grad_disk(ithr)%get_profile(obj_ithr, grad_ithr, alt_ithr, grid_ithr, min_ithr)
+                call grad_disk(ithr)%get_scan_profile(scans_ithr, secs_ithr)
                 call add_counters
             enddo
         endif
@@ -946,6 +950,8 @@ contains
                 self%fill_profile%alternations    = self%fill_profile%alternations    + alt_ithr
                 self%fill_profile%grid_points     = self%fill_profile%grid_points     + grid_ithr
                 self%fill_profile%minimize_calls  = self%fill_profile%minimize_calls  + min_ithr
+                self%fill_profile%scans           = self%fill_profile%scans           + scans_ithr
+                self%fill_profile%scan_times      = self%fill_profile%scan_times      + secs_ithr
             end subroutine add_counters
 
     end subroutine record_fill_profile2D

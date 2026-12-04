@@ -34,12 +34,13 @@ private
 
 integer, parameter :: REC_OP_MATRIXFREE = 0 !< reference operator: exact, cost ~ nptcls per iteration
 integer, parameter :: REC_OP_KERNEL     = 1 !< kernelized Toeplitz operator: cost independent of nptcls
-!> 3: the payload is the h >= 0 half of every m-slice, the wrapped Nyquist mate (lims3(1,1)) as its
+!> 5: production sums carry no shell weights (up to 4: 1/sigma2 under objfun=euclid, another scale);
+!! 3: the payload is the h >= 0 half of every m-slice, the wrapped Nyquist mate (lims3(1,1)) as its
 !! last row; 2 added the applied weight mass and the state weight set identity to the header
-integer,           parameter :: REC_RAW_ACCUM_VERSION = 4
+integer,           parameter :: REC_RAW_ACCUM_VERSION = 5
 integer,           parameter :: REC_RAW_PROV_LEN      = 256
 real,              parameter :: REC_SUPPORT_DIV_MIN   = 0.1 !< window floor of the x/window warm-start conversion, see window_div
-character(len=16), parameter :: REC_RAW_ACCUM_MAGIC   = 'SIMPLE_REC_RAW04'
+character(len=16), parameter :: REC_RAW_ACCUM_MAGIC   = 'SIMPLE_REC_RAW05'
 ! The batch walk (accumulate_walk): a chunk's prepared plane values take at most this many bytes
 integer(int64),    parameter :: REC_ACC_CHUNK_BYTES = 268435456_int64
 ! the shell sums of D (density_shell_sums): the data scale's bins over every value, the prior's and the floor's over the

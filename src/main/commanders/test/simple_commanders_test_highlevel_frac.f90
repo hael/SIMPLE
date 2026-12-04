@@ -38,7 +38,6 @@ module subroutine exec_test_rec3D_frac_update( self, cline )
     call build%build_strategy3D_tbox(params)
     call ensure_field_halves(build%spproj, params%oritype, params%projfile)
     call validate_rec3D_rec_fractional_updates(params, build, cline)
-    call build%esig%kill
     call build%kill_strategy3D_tbox
     call build%kill_general_tbox
     call simple_end('**** SIMPLE_TEST_REC3D_FRAC_UPDATE NORMAL STOP ****', print_simple=.false.)
@@ -57,8 +56,6 @@ subroutine validate_rec3D_rec_fractional_updates( params, build, cline )
     use simple_rec3D_exec, only: validate_rec_common
     use simple_matcher_ptcl_io,    only: prepimgbatch, ptcl_read_session, killimgbatch, prep_rec_observation
     use simple_cartesian_fourier,  only: extract_native_fourier_plane
-    use simple_sigma2_files,       only: load_sigma2
-    use simple_euclid_sigma2,      only: sigma2_half
     use simple_test_rec_fixture,   only: compare_raw
     class(parameters), intent(inout) :: params
     class(builder),    intent(inout) :: build
@@ -68,7 +65,6 @@ subroutine validate_rec3D_rec_fractional_updates( params, build, cline )
     real,    parameter   :: RAW_TOL = 2.0e-5, REPLAY_TOL = 2.0e-6
     integer, allocatable :: selected_pinds(:), state_pinds(:), state_subset1(:), state_subset2(:)
     integer, allocatable :: half_pinds(:), subset1(:), subset2(:)
-    logical              :: l_sigma_loaded
     integer              :: nselected, state, eo, n_half, nhalves_tested
     real                 :: state_f1, state_f2
     character(len=4)     :: half
@@ -80,11 +76,6 @@ subroutine validate_rec3D_rec_fractional_updates( params, build, cline )
     nselected = 0
     call build%spproj_field%sample4rec([params%fromp,params%top], nselected, selected_pinds)
     if( nselected < 1 ) THROW_HARD('no active particles selected for PCG fractional-update validation')
-    if( params%cc_objfun == OBJFUN_EUCLID )then
-        call load_sigma2(params, build%pftc, build%esig, build%spproj, &
-            &build%spproj_field, l_sigma_loaded)
-        if( .not. l_sigma_loaded ) THROW_HARD('PCG fractional-update validation requires sigma2 for objfun=euclid')
-    endif
     call prepimgbatch(params, build, MAXIMGBATCHSZ)
     diag_fname = 'rec_fractional_update_validation.txt'
     call fopen(funit, file=diag_fname, status='replace', action='write')
@@ -218,13 +209,13 @@ contains
             &' n_subset1=', size(pinds1), ' n_subset2=', size(pinds2)
         write(unit,'(A,F10.6,A,F10.6,A,F10.6)') 'state_f1=', f1, ' state_f2=', f2, ' u=', u
 
-        call accumulate_raw(full_pinds, eo_here, op_full)
+        call accumulate_raw(full_pinds, op_full)
         call op_full%write_raw_accum(f_full, state_here, eo_here, 1, 1, size(full_pinds), provenance)
         call op_full%kill
-        call accumulate_raw(pinds1, eo_here, op_subset)
+        call accumulate_raw(pinds1, op_subset)
         call op_subset%write_raw_accum(f_sub1, state_here, eo_here, 1, 2, size(pinds1), provenance)
         call op_subset%kill
-        call accumulate_raw(pinds2, eo_here, op_subset)
+        call accumulate_raw(pinds2, op_subset)
         call op_subset%write_raw_accum(f_sub2, state_here, eo_here, 2, 2, size(pinds2), provenance)
         call op_subset%kill
 
@@ -319,16 +310,15 @@ contains
         call f_chain2%kill
     end subroutine validate_half
 
-    subroutine accumulate_raw( pinds, eo_here, op )
-        integer,                 intent(in)    :: pinds(:), eo_here
+    subroutine accumulate_raw( pinds, op )
+        integer,                 intent(in)    :: pinds(:)
         type(reconstructor), intent(inout) :: op
         type(oris)              :: selection
         type(ori)               :: orientation
         type(ctfparams)         :: ctfparms
         type(image)             :: obs
         complex, allocatable    :: y_batch(:,:,:)
-        real,    allocatable    :: inv_sig2(:)
-        integer                 :: lims2(2,2), R, batchlims(2), batchsz, ih
+        integer                 :: lims2(2,2), batchlims(2), batchsz
         integer                 :: i, ii, iptcl, ibatch
         real                    :: shift(2), crop_factor
         type(ptcl_read_session) :: reads
@@ -336,15 +326,6 @@ contains
         call op%set_sym(build%pgrpsyms)
         call op%set_window_sphere(params%msk_crop)
         lims2 = op%get_lims2()
-        R = lims2(1,2)
-        ! as the PCG worker: the half's inverse spectrum from the spectra's plane grid
-        allocate(inv_sig2(0:R), source=1.0)
-        if( params%cc_objfun == OBJFUN_EUCLID )then
-            call build%esig%prep_fplane_grid(params%box_croppd, lbound(build%esig%sigma2_noise,1))
-            ih = sigma2_half(eo_here)
-            if( OSMPL_PAD_FAC*R > build%esig%fplane%nyq ) THROW_HARD('the plane grid does not reach the PCG shells')
-            inv_sig2(0:R) = build%esig%fplane%inv_sig2(0:OSMPL_PAD_FAC*R:OSMPL_PAD_FAC, ih)
-        endif
         call selection%new(size(pinds), .true.)
         call orientation%new(.false.)
         crop_factor = real(params%box_crop) / real(params%box)
@@ -358,7 +339,8 @@ contains
             call orientation%set_shift(shift)
             call selection%set_ori(i, orientation)
         enddo
-        call op%prep_particles(selection, use_ctf=.true., inv_sig2=inv_sig2)
+        ! as the PCG worker: no shell weights
+        call op%prep_particles(selection, use_ctf=.true.)
         allocate(y_batch(lims2(1,1):lims2(1,2), lims2(2,1):lims2(2,2), MAXIMGBATCHSZ))
         call op%begin_accum
         call obs%new([params%box_crop,params%box_crop,1], params%smpd_crop)
@@ -379,7 +361,7 @@ contains
         call obs%kill
         call selection%kill
         call orientation%kill
-        deallocate(y_batch, inv_sig2)
+        deallocate(y_batch)
     end subroutine accumulate_raw
 
     subroutine new_reduction( op )

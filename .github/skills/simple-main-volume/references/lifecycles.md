@@ -16,7 +16,7 @@ shipped map is `window*u`, the soft support applied once.
 
 Worker (`rec3D_worker_exec`, `accumulate_rec_state_half`), per state and half:
 `new(box_crop, smpd_crop, REC_LAMBDA)` -> `set_sym` -> `prep_particles(selection, use_ctf,
-inv_sig2 of that half, weights)` -> `begin_accum` -> `accumulate_batch` per batch ->
+weights)` (no noise spectrum) -> `begin_accum` -> `accumulate_batch` per batch ->
 `write_raw_accum(state, eo, part, nparts, nptcls, provenance, mass, wset_id)` -> `kill`. Workers
 never call `end_accum`.
 
@@ -30,7 +30,7 @@ regularised pair: `set_ml_prior(fsc of the base pair)` -> `regularize_finalized(
 closed-form shrink (`shrink_by_ml_prior`). Solvent and atomic priors after `end_accum`. The two
 halves are prepared serially and solved in `parallel sections` with nested teams.
 
-Raw artifact (`SIMPLE_REC_RAW04`, version 4): magic, state, half, part, nparts, nptcls, applied mass, weight-set id,
+Raw artifact (`SIMPLE_REC_RAW05`, version 5, sums without shell weights): magic, state, half, part, nparts, nptcls, applied mass, weight-set id,
 box, boxpd, padf, lattice, smpd, provenance (`rec_raw_provenance`: pgrp, objfun, iteration, boxes,
 samplings, msk, ctf); payload the `h >= 0` half. The chain's provenance leaves out the iteration
 and the crop; a smaller previous chain is embedded at constant field of view.

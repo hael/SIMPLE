@@ -185,7 +185,6 @@ contains
         call cline%set('wave_model', 'rytov')
         call cline%set('ewald',      trim(ewald))
         call cline%set('total_dose', (1. / (NOISE * SMPD))**2)
-        call cline%set('objfun',     'cc')
         call cline%set('mskdiam',    MSKDIAM)
         call cline%set('pgrp',       'c1')
         call cline%set('maxits',     4)

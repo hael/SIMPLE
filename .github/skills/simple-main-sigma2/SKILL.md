@@ -24,7 +24,7 @@ Silent ones first.
 - After every load, refresh what caches the spectra: `prep_sigmas_objfun` calls `pftc%memoize_sigma2_weights`
   after `read_global` (a Euclidean score on spectra newer than the weights stops: `new_cart`, `read_global`
   and `kill` bump `spectra_gen`); the Cartesian calculator takes them per batch (`cftc%set_sigma2`); `read_global` drops
-  the plane grid that `prep_fplane_grid` rebuilds for class sums and reconstruction.
+  the plane grid that `prep_fplane_grid` rebuilds for class sums and flex's whitened planes.
 - `esig%new(params, pftc, ...)` gives the calculator a pointer to `sigma2_noise`: make it after `pftc%new`,
   which drops the pointer. `fromp`/`top` are copied from `params` at `new`.
 - One maker per generation, verifying consumers. Workers never write the store: a matcher reads its rows
@@ -35,8 +35,12 @@ Silent ones first.
   (`prepare_canonical_sigma_update`) and commits after them: the ranges must belong to that generation and layout,
   not overlap and cover every row, or the commit stops. So an empty partition writes its unchanged range too.
 - The store spans shells `1..fdim(box)-1` of the native box and the project's particle layout (box, smpd,
-  particle count, layout digest); a pass updates only its band. Its path is relative to the project's
-  directory (`update_projinfo`).
+  particle count, layout digest); a pass updates only its band, so a spectrum steps where measured shells meet
+  shells that still hold the bootstrap: two to three orders of magnitude where the residual is signal (high-SNR
+  particles, class averages, an early model). A per-voxel division cancels the step; an iterative solve does not,
+  so the PCG reconstruction and `reconstruct3D_wave`'s loss take no spectrum
+  (`doc/policies/3D/reconstruct3D_policy.md` section 8). Never hand the stored spectra to a solve as weights.
+  Its path is relative to the project's directory (`update_projinfo`).
 - A follow-up pass opens no transaction: `read_pending_range` starts from the discrete pass's range and
   `write_sigma2` replaces it atomically.
 - A workflow that consumes or updates the store first calls `ensure_sigma2_for_iteration`: nothing when the
@@ -44,8 +48,8 @@ Silent ones first.
   caller re-reads `projinfo`. Where no Euclidean pass follows, `prepare_residual_sigma2_pass_cline`
   (`refine=sigma`) upgrades the seed.
 - `sigma2_anneal=yes` (`objfun=euclid`; refine2D, refine3D and the controllers above them): matching scores against
-  `exp((1-w) log anchor + w log measured)`; restoration, reconstruction and residual records always use the measured
-  spectra (`sigma2_noise`); only the scores, self-terms and posterior temperatures (so the insertion weights) see the
+  `exp((1-w) log anchor + w log measured)`; class-average restoration and residual records always use the measured
+  spectra (`sigma2_noise`), the PCG reconstruction none; only the scores, self-terms and posterior temperatures (so the insertion weights) see the
   blend. Weights in [-1, 0) blend each half's largest anchor variance over the matching band (`sigma2_flat_ceiling`,
   the white start) into the anchor; weights below 0 need `sigma2_anneal=yes`.
 - The anchor is the companion `<store>.anchor`: each half's spectrum, log-smoothed by a seven-point quadratic

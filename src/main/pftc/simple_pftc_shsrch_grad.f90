@@ -61,6 +61,10 @@ type :: pftc_shsrch_grad
     integer(int64)            :: profile_reevals         = 0_int64
     logical                   :: reeval_pending          = .false. !< a rotation change awaits its evaluation at reeval_x
     real(dp)                  :: reeval_x(2)             = 0.d0
+    ! the cost split of the searches: the all-rotation scans of objfun_vals and the optimiser's seconds
+    integer(int64)            :: profile_scans(2)        = 0_int64 !< (1) all, (2) those the optimiser's callback asks for
+    real(dp)                  :: profile_secs(3)         = 0.d0    !< (1) the scans, (2) the callback's, (3) the optimiser with them
+    logical                   :: in_solver               = .false. !< the optimiser is running
     ! quadratic step from the coarse grid (the multi-state probabilistic table)
     logical                   :: grid_fit                    = .false. !< quadratic step from the coarse grid before the alternations
     real,         allocatable :: grid_corrs(:,:)                       !< objective of every grid point over all rotations (nrots, points)
@@ -123,6 +127,8 @@ contains
     procedure          :: get_fit_profile      => grad_shsrch_get_fit_profile
     procedure          :: get_bank_builds      => grad_shsrch_get_bank_builds
     procedure          :: get_disk_rejects     => grad_shsrch_get_disk_rejects
+    procedure          :: get_scan_profile     => grad_shsrch_get_scan_profile
+    procedure, private :: run_optimizer
     procedure, private :: try_grid_fit
     procedure, private :: build_grid_bank
     procedure, private :: objfun_vals
@@ -750,13 +756,15 @@ contains
         class(pftc_shsrch_grad), intent(inout) :: self
         real,                    intent(in)    :: xy(2)
         real,                    intent(out)   :: vals(self%nrots)
-        real :: f(self%nrots)
+        real     :: f(self%nrots)
+        real(dp) :: t0
         if( self%vals_cache_valid )then
             if( all(transfer(xy, 0, 2) == transfer(self%vals_cache_xy, 0, 2)) )then
                 vals = self%vals_cache
                 return
             endif
         endif
+        t0 = omp_get_wtime()
         self%profile_objective_evals = self%profile_objective_evals + int(self%nrots,int64)
         call self%b_ptr%pftc%gen_objfun_vals(self%reference, self%particle, xy, vals)
         if( self%prior_w > 0.d0 )then
@@ -769,7 +777,26 @@ contains
             self%vals_cache_xy    = xy
             self%vals_cache_valid = .true.
         endif
+        t0 = omp_get_wtime() - t0
+        self%profile_scans(1) = self%profile_scans(1) + 1_int64
+        self%profile_secs(1)  = self%profile_secs(1)  + t0
+        if( self%in_solver )then
+            self%profile_scans(2) = self%profile_scans(2) + 1_int64
+            self%profile_secs(2)  = self%profile_secs(2)  + t0
+        endif
     end subroutine objfun_vals
+
+    !> the optimiser's solve from ospec%x, timed with the scans its callback asks for
+    subroutine run_optimizer( self, lowest_cost )
+        class(pftc_shsrch_grad), intent(inout) :: self
+        real,                    intent(out)   :: lowest_cost
+        real(dp) :: t0
+        t0 = omp_get_wtime()
+        self%in_solver = .true.
+        call self%opt_obj%minimize(self%ospec, self, lowest_cost)
+        self%in_solver = .false.
+        self%profile_secs(3) = self%profile_secs(3) + (omp_get_wtime() - t0)
+    end subroutine run_optimizer
 
     real function grad_shsrch_get_angle( self ) result(angle)
         class(pftc_shsrch_grad), intent(in) :: self
@@ -856,7 +883,7 @@ contains
             if( .not. l_fitted )then
                 do i = 1,self%max_evals
                     self%profile_alternations = self%profile_alternations + 1_int64
-                    call self%opt_obj%minimize(self%ospec, self, lowest_cost)
+                    call self%run_optimizer(lowest_cost)
                     call lm_cost_to_score_cost(self, lowest_cost)
                     loc = self%cur_inpl_idx
                     call self%objfun_vals(self%ospec%x, corrs)
@@ -899,7 +926,7 @@ contains
                 endif
             end if
             ! shift search
-            call self%opt_obj%minimize(self%ospec, self, lowest_cost)
+            call self%run_optimizer(lowest_cost)
             call lm_cost_to_score_cost(self, lowest_cost)
             if( lowest_cost < lowest_cost_overall )then
                 found_better        = .true.
@@ -1008,7 +1035,7 @@ contains
             if( beta_temp > 0.d0 ) rel_tol = min(rel_tol, SHSRCH_JOINT_LOGP_TOL / beta_temp)
             self%ospec%factr = max(self%factr0, rel_tol / epsilon(1.d0))
         endif
-        call self%opt_obj%minimize(self%ospec, self, lowest_cost)
+        call self%run_optimizer(lowest_cost)
         initial_cost = self%joint_initial_cost
         final_cost = real(lowest_cost,dp)
         if( present(initial_cost_out) ) initial_cost_out = initial_cost
@@ -1409,7 +1436,20 @@ contains
         self%profile_angle_changes   = 0_int64
         self%profile_reevals         = 0_int64
         self%reeval_pending          = .false.
+        self%profile_scans           = 0_int64
+        self%profile_secs            = 0.d0
+        self%in_solver               = .false.
     end subroutine grad_shsrch_reset_profile
+
+    !> the scans of objfun_vals (all, those inside the optimiser) and seconds (the scans, those inside the optimiser,
+    !! the optimiser with them); the coarse grid's rows are grid points, not scans
+    subroutine grad_shsrch_get_scan_profile( self, scans, secs )
+        class(pftc_shsrch_grad), intent(in)  :: self
+        integer(int64),          intent(out) :: scans(2)
+        real(dp),                intent(out) :: secs(3)
+        scans = self%profile_scans
+        secs  = self%profile_secs
+    end subroutine grad_shsrch_get_scan_profile
 
     subroutine grad_shsrch_get_profile( self, objective_evals, gradient_evals, alternations, grid_points, minimize_calls )
         class(pftc_shsrch_grad), intent(in)  :: self

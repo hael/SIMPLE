@@ -320,8 +320,9 @@ The anchor of a fresh run is the log-Savitzky–Golay smoothed bootstrap; only a
 refinement controller's start smooths spectra of another provenance
 (`prepare_start_sigma_anchor`). Each iteration logs the weight and the mean log
 ratio of measured to anchor noise over the matching band. Polar and Cartesian
-scoring (`refine=cont`, the `pose_cont` follow-up) see the blend; reconstruction
-and residual estimation use measured spectra throughout, and residual-only and
+scoring (`refine=cont`, the `pose_cont` follow-up) see the blend; residual
+estimation uses measured spectra throughout, reconstruction uses no spectrum
+(`reconstruct3D_policy.md`, section 8), and residual-only and
 assembly child commands discard scoring-annealing arguments.
 
 Work that has alignments, or nothing at all, but no noise-power estimate is
@@ -1957,13 +1958,13 @@ records only the refine3D-side integration contract:
 - **Raw statistics boundary.** Workers accumulate and atomically publish raw,
   unregularized `(B,D)` per `(state,half,part)`; only the master folds,
   finalizes, regularizes, and solves, reducing parts in ascending order.
-- **Sigma ordering.** For `objfun=euclid`, iteration `n` scores and reconstructs
+- **Sigma ordering.** For `objfun=euclid`, iteration `n` scores
   with the sigma model committed before the iteration began. It writes new
   residual estimates into a pending transaction, completes assembly, and only
-  then publishes them for iteration `n+1`. A stage-owned reconstruction such
-  as solve3D symmetry consumes the same lagged model before the final
-  transaction is published. `objfun=cc` is unweighted.
-- **Weights versus priors.** Particle/data weights (including `1/sigma2`)
+  then publishes them for iteration `n+1`. Reconstruction, a stage-owned one
+  such as solve3D symmetry included, reads no sigma model
+  (`reconstruct3D_policy.md`, section 8).
+- **Weights versus priors.** Particle/data weights (the state weights)
   multiply both `B` and `D`. The zero-mean ML prior adds precision to the
   normal operator and preconditioner only; it never weights `B`, and nothing
   prior-related is persisted in raw statistics.
