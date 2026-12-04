@@ -2,8 +2,8 @@
 
 Tools that sort 2D class averages into junk, secondary structure present and likely protein, and the simulated training data behind them:
 
-- **a simulation pipeline** that makes class averages with SIMPLE itself, from EMDB maps (or atomic models), with exact helix and strand ground truth for every class, negatives that keep the particle but lose its secondary structure, and junk classes;
-- **the class-average CNN** (`cnn_data.py`, `cnn_ss.py`, described in [CNN.md](CNN.md)), trained on those class averages;
+- **a simulation pipeline** that makes class averages with SIMPLE itself, from EMDB maps (or atomic models), with exact helix and strand ground truth for every class, negatives that keep the particle but lose its secondary structure, the same complex with a part missing, and junk classes;
+- **the class-average CNN** (`cnn_data.py`, `cnn_ss.py`, described in [CNN.md](CNN.md)), trained on those class averages. It can also group the classes it keeps into 3D objects and count them (the same-object head; trained in model v4, 2026-11-26, not yet tried on real data);
 - **a labelling and selection tool** that learns from your labels and exports a selection to SIMPLE.
 
 The guide is [doc/how2s/how2train_cavg_cnn.md](../../doc/how2s/how2train_cavg_cnn.md). `make install` copies this folder to `$SIMPLE_PATH/scripts/sscnn/`. The scripts need numpy and PyTorch, which `sscnn.py` installs into its own environment; none of them is run by SIMPLE's build or fast gate.
@@ -32,7 +32,7 @@ python3 sscnn.py report  --model-dir MODEL_DIR --set SET_DIR       # MODEL_DIR/s
 | `setup` | a virtual environment with numpy and PyTorch (`--venv`, or `$SSCNN_VENV`, default `~/.cache/simple/sscnn_venv`): the CUDA build when `nvidia-smi` finds a GPU, the CPU build otherwise (`--torch`). Skipped when it already works; every other step runs it first |
 | `build` | the simulated set (`build_emdb_set.py`), below |
 | `train` | the classes collected into `MODEL_DIR/data` (`cnn_data.py`), then 5-fold cross-validation by protein and the final model (`cnn_ss.py train`); see [CNN.md](CNN.md) |
-| `predict` | the model on class averages (each `--stk` with its `_even` and `_odd` halves; `--cls` with SIMPLE's class document adds populations, resolutions and the particles kept) into `MODEL_DIR/predictions/NAME.{tsv,html,json}` |
+| `predict` | the model on class averages (each `--stk` with its `_even` and `_odd` halves; `--cls` with SIMPLE's class document adds populations, resolutions and the particles kept) into `MODEL_DIR/predictions/NAME.{tsv,html,json}`; a model with the same-object head also groups the classes not called junk into objects and gives their number |
 | `report` | `MODEL_DIR/summary.html`: the set (each entry's status and runs), the training data, the model, the cross-validation and every prediction, linked to `cv_report.html` and the prediction pages |
 | `all` | `setup`, `build`, `train`, `predict` (when `--stk` is given) and `report` |
 
@@ -65,8 +65,11 @@ Per entry (an EMDB map with both half maps and a fitted model):
 | `<id>_r1`, `<id>_r2` | the map | drawn log-uniform from 0.001–0.03 | positives; visibility varies with resolution and view |
 | `<id>_lp<L>_r1` | low-passed at L Å | drawn | negatives: the particle's shape, no secondary structure |
 | `<id>_pr<L>_r1` | phases randomised beyond L Å, amplitudes kept | drawn | negatives: high-resolution texture, no secondary-structure geometry |
+| `<id>_sub_r1`, `<id>_sub_r2` | the map without its smallest chains (the composition variant) | drawn | another object of the same complex, for the CNN's same-object head |
 
-L is each of 15, 30 and 50 Å (`--cutoffs`), so an entry has 8 runs: 2 of the map, 3 low-passed, 3 phase-randomised (`--coverage full`, since 2026-11-19; `--coverage rotate` gives each entry one low-passed and one phase-randomised run, their cutoffs cycling between entries, as the first sets had). Entries built under rotate get their missing variants when the set is built again: the maps are downloaded and prepared again. At 30–50 Å only the rough outline survives, as in many real class averages.
+L is each of 15, 30 and 50 Å (`--cutoffs`), so an entry has 8 such runs: 2 of the map, 3 low-passed, 3 phase-randomised (`--coverage full`, since 2026-11-19; `--coverage rotate` gives each entry one low-passed and one phase-randomised run, their cutoffs cycling between entries, as the first sets had). Entries built under rotate get their missing variants when the set is built again: the maps are downloaded and prepared again. At 30–50 Å only the rough outline survives, as in many real class averages.
+
+The composition variant adds 2 runs (`--sub-runs`, since 2026-11-26; 0 for none) to every entry whose model has more than one chain, so up to 10 runs an entry. A set built before gets them when it is built again: every entry's maps are downloaded and prepared again, and only the new runs are simulated (up to 92 runs for the 46 entries, about 3 hours at 29 runs an hour).
 
 Every run simulates, with SIMPLE:
 
@@ -85,6 +88,7 @@ Every run simulates, with SIMPLE:
  entries.tsv ─► build_emdb_set.py (one entry at a time, or --jobs at once)
     download half maps + model ─► emdb_prep.py ─► maps/<id>/_maps_<id>/   full, helix, strand maps, model.json
                                    map_variants.py ─► variants/<id>/_maps_<id>_lp<L>/, _pr<L>/
+                                                      composition/<id>/_maps_<id>_sub/, sub.json
     build_sim_set.py, per map and run:
       simulate_particles        protein particles
       junk.py check / add       CTF check against SIMPLE (≥ 0.99), junk appended, gradients under 30% of the protein
@@ -100,14 +104,15 @@ Every run simulates, with SIMPLE:
 | `sscnn.py` | the one entry point: environment, set, training, prediction, report |
 | `entries.tsv` | the entries: EMDB id, PDB id, group, label |
 | `build_emdb_set.py` | per entry: download, `emdb_prep.py`, `map_variants.py`, `build_sim_set.py`, clean-up; `--jobs` in parallel |
-| `emdb_prep.py` | an EMDB map and its model as input maps |
-| `map_variants.py` | low-passed (`lp`) and phase-randomised (`pr`) variants |
+| `emdb_prep.py` | an EMDB map and its model as input maps, and the model's atoms with their chains |
+| `map_variants.py` | low-passed (`lp`) and phase-randomised (`pr`) variants, and the composition variant (`sub`) |
 | `build_sim_set.py` | runs: particles, junk, solve2D, ground truth (also takes atomic models with `--models`) |
 | `junk.py` | junk particles, gradients under protein particles, and the CTF check |
 | `sim_truth.py` | per-class truth, transfer, targets, visibility numbers; `load_truth` reads either storage form |
 | `models_to_pdb.py` | an atomic model as PDB files for `pdb2mrc` (atomic-model route) |
 | `report.py`, `run_page.py` | HTML pages of runs with their truth |
 | `realism.py` | simulated against real class averages on the trainer's measurements |
+| `copy_frozen_labels.py` | labels of a `particle_sieving_2` run's frozen references copied to its frozen rounds' class averages |
 | `emdb_search.py` | finds EMDB entries with half maps and a fitted model, by resolution, box and molecular weight (`--min-kda`, `--max-kda`, `--pages`) |
 | `cnn_data.py`, `cnn_ss.py`, `CNN.md` | the class-average CNN: data, model, training, cross-validation, prediction, summary; its description |
 | `ss_trainer.py`, `transfer_check.py` | the labelling and selection tool |
@@ -132,6 +137,19 @@ Every run simulates, with SIMPLE:
 | `pr<L>` | the same low-pass, plus phase-randomised detail beyond L, confined to the particle's envelope and rescaled shell by shell to the map's own power | low-passed at L |
 
 The training targets keep only detail finer than 12–15 Å, so both variants' targets are zero.
+
+### The composition variant (`map_variants.py --kinds sub`)
+
+The same complex with a part missing: a second 3D object per entry, so that the CNN's same-object head sees pairs of class averages that differ by a subunit, not only pairs of unrelated proteins.
+
+- **Chains removed:** the model's smallest chains by electron count, the smallest first (ties in the model's order), until at least 15% of the model is removed (`--sub-min-frac`). A homo-oligomer so loses protomers; a complex with a small partner loses the partner.
+- **No variant** for a model of one chain, or when removing 15% would take more than 60% (`--sub-max-frac`): the entry then has no composition runs. `composition/<id>/sub.json` records the outcome either way.
+- **Density removed:** each voxel keeps the share of its density that the kept atoms have of all atoms near it (atoms blurred by 3 Å). Density far from the model, such as a micelle or nanodisc, stays. The helix and strand maps are cut the same way.
+- **Centre and diameter:** the maps are moved by whole voxels to put the kept atoms' centre at the box centre, and the diameter (for the mask and the noise) is measured again, the map's extent at the full map's density level. At the variant's own level it comes out too wide: 231 Å instead of 158 Å for AcrB without one protomer, whose full map measures 145 Å.
+- **Label:** a full-resolution map, so its protein classes count as secondary structure, as the map's do.
+- **Limits:** the remaining chains do not relax, and the chains removed are the smallest whether or not that sub-complex exists.
+
+Checked on a made-up model of three chains through `emdb_prep.py`, `map_variants.py` and a small SIMPLE run: the removed chain kept 1% of its density, the other two all of theirs.
 
 ### Junk (`junk.py`)
 
@@ -198,7 +216,7 @@ The half-based measurements need solve2D classes. The ridge measure does not sin
 
 ## Limits
 
-- No conformational heterogeneity, beam-induced motion or preferred orientation.
+- No conformational heterogeneity, beam-induced motion or preferred orientation. The only compositional difference is the composition variant: a part cut from the map.
 - Junk is drawn from five simple kinds, with no protein-containing aggregates.
 - Strand spacing (4.8 Å) is near the 2 Å pixel's Nyquist limit; sheets show mainly as slabs.
 - The CNN's secondary-structure label is the run's kind (full map or not), not what shows in each class.

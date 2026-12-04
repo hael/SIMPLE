@@ -17,14 +17,16 @@ Steps:
            ~/.cache/simple/sscnn_venv): the CUDA build when nvidia-smi finds a GPU, else the CPU build (--torch to
            choose); skipped when it already imports both. Every other step runs it first.
   build    the simulated set (build_emdb_set.py): per entry of --entries, both half maps and the model downloaded from
-           EMDB and RCSB, the map prepared, low-passed and phase-randomised variants at 15, 30 and 50 A, SIMPLE's
-           particle simulation, junk, solve2D and the ground truth; restartable (finished runs are kept). Needs SIMPLE
+           EMDB and RCSB, the map prepared, low-passed and phase-randomised variants at 15, 30 and 50 A and the
+           composition variant (the map without its smallest chains), SIMPLE's particle simulation, junk, solve2D and
+           the ground truth; restartable (finished runs are kept; runs missing from an older set are added). Needs SIMPLE
            (--simple, else $SIMPLE_PATH, else the SIMPLE install this script sits in, else the repository's build/:
            the folder holding bin/simple_exec) and internet access.
   train    the classes collected into MODEL_DIR/data (cnn_data.py, once; --recollect to collect again), then
            cross-validation by protein and the final model (cnn_ss.py train) into MODEL_DIR
   predict  the model on class averages (each --stk with its _even and _odd halves; --cls with SIMPLE's class document
-           adds populations and resolutions) into MODEL_DIR/predictions/NAME.{tsv,html,json}
+           adds populations and resolutions) into MODEL_DIR/predictions/NAME.{tsv,html,json}; a model with the
+           same-object head also groups the classes not called junk into 3D objects and gives their number
   report   MODEL_DIR/summary.html: the set, the training data, the model, the cross-validation and every prediction,
            linked to the detailed pages (cv_report.html, the prediction pages)
   all      setup, build, train, predict (when --stk is given) and report in turn
@@ -150,7 +152,8 @@ def train(a, py, extra):
     if a.recollect or not os.path.exists(os.path.join(data, 'info.json')):
         say(f'collecting the classes of {a.set} into {data}')
         shutil.rmtree(data, ignore_errors=True)
-        check(run_logged([py, '-I', os.path.join(HERE, 'cnn_data.py'), '--set', os.path.abspath(a.set), '--out', data], log),
+        labels = [x for p in a.labels or [] for x in ('--labels', os.path.abspath(p))]
+        check(run_logged([py, '-I', os.path.join(HERE, 'cnn_data.py'), '--set', os.path.abspath(a.set), '--out', data] + labels, log),
               'collecting the classes')
     say(f'training into {md}')
     check(run_logged([py, '-I', os.path.join(HERE, 'cnn_ss.py'), 'train', '--data', data, '--out', md] + extra, log), 'training')
@@ -209,7 +212,9 @@ def main():
         if 'model' in groups:
             p.add_argument('--model-dir', required=True, help='training output: model, reports, predictions')
         if 'train' in groups:
-            p.add_argument('--recollect', action='store_true', help='collect the classes again (after the set grew)')
+            p.add_argument('--recollect', action='store_true', help='collect the classes again (after the set grew, or with other --labels)')
+            p.add_argument('--labels', action='append', help='labels of real class averages to train on as well '
+                                                             '(a TSV exported from label_cavgs.py\'s page); repeatable')
         if 'predict' in groups:
             p.add_argument('--stk', action='append', required=name == 'predict', help='class averages (MRC); repeatable')
             p.add_argument('--cls', action='append', help="SIMPLE's class document for each --stk (classdoc_ranked.txt)")

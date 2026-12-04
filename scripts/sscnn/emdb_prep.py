@@ -11,7 +11,8 @@
             a frame error (origin, axis order) shows as a low value; also the share of the density outside the model,
             which is the micelle or nanodisc (and noise)
 Writes full.mrc, helix.mrc, strand.mrc and model.json (diameter for the mask, the checks) into --out, the layout build_sim_set.py
-reads with --maps-from. Map and model are read as data; run with python -I.
+reads with --maps-from, and atoms.npz (the model's atoms in the box's frame with their chains), from which
+map_variants.py makes the composition variant. Map and model are read as data; run with python -I.
 
 Usage: python -I emdb_prep.py --model MODEL.cif.gz (--half1 H1 --half2 H2 | --map MAP) --out DIR [--box 160] [--smpd 2.0]
 """
@@ -98,6 +99,17 @@ def splat_blur(pts, w, box, smpd, sigma):
     return np.fft.irfftn(np.fft.rfftn(v) * np.exp(-2 * np.pi ** 2 * sigma ** 2 * f2), s=v.shape, axes=(0, 1, 2))
 
 
+def map_extent(v, smpd, default, ref=None):
+    """The extent (A) of a map about its box centre: twice the radius holding 99.5% of the voxels above the mean + 3 sd
+    of the map low-passed at LP_CHECK; default when no voxel is above it. With ref, the level is that of the map ref:
+    a part of ref is then measured at the density level ref was (its own level is lower, which widens it)."""
+    fa = lowpass(v, [smpd] * 3, LP_CHECK)
+    fr = fa if ref is None else lowpass(ref, [smpd] * 3, LP_CHECK)
+    rr = np.sqrt(sum((g - v.shape[0] // 2) ** 2 for g in np.indices(v.shape))) * smpd
+    rad = rr[fa > fr.mean() + 3 * fr.std()]
+    return float(2 * np.percentile(rad, 99.5)) if rad.size else default
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--model', required=True)
@@ -165,12 +177,14 @@ def main():
     env = splat_blur(pts, np.ones(len(pts)), a.box, a.smpd, 3.0) > thr * 0.2
     pos = np.clip(fa, 0, None)
     outside = float(pos[~env].sum() / pos.sum())
-    thr_map = fa.mean() + 3 * fa.std()
-    rad = rr[fa > thr_map]
-    extent = float(2 * np.percentile(rad, 99.5)) if rad.size else diam
+    extent = map_extent(full, a.smpd, diam)
     sc.write_mrc(os.path.join(a.out, 'full.mrc'), full.astype(np.float32), a.smpd)
     sc.write_mrc(os.path.join(a.out, 'helix.mrc'), helix.astype(np.float32), a.smpd)
     sc.write_mrc(os.path.join(a.out, 'strand.mrc'), strand.astype(np.float32), a.smpd)
+    ids = {}
+    cid = np.array([ids.setdefault(c, len(ids)) for c in chain], np.int32)     # chains in the model's order
+    np.savez_compressed(os.path.join(a.out, 'atoms.npz'), pts=pts.astype(np.float32), w=np.asarray(w, np.float32), chain=cid,
+                        labels=np.array([f'{c[0]}:{c[1]}' if c[1] else c[0] for c in ids]))
     info = (f'{source}; voxel {apix[0]:.4f} A, source box {v.shape[2]}; model {len(xyz)} heavy atoms, '
             f'{(ss == 1).sum()} helix, diameter {diam:.1f} A; map extent {extent:.1f} A; '
             f'map-model cc at {LP_CHECK:.0f} A {cc:.3f}; density outside the model {100 * outside:.0f}%; '

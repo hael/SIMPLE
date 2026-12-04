@@ -11,6 +11,8 @@ block c1, n1 weight and bias, c2, n2 weight and bias, the skip's 1x1 convolution
 the head's weight and bias), each as int32 rank, int32 extents in Fortran order (PyTorch's shape reversed) and real32
 values in PyTorch's memory order, which is the same array read column-major: a Fortran (w, h, c) image is PyTorch's
 (c, h, w).
+A model's same-object head (cnn_ss.py --pair-weight; its embed and pair layers) is left out: the file is that of a
+model without it, and SIMPLE's inference gives the three groups only.
 Inputs file: int32 count, then per input int32 nx, ny, channels and real32 values in the same order.
 --fixture writes DIR/weights.raw, DIR/inputs.raw and DIR/logits.txt (.raw: the repository ignores *.bin): a width-8 network with seeded random weights
 (GroupNorm weights and biases randomised too), three inputs of 64, 64 and 96 pixels (the network is fully
@@ -59,7 +61,7 @@ def write_weights(model, width, cin, box, smpd, path):
         keys += [f'body.{b}.{k}' for k in ('c1.weight', 'n1.weight', 'n1.bias', 'c2.weight', 'n2.weight', 'n2.bias',
                                            'skip.0.weight', 'skip.1.weight', 'skip.1.bias')]
     keys += ['head.weight', 'head.bias']
-    if sorted(keys) != sorted(sd.keys()):
+    if sorted(keys) != sorted(k for k in sd if not k.startswith(('embed.', 'pair.'))):     # the same-object head is not written
         raise SystemExit(f'unexpected tensors: {sorted(set(sd) ^ set(keys))}')
     with open(path, 'wb') as f:
         f.write(struct.pack('<qq', MAGIC, VERSION))
@@ -90,12 +92,14 @@ def cmd_model(a):
     ck = torch.load(a.model, map_location='cpu', weights_only=True)
     cfg = ck['config']
     cin = 1 if cfg['channels'] == 'avg' else 3
-    model = Net(cin, cfg['width'], cfg['dropout'])
+    model = Net(cin, cfg['width'], cfg['dropout'], cfg.get('embed', 0))
     model.load_state_dict(ck['state'])
     model.eval()
     write_weights(model, cfg['width'], cin, cfg['box'], cfg['smpd'], a.out)
+    nsame = sum(p.numel() for m in (model.embed, model.pair) if m is not None for p in m.parameters())
     print(f'{a.out}: width {cfg["width"]}, {cin} channels, box {cfg["box"]}, {cfg["smpd"]} A, '
-          f'{sum(p.numel() for p in model.parameters())} weights')
+          f'{sum(p.numel() for p in model.parameters()) - nsame} weights'
+          + (f'; the same-object head ({nsame} weights) is not written: SIMPLE\'s inference does not run it' if nsame else ''))
 
 
 def cmd_fixture(a):

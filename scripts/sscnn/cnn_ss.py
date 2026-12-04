@@ -9,6 +9,18 @@ outputs:
   P(secondary structure | protein)   trained on protein classes only (label 1 against label 2)
 from which junk = 1 - P(protein), secondary structure = P(protein) P(ss | protein), likely protein = the rest; the
 predicted group is the largest of the three. Each group is weighted equally in the loss.
+The same-object head (--pair-weight > 0, the default): from the same pooled features, an embedding of --embed numbers
+per class and a small symmetric network on two embeddings (their absolute difference and their product) that gives
+the log-odds that the two classes are projections of one 3D object. It is trained on pair batches, apart from the
+batches of the two outputs above: --pair-objects objects, --pair-per protein classes of each, drawn from different
+runs of the object (a full-resolution run PAIR_MAP_WEIGHT times as often as a low-passed or phase-randomised one);
+the objects of an entry (the map and its composition variant, the map without its smallest chains) come together.
+Only pairs of classes from different runs are trained on, so that a run's noise level says nothing about the answer,
+and every class of a pair batch gets its own noise out to one radius, as class averages of one dataset share one
+mask. Pairs of one object and pairs of two weigh the same, so a log-odds of 0 is a pair as likely under either.
+The classes of a selection are grouped by those log-odds (cluster_same): groups are merged, the pair with the largest
+mean log-odds first, while that mean is above 0, then each class goes to the group it agrees with most; the groups of
+at least --min-group classes are the objects, and their number is the estimate of how many objects the selection holds.
 Training: AdamW, linear warm-up then cosine decay over a fixed number of epochs (no epoch is chosen on validation
 data), augmentation by the 8 rotations and mirrors of the square, shifts of up to 4 px and swapping the halves, and
 two made from each class's own noise (even - odd)/2, its spectrum and radial profile:
@@ -25,20 +37,31 @@ Subcommands:
            final model), cv_predictions.tsv (every class predicted by the fold that did not train on it), cv_report.txt
            and cv_report.html (metrics, per-fold and per-entry spread, breakdown by run kind and junk kind, galleries of
            the errors), cv_curves.tsv (training and validation loss per epoch and fold), train.log.
-           --folds 0 trains the final model only; --no-final runs the cross-validation only; --split run makes folds of
+           With the same-object head, per fold on its held-out protein classes: the pairs from different runs (same
+           object against unrelated proteins and against the same complex with a part missing; unrelated pairs called
+           the same by similarity of size and of noise), and --mixtures made-up selections of 1 to 4 held-out objects
+           from their full-resolution runs, grouped as predict groups them: the estimated against the true number
+           of objects and the adjusted Rand index of the grouping (cv_mixtures.tsv).
+           --folds 0 trains the final model only; --no-final runs the cross-validation only; --keep-folds keeps every
+           fold's model (cv_fold<k>.pt, readable by predict) and, with the same-object head, the log-odds of all pairs
+           of its held-out protein classes (cv_same_fold<k>.npz: ix, the classes' rows in the data, and L); --split run makes folds of
            runs instead of entries (only for testing the mechanics on one entry: it leaks the protein's shape).
   predict  a model on a class-average stack (resampled to the model's pixel size and box), optionally against labels
            from ss_trainer.py (labels.json: yes = secondary structure visible, no = not) and with SIMPLE's class document
            (--cls: each class's population and resolution, and the particles in the classes kept); writes a TSV, an
-           HTML page and a JSON record of the prediction (beside the TSV).
+           HTML page and a JSON record of the prediction (beside the TSV). A model with the same-object head also
+           groups the classes not called junk into objects (--same-prior, --min-group): the number of objects, each
+           class's object (0: in none) and its mean probability of being the same object as that object's classes.
   summary  one page over a whole run: the simulated set (entries, their status, runs per kind), the training data,
            the cross-validation and every prediction in --pred-dir, with links to the detailed pages.
 
 Usage:
   python -I cnn_ss.py train --data DATA_DIR --out RUN_DIR [--folds 5] [--epochs 40] [--batch 32] [--lr 1e-3]
                             [--width 32] [--channels avg+halves] [--device auto] [--nthr 0]
+                            [--pair-weight 1] [--embed 64] [--pair-objects 8] [--pair-per 4] [--mixtures 200]
+                            [--no-final] [--keep-folds]
   python -I cnn_ss.py predict --model RUN_DIR/model.pt --stk cavgs.mrc [--labels labels.json] [--cls classdoc.txt]
-                              --out preds.tsv [--html page.html]
+                              --out preds.tsv [--html page.html] [--same-prior 0.5] [--min-group 2]
   python -I cnn_ss.py summary --model-dir RUN_DIR [--set SET_DIR] [--pred-dir DIR] [--out summary.html]
 DATA_DIR comes from cnn_data.py. Needs numpy and PyTorch (python3 sscnn.py setup makes them).
 """
@@ -64,6 +87,8 @@ from cnn_data import GROUPS, NAME, normalise, resample   # noqa: E402
 
 SHORT = ('junk', 'ss', 'likely')
 SHIFT = 4
+FULL_KINDS = ('map', 'sub')   # the runs at full resolution: an entry's map and its composition variant
+PAIR_MAP_WEIGHT = 3.0         # a pair batch draws a full-resolution run this many times as often as a variant's
 SURFACE, TEXT1, TEXT2, HAIR = '#fcfcfb', '#0b0b0b', '#52514e', '#e4e3df'
 
 
@@ -85,7 +110,7 @@ class Block(nn.Module):
 
 
 class Net(nn.Module):
-    def __init__(self, cin=3, width=32, dropout=0.3):
+    def __init__(self, cin=3, width=32, dropout=0.3, embed=0):
         super().__init__()
         w = width
         self.stem = nn.Sequential(nn.Conv2d(cin, w, 3, 1, 1, bias=False), gn(w), nn.ReLU())   # full resolution
@@ -93,9 +118,21 @@ class Net(nn.Module):
         self.body = nn.Sequential(*[Block(ch[i], ch[i + 1], 2) for i in range(5)])          # 160 -> 5 px
         self.drop = nn.Dropout(dropout)
         self.head = nn.Linear(ch[-1], 2)       # logits: protein; secondary structure given protein
+        # the same-object head (embed > 0), made last: the layers above start from the same weights without it
+        self.embed = nn.Linear(ch[-1], embed) if embed else None
+        self.pair = nn.Sequential(nn.Linear(2 * embed, embed), nn.ReLU(), nn.Linear(embed, 1)) if embed else None
+
+    def features(self, x):
+        return self.body(self.stem(x)).mean((2, 3))
 
     def forward(self, x):
-        return self.head(self.drop(self.body(self.stem(x)).mean((2, 3))))
+        return self.head(self.drop(self.features(x)))
+
+    def pair_logits(self, ea, eb):
+        """The log-odds that two classes are one object, for every embedding of ea (n, d) with every one of eb (m, d):
+        (n, m). Symmetric in the two classes."""
+        u, v = ea[:, None, :], eb[None, :, :]
+        return self.pair(torch.cat([(u - v).abs(), u * v], -1)).squeeze(-1)
 
 
 def group_probs(lg):
@@ -142,13 +179,37 @@ def unit_noise(D, gen):
     return N / (N.std() + 1e-12)
 
 
-def noise_aug(v, gen, a):
-    """The fewer-particles and background augmentations of one class (3 channels: average, even, odd)."""
+def noise_rms(v):
+    """A class's noise (even - odd)/2 and its rms per radius."""
+    ri, cnt, _ = rings(v.shape[-1])
+    D = 0.5 * (v[1] - v[2])                                 # the noise of the average
+    return D, torch.sqrt(torch.bincount(ri.flatten(), weights=(D ** 2).flatten(), minlength=len(cnt)) / cnt.clamp(min=1))
+
+
+def mask_radius(rms, n):
+    """The radius (pixels) where a masked class's noise stops, below a quarter of its level (None: it does not), and
+    that level."""
+    level = rms[2:n // 4].median()
+    out = torch.nonzero((rms < 0.25 * level) & (torch.arange(len(rms)) > n // 8))
+    return (float(out[0]) if len(out) else None), level
+
+
+def common_radius(xb, gen):
+    """One radius for the background noise of every class of a batch, between the widest mask among them and the whole
+    box (None: no class is masked): the classes then end at one radius, as those of one dataset do."""
+    n = xb.shape[-1]
+    r = [mask_radius(noise_rms(v)[1], n)[0] for v in xb]
+    r = [x for x in r if x is not None]
+    return max(r) + 8 + (0.72 * n - max(r) - 8) * float(torch.rand(1, generator=gen)) if r else None
+
+
+def noise_aug(v, gen, a, r_out=None):
+    """The fewer-particles and background augmentations of one class (3 channels: average, even, odd); with r_out, the
+    background noise always, out to that radius."""
     n = v.shape[-1]
     ri, cnt, inner = rings(n)
     avg, ev, od = v[0].clone(), v[1].clone(), v[2].clone()
-    D = 0.5 * (ev - od)                                     # the noise of the average
-    rms = torch.sqrt(torch.bincount(ri.flatten(), weights=(D ** 2).flatten(), minlength=len(cnt)) / cnt.clamp(min=1))
+    D, rms = noise_rms(v)
     if rms.max() <= 0:
         return v
     if torch.rand(1, generator=gen) < a.aug_noise:
@@ -158,13 +219,11 @@ def noise_aug(v, gen, a):
         env = rms[ri]
         add_e, add_o = amp * unit_noise(D, gen) * env, amp * unit_noise(D, gen) * env
         ev, od, avg = ev + add_e, od + add_o, avg + 0.5 * (add_e + add_o)
-    if torch.rand(1, generator=gen) < a.aug_bg:
-        level = rms[2:n // 4].median()
-        r = torch.arange(len(rms))
-        out = torch.nonzero((rms < 0.25 * level) & (r > n // 8))
-        if len(out):                                        # a masked class: where its noise stops
-            r_mask = float(out[0])
-            r_out = r_mask + 8 + (0.72 * n - r_mask - 8) * float(torch.rand(1, generator=gen))
+    if r_out is not None or torch.rand(1, generator=gen) < a.aug_bg:
+        r_mask, level = mask_radius(rms, n)
+        if r_mask is not None:                              # a masked class: where its noise stops
+            if r_out is None:
+                r_out = r_mask + 8 + (0.72 * n - r_mask - 8) * float(torch.rand(1, generator=gen))
             rf = ri.float()
             w = ((rf - r_mask) / 4).clamp(0, 1) * ((r_out - rf) / 4).clamp(0, 1)
             add_e, add_o = level * unit_noise(D, gen) * w, level * unit_noise(D, gen) * w
@@ -174,12 +233,12 @@ def noise_aug(v, gen, a):
     return torch.stack([(avg - m) / s, (ev - m) / s, (od - m) / s])
 
 
-def augment(xb, gen, a):
+def augment(xb, gen, a, r_out=None):
     out = torch.empty_like(xb)
     for i in range(len(xb)):
         v = xb[i]
-        if v.shape[0] == 3 and (a.aug_noise > 0 or a.aug_bg > 0):
-            v = noise_aug(v, gen, a)
+        if v.shape[0] == 3 and (a.aug_noise > 0 or a.aug_bg > 0 or r_out is not None):
+            v = noise_aug(v, gen, a, r_out)
         v = torch.rot90(v, int(torch.randint(4, (1,), generator=gen)), (1, 2))
         if torch.rand(1, generator=gen) < 0.5:
             v = torch.flip(v, (2,))
@@ -232,12 +291,86 @@ def group_weights(lab, idx):
     return wk[lab]
 
 
-def train_model(X, lab, pf, tr, va, a, device, log, tag):
-    """One model trained on tr for a.epochs; validation loss per epoch on va (no augmentation, no averaging)."""
+def pair_meta(meta):
+    """Per class, as integers: its object (the 3D object its run's particles are projections of; the entry in data
+    collected before the composition runs), its entry and its run; whether its run is at full resolution; its
+    noise per pixel (as a 150 A particle's SNR) and its particle's diameter."""
+    ids = lambda v: np.unique(np.array(v), return_inverse=True)[1]   # noqa: E731
+    return {'obj': ids([m.get('object') or m['entry'] for m in meta]), 'entry': ids([m['entry'] for m in meta]),
+            'run': ids([m['run'] for m in meta]), 'full': np.array([m['kind'] in FULL_KINDS for m in meta]),
+            'snr': np.array([float(m.get('snr_px') or m['snr'] or 'nan') for m in meta]),
+            'diam': np.array([float(m.get('diam_A') or 'nan') for m in meta]), 'real': is_real(meta)}
+
+
+def is_real(meta):
+    """Per class, whether it is a real class average with a label given by hand (cnn_data.py --labels): its 3D object
+    is not known, so it takes no part in the same-object head."""
+    return np.array([m['kind'] == 'real' for m in meta])
+
+
+class PairSampler:
+    """Pair batches for the same-object head from the protein classes among tr: whole entries at random until
+    a.pair_objects objects (an entry's map and its composition variant come together), a.pair_per classes of each,
+    from different runs of the object as far as it has them, a full-resolution run PAIR_MAP_WEIGHT times as likely to
+    be drawn as a variant's. An object needs protein classes in two runs."""
+
+    def __init__(self, pm, lab, tr, a):
+        self.rng = np.random.default_rng(a.seed)
+        self.nobj, self.per = a.pair_objects, a.pair_per
+        runs, self.w, entry = {}, {}, {}
+        for i in tr[(lab[tr] > 0) & ~pm['real'][tr]]:
+            runs.setdefault(int(pm['obj'][i]), {}).setdefault(int(pm['run'][i]), []).append(i)
+            self.w[int(pm['run'][i])] = PAIR_MAP_WEIGHT if pm['full'][i] else 1.0
+            entry[int(pm['obj'][i])] = int(pm['entry'][i])
+        self.runs = {o: {r: np.array(ix) for r, ix in d.items()} for o, d in runs.items() if len(d) > 1}
+        self.by_entry = {}
+        for o in sorted(self.runs):
+            self.by_entry.setdefault(entry[o], []).append(o)
+        self.entries = sorted(self.by_entry)
+
+    def batch(self):
+        """The classes of a pair batch, their objects and their runs; None with fewer than two objects."""
+        if len(self.runs) < 2:
+            return None
+        objs = []
+        for e in self.rng.permutation(len(self.entries)):
+            objs += self.by_entry[self.entries[e]]
+            if len(objs) >= self.nobj:
+                break
+        idx, obj, run = [], [], []
+        for o in objs[:self.nobj]:
+            rs = list(self.runs[o])
+            order = np.argsort(-self.rng.random(len(rs)) ** (1 / np.array([self.w[r] for r in rs])))   # weighted, no repeats
+            take = np.bincount(np.arange(self.per) % len(rs), minlength=len(rs))    # classes of the first run, the second, ...
+            for k, c in zip(order, take):
+                pick = self.rng.choice(self.runs[o][rs[k]], min(int(c), len(self.runs[o][rs[k]])), replace=False)
+                idx += pick.tolist()
+                obj += [o] * len(pick)
+                run += [rs[k]] * len(pick)
+        return np.array(idx), torch.tensor(obj), torch.tensor(run)
+
+
+def pair_loss(lq, obj, run):
+    """Cross-entropy of the same-object log-odds lq (n, n) over the pairs of classes from different runs; the pairs of
+    one object and the pairs of two objects weigh the same."""
+    i, j = torch.triu_indices(len(obj), len(obj), 1, device=lq.device)
+    ok = run[i] != run[j]
+    y, l = (obj[i] == obj[j]).float()[ok], lq[i, j][ok]
+    w = torch.where(y > 0, 0.5 / y.sum().clamp(min=1), 0.5 / (1 - y).sum().clamp(min=1))
+    return (F.binary_cross_entropy_with_logits(l, y, reduction='none') * w).sum() / w.sum().clamp(min=1e-12)
+
+
+def train_model(X, lab, pf, tr, va, a, device, log, tag, pm=None):
+    """One model trained on tr for a.epochs; validation loss per epoch on va (no augmentation, no averaging). With pm
+    (pair_meta), the same-object head is trained as well, on a pair batch per step."""
     torch.manual_seed(a.seed)
     gen = torch.Generator().manual_seed(a.seed)
+    gen_p = torch.Generator().manual_seed(a.seed + 1)       # the pair batches' augmentation: gen's draws stay as without them
+    sampler = PairSampler(pm, lab, tr, a) if pm is not None else None
+    if sampler and len(sampler.runs) < 2:                   # too few objects among tr: a model without the head
+        sampler = None
     nch = 1 if a.channels == 'avg' else 3
-    model = Net(nch, a.width, a.dropout).to(device)
+    model = Net(nch, a.width, a.dropout, a.embed if sampler else 0).to(device)
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=a.wd)
     spe = math.ceil(len(tr) / a.batch)
     total, warm = a.epochs * spe, max(1, spe)
@@ -251,27 +384,259 @@ def train_model(X, lab, pf, tr, va, a, device, log, tag):
         model.train()
         t0 = time.time()
         perm = tr[torch.randperm(len(tr), generator=gen).numpy()]
-        tot, nb = 0.0, 0
+        tot, totp, nb = 0.0, 0.0, 0
         for i in range(0, len(perm), a.batch):
             b = perm[i:i + a.batch]
             if len(b) < 2:
                 continue
             xb = augment(X[b].float(), gen, a)[:, :nch].to(device)    # augmented on all 3 channels, then cut
+            pb = sampler.batch() if sampler else None
+            if pb is not None:                                        # the pair batch, behind the batch
+                xp = X[pb[0]].float()
+                xb = torch.cat([xb, augment(xp, gen_p, a, common_radius(xp, gen_p))[:, :nch].to(device)])
             with autocast(device):
-                lg = model(xb)
+                f = model.drop(model.features(xb))
+                lg = model.head(f[:len(b)])
+                lq = model.pair_logits(*[model.embed(f[len(b):])] * 2) if pb is not None else None
             loss = loss_fn(lg.float(), pft[b].to(device), labt[b].to(device), wt[b].to(device))
+            lpair = pair_loss(lq.float(), pb[1].to(device), pb[2].to(device)) if pb is not None else None
             opt.zero_grad(set_to_none=True)
-            loss.backward()
+            (loss if lpair is None else loss + a.pair_weight * lpair).backward()
             opt.step()
             sched.step()
-            tot, nb = tot + loss.item(), nb + 1
+            tot, totp, nb = tot + loss.item(), totp + (lpair.item() if lpair is not None else 0.0), nb + 1
         vl = float('nan')
         if len(va) and ((ep + 1) % a.eval_every == 0 or ep + 1 == a.epochs):
             vl = eval_loss(logits_of(model, X, va, device, a.batch * 2, False, nch), pf[va], lab[va], wva[va])
         curve.append((tag, ep + 1, tot / max(nb, 1), vl))
-        log(f'{tag} epoch {ep + 1:3d}/{a.epochs}: train loss {tot / max(nb, 1):.4f}, validation loss {vl:.4f}, '
-            f'{time.time() - t0:.1f} s')
+        log(f'{tag} epoch {ep + 1:3d}/{a.epochs}: train loss {tot / max(nb, 1):.4f}, '
+            + (f'same-object loss {totp / max(nb, 1):.4f}, ' if sampler else '')
+            + f'validation loss {vl:.4f}, {time.time() - t0:.1f} s')
     return model, curve, nch
+
+
+# ------------------------------------------------------------------ same object: log-odds, grouping, evaluation
+MIX_CLASSES = (5, 20)     # classes an object gives a made-up selection (fewer when it has fewer)
+MIX_OBJECTS = 4           # objects of a made-up selection at most
+
+
+@torch.no_grad()
+def embeds_of(model, X, idx, device, bs, nch=None):
+    """The same-object embeddings of the classes idx under each of the 8 rotations and mirrors: (8, len(idx), d)."""
+    model.eval()
+    out = []
+    for i in range(0, len(idx), bs):
+        xb = X[idx[i:i + bs]].to(device).float()[:, :nch]
+        with autocast(device):
+            out.append(torch.stack([model.embed(model.features(v)) for v in d4(xb)]).float())
+    return torch.cat(out, 1)
+
+
+@torch.no_grad()
+def same_logits(model, E, chunk=256):
+    """The log-odds that two classes are one object, for every pair of the classes of E (embeds_of): the pair head
+    averaged over the 8 rotations and mirrors, each applied to both classes. (n, n), symmetric."""
+    model.eval()
+    n = E.shape[1]
+    L = torch.zeros(n, n)
+    for k in range(E.shape[0]):
+        for i in range(0, n, chunk):
+            L[i:i + chunk] += model.pair_logits(E[k, i:i + chunk], E[k]).float().cpu()
+    L = (L / E.shape[0]).numpy().astype(np.float64)
+    return 0.5 * (L + L.T)
+
+
+def cluster_same(L, min_group=2):
+    """Classes grouped into objects by their pairwise same-object log-odds L (n, n; symmetric), so as to make the sum
+    of the log-odds within groups large. The two groups with the largest mean log-odds between their classes are
+    merged while that mean is above 0 (every class starts as its own group); then, class by class until none moves, a
+    class goes to the group that raises the sum most, or stands alone when its own group lowers it and no group raises
+    it. Returns each class's object (1, 2, ... by falling number of classes; 0: in no group of at least min_group
+    classes) and the number of objects."""
+    n = len(L)
+    if n == 0:
+        return np.zeros(0, int), 0
+    S = np.array(L, float)
+    np.fill_diagonal(S, 0.0)
+    L0 = S.copy()
+    lab, size, alive = np.arange(n), np.ones(n), np.ones(n, bool)
+    while alive.sum() > 1:
+        M = S / np.outer(size, size)
+        M[~alive], M[:, ~alive] = -np.inf, -np.inf
+        np.fill_diagonal(M, -np.inf)
+        g, h = np.unravel_index(np.argmax(M), M.shape)
+        if not M[g, h] > 0:
+            break
+        S[g] += S[h]
+        S[:, g] += S[:, h]
+        S[g, g] = 0.0
+        size[g] += size[h]
+        alive[h] = False
+        lab[lab == h] = g
+    for _ in range(50):                                     # every move raises the sum, so this ends
+        moved = False
+        for i in range(n):
+            ids = np.unique(lab)
+            tot = np.array([L0[i, lab == g].sum() for g in ids])               # with each group; L0[i, i] is 0
+            own, best = tot[ids == lab[i]][0], int(np.argmax(tot))
+            if tot[best] > max(own, 0.0) + 1e-9 and ids[best] != lab[i]:
+                lab[i], moved = ids[best], True
+            elif own < -1e-9 and tot[best] <= 0:
+                lab[i], moved = lab.max() + 1, True
+        if not moved:
+            break
+    ids, cnt = np.unique(lab, return_counts=True)
+    keep = [g for g, c in sorted(zip(ids, cnt), key=lambda t: (-t[1], t[0])) if c >= min_group]
+    out = np.zeros(n, int)
+    for k, g in enumerate(keep):
+        out[lab == g] = k + 1
+    return out, len(keep)
+
+
+def object_support(L, objects):
+    """Per class, the mean probability of being the same object as the other classes of its object; for a class in
+    none, the largest such mean over the objects (nan without objects)."""
+    P = 1 / (1 + np.exp(-L))
+    out = np.full(len(L), np.nan)
+    for i in range(len(L)):
+        others = np.arange(len(L)) != i
+        v = [P[i, (objects == g) & others].mean() for g in ((objects[i],) if objects[i] else range(1, objects.max() + 1))
+             if ((objects == g) & others).any()]
+        if v:
+            out[i] = max(v)
+    return out
+
+
+def rank_auc(pos, neg):
+    """The AUC of pos against neg by ranks (ties count half): T.auc for sets too large for its table of all pairs."""
+    if len(pos) == 0 or len(neg) == 0:
+        return float('nan')
+    _, inv, cnt = np.unique(np.concatenate([pos, neg]), return_inverse=True, return_counts=True)
+    rank = (np.cumsum(cnt) - cnt)[inv] + (cnt[inv] + 1) / 2
+    return float((rank[:len(pos)].sum() - len(pos) * (len(pos) + 1) / 2) / (len(pos) * len(neg)))
+
+
+def adjusted_rand(u, v):
+    """The adjusted Rand index of two groupings of the same classes (1: the same; about 0: as by chance)."""
+    u, v = np.unique(u, return_inverse=True)[1], np.unique(v, return_inverse=True)[1]
+    c2 = lambda x: (x * (x - 1) / 2).sum()   # noqa: E731
+    tab = np.zeros((u.max() + 1, v.max() + 1))
+    np.add.at(tab, (u, v), 1)
+    both, su, sv, tot = c2(tab), c2(tab.sum(1)), c2(tab.sum(0)), len(u) * (len(u) - 1) / 2
+    exp, top = su * sv / max(tot, 1), 0.5 * (su + sv)
+    return 1.0 if top == exp else float((both - exp) / (top - exp))
+
+
+PAIR_KINDS = ('same object', 'same complex, a part missing', 'unrelated')
+
+
+def pair_sets(L, pm, ix):
+    """The log-odds of the pairs of the classes ix (L their matrix) from different runs, and per pair: its kind
+    (PAIR_KINDS), whether both classes are from full-resolution runs, whether their particles' diameters are within
+    25%, and whether their runs' noise per pixel is within a factor of 2 (as SNR)."""
+    i, j = np.triu_indices(len(ix), 1)
+    ok = pm['run'][ix[i]] != pm['run'][ix[j]]
+    i, j = i[ok], j[ok]
+    gi, gj = ix[i], ix[j]
+    kind = np.where(pm['obj'][gi] == pm['obj'][gj], 0, np.where(pm['entry'][gi] == pm['entry'][gj], 1, 2))
+    ratio = lambda v: np.maximum(v[gi], v[gj]) / np.minimum(v[gi], v[gj])   # noqa: E731
+    return {'l': L[i, j].astype(np.float32), 'kind': kind.astype(np.int8), 'full': pm['full'][gi] & pm['full'][gj],
+            'size': ratio(pm['diam']) <= 1.25, 'noise': ratio(pm['snr']) <= 2.0}
+
+
+def pair_metrics(p):
+    """What the same-object head does on the pairs p (pair_sets): AUCs, and the share called the same (log-odds > 0)."""
+    l, k = p['l'], p['kind']
+    called = lambda s: float((l[s] > 0).mean()) if s.any() else float('nan')   # noqa: E731
+    out = {}
+    for name, sel in (('all', np.ones(len(l), bool)), ('full_resolution', p['full'])):
+        s = [sel & (k == q) for q in range(3)]
+        out[name] = {'pairs': [int(x.sum()) for x in s], 'auc_same_vs_unrelated': rank_auc(l[s[0]], l[s[2]]),
+                     'auc_same_vs_part_missing': rank_auc(l[s[0]], l[s[1]]), 'called_same': [called(x) for x in s]}
+    u = k == 2
+    out['unrelated_called_same'] = {'similar_size': called(u & p['size']), 'other_size': called(u & ~p['size']),
+                                    'similar_noise': called(u & p['noise']), 'other_noise': called(u & ~p['noise'])}
+    return out
+
+
+def mixtures(L, pm, ix, nmix, rng, min_group, fold):
+    """nmix made-up selections from the classes ix (L their same-object log-odds): 1 to MIX_OBJECTS objects of
+    different entries, or (half of those with two or more, where an entry has both) an entry's map and its composition
+    variant among them; MIX_CLASSES classes of each object from its full-resolution runs; grouped by cluster_same.
+    Per selection: fold, kind, objects, estimated objects, classes, adjusted Rand index."""
+    obj, ent = pm['obj'][ix], pm['entry'][ix]
+    pool, by_entry = {}, {}
+    for o in np.unique(obj[pm['full'][ix]]):
+        k = np.where((obj == o) & pm['full'][ix])[0]
+        if len(k) >= MIX_CLASSES[0]:
+            pool[o] = k
+            by_entry.setdefault(ent[k[0]], []).append(o)
+    ents, rows = sorted(by_entry), []
+    for _ in range(nmix if ents else 0):
+        nobj = int(rng.integers(1, min(MIX_OBJECTS, len(ents)) + 1))
+        es = [ents[k] for k in rng.permutation(len(ents))[:nobj]]
+        two = [e for e in es if len(by_entry[e]) > 1]
+        if nobj > 1 and two and rng.random() < 0.5:
+            e = two[int(rng.integers(len(two)))]
+            objs, kind = by_entry[e][:2] + [by_entry[x][0] for x in es if x != e][:nobj - 2], 'a part missing'
+        else:
+            objs = [by_entry[e][int(rng.integers(len(by_entry[e])))] for e in es]
+            kind = 'unrelated' if nobj > 1 else 'one object'
+        sel, truth = [], []
+        for q, o in enumerate(objs):
+            k = rng.choice(pool[o], min(len(pool[o]), int(rng.integers(MIX_CLASSES[0], MIX_CLASSES[1] + 1))), replace=False)
+            sel += k.tolist()
+            truth += [q] * len(k)
+        est, nest = cluster_same(L[np.ix_(sel, sel)], min_group)
+        rows.append((fold, kind, nobj, nest, len(sel), adjusted_rand(truth, np.where(est > 0, est, -1 - np.arange(len(est))))))
+    return rows
+
+
+def mixture_metrics(rows):
+    """The made-up selections by their true number of objects and by kind: how many, the share with the number
+    estimated right, the mean estimate, the mean adjusted Rand index; and the table of true against estimated."""
+    def line(sel):
+        r = [x for x in rows if sel(x)]
+        return {'selections': len(r), 'right': float(np.mean([x[2] == x[3] for x in r])) if r else float('nan'),
+                'mean_estimated': float(np.mean([x[3] for x in r])) if r else float('nan'),
+                'mean_adjusted_rand': float(np.mean([x[5] for x in r])) if r else float('nan')}
+    nmax = max([x[3] for x in rows] + [MIX_OBJECTS])
+    return {'by_objects': {str(k): line(lambda x, k=k: x[2] == k) for k in range(1, MIX_OBJECTS + 1)},
+            'by_kind': {k: line(lambda x, k=k: x[1] == k) for k in ('one object', 'unrelated', 'a part missing')},
+            'all': line(lambda x: True),
+            'true_by_estimated': [[sum(1 for x in rows if x[2] == t and x[3] == e) for e in range(nmax + 1)]
+                                  for t in range(1, MIX_OBJECTS + 1)]}
+
+
+def same_object_tables(so):
+    """The same-object results as tables (header, rows) for the reports."""
+    pct = lambda v: 'n/a' if not np.isfinite(v) else f'{100 * v:.0f}'   # noqa: E731
+    p, m = so['pairs'], so['mixtures']
+    pairs = (['pairs from different runs'] + [f'{k} pairs' for k in ('same', 'part missing', 'unrelated')]
+             + ['AUC same vs unrelated', 'AUC same vs part missing'] + [f'% {k} called same' for k in ('same', 'part missing', 'unrelated')],
+             [[name] + q['pairs'] + [fmt(q['auc_same_vs_unrelated']), fmt(q['auc_same_vs_part_missing'])] + [pct(v) for v in q['called_same']]
+              for name, q in (('all held-out protein classes', p['all']), ('both from full-resolution runs', p['full_resolution']))])
+    u = p['unrelated_called_same']
+    shortcut = (['unrelated pairs called same (%)', 'similar', 'other'],
+                [['size (diameters within 25%)', pct(u['similar_size']), pct(u['other_size'])],
+                 ['noise (noise per pixel within a factor 2, as SNR)', pct(u['similar_noise']), pct(u['other_noise'])]])
+    row = lambda name, q: [name, q['selections'], pct(q['right']), fmt(q['mean_estimated'], 2), fmt(q['mean_adjusted_rand'], 2)]   # noqa: E731
+    mix = (['made-up selections', 'selections', '% number right', 'mean estimated', 'mean adjusted Rand'],
+           [row(f'{k} object' + ('s' if k != '1' else ''), q) for k, q in m['by_objects'].items()]
+           + [row(f'kind: {k}', q) for k, q in m['by_kind'].items()] + [row('all', m['all'])])
+    t = m['true_by_estimated']
+    conf = (['true \\ estimated objects'] + [str(e) for e in range(len(t[0]))], [[k + 1] + r for k, r in enumerate(t)])
+    return pairs, shortcut, mix, conf
+
+
+SAME_NOTE = ('A pair is called the same when its log-odds are above 0. Classes of one dataset share a noise level and '
+             'often a size: unrelated pairs called the same more often when similar in noise or size mean too few objects '
+             'on real data. The selections are of true protein classes of held-out objects, from their full-resolution runs.')
+
+
+def text_table(header, rows):
+    w = [max(len(str(r[k])) for r in [header] + rows) for k in range(len(header))]
+    return ['  ' + '  '.join(f'{str(v):<{w[k]}s}' if k == 0 else f'{str(v):>{w[k]}s}' for k, v in enumerate(r)) for r in [header] + rows]
 
 
 # ------------------------------------------------------------------ metrics
@@ -297,14 +662,18 @@ SNR_BANDS = ('< 0.003', '0.003-0.01', '>= 0.01')
 
 
 def snr_band(m):
+    if m['kind'] == 'real':                        # no known noise level: in no band
+        return 'real'
     s = float(m.get('snr_px') or m['snr'])         # the noise per pixel as a 150 A particle's SNR (older data: snr)
     return SNR_BANDS[0] if s < 0.003 else (SNR_BANDS[1] if s < 0.01 else SNR_BANDS[2])
 
 
 def stratum(m):
+    if m['kind'] == 'real':
+        return f'real, labelled {GROUPS[int(m["label"])].replace("_", " ")}'
     if int(m['label']) == 0:
         return f'junk class, mostly {m["junk_kind"] or "?"}' if m['junk_kind'] else 'junk class'
-    kind = 'full map' if m['kind'] == 'map' else f'{m["kind"]}{m["cutoff"]}'
+    kind = {'map': 'full map', 'sub': 'full map, a part missing'}.get(m['kind'], f'{m["kind"]}{m["cutoff"]}')
     return f'{kind}, SNR {snr_band(m)}'
 
 
@@ -378,7 +747,7 @@ def tile(img, cap, tip):
             f'style="display:block;border-radius:3px"><div class="cap">{cap}</div></div>')
 
 
-def cv_html(path, title, intro, mt, folds_rows, entry_rows, strata_rows, X, meta, P, lab, ngal, snr_line=''):
+def cv_html(path, title, intro, mt, folds_rows, entry_rows, strata_rows, X, meta, P, lab, ngal, snr_line='', so=None):
     pred = P.argmax(1)
     c = np.array(mt['confusion'])
     body = f'<p>{html.escape(intro)}</p>'
@@ -391,6 +760,8 @@ def cv_html(path, title, intro, mt, folds_rows, entry_rows, strata_rows, X, meta
     body += '<h2>Per fold</h2>' + table(['fold', 'entries', 'classes', 'balanced accuracy', 'AUC protein', 'AUC ss'], folds_rows)
     body += '<h2>Per entry</h2>' + table(['entry', 'classes', 'balanced accuracy', 'AUC protein', 'AUC ss'], entry_rows)
     body += '<h2>By kind of class</h2>' + table(['class kind', 'classes', '% junk', '% ss', '% likely'], strata_rows)
+    if so:
+        body += f'<h2>Same object</h2><p>{html.escape(SAME_NOTE)}</p>' + ''.join(table(h, r) for h, r in same_object_tables(so))
     body += ('<h2>Errors</h2><p>Per label and wrong prediction, the classes predicted most confidently. Caption: run, class; '
              'the wrong group\'s probability; helix visibility (12-6 A) or the junk kind; particles (junk).</p>')
     for i in range(3):
@@ -451,11 +822,19 @@ def cmd_train(a):
     X = torch.from_numpy(np.array(xm))                     # float16, all 3 channels in memory (augmentation needs the halves)
     lab = np.array([int(m['label']) for m in meta])
     pf = np.array([float(m['protein_frac']) for m in meta], np.float32)
+    real = is_real(meta)
     log(f'{time.strftime("%Y-%m-%d %H:%M")} train: {len(meta)} classes ({", ".join(f"{(lab == k).sum()} {g}" for k, g in enumerate(GROUPS))}), '
-        f'{len(info["entries"])} entries; device {device}, torch {torch.__version__}; {vars(a)}')
+        f'{len(info["entries"])} entries' + (f', {real.sum()} of the classes real, of {len({m["entry"] for m in meta if m["kind"] == "real"})} datasets' if real.any() else '')
+        + f'; device {device}, torch {torch.__version__}; {vars(a)}')
+    pm = pair_meta(meta) if a.pair_weight > 0 and a.embed > 0 else None      # --embed 0 is also no head
+    if pm is not None and len(PairSampler(pm, lab, np.arange(len(meta)), a).runs) < 2:
+        log('WARNING: fewer than two objects with protein classes in two runs: no same-object head')
+        pm = None
     cfg = {'width': a.width, 'dropout': a.dropout, 'channels': a.channels, 'aug_noise': a.aug_noise,
            'aug_noise_min': a.aug_noise_min, 'aug_bg': a.aug_bg, 'box': info['box'], 'smpd': info['smpd'],
            'groups': list(GROUPS), 'epochs': a.epochs, 'batch': a.batch, 'lr': a.lr, 'wd': a.wd, 'seed': a.seed,
+           'embed': a.embed if pm is not None else 0, 'pair_weight': a.pair_weight if pm is not None else 0.0,
+           'pair_objects': a.pair_objects, 'pair_per': a.pair_per, 'min_group': a.min_group,
            'data': os.path.abspath(a.data), 'data_counts': info['counts'], 'entries': info['entries'],
            'label_rule': info['label_rule']}
     summary = {}
@@ -465,17 +844,22 @@ def cmd_train(a):
         if len(groups) < a.folds:
             raise SystemExit(f'{len(groups)} {key}s for {a.folds} folds: use fewer folds' +
                              (' or --split run to test the mechanics' if key == 'entry' else ''))
-        order = np.random.default_rng(a.seed).permutation(len(groups))
-        fold_of = {groups[g]: i % a.folds for i, g in enumerate(order)}
+        real_groups = sorted({m[key] for m in meta if m['kind'] == 'real'}) if key == 'entry' else []
+        sim_groups = [g for g in groups if g not in real_groups]     # their folds are those of a run without real data
+        order = np.random.default_rng(a.seed).permutation(len(sim_groups))
+        fold_of = {sim_groups[g]: i % a.folds for i, g in enumerate(order)}
+        order = np.random.default_rng(a.seed + 1).permutation(len(real_groups))
+        fold_of.update({real_groups[g]: i % a.folds for i, g in enumerate(order)})
         fold = np.array([fold_of[m[key]] for m in meta])
         if key == 'run':
             log('WARNING: folds of runs, not entries; the same protein is in training and validation, so these numbers '
                 'only test the mechanics')
         P = np.zeros((len(meta), 3))
-        curves, folds_rows, fold_metrics = [], [], []
+        curves, folds_rows, fold_metrics, pair_parts, mix_rows = [], [], [], [], []
+        mix_rng = np.random.default_rng(a.seed)
         for f in range(a.folds):
             tr, va = np.where(fold != f)[0], np.where(fold == f)[0]
-            model, curve, _ = train_model(X, lab, pf, tr, va, a, device, log, f'fold {f + 1}/{a.folds}')
+            model, curve, _ = train_model(X, lab, pf, tr, va, a, device, log, f'fold {f + 1}/{a.folds}', pm)
             curves += curve
             P[va] = group_probs(logits_of(model, X, va, device, a.batch * 2, True, nch))
             mt_tr = metrics(group_probs(logits_of(model, X, tr, device, a.batch * 2, False, nch)), lab[tr])
@@ -486,6 +870,20 @@ def cmd_train(a):
                                fmt(mt['auc_protein_vs_junk']), fmt(mt['auc_ss_vs_likely'])])
             log(f'fold {f + 1}: validation balanced accuracy {fmt(mt["balanced_accuracy"])}, training (no augmentation) '
                 f'{fmt(mt_tr["balanced_accuracy"])}')
+            if a.keep_folds:
+                torch.save({'state': {k: v.cpu() for k, v in model.state_dict().items()}, 'config': plain(dict(cfg, fold=f + 1))},
+                           os.path.join(a.out, f'cv_fold{f + 1}.pt'))
+            if model.pair is not None and ((lab[va] > 0) & ~real[va]).any():   # the same-object head on the held-out
+                ix = va[(lab[va] > 0) & ~real[va]]                             # simulated protein classes
+                L = same_logits(model, embeds_of(model, X, ix, device, a.batch * 2, nch))
+                if a.keep_folds:                              # ix: the classes' rows in the data; L their log-odds
+                    np.savez_compressed(os.path.join(a.out, f'cv_same_fold{f + 1}.npz'), ix=ix, L=L.astype(np.float32))
+                pair_parts.append(pair_sets(L, pm, ix))
+                mix_rows += mixtures(L, pm, ix, a.mixtures, mix_rng, a.min_group, f + 1)
+                q = pair_metrics(pair_parts[-1])['all']
+                fold_metrics[-1]['same_object'] = q
+                log(f'fold {f + 1}: same object, {len(ix)} held-out protein classes: AUC against unrelated '
+                    f'{fmt(q["auc_same_vs_unrelated"])}, against a part missing {fmt(q["auc_same_vs_part_missing"])}')
         mt = metrics(P, lab)
         entry_rows = []
         for e in sorted({m['entry'] for m in meta}):
@@ -511,23 +909,39 @@ def cmd_train(a):
                     + '; '.join(f'{b}: {fmt(v)} ({ns}/{nl})' for b, ns, nl, v in by_snr)
                     + f'; overall {fmt(mt["auc_ss_vs_likely"])}. If the bands are well below the overall AUC, the network reads '
                     + 'the noise level rather than the secondary structure.')
+        so, so_lines = None, []
+        if pair_parts:
+            so = {'pairs': pair_metrics({k: np.concatenate([q[k] for q in pair_parts]) for k in pair_parts[0]}),
+                  'mixtures': mixture_metrics(mix_rows)}
+            so_lines = ['', 'Same object:'] + [l for h, r in same_object_tables(so) for l in text_table(h, r) + ['']] + ['  ' + SAME_NOTE]
+            with open(os.path.join(a.out, 'cv_mixtures.tsv'), 'w') as f:
+                f.write('fold\tkind\tobjects\testimated\tclasses\tadjusted_rand\n')
+                for r in mix_rows:
+                    f.write('\t'.join(str(v) for v in r[:5]) + f'\t{r[5]:.4f}\n')
         intro = (f'{a.folds}-fold cross-validation by {key}; every class predicted by the model that did not train on it. '
                  f'{len(meta)} classes from {len(info["entries"])} entries; {a.epochs} epochs, width {a.width}, channels '
                  f'{a.channels}. Labels: {info["label_rule"]}.')
-        lines = [intro, ''] + report_lines(mt, 'All classes (out of fold):') + ['  ' + snr_line, '', 'Per fold:'] + \
+        real_lines = []
+        if real.any():                       # how the real classes do, and the simulated ones without them
+            real_lines = [''] + report_lines(metrics(P[real], lab[real]), 'Real classes, labelled by hand (out of fold: their dataset held out):')
+            if (~real).any():
+                real_lines += [''] + report_lines(metrics(P[~real], lab[~real]), 'Simulated classes (out of fold):')
+        lines = [intro, ''] + report_lines(mt, 'All classes (out of fold):') + ['  ' + snr_line] + real_lines + ['', 'Per fold:'] + \
             ['  ' + '  '.join(str(v) for v in r) for r in folds_rows] + ['', 'Per entry:'] + \
             ['  ' + '  '.join(str(v) for v in r) for r in entry_rows] + ['', 'By kind of class (% predicted junk / ss / likely):'] + \
-            [f'  {r[0]:34s} {r[1]:5d}  ' + '  '.join(f'{v:>4s}' for v in r[2:]) for r in strata_rows]
+            [f'  {r[0]:34s} {r[1]:5d}  ' + '  '.join(f'{v:>4s}' for v in r[2:]) for r in strata_rows] + so_lines
         open(os.path.join(a.out, 'cv_report.txt'), 'w').write('\n'.join(lines) + '\n')
         cv_html(os.path.join(a.out, 'cv_report.html'), 'Class-average CNN: cross-validation', intro, mt, folds_rows, entry_rows,
-                strata_rows, xm, meta, P, lab, a.gallery, snr_line)
+                strata_rows, xm, meta, P, lab, a.gallery, snr_line, so)
         log('\n'.join(lines))
         summary = {'folds': a.folds, 'split': key, 'out_of_fold': mt, 'per_fold': fold_metrics,
                    'ss_auc_by_snr': [{'snr': b, 'n_ss': ns, 'n_likely': nl, 'auc': v} for b, ns, nl, v in by_snr]}
+        if so:
+            summary['same_object'] = so
         json.dump(summary, open(os.path.join(a.out, 'cv_metrics.json'), 'w'), indent=1)
     if not a.no_final:
-        model, _, _ = train_model(X, lab, pf, np.arange(len(meta)), np.array([], int), a, device, log, 'final')
-        cfg['cv'] = {k: summary[k] for k in ('folds', 'split', 'out_of_fold')} if summary else None
+        model, _, _ = train_model(X, lab, pf, np.arange(len(meta)), np.array([], int), a, device, log, 'final', pm)
+        cfg['cv'] = {k: summary[k] for k in ('folds', 'split', 'out_of_fold', 'same_object') if k in summary} if summary else None
         cfg = plain(cfg)                     # plain Python values only, so that torch.load(weights_only=True) reads it
         torch.save({'state': {k: v.cpu() for k, v in model.state_dict().items()}, 'config': cfg}, os.path.join(a.out, 'model.pt'))
         log(f'final model: {os.path.join(a.out, "model.pt")}')
@@ -540,7 +954,7 @@ def cmd_predict(a):
     ck = torch.load(a.model, map_location='cpu', weights_only=True)
     cfg = ck['config']
     nch = 1 if cfg['channels'] == 'avg' else 3
-    model = Net(nch, cfg['width'], cfg['dropout'])
+    model = Net(nch, cfg['width'], cfg['dropout'], cfg.get('embed', 0))
     model.load_state_dict(ck['state'])
     model.to(device)
     avg, smpd, _, _ = T.read_mrc(a.stk)
@@ -561,20 +975,37 @@ def cmd_predict(a):
     labels = json.load(open(a.labels)) if a.labels else {}
     pop, res = read_class_doc(a.cls, len(P)) if a.cls else (np.full(len(P), np.nan), np.full(len(P), np.nan))
     nf = lambda v, d=0: '' if not np.isfinite(v) else f'{v:.{d}f}'   # noqa: E731
+    emp = np.array(empty)
+    # the classes not called junk grouped into objects
+    obj, support, nobj = np.zeros(len(P), int), np.full(len(P), np.nan), None
+    sel = np.where((pred > 0) & ~emp)[0]
+    if model.pair is not None and not 0 < a.same_prior < 1:
+        raise SystemExit('--same-prior must be between 0 and 1')
+    if model.pair is not None:
+        nobj = 0
+    if nobj == 0 and len(sel):
+        L = same_logits(model, embeds_of(model, X, sel, device, 32)) + math.log(a.same_prior / (1 - a.same_prior))
+        obj[sel], nobj = cluster_same(L, a.min_group if a.min_group else cfg.get('min_group', 2))
+        support[sel] = object_support(L, obj[sel])
     with open(a.out, 'w') as f:
-        f.write('class\tp_junk\tp_ss\tp_likely\tpredicted\tlabel\tpop\tres_A\n')
+        f.write('class\tp_junk\tp_ss\tp_likely\tpredicted\tlabel\tpop\tres_A' + ('\tobject\tp_same' if nobj is not None else '') + '\n')
         for i in range(len(P)):
             g = 'empty' if empty[i] else GROUPS[pred[i]]
-            f.write(f'{i + 1}\t' + '\t'.join(f'{v:.4f}' for v in P[i]) + f'\t{g}\t{labels.get(str(i + 1), "")}\t{nf(pop[i])}\t{nf(res[i], 1)}\n')
-    emp = np.array(empty)
+            f.write(f'{i + 1}\t' + '\t'.join(f'{v:.4f}' for v in P[i]) + f'\t{g}\t{labels.get(str(i + 1), "")}\t{nf(pop[i])}\t{nf(res[i], 1)}'
+                    + ((f'\t{obj[i]}\t{nf(support[i], 4)}' if i in sel else '\t\t') if nobj is not None else '') + '\n')
     counts = {GROUPS[g]: int(((pred == g) & ~emp).sum()) for g in range(3)}
     counts['empty'] = int(emp.sum())
     kept = float(np.nansum(pop[(pred > 0) & ~emp])) if a.cls else None
     total = float(np.nansum(pop)) if a.cls else None
     print(f'{len(P)} classes at {smpd:.3f} A (model {cfg["smpd"]} A, box {cfg["box"]}): ' + ', '.join(f'{v} {k}' for k, v in counts.items())
           + (f'; particles in protein classes {kept:.0f} of {total:.0f}' if a.cls else '') + f'; written to {a.out}')
+    sizes = [int((obj == g).sum()) for g in range(1, (nobj or 0) + 1)]
+    if nobj is not None:
+        print(f'objects among the {len(sel)} classes not called junk: {nobj}' + (f' ({", ".join(str(n) for n in sizes)} classes)' if nobj else '')
+              + f'; in none: {len(sel) - sum(sizes)}')
     json.dump({'stk': os.path.abspath(a.stk), 'model': os.path.abspath(a.model), 'trained_on': cfg['entries'], 'classes': len(P),
                'counts': counts, 'particles_kept': kept, 'particles_total': total,
+               'objects': nobj, 'object_classes': sizes, 'classes_in_no_object': len(sel) - sum(sizes) if nobj is not None else None,
                'html': os.path.abspath(a.html) if a.html else None, 'tsv': os.path.abspath(a.out),
                'date': time.strftime('%Y-%m-%d %H:%M')},
               open(os.path.splitext(a.out)[0] + '.json', 'w'), indent=1)
@@ -604,6 +1035,20 @@ def cmd_predict(a):
                 tip = f'class {i + 1}: ' + ', '.join(f'{GROUPS[k]} {P[i, k]:.2f}' for k in range(3))
                 tiles.append(tile(avg[i], cap, tip))
             body += f'<h2>{GROUPS[g]} ({len(ix)})</h2><div class="g">{"".join(tiles)}</div>'
+        if nobj is not None:
+            body += (f'<h2>Objects: {nobj}</h2><p>The {len(sel)} classes not called junk, grouped by the model\'s same-object '
+                     f'output (prior {a.same_prior:g} that two classes are one object). Captions: class, its mean probability of '
+                     f'being the same object as the other classes of its object (for a class in none: as those of the nearest '
+                     f'object), particles, resolution.</p>')
+            for g in list(range(1, nobj + 1)) + [0]:
+                ix = sorted(sel[obj[sel] == g], key=lambda i: -np.nan_to_num(support[i], nan=-1.0))
+                if not len(ix):
+                    continue
+                tiles = [tile(avg[i], f'c{i + 1} · p {nf(support[i], 2) or "n/a"}'
+                              + (f'<br>{nf(pop[i])} ptcls · {nf(res[i], 1)} Å' if np.isfinite(pop[i]) else ''),
+                              f'class {i + 1}: {GROUPS[pred[i]]} {P[i, pred[i]]:.2f}') for i in ix]
+                body += (f'<h2>{"Object " + str(g) if g else "In no object"} ({len(ix)} classes'
+                         + (f', {np.nansum(pop[ix]):.0f} particles' if a.cls else '') + f')</h2><div class="g">{"".join(tiles)}</div>')
         open(a.html, 'w').write(page('Class-average CNN: predictions', body))
         print(f'page: {a.html}')
 
@@ -638,8 +1083,9 @@ def cmd_summary(a):
             lp = '/'.join(sorted((x[2:] for x in k if x.startswith('lp')), key=int)) or '-'
             pr = '/'.join(sorted((x[2:] for x in k if x.startswith('pr')), key=int)) or '-'
             g = lambda i: f[i] if len(f) > i else ''   # noqa: E731
-            rows.append([e, g(3), g(2), g(9), g(5), g(6), k.count('map'), lp, pr, g(4)[:70]])
-        body += table(['entry', 'protein', 'group', 'res (Å)', 'diameter (Å)', 'map-model cc', 'map runs', 'lp', 'pr', 'status'], rows)
+            rows.append([e, g(3), g(2), g(9), g(5), g(6), k.count('map'), lp, pr, k.count('sub'), g(4)[:70]])
+        body += table(['entry', 'protein', 'group', 'res (Å)', 'diameter (Å)', 'map-model cc', 'map runs', 'lp', 'pr',
+                       'part-missing runs', 'status'], rows)
     # training data and model
     info_p = os.path.join(md, 'data', 'info.json')
     if os.path.exists(info_p):
@@ -649,7 +1095,8 @@ def cmd_summary(a):
     mp = os.path.join(md, 'model.pt')
     if os.path.exists(mp):
         cfg = torch.load(mp, map_location='cpu', weights_only=True)['config']
-        keys = ('epochs', 'width', 'channels', 'batch', 'lr', 'wd', 'aug_noise', 'aug_noise_min', 'aug_bg', 'box', 'smpd')
+        keys = ('epochs', 'width', 'channels', 'batch', 'lr', 'wd', 'aug_noise', 'aug_noise_min', 'aug_bg', 'box', 'smpd',
+                'embed', 'pair_weight')
         body += '<h2>Model</h2><p>' + link(mp, 'model.pt') + ': ' + ', '.join(f'{k} {cfg[k]}' for k in keys if k in cfg) + '.</p>'
     # cross-validation
     cvp = os.path.join(md, 'cv_metrics.json')
@@ -672,6 +1119,8 @@ def cmd_summary(a):
                       [[f['fold'], ' '.join(f['groups']), f['validation']['n'], fmt(f['validation']['balanced_accuracy']),
                         fmt(f['training_balanced_accuracy']), fmt(f['validation']['auc_protein_vs_junk']),
                         fmt(f['validation']['auc_ss_vs_likely'])] for f in cv['per_fold']])
+        if cv.get('same_object'):
+            body += f'<h3>Same object</h3><p>{html.escape(SAME_NOTE)}</p>' + ''.join(table(h, r) for h, r in same_object_tables(cv['same_object']))
     # predictions
     recs = []
     if os.path.isdir(pred_dir):
@@ -688,10 +1137,11 @@ def cmd_summary(a):
             name = os.path.splitext(os.path.basename(r['tsv']))[0]
             rows.append([(link(r['html'], name) if r.get('html') else html.escape(name))
                          + f'<br><span class="cap">{html.escape(r["stk"])}</span>', r['classes'], k.get('junk', 0), k.get('secondary_structure', 0),
-                         k.get('likely_protein', 0), k.get('empty', 0), kept, html.escape(os.path.basename(r['model']))])
+                         k.get('likely_protein', 0), k.get('empty', 0), kept, '' if r.get('objects') is None else r['objects'],
+                         html.escape(os.path.basename(r['model']))])
         body += '<h2>Predictions</h2>' + ('<table><tr>' + ''.join(f'<th>{h}</th>' for h in (
             'class averages', 'classes', 'junk', 'secondary structure', 'likely protein', 'empty', 'particles in protein classes',
-            'model')) + '</tr>' + ''.join('<tr>' + ''.join(f'<td>{v}</td>' for v in r) + '</tr>' for r in rows) + '</table>')
+            'objects', 'model')) + '</tr>' + ''.join('<tr>' + ''.join(f'<td>{v}</td>' for v in r) + '</tr>' for r in rows) + '</table>')
     open(out, 'w').write(page('Class-average CNN: summary', body))
     print(f'summary: {out}')
 
@@ -705,6 +1155,8 @@ def main():
     t.add_argument('--folds', type=int, default=5, help='cross-validation folds of whole entries; 0: final model only {5}')
     t.add_argument('--split', choices=('entry', 'run'), default='entry')
     t.add_argument('--no-final', action='store_true', help='cross-validation only')
+    t.add_argument('--keep-folds', action='store_true',
+                   help='keep every fold\'s model (cv_fold<k>.pt) and its held-out same-object log-odds (cv_same_fold<k>.npz)')
     t.add_argument('--epochs', type=int, default=40)
     t.add_argument('--batch', type=int, default=32)
     t.add_argument('--lr', type=float, default=1e-3)
@@ -717,6 +1169,13 @@ def main():
     t.add_argument('--aug-noise', type=float, default=0.5, help='share of classes given fewer particles\' noise {0.5}')
     t.add_argument('--aug-noise-min', type=float, default=0.05, help='least particle fraction of that augmentation {0.05}')
     t.add_argument('--aug-bg', type=float, default=0.5, help='share of classes given noise outside their mask {0.5}')
+    t.add_argument('--pair-weight', type=float, default=1.0,
+                   help='weight of the same-object loss; 0: no same-object head, the model and training of before it {1}')
+    t.add_argument('--embed', type=int, default=64, help='numbers of the same-object embedding {64}')
+    t.add_argument('--pair-objects', type=int, default=8, help='objects of a pair batch {8}')
+    t.add_argument('--pair-per', type=int, default=4, help='classes of each object in a pair batch {4}')
+    t.add_argument('--mixtures', type=int, default=200, help='made-up selections of held-out objects per fold {200}')
+    t.add_argument('--min-group', type=int, default=2, help='classes a group needs to count as an object {2}')
     t.add_argument('--seed', type=int, default=1)
     t.add_argument('--device', default='auto', help='auto, cpu, cuda, cuda:1, mps {auto}')
     t.add_argument('--nthr', type=int, default=0, help='CPU threads (0: PyTorch default)')
@@ -730,6 +1189,9 @@ def main():
     p.add_argument('--cls', help="SIMPLE's class document (e.g. classdoc_ranked.txt): populations and resolutions")
     p.add_argument('--out', required=True)
     p.add_argument('--html')
+    p.add_argument('--same-prior', type=float, default=0.5,
+                   help='prior probability that two classes not called junk are one object; above 0.5 gives fewer objects {0.5}')
+    p.add_argument('--min-group', type=int, default=0, help='classes a group needs to count as an object {the model\'s, 2}')
     p.add_argument('--device', default='auto')
     p.add_argument('--nthr', type=int, default=0)
     m = sub.add_parser('summary')
