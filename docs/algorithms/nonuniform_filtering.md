@@ -157,6 +157,9 @@ about 2x and froze 2 of 10 restarts, so the lead is bounded by the cut.
 
 The reproducibility envelope derived from the same candidate costs is a
 separate estimator: [NU-evidence envelope masking](nu_evidence_envelope_mask.md).
+[Ordered density masking](order_envelope_mask.md) also uses the candidate
+costs, ranking them within observed density and using the cutoff field to
+check signal retention at each protected level.
 
 ## Rationale
 

@@ -140,7 +140,7 @@ type :: prob_readout
     integer                  :: ntemp_missing = 0                                   !< particles without a temperature
     integer                  :: nbad          = 0                                   !< rows without a valid distance (3D dense)
     integer                  :: nflat         = 0                                   !< rows with a flat distance (3D dense)
-    integer                  :: nkept         = 0                                   !< particles without a valid candidate, orientation kept (neighbourhood)
+    integer                  :: nkept         = 0                                   !< particles with nothing committed (no valid candidate or distance), orientation or class kept
     integer                  :: kmax          = 1                                   !< topk
     logical                  :: l_extras      = .false.                             !< the insertion table was filled (a cone was open)
     integer                  :: ins_nptcls    = 0, ins_npose = 0, ins_ncapped = 0
@@ -1642,17 +1642,16 @@ contains
         integer                       :: nassigned
         select case(rec%route)
             case(PROB_READOUT_3D_DENSE, PROB_READOUT_3D_NEIGH)
-                nassigned = rec%nptcls
-                if( rec%route == PROB_READOUT_3D_NEIGH ) nassigned = rec%nptcls - rec%nkept
+                ! the kept particles (no valid candidate or distance, orientation kept) are not assigned
+                nassigned = rec%nptcls - rec%nkept
                 write(mode_pct,'(F32.1)') 100. * real(rec%nmode) / real(max(1,nassigned))
-                ! the dense table's invalid and flat rows beside the assignment
+                ! the dense table's flat rows beside the assignment
                 note = ''
                 if( rec%route /= PROB_READOUT_3D_NEIGH )then
                     if( rec%nptcls > 0 )then
                         if( rec%nbad  == rec%nptcls ) THROW_HARD('all probability-table reference distances are invalid')
                         if( rec%nflat == rec%nptcls ) THROW_HARD('all probability-table reference distances are flat')
                     endif
-                    if( rec%nbad  > 0 ) note = note//'; '//int2str(rec%nbad)//' particles with invalid rows'
                     if( rec%nflat > 0 ) note = note//'; '//int2str(rec%nflat)//' particles with flat rows'
                 endif
                 ! the share of drawn poses that are the particle's most probable one (the row mode)
@@ -1676,6 +1675,8 @@ contains
                     if( rec%ntemp_missing > 0 ) write(logfhandle,'(A,I0,A)') '>>> WARNING: ', rec%ntemp_missing, &
                         &' particles without a temperature in the neighbourhood rows, assigned to their argmin'
                 else
+                    if( rec%nkept > 0 ) write(logfhandle,'(A,I0,A)') '>>> WARNING: ', rec%nkept, &
+                        &' particles without a valid distance, orientation kept'
                     if( rec%ntemp_missing > 0 ) write(logfhandle,'(A,I0,A)') '>>> WARNING: ', rec%ntemp_missing, &
                         &' particles without a temperature in the dense rows, assigned to their argmin'
                 endif
@@ -1683,6 +1684,8 @@ contains
                 write(mode_pct,'(F32.1)') 100. * real(rec%nmode) / real(max(1,rec%nptcls))
                 write(logfhandle,'(A)') log_item('CLASS ASSIGNMENT', trim(adjustl(mode_pct))//&
                     &'% of particles at their best class'//neff_clause(rec%neff_nrows, rec%neff_sum_draw, 'classes'))
+                if( rec%nkept > 0 ) write(logfhandle,'(A,I0,A)') '>>> WARNING: ', rec%nkept, &
+                    &' particles without a valid distance, class kept'
                 if( rec%inpl_kmax > 1 ) call inpl_report_counts(rec%inpl_nptcls, rec%inpl_npose, rec%inpl_nsingle, &
                     &rec%inpl_kmax, rec%inpl_mmax)
                 if( rec%ntemp_missing > 0 )then

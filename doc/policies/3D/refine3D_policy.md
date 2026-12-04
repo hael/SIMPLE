@@ -588,7 +588,11 @@ over all states (an exact tie to the lowest reference index) and drew the
 direction within its block. The drawn reference's dense candidate is committed
 (its in-plane, its refined shift when refined, the seed shift recorded, `frac`
 100); the draw is keyed on the particle, so shared-memory and distributed runs
-draw alike. A particle without a valid distance takes reference 1. The row's
+draw alike. A particle without a valid distance (its prepared image is not
+finite against any reference, which says nothing about its pose) is not
+assigned: its stored pose stands, it adds no extra pose, it stays out of the
+row-mode share and the state readout, and the log warns with the count
+(`nkept`); this layer never sets state 0. The row's
 values are the fill's (the top set refined), so the draw is a pose sampler on
 that row. The in-plane rotation of every row
 entry is drawn by the same rule: the posterior over all grid rotations of

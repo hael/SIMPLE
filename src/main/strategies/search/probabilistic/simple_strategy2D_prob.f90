@@ -47,6 +47,13 @@ contains
             self%s%nrefs_eval = self%s%nrefs
             iptcl_map = self%s%iptcl_map
             icls      = self%spec%eulprob_obj_part2D%assgn_map(iptcl_map)%icls
+            if( icls < 1 )then
+                ! the table committed nothing (no valid distance in the particle's row): the stored class and pose
+                ! stand; where prep4srch had to replace the stored class (none at a fresh start, or an emptied one),
+                ! its populated pick is committed as for any particle without a usable class
+                if( self%s%prev_class /= self%s%prev_class_mi ) call self%s%assign_ori(os)
+                return
+            endif
             inpl      = self%spec%eulprob_obj_part2D%assgn_map(iptcl_map)%inpl
             frac      = self%spec%eulprob_obj_part2D%assgn_map(iptcl_map)%frac
             if( frac <= 0. ) frac = 100.

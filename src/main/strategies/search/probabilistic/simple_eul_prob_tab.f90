@@ -75,6 +75,7 @@ type :: eul_prob_tab
     procedure          :: new_pipeline
     procedure, private :: new_common
     procedure, private :: initialize_storage
+    procedure, private :: unassign
     ! PARTITION-WISE PROCEDURES (used only by partition-wise eul_prob_tab objects)
     procedure          :: set_iteration_model
     procedure          :: set_model_from_field
@@ -159,20 +160,20 @@ contains
     subroutine initialize_storage( self )
         class(eul_prob_tab), intent(inout) :: self
         integer :: i
-        real    :: x
         !$omp parallel do default(shared) private(i) proc_bind(close) schedule(static)
         do i = 1,self%nptcls
-            self%assgn_map(i)%pind   = self%pinds(i)
-            self%assgn_map(i)%istate = 0
-            self%assgn_map(i)%iproj  = 0
-            self%assgn_map(i)%inpl   = 0
-            self%assgn_map(i)%dist   = huge(x)
-            self%assgn_map(i)%x      = 0.
-            self%assgn_map(i)%y      = 0.
-            self%assgn_map(i)%has_sh = .false.
+            call self%unassign(i)
         end do
         !$omp end parallel do
     end subroutine initialize_storage
+
+    !> particle i's entry without an assignment: its particle index and the default record with the distance at
+    !! huge (no state, direction, in-plane index or shift), so the search leaves the particle's pose as stored
+    subroutine unassign( self, i )
+        class(eul_prob_tab), intent(inout) :: self
+        integer,             intent(in)    :: i
+        self%assgn_map(i) = ptcl_ref(pind=self%pinds(i), dist=huge(1.))
+    end subroutine unassign
 
     !> the table of a part (the matcher's, in shared memory and in a distributed part alike): the assignment map and,
     !! batch by batch, the rows the fill keeps for the batch's own selection (fill_tab_range, assign_batch)
@@ -1244,6 +1245,7 @@ contains
         rec%l_extras      = self%l_extras
         rec%nbad  = self%nbad
         rec%nflat = self%nflat
+        rec%nkept = self%nbad ! a row without a valid distance commits nothing: its particle keeps its pose
         rec%view_nptcls  = self%view_nptcls
         rec%view_npose   = self%view_npose
         rec%view_nmerged = self%view_nmerged
@@ -1273,7 +1275,7 @@ contains
     !> the selection over the rows i_first..i_last of the batch: per particle one draw from the tempered posterior
     !! over the whole row, every active state's block, so the state and the direction are drawn together; the drawn
     !! entry committed with its refined shift (the seed shift otherwise), then the extras of the weighted insertion
-    !! from the drawn state's block over the same rows
+    !! from the drawn state's block over the same rows; a row without a valid distance commits nothing (unassign)
     subroutine assign_rows( self, i_first, i_last )
         class(eul_prob_tab), intent(inout) :: self
         integer,             intent(in)    :: i_first, i_last
@@ -1299,7 +1301,7 @@ contains
         do i = i_first,i_last
             call self%get_row(i, row, refined, nrefined)
             row_dist = row%dist ! contiguous, for the callees' explicit-shape dummies
-            ! the row mode over all states: the readouts' mode, and the reference of a row without a valid distance
+            ! the row mode over all states: the readouts' mode
             iref_best  = 1
             score_best = valid_score(row_dist(1))
             do iref = 2,self%nrefs
@@ -1322,10 +1324,14 @@ contains
             call draw_posterior_row(self%nrefs, row_dist, temp, w, &
                 &rnd_keyed(rnd_draw_key(self%rnd_scope, self%pinds(i), RND_FAM_ASSIGN)), which, dist)
             if( which < 1 )then
-                assigned_iref = iref_best ! no valid distance in the row: its first reference
-            else
-                assigned_iref = which
+                ! no valid distance in the row: the particle's own prepared image is not finite against any
+                ! reference, which says nothing about its pose, so nothing is committed and the search keeps the
+                ! stored pose; the row is counted as kept (nbad) and stays out of the mode, the state readout and
+                ! the extras
+                call self%unassign(i)
+                cycle
             endif
+            assigned_iref = which
             if( assigned_iref == iref_best ) self%nmode = self%nmode + 1
             if( self%nstates > 1 )then
                 call self%state_rd%count_draw(self%ref_state(assigned_iref) == self%ref_state(iref_best))
@@ -1341,7 +1347,7 @@ contains
             candidate = entry_candidate(self, assigned_iref, row, refined, nrefined)
             ! the extras of the weighted insertion are weighed against the committed entry's distance, so the
             ! committed entry must be a refined one too (an unrefined entry's distance is at the seed shift)
-            if( self%l_extras ) l_refined(i) = which > 0 .and. candidate%has_sh
+            if( self%l_extras ) l_refined(i) = candidate%has_sh
             call self%assign_candidate(i, candidate)
             call record_seed_shift(self%assgn_map(i), self%seed_shifts(:,i), self%seed_has_sh(i), self%p_ptr%l_doshift)
             self%assgn_map(i)%frac = 100.
@@ -1436,6 +1442,8 @@ contains
             enddo
             !$omp end parallel do
             do i_loc = i_first,i_last
+                ! a kept row (no assignment) keeps the committed pose alone at weight 1, as the table starts
+                if( self%assgn_map(i_loc)%istate < 1 ) cycle
                 si_loc     = self%state_to_active_rank(self%assgn_map(i_loc)%istate)
                 ifirst_loc = (si_loc - 1) * self%p_ptr%nspace + 1
                 if( nkept(i_loc) > 1 )then

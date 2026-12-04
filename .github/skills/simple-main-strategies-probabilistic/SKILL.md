@@ -33,7 +33,8 @@ Silent ones first.
   previous batch is not assigned; `assign_batch` stops on rows or buffered candidates of another batch.
 - Complete runs still differ across thread counts (the preparations' arithmetic, summation order;
   `refine3D_policy.md` section 8): byte identity is judged at one thread.
-- Fallbacks without an error: a dense row without a valid distance takes the first reference (class); a 3D
+- Fallbacks without an error: a row without a valid distance (dense 3D, dense and sparse 2D) commits nothing and
+  the stored pose stands (counted as `nkept`, warned); a 3D
   particle with `istate < 1` keeps its pose; a neighbourhood particle without a candidate is re-seeded at its
   previous orientation (`seed_fallback_if_empty`), or keeps it (one warning with the count); a row without a
   temperature takes its argmin (warned). Dense 3D stops when every row is invalid or flat; sparse 2D on a particle

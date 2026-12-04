@@ -73,6 +73,7 @@ contains
         call test_cc_evaluator()
         call test_strategy2D_route_flags()
         call test_disk_refinement_boundaries()
+        call test_strategy2D_prob_invalid_row()
         call test_grid_fit_search()
         call test_particle_bank()
         call test_grid_ptcl_search()
@@ -975,6 +976,76 @@ contains
         endif
         call kill_fixture(b)
     end subroutine test_disk_refinement_boundaries
+
+    !> The probabilistic 2D search of a particle whose row had no valid distance (the table committed nothing): with
+    !! a populated stored class nothing is written, so class, angle, shift and score stay bit for bit; at a fresh
+    !! start, where no stored class exists, the populated class the search picks for any particle without one is
+    !! committed with the fresh start's zero shift
+    subroutine test_strategy2D_prob_invalid_row()
+        use simple_strategy2D_alloc, only: s2D, clean_strategy2D
+        use simple_strategy2D_prob,  only: strategy2D_prob
+        use simple_eul_prob_tab2D,   only: eul_prob_tab2D
+        use simple_type_defs,        only: ptcl_ref
+        !$ use omp_lib,              only: omp_get_max_threads
+        class(builder),         allocatable, target :: b
+        class(parameters),      allocatable, target :: p
+        type(eul_prob_tab2D),   target              :: tab
+        type(strategy2D_spec)                       :: spec
+        class(strategy2D_prob), allocatable         :: srch
+        real    :: e3_before, sh_before(2), corr_before
+        integer :: nteam, icls
+        write(*,'(A)') 'test_strategy2D_prob_invalid_row'
+        allocate(b, p)
+        call build_fixture(b, p, OBJ_EUCLID, LP_LOW, TRUTH_ANGLE, TRUTH_SHIFT, .false.)
+        p%ncls              = p%nspace
+        p%l_prob_align_mode = .true.
+        p%l_centring        = .false.
+        p%inpl_cont         = 'no'
+        nteam = 1
+        !$ nteam = omp_get_max_threads()
+        call clean_strategy2D
+        allocate(s2D%cls_pops(p%ncls), source=10)
+        allocate(s2D%class_space_corrs(p%ncls,nteam), s2D%class_space_inplinds(p%ncls,nteam))
+        allocate(s2D%do_inplsrch(1), source=.false.)
+        allocate(tab%assgn_map(1))
+        tab%assgn_map(1) = ptcl_ref(pind=1, dist=huge(1.))
+        spec%eulprob_obj_part2D => tab
+        spec%iptcl       = 1
+        spec%iptcl_batch = 1
+        spec%iptcl_map   = 1
+        allocate(srch)
+        ! a populated stored class: nothing written
+        p%continue = 'yes'
+        call b%spproj_field%set_state(1, 1)
+        call b%spproj_field%set(1, 'class', 2.)
+        call b%spproj_field%e3set(1, 37.25)
+        call b%spproj_field%set_shift(1, [0.75, -0.5])
+        call b%spproj_field%set(1, 'corr', 0.125)
+        e3_before   = b%spproj_field%e3get(1)
+        sh_before   = b%spproj_field%get_2Dshift(1)
+        corr_before = b%spproj_field%get(1, 'corr')
+        call srch%new(p, spec, b)
+        call srch%srch(b%spproj_field)
+        call assert_int(2, nint(b%spproj_field%get(1,'class')), 'invalid 2D row: the stored class stands')
+        call assert_true(b%spproj_field%e3get(1) == e3_before .and. all(b%spproj_field%get_2Dshift(1) == sh_before) .and. &
+            &b%spproj_field%get(1,'corr') == corr_before, 'invalid 2D row: angle, shift and score stand bit for bit')
+        call srch%kill
+        ! a fresh start: no stored class, so the search's populated pick with the fresh start's zero shift
+        p%continue   = 'no'
+        p%startit    = 1
+        p%which_iter = 1
+        call srch%new(p, spec, b)
+        call srch%srch(b%spproj_field)
+        icls = nint(b%spproj_field%get(1,'class'))
+        call assert_true(icls >= 1 .and. icls <= p%ncls, 'invalid 2D row at a fresh start: a populated class is committed')
+        call assert_true(all(b%spproj_field%get_2Dshift(1) == 0.), 'invalid 2D row at a fresh start: the zero shift')
+        call srch%kill
+        deallocate(srch, tab%assgn_map)
+        call clean_strategy2D
+        p%l_prob_align_mode = .false.
+        call kill_fixture(b)
+        deallocate(b, p)
+    end subroutine test_strategy2D_prob_invalid_row
 
     ! ---- quadratic shift step from the coarse grid (multi-state table) -------
 

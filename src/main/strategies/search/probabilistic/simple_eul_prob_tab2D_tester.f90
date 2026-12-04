@@ -41,6 +41,7 @@ contains
         call test_sparse_batch()
         call test_sparse_uneven_batches()
         call test_sparse_shared_best_class()
+        call test_sparse_invalid_row()
         call test_dense_posterior_assignment()
         call test_sparse_posterior_assignment()
         call test_inpl_quadrature()
@@ -52,15 +53,16 @@ contains
 
     !> the dense posterior draw on a synthetic table of 150 particles and 20 classes with ties (a flat particle,
     !! identical particles, a class tie at the minimum, invalid distances): at a huge temperature every particle with a unique finite minimum takes its
-    !! argmin (its distance and in-plane index), a class tie one of the tied classes, the flat particle any class
-    !! and the invalid one class 1; a particle without a temperature takes its argmin too; at T = 2 on distances
+    !! argmin (its distance and in-plane index), a class tie one of the tied classes, the flat particle any class;
+    !! the invalid one is not assigned (its row says nothing about its class) and stays out of the assigned and
+    !! class-mode counts; a particle without a temperature takes its argmin too; at T = 2 on distances
     !! in [0, 4] some particles leave the mode; the same seed gives the same assignment and another seed another
     subroutine test_dense_posterior_assignment()
         integer, parameter                :: NP = 150, NC = 20
         type(eul_prob_tab2D)              :: tab
         real,    allocatable              :: dists(:,:)
         integer, allocatable              :: pinds_t(:), icls_a(:), icls_b(:)
-        integer                           :: i, icls, nwrong, loc(1), ncls_prev, npeaks_prev
+        integer                           :: i, icls, nwrong, loc(1), ncls_prev, npeaks_prev, nmode
         logical                           :: l_unique(NP)
         character(len=len(params%refine)) :: refine_prev
         write(*,'(A)') 'test_dense_posterior_assignment'
@@ -102,7 +104,17 @@ contains
         call assert_int(0, nwrong, 'a huge temperature gives every particle with a unique minimum its argmin class')
         call assert_true(tab%assgn_map(9)%icls == 3 .or. tab%assgn_map(9)%icls == 11, 'a class tie draws one of the tied classes')
         call assert_true(tab%assgn_map(1)%icls >= 1 .and. tab%assgn_map(1)%icls <= NC, 'the flat particle takes a class')
-        call assert_int(1, tab%assgn_map(13)%icls, 'the particle without a valid distance takes class 1')
+        call assert_true(tab%assgn_map(13)%icls == 0 .and. tab%assgn_map(13)%inpl == 0 .and. &
+            &tab%assgn_map(13)%dist == huge(1.) .and. tab%assgn_map(13)%x == 0. .and. tab%assgn_map(13)%y == 0. .and. &
+            &.not. tab%assgn_map(13)%has_sh, 'the particle without a valid distance is not assigned')
+        call assert_int(NP - 1, tab%nassigned, 'the particle without a valid distance is not counted as assigned')
+        nmode = 0
+        do i = 1, NP
+            if( i == 13 ) cycle
+            loc = minloc(dists(:,i))
+            if( tab%assgn_map(i)%icls == loc(1) ) nmode = nmode + 1
+        enddo
+        call assert_int(nmode, tab%nmode, 'the class-mode count leaves the particle without a valid distance out')
         call assert_true(all(tab%assgn_map(:)%frac == 100.) .and. all(tab%assgn_map(:)%npeaks == 0), 'frac 100 and no peak count')
         icls_a = tab%assgn_map(:)%icls
         ! no temperature from the fill: the argmin, as at the huge temperature
@@ -399,6 +411,30 @@ contains
         call assert_assignment('sparse shared best class',[2,2,1],[0.1,0.2,0.3],[2,2,2],[100.,100.,100.])
         call table%kill
     end subroutine test_sparse_shared_best_class
+
+    !> refine=prob_neigh: a particle whose candidates have no finite distance is not assigned (no class, in-plane
+    !! index or shift) and stays out of the assigned and class-mode counts; the others draw their best class
+    subroutine test_sparse_invalid_row()
+        type(prob_candidate) :: candidates(6)
+        integer              :: particle_indices(6)
+        write(*,'(A)') 'test_sparse_invalid_row'
+        params%refine = 'prob_neigh'
+        call set_candidate(candidates(1),1,0.1)
+        call set_candidate(candidates(2),2,0.5)
+        call set_candidate(candidates(3),1,huge(1.))
+        call set_candidate(candidates(4),2,huge(1.))
+        call set_candidate(candidates(5),1,0.6)
+        call set_candidate(candidates(6),2,0.3)
+        particle_indices = [1,1,2,2,3,3]
+        call assign_batch_of(particle_indices, candidates)
+        call assert_true(all(table%assgn_map(:)%icls == [1,0,2]), 'sparse invalid row: the valid particles draw their best class, the invalid one none')
+        call assert_true(table%assgn_map(2)%inpl == 0 .and. table%assgn_map(2)%dist == huge(1.) .and. &
+            &table%assgn_map(2)%x == 0. .and. table%assgn_map(2)%y == 0. .and. .not. table%assgn_map(2)%has_sh, &
+            &'sparse invalid row: no in-plane index, distance or shift')
+        call assert_int(2, table%nassigned, 'sparse invalid row: two particles assigned')
+        call assert_int(2, table%nmode,     'sparse invalid row: the class-mode count is the valid particles''')
+        call table%kill
+    end subroutine test_sparse_invalid_row
 
     !> The in-plane quadrature of one row's posterior (the 2D insertion's selector) against closed forms, on rows of
     !! n = 360 rotations at temperature 1: a flat row gives K points at the cumulative ranks (j - 1 + v) / K, so with

@@ -168,14 +168,18 @@ rather than after it.
 
 ## Automasking and nonuniform filtering
 
-Late in a refinement, the reference volume for iteration `n` may be
-multiplied by an envelope computed at iteration `n-1`, either a density
-automask (low-pass at `amsklp`, Otsu threshold, largest connected component,
-one-voxel dilation, 6-voxel cosine edge) or the NU-evidence envelope
-([NU-evidence envelope masking](nu_evidence_envelope_mask.md)), and its
-bandwidth may be made spatially varying ([nonuniform
-filtering](nonuniform_filtering.md)). These operate on the reference only; the
-reconstructed halves and the FSC inputs are unchanged.
+[Nonuniform filtering](nonuniform_filtering.md) varies the cutoff across
+the reference volume. During volume assembly, the filtered references
+receive the current envelope before they are used for matching. The
+reference envelope can come from density (`automsk=density`), a
+[NU-evidence threshold](nu_evidence_envelope_mask.md) (`automsk=nu`), or
+[ordered density with a per-level signal check](order_envelope_mask.md)
+(`automsk=order`). When NU references are unavailable, the NU and order
+modes can fall back to their saved envelopes.
+
+The reconstruction has its own support. With automatic masking, the PCG
+estimator uses the conservative density envelope when it is available, and
+FSC is measured on the base half-maps as reconstructed on that support.
 
 ## Convergence
 

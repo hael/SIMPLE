@@ -535,8 +535,11 @@ dense row (`assign_rows_dense`, the drawn class's `row_candidate`, `frac` 100),
 or over its valid evaluated candidates (`assign_rows_sparse`, an active class
 with an in-plane index; the drawn candidate with its shift, the peak count
 the candidates with an in-plane index and the fraction their share of the
-classes). A particle without a valid distance takes the first active class
-(dense) or its best candidate (sparse); one without a temperature its argmin,
+classes). A particle without a valid distance (dense) or without a finite
+candidate distance (sparse) is not assigned: its stored class and pose stand
+(where it has no populated stored class, the populated class `prep4srch`
+picks), it stays out of the class-mode share, and the log warns with the
+count; one without a temperature its argmin,
 with a warning. The draw is keyed on the particle, so shared-memory and
 distributed runs draw alike; the master reports the fraction of particles
 drawn at their row mode from the parts' readout records. The tempering factor

@@ -3,7 +3,7 @@
 ! candidate records it as it is, whatever its in-plane angle. A refined candidate keeps the shift of its search.
 ! The pipeline's batch assignment draws every particle's reference, state and direction together, from its tempered
 ! posterior over the whole row on synthetic dense batches of one and of several states, with ties, a flat and an
-! invalid particle; exact ties are drawn uniformly.
+! invalid particle; exact ties are drawn uniformly. A row without a valid distance commits nothing.
 module simple_eul_prob_tab_tester
 use simple_core_module_api
 use simple_builder,            only: builder
@@ -75,6 +75,7 @@ contains
         call test_insert_extras_multistate()
         write(*,'(A)') 'test_ref_assign_posterior'
         call test_ref_assign_posterior()
+        call test_invalid_row_commits_nothing()
         write(*,'(A)') 'test_joint_state_draw'
         call test_joint_state_draw()
         write(*,'(A)') 'test_prob_beta_at'
@@ -1299,7 +1300,9 @@ contains
     !! direction; random distances with the tie cases: particle 1 flat, particle 2 tied at its minimum between a
     !! reference of state 2 and one of state 3, particle 3 between state 1 and state 3, particle 4 with invalid
     !! distances only, particles 5 and 6 identical): with a huge temperature every particle whose row minimum is
-    !! unique takes it, the flat particle 1 a reference of the row and the invalid particle 4 reference 1; over 200
+    !! unique takes it and the flat particle 1 a reference of the row; the invalid particle 4 is not assigned (its row
+    !! says nothing about its pose), is counted as kept and stays out of the row-mode count and the draw comparisons
+    !! below; over 200
     !! seeds the ties of particles 2 and 3 land on their two tied references only, each about half the time (the
     !! deterministic tie rule is gone). At a temperature of 2 with distances in [0, 5] the draw leaves the mode for a
     !! fraction of the particles and, with several states, the argmin's state for some; with one state it is the
@@ -1318,10 +1321,10 @@ contains
         type(eul_prob_tab)                     :: tab
         real,              allocatable         :: dists(:,:)
         integer,           allocatable         :: pinds(:), iref_argmin(:), iref_run1(:), iref_run2(:), iref_run3(:)
-        integer,           parameter           :: NTIE = 200
+        integer,           parameter           :: NTIE = 200, IPTCL_INVALID = 4
         real,              allocatable         :: w(:)
         integer                                :: nrefs, i, iref, nsame, nstate_moved, nmoved, k, ntie2_a, ntie2_b, ntie3_a, ntie3_b, nold_same
-        integer                                :: ifirst, which, iref_old, i2a, i2b, i3a, i3b
+        integer                                :: ifirst, which, iref_old, i2a, i2b, i3a, i3b, nmode
         real                                   :: d
         character(len=64)                      :: label
         write(label,'(A,I0,A,I0)') 'nspace ', nspace, ', nstates ', nstates
@@ -1356,7 +1359,7 @@ contains
             dists(min(10,nspace), 3)    = 0.01
             dists(2*nspace + 1, 3)      = 0.01
         endif
-        dists(:,4) = huge(1.)
+        dists(:,IPTCL_INVALID) = huge(1.)
         dists(:,6) = dists(:,5)
         ! the argmin of every row, the lowest index among equal minima
         do i = 1,NPTCLS_TAB
@@ -1371,16 +1374,24 @@ contains
         call set_fixed_seed(SEED_DRAW, propagate=.true.)
         call assign_rows_all
         nsame = 0
+        nmode = 0
         do i = 2,NPTCLS_TAB
+            if( i == IPTCL_INVALID ) cycle
             if( assigned_ref(tab, i, nspace) == iref_argmin(i) ) nsame = nsame + 1
         enddo
-        call assert_int(NPTCLS_TAB - 1, nsame, 'a huge temperature assigns every particle with a unique minimum its row argmin ('//trim(label)//')')
+        do i = 1,NPTCLS_TAB
+            if( i == IPTCL_INVALID ) cycle
+            if( assigned_ref(tab, i, nspace) == iref_argmin(i) ) nmode = nmode + 1
+        enddo
+        call assert_int(NPTCLS_TAB - 2, nsame, 'a huge temperature assigns every particle with a unique minimum its row argmin ('//trim(label)//')')
         call assert_true(tab%assgn_map(1)%istate >= 1 .and. tab%assgn_map(1)%istate <= nstates, &
             &'a flat particle takes a state of the row ('//trim(label)//')')
         call assert_true(tab%assgn_map(1)%iproj >= 1 .and. tab%assgn_map(1)%iproj <= nspace, &
             &'a flat particle takes a direction of the row ('//trim(label)//')')
-        call assert_int(1, tab%assgn_map(4)%istate, 'an invalid particle takes the state of reference 1 ('//trim(label)//')')
-        call assert_int(1, tab%assgn_map(4)%iproj,  'an invalid particle takes reference 1 ('//trim(label)//')')
+        call assert_true(is_unassigned(tab%assgn_map(IPTCL_INVALID), pinds(IPTCL_INVALID)), &
+            &'an invalid particle is not assigned: state, direction and in-plane 0, no shift ('//trim(label)//')')
+        call assert_int(1, tab%rec_last%nkept, 'an invalid particle is counted as kept ('//trim(label)//')')
+        call assert_int(nmode, tab%rec_last%nmode, 'the row-mode count leaves the invalid particle out ('//trim(label)//')')
         if( nstates >= 3 )then
             ! the ties across states, drawn uniformly over seeds
             i2a = nspace + min(5,nspace)
@@ -1412,6 +1423,7 @@ contains
         nmoved       = 0
         do i = 1,NPTCLS_TAB
             iref_run1(i) = assigned_ref(tab, i, nspace)
+            if( i == IPTCL_INVALID ) cycle
             if( tab%assgn_map(i)%istate /= (iref_argmin(i) - 1)/nspace + 1 ) nstate_moved = nstate_moved + 1
             if( iref_run1(i) /= iref_argmin(i) ) nmoved = nmoved + 1
         enddo
@@ -1424,6 +1436,7 @@ contains
         allocate(w(nspace))
         nold_same = 0
         do i = 1,NPTCLS_TAB
+            if( i == IPTCL_INVALID ) cycle
             ifirst = ((iref_argmin(i) - 1) / nspace) * nspace + 1
             call draw_posterior_row(nspace, dists(ifirst:ifirst+nspace-1,i), params%prob_beta * tab%temps(i), w, &
                 &rnd_keyed(rnd_draw_key(tab%rnd_scope, pinds(i), RND_FAM_ASSIGN)), which, d)
@@ -1433,9 +1446,9 @@ contains
         enddo
         deallocate(w)
         if( nstates == 1 )then
-            call assert_int(NPTCLS_TAB, nold_same, 'one state: the draw is the previous rule''s, draw for draw ('//trim(label)//')')
+            call assert_int(NPTCLS_TAB - 1, nold_same, 'one state: the draw is the previous rule''s, draw for draw ('//trim(label)//')')
         else
-            call assert_true(nold_same < NPTCLS_TAB, 'several states: the draw is not the previous rule''s ('//trim(label)//')')
+            call assert_true(nold_same < NPTCLS_TAB - 1, 'several states: the draw is not the previous rule''s ('//trim(label)//')')
         endif
         ! the tempering factor: temps 4 at prob_beta 0.5 is temps 2 at 1, draw for draw
         params%prob_beta = 0.5
@@ -1602,6 +1615,145 @@ contains
         integer,            intent(in) :: i, nspace
         iref = (tab%assgn_map(i)%istate - 1) * nspace + tab%assgn_map(i)%iproj
     end function assigned_ref
+
+    !> the entry of a particle the assignment left alone: its particle index and the default record with the
+    !! distance at huge (no state, direction, in-plane index or shift)
+    logical function is_unassigned( entry, pind ) result( l_un )
+        type(ptcl_ref), intent(in) :: entry
+        integer,        intent(in) :: pind
+        l_un = entry%pind == pind .and. entry%istate == 0 .and. entry%iproj == 0 .and. entry%inpl == 0 .and. &
+            &entry%icls == 0 .and. entry%npeaks == 0 .and. entry%dist == huge(1.) .and. entry%x == 0. .and. &
+            &entry%y == 0. .and. entry%frac == 100. .and. entry%sdev == -1. .and. .not. entry%has_sh
+    end function is_unassigned
+
+    !> two entries alike in every field
+    logical function same_entry( a, b ) result( l_same )
+        type(ptcl_ref), intent(in) :: a, b
+        l_same = a%pind == b%pind .and. a%istate == b%istate .and. a%iproj == b%iproj .and. a%inpl == b%inpl .and. &
+            &a%icls == b%icls .and. a%npeaks == b%npeaks .and. a%dist == b%dist .and. a%x == b%x .and. a%y == b%y .and. &
+            &a%frac == b%frac .and. a%sdev == b%sdev .and. (a%has_sh .eqv. b%has_sh)
+    end function same_entry
+
+    !> A row without a valid distance commits nothing, on a two-state batch of 20 particles (10 per state, above the
+    !! table's minimum state population of 5; 50 directions, a tenth
+    !! of the entries refined and lowered by 50 so that the draw lands on a refined entry; topk 3 and a cone over the
+    !! whole sphere, so that extras occur). First every row is valid; then the rows of particles 2 and 5 are at the
+    !! invalid marker, in the same table, so that their entries held an assignment. Those two get the default entry
+    !! (no state, direction, in-plane index or shift), no extra and the committed weight 1; the other particles'
+    !! entries and extras are those of the valid batch, since every draw is keyed on its particle. The readout counts
+    !! the two as kept and invalid and leaves them out of the row-mode count and of the state draws; two merged
+    !! records sum the counts
+    subroutine test_invalid_row_commits_nothing()
+        integer,                parameter           :: NSPACE_IR = 50, NSTATES_IR = 2, NPTCLS_IR = 20
+        class(parameters),      allocatable, target :: params
+        class(builder),         allocatable, target :: build
+        type(eul_prob_tab)                          :: tab
+        type(prob_insert_poses)                     :: poses
+        type(prob_insert_cone)                      :: cone
+        type(prob_readout)                          :: rec_kept, acc
+        type(prob_dense_entry), allocatable         :: rows(:,:)
+        type(ptcl_ref),         allocatable         :: map_valid(:)
+        real,                   allocatable         :: shifts(:,:,:), seeds(:,:), wc_valid(:)
+        logical,                allocatable         :: refined(:,:)
+        integer,                allocatable         :: pinds(:), nextra_valid(:)
+        logical                                     :: l_invalid(NPTCLS_IR), l_mode_valid(NPTCLS_IR)
+        integer                                     :: i, nwrong_kept, nwrong_valid, argmin(NPTCLS_IR)
+        write(*,'(A)') 'test_invalid_row_commits_nothing'
+        call make_dense_rows(params, build, NSPACE_IR, NSTATES_IR, NPTCLS_IR, rows, shifts, refined, seeds)
+        pinds = [(i, i=1,NPTCLS_IR)]
+        params%topk = 3
+        call tab%new_pipeline(params, build, pinds)
+        tab%seed_nrots = 36
+        tab%temps      = 1.
+        call cone%new([1000., 1000.], 100., 1.)
+        call tab%set_insert_cone(cone)
+        ! every row valid
+        l_invalid = .false.
+        call set_fixed_seed(SEED_DRAW, propagate=.true.)
+        call assign_tab
+        map_valid    = tab%assgn_map
+        nextra_valid = poses%nextra(1:NPTCLS_IR)
+        wc_valid     = poses%wc(1:NPTCLS_IR)
+        do i = 1,NPTCLS_IR
+            l_mode_valid(i) = assigned_ref(tab, i, NSPACE_IR) == argmin(i)
+        enddo
+        call assert_int(NPTCLS_IR, count(map_valid(:)%istate >= 1), 'invalid rows: every particle of the valid batch is assigned')
+        call assert_true(sum(nextra_valid) > 0, 'invalid rows: the valid batch has extras')
+        ! the rows of particles 2 and 5 at the invalid marker, in the same table
+        l_invalid([2,5]) = .true.
+        call set_fixed_seed(SEED_DRAW, propagate=.true.)
+        call assign_tab
+        rec_kept     = tab%rec_last
+        nwrong_kept  = 0
+        nwrong_valid = 0
+        do i = 1,NPTCLS_IR
+            if( l_invalid(i) )then
+                if( .not. is_unassigned(tab%assgn_map(i), pinds(i)) ) nwrong_kept = nwrong_kept + 1
+                if( poses%nextra(i) /= 0 .or. poses%wc(i) /= 1. )     nwrong_kept = nwrong_kept + 1
+            else
+                if( .not. same_entry(tab%assgn_map(i), map_valid(i)) )                    nwrong_valid = nwrong_valid + 1
+                if( poses%nextra(i) /= nextra_valid(i) .or. poses%wc(i) /= wc_valid(i) ) nwrong_valid = nwrong_valid + 1
+            endif
+        enddo
+        call assert_int(0, nwrong_kept,  'invalid rows: the default entry, no extra and the committed weight 1')
+        call assert_int(0, nwrong_valid, 'invalid rows: the valid particles'' entries and extras are the valid batch''s')
+        call assert_int(2, rec_kept%nkept, 'invalid rows: two particles kept')
+        call assert_int(2, rec_kept%nbad,  'invalid rows: two rows without a valid distance')
+        call assert_int(count(l_mode_valid .and. .not. l_invalid), rec_kept%nmode, &
+            &'invalid rows: the row-mode count is the valid particles''')
+        call assert_int(NPTCLS_IR - 2, rec_kept%states%ndraws, 'invalid rows: the state draws are the valid particles''')
+        ! two parts' records merged
+        acc = prob_readout()
+        call add_prob_readout(acc, rec_kept)
+        call add_prob_readout(acc, rec_kept)
+        call assert_true(acc%nkept == 4 .and. acc%nbad == 4 .and. acc%nptcls == 2 * NPTCLS_IR, &
+            &'invalid rows: two merged records sum the kept and invalid counts')
+        call report_prob_readout(acc, 1.)
+        call poses%kill
+        call tab%kill
+        call cone%kill
+        call build%spproj_field%kill
+        deallocate(build%spproj_field)
+        call build%eulspace%kill
+        call build%pgrpsyms%kill
+        deallocate(params, build, rows, shifts, refined, seeds, pinds, map_valid, nextra_valid, wc_valid)
+
+    contains
+
+        !> the batch of every row, the refined entries with their shifts and distances lowered by 50, the seeds; an
+        !! invalid particle's row at the marker with no refined entry; each row's mode recorded (its lowest index of
+        !! the minimum); assigned
+        subroutine assign_tab
+            integer :: ii, ri, n, nrefs
+            nrefs = NSPACE_IR * NSTATES_IR
+            allocate(tab%batch_rows(nrefs,NPTCLS_IR), tab%batch_refined(nrefs,NPTCLS_IR), tab%batch_nrefined(NPTCLS_IR))
+            tab%batch_nrefined = 0
+            do ii = 1,NPTCLS_IR
+                n = 0
+                do ri = 1,nrefs
+                    tab%batch_rows(ri,ii) = rows(ri,ii)
+                    if( l_invalid(ii) )then
+                        tab%batch_rows(ri,ii)%dist = huge(1.)
+                        cycle
+                    endif
+                    if( .not. refined(ri,ii) ) cycle
+                    tab%batch_rows(ri,ii)%dist = rows(ri,ii)%dist - 50.
+                    n = n + 1
+                    tab%batch_refined(n,ii) = prob_refined_entry(ii, ri, shifts(1,ri,ii), shifts(2,ri,ii), &
+                        &tab%batch_rows(ri,ii)%dist, -1.)
+                enddo
+                tab%batch_nrefined(ii) = n
+                tab%seed_shifts(:,ii)  = seeds(:,ii)
+                tab%seed_has_sh(ii)    = .true.
+                argmin(ii) = minloc(tab%batch_rows(:,ii)%dist, dim=1)
+            enddo
+            call tab%open_assignment
+            call tab%assign_batch(1, NPTCLS_IR)
+            call tab%close_assignment
+            call poses%setup_range(tab%insert_tab, pinds, 1, NPTCLS_IR)
+        end subroutine assign_tab
+
+    end subroutine test_invalid_row_commits_nothing
 
     !> The weighted insertion's table: a particle without extras keeps weight 1; add records the committed weight
     !! and the extras in order, and counts the cone's occupancy (particle 2 had 5 eligible entries, above the cap

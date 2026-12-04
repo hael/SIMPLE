@@ -58,6 +58,7 @@ type :: eul_prob_tab2D
     integer                     :: nactive       = 0
     logical                     :: l_assign_open = .false.
     integer                     :: nassigned     = 0, nmode = 0, ntemp_missing = 0
+    integer                     :: nkept         = 0 !< particles without a valid distance, nothing committed (class kept)
     ! the in-plane insertion's counts of the pass, set by the matcher before close_assignment
     integer                     :: inpl_kmax     = 1, inpl_mmax = 0
     integer(int64)              :: inpl_nptcls   = 0_int64, inpl_npose = 0_int64, inpl_nsingle = 0_int64
@@ -95,6 +96,7 @@ type :: eul_prob_tab2D
     procedure, private :: record_sparse_eval
     procedure, private :: new_common
     procedure, private :: initialize_storage
+    procedure, private :: unassign
     procedure, private :: finalize_candidate_assignment
     procedure, private :: finish_marginal2D
 end type eul_prob_tab2D
@@ -168,26 +170,22 @@ contains
 
     subroutine initialize_storage( self )
         class(eul_prob_tab2D), intent(inout) :: self
-        integer :: i, icls, iptcl
-        real    :: x
-        !$omp parallel do default(shared) private(i,iptcl,icls) proc_bind(close) schedule(static)
+        integer :: i
+        if( .not. allocated(self%assgn_map) ) return
+        !$omp parallel do default(shared) private(i) proc_bind(close) schedule(static)
         do i = 1, self%nptcls
-            iptcl = self%pinds(i)
-            if( allocated(self%assgn_map) )then
-                self%assgn_map(i)%pind   = iptcl
-                self%assgn_map(i)%icls   = 0
-                self%assgn_map(i)%istate = 0
-                self%assgn_map(i)%inpl   = 0
-                self%assgn_map(i)%dist   = huge(x)
-                self%assgn_map(i)%x      = 0.
-                self%assgn_map(i)%y      = 0.
-                self%assgn_map(i)%has_sh = .false.
-                self%assgn_map(i)%frac   = 100.
-                self%assgn_map(i)%npeaks = 0
-            endif
+            call self%unassign(i)
         end do
         !$omp end parallel do
     end subroutine initialize_storage
+
+    !> particle i's entry without an assignment: its particle index and the default record with the distance at
+    !! huge (no class, in-plane index or shift), so the search leaves the particle's class and pose as stored
+    subroutine unassign( self, i )
+        class(eul_prob_tab2D), intent(inout) :: self
+        integer,               intent(in)    :: i
+        self%assgn_map(i) = ptcl_ref(pind=self%pinds(i), dist=huge(1.))
+    end subroutine unassign
 
     !> the pipeline's table of a part (the shared-memory matcher): the assignment map and the thread buffers the fills
     !! keep for the batch's own selection (assign_batch)
@@ -1053,6 +1051,7 @@ contains
         self%nassigned     = 0
         self%nmode         = 0
         self%ntemp_missing = 0
+        self%nkept         = 0
         self%l_assign_open = .true.
     end subroutine open_assignment
 
@@ -1291,6 +1290,7 @@ contains
         rec%nrefs         = self%nclasses
         rec%nmode         = self%nmode
         rec%ntemp_missing = self%ntemp_missing
+        rec%nkept         = self%nkept
         rec%neff_nrows    = self%neff%nkept()
         rec%neff_sum_draw = self%neff%sum_neff(self%p_ptr%prob_beta)
         rec%neff_sum_phys = self%neff%sum_neff(1.)
@@ -1387,7 +1387,7 @@ contains
     !! draw per particle from its tempered posterior over the active classes: p_c proportional to exp(-T_i (L_c -
     !! L_min)) over the valid distances, T_i the particle's temperature from the fill (temps) scaled by prob_beta; no
     !! class forced to be populated, the drawn class's entry committed (its in-plane, its refined shift when refined),
-    !! frac 100. A particle without a valid distance takes the first active class; one without a temperature (none
+    !! frac 100. A particle without a valid distance commits nothing (unassign); one without a temperature (none
     !! expected) its argmin. The draws are keyed on the particle; the n_eff readout takes the rows it wants in order
     subroutine assign_rows_dense( self, i_first, i_last )
         class(eul_prob_tab2D), intent(inout) :: self
@@ -1417,7 +1417,13 @@ contains
             endif
             call draw_posterior_row(self%nactive, dists_act, temp, w, &
                 &rnd_keyed(rnd_draw_key(self%rnd_scope, self%pinds(i_loc), RND_FAM_ASSIGN)), which, dist)
-            if( which < 1 ) which = iact_best
+            if( which < 1 )then
+                ! no valid distance in the row: it says nothing about the particle's class, so nothing is committed
+                ! and the search keeps the stored class and pose; counted as kept, out of the mode and assigned counts
+                call self%unassign(i_loc)
+                self%nkept = self%nkept + 1
+                cycle
+            endif
             if( which == iact_best ) self%nmode = self%nmode + 1
             call self%finalize_candidate_assignment(i_loc, self%row_candidate(self%active_cls(which), i_loc), 100., 0)
             self%nassigned = self%nassigned + 1
@@ -1427,8 +1433,9 @@ contains
 
     !> ptcl -> class over the rows i_first..i_last of the batch's sparse candidate store (refine=prob_neigh) by one draw per particle from its tempered posterior over its evaluated candidates (an
     !! active class, an in-plane index), the drawn candidate committed with its shift, the peak count the candidates
-    !! with an in-plane index and the fraction their share of the classes; a particle without a temperature (none
-    !! expected) takes its best candidate. The draws are keyed on the particle
+    !! with an in-plane index and the fraction their share of the classes; a particle without a finite distance
+    !! commits nothing (unassign), one without a temperature (none expected) takes its best candidate. The draws
+    !! are keyed on the particle
     subroutine assign_rows_sparse( self, i_first, i_last )
         class(eul_prob_tab2D), intent(inout) :: self
         integer,               intent(in)    :: i_first, i_last
@@ -1452,7 +1459,6 @@ contains
             if( n_loc < 1 )&
                 &THROW_HARD('Failed sparse posterior particle assignment in eul_prob_tab2D%assign_rows_sparse')
             if( self%neff%wanted(i_loc) ) call self%neff%offer(n_loc, dists_c(1:n_loc), self%temps(i_loc))
-            if( ibest < 1 ) ibest = 1 ! no finite distance: any candidate
             temp = self%p_ptr%prob_beta * self%temps(i_loc)
             if( .not. (temp > 0.) )then
                 self%ntemp_missing = self%ntemp_missing + 1
@@ -1460,7 +1466,12 @@ contains
             endif
             call draw_posterior_row(n_loc, dists_c(1:n_loc), temp, w, &
                 &rnd_keyed(rnd_draw_key(self%rnd_scope, self%pinds(i_loc), RND_FAM_ASSIGN)), which, dist)
-            if( which < 1 ) which = ibest ! no valid distance: the best candidate
+            if( which < 1 )then
+                ! no finite distance among the candidates: nothing is committed, the stored class and pose stand
+                call self%unassign(i_loc)
+                self%nkept = self%nkept + 1
+                cycle
+            endif
             if( which == ibest ) self%nmode = self%nmode + 1
             npeaks_loc = count_npeaks(i_batch)
             call self%finalize_candidate_assignment(i_loc, self%candidate_store%candidates(pos_c(which)),&
@@ -1558,6 +1569,7 @@ contains
         self%nassigned     = 0
         self%nmode         = 0
         self%ntemp_missing = 0
+        self%nkept         = 0
         if( allocated(self%seed_shifts)    ) deallocate(self%seed_shifts)
         if( allocated(self%seed_has_sh)    ) deallocate(self%seed_has_sh)
         if( allocated(self%temps)          ) deallocate(self%temps)
