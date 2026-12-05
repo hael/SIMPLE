@@ -894,6 +894,17 @@ contains
         call cell%minimize_in_cell(irot, SEED, 0.9, inside_pose, refined, disk_radius=4.)
         call assert_true(all(abs(inside_pose - free_pose) < 1.e-6), 'an improving cell refinement inside the disk is unchanged')
         call assert_int(1, int(cell%get_disk_rejects()), 'the cell search counts its one disk rejection')
+        ! the origin's best given by the caller (the dense table's row, origin_corr) in place of the scan: the scan's
+        ! own value gives the scan's result bit for bit; a value above the refinement keeps the stored shift's row
+        call b%pftc%gen_objfun_vals(1, 1, [0.,0.], scores)
+        irot = seed_rot
+        call cell%minimize_in_cell(irot, SEED, 0.9, inside_pose, refined, origin_corr=maxval(scores))
+        call assert_true(refined, 'the origin''s best from the caller decides as the scan did')
+        call assert_true(all(transfer(inside_pose, 0, 3) == transfer(free_pose, 0, 3)), &
+            &'the origin''s best from the caller leaves the refinement bit for bit')
+        irot = seed_rot
+        call cell%minimize_in_cell(irot, SEED, 0.9, inside_pose, refined, origin_corr=free_pose(1) + 1.e-3)
+        call assert_false(refined, 'negative control: an origin above the refinement keeps the stored shift''s row')
         call cell%kill
         jlims(1:2,:) = lims
         jlims(3,:) = [-1., real(b%pftc%get_nrots())+2.]

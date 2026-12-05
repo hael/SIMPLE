@@ -513,6 +513,7 @@ contains
             call assert_true(actual_team >= expected_team, 'the block kernel''s thread check ran a parallel team')
             call assert_int(0, ndiff, 'a team gives the one-thread block kernel entries bit for bit in three repeats')
         enddo
+        call check_block_minima
         !$ call omp_set_num_threads(nthr_prev)
         call pftc%kill
         call spproj%kill
@@ -576,6 +577,46 @@ contains
                 enddo
             enddo
         end subroutine score_serial
+
+        ! each pair's least distance at the stored shift beside the draw (dmins, the shift map path's origin, which
+        ! minimize_in_cell's origin_corr takes in place of its scan): the per-pair row's minimum (gen_euclid_dists) and
+        ! the scan's best (exp(-loss), gen_objfun_vals) within RTOL relative, the drawn entries unchanged by asking for it
+        subroutine check_block_minima
+            real(sp) :: dloc(NREFS*PFTC_BLOCK_NB), mloc(NREFS*PFTC_BLOCK_NB), row(pftc%get_nrots())
+            integer  :: rloc(NREFS*PFTC_BLOCK_NB), ih_loc, j0_loc, j1_loc, nb_loc, b, ir, i_loc, ndiff_loc
+            real     :: max_rel_row, max_rel_scan, dmin_loc
+            irefs       = [(j, j=1,NREFS)]
+            call score_serial(NREFS, BSZ, NREFS, .false., bd_ref, br_ref)
+            ndiff_loc    = 0
+            max_rel_row  = 0.
+            max_rel_scan = 0.
+            ! a block holds one half: porder lists the even half first
+            do ih_loc = 0,1
+                do j0_loc = ih_loc*NHALF+1,(ih_loc+1)*NHALF,BSZ
+                    j1_loc = min((ih_loc+1)*NHALF, j0_loc + BSZ - 1)
+                    nb_loc = j1_loc - j0_loc + 1
+                    call pftc%score_block_posterior(nb_loc, porder(j0_loc:j1_loc), NREFS, irefs, temps_po(j0_loc:j1_loc),&
+                        &dloc, rloc, dmins=mloc)
+                    do b = 1,nb_loc
+                        i_loc = porder(j0_loc+b-1)
+                        do ir = 1,NREFS
+                            if( dloc((b-1)*NREFS+ir) /= bd_ref(ir,i_loc) .or. rloc((b-1)*NREFS+ir) /= br_ref(ir,i_loc) )&
+                                &ndiff_loc = ndiff_loc + 1
+                            dmin_loc = mloc((b-1)*NREFS+ir)
+                            call pftc%gen_euclid_dists(ir, i_loc, [0.,0.], row)
+                            max_rel_row = max(max_rel_row, abs(dmin_loc - minval(row)) / max(1.e-6, abs(minval(row))))
+                            call pftc%gen_objfun_vals(ir, i_loc, [0.,0.], row)
+                            max_rel_scan = max(max_rel_scan, abs(exp(-max(0., dmin_loc)) - maxval(row)) / maxval(row))
+                        enddo
+                    enddo
+                enddo
+            enddo
+            write(*,'(A,I0,A,ES9.2,A,ES9.2)') '  block minima: drawn entries differing ', ndiff_loc,&
+                &', max relative difference from the row minimum ', max_rel_row, ', from the scan''s best ', max_rel_scan
+            call assert_int(0, ndiff_loc, 'asking the block kernel for its minima leaves the drawn entries bit for bit')
+            call assert_true(max_rel_row <= RTOL, 'the block''s minimum is the per-pair row''s minimum within 1e-6 relative')
+            call assert_true(max_rel_scan <= RTOL, 'the block''s minimum gives the scan''s best at the stored shift within 1e-6 relative')
+        end subroutine check_block_minima
 
         ! the block of porder positions j0..j1 against irefs(c0_loc:c1_loc), entries into d and r by identity
         subroutine score_task( j0, j1, c0_loc, c1_loc, l_banks, d, r )

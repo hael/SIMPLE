@@ -1123,15 +1123,16 @@ interface
         class(polarft_calc), intent(inout) :: self
     end subroutine kill_block_work
 
-    module subroutine score_block_posterior( self, nb, iptcls, nr, irefs, temps, dists, irots, banks, l_bank )
-        class(polarft_calc),   intent(inout)        :: self
-        integer,               intent(in)           :: nb, nr
-        integer,               intent(in)           :: iptcls(nb), irefs(nr)
-        real(sp),              intent(in)           :: temps(nb)
-        real(sp),              intent(out)          :: dists(nr,nb)
-        integer,               intent(out)          :: irots(nr,nb)
-        complex(sp),           optional, intent(in) :: banks(:,:,:)
-        logical,               optional, intent(in) :: l_bank(nb)
+    module subroutine score_block_posterior( self, nb, iptcls, nr, irefs, temps, dists, irots, banks, l_bank, dmins )
+        class(polarft_calc),   intent(inout)         :: self
+        integer,               intent(in)            :: nb, nr
+        integer,               intent(in)            :: iptcls(nb), irefs(nr)
+        real(sp),              intent(in)            :: temps(nb)
+        real(sp),              intent(out)           :: dists(nr,nb)
+        integer,               intent(out)           :: irots(nr,nb)
+        complex(sp),           optional, intent(in)  :: banks(:,:,:)
+        logical,               optional, intent(in)  :: l_bank(nb)
+        real(sp),              optional, intent(out) :: dmins(nr,nb)
     end subroutine score_block_posterior
 
     ! ===== SHIFT MAP: simple_polarft_shiftmap.f90

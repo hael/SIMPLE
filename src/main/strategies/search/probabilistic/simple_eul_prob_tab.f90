@@ -6,7 +6,7 @@ use omp_lib,                   only: omp_get_max_threads
 use simple_pftc_srch_api
 use simple_builder,            only: builder
 use simple_eul_prob_tab_utils, only: update_screen_best, &
-    &eulprob_dist_switch, record_seed_shift, &
+    &eulprob_dist_switch, eulprob_corr_switch, record_seed_shift, &
     &prob_candidate, prob_dense_entry, prob_refined_entry, prob_fill_profile, &
     &prob_posterior_stat, posterior_temperature, posterior_row_stats, draw_posterior_row, &
     &prob_neff_readout, PROB_NEFF_ROWS, PROB_NEFF_NMIN, top_posterior_extras, temperature_or_argmin, &
@@ -247,6 +247,7 @@ contains
         complex(sp),               allocatable :: seed_bank(:,:,:,:)                                             !< per thread: the block's seed-shifted particle memos (single state)
         real(sp),                  allocatable :: dists_blk(:,:)                                                 !< per thread: the block kernel's drawn distances (references x block)
         integer,                   allocatable :: irots_blk(:,:)                                                 !< per thread: its drawn in-plane indices
+        real(sp),                  allocatable :: dmins_blk(:,:)                                                 !< per thread, the map's path: each pair's least distance at the stored shift
         integer,                   allocatable :: irefs_tab(:)                                                   !< the calculator's reference of every table reference
         integer,                   allocatable :: porder(:), blocks(:,:)                                         !< the batch's particles by half, and its blocks in porder
         integer(int64)                         :: seed_builds, bank_ithr
@@ -311,6 +312,7 @@ contains
             irefs_tab(i) = self%ref_full(i)
         enddo
         allocate(dists_blk(self%nrefs*PFTC_BLOCK_NB,nteam), irots_blk(self%nrefs*PFTC_BLOCK_NB,nteam))
+        if( l_map ) allocate(dmins_blk(self%nrefs*PFTC_BLOCK_NB,nteam))
         ! the pose posterior is defined by the Euclidean objective only
         l_post = self%p_ptr%l_prob_post_diag .and. self%p_ptr%cc_objfun == OBJFUN_EUCLID
         if( l_post )then
@@ -404,6 +406,7 @@ contains
         end do
         if( allocated(seed_bank) ) deallocate(seed_bank)
         deallocate(dists_blk, irots_blk, irefs_tab, porder, blocks)
+        if( allocated(dmins_blk) ) deallocate(dmins_blk)
         call self%keep_batch_rows(rows_batch, refined_batch, nrefined_batch)
         if( l_post )then
             call self%write_posterior_diag(i_first, i_last, post_batch)
@@ -491,6 +494,10 @@ contains
                 call self%b_ptr%pftc%score_block_posterior(nb_loc, iptcls_b(1:nb_loc), self%nrefs, irefs_tab,&
                     &temps_b(1:nb_loc), dists_blk(:,ithr_loc), irots_blk(:,ithr_loc), banks=seed_bank(:,:,1:nb_loc,ithr_loc),&
                     &l_bank=l_bank_b(1:nb_loc))
+            else if( l_map )then
+                ! the map's path keeps each pair's best at the stored shift for its cell refinements
+                call self%b_ptr%pftc%score_block_posterior(nb_loc, iptcls_b(1:nb_loc), self%nrefs, irefs_tab,&
+                    &temps_b(1:nb_loc), dists_blk(:,ithr_loc), irots_blk(:,ithr_loc), dmins=dmins_blk(:,ithr_loc))
             else
                 call self%b_ptr%pftc%score_block_posterior(nb_loc, iptcls_b(1:nb_loc), self%nrefs, irefs_tab,&
                     &temps_b(1:nb_loc), dists_blk(:,ithr_loc), irots_blk(:,ithr_loc))
@@ -507,7 +514,7 @@ contains
                 i_loc = porder(j0+b-1)
                 if( self%p_ptr%l_doshift )then
                     if( l_map )then
-                        call finish_particle_map(i_loc, iptcls_b(b), ithr_loc, l_disk_b(b), l_prior_b(b))
+                        call finish_particle_map(b, i_loc, iptcls_b(b), ithr_loc, l_disk_b(b), l_prior_b(b))
                     else
                         call finish_particle(b, i_loc, iptcls_b(b), ithr_loc, shift_seed_b(:,b), l_bank_b(b))
                     endif
@@ -587,9 +594,11 @@ contains
         !! sections carry): the coarse map over the box at the references holding SCREEN_QUANTILE of the particle's
         !! posterior at the origin, at least twice the refined count; the projs_ns best of the screen refined at full
         !! resolution about their coarse optima (minimize_in_cell) in the disk (l_disk, under the map's prior at the
-        !! particle's first centring, l_prior) or the window; with several active states split over the states' blocks
-        subroutine finish_particle_map( i_loc, iptcl_loc, ithr_loc, l_disk, l_prior )
-            integer, intent(in) :: i_loc, iptcl_loc, ithr_loc
+        !! particle's first centring, l_prior) or the window; with several active states split over the states' blocks.
+        !! b_loc is the particle's slot in its block: each refinement compares with the pair's best at the stored shift
+        !! that the block kernel kept (dmins_blk), not with a scan of its own
+        subroutine finish_particle_map( b_loc, i_loc, iptcl_loc, ithr_loc, l_disk, l_prior )
+            integer, intent(in) :: b_loc, i_loc, iptcl_loc, ithr_loc
             logical, intent(in) :: l_disk, l_prior
             type(pftc_shsrch_grad), pointer     :: gso
             integer,                allocatable :: pool(:)
@@ -668,8 +677,10 @@ contains
                 if( scr_loss(ri_loc,ithr_loc) >= huge(1.0)/2. ) cycle
                 call gso%set_indices(self%ref_full(ri_loc), iptcl_loc)
                 irot_loc = scr_irot(ri_loc,ithr_loc)
+                ! the origin's best from the block's row: exp(-loss) as the scan gives it, a negative loss being rounding
                 call gso%minimize_in_cell(irot_loc, scr_xy(:,ri_loc,ithr_loc), step_map(imap), cxy, l_cont_refined,&
-                    &disk_radius=merge(real(radius_disk), 0., l_disk))
+                    &disk_radius=merge(real(radius_disk), 0., l_disk),&
+                    &origin_corr=eulprob_corr_switch(max(0., dmins_blk((b_loc-1)*self%nrefs+ri_loc,ithr_loc)), OBJFUN_EUCLID))
                 dist_loc = eulprob_dist_switch(cxy(1), self%p_ptr%cc_objfun)
                 if( .not. l_cont_refined .and. .not. (dist_loc < rows_batch(ri_loc,i_loc)%dist) ) cycle
                 rows_batch(ri_loc,i_loc) = prob_dense_entry(dist_loc, irot_loc)

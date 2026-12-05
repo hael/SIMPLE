@@ -67,19 +67,22 @@ contains
     !! reference on the column of its place in irefs, so that a pair's value depends on neither its block nor its
     !! thread, as the BLAS gives it. The sums (weights per term, their order) and the inverse transform (batched, out of
     !! place) differ from the per-pair kernels' in the last bits only. Thread-safe: the calling thread's work.
-    !! objfun=euclid only.
-    module subroutine score_block_posterior( self, nb, iptcls, nr, irefs, temps, dists, irots, banks, l_bank )
-        class(polarft_calc),   intent(inout)        :: self
-        integer,               intent(in)           :: nb, nr
-        integer,               intent(in)           :: iptcls(nb), irefs(nr)
-        real(sp),              intent(in)           :: temps(nb)
-        real(sp),              intent(out)          :: dists(nr,nb)
-        integer,               intent(out)          :: irots(nr,nb)
-        complex(sp),           optional, intent(in) :: banks(:,:,:)
-        logical,               optional, intent(in) :: l_bank(nb)
+    !! objfun=euclid only. dmins, when present, takes each pair's least distance over the rotations beside its draw
+    !! (the row's best at the stored shift, which the shift map path's cell refinement compares against:
+    !! minimize_in_cell's origin_corr).
+    module subroutine score_block_posterior( self, nb, iptcls, nr, irefs, temps, dists, irots, banks, l_bank, dmins )
+        class(polarft_calc),   intent(inout)         :: self
+        integer,               intent(in)            :: nb, nr
+        integer,               intent(in)            :: iptcls(nb), irefs(nr)
+        real(sp),              intent(in)            :: temps(nb)
+        real(sp),              intent(out)           :: dists(nr,nb)
+        integer,               intent(out)           :: irots(nr,nb)
+        complex(sp),           optional, intent(in)  :: banks(:,:,:)
+        logical,               optional, intent(in)  :: l_bank(nb)
+        real(sp),              optional, intent(out) :: dmins(nr,nb)
         real(dp) :: u
         integer  :: ithr, i, i1, ieo, b, j, n1, n2k, r0, nt, ir, iref0, icol
-        logical  :: l_banks, l_consec, l_b
+        logical  :: l_banks, l_consec, l_b, l_mins
         call self%check_ptcl_memo
         call self%check_euclid_weights
         if( self%p_ptr%cc_objfun /= OBJFUN_EUCLID ) THROW_HARD('score_block_posterior requires objfun=euclid')
@@ -90,6 +93,7 @@ contains
         if( minval(irefs) < 1 .or. maxval(irefs) > self%nrefs ) THROW_HARD('reference out of range; score_block_posterior')
         if( present(banks) .neqv. present(l_bank) ) THROW_HARD('banks and l_bank go together; score_block_posterior')
         l_banks = present(banks)
+        l_mins  = present(dmins)
         if( l_banks )then
             if( size(banks,1) /= 2*self%nk .or. size(banks,2) /= self%pftsz+1 .or. size(banks,3) < nb )then
                 THROW_HARD('the banks have the wrong shape; score_block_posterior')
@@ -161,6 +165,8 @@ contains
                         u = rnd_keyed(rnd_draw_key(self%rnd_scope, iptcls(b), RND_FAM_INPL, reference=irefs(r0+ir-1)))
                         call draw_posterior_rvec(self, ithr, bw%out(:,icol), bw%norms(b), temps(b), u,&
                             &dists(r0+ir-1,b), irots(r0+ir-1,b))
+                        ! the row the draw read (draw_posterior_rvec leaves it in the thread's rot_dists)
+                        if( l_mins ) dmins(r0+ir-1,b) = minval(self%heap_vars(ithr)%rot_dists)
                     enddo
                 enddo
             enddo

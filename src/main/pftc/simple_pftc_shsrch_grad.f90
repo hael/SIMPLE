@@ -313,14 +313,18 @@ contains
     !! reference's axes at irot) in a box of one map step about it, within the object's limits; the shift prior, when
     !! set, stays centred at the stored shift. cxy is (correlation, the shift rotated into the particle's axes) of the
     !! better of the refinement and the cell at its best rotation; l_cont_refined says it beat the stored shift's best
-    !! rotation, else the caller keeps its stored-shift row unless cxy beats it
-    subroutine minimize_in_cell( self, irot, xy_cell, step, cxy, l_cont_refined, disk_radius )
+    !! rotation, else the caller keeps its stored-shift row unless cxy beats it. origin_corr, when present, is that best
+    !! (the objective at the stored shift's best rotation, as objfun_vals gives it) from the caller's row, in place of
+    !! the scan at the origin: the dense table's map path holds it from the block kernel (score_block_posterior's
+    !! dmins). The shift prior is centred at the stored shift, so its factor there is one.
+    subroutine minimize_in_cell( self, irot, xy_cell, step, cxy, l_cont_refined, disk_radius, origin_corr )
         class(pftc_shsrch_grad), intent(inout) :: self
         integer,                 intent(inout) :: irot
         real,                    intent(in)    :: xy_cell(2), step
         real,                    intent(out)   :: cxy(3)
         logical,                 intent(out)   :: l_cont_refined
         real, optional,          intent(in)    :: disk_radius !< positive: bound the increment from the stored shift
+        real, optional,          intent(in)    :: origin_corr !< the stored shift's best over the rotations
         real    :: lims_orig(2,2), lims_box(2,2), corrs(self%nrots)
         if( self%search_mode /= SHSRCH_SHIFT ) THROW_HARD('the cell refinement needs a shift search object; minimize_in_cell')
         lims_orig     = self%ospec%limits(1:2,1:2)
@@ -343,8 +347,12 @@ contains
             cxy(2:3) = shift_ref2ptcl(xy_cell, self%b_ptr%pftc%get_rot(irot))
         endif
         ! the stored shift at its best rotation, the prior's centre
-        call self%objfun_vals([0.,0.], corrs)
-        l_cont_refined = cxy(1) > maxval(corrs)
+        if( present(origin_corr) )then
+            l_cont_refined = cxy(1) > origin_corr
+        else
+            call self%objfun_vals([0.,0.], corrs)
+            l_cont_refined = cxy(1) > maxval(corrs)
+        endif
     end subroutine minimize_in_cell
 
     !> A disk constrains the increment in either rotated frame; absent or zero retains rectangular windows.
