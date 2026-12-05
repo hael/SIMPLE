@@ -86,8 +86,9 @@ contains
     !> Entry ri of row i: reference iref against particle iptcl shifted by shift (the shifted-reference kernel) or, with
     !! bank, the particle the caller shifted by shift once; the in-plane rotation drawn from the row's posterior at
     !! tdraw with the variate pftc%gen_posterior_val keys (scope, particle, reference), so dist and irot are its, bit
-    !! for bit; the row's in-plane marginal at the insertion's temperature kept. On thread ithr's work
-    subroutine score_entry( self, pftc, scope, iref, ri, i, iptcl, shift, tdraw, ithr, dist, irot, bank )
+    !! for bit; the row's in-plane marginal at the insertion's temperature kept. On thread ithr's work. dmin, when
+    !! present, is the row's least loss over the rotations (gen_posterior_val's dmin)
+    subroutine score_entry( self, pftc, scope, iref, ri, i, iptcl, shift, tdraw, ithr, dist, irot, bank, dmin )
         class(eul_prob_marginal), intent(inout)           :: self
         class(polarft_calc),      intent(inout)           :: pftc
         type(rnd_key),            intent(in)              :: scope
@@ -96,6 +97,7 @@ contains
         real,                     intent(out)             :: dist
         integer,                  intent(out)             :: irot
         complex(sp),              optional,    intent(in) :: bank(:,:)
+        real,                     optional,   intent(out) :: dmin
         real(dp) :: u
         if( present(bank) )then
             call pftc%gen_euclid_dists_bank(iref, iptcl, bank, self%wrow(:,ithr))
@@ -104,6 +106,7 @@ contains
         endif
         u = rnd_keyed(rnd_draw_key(scope, iptcl, RND_FAM_INPL, reference=iref))
         call draw_posterior_row(self%nrots, self%wrow(:,ithr), tdraw, self%wcdf(:,ithr), u, irot, dist)
+        if( present(dmin) ) dmin = minval(self%wrow(:,ithr))
         if( irot < 1 )then
             irot = 1
             dist = huge(dist)

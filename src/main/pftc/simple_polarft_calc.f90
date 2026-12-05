@@ -773,21 +773,23 @@ interface
         real(sp),            intent(out)   :: dists(self%nrots)
     end subroutine gen_euclid_dists_bank
 
-    module subroutine gen_posterior_val(self, iref, iptcl, shift, temp, dist, irot)
+    module subroutine gen_posterior_val(self, iref, iptcl, shift, temp, dist, irot, dmin)
         class(polarft_calc),         target, intent(inout) :: self
         integer,                     intent(in)            :: iref, iptcl
         real(sp),                    intent(in)            :: shift(2), temp
         real(sp),                    intent(out)           :: dist
         integer,                     intent(out)           :: irot
+        real(sp),          optional, intent(out)           :: dmin
     end subroutine gen_posterior_val
 
-    module subroutine gen_posterior_val_bank(self, iref, iptcl, bank, temp, dist, irot)
+    module subroutine gen_posterior_val_bank(self, iref, iptcl, bank, temp, dist, irot, dmin)
         class(polarft_calc), intent(inout) :: self
         integer,             intent(in)    :: iref, iptcl
         complex(sp),         intent(in)    :: bank(:,:)
         real(sp),            intent(in)    :: temp
         real(sp),            intent(out)   :: dist
         integer,             intent(out)   :: irot
+        real(sp), optional,  intent(out)   :: dmin
     end subroutine gen_posterior_val_bank
 
     ! acc(p) = sum_k conj(g(k,p)) t(k,p) over n shell terms of the bins 1..np: the sums of the memo kernels as one

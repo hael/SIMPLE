@@ -63,6 +63,7 @@ type :: eval_ws
     integer, allocatable :: best_evals(:,:)            ! [max_refine,nthr]
     integer, allocatable :: fullref_to_sparse_ref(:)   ! [nstates*nspace]
     real,    allocatable :: evaluated_ref_dists(:,:)   ! [nrefs,nthr]
+    real,    allocatable :: evaluated_ref_dmins(:,:)   ! [nrefs,nthr] each candidate's least loss over the rotations
     real,    allocatable :: state_eval_dists(:,:)      ! [nrefs,nthr]
     ! Subspace-path only:
     integer, allocatable :: sub_ref_counts(:,:)        ! [nsubs,nstates]
@@ -405,7 +406,7 @@ contains
             integer, intent(out) :: neval_loc
             integer :: full_ref_loc, prev_full_ref_loc, isample, ri_loc, irot_loc
             integer :: nrefs_bound, nmin_refs
-            real    :: dist_loc, corr_loc, prev_corr_loc, neigh_frac
+            real    :: dist_loc, corr_loc, prev_corr_loc, neigh_frac, dmin_loc
             logical :: l_greedy_first, l_prev_scored
             neval_loc     = 0
             l_prev_scored = .false.
@@ -439,11 +440,13 @@ contains
                 if( full_ref_loc < 1 .or. full_ref_loc > size(eval_work%fullref_to_sparse_ref) ) cycle
                 ri_loc = eval_work%fullref_to_sparse_ref(full_ref_loc)
                 if( ri_loc < 1 ) cycle
-                call score_direct_ref(full_ref_loc, ithr_loc, iptcl_loc, shift_seed, l_with_shift, dist_loc, corr_loc, irot_loc)
+                call score_direct_ref(full_ref_loc, ithr_loc, iptcl_loc, shift_seed, l_with_shift, dist_loc, corr_loc, irot_loc,&
+                    &dmin_loc)
                 call record_sparse_eval(self, i_loc, ithr_loc, ri_loc, dist_loc, irot_loc, 0., 0., .false.)
                 neval_loc = neval_loc + 1
                 eval_work%evaluated_ref_ids(neval_loc,ithr_loc)   = ri_loc
                 eval_work%evaluated_ref_dists(neval_loc,ithr_loc) = dist_loc
+                eval_work%evaluated_ref_dmins(neval_loc,ithr_loc) = dmin_loc
                 if( full_ref_loc == prev_full_ref_loc ) l_prev_scored = .true.
                 ! SHC acceptance is likewise deferred until the candidate
                 ! floor has been established for this sampled particle.
@@ -460,11 +463,12 @@ contains
                 ri_loc = eval_work%fullref_to_sparse_ref(prev_full_ref_loc)
                 if( ri_loc > 0 )then
                     call score_direct_ref(prev_full_ref_loc, ithr_loc, iptcl_loc, shift_seed, l_with_shift,&
-                        &dist_loc, corr_loc, irot_loc)
+                        &dist_loc, corr_loc, irot_loc, dmin_loc)
                     call record_sparse_eval(self, i_loc, ithr_loc, ri_loc, dist_loc, irot_loc, 0., 0., .false.)
                     neval_loc = neval_loc + 1
                     eval_work%evaluated_ref_ids(neval_loc,ithr_loc)   = ri_loc
                     eval_work%evaluated_ref_dists(neval_loc,ithr_loc) = dist_loc
+                    eval_work%evaluated_ref_dmins(neval_loc,ithr_loc) = dmin_loc
                 endif
             endif
         end subroutine evaluate_direct_stochastic_refs
@@ -481,17 +485,18 @@ contains
         end subroutine calc_previous_corr
 
         ! Scores a single reference at the seed shift
-        subroutine score_direct_ref(full_ref_loc, ithr_loc, iptcl_loc, shift_seed_loc, l_with_shift, dist_loc, corr_loc, irot_loc)
+        subroutine score_direct_ref(full_ref_loc, ithr_loc, iptcl_loc, shift_seed_loc, l_with_shift, dist_loc, corr_loc,&
+            &irot_loc, dmin_loc)
             integer, intent(in)  :: full_ref_loc, ithr_loc, iptcl_loc
             real,    intent(in)  :: shift_seed_loc(3)
             logical, intent(in)  :: l_with_shift
-            real,    intent(out) :: dist_loc, corr_loc
+            real,    intent(out) :: dist_loc, corr_loc, dmin_loc
             integer, intent(out) :: irot_loc
             real    :: sh_loc(2)
             sh_loc = 0.
             if( l_with_shift .and. l_seed_sh_first ) sh_loc = shift_seed_loc(2:3)
             call score_seeded_ref(self, full_ref_loc, iptcl_loc, sh_loc, seed_bank(:,:,ithr_loc), l_bank(ithr_loc),&
-                &dist_loc, corr_loc, irot_loc)
+                &dist_loc, corr_loc, irot_loc, dmin_loc)
         end subroutine score_direct_ref
 
     end subroutine fill_tab_stoch_range
@@ -947,7 +952,7 @@ contains
             integer, intent(out) :: neval
             integer :: jsub, kref_loc, nrefs_sub_loc, offset_loc
             integer :: si_loc, ri_loc, istate_loc, iproj_loc, irot_loc, iref_loc, isub_loc
-            real    :: dist, corr_loc, sh_loc(2)
+            real    :: dist, corr_loc, sh_loc(2), dmin_loc
             neval  = 0
             sh_loc = 0.
             if( l_with_shift ) sh_loc = shift_seed_loc(2:3)
@@ -964,11 +969,12 @@ contains
                         iproj_loc = self%ref_proj(ri_loc)
                         iref_loc  = self%ref_full(ri_loc)
                         call score_seeded_ref(self, iref_loc, iptcl_loc, sh_loc, seed_bank(:,:,ib_loc,ithr_loc),&
-                            &l_bank(ib_loc,ithr_loc), dist, corr_loc, irot_loc)
+                            &l_bank(ib_loc,ithr_loc), dist, corr_loc, irot_loc, dmin_loc)
                         call record_sparse_eval(self, i_loc, ithr_loc, ri_loc, dist, irot_loc, 0., 0., .false.)
                         neval = neval + 1
                         eval_work%evaluated_ref_ids(neval,ithr_loc)   = ri_loc
                         eval_work%evaluated_ref_dists(neval,ithr_loc) = dist
+                        eval_work%evaluated_ref_dmins(neval,ithr_loc) = dmin_loc
                     enddo
                 enddo
             enddo
@@ -988,7 +994,7 @@ contains
             integer,   intent(out) :: neval
             logical :: l_reach(nsubs)
             integer :: si_loc, istate_loc, ri_loc, iref_loc, irot_loc, isub_loc
-            real    :: dist, corr_loc, sh_loc(2), euls_seed(3), euls_mirr(3)
+            real    :: dist, corr_loc, sh_loc(2), euls_seed(3), euls_mirr(3), dmin_loc
             neval  = 0
             sh_loc = 0.
             if( l_with_shift ) sh_loc = shift_seed_loc(2:3)
@@ -1009,11 +1015,12 @@ contains
                         &self%b_ptr%eulspace%get_euler(self%ref_proj(ri_loc))) > cone_loc ) cycle
                     iref_loc = self%ref_full(ri_loc)
                     call score_seeded_ref(self, iref_loc, iptcl_loc, sh_loc, seed_bank(:,:,1,ithr_loc),&
-                        &l_bank(1,ithr_loc), dist, corr_loc, irot_loc)
+                        &l_bank(1,ithr_loc), dist, corr_loc, irot_loc, dmin_loc)
                     call record_sparse_eval(self, i_loc, ithr_loc, ri_loc, dist, irot_loc, 0., 0., .false.)
                     neval = neval + 1
                     eval_work%evaluated_ref_ids(neval,ithr_loc)   = ri_loc
                     eval_work%evaluated_ref_dists(neval,ithr_loc) = dist
+                    eval_work%evaluated_ref_dmins(neval,ithr_loc) = dmin_loc
                 enddo
             enddo
         end subroutine evaluate_cone
@@ -1726,8 +1733,9 @@ contains
     !> one reference scored against the particle shifted by shift_xy (particle frame): from the seed bank when it holds
     !! the shifted particle, with the angular Nyquist bin, otherwise by the shifted-reference kernel. The in-plane
     !! rotation is drawn from the row's tempered posterior at the particle's temperature over every grid rotation;
-    !! corr is exp(-dist)
-    subroutine score_seeded_ref( self, full_ref, iptcl, shift_xy, bank, l_bank, dist, corr, irot )
+    !! corr is exp(-dist); dmin is the row's least loss over the rotations (under the map path, where the particle is
+    !! not shifted, the stored shift's best that minimize_in_cell compares with: its origin_corr)
+    subroutine score_seeded_ref( self, full_ref, iptcl, shift_xy, bank, l_bank, dist, corr, irot, dmin )
         class(eul_prob_tab_neigh), intent(in)  :: self
         integer,                   intent(in)  :: full_ref, iptcl
         real,                      intent(in)  :: shift_xy(2)
@@ -1735,12 +1743,13 @@ contains
         logical,                   intent(in)  :: l_bank
         real,                      intent(out) :: dist, corr
         integer,                   intent(out) :: irot
+        real,                      intent(out) :: dmin
         if( l_bank )then
             call self%b_ptr%pftc%gen_posterior_val_bank(full_ref, iptcl, bank,&
-                &self%b_ptr%pftc%ptcl_posterior_temp(iptcl), dist, irot)
+                &self%b_ptr%pftc%ptcl_posterior_temp(iptcl), dist, irot, dmin=dmin)
         else
             call self%b_ptr%pftc%gen_posterior_val(full_ref, iptcl, shift_xy,&
-                &self%b_ptr%pftc%ptcl_posterior_temp(iptcl), dist, irot)
+                &self%b_ptr%pftc%ptcl_posterior_temp(iptcl), dist, irot, dmin=dmin)
         endif
         corr = eulprob_corr_switch(dist, self%p_ptr%cc_objfun)
     end subroutine score_seeded_ref
@@ -1831,7 +1840,8 @@ contains
                     call gso%set_indices(self%ref_full(ri), iptcl)
                     irot = scr_irot(eval_slot)
                     call gso%minimize_in_cell(irot, scr_xy(:,eval_slot), step, refined_shift, l_cont_refined,&
-                        &disk_radius=disk_radius_px(self%p_ptr%shift_sigma, self%p_ptr%smpd, self%p_ptr%box))
+                        &disk_radius=disk_radius_px(self%p_ptr%shift_sigma, self%p_ptr%smpd, self%p_ptr%box),&
+                        &origin_corr=origin_best(eval_slot))
                     dist = eulprob_dist_switch(refined_shift(1), self%p_ptr%cc_objfun)
                     if( l_cont_refined .or. dist < ew%evaluated_ref_dists(eval_slot,ithr) )then
                         call record_sparse_eval(self, i, ithr, ri, dist, irot, refined_shift(2), refined_shift(3), .true.,&
@@ -1858,7 +1868,8 @@ contains
                         &irot, irho, ialpha, loss_cell, &
                         &temp_phys=temp_s / real(self%p_ptr%prob_beta, dp), sdev=sdev)
                     xy_start = real(self%b_ptr%pftc%shiftmap_shift(SHIFTMAP_WINDOW, irho, ialpha))
-                    call gso%minimize_in_cell(irot, xy_start, step_win, refined_shift, l_cont_refined)
+                    call gso%minimize_in_cell(irot, xy_start, step_win, refined_shift, l_cont_refined,&
+                        &origin_corr=origin_best(eval_slot))
                     dist = eulprob_dist_switch(refined_shift(1), self%p_ptr%cc_objfun)
                     if( l_cont_refined .or. dist < ew%evaluated_ref_dists(eval_slot,ithr) )then
                         call record_sparse_eval(self, i, ithr, ri, dist, irot, refined_shift(2), refined_shift(3), .true., sdev)
@@ -1877,6 +1888,17 @@ contains
                 endif
             enddo
         enddo
+
+    contains
+
+        !> the stored shift's best over the rotations of an evaluated candidate, from the row its scoring kept (under
+        !! the map path the candidates are scored unshifted: no seed): exp(-loss) as minimize_in_cell's scan gives it,
+        !! a negative loss being rounding
+        real function origin_best( slot )
+            integer, intent(in) :: slot
+            origin_best = eulprob_corr_switch(max(0., ew%evaluated_ref_dmins(slot,ithr)), self%p_ptr%cc_objfun)
+        end function origin_best
+
     end subroutine refine_best_neighbors
 
     ! DESTRUCTOR
@@ -1909,6 +1931,7 @@ contains
         allocate(self%best_evals(max(1,max_refine),nthr), self%evaluated_ref_ids(nrefs,nthr), source=0)
         allocate(self%fullref_to_sparse_ref(nstates*nspace), source=0)
         allocate(self%evaluated_ref_dists(nrefs,nthr), source=huge(1.0))
+        allocate(self%evaluated_ref_dmins(nrefs,nthr), source=huge(1.0))
         allocate(self%state_eval_dists(nrefs,nthr),    source=huge(1.0))
     end subroutine alloc_eval_stoch_ws
 
@@ -1922,6 +1945,7 @@ contains
         allocate(self%sub_ref_counts(nsubs,nstates), self%sub_ref_offsets(nsubs,nstates),&
             &self%sub_ref_list(nrefs), source=0)
         allocate(self%evaluated_ref_dists(nrefs,nthr), source=huge(1.0))
+        allocate(self%evaluated_ref_dmins(nrefs,nthr), source=huge(1.0))
         allocate(self%state_eval_dists(nrefs,nthr),    source=huge(1.0))
     end subroutine alloc_eval_subspace_ws
 
@@ -1983,6 +2007,7 @@ contains
         if( allocated(self%best_evals)            ) deallocate(self%best_evals)
         if( allocated(self%fullref_to_sparse_ref) ) deallocate(self%fullref_to_sparse_ref)
         if( allocated(self%evaluated_ref_dists)   ) deallocate(self%evaluated_ref_dists)
+        if( allocated(self%evaluated_ref_dmins)   ) deallocate(self%evaluated_ref_dmins)
         if( allocated(self%state_eval_dists)      ) deallocate(self%state_eval_dists)
         if( allocated(self%sub_ref_counts)        ) deallocate(self%sub_ref_counts)
         if( allocated(self%sub_ref_offsets)       ) deallocate(self%sub_ref_offsets)

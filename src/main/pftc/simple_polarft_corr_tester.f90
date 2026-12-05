@@ -514,6 +514,7 @@ contains
             call assert_int(0, ndiff, 'a team gives the one-thread block kernel entries bit for bit in three repeats')
         enddo
         call check_block_minima
+        call check_pair_minima
         !$ call omp_set_num_threads(nthr_prev)
         call pftc%kill
         call spproj%kill
@@ -617,6 +618,33 @@ contains
             call assert_true(max_rel_row <= RTOL, 'the block''s minimum is the per-pair row''s minimum within 1e-6 relative')
             call assert_true(max_rel_scan <= RTOL, 'the block''s minimum gives the scan''s best at the stored shift within 1e-6 relative')
         end subroutine check_block_minima
+
+        ! a pair's least distance beside its draw (gen_posterior_val and its bank form, dmin: the 2D and neighbourhood
+        ! tables' origin under the shift map, minimize_in_cell's origin_corr): the row's minimum (gen_euclid_dists, its
+        ! bank form) bit for bit, the drawn entries unchanged by asking for it
+        subroutine check_pair_minima
+            real(sp) :: row(pftc%get_nrots()), d_loc, dmin_loc
+            integer  :: i_loc, ir, r_loc, ndraw_loc, nmin_loc
+            ndraw_loc = 0
+            nmin_loc  = 0
+            do i_loc = 1,NPTCLS
+                do ir = 1,NREFS
+                    call pftc%gen_posterior_val(ir, i_loc, [0.,0.], temps(i_loc), d_loc, r_loc, dmin=dmin_loc)
+                    if( d_loc /= pd(ir,i_loc,1) .or. r_loc /= pr(ir,i_loc,1) ) ndraw_loc = ndraw_loc + 1
+                    call pftc%gen_euclid_dists(ir, i_loc, [0.,0.], row)
+                    if( dmin_loc /= minval(row) ) nmin_loc = nmin_loc + 1
+                    if( .not. l_bank(i_loc) ) cycle
+                    call pftc%gen_posterior_val_bank(ir, i_loc, banks(:,:,i_loc), temps(i_loc), d_loc, r_loc, dmin=dmin_loc)
+                    if( d_loc /= pd(ir,i_loc,2) .or. r_loc /= pr(ir,i_loc,2) ) ndraw_loc = ndraw_loc + 1
+                    call pftc%gen_euclid_dists_bank(ir, i_loc, banks(:,:,i_loc), row)
+                    if( dmin_loc /= minval(row) ) nmin_loc = nmin_loc + 1
+                enddo
+            enddo
+            write(*,'(A,I0,A,I0)') '  pair minima: drawn entries differing ', ndraw_loc, ', minima differing from the row''s ',&
+                &nmin_loc
+            call assert_int(0, ndraw_loc, 'asking a pair''s draw for its minimum leaves the drawn entries bit for bit')
+            call assert_int(0, nmin_loc, 'a pair''s minimum beside its draw is its row''s minimum bit for bit')
+        end subroutine check_pair_minima
 
         ! the block of porder positions j0..j1 against irefs(c0_loc:c1_loc), entries into d and r by identity
         subroutine score_task( j0, j1, c0_loc, c1_loc, l_banks, d, r )

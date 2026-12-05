@@ -275,7 +275,11 @@ prior width for its next search, in pixels. In every table fill from stage 2 on
   one map step about that optimum in the disk's own search object
   (`pftc_shsrch_grad%minimize_in_cell`: the L-BFGS from the cell; the better of
   the refinement and the cell at its best rotation is the pose if it beats the
-  origin's row, else that row stands). The rows are refined losses;
+  origin's row, else that row stands; the origin is the class's least distance
+  over the rotations, which the class's scoring keeps beside its draw
+  (`gen_posterior_val`'s `dmin`, passed as `origin_corr`), not a scan of the
+  search's own: one all-rotation scan fewer a search, in the dense and the sparse
+  fill, the 3D tables' form since 2026-12-05). The rows are refined losses;
 - the window: the same screen and refinement over the coarse window map
   (`SHIFTMAP_WINDOW`, radius `trs`, no prior), the stage's search object;
 - a disk particle is prepared under the box's mask (`ptcl_on_disk`,

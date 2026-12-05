@@ -9,7 +9,7 @@ use simple_polarft_calc, only: SHERRSQ, SHIFTMAP_SCREEN, SHIFTMAP_WINDOW, NSHIFT
 use simple_type_defs,          only: OBJFUN_EUCLID
 use simple_srch_sort_loc,      only: minnloc
 use simple_decay_funs,         only: extremal_decay2D
-use simple_eul_prob_tab_utils, only: update_screen_best, eulprob_dist_switch, record_seed_shift,&
+use simple_eul_prob_tab_utils, only: update_screen_best, eulprob_dist_switch, eulprob_corr_switch, record_seed_shift,&
     &prob_candidate,&
     &prob_candidate_buffer, prob_candidate_store, prob_fill_profile, prob_dense_entry, prob_refined_entry,&
     &posterior_temperature, draw_posterior_row, prob_neff_readout, PROB_NEFF_ROWS, PROB_NEFF_NMIN,&
@@ -106,6 +106,7 @@ type :: eval2D_sparse_ws
     integer, allocatable :: eval_cls(:,:)          ! [nclasses,nthr]
     integer, allocatable :: best_locs(:,:)         ! [smpl_ncls,nthr]
     real,    allocatable :: eval_dists(:,:)        ! [nclasses,nthr]
+    real,    allocatable :: eval_dmins(:,:)        ! [nclasses,nthr] each scored class's least loss over the rotations
 contains
     procedure :: init_eval2D_sparse_ws
     procedure :: dealloc_eval2D_sparse_ws
@@ -233,6 +234,7 @@ contains
         integer                             :: loc(1)
         real                                :: lims(2,2), lims_init(2,2), cxy(3), cxy_prob(3), xy0(2)
         real                                :: cls_dists(self%nclasses), cls_dists_work(self%nclasses)
+        real                                :: cls_dmins(self%nclasses)  !< each class's least loss over the rotations
         real                                :: inpl_dist, sigma2_prior, step_map(NSHIFTMAPS), shsig_loc
         logical                             :: class_active(self%nclasses)
         real(dp)                            :: ts_seed(nthr_glob), ts_score(nthr_glob), ts_refine(nthr_glob), t_region, t0
@@ -318,7 +320,7 @@ contains
             ! fill the table; dynamic: the particles' shift searches differ in cost, and each particle is processed
             ! whole by one thread with its own search object; its draws are keyed on the particle
             !$omp parallel do default(shared) private(i,iptcl,ithr,irot,irot0,cxy,icls,icls_prev,loc,&
-            !$omp& cls_dists,cls_dists_work,iref_n,cxy_prob,inpl_dist,t0,l_bank,xy0,temp_i,irho,ialpha,&
+            !$omp& cls_dists,cls_dists_work,cls_dmins,iref_n,cxy_prob,inpl_dist,t0,l_bank,xy0,temp_i,irho,ialpha,&
             !$omp& loss_cell,temp_s,npool,pool,gso,l_disk,scr_xy,scr_irot,scr_sdev,width_best,imap,prior_w_map,l_cont_refined,shsig_loc)&
             !$omp firstprivate(o_prev) proc_bind(close) schedule(dynamic)
             do i = i_from, i_to
@@ -374,19 +376,22 @@ contains
                 ! (2) search class references using that shared shift
                 t0 = omp_get_wtime()
                 cls_dists = huge(1.0)
+                cls_dmins = huge(1.0)
                 do iref_n = 1, nactive
                     icls = active_cls(iref_n)
                     if( self%l_marg )then
                         ! the same draw, its row's in-plane marginal kept (the students' teacher)
                         if( l_bank )then
                             call self%marg%score_entry(self%b_ptr%pftc, self%rnd_scope, icls, icls, i, iptcl, cxy(2:3),&
-                                &self%b_ptr%pftc%ptcl_posterior_temp(iptcl), ithr, inpl_dist, irot, bank=seed_bank(:,:,ithr))
+                                &self%b_ptr%pftc%ptcl_posterior_temp(iptcl), ithr, inpl_dist, irot, bank=seed_bank(:,:,ithr),&
+                                &dmin=cls_dmins(icls))
                         else
                             call self%marg%score_entry(self%b_ptr%pftc, self%rnd_scope, icls, icls, i, iptcl, cxy(2:3),&
-                                &self%b_ptr%pftc%ptcl_posterior_temp(iptcl), ithr, inpl_dist, irot)
+                                &self%b_ptr%pftc%ptcl_posterior_temp(iptcl), ithr, inpl_dist, irot, dmin=cls_dmins(icls))
                         endif
                     else
-                        call score_seeded_class(self, icls, iptcl, cxy(2:3), seed_bank(:,:,ithr), l_bank, inpl_dist, irot)
+                        call score_seeded_class(self, icls, iptcl, cxy(2:3), seed_bank(:,:,ithr), l_bank, inpl_dist, irot,&
+                            &cls_dmins(icls))
                     endif
                     call self%record_sparse_eval(i, ithr, icls, inpl_dist, irot, 0., 0., .false.)
                     cls_dists(icls) = inpl_dist
@@ -430,8 +435,11 @@ contains
                         ! optimum if it beat the origin, minimize's baseline; else the coarse optimum, scored at full
                         ! resolution, if it beats the origin's row; else that row stands
                         irot = scr_irot(icls)
+                        ! the origin's best from the class's row (scored unshifted under the map): exp(-loss) as the
+                        ! scan gives it, a negative loss being rounding
                         call gso%minimize_in_cell(irot, scr_xy(:,icls), step_map(imap), cxy_prob, l_cont_refined,&
-                            &disk_radius=merge(disk_radius_px(self%p_ptr%shift_sigma, self%p_ptr%smpd, self%p_ptr%box), 0., l_disk))
+                            &disk_radius=merge(disk_radius_px(self%p_ptr%shift_sigma, self%p_ptr%smpd, self%p_ptr%box), 0., l_disk),&
+                            &origin_corr=eulprob_corr_switch(max(0., cls_dmins(icls)), self%p_ptr%cc_objfun))
                         inpl_dist = eulprob_dist_switch(cxy_prob(1), self%p_ptr%cc_objfun)
                         if( l_cont_refined .or. inpl_dist < cls_dists(icls) )then
                             call self%record_sparse_eval(i, ithr, icls, inpl_dist, irot, cxy_prob(2), cxy_prob(3), .true.,&
@@ -594,7 +602,7 @@ contains
             type(ori) :: o_prev_loc
             integer   :: icls_prev_loc, irot0_loc, irot_loc, isample_loc, icls_loc, neval_loc
             integer   :: neval_bound_loc, ncand_loc
-            real      :: dist_loc, sh_loc(2)
+            real      :: dist_loc, dmin_loc, sh_loc(2)
             real(dp)  :: t0
             logical   :: l_disk_loc, l_prior_loc, l_seed_loc
             real      :: shsig_loc
@@ -655,11 +663,12 @@ contains
             do isample_loc = 1, self%nclasses
                 if( isample_loc > neval_bound_loc ) exit
                 icls_loc = eval_work%direct_srch_order(isample_loc,ithr_loc)
-                call score_class(icls_loc, ithr_loc, iptcl_loc, sh_loc, dist_loc, irot_loc)
+                call score_class(icls_loc, ithr_loc, iptcl_loc, sh_loc, dist_loc, irot_loc, dmin_loc)
                 call self%record_sparse_eval(i_loc, ithr_loc, icls_loc, dist_loc, irot_loc, 0., 0., .false.)
                 neval_loc = neval_loc + 1
                 eval_work%eval_cls(neval_loc,ithr_loc)   = icls_loc
                 eval_work%eval_dists(neval_loc,ithr_loc) = dist_loc
+                eval_work%eval_dmins(neval_loc,ithr_loc) = dmin_loc
             enddo
             ts_score(ithr_loc) = ts_score(ithr_loc) + (omp_get_wtime() - t0)
             nscored(ithr_loc)  = nscored(ithr_loc) + int(neval_loc, int64)
@@ -669,14 +678,14 @@ contains
             call o_prev_loc%kill
         end subroutine process_particle
 
-        !> one class scored at the seed
-        subroutine score_class(icls_loc, ithr_loc, iptcl_loc, sh_loc, dist_loc, irot_loc)
+        !> one class scored at the seed, its row's least loss over the rotations in dmin_loc
+        subroutine score_class(icls_loc, ithr_loc, iptcl_loc, sh_loc, dist_loc, irot_loc, dmin_loc)
             integer,  intent(in)  :: icls_loc, ithr_loc, iptcl_loc
             real,     intent(in)  :: sh_loc(2)
-            real,     intent(out) :: dist_loc
+            real,     intent(out) :: dist_loc, dmin_loc
             integer,  intent(out) :: irot_loc
             call score_seeded_class(self, icls_loc, iptcl_loc, sh_loc, seed_bank(:,:,ithr_loc), l_bank(ithr_loc),&
-                &dist_loc, irot_loc)
+                &dist_loc, irot_loc, dmin_loc)
             if( irot_loc < 1 .or. irot_loc > nrots ) irot_loc = 1
         end subroutine score_class
 
@@ -747,7 +756,8 @@ contains
                     call gso%set_indices(icls_loc, iptcl_loc)
                     irot_loc = scr_irot_loc(icls_loc)
                     call gso%minimize_in_cell(irot_loc, scr_xy_loc(:,icls_loc), step_map(imap_loc), cxy_prob_loc, l_cont_refined_loc,&
-                        &disk_radius=disk_radius_px(self%p_ptr%shift_sigma, self%p_ptr%smpd, self%p_ptr%box))
+                        &disk_radius=disk_radius_px(self%p_ptr%shift_sigma, self%p_ptr%smpd, self%p_ptr%box),&
+                        &origin_corr=origin_best(slot_of_loc(icls_loc), ithr_loc))
                     dist_loc = eulprob_dist_switch(cxy_prob_loc(1), self%p_ptr%cc_objfun)
                     if( l_cont_refined_loc .or. dist_loc < eval_work%eval_dists(slot_of_loc(icls_loc),ithr_loc) )then
                         call self%record_sparse_eval(i_loc, ithr_loc, icls_loc, dist_loc, irot_loc,&
@@ -772,7 +782,8 @@ contains
                         &temp_phys=temp_s_loc / real(self%p_ptr%prob_beta, dp), sdev=sdev_loc)
                     xy0_loc = real(self%b_ptr%pftc%shiftmap_shift(SHIFTMAP_WINDOW, irho_loc, ialpha_loc))
                     nscreens(ithr_loc) = nscreens(ithr_loc) + 1_int64
-                    call gso%minimize_in_cell(irot_loc, xy0_loc, step_map(SHIFTMAP_WINDOW), cxy_prob_loc, l_cont_refined_loc)
+                    call gso%minimize_in_cell(irot_loc, xy0_loc, step_map(SHIFTMAP_WINDOW), cxy_prob_loc, l_cont_refined_loc,&
+                        &origin_corr=origin_best(eval_slot_loc, ithr_loc))
                     dist_loc = eulprob_dist_switch(cxy_prob_loc(1), self%p_ptr%cc_objfun)
                     if( l_cont_refined_loc .or. dist_loc < eval_work%eval_dists(eval_slot_loc,ithr_loc) )then
                         call self%record_sparse_eval(i_loc, ithr_loc, icls_loc, dist_loc, irot_loc,&
@@ -790,6 +801,14 @@ contains
                 endif
             enddo
         end subroutine refine_best_classes
+
+        !> the stored shift's best over the rotations of a scored class, from the row its scoring kept (under the map the
+        !! classes are scored unshifted: no seed): exp(-loss) as minimize_in_cell's scan gives it, a negative loss being
+        !! rounding
+        real function origin_best(slot_loc, ithr_loc)
+            integer, intent(in) :: slot_loc, ithr_loc
+            origin_best = eulprob_corr_switch(max(0., eval_work%eval_dmins(slot_loc,ithr_loc)), self%p_ptr%cc_objfun)
+        end function origin_best
 
     end subroutine fill_tab_prob_neigh_range
 
@@ -858,7 +877,7 @@ contains
     !> one class scored against the particle shifted by shift_xy (particle frame): from the seed bank when it holds
     !! the shifted particle, with the angular Nyquist bin, otherwise by the shifted-reference kernel. The in-plane
     !! rotation is drawn from the row's tempered posterior at the particle's temperature over every grid rotation
-    subroutine score_seeded_class( self, icls, iptcl, shift_xy, bank, l_bank, dist, irot )
+    subroutine score_seeded_class( self, icls, iptcl, shift_xy, bank, l_bank, dist, irot, dmin )
         class(eul_prob_tab2D), intent(in)  :: self
         integer,               intent(in)  :: icls, iptcl
         real,                  intent(in)  :: shift_xy(2)
@@ -866,12 +885,13 @@ contains
         logical,               intent(in)  :: l_bank
         real,                  intent(out) :: dist
         integer,               intent(out) :: irot
+        real,                  intent(out) :: dmin
         if( l_bank )then
             call self%b_ptr%pftc%gen_posterior_val_bank(icls, iptcl, bank, self%b_ptr%pftc%ptcl_posterior_temp(iptcl),&
-                &dist, irot)
+                &dist, irot, dmin=dmin)
         else
             call self%b_ptr%pftc%gen_posterior_val(icls, iptcl, shift_xy, self%b_ptr%pftc%ptcl_posterior_temp(iptcl),&
-                &dist, irot)
+                &dist, irot, dmin=dmin)
         endif
     end subroutine score_seeded_class
 
@@ -1595,7 +1615,7 @@ contains
         call self%dealloc_eval2D_sparse_ws
         allocate(self%direct_srch_order(nclasses,nthr), self%eval_cls(nclasses,nthr), source=0)
         allocate(self%best_locs(max(1,smpl_ncls),nthr), source=0)
-        allocate(self%eval_dists(nclasses,nthr), source=huge(1.0))
+        allocate(self%eval_dists(nclasses,nthr), self%eval_dmins(nclasses,nthr), source=huge(1.0))
     end subroutine init_eval2D_sparse_ws
 
     subroutine dealloc_eval2D_sparse_ws( self )
@@ -1604,6 +1624,7 @@ contains
         if( allocated(self%eval_cls)          ) deallocate(self%eval_cls)
         if( allocated(self%best_locs)         ) deallocate(self%best_locs)
         if( allocated(self%eval_dists)        ) deallocate(self%eval_dists)
+        if( allocated(self%eval_dmins)        ) deallocate(self%eval_dmins)
     end subroutine dealloc_eval2D_sparse_ws
 
 end module simple_eul_prob_tab2D

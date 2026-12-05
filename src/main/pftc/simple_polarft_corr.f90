@@ -648,12 +648,15 @@ contains
     !! dist is the drawn rotation's loss. objfun=euclid only: the temperature is the Gaussian noise model's
     !! (posterior_temperature). The draw's variate is keyed on the calculator's scope, the particle (the
     !! project index) and the reference: the same pair in the same pass draws the same variate on any thread.
-    module subroutine gen_posterior_val( self, iref, iptcl, shift, temp, dist, irot )
+    !! dmin, when present, takes the row's least loss over the rotations beside the draw (the map paths' origin:
+    !! minimize_in_cell's origin_corr, as score_block_posterior's dmins)
+    module subroutine gen_posterior_val( self, iref, iptcl, shift, temp, dist, irot, dmin )
         class(polarft_calc),         target, intent(inout) :: self
         integer,                     intent(in)            :: iref, iptcl
         real(sp),                    intent(in)            :: shift(2), temp
         real(sp),                    intent(out)           :: dist
         integer,                     intent(out)           :: irot
+        real(sp),          optional, intent(out)           :: dmin
         real(dp) :: norm, u
         integer  :: ithr
         if( self%p_ptr%cc_objfun /= OBJFUN_EUCLID ) THROW_HARD('gen_posterior_val requires objfun=euclid')
@@ -661,16 +664,18 @@ contains
         u = rnd_keyed(rnd_draw_key(self%rnd_scope, iptcl, RND_FAM_INPL, reference=iref))
         call gen_euclid_crvec(self, iref, iptcl, shift, norm, ithr)
         call draw_posterior_crvec(self, ithr, norm, temp, u, dist, irot)
+        if( present(dmin) ) dmin = minval(self%heap_vars(ithr)%rot_dists)
     end subroutine gen_posterior_val
 
     !> gen_posterior_val for a bank entry (the particle shifted once by its seed, with the angular Nyquist bin)
-    module subroutine gen_posterior_val_bank( self, iref, iptcl, bank, temp, dist, irot )
+    module subroutine gen_posterior_val_bank( self, iref, iptcl, bank, temp, dist, irot, dmin )
         class(polarft_calc), intent(inout) :: self
         integer,             intent(in)    :: iref, iptcl
         complex(sp),         intent(in)    :: bank(:,:)
         real(sp),            intent(in)    :: temp
         real(sp),            intent(out)   :: dist
         integer,             intent(out)   :: irot
+        real(sp), optional,  intent(out)   :: dmin
         real(dp) :: norm, u
         integer  :: ithr
         if( self%p_ptr%cc_objfun /= OBJFUN_EUCLID ) THROW_HARD('gen_posterior_val_bank requires objfun=euclid')
@@ -678,6 +683,7 @@ contains
         u = rnd_keyed(rnd_draw_key(self%rnd_scope, iptcl, RND_FAM_INPL, reference=iref))
         call gen_euclid_crvec_bank(self, iref, iptcl, bank, norm, ithr)
         call draw_posterior_crvec(self, ithr, norm, temp, u, dist, irot)
+        if( present(dmin) ) dmin = minval(self%heap_vars(ithr)%rot_dists)
     end subroutine gen_posterior_val_bank
 
     !> the posterior draw over the Euclidean distances of the calling thread's crvec1 (gen_euclid_crvec or its bank

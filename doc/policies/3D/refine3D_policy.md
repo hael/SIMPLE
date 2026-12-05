@@ -627,11 +627,12 @@ dense (`process_particle_with_map`) and neighbourhood (`refine_best_neighbors`) 
   disk's own search object (`pftc_shsrch_grad%minimize_in_cell`: the L-BFGS from the
   cell in the box, the shift prior, when set, centred at the stored shift; the
   better of the refinement and the cell at its best rotation is the pose when it beats
-  the origin's row, else that row stands; the dense table's origin is the pair's least
-  distance over the rotations, which the block kernel keeps beside its draw
-  (`score_block_posterior`'s `dmins`, passed as `origin_corr`), not a scan of the
-  search's own: one all-rotation scan fewer a search, every decision kept, found by
-  mlx-fortran's toy as its form F0, 2026-12-05; the 5 x 5 lattice that ran in the box until
+  the origin's row, else that row stands; the origin is the pair's least distance
+  over the rotations, which the scoring keeps beside its draw (the dense table's
+  block kernel, `score_block_posterior`'s `dmins`; the neighbourhood table's
+  candidates, `gen_posterior_val`'s `dmin`; passed as `origin_corr`), not a scan
+  of the search's own: one all-rotation scan fewer a search, every decision kept,
+  found by mlx-fortran's toy as its form F0, 2026-12-05; the 5 x 5 lattice that ran in the box until
   2026-11-03 cost half to three quarters of the fill's refinement at the same
   accuracy). The rows are the refined losses, as the window path's;
 - the window: the same screen and refinement over the coarse window map
