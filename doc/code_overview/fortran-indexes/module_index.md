@@ -4080,6 +4080,7 @@ Files:
 - `main/commanders/simple/simple_commanders_refine3D.f90`
 
 Uses:
+- `iso_fortran_env`
 - `simple_cavgs_work_project`
 - `simple_cmdline`
 - `simple_commander_base`
@@ -4091,6 +4092,8 @@ Uses:
 - `simple_default_clines`
 - `simple_defs`
 - `simple_defs_conv`
+- `simple_defs_flex`
+- `simple_eo_partition`
 - `simple_error`
 - `simple_estimate_ssnr`
 - `simple_eul_prob_tab_utils`
@@ -4108,13 +4111,15 @@ Uses:
 - `simple_oris`
 - `simple_parameters`
 - `simple_pftc_srch_api`
+- `simple_refine3d_flex_init`
 - `simple_refine3d_fnames`
+- `simple_refine3d_provenance`
 - `simple_refine3d_stage_plan`
 - `simple_refine3d_states_controller`
 - `simple_refine3d_strategy`
 - `simple_refine3d_workflow_controller`
+- `simple_rnd`
 - `simple_sigma2_anchor`
-- `simple_sigma2_bootstrap`
 - `simple_solve3d_utils`
 - `simple_sp_project`
 - `simple_state_weight_set`
@@ -4126,7 +4131,6 @@ Uses:
 - `simple_view_partition_sampling`
 
 Public symbols:
-- `commander_bootstrap_rec3D` — type
 - `commander_classify3D_refs` — type
 - `commander_refine3D` — type
 - `commander_refine3D_auto` — type
@@ -4134,7 +4138,6 @@ Public symbols:
 - `commander_refine3D_local` — type
 - `commander_refine3D_states` — type
 - `commander_refine3D_states_cavgs` — type
-- `exec_bootstrap_rec3D` — subroutine
 - `exec_classify3D_refs` — subroutine
 - `exec_refine3D` — subroutine
 - `exec_refine3D_auto` — subroutine
@@ -4150,12 +4153,12 @@ Private symbols:
 - `configure_refine3D_sampling` — subroutine
 - `exec_refine3D_workflow` — subroutine
 - `prepare_refine3D_state_work_project` — subroutine
+- `refine3D_sweep_states` — subroutine
+- `run_refine3D_state_sweep` — subroutine
 - `seed_refine3D_auto_nonuniform_lpset` — subroutine
+- `weight_set_member_states` — function
 
 Local symbols (enclosing procedure scope):
-- `exec_bootstrap_rec3D::prepare_bootstrap_rec_cline` — subroutine
-- `exec_bootstrap_rec3D::register_bootstrap_rec_outputs` — subroutine
-- `exec_bootstrap_rec3D::warn_for_forced_bootstrap_overrides` — subroutine
 - `exec_classify3D_refs::ensure_all_active_particles_updated` — subroutine
 - `exec_classify3D_refs::initialize_state_volumes` — subroutine
 - `exec_classify3D_refs::prepare_classify3D_refs_class_sampling` — subroutine
@@ -4182,6 +4185,7 @@ Local symbols (enclosing procedure scope):
 - `exec_refine3D_states_cavgs::require_value` — subroutine
 - `exec_refine3D_states_cavgs::seed_poses` — subroutine
 - `exec_refine3D_states_cavgs::write_final_maps` — subroutine
+- `run_refine3D_state_sweep::make_sweep_directory` — subroutine
 
 ---
 ## Module: simple_commanders_relion
@@ -28520,7 +28524,6 @@ Uses:
 
 Public symbols:
 - `construct_reconstruct3D_programs` — subroutine
-- `new_bootstrap_rec3D` — subroutine
 - `new_reconstruct3D` — subroutine
 - `new_reconstruct3D_wave` — subroutine
 

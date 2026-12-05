@@ -60,9 +60,6 @@ TRACED_DEFAULT_HELPERS = {"set_automask2d_defaults", "set_refine2d_defaults"}
 # procedure: the workflow's missing-key assignments are the program's evidence.
 DELEGATED_WORKFLOWS = {"exec_solve2d_workflow", "exec_refine3d_workflow"}
 
-# These helpers inspect or report the command line but do not assign defaults.
-READ_ONLY_CLINE_HELPERS = {"warn_for_forced_bootstrap_overrides"}
-
 # Stream project creation only supplies internal project identity and scheduler
 # metadata when a caller did not provide a project file.
 INTERNAL_CLINE_HELPERS = {
@@ -528,8 +525,6 @@ def commander_rules(root: Path, procedure: Procedure, constants: dict[str, str],
         helper_call = CLINE_HELPER_CALL.match(statement.text)
         if before_constructor and helper_call:
             helper_name = helper_call.group(1).lower()
-            if helper_name in READ_ONLY_CLINE_HELPERS:
-                continue
             if helper_name in INTERNAL_CLINE_HELPERS:
                 rules.append({
                     "key": None, "value": None, "value_kind": "internal", "rule": "internal_helper",

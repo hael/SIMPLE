@@ -207,10 +207,9 @@ Before final reconstruction, every active particle must have `updatecnt > 0`.
 A missing-update pass (`refine=greedy`) fills remaining assignments without
 intermediate volume reconstruction. Final state maps are then produced by the shared ending
 `calc_final_rec` (module `simple_final_rec`), the same routine that closes
-`solve3D`, `refine3D_auto`, and `classify3D_refs`: committed canonical
-sigmas are reused when valid at native sampling, otherwise `bootstrap_rec3D`
-rebuilds them, and the shipped maps are Euclidean ML reconstructions from all
-active particles at native project sampling. The workflow writes normal state
+`solve3D`, `refine3D_auto`, and `classify3D_refs`. It reconstructs all active
+particles at native project sampling and preserves the last matching sigma2
+estimate. The workflow writes normal state
 volumes, half maps, FSC/resolution records, diagnostic low-pass outputs, and
 orthogonal reprojections.
 

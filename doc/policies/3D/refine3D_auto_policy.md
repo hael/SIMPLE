@@ -201,21 +201,14 @@ The main run is base `refine3D` with:
 - the planned `maxits`, counted from iteration 2 after a registration pass
 - the selected starting `vol1` (the pass output when the pass ran)
 
-After refinement, it runs a final `reconstruct3D` pass from all particle
-images. Final reconstruction sets `postprocess=yes` and
-turns `filt_mode` back to `none` when the refinement used NU filtering
-(kept under `automsk=nu`, which is valid only in an NU mode).
-`automsk` is inherited (2026-09-09): the shipped map is estimated on
-the same density-envelope support as every refinement iteration, with the
-same implied `envfsc=yes` and the same reported `>>> FSC MODE`, rather than
-falling back to the sphere for the map that matters most. The PCG support
-is derived from a reference volume (`build_rec_state_support`), so the
-final `reconstruct3D` receives `bootstrap_rec3D`'s own bootstrap
-map as `vol<state>` (2026-09-11); without it the base pair bootstrapped on
-the sphere and the resolution doc reported the gridding wording, "density
-envelope applied post hoc ... phase-randomized correction", for a PCG map
-(bgal; gridding was removed on 2026-12-02). The base pair and the reported FSC
-are now envelope-constrained.
+After refinement, `calc_final_rec` reconstructs all eligible particles at
+native sampling with postprocessing. It preserves the last refinement
+sigma2 estimate. The final PCG solve inherits `automsk` and uses
+`filt_mode=none` except when `automsk=nu|order` requires the NU mode.
+With active automasking, the prior-free half-maps supply the reference for
+the density envelope. At native registration sampling the previous pair
+already provides that reference. After cropped registration, a preliminary
+native-box reconstruction provides it for the final map and its FSC.
 
 Final-map postprocessing is classical global FSC/B-factor postprocessing. NU
 filtering is a refinement-reference feature, not a separate final-map

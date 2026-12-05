@@ -1,8 +1,5 @@
-!@descr: single owner of the sigma2 bootstrap for work that has alignments (or
-!  nothing) but no noise-power estimate yet. One rule everywhere: seed with
-!  particle image power (calc_pspec) and let the first euclid pass replace it
-!  with residual sigmas; where no euclid pass follows (final reconstructions),
-!  run one residual pass (refine=sigma) against the seeded map.
+!@descr: prepare and seed the canonical particle noise estimate used by Euclidean matching
+! Refinement replaces the image-power seed with measured residuals.
 module simple_sigma2_bootstrap
 use simple_commanders_api
 use simple_commanders_euclid, only: commander_calc_pspec

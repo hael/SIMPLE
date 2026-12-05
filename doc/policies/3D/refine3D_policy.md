@@ -109,8 +109,8 @@ partial, which is a zero contribution.
 
 `simple_commanders_refine3D.f90` owns the base command entry point and the
 shared iteration loop. It should stay thin. The module also hosts the commanders
-of `refine3D_auto`, `refine3D_states`, `refine3D_states_cavgs`,
-`classify3D_refs` and `bootstrap_rec3D`.
+of `refine3D_auto`, `refine3D_local`, `refine3D_states`, `refine3D_states_cavgs`
+and `classify3D_refs`.
 
 `simple_refine3D_strategy.f90` owns:
 
@@ -328,57 +328,24 @@ assembly child commands discard scoring-annealing arguments.
 Work that has alignments, or nothing at all, but no noise-power estimate is
 one problem: a fresh solve3D start, the ini3D routes, external starting
 volumes, the refine3D_auto startup, a refine3D started at a later iteration in
-an empty directory, and every final reconstruction at a new sampling. Since
+an empty directory. Since
 2026-09-06 all of them follow one rule, owned by `simple_sigma2_bootstrap`:
 
 - Seed canonical state from the particle image power spectra (`calc_pspec`),
   and let the first euclid pass replace the seed with residual sigmas. Image
-  power needs neither alignment nor volume, and it is the basis every
-  refinement already starts from. Half-map power (the former
-  `bootstrap_rec3D` estimator) sat on a different basis than the residual
-  sigmas a refinement then computes and conditioned the euclid system
-  markedly worse; it is retired.
+  power can be estimated directly from the particles before alignment.
 - `ensure_sigma2_for_iteration` is a no-op when the project already owns a
   compatible committed state and seeds otherwise. The consuming refine3D
   reads that state directly; the external-reference pose initialization uses
   the same transaction path after its CC residual pass.
 - Refine3D is self-healing: a missing, invalid, wrong-grid, wrong-layout, or
   wrong-grouping state is rebuilt from particle power before workers launch.
-- Where no refinement iteration follows (final reconstructions at original
-  sampling in solve3D and refine3D_auto), the seed is upgraded by one
-  residual pass: `refine=sigma` against the seeded map at the final sampling
-  (no search, no volume assembly, no orientation output, alignment docs are
-  not merged, no state labels seeded or written, so a multi-state project
-  collapsed into one state keeps it (`labels_may_change`, as for
-  `refine=eval`; until 13 October 2026 the distributed start relabelled such a
-  project at random and wrote it), and the particle field left exactly as it was: shared-memory
-  initialisation does not reset `updatecnt`/`sampled` for it, the run
-  finalizers do not write the field, and the distributed master refreshes it
-  from disk before its whole-project write), committed as the next canonical
-  generation, then the shipped euclid
-  ML reconstruction runs on the residual sigmas. Since 2026-09-07
-  `bootstrap_rec3D` (module `simple_commanders_refine3D`) owns this whole
-  sequence: seed, bootstrap map, residual pass, commit, final map; the shared
-  ending `calc_final_rec` (module `simple_final_rec`, 2026-09-12), which
-  closes solve3D, refine3D_auto, refine3D_states, refine3D_states_cavgs and
-  classify3D_refs,
-  calls it and carries no copy of the sequence. It runs standalone on any project with 3D orientations
-  and is the test entry point for the final-reconstruction stage. The
-  bootstrap map only serves as the residual reference, so it is a PCG
-  assembly at the default refinement budget (gridding until 2026-12-01,
-  removed 2026-12-02) with ML regularization (one particle pass, no
-  postprocessing) that keeps the workflow's `filt_mode` and
-  `automsk`: the residual sigmas depend on the regularization of the
-  reference they are scored against, so that reference is regularized
-  exactly as the refinement's matching references were; the shipped map keeps the
-  caller's `automsk` (so it is estimated on the same
-  density-envelope support as the refinement, 2026-09-09; `filt_mode=none`
-  keeps it classical) and starts from nothing at the native box and
-  therefore gets the cold-solve budget of at least `FINAL_REC_MAXITS_FLOOR`
-  (5) iterations whoever the caller is (2026-09-07). The base plus ML solve
-  pair of that final PCG reconstruction is inherent to ML regularization:
-  the prior is built from the base pair's independent-half FSC, which is
-  also the reported FSC and the unfiltered pair postprocessing uses.
+- The shared native-box ending (`calc_final_rec`) runs PCG directly and keeps
+  the last refinement's canonical sigma2 estimate for later matching. After a
+  cropped ML refinement with `automsk=density|nu|order`, it first reconstructs
+  the native-box pair at the default refinement budget. That pair supplies the
+  density support for the final solve. The shipped map uses the cold-solve
+  budget (at least five iterations) and its base pair supplies the FSC.
 - The residual pass is not an update (2026-09-27). Before this, the
   shared-memory run finalizer wrote the particle field with the pass's
   sampling bookkeeping: every active particle came back with `updatecnt` + 1,
@@ -386,10 +353,7 @@ an empty directory, and every final reconstruction at a new sampling. Since
   particles never updated by the refinement entered the shipped map, unlike
   the bootstrap map (`sample4rec` takes `updatecnt > 0` rows), and counted as
   updated for `update_missing` and for the frozen membership of
-  `solve3D_addon`; a standalone `bootstrap_rec3D` at `which_iter=1`
-  (`startit=1`) even reset `updatecnt`/`sampled` for every particle first.
-  Nothing reads the bump: the pass only closes final reconstructions, and a
-  later refinement starts its own sampling round.
+  `solve3D_addon`.
 - The unfiltered pair belongs to the assembly that wrote the map it
   accompanies (2026-09-12): the PCG master writes the `_unfil` halves, the
   unregularized base pair, in every run (2026-12-02), so `postprocess_nu`
@@ -397,13 +361,6 @@ an empty directory, and every final reconstruction at a new sampling. Since
   postprocessing ignores a pair whose box differs from the map. A final
   reconstruction at native sampling therefore never reads the cropped pair
   left behind by the last refinement block.
-- The registration-box rule is the same for both stores (2026-09-07): a
-  final reconstruction whose registration (crop) box differs from the native
-  box refreshes the sigmas at native sampling (image-power seed, bootstrap
-  map, residual pass) before the shipped map. Before this the canonical store
-  reused its committed state whenever it was structurally consumable, which
-  is always true at the native box, and so skipped the refresh legacy
-  performs; the two stores could not produce the same final map.
 
 ## 6. Reference Preparation
 
@@ -1709,8 +1666,8 @@ reconstructions.
 
 **Final native reconstruction.** `calc_final_rec` (`simple_final_rec`) puts
 `m_estimator`, and `state` when the refinement command line has one, on the
-child command line it builds. That line drives both of its routes, the direct
-`reconstruct3D` and `bootstrap_rec3D`. It records the weight set's identity
+command lines for the final reconstruction and any preliminary support map.
+It records the weight set's identity
 (generation and layout digest) before reconstructing, and stops if the identity
 has changed when it registers. The `vol` entry of each weighted map carries
 three separate numbers: the hard population `pop` (the parent's label count of

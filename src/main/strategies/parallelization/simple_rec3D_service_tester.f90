@@ -228,6 +228,8 @@ contains
     !! when every third particle carries w_other for the other state: a weight outside the particle's 95% of
     !! energy is as absent
     subroutine test_labels_equal_hard( dir, w_other )
+        use simple_fileio,            only: file_exists
+        use simple_sigma2_state_file, only: SIGMA2_STATE_FNAME
         character(len=*), intent(in) :: dir
         real,             intent(in) :: w_other
         character(len=5), parameter :: SUFFIXES(3) = [character(len=5) :: '', '_even', '_odd']
@@ -239,6 +241,7 @@ contains
         truth_labels = [(conformer(i), i = 1, FLEX_PHANTOM_NPTCLS)]
         call make_project(dir, truth_labels)
         call run_rec3D(.false.)
+        call assert_false(file_exists(SIGMA2_STATE_FNAME), 'standalone Euclidean reconstruction leaves sigma2 absent')
         do s = 1, NSTATES
             do k = 1, size(SUFFIXES)
                 fname      = state_map_fname(s, trim(SUFFIXES(k)))

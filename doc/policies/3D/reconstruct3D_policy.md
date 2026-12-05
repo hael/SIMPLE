@@ -1,6 +1,6 @@
 # `reconstruct3D` PCG policy
 
-Contract of the code that runs today: the CTF- and sigma-weighted
+Contract of the code that runs today: the CTF-aware
 preconditioned-conjugate-gradient (PCG) reconstruction, SIMPLE's one 3D
 reconstruction (ruled 2026-12-02; gridding assembly is deleted). Unless asked, the
 PCG reconstruction carries no regularization of its own beyond the ordinary FSC/SSNR
@@ -42,7 +42,7 @@ add-on reconstructed by gridding only). The even and odd halves are the project'
 
 The production reconstruction supports full-box fixed-pose
 reconstruction from raw or denoised particle sources, multiple populated
-states, CTF-aware `cc` or sigma-weighted `euclid`, point-group replication,
+states, CTF-aware `cc` or `euclid`, point-group replication,
 standard halfmap/FSC/merged-map names, project output registration, and the
 usual final postprocessing handoff. FSC summaries include both the 0.5 and
 0.143 resolutions and the cFAR diagnostic, using the same spherical or
@@ -79,6 +79,12 @@ to avoid GNU Fortran's unit lookup race ([GCC PR118935](https://gnu.googlesource
 Only after the complete state/half reduction does the master fold the RHS,
 calculate rho floors, finalize `Khat`, or solve. Empty partitions publish a valid header-only artifact so the
 association order and completeness check do not depend on particle balance.
+
+When both halves are ready and the master has at least two threads, the two
+PCG solves run concurrently with `floor(master_threads / 2)` threads each.
+On macOS each half starts its OpenMP kernels from a separate host
+thread to avoid a deadlock during nested OpenMP team teardown. The ML replay
+and atomic-prior amplitude fits and re-solves use the same scheduling.
 
 Box cropping is supported under the constant-field-of-view contract
 (`box*smpd == box_crop*smpd_crop`, enforced at entry). Fractional and trailing
@@ -783,10 +789,10 @@ without such steps and those two gates on several seeds.
 reads no sigma2, since its start, prior and preconditioner are this operator's
 (`wave_model_policy.md`, section 5).
 
-Still in place: the strategy prepares the canonical sigma2 state at
-reconstruction entry (`ensure_canonical_sigma_state`), and the operator
-accepts one spectrum per call (`prep_particles(inv_sig2=)`), which only tests
-pass. Validation and loading (`load_sigma2`) live once in
+`reconstruct3D` runs independently of the project's canonical sigma2 state in
+both shared memory and distributed execution. Matching owns sigma2 setup.
+Only operator tests pass a shell spectrum to `prep_particles(inv_sig2=)`.
+Validation and loading (`load_sigma2`) live once in
 `src/fileio/simple_sigma2_files.f90`, called by
 `cls_expansion` and `flex_pca`. That module is
 deliberately builder-free: `builder` depends on `euclid_sigma2`, so the sigma2

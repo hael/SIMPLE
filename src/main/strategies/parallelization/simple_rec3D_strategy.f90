@@ -1,5 +1,5 @@
 !@descr: reconstruct3D execution strategies (shared memory, distributed master) around the reconstruction service
-! A strategy parses the parameters, partitions even/odd, prepares the canonical sigma2 state, samples
+! A strategy parses the parameters, partitions even/odd, samples
 ! the particle rows and hands them to simple_rec3D_service, which reconstructs, assembles, post-processes
 ! and registers the state maps.
 module simple_rec3D_strategy
@@ -118,7 +118,6 @@ contains
         call ensure_field_halves(build%spproj, params%oritype, params%projfile)
         ! Update eo flags in project
         call build%spproj%write_segment_inside(params%oritype)
-        call ensure_canonical_sigma_state(params, build, cline)
         if( .not. allocated(self%service) ) allocate(self%service)
         call self%service%new(params, build, cline, REC3D_DISPATCH_INPROC)
     end subroutine inmem_initialize
@@ -147,7 +146,6 @@ contains
             call self%service%kill
             deallocate(self%service)
         endif
-        call build%esig%kill
         call build%kill_strategy3D_tbox
         call build%kill_general_tbox
         call qsys_declare_part_finished(params, string('simple_rec3D_strategy :: exec_rec3D'))
@@ -186,7 +184,6 @@ contains
         call ensure_field_halves(build%spproj, params%oritype, params%projfile)
         ! Update eo flags in project
         call build%spproj%write_segment_inside(params%oritype)
-        call ensure_canonical_sigma_state(params, build, cline)
         ! the queue rounds: partitions balance the particles with state > 0
         if( .not. allocated(self%service) ) allocate(self%service)
         call self%service%new(params, build, cline, REC3D_DISPATCH_QUEUE)
@@ -248,23 +245,6 @@ contains
             deallocate(labels)
         endif
     end subroutine sample_rows
-
-    !> The canonical sigma2 state at reconstruction entry, through the one rebuild entry; the parts
-    !! of a distributed run consume what their master ensured
-    subroutine ensure_canonical_sigma_state(params, build, cline)
-        use simple_sigma2_bootstrap, only: ensure_sigma2_for_iteration
-        type(parameters), intent(in)    :: params
-        type(builder),    intent(inout) :: build
-        class(cmdline),   intent(inout) :: cline
-        logical :: l_rebuilt
-        if( params%cc_objfun /= OBJFUN_EUCLID ) return
-        if( cline%defined('part') ) return
-        if( trim(params%oritype) /= 'ptcl3D' ) &
-            &THROW_HARD('canonical sigma2 reconstruction requires oritype=ptcl3D')
-        call ensure_sigma2_for_iteration(cline, params%projfile, params%oritype, params%which_iter, params%box, &
-            &params%smpd, 'RECONSTRUCT3D', l_rebuilt)
-        if( l_rebuilt ) call build%spproj%read_segment('projinfo', params%projfile)
-    end subroutine ensure_canonical_sigma_state
 
     !> reconstruct3D on its own parameters and builder, built from cline by the strategy it selects
     subroutine run_rec3D( cline )

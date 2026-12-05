@@ -304,26 +304,7 @@ the project owns a compatible committed state and otherwise seeds canonical
 particle spectra from image power with `calc_pspec`. The starting reconstruction
 then runs as planned, and the stage's first euclid iteration replaces the seed
 with residual spectra in the next canonical transaction.
-When the final reconstruction at original sampling must rebuild its sigmas
-(section 9) it is one program call, `bootstrap_rec3D`, which owns the complete
-sequence: the same image-power seed, a euclid ML bootstrap map on it, one
-residual sigma pass (`refine=sigma`) against that map, canonical commit of the
-residual generation, and the shipped euclid ML reconstruction on it. Because the
-program takes any project with 3D orientations, it is also the standalone
-test for this stage (`simple_exec prg=bootstrap_rec3D projfile=... pgrp=...
-mskdiam=... nparts=... nthr=...`), so failures in the final
-reconstruction can be reproduced in minutes rather than after a full run.
-Its bootstrap map is a PCG assembly (gridding until 2026-12-01) at the
-default refinement budget, `maxits_rec` 2, that carries the last stage's
-`filt_mode` and `automsk` (the residual sigmas depend on the
-regularization of the reference they are scored against, so that reference is
-regularized like the last stage's matching references); the shipped map is
-classical (`filt_mode=none`, except that `automsk=nu|order` keeps the caller's NU
-`filt_mode`) and runs by PCG with the cold-solve budget
-applied inside `bootstrap_rec3D` (2026-09-07).
-Whether the final reconstruction refreshes its sigmas at native sampling is
-decided by the registration-box rule: a registration box different from the
-native box forces refresh (2026-09-07). Solve3D drops any state
+Solve3D drops any state
 registration inherited with its input project before the first stage, so
 every run seeds and owns its sigmas in its own directory.
 
@@ -1035,14 +1016,13 @@ It does not inherit staged search controls such as `refine`, `lp` or `gauref`.
 The final reconstruction keeps NU filtering for `automsk=nu|order` and uses
 `filt_mode=none` otherwise.
 
-If the final stage used `objfun=euclid` and `ml_reg=yes`, final reconstruction
-uses the committed sigma2 store of the workflow's particles: one noise spectrum
-per even/odd half. A missing or incompatible store is rebuilt through the one
-rebuild entry before the regularized map is produced.
+Final PCG uses unit shell weights and keeps the last sigma2 estimate committed
+by refinement for downstream matching. With ML regularization and active
+automasking after a cropped stage, a preliminary native-box reconstruction
+supplies the prior-free half-maps for the final density support. It uses the
+ordinary refinement budget. The shipped map uses the cold-solve budget of at
+least five iterations and derives its ML prior from the base pair's FSC.
 
-A final ML-regularized stage uses the ordinary `P_tau`
-replay in `bootstrap_rec3D`; the `Q_NU` prior, its calibration pass and its
-controllers were removed on 2026-09-06.
 The final reconstruction does not apply fractional-update sampling or trailing
 average blending. Final-map postprocessing is classical, even when staged
 refinement used NU-filtered references.

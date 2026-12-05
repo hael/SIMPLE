@@ -6,7 +6,7 @@ use simple_final_rec,                              only: calc_final_rec, calc_fi
 use simple_external_reference_pose_initialization, only: initialize_poses_against_external_references
 use simple_commanders_project_core,                only: commander_selection
 use simple_commanders_reproject,                   only: commander_reproject
-use simple_commanders_refine3D,                    only: commander_refine3D, commander_bootstrap_rec3D
+use simple_commanders_refine3D,                    only: commander_refine3D
 use simple_commanders_rec,                         only: commander_rec3D
 use simple_cluster_seed,                           only: gen_labelling
 use simple_view_partition_sampling,                only: make_class_samples, report_class_sample_coverage
@@ -74,7 +74,6 @@ contains
         ! shared-mem commanders
         type(commander_refine3D)        :: xrefine3D
         type(commander_rec3D)           :: xrec3D
-        type(commander_bootstrap_rec3D) :: xbootstrap_rec3D
         type(commander_reproject)       :: xreproject
         ! other
         type(string)              :: stk, orig_stk, stk_even, stk_odd, ext
@@ -327,7 +326,7 @@ contains
             if( params%nstates > 1 ) call conv_eo_states(work_proj%os_ptcl3D)
             call conv_eo(work_proj%os_ptcl3D)
             ! calculate 3D reconstruction at original sampling
-            call calc_final_rec(params, work_proj, work_projfile, cline_refine3D, xrec3D, xbootstrap_rec3D, &
+            call calc_final_rec(params, work_proj, work_projfile, cline_refine3D, xrec3D, &
                 &l_postprocess=.false., lp_snapshot=lpinfo(nstages_ini3D)%lp)
             ! final raw and low-pass diagnostic 3D reconstruction outputs
             call write_final_rec_outputs(params, work_proj, lpinfo(nstages_ini3D)%lp)
@@ -877,7 +876,6 @@ contains
         ! commanders
         type(commander_refine3D)        :: xrefine3D
         type(commander_rec3D)           :: xrec3D
-        type(commander_bootstrap_rec3D) :: xbootstrap_rec3D
         ! other
         integer,            allocatable :: pinds(:)
         type(class_sample), allocatable :: clssmp(:)
@@ -1419,7 +1417,7 @@ contains
             if( l_addon )then
                 call addon_final
             else
-                call calc_final_rec(params, spproj, params%projfile, cline_refine3D, xrec3D, xbootstrap_rec3D, &
+                call calc_final_rec(params, spproj, params%projfile, cline_refine3D, xrec3D, &
                     &l_postprocess=.true., lp_snapshot=lpinfo(nstages_refine3D)%lp)
             endif
         else

@@ -31,7 +31,7 @@ use simple_rec_atomic_prior,    only: rec_atomic_prior, rec_atomic_prior_stats
 use simple_atoms,               only: atoms
 use simple_eul_prob_tab_utils,  only: prob_insert_poses
 !$ use omp_lib, only: omp_get_max_threads, omp_get_num_procs, omp_get_max_active_levels, &
-!$     &omp_set_max_active_levels, omp_set_num_threads
+!$     &omp_set_max_active_levels, omp_set_num_threads, omp_get_thread_limit
 implicit none
 
 public :: rec3D_worker_exec, rec3D_master_exec
@@ -66,6 +66,44 @@ type :: rec_assemble_bench
     integer(int64)                :: raw_bytes          = 0_int64
     integer                       :: nraw               = 0, niters(2,2) = 0, nstates_solved = 0, nthr_master = 0, nthr_half = 0
 end type rec_assemble_bench
+
+type :: distributed_half_job
+    type(reconstructor), allocatable      :: recop
+    type(pcg_solver_outcome), allocatable :: result
+    real, allocatable :: x(:,:,:), x_cf(:,:,:), rel_res_hist(:)
+    ! the base operator kept for the regularized pair, with its raw density and the count and mass it represents
+    real, allocatable :: d_raw(:,:,:)
+    integer           :: nptcls_raw         = 0
+    real(dp)          :: mass_raw           = 0.0_dp
+    logical           :: l_keep_op          = .false.
+    integer           :: state              = 0, eo = 0, nptcls = 0, niters = 0
+    real(dp)          :: mass               = 0.0_dp  !< applied weight mass of the reduction (nptcls under hard labels)
+    integer           :: nfrozen            = 0       !< solve3D_addon: contributors of the frozen term added
+    real(dp)          :: mass_frozen        = 0.0_dp  !< solve3D_addon: applied mass of the frozen term added
+    integer           :: band_shell         = 0       !< the pair's FSC=0.143 shell (regularized solve; agreement diagnostic)
+    integer           :: prior_npositive    = 0
+    character(len=8)  :: half               = '', solve_kind = ''
+    real(dp)          :: time_reduce        = 0.0_dp, time_finalize = 0.0_dp, time_solve = 0.0_dp
+    real(dp)          :: time_sum           = 0.0_dp  !< the reduction's slice summation; the rest is read I/O
+    integer(int64)    :: raw_bytes          = 0_int64 !< bench: the raw bytes the reduction read
+    integer           :: nraw               = 0       !< bench: the raw files the reduction read
+    real              :: prior_positive_min = 0.0, prior_positive_max = 0.0
+    real              :: prior_to_khat_l1   = 0.0, prior_to_khat_rms = 0.0
+    logical           :: l_ml_solve         = .false., ready = .false., l_concurrent = .false.
+    logical           :: l_nonzero          = .false. !< nonzero initial guess: eligible for the cold restart
+    logical           :: l_atm_solve        = .false. !< the atomicity-prior re-solve: maxits_atm/rtol_atm budget
+end type distributed_half_job
+
+! Each task borrows one prepared job until the master joins both halves.
+type :: half_task
+    type(distributed_half_job), pointer :: job
+    type(parameters),           pointer :: params
+    type(rec_atomic_prior),     pointer :: fit_prior => null()
+    real(dp), allocatable               :: amplitudes(:)
+    integer                             :: fit_niters, nthr
+    real                                :: fit_resid
+    logical                             :: refinement
+end type half_task
 
 contains
 
@@ -598,33 +636,7 @@ contains
     !! only serves MRES (reported for the iteration before); the final reconstruction calls without it.
     subroutine rec3D_master_exec( params, build, cline, nu_align_lps, bench, refinement )
         use simple_frozen_accum, only: frozen_accum
-        type :: distributed_half_job
-            type(reconstructor)  :: recop
-            type(pcg_solver_outcome) :: result
-            real, allocatable        :: x(:,:,:), x_cf(:,:,:), rel_res_hist(:)
-            ! the base operator kept for the regularized pair, with its raw density and the count and mass it represents
-            real, allocatable :: d_raw(:,:,:)
-            integer           :: nptcls_raw         = 0
-            real(dp)          :: mass_raw           = 0.0_dp
-            logical           :: l_keep_op          = .false.
-            integer           :: state              = 0, eo = 0, nptcls = 0, niters = 0
-            real(dp)          :: mass               = 0.0_dp  !< applied weight mass of the reduction (nptcls under hard labels)
-            integer           :: nfrozen            = 0       !< solve3D_addon: contributors of the frozen term added
-            real(dp)          :: mass_frozen        = 0.0_dp  !< solve3D_addon: applied mass of the frozen term added
-            integer           :: band_shell         = 0       !< the pair's FSC=0.143 shell (regularized solve; agreement diagnostic)
-            integer           :: prior_npositive    = 0
-            character(len=8)  :: half               = '', solve_kind = ''
-            real(dp)          :: time_reduce        = 0.0_dp, time_finalize = 0.0_dp, time_solve = 0.0_dp
-            real(dp)          :: time_sum           = 0.0_dp  !< the reduction's slice summation; the rest is read I/O
-            integer(int64)    :: raw_bytes          = 0_int64 !< bench: the raw bytes the reduction read
-            integer           :: nraw               = 0       !< bench: the raw files the reduction read
-            real              :: prior_positive_min = 0.0, prior_positive_max = 0.0
-            real              :: prior_to_khat_l1   = 0.0, prior_to_khat_rms = 0.0
-            logical           :: l_ml_solve         = .false., ready = .false., l_concurrent = .false.
-            logical           :: l_nonzero          = .false. !< nonzero initial guess: eligible for the cold restart
-            logical           :: l_atm_solve        = .false. !< the atomicity-prior re-solve: maxits_atm/rtol_atm budget
-        end type distributed_half_job
-        type(parameters),         intent(inout)           :: params
+        type(parameters), target, intent(inout)           :: params
         type(builder),            intent(inout)           :: build
         class(cmdline),           intent(inout)           :: cline
         real,                     optional, intent(out)   :: nu_align_lps(:)
@@ -651,7 +663,7 @@ contains
         integer                          :: state, part, eo, n_even, n_odd, iptcl, istate
         real                             :: n_active_state, n_sampled_state
         integer                          :: rec_master_nthreads, rec_half_nthreads
-        type(distributed_half_job)       :: even_job, odd_job
+        type(distributed_half_job), target :: even_job, odd_job
         type(image_msk)                  :: state_support_msk
         logical                          :: l_state_support, l_base_support_constrained, l_nu_base_constrained
         logical                          :: l_has_updates, l_sample_seed, l_chain_carry, l_even_chain, l_odd_chain
@@ -669,6 +681,7 @@ contains
         type(rec_assemble_bench)            :: bt         !< this assembly's phases, handed to bench
 
         if( L_BENCH_GLOB ) t_bench = tic()
+        allocate(even_job%recop, odd_job%recop, even_job%result, odd_job%result)
         l_refinement = .false.
         if( present(refinement) ) l_refinement = refinement
         call validate_rec_common(params)
@@ -702,6 +715,10 @@ contains
         !$ &call omp_set_num_threads(rec3D_master_nthr(params, params%nthr))
         rec_master_nthreads = 1
         !$ rec_master_nthreads = omp_get_max_threads()
+#ifdef MACOSX
+        ! The two independent OpenMP roots must share the process's thread budget.
+        !$ rec_master_nthreads = min(rec_master_nthreads, omp_get_thread_limit())
+#endif
         rec_half_nthreads = max(1, rec_master_nthreads / 2)
         if( rec_master_nthreads >= 2 )then
             write(logfhandle,'(A)') log_item('PCG THREADS', 'even and odd solves run concurrently, '//&
@@ -1381,7 +1398,7 @@ contains
                 &fmt_dec(astats%lambda_rel_merged, 5)//')')
             ! amplitudes per half through its own operator, before the prior is attached (it vanishes on span(G))
             allocate(atm_c(atm_prior%get_natoms(),2), source=0._dp)
-            call fit_amplitudes_pair
+            call run_half_pair(fit_prior=atm_prior)
             if( atm_prior%uses_fitted_model() )then
                 model_map = atm_prior%project(xb)
             else
@@ -1552,36 +1569,6 @@ contains
             THROW_HARD('fitted model table field '//int2str(icol)//' is missing; atomic prior')
         end function field_value
 
-        !> the per-half amplitude fits, concurrently as the half solves
-        subroutine fit_amplitudes_pair
-            real(dp), allocatable :: c_even(:), c_odd(:)
-            integer               :: previous_max_active_levels
-            if( rec_master_nthreads >= 2 )then
-                previous_max_active_levels = 1
-                !$ previous_max_active_levels = omp_get_max_active_levels()
-                !$ call omp_set_max_active_levels(max(2, previous_max_active_levels))
-                !$omp parallel sections num_threads(2) default(shared)
-                !$omp section
-                !$ call omp_set_num_threads(rec_half_nthreads)
-                call even_job%recop%fit_atom_amplitudes(atm_prior, c_even, ATM_AMP_MAXITS, ATM_AMP_RTOL, &
-                    &atm_amp_nits(1), atm_amp_rres(1))
-                !$omp section
-                !$ call omp_set_num_threads(rec_half_nthreads)
-                call odd_job%recop%fit_atom_amplitudes(atm_prior, c_odd, ATM_AMP_MAXITS, ATM_AMP_RTOL, &
-                    &atm_amp_nits(2), atm_amp_rres(2))
-                !$omp end parallel sections
-                !$ call omp_set_max_active_levels(previous_max_active_levels)
-                !$ call omp_set_num_threads(rec_master_nthreads)
-            else
-                call even_job%recop%fit_atom_amplitudes(atm_prior, c_even, ATM_AMP_MAXITS, ATM_AMP_RTOL, &
-                    &atm_amp_nits(1), atm_amp_rres(1))
-                call odd_job%recop%fit_atom_amplitudes(atm_prior, c_odd, ATM_AMP_MAXITS, ATM_AMP_RTOL, &
-                    &atm_amp_nits(2), atm_amp_rres(2))
-            endif
-            atm_c(:,1) = c_even
-            atm_c(:,2) = c_odd
-        end subroutine fit_amplitudes_pair
-
         !> atm_prior=yes: the prior-free pair and its average under _base, the residual to the active atom model under _res, the
         !! sidecar _atmprior.txt; half_even/half_odd and merged still hold the base pair here
         subroutine write_atomic_prior_products( state_here )
@@ -1692,7 +1679,7 @@ contains
             n_odd_here  = odd_job%nptcls  + odd_job%nfrozen
 
             if( L_BENCH_GLOB ) t_pair = tic()
-            call solve_distributed_half_pair(even_job, odd_job)
+            call run_half_pair()
             if( L_BENCH_GLOB )then
                 bt%rt_solve(ikind) = bt%rt_solve(ikind) + toc(t_pair)
                 if( even_job%ready ) bt%rt_half_solve(1,ikind) = bt%rt_half_solve(1,ikind) + even_job%time_solve
@@ -1734,7 +1721,7 @@ contains
                     odd_job%l_atm_solve  = .true.
                     even_job%solve_kind = 'atm'
                     odd_job%solve_kind  = 'atm'
-                    call solve_distributed_half_pair(even_job, odd_job)
+                    call run_half_pair()
                     atm_nits  = [even_job%niters, odd_job%niters]
                     atm_resid = [even_job%result%final_rel_residual, odd_job%result%final_rel_residual]
                     atm_mres  = [even_job%result%final_rel_residual_m, odd_job%result%final_rel_residual_m]
@@ -2031,54 +2018,70 @@ contains
             job%nraw      = job%nraw + 1
         end subroutine add_raw_read_size
 
-        subroutine solve_distributed_half_pair( even, odd )
-            type(distributed_half_job), intent(inout) :: even, odd
+        !> Run the prepared half solves, or fit amplitudes against their common atomic prior.
+        subroutine run_half_pair( fit_prior )
+#ifdef MACOSX
+            use, intrinsic :: iso_c_binding, only: c_int, c_ptr, c_funptr, c_funloc, c_loc
+#endif
+            type(rec_atomic_prior), optional, target, intent(in) :: fit_prior
+            type(half_task), target :: tasks(2)
+            integer :: h
+#ifdef MACOSX
+            interface
+                function simple_run_thread_pair(work, first, second) bind(c) result(rc)
+                    import :: c_int, c_funptr, c_ptr
+                    type(c_funptr), value :: work
+                    type(c_ptr),    value :: first, second
+                    integer(c_int)        :: rc
+                end function
+            end interface
+            integer(c_int) :: rc
+#else
             integer :: previous_max_active_levels
-
-            even%l_concurrent = .false.
-            odd%l_concurrent  = .false.
-            if( even%ready .and. odd%ready .and. rec_master_nthreads >= 2 )then
-                even%l_concurrent = .true.
-                odd%l_concurrent  = .true.
+#endif
+            logical :: concurrent
+            concurrent = even_job%ready .and. odd_job%ready .and. rec_master_nthreads >= 2
+            even_job%l_concurrent = concurrent
+            odd_job%l_concurrent  = concurrent
+            tasks(1)%job => even_job
+            tasks(2)%job => odd_job
+            do h = 1, 2
+                tasks(h)%params     => params
+                tasks(h)%refinement = l_refinement
+                tasks(h)%nthr       = merge(rec_half_nthreads, rec_master_nthreads, concurrent)
+                if( present(fit_prior) ) tasks(h)%fit_prior => fit_prior
+            enddo
+            if( concurrent )then
+#ifdef MACOSX
+                ! Independent host threads give libgomp a top-level team per half. Nested team
+                ! teardown can deadlock in the Darwin runtime during the parallel PCG kernels.
+                rc = simple_run_thread_pair(c_funloc(run_half_thread), c_loc(tasks(1)), c_loc(tasks(2)))
+                if( rc /= 0 ) THROW_HARD('could not run the half-map pair, pthread status '//int2str(rc))
+#else
                 previous_max_active_levels = 1
                 !$ previous_max_active_levels = omp_get_max_active_levels()
                 !$ call omp_set_max_active_levels(max(2, previous_max_active_levels))
                 !$omp parallel sections num_threads(2) default(shared)
                 !$omp section
-                !$ call omp_set_num_threads(rec_half_nthreads)
-                call solve_prepared_half_job(even)
+                call run_half_task(tasks(1))
                 !$omp section
-                !$ call omp_set_num_threads(rec_half_nthreads)
-                call solve_prepared_half_job(odd)
+                call run_half_task(tasks(2))
                 !$omp end parallel sections
                 !$ call omp_set_max_active_levels(previous_max_active_levels)
+#endif
                 !$ call omp_set_num_threads(rec_master_nthreads)
             else
-                call solve_prepared_half_job(even)
-                call solve_prepared_half_job(odd)
+                call run_half_task(tasks(1))
+                call run_half_task(tasks(2))
             endif
-        end subroutine solve_distributed_half_pair
-
-        subroutine solve_prepared_half_job( job )
-            type(distributed_half_job), intent(inout) :: job
-            integer(timer_int_kind) :: t_phase, t_end, t_rate
-            if( .not. job%ready ) return
-            call system_clock(count=t_phase)
-            if( job%l_ml_solve )then
-                ! closed form, then maxits_ml coupled iterations from it (always fixed iterations)
-                call job%recop%solve_regularized(job%x, params%maxits_ml, job%rel_res_hist, &
-                    &job%niters, job%result, job%x_cf, mres_at_exit=.not. l_refinement, &
-                    &cf_residuals=.not. l_refinement)
-            else if( job%l_atm_solve )then
-                call job%recop%solve_with_cold_restart(job%x, job%l_nonzero, params%maxits_atm, params%rtol_atm, &
-                    &job%rel_res_hist, job%niters, job%result, mres_at_exit=.not.(l_refinement .and. params%rtol_atm <= 0.))
-            else
-                call job%recop%solve_with_cold_restart(job%x, job%l_nonzero, params%maxits_rec, params%rtol, &
-                    &job%rel_res_hist, job%niters, job%result, mres_at_exit=.not.(l_refinement .and. params%rtol <= 0.))
+            if( present(fit_prior) )then
+                do h = 1, 2
+                    atm_c(:,h)      = tasks(h)%amplitudes
+                    atm_amp_nits(h) = tasks(h)%fit_niters
+                    atm_amp_rres(h) = tasks(h)%fit_resid
+                enddo
             endif
-            call system_clock(count=t_end, count_rate=t_rate)
-            job%time_solve = real(t_end-t_phase,dp) / real(t_rate,dp)
-        end subroutine solve_prepared_half_job
+        end subroutine run_half_pair
 
         ! Finalization is serial for deterministic logging, diagnostics and
         ! image/FFTW lifecycle management.
@@ -2192,6 +2195,44 @@ contains
         end subroutine write_distributed_diagnostics
 
     end subroutine rec3D_master_exec
+
+#ifdef MACOSX
+    recursive function run_half_thread( arg ) bind(c, name='simple_rec3d_run_half') result(retval)
+        use, intrinsic :: iso_c_binding, only: c_ptr, c_f_pointer, c_null_ptr
+        type(c_ptr), value       :: arg
+        type(c_ptr)              :: retval
+        type(half_task), pointer :: task
+        call c_f_pointer(arg, task)
+        call run_half_task(task)
+        retval = c_null_ptr
+    end function run_half_thread
+#endif
+
+    recursive subroutine run_half_task( task )
+        type(half_task), intent(inout) :: task
+        integer(timer_int_kind) :: t_phase
+        if( .not. task%job%ready ) return
+        !$ call omp_set_num_threads(task%nthr)
+        associate( job => task%job, params => task%params, refinement => task%refinement )
+            if( associated(task%fit_prior) )then
+                call job%recop%fit_atom_amplitudes(task%fit_prior, task%amplitudes, ATM_AMP_MAXITS, ATM_AMP_RTOL, &
+                    &task%fit_niters, task%fit_resid)
+                return
+            endif
+            t_phase = clock_count()
+            if( job%l_ml_solve )then
+                call job%recop%solve_regularized(job%x, params%maxits_ml, job%rel_res_hist, &
+                    &job%niters, job%result, job%x_cf, mres_at_exit=.not. refinement, cf_residuals=.not. refinement)
+            else if( job%l_atm_solve )then
+                call job%recop%solve_with_cold_restart(job%x, job%l_nonzero, params%maxits_atm, params%rtol_atm, &
+                    &job%rel_res_hist, job%niters, job%result, mres_at_exit=.not.(refinement .and. params%rtol_atm <= 0.))
+            else
+                call job%recop%solve_with_cold_restart(job%x, job%l_nonzero, params%maxits_rec, params%rtol, &
+                    &job%rel_res_hist, job%niters, job%result, mres_at_exit=.not.(refinement .and. params%rtol <= 0.))
+            endif
+            job%time_solve = clock_seconds_since(t_phase)
+        end associate
+    end subroutine run_half_task
 
     !> The current matching band in native crop-box shells (params%kfromto(2)),
     !! or 0 when it does not describe a usable band of this volume.

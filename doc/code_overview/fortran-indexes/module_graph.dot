@@ -1563,6 +1563,7 @@ digraph module_graph {
   "simple_commanders_refine2D" -> "simple_refine2d_strategy";
   "simple_commanders_refine2D" -> "simple_sigma2_anchor";
   "simple_commanders_refine2D" -> "simple_strategy2d_matcher";
+  "simple_commanders_refine3D" -> "iso_fortran_env";
   "simple_commanders_refine3D" -> "simple_cavgs_work_project";
   "simple_commanders_refine3D" -> "simple_cmdline";
   "simple_commanders_refine3D" -> "simple_commander_base";
@@ -1574,6 +1575,8 @@ digraph module_graph {
   "simple_commanders_refine3D" -> "simple_default_clines";
   "simple_commanders_refine3D" -> "simple_defs";
   "simple_commanders_refine3D" -> "simple_defs_conv";
+  "simple_commanders_refine3D" -> "simple_defs_flex";
+  "simple_commanders_refine3D" -> "simple_eo_partition";
   "simple_commanders_refine3D" -> "simple_error";
   "simple_commanders_refine3D" -> "simple_estimate_ssnr";
   "simple_commanders_refine3D" -> "simple_eul_prob_tab_utils";
@@ -1591,13 +1594,15 @@ digraph module_graph {
   "simple_commanders_refine3D" -> "simple_oris";
   "simple_commanders_refine3D" -> "simple_parameters";
   "simple_commanders_refine3D" -> "simple_pftc_srch_api";
+  "simple_commanders_refine3D" -> "simple_refine3d_flex_init";
   "simple_commanders_refine3D" -> "simple_refine3d_fnames";
+  "simple_commanders_refine3D" -> "simple_refine3d_provenance";
   "simple_commanders_refine3D" -> "simple_refine3d_stage_plan";
   "simple_commanders_refine3D" -> "simple_refine3d_states_controller";
   "simple_commanders_refine3D" -> "simple_refine3d_strategy";
   "simple_commanders_refine3D" -> "simple_refine3d_workflow_controller";
+  "simple_commanders_refine3D" -> "simple_rnd";
   "simple_commanders_refine3D" -> "simple_sigma2_anchor";
-  "simple_commanders_refine3D" -> "simple_sigma2_bootstrap";
   "simple_commanders_refine3D" -> "simple_solve3d_utils";
   "simple_commanders_refine3D" -> "simple_sp_project";
   "simple_commanders_refine3D" -> "simple_state_weight_set";

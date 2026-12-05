@@ -1,7 +1,7 @@
 !@descr: reconstruction service: state maps from explicit particle rows, for reconstruct3D and its callers
 ! A request names the particle rows, the weight source, the
 ! output kind (raw half maps or delivered maps), a file-name prefix, the publication policy and the
-! dispatch (in this process or the standard queue rounds). The caller owns sampling, sigma2 setup and
+! dispatch (in this process or the standard queue rounds). The caller owns sampling and
 ! the project; the service owns insertion, assembly, post-processing, naming and registration.
 module simple_rec3D_service
 use simple_core_module_api

@@ -2,7 +2,7 @@
 module simple_commanders_refine3D
 use simple_commanders_api
 use simple_pftc_srch_api
-use simple_refine3D_fnames,                        only: refine3D_state_vol_fname, refine3D_fsc_fname
+use simple_refine3D_fnames,                        only: refine3D_state_vol_fname
 use simple_refine3D_stage_plan,                    only: refine3D_stage_plan_entry, plan_refine3D_frequency_stages
 use simple_external_reference_pose_initialization, only: initialize_poses_against_external_references
 use simple_gui_communicator,                       only: gui_communicator
@@ -46,11 +46,6 @@ type, extends(commander_base) :: commander_refine3D_distr_worker
   contains
     procedure :: execute      => exec_refine3D_distr_worker
 end type commander_refine3D_distr_worker
-
-type, extends(commander_base) :: commander_bootstrap_rec3D
-  contains
-    procedure :: execute      => exec_bootstrap_rec3D
-end type commander_bootstrap_rec3D
 
 contains
 
@@ -403,7 +398,6 @@ contains
         logical,        intent(in)    :: l_local
         type(refine3D_workflow_controller) :: controller
         type(commander_refine3D)           :: xrefine3D
-        type(commander_bootstrap_rec3D)    :: xbootstrap_rec3D
         type(commander_rec3D)              :: xrec3D
         type(commander_calc_pspec)         :: xcalc_pspec
         type(gui_communicator)             :: gui_comm
@@ -648,8 +642,8 @@ contains
         call xrefine3D%execute(cline)
 
         ! Reconstruct all eligible particles at native sampling. The shared helper
-        ! owns sigma fallback, project registration and final products.
-        call calc_final_rec(params, spproj, params%projfile, cline, xrec3D, xbootstrap_rec3D, &
+        ! owns the support map, project registration and final products.
+        call calc_final_rec(params, spproj, params%projfile, cline, xrec3D, &
             &l_postprocess=.true., lp_snapshot=params%res_target)
         call spproj%read_segment('cls3D',  params%projfile)
         call spproj%read_segment('ptcl3D', params%projfile)
@@ -1118,7 +1112,6 @@ contains
         logical                          :: l_gui_comm_active
         ! commanders
         type(commander_rec3D)           :: xrec3D
-        type(commander_bootstrap_rec3D) :: xbootstrap_rec3D
         type(commander_refine3D)        :: xrefine3D
         policy%label            = WORKFLOW_LABEL
         call states_ctrl%new(policy)
@@ -1165,9 +1158,9 @@ contains
         call states_ctrl%run_march(params, cline, xrefine3D, gui_comm)
         call states_ctrl%ensure_all_updated(params, cline, xrefine3D)
         ! the shared ending (simple_final_rec): final all-particle
-        ! reconstruction at native sampling with reused or bootstrapped sigmas,
+        ! reconstruction at native sampling,
         ! project registration, final products and reprojections
-        call calc_final_rec(params, spproj, params%projfile, cline, xrec3D, xbootstrap_rec3D, &
+        call calc_final_rec(params, spproj, params%projfile, cline, xrec3D, &
             &l_postprocess=.true., lp_snapshot=params%lpstop)
         call gui_comm%add_metadata(spproj, oritype='cls3D', stage=0, selection=.true.)
         call spproj%kill
@@ -1213,7 +1206,6 @@ contains
         logical                          :: l_gui_comm_active, l_cls3D_labels
         ! commanders
         type(commander_rec3D)           :: xrec3D
-        type(commander_bootstrap_rec3D) :: xbootstrap_rec3D
         type(commander_refine3D)        :: xrefine3D
         call cline%set('prg', 'refine3D_states_cavgs')
         call refuse_inputs()
@@ -1289,7 +1281,7 @@ contains
         call pick_better_rows()
         call renumber_states()
         ! the final maps, from every active row as assigned, at native sampling and without postprocessing
-        call calc_final_rec(params, work_proj, params%projfile, work_cline, xrec3D, xbootstrap_rec3D, &
+        call calc_final_rec(params, work_proj, params%projfile, work_cline, xrec3D, &
             &l_postprocess=.false., lp_snapshot=params%lpstop)
         call write_final_maps()
         call commit()
@@ -1639,7 +1631,6 @@ contains
         real,             parameter     :: LPSTOP_CLASSIFY3D_REFS            = 6.0
         character(len=*), parameter     :: WORKFLOW_LABEL                    = 'CLASSIFY3D_REFS'
         type(commander_rec3D)           :: xrec3D
-        type(commander_bootstrap_rec3D) :: xbootstrap_rec3D
         type(commander_refine3D)        :: xrefine3D
         type(parameters)                :: params
         type(sp_project)                :: spproj
@@ -1995,9 +1986,8 @@ contains
 
         subroutine reconstruct_all_particles_volumes
             ! the shared ending (simple_final_rec): final all-particle
-            ! reconstruction at native sampling with reused or bootstrapped
-            ! sigmas, project registration, final products and reprojections
-            call calc_final_rec(params, spproj, params%projfile, cline, xrec3D, xbootstrap_rec3D, &
+            ! reconstruction at native sampling, project registration, final products and reprojections
+            call calc_final_rec(params, spproj, params%projfile, cline, xrec3D, &
                 &l_postprocess=.true., lp_snapshot=params%lpstop)
         end subroutine reconstruct_all_particles_volumes
 
@@ -2147,191 +2137,5 @@ contains
         call build%kill_strategy3D_tbox
         call build%kill_general_tbox
     end subroutine exec_refine3D_distr_worker
-
-    !> Sigma2 bootstrap + reconstruction for 3D poses without a consumable sigma2 state (calc_final_rec at a new
-    !! sampling, or standalone): image-power seed, euclid ML bootstrap map, one residual pass (refine=sigma)
-    !! committing the next generation, then the shipped euclid ML map. Returns vol1..N and which_iter+1 on cline.
-    subroutine exec_bootstrap_rec3D( self, cline )
-        use simple_commanders_rec,    only: commander_rec3D
-        use simple_commanders_euclid, only: commander_calc_pspec
-        use simple_sigma2_bootstrap,  only: prepare_pspec_cline, prepare_residual_sigma2_pass_cline
-        use simple_solve3D_utils,     only: configure_final_rec_solve_budget
-        class(commander_bootstrap_rec3D), intent(inout) :: self
-        class(cmdline),                   intent(inout) :: cline
-        type(commander_rec3D)      :: xrec3D
-        type(commander_calc_pspec) :: xcalc_pspec
-        type(commander_refine3D)   :: xrefine3D
-        type(cmdline)              :: cline_rec, cline_pspec, cline_sigma
-        type(parameters)           :: params
-        type(string), allocatable  :: seed_vols(:)
-        integer                    :: state, which_iter
-        if( .not. cline%defined('mkdir')       ) call cline%set('mkdir',       'yes')
-        call cline%set('oritype', 'ptcl3D')
-        if( .not. cline%defined('nstates')     ) call cline%set('nstates',          1)
-        call warn_for_forced_bootstrap_overrides(cline)
-        if( .not. cline%defined('which_iter')  ) call cline%set('which_iter',       1)
-        if( .not. cline%defined('postprocess') ) call cline%set('postprocess',  'yes')
-        if( .not. cline%defined('combine_eo')  ) call cline%set('combine_eo',    'no')
-        if( .not. cline%defined('envfsc')      ) call cline%set('envfsc',        'no')
-        call cline%delete('objfun')
-        call cline%delete('ml_reg')
-        call params%new(cline)
-        which_iter = max(1, params%which_iter)
-        call cline%set('which_iter', which_iter)
-        call cline%set('mkdir', 'no') ! child calls must not create nested run directories
-        ! 1. One sigma2 basis for every bootstrap: the particle power spectra, what a fresh refinement
-        ! seeds from, committed to the canonical state; which_iter only numbers the residual pass.
-        call prepare_pspec_cline(cline, params%projfile, 'ptcl3D', which_iter, cline_pspec)
-        write(logfhandle,'(A,I0)') '>>> BOOTSTRAP_REC3D SIGMA2 FROM PARTICLE POWER SPECTRA, ITERATION ', which_iter
-        call xcalc_pspec%execute(cline_pspec)
-        call cline_pspec%kill
-        ! 2. Bootstrap map: one euclid ML-regularized assembly on the seed, on the caller's backend, the residual
-        ! pass's reference; it keeps the caller's filt_mode/automsk, as residual sigmas depend on its regularization.
-        cline_rec = cline
-        call prepare_bootstrap_rec_cline(cline_rec, which_iter, l_final=.false.)
-        write(logfhandle,'(A,I0)') '>>> BOOTSTRAP_REC3D: ML-REGULARIZED BOOTSTRAP MAP ON THE IMAGE-POWER SEED, SIGMA ITERATION ', &
-            &which_iter
-        call xrec3D%execute(cline_rec)
-        call cline_rec%kill
-        ! 3. No refinement iteration follows, so the image-power seed is
-        ! upgraded here: one residual sigma2 pass (refine=sigma: no search,
-        ! no volume assembly, no orientation output) against the bootstrap
-        ! map at this sampling (simple_sigma2_bootstrap).
-        allocate(seed_vols(params%nstates))
-        do state = 1, params%nstates
-            seed_vols(state) = refine3D_state_vol_fname(state)
-        enddo
-        call prepare_residual_sigma2_pass_cline(cline, which_iter, params%nstates, seed_vols, cline_sigma)
-        write(logfhandle,'(A,I0)') '>>> BOOTSTRAP_REC3D: RESIDUAL SIGMA2 PASS AGAINST THE BOOTSTRAP MAP, ITERATION ', which_iter
-        call xrefine3D%execute(cline_sigma)
-        call cline_sigma%kill
-        do state = 1, params%nstates
-            call seed_vols(state)%kill
-        enddo
-        deallocate(seed_vols)
-        ! 4. The residual pass has committed the next canonical generation.
-        ! 5. The shipped map: euclid ML-regularized reconstruction on the
-        ! residual sigmas, on the caller's backend. A PCG solve at the native
-        ! box starts from nothing (no warm start exists at this sampling), so
-        ! it gets the cold-solve iteration budget (at least
-        ! FINAL_REC_MAXITS_FLOOR) whoever the caller is.
-        cline_rec = cline
-        call prepare_bootstrap_rec_cline(cline_rec, which_iter + 1, l_final=.true.)
-        write(logfhandle,'(A,I0)') '>>> BOOTSTRAP_REC3D: EUCLID ML-REGULARIZED RECONSTRUCTION ON RESIDUAL SIGMAS, SIGMA ITERATION ', &
-            &which_iter + 1
-        write(logfhandle,'(A,I0)') '>>> BOOTSTRAP_REC3D: FINAL PCG COLD-SOLVE ITERATION BUDGET: ', cline_rec%get_iarg('maxits_rec')
-        call xrec3D%execute(cline_rec)
-        call cline_rec%kill
-        call register_bootstrap_rec_outputs()
-        do state = 1, params%nstates
-            call cline%set('vol'//int2str(state), refine3D_state_vol_fname(state))
-        enddo
-        call cline%set('which_iter', which_iter + 1)
-        call simple_end('**** SIMPLE_BOOTSTRAP_REC3D NORMAL STOP ****', print_simple=.false.)
-
-    contains
-
-        !> euclid ML-regularized reconstruct3D on the sigma2 of iter, on the caller's backend. Bootstrap map
-        !! (l_final=.false.): no postprocess, caller's filt_mode/automsk, on PCG the default refinement budget.
-        !! Shipped map: caller's postprocess and automsk, filt_mode=none unless automsk=nu; on PCG the cold-solve
-        !! budget and the bootstrap map as lag-one vol.
-        subroutine prepare_bootstrap_rec_cline( cline_rec, iter, l_final )
-            class(cmdline), intent(inout) :: cline_rec
-            integer,        intent(in)    :: iter
-            logical,        intent(in)    :: l_final
-            integer :: istate
-            logical :: l_automsk_nu
-            l_automsk_nu = .false.
-            if( cline_rec%defined('automsk') ) &
-                &l_automsk_nu = cline_rec%get_carg('automsk') == 'nu' .or. cline_rec%get_carg('automsk') == 'order'
-            if( l_final )then
-                ! the shipped map is classical (no nonuniform filtering, a
-                ! matching-reference feature) except under automsk=nu, which
-                ! is valid only in an NU filt_mode: there the caller's
-                ! filt_mode is kept, as on the direct route (simple_final_rec)
-                if( .not. l_automsk_nu ) call cline_rec%set('filt_mode', 'none')
-                call configure_final_rec_solve_budget(cline, cline_rec)
-            else
-                ! the bootstrap map is a matching reference for the residual pass: the caller's backend at the
-                ! default refinement iteration budget
-                call cline_rec%delete('maxits_rec')
-                call cline_rec%set('postprocess',       'no')
-            endif
-            call cline_rec%set('prg',       'reconstruct3D')
-            call cline_rec%set('mkdir',              'no')
-            call cline_rec%set('oritype', params%oritype)
-            call cline_rec%set('nstates', params%nstates)
-            call cline_rec%set('which_iter',       iter)
-            call cline_rec%set('trail_rec',        'no')
-            call cline_rec%set('combine_eo',       'no')
-            call cline_rec%set('objfun',       'euclid')
-            call cline_rec%set('ml_reg',          'yes')
-            call cline_rec%delete('refine')
-            call cline_rec%delete('update_frac')
-            call cline_rec%delete('ufrac_trec')
-            call cline_rec%delete('endit')
-            call cline_rec%delete('vol_even')
-            call cline_rec%delete('vol_odd')
-            call cline_rec%delete('refs')
-            call cline_rec%delete('refs_even')
-            call cline_rec%delete('refs_odd')
-            do istate = 1, params%nstates
-                call cline_rec%delete('vol'//int2str(istate))
-            enddo
-            ! Under automsk the shipped PCG map is estimated on the density envelope like every refinement iteration
-            ! (build_rec_state_support derives it from vol<state>); the step-2 bootstrap map is that reference.
-            if( l_final )then
-                do istate = 1, params%nstates
-                    call cline_rec%set('vol'//int2str(istate), refine3D_state_vol_fname(istate))
-                enddo
-            endif
-        end subroutine prepare_bootstrap_rec_cline
-
-        subroutine register_bootstrap_rec_outputs()
-            type(sp_project)  :: spproj
-            type(string)      :: volname, fscname
-            integer           :: istate, pop
-            character(len=16) :: imgkind
-            call spproj%read_segment('out', params%projfile)
-            call spproj%read_segment(params%oritype, params%projfile)
-            select case(trim(params%oritype))
-                case('cls3D')
-                    imgkind = 'vol_cavg'
-                case DEFAULT
-                    imgkind = 'vol'
-            end select
-            do istate = 1, params%nstates
-                select case(trim(params%oritype))
-                    case('cls3D')
-                        pop = spproj%os_cls3D%get_pop(istate, 'state')
-                    case DEFAULT
-                        pop = spproj%os_ptcl3D%get_pop(istate, 'state')
-                end select
-                if( pop == 0 )cycle
-                volname = refine3D_state_vol_fname(istate)
-                if( .not. file_exists(volname) )then
-                    call volname%kill
-                    cycle
-                endif
-                fscname = refine3D_fsc_fname(istate)
-                ! params%box_crop/smpd_crop are the effective reconstruction
-                ! sampling resolved by params%new or explicitly pinned by
-                ! callers that must avoid staged downsampling leakage.
-                call spproj%add_vol2os_out(volname, params%smpd_crop, istate, trim(imgkind), pop=pop)
-                if( file_exists(fscname) ) call spproj%add_fsc2os_out(fscname, istate, params%box_crop)
-                call volname%kill
-                call fscname%kill
-            enddo
-            call spproj%write_segment_inside('out', params%projfile)
-            call spproj%kill
-        end subroutine register_bootstrap_rec_outputs
-
-        subroutine warn_for_forced_bootstrap_overrides( cline_in )
-            class(cmdline), intent(inout) :: cline_in
-            if( cline_in%defined('objfun') ) THROW_WARN('bootstrap_rec3D controls objfun internally; ignoring input objfun')
-            if( cline_in%defined('ml_reg') ) THROW_WARN('bootstrap_rec3D controls ml_reg internally; ignoring input ml_reg')
-        end subroutine warn_for_forced_bootstrap_overrides
-
-    end subroutine exec_bootstrap_rec3D
 
 end module simple_commanders_refine3D

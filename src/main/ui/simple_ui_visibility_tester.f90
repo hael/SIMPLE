@@ -210,7 +210,7 @@ contains
         call assert_registered_category('classify3D_refs', 'heterogeneity', 'Heterogeneity Analysis', 65)
         call assert_registered_category('ptcl3D_state_consensus', 'heterogeneity', 'Heterogeneity Analysis', 65)
         call assert_registered_category('reconstruct3D', 'reconstruct3d', 'Reconstruct 3D Workflows', 68)
-        call assert_registered_category('bootstrap_rec3D', 'reconstruct3d', 'Reconstruct 3D Workflows', 68)
+        call assert_program_not_registered('bootstrap_rec3D')
         call assert_registered_category('reconstruct3D_wave', 'reconstruct3d', 'Reconstruct 3D Workflows', 68)
         call assert_registered_category('postprocess', 'postprocess', 'Post-processing', 69)
         call assert_registered_category('postprocess_nu', 'postprocess', 'Post-processing', 69)

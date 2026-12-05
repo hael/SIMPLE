@@ -1097,6 +1097,24 @@ int simple_set_open_files_limit(int nmax)
 #endif
 }
 
+#ifdef __APPLE__
+/* Each callback can start its own top-level OpenMP team. Give the second
+ * caller the same stack capacity as the first for the Fortran kernels. */
+int simple_run_thread_pair(void *(*work)(void *), void *first, void *second)
+{
+    pthread_t worker;
+    pthread_attr_t attr;
+    int rc = pthread_attr_init(&attr);
+    if (rc != 0) return rc;
+    rc = pthread_attr_setstacksize(&attr, pthread_get_stacksize_np(pthread_self()));
+    if (rc == 0) rc = pthread_create(&worker, &attr, work, second);
+    pthread_attr_destroy(&attr);
+    if (rc != 0) return rc;
+    work(first);
+    return pthread_join(worker, NULL);
+}
+#endif
+
 /* The prefetcher: one thread serving positioned reads in submission order into the window buffer it
  * owns. A job reads [off, off+n) of fd into dst; the caller keeps fd open until the job is done. */
 typedef struct {
