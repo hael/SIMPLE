@@ -53,8 +53,10 @@ contains
         call reconstruct3D%add_input(UI_SRCH, pgrp, &
         &visibility=UI_VIS_STANDARD)
         ! filter controls
-        call reconstruct3D%add_input(UI_FILT, envfsc, &
-        &visibility=UI_VIS_ADVANCED)
+        call reconstruct3D%add_input(UI_MASK, automsk_refine3D, visibility=UI_VIS_ADVANCED)
+        call reconstruct3D%add_input(UI_FILT, 'filt_mode', 'multi', 'Matching reference filtering', &
+        &'Generate NU matching references for automsk=nu or order(none|nonuniform|nonuniform_lpset){none}', '', .false., 'none', &
+        &choices=ui_choices([character(len=16) :: 'none', 'nonuniform', 'nonuniform_lpset']), visibility=UI_VIS_ADVANCED)
         call reconstruct3D%add_input(UI_FILT, envmsklp, &
         &visibility=UI_VIS_ADVANCED)
         call reconstruct3D%add_input(UI_FILT, 'postprocess', 'binary', 'Postprocess final map',&
@@ -95,8 +97,8 @@ contains
         &'Stop at this true L2 relative residual; use <=0 for exactly maxits_rec iterations', 'tolerance{0}', &
         &.false., 0.0, visibility=UI_VIS_ADVANCED)
         call reconstruct3D%add_input(UI_FILT, 'mskfile', 'file', 'PCG support-constraint mask volume', &
-        &'Real-space [0,1] mask volume installed as the hard support constraint of the PCG solve (the projected '//&
-        &'system P H P; experimental focused/support mode); spherical mskdiam support when absent', &
+        &'Real-space [0,1] mask volume used as the PCG support. Requires automsk=no. '//&
+        &'The default support with automsk=no is the mskdiam sphere.', &
         &'e.g. focusmask.mrc', .false., '', group="filter", visibility=UI_VIS_ADVANCED)
         call reconstruct3D%add_input(UI_MASK, mskdiam, &
         &visibility=UI_VIS_STANDARD)

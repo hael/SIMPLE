@@ -47,16 +47,11 @@ Masking follows the same broad policy as ordinary half-map FSC estimation:
 The maps are Fourier transformed after masking. No explicit FFT normalization
 is applied because the scale cancels in the FSC ratio.
 
-When cFAR is calculated during refinement volume assembly, the half-maps are
-evaluated as shipped, on the solve support of the PCG reconstruction
-(`evaluate_halfmap_pair`): no post-hoc mask and no phase randomization. Under
-`envfsc=yes` (and `automsk` other than `nu`) the density envelope is generated
-and written as `automask3D_stateNN.mrc` but not applied. Density-envelope
-construction averages the current half maps, low-pass filters at `envmsklp`
-(default `ENVMSKLP_DEFAULT`, 20 A), uses non-tight Otsu segmentation, retains
-the largest connected component, grows by `binwidth`, and adds a cosine edge of
-width `edge`. This refinement-only `envfsc` control is distinct from the
-standalone command's `amsklp` automasking scale.
+During refinement volume assembly, `evaluate_halfmap_pair` calculates cFAR
+and radial FSC directly from the prior-free PCG base halves. The reported
+support is the one used in their solve. With automasking enabled, the
+current base-pair average supplies the density envelope for reference
+preparation. Its smoothing scale is `envmsklp` (default 20 A).
 
 ## Direction sampling
 

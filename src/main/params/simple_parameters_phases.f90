@@ -594,7 +594,6 @@ contains
             if( .not. cline%defined('pftsz') ) self%pftsz = magic_pftsz(self%msk_crop)
         endif
         self%l_lpset  = cline%defined('lp')
-        self%l_envfsc = self%envfsc .ne. 'no'
         if( cline%defined('preimage_auto') ) self%l_preimage_auto = (trim(self%preimage_auto).eq.'yes')
         if( cline%defined('gauref') ) self%l_gauref = (trim(self%gauref).eq.'yes')
         if( self%wcrit .ne. 'no' )then
@@ -666,7 +665,7 @@ contains
         character(len=2), allocatable :: symbols(:)
         character(len=5)              :: selector
         integer                       :: binwidth_min
-        logical                       :: l_box_from_stk
+        logical                       :: l_box_from_stk, l_density_envelope
         select case(trim(self%mirr_proj))
             case('no','yes')
             case DEFAULT
@@ -857,23 +856,15 @@ contains
             case DEFAULT
                 THROW_HARD('rec_states must be yes or no')
         end select
-        ! automsk=density|nu|order implies envfsc=yes: the density envelope is the solve support of both the
-        ! base and the ML-regularized solve, so the FSC pair is envelope-constrained in the estimator
-        if( trim(self%automsk) == 'density' .or. trim(self%automsk) == 'nu' .or. trim(self%automsk) == 'order' )then
-            if( .not. self%l_envfsc ) write(logfhandle,'(A)') '>>> automsk='//trim(self%automsk)//&
-                &' implies envfsc=yes; envfsc promoted'
-            self%envfsc   = 'yes'
-            self%l_envfsc = .true.
-        endif
-        ! The density envelope (envfsc mask, PCG solve support, NU evidence
-        ! null shell) is dilated by at least ENVMSKWIDTH_A_MIN, converted to
+        l_density_envelope = any(self%automsk == [character(len=7) :: 'density', 'nu', 'order'])
+        ! The density envelope for PCG support and the NU evidence null shell is dilated by at least ENVMSKWIDTH_A_MIN, converted to
         ! layers at the sampling the envelope is built at (smpd_crop) and
         ! rounded UP so the minimum is a lower bound, so the same physical
         ! envelope comes out at every crop level and in every program.
         ! The minimum replaces the DEFAULT only: an
         ! explicit binwidth on the command line wins in either direction, so
         ! a tighter envelope can be tested without touching the constant.
-        if( self%l_envfsc .and. self%smpd_crop > TINY .and. .not. cline%defined('binwidth') )then
+        if( l_density_envelope .and. self%smpd_crop > TINY .and. .not. cline%defined('binwidth') )then
             binwidth_min = max(1, ceiling(ENVMSKWIDTH_A_MIN / self%smpd_crop - 1.e-4))
             if( self%binwidth < binwidth_min )then
                 ! reported once, by the workflow driver; every subprocess
@@ -945,8 +936,8 @@ contains
             if( .not. self%l_nonuniform ) &
                 &THROW_HARD('automsk=nu or order requires filt_mode=nonuniform or nonuniform_lpset')
         endif
-        if( self%l_envfsc .and. self%envmsklp <= 0. ) &
-            &THROW_HARD('envmsklp must be positive when envfsc=yes')
+        if( l_density_envelope .and. self%envmsklp <= 0. ) &
+            &THROW_HARD('envmsklp must be positive for a density envelope')
         ! automsk=tight only ever meant Otsu tightness in the standalone density
         ! masker. In 3D refinement density and nu select explicit envelope policies;
         ! their tightness controls are envmsklp/binwidth and nu_msk_sig.

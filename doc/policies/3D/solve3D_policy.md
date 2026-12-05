@@ -144,9 +144,9 @@ Stage policy includes:
 - optional trailing reconstruction by stage and state count
 - staged NU filtering from `NU_FILTER_STAGE`
 - single-state gold-standard matching from stage 6 by default (`gold_std_stage` overrides the start)
-- spherical support (`automsk=no`, `envfsc=no`), except that a user-given
+- spherical support (`automsk=no`), except that a user-given
   `automsk=density|nu|order` turns on that reference mask and the
-  envelope-corrected FSC in the last two stages, 7 and 8 (`AUTOMSK_START_STAGE`;
+  density support for PCG in the last two stages, 7 and 8 (`AUTOMSK_START_STAGE`;
   spherical throughout until 2026-11-20)
 - PCG, the one reconstruction, in every stage; the class-average stages of `cavg_ini` and of
   `solve3D_cavgs` reconstruct by PCG as well since 2026-12-02 (by gridding before). Until
@@ -905,9 +905,8 @@ After symmetry handling, the selected maps are injected back into the staged
 
 Staged `solve3D` uses the same static-ladder NU competition as
 `refine3D_auto`. Its NU objective and reconstruction support remain spherical
-(`mskdiam`) by default: every stage runs `automsk=no` and `envfsc=no`. A
-user-given `automsk=density|nu|order` acts in stages 7 and 8 with
-`envfsc=yes`: the PCG solve support is the density envelope of the previous
+(`mskdiam`) by default: every stage runs `automsk=no`. A
+user-given `automsk=density|nu|order` acts in stages 7 and 8. The PCG solve support is the density envelope of the previous
 iteration's prior-free pair (`reconstruct3D_policy.md`, section 3), and
 the matching references carry the selected mask (`automasking_policy.md`).
 Add-on registration stays spherical. A run that ends before stage 7 warns and
@@ -1007,10 +1006,10 @@ updated. For multi-state runs it replaced the greedy missing-update pass. On the
 labels.
 
 The final reconstruction inherits only the scientific reconstruction policy it
-needs. It takes all of its mask settings (`automsk`, `envfsc`, the NU
+needs. It takes all of its mask settings (`automsk`, the NU
 `filt_mode`, `nu_msk_sig`, `amsklp`) from the last stage's command line alone,
 never from solve3D's own parameters (`final_rec_mask_settings`), so it ships the
-mask the last stage ran: none, with `envfsc=no`, unless `automsk` was given and
+mask the last stage ran: none unless `automsk` was given and
 the run reached stage 7.
 It does not inherit staged search controls such as `refine`, `lp` or `gauref`.
 The final reconstruction keeps NU filtering for `automsk=nu|order` and uses

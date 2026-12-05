@@ -3,7 +3,6 @@ module simple_halfmap_diagnostics
 use simple_core_module_api
 use simple_parameters, only: parameters
 use simple_image,      only: image
-use simple_image_msk,  only: image_msk
 use simple_fsc,        only: fsc_area_score_result
 use simple_string_utils, only: fmt_dec, log_item
 implicit none
@@ -57,44 +56,20 @@ contains
     end subroutine write_base_halfmap_fsc
 
     !> Evaluate the half-map FSC, cFAR, and Nyquist-clamped FSC=0.5/0.143 resolutions of one real-space
-    !! pair, on the support it was solved on: no post-hoc mask, no phase randomization (the envelope belongs
-    !! inside the estimator). Inputs are never modified. Density mode returns the density envelope of the
-    !! average through the optional envmask; NU mode requires the caller to supply envmask.
-    subroutine evaluate_halfmap_pair( params, state, even, odd, average, diagnostics, envmask, &
-        &l_pair_support_constrained, support_kind, mask_kind )
+    !! pair as supplied. The solve support is reported alongside the curve.
+    subroutine evaluate_halfmap_pair( params, state, even, odd, diagnostics, support_kind )
         class(parameters),                intent(in)              :: params
         integer,                          intent(in)              :: state
-        class(image),                     intent(in)              :: even, odd, average
+        class(image),                     intent(in)              :: even, odd
         type(halfmap_diagnostics_result), intent(out)             :: diagnostics
-        class(image),                     optional, intent(inout) :: envmask
-        logical,                          optional, intent(in)    :: l_pair_support_constrained
-        character(len=*),                 optional, intent(in)    :: support_kind, mask_kind
+        character(len=*),                 optional, intent(in)    :: support_kind
         type(image)                 :: work_even, work_odd
-        type(image_msk)             :: envmask_work
         type(fsc_area_score_result) :: cones
         real, allocatable           :: res(:)
         integer                     :: nyq
-        character(len=16)           :: support_kind_here, mask_kind_here
         nyq = even%get_filtsz()
-        support_kind_here = 'sphere'
-        mask_kind_here    = 'none'
-        if( present(support_kind) ) support_kind_here = trim(support_kind)
-        if( present(mask_kind) )    mask_kind_here    = trim(mask_kind)
-        if( present(l_pair_support_constrained) )then
-            if( l_pair_support_constrained .and. .not. present(support_kind) ) support_kind_here = 'envelope'
-        endif
-        select case(trim(mask_kind_here))
-            case('none')
-            case('density')
-                call envmask_work%automask3D(params, average, .false., lp_override=params%envmsklp)
-                if( present(envmask) ) call envmask%copy(envmask_work)
-            case('nu')
-                if( .not. present(envmask) ) THROW_HARD('NU FSC mask was selected but not supplied')
-            case default
-                THROW_HARD('unsupported half-map FSC mask kind')
-        end select
-        call envmask_work%kill_bimg
-        diagnostics%fsc_mode = 'support='//trim(support_kind_here)
+        diagnostics%fsc_mode = 'support=as supplied'
+        if( present(support_kind) ) diagnostics%fsc_mode = 'support='//trim(support_kind)
         call work_even%copy(even)
         call work_odd%copy(odd)
         allocate(diagnostics%fsc(nyq), source=0.)
@@ -105,7 +80,7 @@ contains
         call cones%calc_fsc_area_score(work_even, work_odd)
         diagnostics%cfar = cones%cfar
         write(logfhandle,'(A)') log_item('FSC (STATE '//int2str(state)//')', &
-            &trim(support_kind_here)//' support, cFAR '//fmt_dec(cones%cfar, 4))
+            &trim(diagnostics%fsc_mode)//', cFAR '//fmt_dec(cones%cfar, 4))
         call cones%kill
         call work_even%fsc(work_odd, diagnostics%fsc)
         res = get_resarr(params%box_crop, params%smpd_crop)

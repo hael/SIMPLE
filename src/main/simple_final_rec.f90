@@ -252,7 +252,7 @@ contains
 
     end subroutine calc_final_rec_addon
 
-    !> one state's final map, FSC and (envfsc) mask into the out segment; under a state weight set
+    !> one state's final map, FSC and matching mask into the out segment; under a state weight set
     !! with its hard population, applied mass and effective sample size. The mask follows the mask
     !! settings of the refinement command line (final_rec_mask_settings), as the reconstruction did.
     subroutine register_state_map( spproj, cline_refine, state, smpd, box, pop, l_weighted, mass, ess )
@@ -263,7 +263,7 @@ contains
         logical,          intent(in)    :: l_weighted
         type(string) :: str_state, vol_name, vol_envmsk, automsk
         integer      :: ldim(3)
-        logical      :: l_mask_exists, l_mask_compatible, l_envfsc, l_nu_mask
+        logical      :: l_mask_exists, l_mask_compatible
         ldim = box
         str_state = int2str_pad(state,2)
         vol_name  = refine3D_state_vol_fname(state)
@@ -276,8 +276,8 @@ contains
             call spproj%add_vol2os_out(vol_name, smpd, state, 'vol', pop=pop)
         endif
         call spproj%add_fsc2os_out(refine3D_fsc_fname(state), state, ldim(1))
-        call final_rec_mask_settings(cline_refine, automsk, l_envfsc, l_nu_mask)
-        if( l_envfsc )then
+        call final_rec_mask_settings(cline_refine, automsk)
+        if( automsk /= 'no' )then
             if( automsk%to_char() == 'nu' )then
                 vol_envmsk = NU_ENVMASK_FBODY//trim(str_state%to_char())//MRC_EXT
                 call state_mask_is_compatible(vol_envmsk, ldim(1), smpd, l_mask_exists, l_mask_compatible)
@@ -295,9 +295,9 @@ contains
             if( l_mask_compatible )then
                 call spproj%add_vol2os_out(vol_envmsk, smpd, state, 'vol_msk', ldim(1))
             else if( l_mask_exists )then
-                THROW_WARN('>>> FINAL RECONSTRUCTION: envfsc mask has incompatible dimensions or sampling for state '//str_state%to_char())
+                THROW_WARN('>>> FINAL RECONSTRUCTION: automask has incompatible dimensions or sampling for state '//str_state%to_char())
             else
-                THROW_WARN('>>> FINAL RECONSTRUCTION: expected envfsc mask file does not exist for state '//str_state%to_char())
+                THROW_WARN('>>> FINAL RECONSTRUCTION: expected automask file does not exist for state '//str_state%to_char())
             endif
         endif
     end subroutine register_state_map
@@ -315,8 +315,8 @@ contains
         logical,           intent(in)    :: initial_map
         type(string) :: automsk
         integer      :: istate
-        logical      :: l_envfsc, l_nu_mask
-        call final_rec_mask_settings(cline_refine, automsk, l_envfsc, l_nu_mask)
+        logical      :: l_nu_mask
+        call final_rec_mask_settings(cline_refine, automsk, l_nu_mask)
         call child_cline%kill
         call child_cline%set('prg',      'reconstruct3D')
         call child_cline%set('mkdir',    'no')
@@ -325,11 +325,6 @@ contains
         ! resolution document next to rec_final_stateNN.mrc.
         call child_cline%set('outfile', 'RESOLUTION_FINAL.txt')
         call child_cline%set('pgrp',    params%pgrp)
-        if( l_envfsc )then
-            call child_cline%set('envfsc', 'yes')
-        else
-            call child_cline%set('envfsc', 'no')
-        endif
         call child_cline%set('envmsklp', params%envmsklp)
         call child_cline%set('binwidth', params%binwidth)
         ! distributed workers are separate processes, which require nthr on their command line
@@ -342,7 +337,7 @@ contains
             &call child_cline%set('m_estimator', cline_refine%get_carg('m_estimator'))
         if( cline_refine%defined('state') ) call child_cline%set('state', cline_refine%get_iarg('state'))
         ! automsk is inherited on BOTH routes: the shipped PCG map is estimated on the same
-        ! density/NU support, with the same estimator-constrained FSC, as the last refinement iteration.
+        ! global support, with FSC from its base halves, as the last refinement iteration.
         if( cline_refine%defined('automsk') ) call child_cline%set('automsk', automsk)
         if( l_nu_mask )then
             ! automsk=nu|order is valid only in an NU filter mode, including
@@ -386,26 +381,18 @@ contains
 
     !> The final reconstruction's mask settings, from the command line of the refinement it continues
     !! from alone (under solve3D the last stage's), never from the caller's parameters: automsk (no when
-    !! absent), envfsc (given, or implied by an active automsk as parameters derives it) and whether the
-    !! mode needs the refinement's NU filter mode (automsk=nu|order)
-    subroutine final_rec_mask_settings( cline_refine, automsk, l_envfsc, l_nu_mask )
+    !! absent) and the NU filter mode required by automsk=nu|order.
+    subroutine final_rec_mask_settings( cline_refine, automsk, l_nu_mask )
         class(cmdline), intent(in)  :: cline_refine
         type(string),   intent(out) :: automsk
-        logical,        intent(out) :: l_envfsc, l_nu_mask
-        automsk   = 'no'
-        l_envfsc  = .false.
-        l_nu_mask = .false.
+        logical, optional, intent(out) :: l_nu_mask
+        logical :: needs_nu
+        automsk = 'no'
         if( cline_refine%defined('automsk') ) automsk = cline_refine%get_carg('automsk')
-        if( cline_refine%defined('envfsc')  ) l_envfsc = cline_refine%get_carg('envfsc') == 'yes'
-        select case(automsk%to_char())
-            case('density')
-                l_envfsc  = .true.
-            case('nu', 'order')
-                l_envfsc  = .true.
-                l_nu_mask = .true.
-                if( .not. cline_refine%defined('filt_mode') ) &
-                    &THROW_HARD('automsk=nu|order needs the refinement filt_mode on its command line; final_rec_mask_settings')
-        end select
+        needs_nu = automsk == 'nu' .or. automsk == 'order'
+        if( needs_nu .and. .not. cline_refine%defined('filt_mode') ) &
+            &THROW_HARD('automsk=nu|order needs the refinement filt_mode on its command line; final_rec_mask_settings')
+        if( present(l_nu_mask) ) l_nu_mask = needs_nu
     end subroutine final_rec_mask_settings
 
     logical function final_stage_uses_ml_reg( cline_refine ) result( l_ml_reg )

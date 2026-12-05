@@ -523,9 +523,6 @@ contains
         call cline%set('incrreslim',      'no')
 
         if( .not. cline%defined('mkdir')       ) call cline%set('mkdir',            'yes')
-        ! Density-envelope/phase-randomization-corrected FSC steers the
-        ! matching LP, NU gating, and convergence.
-        if( .not. cline%defined('envfsc')      ) call cline%set('envfsc', 'yes')
         if( .not. cline%defined('center')      ) call cline%set('center',            'no')
         if( .not. cline%defined('combine_eo')  ) call cline%set('combine_eo',        'no')
         if( .not. cline%defined('prob_inpl')   ) call cline%set('prob_inpl',        'yes')
@@ -1134,7 +1131,6 @@ contains
         call cline%set('incrreslim',      'no')
         ! overridable defaults
         if( .not. cline%defined('combine_eo')      ) call cline%set('combine_eo',        'no')
-        if( .not. cline%defined('envfsc')          ) call cline%set('envfsc',            'no')
         if( .not. cline%defined('mkdir')           ) call cline%set('mkdir',            'yes')
         if( .not. cline%defined('center')          ) call cline%set('center',            'no')
         if( .not. cline%defined('prob_inpl')       ) call cline%set('prob_inpl',        'yes')
@@ -1223,7 +1219,6 @@ contains
         ! fixed settings of the class-average route
         call cline%set('filt_mode',       'none')
         call cline%set('automsk',         'no')
-        call cline%set('envfsc',          'no')
         call cline%set('combine_eo',      'no')
         call cline%set('objfun',          'euclid')
         call cline%set('trail_rec',       'no')
@@ -1311,7 +1306,6 @@ contains
             call refuse_key('mskfile')
             call require_value('filt_mode',   'none')
             call require_value('automsk',     'no')
-            call require_value('envfsc',      'no')
             call require_value('combine_eo',  'no')
             call require_value('trail_rec',   'no')
             call require_value('objfun',      'euclid')
@@ -1653,7 +1647,6 @@ contains
         call cline%set('autoscale', 'yes')
         ! overridable defaults
         if( .not. cline%defined('filt_mode')       ) call cline%set('filt_mode',       'nonuniform_lpset')
-        if( .not. cline%defined('envfsc')          ) call cline%set('envfsc',          'no')
         if( .not. cline%defined('mkdir')           ) call cline%set('mkdir',           'yes')
         if( .not. cline%defined('center')          ) call cline%set('center',          'no')
         if( .not. cline%defined('prob_inpl')       ) call cline%set('prob_inpl',       'yes')

@@ -58,7 +58,7 @@ real,             parameter :: FULL_SAMPLE_SWITCH_FRAC    = 0.9  ! force all-act
 integer,          parameter :: NSAMPLE_SOLVE3D_DEFAULT    = 10000
 
 type :: refine3D_stage_cfg
-    type(string) :: pgrp, refine, ml_reg, trail_rec, envfsc
+    type(string) :: pgrp, refine, ml_reg, trail_rec
     type(string) :: balance, filt_mode, automsk, prob_neigh_mode
     integer      :: iter, inspace, inspace_sub, imaxits, iminits = 0
     real         :: trs, overlap, fracsrch
@@ -307,7 +307,6 @@ contains
         cfg%trail_rec       = 'no'
         cfg%filt_mode       = 'none'
         cfg%automsk         = 'no'
-        cfg%envfsc          = 'no'
         cfg%overlap         = OVERLAP_3D
         cfg%fracsrch        = 99.
         cfg%l_scan_exit     = .false.
@@ -473,7 +472,7 @@ contains
         endif
     end subroutine set_refine3D_filtering_policy
 
-    !> spherical support, except a requested automsk (density|nu|order) and its envelope FSC from
+    !> spherical support, except a requested automsk (density|nu|order) from
     !! AUTOMSK_START_STAGE; the class-average route stays spherical
     subroutine set_refine3D_mask_policy( cfg, params, istage, l_cavgs )
         type(refine3D_stage_cfg), intent(inout) :: cfg
@@ -481,12 +480,8 @@ contains
         integer,                  intent(in)    :: istage
         logical,                  intent(in)    :: l_cavgs
         cfg%automsk = 'no'
-        cfg%envfsc  = 'no'
         if( l_cavgs ) return
-        if( trim(params%automsk) /= 'no' .and. istage >= AUTOMSK_START_STAGE )then
-            cfg%automsk = trim(params%automsk)
-            cfg%envfsc  = 'yes'
-        endif
+        if( istage >= AUTOMSK_START_STAGE ) cfg%automsk = trim(params%automsk)
     end subroutine set_refine3D_mask_policy
 
     subroutine set_refine3D_gold_standard_policy( cfg, params, istage, l_cavgs )
@@ -674,7 +669,6 @@ contains
             call cline_refine3D%delete('lpstop')
         endif
         call cline_refine3D%set('automsk',                cfg%automsk)
-        call cline_refine3D%set('envfsc',                 cfg%envfsc)
         call cline_refine3D%set('envmsklp',               params%envmsklp)
         if( cfg%l_gold_standard )then
             call cline_refine3D%delete('lp')

@@ -41,9 +41,9 @@ reference volumes.
 - Keep spherical support as an invariant of `setup_nu_dmats`: it accepts
   `mskdiam` in Angstrom and constructs the logical sphere internally. Do not
   reintroduce caller-supplied automasks or arbitrary logical support.
-- Keep the density automask independent of NU support: assembly generates it
-  for `envfsc` and, under active `automsk`, for the filter-field background and
-  reference mask; `state_mask_is_compatible` checks reused artifacts.
+- Active automasking uses density support for global PCG. Calculate FSC from
+  the prior-free base halves. Use the selected density, NU or order envelope
+  for matching references. Check reused masks with `state_mask_is_compatible`.
 - Preserve parity across execution modes by changing the shared
   `nonuniform_filter_state`, not one caller.
 - Treat `simple_nu_filter` as stateful during a call sequence. The required

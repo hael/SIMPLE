@@ -46,7 +46,6 @@ It also supplies overridable defaults when the user has not provided them:
 - `autoscale=yes`
 - `filt_mode=nonuniform`
 - `automsk=density`
-- `envfsc=yes`
 - `keepvol=no`
 - `regpass=yes`, `regpass_fsc=0.143` (section 5), with an external `vol1`
 
@@ -58,16 +57,12 @@ sending every sampled particle through the 30 A disk of a fresh start. The
 search stays `prob_neigh_mode=state`. Each remains overridable; `regpass=yes`
 restores the global registration pass of section 5.
 
-The default `envfsc=yes` is guarded, so an explicit user value remains
-authoritative -- except that active automasking (`yes` or `nu`) implies
-`envfsc=yes`, so with the default `automsk=density` envfsc cannot be switched off.
-It generates a density/Otsu envelope from the current merged half maps,
-low-pass filtered at `envmsklp` and dilated by at least `ENVMSKWIDTH_A_MIN`
-(7.5 A). `automsk=nu` prefers the lagged NU mask and falls back to density.
-The selected mask supports both the base and regularized PCG solves, and FSC is
-reported without post-hoc correction or phase randomization (the
-`>>> FSC MODE` line says which). `envmsklp`
-defaults to `ENVMSKLP_DEFAULT` (20 A), while `amsklp` remains the separate
+With `automsk=density|nu|order`, the lagged density envelope supports the
+base and regularized PCG solves. It is generated from low-passed density
+at `envmsklp` and dilated by at least `ENVMSKWIDTH_A_MIN` (7.5 A) by default.
+FSC is measured directly from the base halves and the resolution report names
+their solve support. `envmsklp` defaults to `ENVMSKLP_DEFAULT` (20 A).
+The `amsklp` parameter controls the
 NU-evidence smoothing scale. Its null is designated on the density
 envelope's dilation ring rather than estimated from the constrained pair.
 
@@ -79,7 +74,7 @@ adaptive candidates are challenged, and the `_nu_filt` matching references
 are multiplied by the envelope after filtering. The NU evidence envelope
 (`nu_envmask3D_stateNN.mrc`) is derived from the static candidate bank at the
 start of the same evidence pass. Under `automsk=nu` it becomes the current
-filter-field/reference envelope and the next iteration's lagged PCG/FSC mask;
+filter-field and matching-reference envelope;
 density is the fallback while it is unavailable or invalid. There is no
 separate `envref` control.
 

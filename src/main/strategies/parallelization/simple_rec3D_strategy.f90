@@ -265,8 +265,11 @@ contains
     end subroutine run_rec3D
 
     subroutine sync_resolved_rec_params(params, cline)
+        use simple_rec3D_exec, only: validate_rec_common
         type(parameters), intent(in)    :: params
         class(cmdline),   intent(inout) :: cline
+        ! Reject invalid support before changing the project or launching workers.
+        call validate_rec_common(params, check_solver=.false.)
         if( params%box > 0 ) call cline%set('box', params%box)
         if( params%smpd > TINY ) call cline%set('smpd', params%smpd)
         if( params%box_crop > 0 ) call cline%set('box_crop', params%box_crop)

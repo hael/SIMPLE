@@ -51,7 +51,6 @@ type :: parameters
     character(len=3)          :: dw                     = 'yes'  !< Whether dose weighted micrographs will be generated, for use outside of the motion correction path(yes|no){yes}
     character(len=3)          :: dynreslim              = 'no'   !< Whether the alignement resolution limit should be dynamic in streaming(yes|no){no}
     character(len=3)          :: exit_collapse          = 'no'   !< early exit on state collapse(yes|no){no}
-    character(len=3)          :: envfsc                 = 'no'   !< envelope solvent correction for FSC calculation(yes|no){no}
     character(len=3)          :: atm_prior              = 'no'   !< PCG atomicity prior: penalize the map outside the span of the atom kernels of pdbfile, after a prior-free base solve(yes|no){no}
     character(len=3)          :: eo_stage               = 'yes'  !< Whether the last stage of solve2D uses a resolution limit determined with e/o pairs(yes|no){yes}
     character(len=3)          :: eo_rebalance           = 'yes'  !< reassign selected particle halves by direction and score(yes|no){yes}
@@ -194,7 +193,7 @@ type :: parameters
     type(string)              :: fname                !< file name
     type(string)              :: frcs                 !< binary file with per-class/proj Fourier Ring Correlations(.bin)
     type(string)              :: fsc                  !< binary file with FSC info{fsc_state01.bin}
-    type(string)              :: mskfile          !< real-space [0,1] mask volume constraining the PCG solve (hard support projection P H P; experimental focused/support mode, pcg_priors_history.md dev item 5); accepted on both backends; spherical mskdiam support when absent
+    type(string)              :: mskfile          !< real-space [0,1] mask volume constraining the PCG solve (hard support projection P H P; experimental focused/support mode, pcg_priors_history.md dev item 5); used with automsk=no in place of the mskdiam sphere
     type(string)              :: gainref              !< gain reference for movie alignment
     type(string)              :: import_dir           !< dir to import .star files from for import_starproject
     type(string)              :: infile               !< file with inputs(.txt)
@@ -521,7 +520,7 @@ type :: parameters
     real    :: e1                   = 0.                           !< 1st Euler(in degrees){0}
     real    :: e2                   = 0.                           !< 2nd Euler(in degrees){0}
     real    :: e3                   = 0.                           !< 3d Euler(in degrees){0}
-    real    :: envmsklp             = ENVMSKLP_DEFAULT             !< low-pass limit for envfsc density-envelope generation(in A)
+    real    :: envmsklp             = ENVMSKLP_DEFAULT             !< low-pass limit for density-envelope generation(in A)
     real    :: eps                  = 0.5                          !< learning rate
     real    :: eps_bounds(2)        = [0.5,1.0]
     real    :: eullims(3,2)         = 0.
@@ -636,7 +635,6 @@ type :: parameters
     logical :: l_dose_weight            = .false. !< not a command-line key
     logical :: l_doshift                = .false. !< not a command-line key
     logical :: l_eer_fraction           = .false. !< not a command-line key
-    logical :: l_envfsc                 = .false. !< not a command-line key
     logical :: l_atm_prior              = .false. !< not a command-line key
     logical :: l_bfac_data_fit          = .true.  !< bfac_data not given: fitted on the base map; not a command-line key
     logical :: l_assign_all             = .false. !< assign_all=yes under fractional updates: refine2D converges only when every active particle has a class; not a command-line key

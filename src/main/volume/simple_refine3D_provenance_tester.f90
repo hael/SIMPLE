@@ -190,7 +190,7 @@ contains
         class(image),      allocatable :: volume
         type(string)                   :: sigma, chain, files(3), halves(2), merged, fsc, checked_fsc, record
         character(len=256)             :: message
-        integer                        :: i, status
+        integer                        :: i, status, unit
         logical                        :: valid, support_verified
         write(*,'(A)') 'test_provenance'
         allocate(project, params, volume)
@@ -335,6 +335,14 @@ contains
         call reference_record%new(merged, 'reference', message)
         status = reference_record%validate_reference_set(checked_fsc, support_verified, message)
         call assert_int(REFSET_LEGACY, status, 'provenance: unrecorded legacy base pair')
+        record = provenance_file(merged)
+        call fopen(unit, file=record, status='replace', action='write')
+        write(unit,'(A)') '2 reference 4 1 1 16 1.5 4 1 2 3 4 5 6 7'
+        call fclose(unit)
+        call reference_record%new(merged, 'reference', message)
+        status = reference_record%validate_reference_set(checked_fsc, support_verified, message)
+        call assert_int(REFSET_INVALID, status, 'provenance: version 2 reference is refused')
+        call assert_true(index(message, 'regenerate') > 0, 'provenance: obsolete reference reports how to recover')
         call reference_record%kill
         call reference_record%kill
         status = reference_record%validate_reference_set(checked_fsc, support_verified, message)

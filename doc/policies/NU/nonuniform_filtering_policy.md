@@ -4,7 +4,7 @@ Under `automsk=order`, the same NU competition and density background as
 `automsk=density` produce the label field. The shared state filter computes a
 guarded envelope of the ordered density from current evidence and applies it only to the
 composed matching references, after subtracting the density envelope's skirt
-median. The density envelope remains the FSC mask and PCG solve support;
+median. The density envelope supplies the global PCG support. FSC uses the resulting base halves;
 the NU evidence envelope is diagnostic. See `3D/automasking_policy.md`.
 
 This document records the current nonuniform-filtering contract. It focuses on
@@ -85,18 +85,10 @@ filtering and is not offered by the 3D refinement programs.
 to `_nu_filt` products, and uses its lagged artifact for early consumers;
 density is the fallback.
 
-`envfsc=no` is the general default and the broad-sphere FSC remains the
-reported curve. `refine3D_auto` overrides that default to `yes` unless the user
-sets it explicitly.
-With `envfsc=yes`, volume assembly generates a density envelope on the fly from
-the merged current half maps, smoothing it at `envmsklp`; the FSC is never
-phase-randomized. `envmsklp` defaults to 20 A through
-`ENVMSKLP_DEFAULT`; it is separate from `amsklp`, which continues to set the NU
-evidence smoothing scale. FSC
-correction changes the reported resolution and, through the state's FSC=0.143
-resolution, the NU bank cap, the auxiliary member's admission, and hence the
-matching handoff (sections 8, 12). `envfsc` is independent
-of `automsk` and can operate without NU filtering.
+Global reconstruction uses the density envelope for all active automask modes.
+The FSC=0.143 resolution measured from the prior-free base halves sets the NU
+bank cap and the auxiliary member's admission. The envelope smoothing scale
+is `envmsklp` (default 20 A). NU evidence smoothing uses `amsklp`.
 
 With `automsk=density` the conservative density envelope is the
 support of the signal model (policy 2026-09-13): outside it there is no signal
@@ -142,8 +134,7 @@ the state has been calculated.
 
 For each state, the PCG master then:
 
-1. calculates the radial FSC and cFAR, generating a density envelope when
-   `envfsc=yes`
+1. calculates radial FSC and cFAR directly from the prior-free base halves
 2. writes the merged/base state volumes
 3. plans the NU-evidence envelope action
 4. configures spherical NU support from `mskdiam`
@@ -286,13 +277,12 @@ Mask ownership is strict:
 
 - spherical `mskdiam` support defines the NU objective domain
 - `nu_envmask3D_stateNN.mrc` is generated from NU evidence under active
-  automasking; `automsk=nu` uses it as the active envelope and lagged PCG/FSC
-  mask when valid
+  automasking; `automsk=nu` uses it for the NU background and matching references when valid
 - density-derived `automask3D_stateNN.mrc` is generated during volume assembly
-  when `envfsc=yes`; it is written but not applied to the FSC and cFAR, and is
+  when automasking is active and is
   applied to the `_nu_filt` references under `automsk=density` (2026-09-13)
-- PCG uses density support for `automsk=density`; `automsk=nu` prefers the lagged
-  NU artifact and falls back through density to a spherical bootstrap
+- PCG uses the lagged density envelope for all three active modes and bootstraps
+  on the sphere when no density source exists
 - neither automatic envelope replaces the spherical NU objective support
 
 ## 7. Outputs
@@ -530,15 +520,9 @@ Reference preparation applies ordinary spherical soft support first. Assembly
 then applies density under `automsk=density` or valid NU evidence under
 `automsk=nu`, with density fallback, before projection.
 
-## 12. FSC Correction and Matching-Bandwidth Handoff
+## 12. Base-Half FSC and Matching-Bandwidth Handoff
 
-The active FSC is selected before NU filtering for resolution estimation and
-reporting:
-
-- `envfsc=no`: use the provisional broad-sphere FSC unchanged
-- `envfsc=yes`: report the FSC on the installed solve support (the density
-  envelope, or under `automsk=nu` the lagged NU evidence with density
-  fallback) without post-hoc masking or phase randomization
+The radial FSC is calculated directly from the prior-free base halves before NU filtering.
 
 The reported curve is `fsc_stateNN.bin` and its text resolution report; no
 unmasked, masked or randomized diagnostic curves are written.
@@ -630,15 +614,10 @@ matching.
 - `filt_mode=nonuniform`
 - `automsk=density`
 - `ml_reg=yes`
-- `envfsc=yes`
 
 With `automsk=density`, density fixes background voxels of the local filter field.
 With `automsk=nu`, valid NU evidence replaces it and also masks references;
 density is the fallback.
-
-The `envfsc` default is overridable. When enabled, it uses the independent
-density-envelope path described above; it does not enable `automsk` or change NU
-support.
 
 `refine3D` exposes `filt_mode`, `automsk`, and `ml_reg` through the ordinary
 UI/CLI definitions.
@@ -654,8 +633,8 @@ controls bandwidth while references remain half-specific. Stage omission,
 fractional updates and trailing reconstruction are unchanged. No new planned
 stage ceiling is imposed; explicit user `lpstop` still applies.
 
-`solve3D` forces `automsk=no` and `envfsc=no` throughout, including final
-reconstruction, and keeps spherical support. Default multi-state runs stop at
+`solve3D` defaults to spherical support throughout. A requested automask takes
+effect from stage 7, and the final reconstruction inherits the last stage’s mode. Default multi-state runs stop at
 stage 5, their first NU stage; extending them preserves LP-set matching.
 The manifest records the gold-standard start-stage override for add-on replay.
 

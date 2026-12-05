@@ -36,7 +36,7 @@ implicit none
 
 public :: rec3D_worker_exec, rec3D_master_exec
 public :: rec3D_master_nthr, validate_rec_common
-public :: set_rec_solve_support, calculate_rec_state_diagnostics, accumulate_rec_state_half
+public :: build_rec_state_support, set_rec_solve_support, calculate_rec_state_diagnostics, accumulate_rec_state_half
 public :: rec_extra_entries, accumulate_rec_extras
 public :: rec_assemble_bench, write_rec_assemble_bench
 public :: remove_rec_raw_files, filter_rec_nonuniform_maps
@@ -44,10 +44,6 @@ private
 #include "simple_local_flags.inc"
 
 integer, parameter :: REC_MASTER_NTHR_CAP    = 32   !< master-phase thread-boost ceiling
-! Solve support follows automsk (reconstruct3D_policy.md, section 3):
-! the sphere for automsk=no, for density and nu the density envelope of the
-! previous iteration's prior-free pair (never of a prior'd reference, never
-! the NU-evidence envelope), an explicit mskfile over both.
 logical, parameter :: DEBUG = .false.
 ! atomicity prior: fitted B/occupancy/posterior intensity with a species table; otherwise free amplitudes
 integer, parameter :: ATM_AMP_MAXITS = 30
@@ -113,28 +109,14 @@ contains
     ! closed-form shrink of the base solution followed by maxits_ml coupled
     ! iterations from it (reconstructor%solve_regularized).
 
-    !> Half-map diagnostics of a state through the backend-neutral evaluator,
-    !! with the PCG mask policy (spherical msk_crop on the base pair) and the
-    !! automask write on the envfsc path; both routes call it.
-    subroutine calculate_rec_state_diagnostics( params, state_here, context, even, odd, avg, diagnostics, &
-        &l_pair_support_constrained, support_kind )
+    !> Report diagnostics of the pair on the support used for its solve.
+    subroutine calculate_rec_state_diagnostics( params, state_here, context, even, odd, diagnostics, support_kind )
         class(parameters),                intent(in)  :: params
         integer,                          intent(in)  :: state_here
-        character(len=*),                 intent(in)  :: context
-        class(image),                     intent(in)  :: even, odd, avg
+        character(len=*),                 intent(in)  :: context, support_kind
+        class(image),                     intent(in)  :: even, odd
         type(halfmap_diagnostics_result), intent(out) :: diagnostics
-        logical,                          intent(in)  :: l_pair_support_constrained
-        character(len=*),                 intent(in)  :: support_kind
-        type(image) :: envmask
-        if( params%l_envfsc .and. trim(params%automsk) /= 'nu' )then
-            call evaluate_halfmap_pair(params, state_here, even, odd, avg, diagnostics, envmask=envmask, &
-                &l_pair_support_constrained=l_pair_support_constrained, support_kind=support_kind, mask_kind='density')
-            call envmask%write(string(AUTOMASK_FBODY//int2str_pad(state_here,2)//MRC_EXT))
-            call envmask%kill
-        else
-            call evaluate_halfmap_pair(params, state_here, even, odd, avg, diagnostics, &
-                &l_pair_support_constrained=l_pair_support_constrained, support_kind=support_kind, mask_kind='none')
-        endif
+        call evaluate_halfmap_pair(params, state_here, even, odd, diagnostics, support_kind)
         write(logfhandle,'(A)') log_item('PCG '//trim(context), 'state '//int2str(state_here)//', resolution '//&
             &fmt_dec(diagnostics%res_fsc05, 2)//' A at FSC=0.5, '//fmt_dec(diagnostics%res_fsc0143, 2)//' A at FSC=0.143')
     end subroutine calculate_rec_state_diagnostics
@@ -161,35 +143,21 @@ contains
         endif
     end function resolve_rec_fsc_txt_fname
 
-    !> Install the solve support P of (P H P) u = P b: an explicit mskfile,
-    !! else the state's density envelope when built, else the mskdiam sphere.
+    !> Install the support selected for the state on a half-map operator.
     subroutine set_rec_solve_support( recop, params, state_support, l_state_support )
-        class(reconstructor),  intent(inout)        :: recop
-        class(parameters),         intent(in)           :: params
-        class(image),              optional, intent(in) :: state_support
-        logical,                   optional, intent(in) :: l_state_support
-        type(image) :: mskvol
-        logical     :: l_state
-        if( params%mskfile%is_allocated() )then
-            if( len_trim(params%mskfile%to_char()) > 0 )then
-                call mskvol%read_and_crop(params%mskfile, params%smpd, params%box_crop, params%smpd_crop)
-                call recop%set_window_volume(mskvol)
-                call mskvol%kill
-                return
-            endif
-        endif
-        l_state = .false.
-        if( present(l_state_support) ) l_state = l_state_support
-        if( l_state .and. present(state_support) )then
+        class(reconstructor), intent(inout) :: recop
+        class(parameters),    intent(in)    :: params
+        class(image),         intent(in)    :: state_support
+        logical,              intent(in)    :: l_state_support
+        if( l_state_support )then
             call recop%set_window_volume(state_support)
-            return
+        else
+            call recop%set_window_sphere(params%msk_crop)
         endif
-        call recop%set_window_sphere(params%msk_crop)
     end subroutine set_rec_solve_support
 
-    !> The state's solve support: an explicit mskfile, else under automsk
-    !! the density envelope of the lag-one prior-free pair; without a reference
-    !! the base bootstraps on the sphere (reconstruct3D_policy.md, section 3).
+    !> Active automasking uses the lagged density envelope and bootstraps on the sphere.
+    !! With automsk=no, mskfile replaces the sphere for focused reconstruction.
     subroutine build_rec_state_support( params, state_here, support, l_have, support_kind )
         class(parameters), intent(in)    :: params
         integer,           intent(in)    :: state_here
@@ -201,10 +169,8 @@ contains
         l_have = .false.
         support_kind = 'sphere'
         call support%kill_bimg
-        ! an explicit, non-empty mskfile constrains every solve whatever
-        ! automsk, and is reported as the state support
-        if( params%mskfile%is_allocated() )then
-            if( len_trim(params%mskfile%to_char()) > 0 )then
+        if( .not. rec_density_support_enabled(params) )then
+            if( .not. params%mskfile%is_blank() )then
                 call support%read_and_crop(params%mskfile, params%smpd, params%box_crop, params%smpd_crop)
                 write(logfhandle,'(A)') log_item('PCG SUPPORT', 'state '//int2str(state_here)//&
                     &', explicit mskfile '//params%mskfile%to_char()//' constrains base and replay')
@@ -212,17 +178,10 @@ contains
                 support_kind = 'explicit'
                 return
             endif
-        endif
-        ! without automsk every solve runs on the sphere
-        if( .not. rec_density_support_enabled(params) )then
             write(logfhandle,'(A)') log_item('PCG SUPPORT', 'state '//int2str(state_here)//&
                 &', spherical support for base and replay (automsk=no; density envelope disabled)')
             return
         endif
-        if( .not. params%l_envfsc ) &
-            &THROW_HARD('active automsk requires envfsc=yes (derived in parameters); the coupling was bypassed')
-        ! the NU-evidence envelope is never the solve support, under automsk=nu
-        ! either (reconstruct3D_policy.md, section 3)
         if( state_here < 1 .or. state_here > size(params%vols) ) then
             call handle_missing_reference('no reference volume slot')
             return
@@ -286,8 +245,7 @@ contains
         call fo%kill
     end subroutine read_support_source
 
-    !> Automatic solve support is enabled for yes and nu. An explicit
-    !! mskfile is the development override and is installed regardless.
+    !> All refinement automask modes use the density envelope for the global solve.
     logical function rec_density_support_enabled( params ) result( l_enabled )
         class(parameters), intent(in) :: params
         l_enabled = trim(params%automsk) .ne. 'no'
@@ -664,7 +622,7 @@ contains
         real                             :: n_active_state, n_sampled_state
         integer                          :: rec_master_nthreads, rec_half_nthreads
         type(distributed_half_job), target :: even_job, odd_job
-        type(image_msk)                  :: state_support_msk
+        type(image_msk)                  :: state_support_msk, density_mask
         logical                          :: l_state_support, l_base_support_constrained, l_nu_base_constrained
         logical                          :: l_has_updates, l_sample_seed, l_chain_carry, l_even_chain, l_odd_chain
         logical                          :: l_shipped_support_constrained
@@ -911,6 +869,12 @@ contains
                 if( L_BENCH_GLOB ) bt%rt_support = bt%rt_support + toc(t_bench)
                 l_state_support = .true.
                 state_support_kind = 'density'
+                if( .not. params%l_nonuniform ) call state_support_msk%write(string(AUTOMASK_FBODY//int2str_pad(state,2)//MRC_EXT))
+            else if( rec_density_support_enabled(params) .and. .not. params%l_nonuniform )then
+                ! NU writes this matching mask from its own base-pair envelope.
+                call density_mask%automask3D(params, merged, .false., lp_override=params%envmsklp)
+                call density_mask%write(string(AUTOMASK_FBODY//int2str_pad(state,2)//MRC_EXT))
+                call density_mask%kill_bimg
             endif
             time_map_output = 0.0_dp
             time_nu_filter  = 0.0_dp
@@ -926,7 +890,7 @@ contains
             t_state_phase = tic()
             ! the FSC pair is the current base pair, which also seeds the NU bank
             call calculate_rec_state_diagnostics(params, state, 'DISTRIBUTED', half_even, &
-                &half_odd, merged, hm_diag, l_base_support_constrained, base_support_kind)
+                &half_odd, hm_diag, base_support_kind)
             fsc             = hm_diag%fsc
             res0143s(state) = hm_diag%res_fsc0143
             res05s(state)   = hm_diag%res_fsc05
@@ -2413,6 +2377,9 @@ contains
                 THROW_WARN('maxits_rec exceeds the production refinement budget (8); appropriate for offline converged solves only')
             endif
         endif
+        if( params%automsk == 'tight' ) THROW_HARD('PCG automsk must be no, density, nu or order')
+        if( params%automsk /= 'no' .and. .not. params%mskfile%is_blank() ) &
+            &THROW_HARD('An explicit PCG support (mskfile) requires automsk=no')
         if( abs(real(params%box)*params%smpd - real(params%box_crop)*params%smpd_crop) > &
             &1.0e-5*real(params%box)*params%smpd )then
             THROW_HARD('PCG crop must preserve the native physical box extent')

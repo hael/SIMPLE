@@ -7,7 +7,7 @@ and the PCG master's volume assembly. The public refinement modes are:
 
 - `automsk=no`: retain spherical reconstruction/reference support
 - `automsk=density`: use the conservative density/Otsu envelope
-- `automsk=nu`: prefer the lagged NU-evidence envelope and use the density
+- `automsk=nu`: for matching, prefer the NU-evidence envelope and use the density
   envelope whenever the NU artifact is absent, incompatible, empty, or has an
   invalid evidence null
 - `automsk=order`: multiply the current density envelope by the soft envelope
@@ -18,7 +18,7 @@ internal commands. Final native reconstruction preserves the refinement's NU
 filter mode rather than pairing `automsk=nu` with `filt_mode=none`.
 `automsk=tight` remains available to standalone density-mask utilities; the
 refinement programs do not offer it, and parameter validation rejects it
-together with NU filtering. Active refinement automasking implies `envfsc=yes`.
+together with NU filtering.
 
 The density envelope is made from the even/odd average low-pass filtered at
 `envmsklp`, followed by non-tight Otsu segmentation, largest-component
@@ -100,7 +100,7 @@ retains every density present at `envmsklp`, became the reference mask of
 ## Reconstruction and reference use
 
 On PCG, the conservative density envelope is installed as support for both
-the base and regularized solves under `automsk=density` and `automsk=nu` alike. It
+the base and regularized solves under `automsk=density|nu|order`. It
 is made from the previous iteration's prior-free pair, never from a reference
 a prior shaped (`reconstruct3D_policy.md`, section 3).
 The mask therefore constrains the estimator and is not applied again to the
@@ -110,9 +110,10 @@ designated on the density envelope's dilation ring at full support weight,
 which lies outside an evidence envelope, so a NU-supported solve empties its
 own null, invalidates the next envelope and falls back to a density envelope
 derived from a map that is zero outside the NU support -- an oscillating
-support with no way back for density the evidence excluded. An explicit
-`mskfile` remains a development override and is reported as `explicit`
-support.
+support with no way back for density the evidence excluded. With `automsk=no`,
+an explicit `mskfile` replaces the sphere for focused reconstruction and is
+reported as `explicit` support. Reconstruction rejects an explicit mask combined
+with an active automask mode.
 
 Matching references always receive the broad spherical soft mask first. The
 automatic envelope is then applied after filtering:
@@ -130,7 +131,7 @@ neither automatic envelope replaces that domain.
 ## FSC
 
 The reconstruction never performs phase randomization or post-hoc FSC
-masking. It reports the FSC of the half maps estimated on their installed
+masking. It reports the FSC of the prior-free base halves on their installed
 support. A shared mask can still bias that FSC; the method is therefore
 reported explicitly rather than presented as a solvent-corrected curve.
 
@@ -164,11 +165,11 @@ Final maps are not masked again after the solve. Both final-reconstruction route
 from the native box) keep the refinement's NU `filt_mode` under
 `automsk=nu|order`, since those modes are valid only there; under
 `automsk=density` the shipped map is classical (`filt_mode=none`). The final
-reconstruction takes all of its mask settings (`automsk`, `envfsc`, the NU
+reconstruction takes all of its mask settings (`automsk`, the NU
 `filt_mode`, `nu_msk_sig`, `amsklp`) from the command line of the refinement it
 continues from, never from the calling workflow's parameters (maintainer,
 2026-11-21): under `solve3D` that is the last stage's, so a run that ends before
-the stage at which the requested mask starts ships unmasked, with `envfsc=no`.
+the stage at which the requested mask starts ships on spherical support.
 
 ## Validation criteria (`automsk=nu`, 2026-09-17; `density` and `order` 2026-11-21)
 

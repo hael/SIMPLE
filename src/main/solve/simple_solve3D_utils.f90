@@ -312,9 +312,6 @@ contains
         if( cline_refine3D%defined('objfun') )then
             call child_cline%set('objfun', cline_refine3D%get_carg('objfun'))
         endif
-        if( cline_refine3D%defined('envfsc') )then
-            call child_cline%set('envfsc', cline_refine3D%get_carg('envfsc'))
-        endif
         if( cline_refine3D%defined('envmsklp') )then
             call child_cline%set('envmsklp', cline_refine3D%get_rarg('envmsklp'))
         endif

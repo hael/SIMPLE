@@ -67,13 +67,13 @@ project is built and before any refinement. Particle poses are not read.
 
 The route fixes:
 
-- `filt_mode=none`, `automsk=no`, `envfsc=no`, `combine_eo=no`
+- `filt_mode=none`, `automsk=no`, `combine_eo=no`
 - `objfun=euclid`
 - `trail_rec=no`, `balance=none`
 - `lplim_crit=0.5`, `incrreslim=no`
 - `autoscale=yes` (the frequency planner owns downscaling)
 
-A different user value of `filt_mode`, `automsk`, `envfsc`, `combine_eo`,
+A different user value of `filt_mode`, `automsk`, `combine_eo`,
 `trail_rec` or `objfun` is refused, and so are
 `m_estimator` other than `no`, `nsample`, `update_frac`, `sticky_sampling`,
 `trail_seed`, `mskfile`, `vol1..volN`, `multivol_mode` and

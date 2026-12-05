@@ -383,17 +383,16 @@ memoisation applies the same pairing separately within every state's
 an even `nspace`; its projection differences are bounded by interpolation
 error. Cartesian-only local refinement does not expose this setting.
 
-With `automsk=density` or `nu`, the matching references carry the selected envelope
+With `automsk=density|nu|order`, the matching references carry the selected envelope
 after filtering (`automasking_policy.md`, "Reconstruction and reference use").
 NU assembly multiplies the `_nu_filt` references by it: the density envelope
-under `yes`; under `nu` the NU-evidence envelope when valid, otherwise the
+under `density`; under `nu` the NU-evidence envelope when valid, otherwise the
 density envelope. Outside it the NU filter field takes the coarsest bank
 candidate. The matcher multiplies references that are not NU products by the
-density envelope under `yes`, and under `nu` while no `_nu_filt` references
-exist by the lagged NU envelope with density fallback. `automsk=density` also
-implies `envfsc=yes` (policy 2026-09-09), so FSC evaluation follows the density
-envelope (inside the estimator, reported as `>>> FSC MODE`). Particles and matching-bandwidth selection
-are unchanged.
+density envelope under `density`, and under `nu` while no `_nu_filt` references
+exist by the lagged NU envelope with density fallback. Under `order`, the ordered-density mask applies to matching references.
+All three modes use density support for global reconstruction and evaluate FSC directly
+from the base halves.
 
 `automsk=nu` requires `filt_mode=nonuniform|nonuniform_lpset`; `automsk=density` is
 accepted with any `filt_mode`. `automsk=tight` is rejected together with NU
@@ -1851,11 +1850,11 @@ When `volrec=yes`, matcher workers publish raw PCG accumulators
   support; the support is recorded in the `<vol>_support.txt` sidecar so
   downstream consumers never mask again (2026-09-09)
 - calculates FSC curves, state resolutions, conical FSC and cFAR on the halves
-  as shipped; no mask is applied in the FSC evaluation and no
+  from the prior-free base solve; no mask is applied in the FSC evaluation and no
   phase-randomization correction
 - builds the density envelope (low-pass `envmsklp`, default `ENVMSKLP_DEFAULT`,
   20 A, separate from the `amsklp` NU-evidence smoothing scale) and writes
-  `automask3D_stateNN.mrc` when `envfsc=yes` (not under `automsk=nu`)
+  `automask3D_stateNN.mrc` when automasking is active
 - derives the NU-evidence envelope from the completed accepted NU bank before
   unary storage is released
 - writes derived NU reference products (`_nu_filt`, `_nu_locres`) through the
@@ -1936,10 +1935,8 @@ records only the refine3D-side integration contract:
   NU filtering is applied afterwards by the shared competition, never inside
   the solve (policy 2026-09-06).
 - **Solve support.** `automsk=density|nu|order` uses the conservative density
-  envelope (the NU-evidence envelope is never a solve support); an explicit
-  `mskfile` remains an override. The selected mask
-  constrains both base and replay and `envfsc=yes` is implied. PCG reports FSC
-  on the constrained pair without post-hoc masking or phase randomization,
+  envelope for base and replay. With `automsk=no`, `mskfile` can replace
+  the sphere. PCG reports FSC directly from the prior-free base pair without post-hoc masking or phase randomization,
   logged as `>>> FSC MODE`. Before either mask source exists, the base
   bootstraps on the sphere and its current pair supplies replay density.
 - **Current exclusions** (hard-errored, not approximated): matrix-free

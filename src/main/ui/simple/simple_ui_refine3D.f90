@@ -140,8 +140,6 @@ contains
         &'Filtering mode(none|uniform|fsc|nonuniform|nonuniform_lpset){none}','', .false., 'none', group="filter", &
         &choices=ui_choices([character(len=16) :: 'none', 'uniform', 'fsc', 'nonuniform', 'nonuniform_lpset']), &
         &visibility=UI_VIS_ADVANCED)
-        call refine3D%add_input(UI_FILT, envfsc, group="filter", &
-        &visibility=UI_VIS_ADVANCED)
         call refine3D%add_input(UI_FILT, envmsklp, group="filter", &
         &visibility=UI_VIS_ADVANCED)
         call refine3D%add_input(UI_FILT, 'amsklp', 'num', 'NU evidence envelope smoothing limit',&
@@ -345,8 +343,6 @@ contains
         call prg%add_input(UI_FILT, 'maxits_ml', 'num', 'Regularized-solve PCG iterations', &
         &'Coupled PCG iterations of the ML-regularized system from the closed-form Wiener start; 0 = closed form only', 'iterations{0}', &
         &.false., 0., group="filter", visibility=UI_VIS_ADVANCED)
-        call prg%add_input(UI_FILT, envfsc, group="filter", &
-        &visibility=UI_VIS_ADVANCED)
         call prg%add_input(UI_FILT, envmsklp, group="filter", &
         &visibility=UI_VIS_ADVANCED)
         call prg%add_input(UI_FILT, 'res_target', 'num', 'Resolution target (in A)',&

@@ -78,7 +78,7 @@ real,    parameter    :: RADFRAC_NORM_EXTRACT      = 0.75      !< radius fractio
 integer, parameter    :: PICKER_OFFSET             = 3         !< picker offset for grid search
 ! constants for masking/interpolation
 real,    parameter    :: COSMSKHALFWIDTH           = 6.0       !< spherical soft masking
-real,    parameter    :: ENVMSKLP_DEFAULT          = 20.0      !< envfsc density-mask smoothing low-pass
+real,    parameter    :: ENVMSKLP_DEFAULT          = 20.0      !< density-envelope smoothing low-pass
 ! minimum density-envelope dilation (in A): 7 layers at 1.075 A/pixel, the
 ! former solve3D default, now shared by every envelope route
 real,    parameter    :: ENVMSKWIDTH_A_MIN         = 7.5

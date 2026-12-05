@@ -116,8 +116,9 @@ hold no sticky subset and start trailing at stage 8.
 **Regularization.** ML regularization starts at stage 3, once the halves are
 independent enough for the FSC-derived signal prior to mean something. From
 stage 6 the reference bandwidth may become spatially varying
-([nonuniform filtering](nonuniform_filtering.md)); stage 8 adds the density
-envelope for FSC masking and, when requested, the lag-by-one reference mask.
+([nonuniform filtering](nonuniform_filtering.md)). From stage 7, requested automasking puts
+the global PCG solve on the density envelope. FSC is calculated directly from the base halves.
+The selected density, NU, or order mask applies to matching references.
 
 ## Symmetry
 

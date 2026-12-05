@@ -88,8 +88,7 @@ contains
                     &l_report=.false.)
             endif
             call vol_base_avg%kill
-            if( trim(params%automsk) == 'nu' ) &
-                &call density_envelope%write(string(AUTOMASK_FBODY//int2str_pad(state,2)//MRC_EXT), del_if_exists=.true.)
+            call density_envelope%write(string(AUTOMASK_FBODY//int2str_pad(state,2)//MRC_EXT), del_if_exists=.true.)
         endif
         ! candidate bank from the base pair (the static ladder cut at
         ! fsc/NU_BANK_FSC_HEADROOM); the ML pair carries its FSC=0.143

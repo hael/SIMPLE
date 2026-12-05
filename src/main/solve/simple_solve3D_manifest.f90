@@ -29,9 +29,9 @@ integer,          parameter :: KLEN                  = 24
 !> Keys of the base run's command line, as given at entry (before any default
 !! is injected), that the manifest records: the solution, reconstruction and
 !! search policy plus the entry routes (provenance)
-character(len=KLEN), parameter :: MANIFEST_INPUT_KEYS(34) = [character(len=KLEN) :: &
+character(len=KLEN), parameter :: MANIFEST_INPUT_KEYS(33) = [character(len=KLEN) :: &
     &'pgrp', 'mskdiam', 'nstates', 'nstages', 'maxits_rec', &
-    &'maxits_ml', 'filt_mode', 'nu_stage', 'automsk', 'envfsc', 'envmsklp', &
+    &'maxits_ml', 'filt_mode', 'nu_stage', 'automsk', 'envmsklp', &
     &'objfun', 'hp', 'lp', 'lpstart', 'lpstop', 'force_lp_range', 'gold_std_stage', 'sigma2_anneal', &
     &'prob_athres', 'shift_prior', 'bfac', 'gauref', 'balance', 'nclust', &
     &'lpstart_ini3D', 'lpstop_ini3D', 'center', 'cenlp', 'cavg_ini', 'cavg_ini_ext', 'pgrp_start', 'vol1', &
@@ -45,9 +45,9 @@ character(len=KLEN), parameter :: MANIFEST_INPUT_KEYS(34) = [character(len=KLEN)
 !! the add-on accepts from its own command line are not replayed; neither are
 !! the reconstruction budgets (the add-on runs the defaults). Scoring-noise
 !! annealing is startup provenance only: add-ons use the frozen model's residual sigmas.
-character(len=KLEN), parameter :: MANIFEST_REPLAY_KEYS(21) = [character(len=KLEN) :: &
+character(len=KLEN), parameter :: MANIFEST_REPLAY_KEYS(20) = [character(len=KLEN) :: &
     &'pgrp', 'mskdiam', &
-    &'filt_mode', 'nu_stage', 'automsk', 'envfsc', 'envmsklp', 'objfun', 'hp', &
+    &'filt_mode', 'nu_stage', 'automsk', 'envmsklp', 'objfun', 'hp', &
     &'lp', 'lpstart', 'lpstop', 'force_lp_range', 'gold_std_stage', &
     &'prob_athres', 'bfac', 'gauref', 'balance', 'nclust', 'lpstart_ini3D', 'lpstop_ini3D']
 

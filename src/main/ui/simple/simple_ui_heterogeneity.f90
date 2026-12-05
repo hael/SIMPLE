@@ -245,7 +245,6 @@ call flex_pca%add_input(UI_FILT, 'min_state_frac', 'num', &
         &'Final low-pass limit for the common frequency schedule across states', 'low-pass limit in Angstroms', &
         &.false., 6., group='filter', visibility=UI_VIS_ADVANCED)
         call refine3D_states%add_input(UI_FILT, ml_reg, group='filter', visibility=UI_VIS_ADVANCED)
-        call refine3D_states%add_input(UI_FILT, envfsc, group='filter', visibility=UI_VIS_ADVANCED)
         call refine3D_states%add_input(UI_FILT, envmsklp, group='filter', visibility=UI_VIS_ADVANCED)
         call refine3D_states%add_input(UI_MASK, mskdiam, group='mask', visibility=UI_VIS_STANDARD)
         call refine3D_states%add_input(UI_MASK, 'automsk', 'multi', 'Refinement envelope mode', &
@@ -328,7 +327,6 @@ call flex_pca%add_input(UI_FILT, 'min_state_frac', 'num', &
         &'Final low-pass limit for frequency-marched classification', 'low-pass limit in Angstroms', .false., 6., &
         &group='filter', visibility=UI_VIS_ADVANCED)
         call classify3D_refs%add_input(UI_FILT, ml_reg, group='filter', visibility=UI_VIS_ADVANCED)
-        call classify3D_refs%add_input(UI_FILT, envfsc, group='filter', visibility=UI_VIS_ADVANCED)
         call classify3D_refs%add_input(UI_FILT, envmsklp, group='filter', visibility=UI_VIS_ADVANCED)
         call classify3D_refs%add_input(UI_MASK, mskdiam, group='mask', visibility=UI_VIS_STANDARD)
         call classify3D_refs%add_input(UI_MASK, 'automsk', 'multi', 'Refinement envelope mode', &

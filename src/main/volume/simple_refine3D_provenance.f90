@@ -26,7 +26,7 @@ public :: REFSET_OK, REFSET_LEGACY
 public :: run_all_refine3D_provenance_tests
 #include "simple_local_flags.inc"
 
-integer, parameter :: VERSION   = 2, MAX_FILES = 16
+integer, parameter :: VERSION   = 3, MAX_FILES = 16
 integer, parameter :: REFSET_OK = 0, REFSET_LEGACY = 1, REFSET_INVALID = 2
 
 type :: refine3D_provenance
@@ -493,7 +493,6 @@ contains
         if( kind == 'chain' ) return
         call sigma2_state_digest_text(hash, params%filt_mode)
         call sigma2_state_digest_text(hash, params%ml_reg)
-        call sigma2_state_digest_text(hash, params%envfsc)
         call sigma2_state_digest_text(hash, params%automsk)
         call hash_reals(hash, [params%tau, params%amsklp, params%envmsklp, params%nu_msk_sig])
         call sigma2_state_digest_integer(hash, params%binwidth)
@@ -544,7 +543,7 @@ contains
         name = simple_abspath(params%projfile, check_exists=.false.)
         if( status == 0 ) write(unit,'(A)',iostat=status) name%to_char()
         if( status == 0 ) write(unit,*,iostat=status) trim(params%pgrp), ' ', &
-            &trim(params%filt_mode), ' ', params%ml_reg, ' ', params%envfsc, ' ', params%noise_norm, &
+            &trim(params%filt_mode), ' ', params%ml_reg, ' ', trim(params%automsk), ' ', params%noise_norm, &
             &params%mskdiam, params%tau, params%amsklp, params%envmsklp, params%nu_msk_sig, &
             &params%binwidth, params%edge
         if( status == 0 ) write(unit,*,iostat=status) align_lp

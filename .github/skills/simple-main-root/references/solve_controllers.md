@@ -33,7 +33,7 @@ The drivers are commanders: `exec_solve3D`, `exec_solve3D_cavgs`, `exec_solve3D_
    stage's first iteration is `endit + 1` (`init_refine3D_iteration`,
    `set_refine2D_stage_iteration_policy`).
 2. **Policies compose in order.** `build_refine3D_stage_cfg` runs update, symmetry, mode,
-   balance, gauref, trailing reconstruction, filtering, automask, envfsc, stage controls and search
+   balance, gauref, trailing reconstruction, filtering, automask, stage controls and search
    adjustments, a later routine may overwrite an earlier one's field, and `emit_refine3D_stage_cfg`
    writes the cline. Keys the user gave at entry (`refine`, `lp`, `lpstop`, `trs`, `prob_beta_end`)
    are recorded once as the `l_refine3D_*_override` flags and `l_prob_beta_end_override`

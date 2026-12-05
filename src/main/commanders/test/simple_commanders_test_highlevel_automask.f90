@@ -6,12 +6,13 @@ implicit none
 contains
 
 !> Each mode runs the assembly's NU filter (nonuniform_filter_state) in its own subdirectory on one shared bank,
-!! capped by the density-masked FSC as refinement caps it; only the mask differs. box_crop Fourier-crops the
+!! capped by the density-masked FSC for this comparison; only the mask differs. box_crop Fourier-crops the
 !! halves first, so the modes run at smpd_crop as in refinement. Measure only, no thresholds.
 module subroutine exec_test_automask_modes( self, cline )
     use simple_defs_automask,       only: ORDER_ENVMASK_FBODY
     use simple_halfmap_diagnostics, only: halfmap_diagnostics_result, evaluate_halfmap_pair
     use simple_nu_state_filter,     only: nonuniform_filter_state
+    use simple_image_msk,           only: image_msk
     use simple_mask_metrics,        only: mask_metrics, calc_mask_metrics, mask_dice
     use simple_fsc,                 only: phase_rand_fsc
     class(commander_test_automask_modes), intent(inout) :: self
@@ -21,8 +22,8 @@ module subroutine exec_test_automask_modes( self, cline )
     character(len=*), parameter :: STATS_FNAME = 'automask_modes_stats.txt'
     type(parameters)                 :: params
     type(image)                      :: even, odd, average, even_lp, odd_lp, vol_even, vol_odd, aux_even, aux_odd
-    type(image)                      :: masks(NMODES)
-    type(halfmap_diagnostics_result) :: diag_none, diag_dens
+    type(image_msk)                  :: masks(NMODES)
+    type(halfmap_diagnostics_result) :: diag_none
     type(mask_metrics)               :: metrics(NMODES)
     type(string)                     :: cwd, volname, eonames(2), mask_fname
     character(len=24)                :: sources(NMODES)
@@ -31,7 +32,7 @@ module subroutine exec_test_automask_modes( self, cline )
     integer :: ldim(3), imode, jmode, funit
     if( .not. cline%defined('mkdir') ) call cline%set('mkdir', 'yes')
     ! nu and order need the NU filter; density shares it so the three differ only by their mask.
-    ! automsk=density derives envfsc and the envelope's dilation floor; each mode sets params%automsk below.
+    ! automsk=density derives the envelope's dilation floor; each mode sets params%automsk below.
     call cline%set('filt_mode', 'nonuniform')
     call cline%set('automsk',   'density')
     call params%new(cline)
@@ -50,10 +51,10 @@ module subroutine exec_test_automask_modes( self, cline )
     call average%add(odd)
     call average%mul(0.5)
     write(logfhandle,'(A)') '>>> AUTOMASK MODES: HALF-MAP FSC WITHOUT A MASK'
-    call evaluate_halfmap_pair(params, 1, even, odd, average, diag_none, mask_kind='none')
+    call evaluate_halfmap_pair(params, 1, even, odd, diag_none)
     ! the density envelope is the density mode's mask; its corrected FSC caps the bank of every mode
     write(logfhandle,'(A)') '>>> AUTOMASK MODES: HALF-MAP FSC IN THE DENSITY ENVELOPE'
-    call evaluate_halfmap_pair(params, 1, even, odd, average, diag_dens, envmask=masks(1), mask_kind='density')
+    call masks(1)%automask3D(params, average, .false., lp_override=params%envmsklp)
     call corrected_res(masks(1), dens_res05, dens_res0143)
     ! the metrics read the halves low-passed where the density-masked FSC falls to 0.143
     lp_metrics = dens_res0143
@@ -77,7 +78,6 @@ module subroutine exec_test_automask_modes( self, cline )
         select case(imode)
             case(1)
                 sources(imode) = 'density envelope'
-                call masks(imode)%write(string(AUTOMASK_FBODY//int2str_pad(1,2)//MRC_EXT), del_if_exists=.true.)
             case(2)
                 mask_fname = NU_ENVMASK_FBODY//int2str_pad(1,2)//MRC_EXT
                 call read_mode_mask(mask_fname, 'NU evidence envelope', 'density fallback')
@@ -104,7 +104,7 @@ module subroutine exec_test_automask_modes( self, cline )
     call fclose(funit)
     write(logfhandle,'(A)') '>>> AUTOMASK MODES: WROTE '//STATS_FNAME
     do imode = 1, NMODES
-        call masks(imode)%kill
+        call masks(imode)%kill_bimg
     end do
     call even%kill
     call odd%kill
@@ -112,7 +112,6 @@ module subroutine exec_test_automask_modes( self, cline )
     call even_lp%kill
     call odd_lp%kill
     call diag_none%kill
-    call diag_dens%kill
     call simple_end('**** SIMPLE_TEST_AUTOMASK_MODES NORMAL STOP ****', print_simple=.false.)
 
 contains
@@ -173,7 +172,7 @@ contains
         call work_odd%zero_env_background(mask)
         call work_even%mul(mask)
         call work_odd%mul(mask)
-        call evaluate_halfmap_pair(params, 1, work_even, work_odd, average, diag, mask_kind='none')
+        call evaluate_halfmap_pair(params, 1, work_even, work_odd, diag)
         r05         = diag%res_fsc05
         r0143       = diag%res_fsc0143
         cfar_masked = diag%cfar

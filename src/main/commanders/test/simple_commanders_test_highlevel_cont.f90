@@ -508,7 +508,10 @@ subroutine run_cont_refine3D_gate( nthr, metrics_file, all_ok, nu_handoff_only )
         use simple_refine3D_fnames, only: refine3D_startvol_fname
         use simple_refine3D_provenance, only: refine3D_provenance, provenance_file, local_import_marker, REFSET_OK
         use simple_sigma2_state_file, only: sigma2_state_digest_file
+        use simple_fileio, only: file2rarr
         type(refine3D_provenance) :: source_reference
+        class(image), allocatable :: base_even, base_odd
+        real, allocatable         :: base_fsc(:), reported_fsc(:)
         type(string)              :: source_files(12), staged_files(4), staged_base, producer_dir
         integer(int64)            :: digests(12)
         integer                   :: j, ref_status, vol_box, halves(NPTCLS)
@@ -530,6 +533,21 @@ subroutine run_cont_refine3D_gate( nthr, metrics_file, all_ok, nu_handoff_only )
         call source_reference%kill
         call gate%check('nu_handoff_producer_reference_set', ref_status == REFSET_OK)
         if( ref_status /= REFSET_OK ) return
+        allocate(base_even, base_odd)
+        call base_even%new([vol_box,vol_box,vol_box], vol_smpd)
+        call base_odd%new([vol_box,vol_box,vol_box], vol_smpd)
+        call base_even%read(add2fbody(source_files(3), MRC_EXT, '_unfil'))
+        call base_odd%read(add2fbody(source_files(4), MRC_EXT, '_unfil'))
+        call base_even%fft()
+        call base_odd%fft()
+        allocate(base_fsc(base_even%get_filtsz()))
+        call base_even%fsc(base_odd, base_fsc)
+        reported_fsc = file2rarr(source_files(5))
+        call gate%check('nu_handoff_base_fsc_shells', size(base_fsc) == size(reported_fsc))
+        if( size(base_fsc) == size(reported_fsc) ) &
+            &call gate%check('nu_handoff_fsc_from_base_halves', all(abs(base_fsc - reported_fsc) < 1.e-5))
+        call base_even%kill()
+        call base_odd%kill()
         source_files(6) = provenance_file(source_files(2))
         source_files(7) = add2fbody(source_files(2), MRC_EXT, NUFILT_SUFFIX)
         source_files(8) = add2fbody(source_files(3), MRC_EXT, NUFILT_SUFFIX)
@@ -707,7 +725,6 @@ subroutine run_cont_refine3D_gate( nthr, metrics_file, all_ok, nu_handoff_only )
                 call cl%set('filt_mode', 'nonuniform')
                 call cl%set('ml_reg',    'yes')
                 call cl%set('automsk',   'density')
-                call cl%set('envfsc',    'yes')
             endif
         endif
         call cl%set('maxits',   1)

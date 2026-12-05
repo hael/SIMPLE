@@ -965,7 +965,6 @@ contains
         if( .not. cline%defined('sigma2_anneal')) call cline%set('sigma2_anneal',           'yes')
         ! balance defaults once the project is read (set_balance_default):
         ! class with a 2D solution (input volumes bring random classes), none without one
-        call cline%set('envfsc', 'no')
         if( .not. cline%defined('envmsklp')    ) call cline%set('envmsklp',      ENVMSKLP_DEFAULT)
         if( cline%defined('nsample_start') .or. cline%defined('nsample_stop') )then
             THROW_HARD('solve3D does not take nsample_start/nsample_stop; set nsample instead')

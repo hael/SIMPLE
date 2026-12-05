@@ -221,9 +221,9 @@ threshold, or use a different null model before consuming the envelope.
 
 The evidence envelope is selected from cross-half agreement, which makes it
 unsuitable for FSC solvent correction: the FSC would then be computed inside a
-region chosen for half-map agreement, biasing it upward. FSC masking uses an
-independent density automask, and the NU objective keeps the spherical
-`mskdiam` support.
+region chosen for half-map agreement, biasing it upward. With automasking enabled,
+the density envelope supplies global PCG support. The FSC uses the resulting
+base halves directly. The NU objective uses the spherical `mskdiam` support.
 
 ## Implementation
 

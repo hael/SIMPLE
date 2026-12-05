@@ -153,8 +153,8 @@ shifts, state assignments, half assignments, CTF parameters, phase shifts and
 `ctfflag` are read from the project and are never optimized by reconstruction.
 Neither objective weights the shells by a noise spectrum (section 8).
 `mskdiam` supplies the spherical fallback support and `pgrp` is applied by
-coordinate replication. `automsk=density` and `automsk=nu` replace it with density
-support; the NU-evidence envelope is never a solve support.
+coordinate replication. `automsk=density|nu|order` selects the conservative
+density envelope as global solve support.
 
 Under `m_estimator=flex` the project's state weight set replaces the hard state
 labels (2026-10-07). The set decides which states a particle is a member of
@@ -384,18 +384,16 @@ Solve support is an `automsk` feature (policy 2026-09-06). With `automsk=no`,
 the default in `solve3D`, every PCG solve, base and regularized replay, runs
 on the spherical `mskdiam` support and no density envelope is built. With
 `automsk=density` the conservative density envelope is the support of BOTH the
-base solve and the regularized replay (policy 2026-09-09; the former
-`envfsc=no` split with a spherical base is retired). The envelope is made
+base solve and the regularized replay. The envelope is made
 from the previous iteration's prior-free pair (the `_unfil` halves under
 `ml_reg=yes`, `_base` under `atm_prior=yes`, else the halves; the reference
 volume only when that pair is missing, and the log says which), never from the
 published reference (2026-11-13). A prior'd reference turned the order
 prior's removals into support: what fell below the envelope threshold was
 solved as zero and never came back (PorF cut in half with the retired prior).
-refine3D_local stages the pair with the halves. `envfsc=yes` is
-implied: the FSC pair is envelope-constrained inside the estimator, so no
-post-hoc mask is applied to it, and the
-`>>> FSC MODE` line in the log and the resolution text says so. This is a
+refine3D_local stages the pair with the halves. The global FSC and cFAR are
+calculated directly from the prior-free base halves. The `>>> FSC MODE` line
+in the resolution report identifies their solve support. This is a
 deliberate, reported choice, not a claim that a constrained estimate is free
 of masked-FSC bias.
 With `automsk=nu|order` the same contract holds: the density envelope is the
@@ -413,12 +411,11 @@ density source bootstraps on the sphere.
 Before any reconstruction-derived density source exists, the base necessarily
 bootstraps on the sphere and its completed pair supplies the conservative
 replay support. No PCG map is multiplied by either mask after reconstruction.
-`envfsc=yes` with `automsk=no` never affects a solve. The FSC is never
-phase-randomized; `envfsc=yes` only builds the density envelope and writes
-`automask3D_stateNN.mrc`. An explicit `mskfile` remains the development
-override and constrains every solve regardless of `automsk`; it is reported as
-the state support, so the FSC mode, the support-provenance sidecar and the NU
-evidence null regime all see a constrained pair.
+Active automasking writes the current base pair's density envelope as
+`automask3D_stateNN.mrc` for reference preparation. With `automsk=no`, an
+explicit `mskfile` replaces the sphere for focused reconstruction. The FSC
+report and the volume's support sidecar record that support as `explicit`.
+Combining `mskfile` with an active automask mode is an input error.
 
 The original-sampling final reconstructions launched by `solve3D` and
 `refine3D_auto` are cold solves. They use a PCG iteration budget of at least
@@ -1016,7 +1013,7 @@ time, compute cost and memory:
   per-part partial-reconstruction times; core-hours are the sum of worker
   thread-seconds plus master thread-seconds.
 
-Baseline profile for the first quality/cost study: `automsk=no`, `envfsc=no`,
+Baseline profile for the first quality/cost study: `automsk=no`,
 no `mskfile`; identical starting project, maps, seed,
 even/odd assignment, sampling and sigma state, stage schedule and resolution
 limits, `nparts`, threads, queue and hardware between the paired runs; each

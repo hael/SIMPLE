@@ -3,7 +3,7 @@
 ## Scope
 
 Use this note when the task involves volume assembly (the PCG master),
-automasking, FSC-mask consumption, or nonuniform filtering.
+automasking, half-map diagnostics, or nonuniform filtering.
 
 ## Current Policy Boundary
 
@@ -15,9 +15,9 @@ That includes:
 - reduction of the parts' raw PCG accumulators
 - trailing reconstruction in the accumulator domain
 - the PCG solve of the even/odd pair (base pair, ML regularization)
-- FSC, cFAR and resolution fields on the shipped halves
+- FSC, cFAR and resolution fields from the prior-free base halves
 - merged-volume creation
-- density automask generation (`envfsc=yes`)
+- density envelope generation under `automsk=density|nu|order`
 - nonuniform filtering (`simple_nu_state_filter`) and the NU matching
   low-pass handoff
 
@@ -39,7 +39,7 @@ volumes it writes.
 - `src/main/volume/simple_vol_pproc_policy.f90`
   `state_mask_is_compatible`: box and sampling equality of a state mask.
 - `src/main/volume/simple_halfmap_diagnostics.f90`
-  Consumes compatible state masks when FSC is computed.
+  Computes FSC and cFAR directly from the supplied pair and reports its solve support.
 - `src/main/strategies/search/simple_matcher_refvol_utils.f90`
   Reference preparation for the next iteration's reprojection model.
 
@@ -49,9 +49,9 @@ volumes it writes.
 - Compatibility is box plus sampling equality, not just dimensions.
 - Nonuniform filtering always uses spherical support from `mskdiam`, constructed
   internally by `setup_nu_dmats`.
-- Density automasks remain independent inputs to `envfsc`; they do not
-  restrict the NU objective domain and are never multiplied into a matching
-  reference.
+- Active automasking uses density support for global PCG. The selected density,
+  NU or order envelope masks the matching references. Focused PCG with an
+  explicit `mskfile` requires `automsk=no`.
 - `automsk=tight` is a real policy value (Otsu tightness) and should not be
   silently collapsed away; NU refinement rejects it.
 - The NU source halves are the restored halves kept in memory as written.
@@ -73,7 +73,7 @@ volumes it writes.
 - Route changes to ML ordering, FSC handling, trailing reconstruction or LP-set
   behavior through the PCG master's per-state path rather than duplicated
   branches.
-- Keep FSC-mask consumption logic consistent with mask-production compatibility checks.
+- Report the support used for the base solve alongside the FSC.
 - Preserve state-specific artifacts and naming conventions.
 
 ## Common Mistakes

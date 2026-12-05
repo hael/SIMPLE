@@ -51,8 +51,8 @@ Required: `projfile` (particles with poses, states, CTF parameters `dfx`, `dfy`,
 - The misfit weights every frequency alike: the particles are normalised to unit background noise, and the
   program reads no noise spectra. `objfun` does not change the solve.
 - `maxits` (default 4): nonlinear conjugate-gradient iterations per half, one pass over its particles each.
-- `mskfile`: a real-space mask volume whose nonzero voxels are the solve's support; without it the
-  `mskdiam` sphere is the support. `automsk` is refused.
+- `mskfile` supplies a fixed real-space support for the flat PCG start, ML replay, and wave solve.
+  The default is the `mskdiam` sphere. This command accepts only `automsk=no`.
 - `box_crop`: reconstruct at a Fourier-cropped box, as in `reconstruct3D`.
 - `maxits_rec`, `maxits_ml`: the flat start solve, as for `reconstruct3D`. `tau` (default 1),
   the strength of the PCG reconstruction's prior, is accepted on the command line though the program's interface does

@@ -107,10 +107,10 @@ For public workflow policy, read `doc/policies/3D/refine3D_policy.md` first.
   The shared ending of `solve3D`, `refine3D_auto`, `refine3D_states`, and
   `classify3D_refs`. `calc_final_rec` runs the final all-particle
   reconstruction at native sampling from the refinement command line it is
-  given, reuses committed canonical sigmas or rebuilds them through
-  `bootstrap_rec3D`, registers state maps, FSCs, and envfsc masks in the
-  project, and writes the final products and orthogonal reprojections. No
-  workflow carries its own copy of this sequence.
+  given. When automasking needs native-box density after a cropped refinement,
+  it first reconstructs a support map. It registers state maps, base-half FSCs
+  and the selected matching masks in the project, then writes the final
+  products and orthogonal reprojections.
 - `simple_matcher_3Drec.f90`
   The reconstruction planes (`init_rec`, `prep_imgs4rec`, `gen_rec_plane`)
   and the reconstruction pass's bench record; the PCG worker groups the

@@ -1,5 +1,10 @@
 # automsk=order: the order weight as a reference mask on both backends
 
+Current PCG contract (2026-12-05). All active automask modes use the density envelope for global
+reconstruction. FSC and cFAR come directly from the prior-free base halves. The order envelope masks
+the matching references. Focused reconstruction with `mskfile` requires `automsk=no`.
+See the [automasking policy](../../policies/3D/automasking_policy.md).
+
 Status, 2026-12-02: the gridding backend is deleted (`doc/refactoring_notes/completed/pcg_only_reconstruction.md`):
 every gridding arm, `volassemble` step and `rec_backend` setting below is void, and the PCG master
 (`rec3D_master_exec`, `simple_rec3D_exec.f90`) is the one assembly the order mask would serve. Re-read against
@@ -66,13 +71,12 @@ base is in the appendix.
   Nothing else in the loop sees `S`. Until decision 16: `M(r) = 1 / (1 + λ (1 - w_f(r)))`, `λ = 1`.
 - **Order is density plus one multiplication.** Under `automsk=order` the NU competition, its noise level,
   the label field, the handoff, `_nu_locres`, the background clamp (density), the PCG solve support
-  (density envelope of the lag-one prior-free pair), the FSC (gridding: density, phase-randomized; PCG:
-  on its support) and every published map other than the `_nu_filt` products are those of
+  (density envelope of the lag-one prior-free pair), the FSC of the reconstructed base halves and every published map other than the `_nu_filt` products are those of
   `automsk=density` on the same build.
 - **Off-state invariant.** With `automsk=no|density|nu` no line of the order-mask producer runs, and every
   output is byte-identical to the base at one thread (with `yes` spelled `density`).
-- **Backends and modes.** Gridding and PCG, shared-memory and distributed, run the same code (the state
-  filter) and must behave the same. Both backends define the solvent region the same way (decision 14).
+- **Execution modes.** Shared-memory and distributed PCG use the same state filter and the same
+  definition of the solvent region (decision 14).
 - **No default changes.** `automsk=order` is opt-in everywhere. The only default value that changes is the
   spelling `yes` → `density` where `yes` is the default today (`exec_refine3D_workflow`, which serves
   `refine3D_auto` and `refine3D_local`, and `estimate_diam`).
@@ -99,10 +103,10 @@ base is in the appendix.
 5. (2026-11-21, Hans: "a much safer core") The core's resolution limit is 1.5 × the pair's FSC=0.5
    resolution (the order prior used FSC=0.143). `nonuniform_filter_state` therefore takes the pair's FSC=0.5
    resolution as a new argument; both callers hold it (`res05s(state)`) before they call it.
-6. (2026-11-21, Hans) `solve3D` accepts any `automsk` on its command line and forwards it, with
-   `envfsc=yes`, to every stage from stage 7 on; stages 1-6 keep `automsk=no envfsc=no`. Without `automsk`
-   on the command line solve3D is unchanged.
-7. (2026-11-21, Hans) solve3D's final reconstruction ships with the `automsk` the run used.
+6. (2026-11-21, Hans; updated 2026-12-05) `solve3D` runs stages 1–6 with `automsk=no`. From
+   stage 7 it forwards the requested `automsk` mode. The default is `no` throughout.
+7. (2026-11-21, Hans) The final reconstruction inherits the last stage's `automsk`.
+   Every mode reports FSC directly from its base halves (decision 15).
 8. (2026-11-21, Hans) `nu_filt3D` gains `automsk=order` and replaces `prg=order_prior` as the offline check.
 9. (2026-11-21; the guard's weight amended by decision 16, its scope by decision 17) The ordered fraction: the smallest `f` on the grid
    0.01, 0.02, …, 0.99 whose threshold is positive and whose
@@ -124,8 +128,7 @@ base is in the appendix.
     | PCG solve support | density envelope, lag-one prior-free pair | same | same |
     | NU background clamp | density | NU envelope when valid | density |
     | `_nu_filt` references | × density | × NU envelope when valid | × `A`, current iteration |
-    | gridding FSC mask | density, phase-randomized | lag-one NU, phase-randomized | density, phase-randomized |
-    | PCG FSC | on the support, no post-hoc mask | same | same |
+    | global FSC and cFAR | directly from the prior-free base halves | same | same |
     | matcher mask while NU references are missing | (non-NU filtering: density) | lag-one NU, then density | lag-one `A` after the density background, then density |
     | final reconstruction, registered mask | density | NU, then density | `A`, then density |
     | final reconstruction, `filt_mode` | `none` | NU mode kept | NU mode kept |
@@ -150,23 +153,12 @@ base is in the appendix.
       the solvent majority of the sphere on gridding), is written as a diagnostic and used by nothing under
       `order`.
 
-    One difference stays, inherited from the standing `envfsc` contract and not changed here: PCG must hold
-    its support before it solves, so its FSC (and the FSC=0.5 resolution of decision 5) is taken on the
-    lag-one density envelope inside the estimator, while gridding applies the current density envelope post
-    hoc with the phase-randomized correction. Both use the same envelope construction. Phase 0 measures how
-    far apart the two backends' envelopes and FSC=0.5 resolutions are on the same particles and
-    orientations, and Phase 2 reports the same for the order masks (section 6).
-15. (2026-11-21, Hans, after review: "take the final reconstruction's mask settings from the last stage's
-    command line only"; refines decision 7) The final reconstruction takes `automsk`, `envfsc` (given, or
-    implied by an active `automsk`), the NU `filt_mode` under `automsk=nu|order`, `nu_msk_sig` and
-    `amsklp` from the command line of the refinement it continues from (`final_rec_mask_settings` in
-    `simple_final_rec`), for both the child command line and the registered mask, never from the calling
-    workflow's parameters. Under solve3D that is the last stage's command line, so a run whose last stage is
-    before stage 7 (multi-state at its default of five stages, any `nstages` up to 6) ships without the
-    requested mask and with `envfsc=no`; solve3D warns at entry and runs `automsk=no` (9c17b8ca8). Before the ruling the final
-    reconstruction of such a run mixed solve3D's parameters (`envfsc=yes`, NU `filt_mode`) with the last
-    stage's `automsk=no`. `envmsklp` and `binwidth`, the envelope's construction parameters, still come from
-    the caller's parameters; the stage command line is a copy of the caller's, so the values are the same.
+    PCG selects its support before the base solve. Its FSC=0.5 resolution (decision 5) is measured
+    on those base halves, including when the first base solve bootstraps on the sphere.
+15. (2026-11-21, Hans, updated 2026-12-05) The final reconstruction inherits `automsk` from the last
+    refinement command line. For `nu` and `order` it also carries the NU filter mode and matching-mask
+    controls. The same mode determines which mask is registered. A solve3D run ending before stage 7
+    therefore ships on spherical support. `envmsklp` and `binwidth` come from the caller's parameters.
 
 16. (2026-12-02, Hans: "the envelope looks bloated. We need to tighten the mask around the ordered density";
     "an implementation that doesn't break for downscaled volumes") The order mask is `E` times the soft
@@ -213,8 +205,7 @@ Defaults taken without a question:
   reconstruction follows the same rule. It already inherits `automsk` on both routes; only the branches
   that name `nu` extend to `order`.
 - `nu_filt3D` takes `automsk=no|order`. Under `order` its commander sets `filt_mode=nonuniform` before
-  `params%new`, computes the pair's FSC as gridding assembly does (`evaluate_halfmap_pair`, backend
-  `gridding`, density mask, phase-randomized), caps the bank at FSC=0.143/1.5 as assembly does, builds `E`
+  `params%new`, computes the pair's FSC as gridding assembly does (`evaluate_halfmap_pair` on the supplied halves), caps the bank at FSC=0.143/1.5 as assembly does, builds `E`
   with its core, and writes the order mask, the masked `_nu_filt` pair and average, the evidence map and the
   label resolution. `nu_envmsk` is unchanged. Without `automsk` its outputs are byte-identical to the base.
 - `reconstructor_pcg`'s `shell_diag` and `get_shell_diagonal` go with the order prior, their only consumer
@@ -354,7 +345,7 @@ Exit: both builds and the gate pass (base failures recorded, not judged); the id
 as deterministic or excluded; the bound is frozen in the plan's Progress. Missing real-data items and their
 dependent runs remain outstanding without blocking implementation (user ruling, 2026-11-21).
 
-**Phase 1, the rename.** `yes` → `density` in the parameter validation, the derived `envfsc` rule, the
+**Phase 1, the rename.** `yes` → `density` in the parameter validation, the density-envelope dilation rule, the
 `exec_refine3D_workflow` and `estimate_diam` defaults, the matcher, the UI choices and descriptors, the tests and the
 comments; widen `automsk`; `automasking_policy.md` and the policies that spell `automsk=yes`.
 Exit: the identity cases byte-identical with `automsk=density` in place of `yes`; `automsk=yes` is rejected
@@ -364,9 +355,9 @@ finds nothing.
 **Phase 2, the order mask.** The producer and its tester (submodule pair); `ORDER_ENVMASK_FBODY`; the new
 FSC=0.5 argument of `nonuniform_filter_state` and both callers; the order branch in the state filter
 (request the envelope's core in this mode too, remove `E`'s skirt median, multiply by `A`, write or delete
-the artifact, the log line); the matcher fallback (decision 11); `simple_final_rec` and
-`prepare_bootstrap_rec_cline` (`order` where `nu` is named); the refine3D provenance list; parameter
-validation (`order` needs an NU `filt_mode`, implies `envfsc=yes`); the UI choices; `automasking_policy.md`
+the artifact, the log line); the matcher fallback (decision 11); final reconstruction in
+`simple_final_rec` (`order` where `nu` is named); the refine3D provenance list; parameter
+validation (`order` needs an NU `filt_mode`); the UI choices; `automasking_policy.md`
 and `nonuniform_filtering_policy.md`.
 Exit: sub-suite `order mask` passes (fraction of the logistic; membrane fixture: `K_core >= 0.95`, the
 micelle bound, `f` the smallest qualifying; soluble fixture: the rule keeps the core; exactness; backend
@@ -395,11 +386,11 @@ finds nothing; the build passes with no new warning; the identity cases byte-ide
 `pcg_frac_update` pass; `check_test_registry.py` and `check_cli_chain.py` pass.
 
 **Phase 5, solve3D.** The commander keeps the user's `automsk` (default `no`), refuses `nu|order` with
-`nu_stage > 7`; the controller's mask policy sets `automsk` and `envfsc=yes` from `AUTOMSK_START_STAGE`;
+`nu_stage > 7`; the controller's mask policy forwards `automsk` from `AUTOMSK_START_STAGE`;
 the final reconstruction inherits the mode (decision 7); the solve3D UI offers `automsk`
 (`no|density|nu|order`); `solve3D_policy.md` sections 2, 8 and 9. The reseed tester's assertion "every stage
-keeps spherical support" becomes: stages up to 6 carry `automsk=no envfsc=no`, stages 7 and 8 the given
-mode with `envfsc=yes`, and without the key every stage carries `no`.
+keeps spherical support" becomes: stages up to 6 carry `automsk=no`, stages 7 and 8 use the
+requested mode, and without the key every stage carries `no`.
 Exit: sub-suite `solve3D_cavgs stage rules` passes with the new assertions; one solve3D run per backend
 with `automsk=order` on the `cont_refine3D_1jxy` project reaches its final reconstruction with an order
 artifact and `vol_msk` registered from it; a solve3D run without `automsk` gives stage command lines
@@ -424,8 +415,8 @@ with `cmd.txt` and its log; the per-dataset table in Progress; the maps left for
 | --- | --- | --- |
 | `src/main/params/simple_parameters.f90` | widen `automsk`, its doc string; delete `pcg_order*`, `l_pcg_order*` | 1, 2, 4 |
 | `src/main/params/simple_parameters_parse.f90` | delete the `pcg_order*` registrations | 4 |
-| `src/main/params/simple_parameters_phases.f90` | values, `envfsc` rule, `order` validation; delete the `pcg_order` block and the `atm_prior` exclusion | 1, 2, 4 |
-| `src/main/ui/simple_ui_params_common.f90` | `automsk` and `automsk_refine3D` choices and descriptors, the `envfsc` text | 1, 2 |
+| `src/main/params/simple_parameters_phases.f90` | values, density-envelope dilation, `order` validation; delete the `pcg_order` block and the `atm_prior` exclusion | 1, 2, 4 |
+| `src/main/ui/simple_ui_params_common.f90` | `automsk` and `automsk_refine3D` choices and descriptors | 1, 2 |
 | `src/main/ui/simple/simple_ui_refine3D.f90` | delete `pcg_order*` (two programs) | 4 |
 | `src/main/ui/simple/simple_ui_reconstruct3D.f90` | delete `pcg_order*` | 4 |
 | `src/main/ui/simple/simple_ui_solve3D.f90` | delete `pcg_order*`; add `automsk` | 4, 5 |
@@ -600,16 +591,10 @@ or run there. Static checks run after the edits: `check_test_registry.py`,
 `check_cli_chain.py`, `check_guide_imports.py`, `check_submodule_linkage.py` and
 `check_descr.py` pass.
 
-- **Decision 15 (one defect).** `prep_final_rec_cline` took `envfsc` and the NU
-  `filt_mode` from the caller's parameters and `automsk` from the refinement command
-  line. A solve3D run whose last stage is before stage 7 (multi-state at its default of
-  five stages) with `automsk` given therefore shipped an NU-filtered final map with a
-  density-masked FSC although no stage had masked. Now `final_rec_mask_settings`
-  derives all mask settings from the refinement command line, for the child command line
-  and for `register_state_map`, which no longer takes `params`; solve3D logged when the
-  requested mask could not act (after the rebase: 9c17b8ca8's entry warning instead). New assertions in `test_gold_standard_stages` (sub-suite
-  `solve3D_cavgs stage rules`): stage 5 → `no`, no envelope FSC, no NU mask filter mode;
-  stage 8 → `order` with both; `density` at stage 8 → envelope FSC, classical map.
+- **Decision 15.** The final reconstruction had mixed the caller's mask and filter settings
+  with the last stage's `automsk`. The fix made the last refinement command line authoritative
+  for the final mask mode and its NU filtering options. The stage-rule tests cover a run ending
+  at stage 5 with spherical support, and stage 8 with order references or a classical density-mode map.
 - **Thread test.** `select_nu_order_mask` has no parallel region, so the 11/16/24-thread
   loop could not fail. Removed; the producer is documented as serial on purpose (the
   choice of `f` must not depend on a reduction order). The Phase 2 entry's "thread-count

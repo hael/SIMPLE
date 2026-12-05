@@ -111,7 +111,6 @@ half maps.
 Each stage is configured through the shared solve3D stage controller with
 `l_cavgs=.true.`. In this mode:
 
-- `envfsc=no`
 - `filt_mode=none`
 - `automsk=no`
 - `update_frac` is deleted from emitted refine3D child commands

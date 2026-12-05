@@ -47,9 +47,10 @@ the stashed pair. The source pair is the setup pair.
 
 - The sphere of `mskdiam` is the only NU domain; callers never pass a density mask or a logical
   envelope as support.
-- The density envelope (`automask3D_stateNN.mrc`, `automask3D` at `envmsklp`) is independent of NU
-  support: it feeds `envfsc` and, under `automsk=density` or as the `automsk=nu` fallback, is the
-  background clamp and multiplies the `_nu_filt` references.
+- All active automask modes use the lagged density envelope for global PCG support.
+  FSC uses the prior-free base halves directly. The NU filter writes the current pair's density
+  envelope as `automask3D_stateNN.mrc`. Under `automsk=density`, and as the `nu` fallback,
+  this envelope clamps the filter background and multiplies the `_nu_filt` references.
 - `automsk=order` keeps the density clamp and derives `E` times the soft envelope of the ordered set
   (evidence margin at the guarded quantile over the observed density core, closed by the evidence
   envelope's morphology in Angstrom at the pair's sampling) from current evidence. Subtract the density

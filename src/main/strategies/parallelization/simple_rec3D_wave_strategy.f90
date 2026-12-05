@@ -23,7 +23,9 @@ use simple_reconstructor,   only: reconstructor, pcg_solver_outcome, REC_LAMBDA,
 use simple_matcher_ptcl_io,     only: prepimgbatch, killimgbatch, ptcl_read_session, rec_state_half, rec_obs_oris, &
     &read_rec_obs_batch, ptcl_buffer_budget, fill_pass_buffer, release_pass_buffer, &
     &pass_buffer_status_name
-use simple_rec3D_exec,  only: set_rec_solve_support, calculate_rec_state_diagnostics, accumulate_rec_state_half
+use simple_image_msk,           only: image_msk
+use simple_rec3D_exec,          only: build_rec_state_support, set_rec_solve_support, calculate_rec_state_diagnostics, &
+    &accumulate_rec_state_half
 use simple_halfmap_diagnostics, only: halfmap_diagnostics_result, write_halfmap_diagnostics
 use simple_refine3D_fnames,     only: refine3D_state_halfvol_fname, refine3D_state_vol_fname, refine3D_fsc_fname, &
     &refine3D_resolution_txt_fbody, refine3D_state_vol_suffix_fname
@@ -94,7 +96,10 @@ contains
         type(nlcg_solver_options)                       :: opts
         type(nlcg_solver_outcome)                       :: outcome
         type(image)                                     :: vols(2), unfil(2), avg
-        type(string)                                    :: fname, support_kind
+        type(string)                                    :: fname
+        type(image_msk)                                 :: state_support
+        character(len=16)                               :: support_kind
+        logical                                         :: l_state_support
         integer,                    allocatable         :: all_pinds(:), halves(:,:), even_pinds(:), odd_pinds(:), state_pinds(:)
         real,                       allocatable         :: x(:,:,:), xreg(:,:,:), supp(:,:,:)
         real,                       allocatable, target :: v(:,:,:)
@@ -166,18 +171,11 @@ contains
             call state_scale(halves(1:nhalf(2),2), kv2)
             if( abs(kv - kv2) > 1.e-3 ) THROW_HARD('the halves of a state differ in voltage; reconstruct3D_wave')
             scale_volts = electron_scale_link(params%total_dose, kv, params%smpd, params%box)
+            call build_rec_state_support(params, state, state_support, l_state_support, support_kind)
             do ihalf = 1, 2
                 call base_solve(ihalf, halves(1:nhalf(ihalf),ihalf), vols(ihalf))
             end do
-            support_kind = 'sphere'
-            if( params%mskfile%is_allocated() )then
-                if( len_trim(params%mskfile%to_char()) > 0 ) support_kind = 'explicit'
-            endif
-            call avg%copy(vols(1))
-            call avg%add(vols(2))
-            call avg%mul(0.5)
-            call calculate_rec_state_diagnostics(params, state, 'WAVE START', vols(1), vols(2), avg, diag, &
-                &.false., support_kind%to_char())
+            call calculate_rec_state_diagnostics(params, state, 'WAVE START', vols(1), vols(2), diag, support_kind)
             ! each half: the ML prior from the pair's FSC, the regularized flat map, then the wave solve
             do ihalf = 1, 2
                 call recops(ihalf)%set_ml_prior(diag%fsc, params%tau, params%hp)
@@ -222,11 +220,7 @@ contains
             call avg%mul(0.5)
             fname = refine3D_state_vol_fname(state)
             call avg%write(fname)
-            call avg%copy(unfil(1))
-            call avg%add(unfil(2))
-            call avg%mul(0.5)
-            call calculate_rec_state_diagnostics(params, state, 'WAVE', unfil(1), unfil(2), avg, diag, &
-                &.false., support_kind%to_char())
+            call calculate_rec_state_diagnostics(params, state, 'WAVE', unfil(1), unfil(2), diag, support_kind)
             fname = refine3D_fsc_fname(state)
             call arr2file(diag%fsc, fname)
             call write_halfmap_diagnostics(diag, params%box_crop, params%smpd_crop, refine3D_resolution_txt_fbody(state))
@@ -238,6 +232,7 @@ contains
                 call unfil(ihalf)%kill
             end do
             call avg%kill
+            call state_support%kill_bimg
             nstates_done = nstates_done + 1
         end do
         if( nstates_done == 0 ) THROW_HARD('no state has particles; reconstruct3D_wave')
@@ -274,7 +269,7 @@ contains
             call system_clock(t0, rate)
             associate( op => recops(ihalf_here) )
             call op%new(params%box_crop, params%smpd_crop, REC_LAMBDA, fft_nthreads=params%nthr)
-            call set_rec_solve_support(op, params)
+            call set_rec_solve_support(op, params, state_support, l_state_support)
             rt_prep = 0.
             call accumulate_rec_state_half(params, build, rsess, pinds_here, op, rt_prep)
             call op%end_accum(.true., d_raws(ihalf_here)%d)

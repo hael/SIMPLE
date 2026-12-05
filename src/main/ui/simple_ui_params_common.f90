@@ -39,7 +39,6 @@ type(ui_param) :: dir_movies
 type(ui_param) :: e1, e2, e3
 type(ui_param) :: eer_fraction
 type(ui_param) :: element
-type(ui_param) :: envfsc
 type(ui_param) :: envmsklp
 type(ui_param) :: eo
 type(ui_param) :: ewald
@@ -211,8 +210,8 @@ subroutine set_ui_params
     &choices=ui_choices([character(len=7) :: 'density', 'tight', 'no']))
 
     call automsk_refine3D%set_param('automsk',        'multi',  'Refinement envelope mode', &
-                                   'Envelope policy: density mask, lag-one NU-evidence mask with density fallback, '//&
-                                   &'ordered-density envelope, or none(density|nu|order|no){no}', &
+                                   'Active modes use density support for PCG. Matching uses the density, NU-evidence, '//&
+                                   &'or ordered-density envelope(density|nu|order|no){no}', &
                                    '', .false., 'no', choices=ui_choices([character(len=7) :: 'density', 'nu', 'order', 'no']))
 
     call backgr_subtr%set_param(   'backgr_subtr',    'binary', 'Perform micrograph background subtraction(new picker only)', &
@@ -332,14 +331,8 @@ subroutine set_ui_params
                                    'Atom element or compound crystal selector', &
                                    'e.g. Pt, CdSeW (wurtzite), CdSeZ (zincblende), CdSeR (rocksalt)', .true., '  ')
 
-    call envfsc%set_param(         'envfsc',          'binary', 'Envelope solvent correction for FSC', &
-                                   'yes activates on-the-fly density-mask generation smoothed at envmsklp; '//&
-                                   &'no keeps the broad spherical FSC; implied yes under automsk=density'//&
-                                   &'(yes|no){no}', '', .false., 'no', &
-    &choices=ui_choices([character(len=3) :: 'yes', 'no']))
-
-    call envmsklp%set_param(       'envmsklp',        'num',    'Envelope FSC mask low-pass limit', &
-                                   'Low-pass limit used to generate the on-the-fly envfsc density envelope', &
+    call envmsklp%set_param(       'envmsklp',        'num',    'Density envelope low-pass limit', &
+                                   'Low-pass limit used to generate the density envelope used for automasking', &
                                    'in Angstroms{20}', .false., ENVMSKLP_DEFAULT)
 
     call eo%set_param(             'eo',              'binary', 'Gold-standard FSC for filtering and resolution estimation', &
