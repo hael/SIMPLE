@@ -691,8 +691,13 @@ references scored at the stored shift as the mode has it, then the screen and
 refinement of the tables (`simple_shiftmap_srch`) over every scored reference across
 states and the previous one, which competes at its stored-shift score: one
 refined for the committed pose, the peaks for `neigh`, the best cells refined
-with `minimize_in_cell`. Under `shc` a particle that needs the disk is searched
-greedily. `extract_peak_ori` records the shift state (`record_shift`).
+with `minimize_in_cell`. Its origin is each reference's best over the rotations at
+the stored shift as the mode scored it (`strategy3D_srch%note_origin_best` at
+every full row, `s3D%proj_space_best0`, passed as `origin_corr`), not a scan of the
+search's own (F0, 2026-12-05); a reference scored without its row (the sampled
+in-plane values of `prob_inpl`) keeps the scan. Under `shc` a particle that needs
+the disk is searched greedily. `extract_peak_ori` records the shift state
+(`record_shift`).
 
 The continuous in-plane route's joint domain contains the particle's box (the
 disk under the key, `shift_box_radius`) and the incoming shift, so the solve

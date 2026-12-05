@@ -115,6 +115,7 @@ type strategy3D_srch
     procedure          :: get_view_extras_counts
     procedure, private :: write_continuous_route_status
     procedure          :: store_solution
+    procedure          :: note_origin_best
     procedure          :: store_continuous_solution
     procedure          :: store_discrete_seed_solution
     procedure          :: uses_continuous_refinement
@@ -303,6 +304,7 @@ contains
             call self%smap%prep(self%iptcl)
             ! the previous reference competes in the screen at its stored-shift score
             call self%store_solution(self%prev_ref, maxloc(corrs, dim=1), corr)
+            call self%note_origin_best(self%prev_ref, [0.,0.], corrs)
         endif
     end subroutine prep4srch
 
@@ -412,7 +414,7 @@ contains
             refs   = pack([(iref, iref = 1, self%nrefs)], s3D%proj_space_corrs(:,self%ithr) > -huge(1.0)/2.0)
             corrs0 = s3D%proj_space_corrs(refs,self%ithr)
         endif
-        call self%smap%srch(refs, corrs0, npeaks)
+        call self%smap%srch(refs, corrs0, npeaks, best0=s3D%proj_space_best0(refs,self%ithr))
         do i = 1, size(refs)
             call self%smap%get_result(refs(i), found, valid, irot_m, corr, sh, sdev)
             if( found .and. valid ) call self%store_solution(refs(i), irot_m, corr, sh=sh)
@@ -458,6 +460,18 @@ contains
         endif
         s3D%proj_space_corrs(   ref,self%ithr) = corr
     end subroutine store_solution
+
+    !> under the map, the stored shift's best over the rotations of reference ref from a row the strategy scored
+    !! (row at shift: kept only at the stored shift, the origin the map's cell refinement compares with, which
+    !! shiftmap_srch passes as minimize_in_cell's origin_corr in place of its scan)
+    subroutine note_origin_best( self, ref, shift, row )
+        class(strategy3D_srch), intent(inout) :: self
+        integer,                intent(in)    :: ref
+        real,                   intent(in)    :: shift(2), row(:)
+        if( .not. self%l_map ) return
+        if( any(shift /= 0.) ) return
+        s3D%proj_space_best0(ref,self%ithr) = max(s3D%proj_space_best0(ref,self%ithr), maxval(row))
+    end subroutine note_origin_best
 
     !> Jointly refine shifts and in-plane rotation for the selected 3D
     !! reference. The state, projection direction, and incoming discrete

@@ -122,20 +122,26 @@ contains
     !> The screen and the refinement of candidates refs scored at the stored shift (corrs0, larger is better): a map each
     !! for the pool of the best by that score (all of them up to nbest, else at least twice nbest, the origin
     !! posterior's mass quantile at the particle's tempered temperature), the nbest best cells refined in a box of
-    !! one map step. The refined candidates are kept for get_result
-    subroutine srch( self, refs, corrs0, nbest )
+    !! one map step. The refined candidates are kept for get_result. best0, when given, is each candidate's best over
+    !! the rotations at the stored shift as the strategy scored it (note_origin_best), the cell refinement's origin in
+    !! place of its scan (minimize_in_cell's origin_corr); a candidate without one (-huge) keeps the scan
+    subroutine srch( self, refs, corrs0, nbest, best0 )
         class(shiftmap_srch), intent(inout) :: self
         integer,              intent(in)    :: refs(:), nbest
         real,                 intent(in)    :: corrs0(:)
+        real, optional,       intent(in)    :: best0(:)
         real,    allocatable :: dists(:), scr_loss(:), scr_xy(:,:), scr_sdev(:)
         integer, allocatable :: order(:), scr_irot(:), best(:)
         real                 :: cxy(3), loss, width_best(max(1,nbest))
         integer              :: n, npool, nb, k, j, ref, irot, irho, ialpha
-        logical              :: l_cont_refined
+        logical              :: l_cont_refined, l_best0
         self%nres = 0
         n = size(refs)
         if( n < 1 .or. nbest < 1 ) return
         if( size(corrs0) /= n ) THROW_HARD('one stored-shift score per candidate; shiftmap_srch%srch')
+        if( present(best0) )then
+            if( size(best0) /= n ) THROW_HARD('one stored-shift best per candidate; shiftmap_srch%srch')
+        endif
         ! the candidates by their stored-shift score, best first, and the pool
         allocate(dists(n), order(n))
         dists = eulprob_dist_switch(corrs0, self%p_ptr%cc_objfun)
@@ -167,13 +173,26 @@ contains
             k    = best(j)
             ref  = refs(order(k))
             irot = scr_irot(k)
+            l_best0 = .false.
+            if( present(best0) ) l_best0 = best0(order(k)) > -huge(1.0)/2.
             if( self%l_disk )then
                 call self%gso_disk%set_indices(ref, self%iptcl)
-                call self%gso_disk%minimize_in_cell(irot, scr_xy(:,k), step_run(self%imap), cxy, l_cont_refined,&
-                    &disk_radius=disk_radius_px(self%p_ptr%shift_sigma, self%p_ptr%smpd, self%p_ptr%box))
+                if( l_best0 )then
+                    call self%gso_disk%minimize_in_cell(irot, scr_xy(:,k), step_run(self%imap), cxy, l_cont_refined,&
+                        &disk_radius=disk_radius_px(self%p_ptr%shift_sigma, self%p_ptr%smpd, self%p_ptr%box),&
+                        &origin_corr=best0(order(k)))
+                else
+                    call self%gso_disk%minimize_in_cell(irot, scr_xy(:,k), step_run(self%imap), cxy, l_cont_refined,&
+                        &disk_radius=disk_radius_px(self%p_ptr%shift_sigma, self%p_ptr%smpd, self%p_ptr%box))
+                endif
             else
                 call self%gso_win%set_indices(ref, self%iptcl)
-                call self%gso_win%minimize_in_cell(irot, scr_xy(:,k), step_run(self%imap), cxy, l_cont_refined)
+                if( l_best0 )then
+                    call self%gso_win%minimize_in_cell(irot, scr_xy(:,k), step_run(self%imap), cxy, l_cont_refined,&
+                        &origin_corr=best0(order(k)))
+                else
+                    call self%gso_win%minimize_in_cell(irot, scr_xy(:,k), step_run(self%imap), cxy, l_cont_refined)
+                endif
             endif
             self%nres = self%nres + 1
             self%res_ref(self%nres)   = ref

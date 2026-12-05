@@ -74,6 +74,7 @@ contains
                             &s2D%power, s2D%snhc_smpl_ninpl, inpl_dist, inpl_corr, inpl_ind, inpl_corrs, vec_nrots)
                     else
                         call self%s%b_ptr%pftc%gen_objfun_vals(iref, self%s%iptcl, self%s%xy_first, inpl_corrs)
+                        call self%s%note_origin_best(iref, self%s%xy_first, inpl_corrs)
                         call power_sampling( s2D%power, self%s%nrots, inpl_corrs, vec_nrots,&
                                             &s2D%snhc_smpl_ninpl, inpl_ind, order_ind, inpl_corr )
                     endif

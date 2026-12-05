@@ -14,7 +14,7 @@ use simple_builder,            only: builder
 use simple_image,              only: image
 use simple_syslib,             only: del_file
 use simple_matcher_smpl_and_lplims, only: set_bp_range3D
-use simple_shiftmap_srch,      only: setup_shiftmap_srch
+use simple_shiftmap_srch,      only: setup_shiftmap_srch, shiftmap_srch
 use simple_pose_student_align, only: pose_student_align, pose_align_result
 use simple_test_polar_fixture, only: rotate_half_ring, shift_args
 use simple_test_utils
@@ -43,6 +43,7 @@ contains
         call test_cone_keeps_planted_direction()
         call test_reference_searched_once()
         call test_team_as_one_thread()
+        call test_origin_best_as_scan()
     end subroutine run_all_pose_student_align_tests
 
     !> the planted reference alone: its rotation and the planted shift (5 px, beyond the 2 px window) as the increment;
@@ -194,6 +195,74 @@ contains
         enddo
         call kill_fixture(b, cline)
     end subroutine test_team_as_one_thread
+
+    !> the cell refinement's origin given as each candidate's best over the rotations at the stored shift (best0,
+    !! the row's maximum the strategies note, minimize_in_cell's origin_corr) in place of its scan: every refined
+    !! candidate as the scan gives it, bit for bit, on the disk under the prior (a particle not yet centred) and in the
+    !! window (a narrow prior); a candidate without one (-huge) scans
+    subroutine test_origin_best_as_scan()
+        type(builder),    target      :: b
+        type(parameters), target      :: p
+        type(cmdline)                 :: cline
+        type(shiftmap_srch)           :: smap
+        integer,          allocatable :: ref_true(:), inpl_true(:)
+        real,             allocatable :: sh_true(:,:), vals(:)
+        real                          :: corrs0(NREFS), none(NREFS), corr(NREFS,3), sh(2,NREFS,3), sdev(NREFS,3)
+        integer                       :: refs(NREFS), irot(NREFS,3), iptcl, k, iform, ndiff, ndisk, nwin
+        logical                       :: found(NREFS,3), valid(NREFS,3)
+        write(*,'(A)') 'test_origin_best_as_scan'
+        call make_fixture(b, p, cline, ref_true, inpl_true, sh_true)
+        allocate(vals(b%pftc%get_nrots()))
+        ! every other particle centred under a narrow prior: the window's refinement
+        do iptcl = 2, NPTCLS, 2
+            call b%spproj_field%set(iptcl, 'shsig', 0.1)
+        enddo
+        call smap%new(p, b)
+        refs  = [(k, k = 1, NREFS)]
+        none  = -huge(1.0)
+        ndiff = 0
+        ndisk = 0
+        nwin  = 0
+        do iptcl = 1, NPTCLS
+            call smap%prep(iptcl)
+            if( smap%on_disk() )then
+                ndisk = ndisk + 1
+            else
+                nwin  = nwin + 1
+            endif
+            do k = 1, NREFS
+                call b%pftc%gen_objfun_vals(k, iptcl, [0.,0.], vals)
+                corrs0(k) = maxval(vals)
+            enddo
+            do iform = 1, 3
+                select case(iform)
+                    case(1)
+                        call smap%srch(refs, corrs0, NREFS)
+                    case(2)
+                        call smap%srch(refs, corrs0, NREFS, best0=corrs0)
+                    case(3)
+                        call smap%srch(refs, corrs0, NREFS, best0=none)
+                end select
+                do k = 1, NREFS
+                    call smap%get_result(k, found(k,iform), valid(k,iform), irot(k,iform), corr(k,iform),&
+                        &sh(:,k,iform), sdev(k,iform))
+                enddo
+            enddo
+            do iform = 2, 3
+                do k = 1, NREFS
+                    if( (found(k,iform) .neqv. found(k,1)) .or. (valid(k,iform) .neqv. valid(k,1)) .or.&
+                        &irot(k,iform) /= irot(k,1) .or. transfer(corr(k,iform), 0) /= transfer(corr(k,1), 0) .or.&
+                        &any(transfer(sh(:,k,iform), 0, 2) /= transfer(sh(:,k,1), 0, 2)) ) ndiff = ndiff + 1
+                enddo
+            enddo
+        enddo
+        write(*,'(A,I0,A,I0,A,I0)') '  origin best as scan: particles on the disk ', ndisk, ', in the window ', nwin,&
+            &', results differing ', ndiff
+        call assert_true(ndisk > 0 .and. nwin > 0, 'the check runs on the disk and in the window')
+        call assert_int(0, ndiff, 'the origin''s best given (or absent) refines every candidate as the scan does, bit for bit')
+        call smap%kill
+        call kill_fixture(b, cline)
+    end subroutine test_origin_best_as_scan
 
     ! ===== the fixture =====
 

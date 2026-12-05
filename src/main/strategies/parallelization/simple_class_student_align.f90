@@ -66,7 +66,8 @@ contains
             self%irots0(k) = maxloc(self%vals, dim=1)
             self%corrs0(k) = self%vals(self%irots0(k))
         enddo
-        call self%smap%srch(refs, self%corrs0(1:n), n)
+        ! the stored shift's best over the rotations is each row's maximum: the cell refinement's origin (best0)
+        call self%smap%srch(refs, self%corrs0(1:n), n, best0=self%corrs0(1:n))
         cls  = 0
         irot = 0
         corr = -huge(corr)

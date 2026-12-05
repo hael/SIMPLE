@@ -22,6 +22,7 @@ type strategy3D_alloc
     type(ran_tabu), allocatable :: rts_sub(:)                 !< stochastic search order generators, subspace
     real,           allocatable :: proj_space_shift(:,:,:)    !< shift vectors
     real,           allocatable :: proj_space_corrs(:,:)      !< reference vs. particle correlations
+    real,           allocatable :: proj_space_best0(:,:)      !< the stored shift's best over the rotations (the map's origin)
     real,           allocatable :: proj_space_inplcoords(:,:) !< fractional in-plane grid coordinates
     integer,        allocatable :: proj_space_inplinds(:,:)   !< in-plane indices
     logical,        allocatable :: proj_space_inplvalid(:,:)  !< accepted continuous coordinate validity
@@ -71,7 +72,7 @@ contains
         ! produces a per-thread reference-search solution table.
         if( .not. l_prob_mode )then
             allocate(s3D%proj_space_shift(2,nrefs,nteam),&
-                &s3D%proj_space_corrs(nrefs,nteam),&
+                &s3D%proj_space_corrs(nrefs,nteam), s3D%proj_space_best0(nrefs,nteam),&
                 &s3D%proj_space_inplinds(nrefs,nteam))
             if( trim(params%inpl_cont) == 'yes' )then
                 allocate(s3D%proj_space_inplcoords(nrefs,nteam),&
@@ -90,6 +91,7 @@ contains
         endif
         if( allocated(s3D%proj_space_shift) ) s3D%proj_space_shift = 0.
         if( allocated(s3D%proj_space_corrs) ) s3D%proj_space_corrs = -HUGE(areal)
+        if( allocated(s3D%proj_space_best0) ) s3D%proj_space_best0 = -HUGE(areal)
         if( allocated(s3D%proj_space_inplcoords) ) s3D%proj_space_inplcoords = 0.
         if( allocated(s3D%proj_space_inplvalid) ) s3D%proj_space_inplvalid = .false.
         ! search orders allocation
@@ -130,6 +132,7 @@ contains
         integer, intent(in) :: ithr
         real(sp)            :: areal
         if( allocated(s3D%proj_space_corrs) )    s3D%proj_space_corrs(:,ithr)       = -HUGE(areal)
+        if( allocated(s3D%proj_space_best0) )    s3D%proj_space_best0(:,ithr)       = -HUGE(areal)
         if( allocated(s3D%proj_space_shift) )    s3D%proj_space_shift(:,:,ithr)     = 0.
         if( allocated(s3D%proj_space_inplcoords) ) s3D%proj_space_inplcoords(:,ithr) = 0.
         if( allocated(s3D%proj_space_inplinds) ) s3D%proj_space_inplinds(:,ithr)    = 0
@@ -149,6 +152,7 @@ contains
         if( allocated(s3D%srch_order_sub)      ) deallocate(s3D%srch_order_sub)
         if( allocated(s3D%proj_space_shift)    ) deallocate(s3D%proj_space_shift)
         if( allocated(s3D%proj_space_corrs)    ) deallocate(s3D%proj_space_corrs)
+        if( allocated(s3D%proj_space_best0)    ) deallocate(s3D%proj_space_best0)
         if( allocated(s3D%proj_space_inplcoords) ) deallocate(s3D%proj_space_inplcoords)
         if( allocated(s3D%proj_space_inplinds) ) deallocate(s3D%proj_space_inplinds)
         if( allocated(s3D%proj_space_inplvalid) ) deallocate(s3D%proj_space_inplvalid)

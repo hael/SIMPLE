@@ -71,6 +71,7 @@ contains
                         call self%s%b_ptr%pftc%gen_objfun_vals(iref, self%s%iptcl, self%s%xy_first, inpl_corrs)
                     else
                         call self%s%b_ptr%pftc%gen_objfun_vals(iref, self%s%iptcl, [0.,0.],         inpl_corrs)
+                        call self%s%note_origin_best(iref, [0.,0.], inpl_corrs)
                     endif
                     call power_sampling( s2D%power, self%s%nrots, inpl_corrs, vec_nrots,&
                                         &s2D%snhc_smpl_ninpl, inpl_ind, order_ind, inpl_corr )

@@ -50,6 +50,7 @@ contains
                     call self%s%b_ptr%pftc%gen_objfun_vals(self%s%best_class, self%s%iptcl, self%s%xy_first, inpl_corrs)
                 else
                     call self%s%b_ptr%pftc%gen_objfun_vals(self%s%best_class, self%s%iptcl, [0.,0.],         inpl_corrs)
+                    call self%s%note_origin_best(self%s%best_class, [0.,0.], inpl_corrs)
                 endif
             endif
             ! Shift search

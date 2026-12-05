@@ -77,6 +77,7 @@ type strategy2D_srch
     procedure          :: inpl_srch_peaks
     procedure, private :: map_srch
     procedure          :: store_solution
+    procedure          :: note_origin_best
     procedure          :: assign_ori
     procedure          :: uses_continuous_refinement
     procedure          :: continuous_pose_committed
@@ -222,7 +223,10 @@ contains
         ! init per-thread class-space arrays
         call prep_strategy2D_thread(self%ithr)
         ! under the key the previous class competes in the screen at its stored-shift score
-        if( self%l_map ) call self%store_solution(self%prev_class, self%prev_rot, self%prev_corr)
+        if( self%l_map )then
+            call self%store_solution(self%prev_class, self%prev_rot, self%prev_corr)
+            call self%note_origin_best(self%prev_class, [0.,0.], corrs)
+        endif
     contains
 
         !> a populated class drawn uniformly until one is found: on the probabilistic routes keyed on the particle
@@ -345,12 +349,12 @@ contains
         integer,                intent(in)    :: npeaks
         logical,                intent(in)    :: l_peaks
         integer, allocatable :: refs(:), irots0(:)
-        real,    allocatable :: corrs0(:)
+        real,    allocatable :: corrs0(:), best0(:)
         real                 :: corr, sh(2), sdev
         integer              :: iref, irot_m, i, n
         logical              :: found, valid
         n = count(s2D%cls_pops > 0 .and. s2D%class_space_inplinds(:,self%ithr) > 0)
-        allocate(refs(n), irots0(n), corrs0(n))
+        allocate(refs(n), irots0(n), corrs0(n), best0(n))
         n = 0
         do iref = 1, self%nrefs
             if( s2D%cls_pops(iref) <= 0 .or. s2D%class_space_inplinds(iref,self%ithr) <= 0 ) cycle
@@ -358,15 +362,17 @@ contains
             refs(n)   = iref
             irots0(n) = s2D%class_space_inplinds(iref,self%ithr)
             corrs0(n) = s2D%class_space_corrs(iref,self%ithr)
+            best0(n)  = s2D%class_space_best0(iref,self%ithr)
         enddo
         if( n == 0 )then
             ! the committed class alone, also when the strategy stored no class entry
-            if( allocated(refs) ) deallocate(refs, irots0, corrs0)
+            if( allocated(refs) ) deallocate(refs, irots0, corrs0, best0)
             refs   = [self%best_class]
             irots0 = [self%best_rot]
             corrs0 = [self%best_corr]
+            best0  = [s2D%class_space_best0(self%best_class,self%ithr)]
         endif
-        call self%smap%srch(refs, corrs0, npeaks)
+        call self%smap%srch(refs, corrs0, npeaks, best0=best0)
         if( l_peaks )then
             s2D%class_space_corrs(   :,self%ithr) = -1.
             s2D%class_space_inplinds(:,self%ithr) = 0
@@ -380,7 +386,7 @@ contains
                 call self%store_solution(refs(i), irots0(i), corrs0(i))
             endif
         enddo
-        deallocate(refs, irots0, corrs0)
+        deallocate(refs, irots0, corrs0, best0)
     end subroutine map_srch
 
     !> Jointly refine the shift and in-plane angle of one selected candidate.
@@ -562,6 +568,18 @@ contains
         s2D%class_space_inplinds(ref,self%ithr) = inpl_ind
         s2D%class_space_corrs(   ref,self%ithr) = corr
     end subroutine store_solution
+
+    !> under the map, the stored shift's best over the rotations of class ref from a row the strategy scored
+    !! (row at shift: kept only at the stored shift, the origin the map's cell refinement compares with, which
+    !! shiftmap_srch passes as minimize_in_cell's origin_corr in place of its scan)
+    subroutine note_origin_best( self, ref, shift, row )
+        class(strategy2D_srch), intent(inout) :: self
+        integer,                intent(in)    :: ref
+        real,                   intent(in)    :: shift(2), row(:)
+        if( .not. self%l_map ) return
+        if( any(shift /= 0.) ) return
+        s2D%class_space_best0(ref,self%ithr) = max(s2D%class_space_best0(ref,self%ithr), maxval(row))
+    end subroutine note_origin_best
 
     subroutine assign_ori( self, os )
         class(strategy2D_srch), intent(in)    :: self

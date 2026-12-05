@@ -212,9 +212,11 @@ contains
     subroutine alloc_state( nrefs, continuous )
         integer, intent(in) :: nrefs
         logical, intent(in) :: continuous
-        allocate(s3D%proj_space_shift(2,nrefs,1), s3D%proj_space_corrs(nrefs,1), s3D%proj_space_inplinds(nrefs,1))
+        allocate(s3D%proj_space_shift(2,nrefs,1), s3D%proj_space_corrs(nrefs,1), s3D%proj_space_best0(nrefs,1),&
+            &s3D%proj_space_inplinds(nrefs,1))
         s3D%proj_space_shift    = 0.
         s3D%proj_space_corrs    = -huge(1.)
+        s3D%proj_space_best0    = -huge(1.)
         s3D%proj_space_inplinds = 0
         if( continuous )then
             allocate(s3D%proj_space_inplcoords(nrefs,1), s3D%proj_space_inplvalid(nrefs,1))

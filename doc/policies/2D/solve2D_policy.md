@@ -235,7 +235,13 @@ the candidates scored at the stored shift as the mode has it, and the screen and
 refinement of the tables (`simple_shiftmap_srch`: a map per candidate of the pool,
 the disk or the window, the best cells refined with `minimize_in_cell`) over
 every scored class and the previous one, which competes at its stored-shift
-score: one refined for the committed pose, the peaks for `snhc_smpl`. Under the
+score: one refined for the committed pose, the peaks for `snhc_smpl`. The cell
+refinement's origin is each class's best over the rotations at the stored shift
+as the mode scored it (`strategy2D_srch%note_origin_best` at every full row,
+`s2D%class_space_best0`, passed as `origin_corr`), not a scan of the search's own
+(F0, 2026-12-05); a class scored without its row (the precomputed rows of
+`snhc_smpl_many`, the power-sampled Euclidean path of `snhc_smpl`) keeps the scan.
+The student aligners pass their rows' maxima the same way. Under the
 key `snhc` keeps every class it scores. (A first build mapped only the class SHC
 committed to for a particle in its window: a wrong class's map moved the particle
 to that class's optimum, and the 2D fixture fell well below the window search.)

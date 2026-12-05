@@ -39,6 +39,7 @@ contains
             call self%s%prep4srch(os)
             ! inpl search
             call self%s%b_ptr%pftc%gen_objfun_vals(self%s%prev_class, self%s%iptcl, [0.,0.], corrs)
+            call self%s%note_origin_best(self%s%prev_class, [0.,0.], corrs)
             inpl_ind          = maxloc(corrs, dim=1)
             inpl_corr         = corrs(inpl_ind)
             self%s%best_class = self%s%prev_class

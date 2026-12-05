@@ -63,6 +63,8 @@ contains
                             call self%s%b_ptr%pftc%gen_best_objfun_val(iref, self%s%iptcl, self%s%xy_first, dist, loc(1))
                         else
                             call self%s%b_ptr%pftc%gen_best_objfun_val(iref, self%s%iptcl, [0.,0.], dist, loc(1))
+                            ! the row's least loss: exp(-loss) as the scan gives it, a negative loss being rounding
+                            call self%s%note_origin_best(iref, [0.,0.], [exp(-max(0., dist))])
                         endif
                         corr = exp(-dist)
                     else
@@ -70,6 +72,7 @@ contains
                             call self%s%b_ptr%pftc%gen_objfun_vals(iref, self%s%iptcl, self%s%xy_first, inpl_corrs)
                         else
                             call self%s%b_ptr%pftc%gen_objfun_vals(iref, self%s%iptcl, [0.,0.],         inpl_corrs)
+                            call self%s%note_origin_best(iref, [0.,0.], inpl_corrs)
                         endif
                         loc = maxloc(inpl_corrs)
                         corr = inpl_corrs(loc(1))
@@ -116,6 +119,8 @@ contains
                             call self%s%b_ptr%pftc%gen_best_objfun_val(iref, self%s%iptcl, self%s%xy_first, dist, loc(1))
                         else
                             call self%s%b_ptr%pftc%gen_best_objfun_val(iref, self%s%iptcl, [0.,0.], dist, loc(1))
+                            ! the row's least loss: exp(-loss) as the scan gives it, a negative loss being rounding
+                            call self%s%note_origin_best(iref, [0.,0.], [exp(-max(0., dist))])
                         endif
                         corr = exp(-dist)
                     else
@@ -123,6 +128,7 @@ contains
                             call self%s%b_ptr%pftc%gen_objfun_vals(iref, self%s%iptcl, self%s%xy_first, inpl_corrs)
                         else
                             call self%s%b_ptr%pftc%gen_objfun_vals(iref, self%s%iptcl, [0.,0.],         inpl_corrs)
+                            call self%s%note_origin_best(iref, [0.,0.], inpl_corrs)
                         endif
                         if( self%s%p_ptr%l_prob_inpl )then
                             loc = angle_sampling(eulprob_dist_switch(inpl_corrs, self%s%p_ptr%cc_objfun), sorted_corrs, inds,&

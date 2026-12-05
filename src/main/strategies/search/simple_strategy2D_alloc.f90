@@ -24,6 +24,7 @@ type strategy2D_alloc
     logical, allocatable :: do_inplsrch(:)
     ! per thread
     real,    allocatable :: class_space_corrs(:,:)     !< class vs. particle correlations
+    real,    allocatable :: class_space_best0(:,:)     !< the stored shift's best over the rotations (the map's origin)
     integer, allocatable :: class_space_inplinds(:,:)  !< in-plane rotation indices
     complex, allocatable :: inpl_bank(:,:,:)           !< shifted-particle memo of the in-plane insertion's row
 end type strategy2D_alloc
@@ -55,6 +56,7 @@ contains
         if( allocated(s2D%do_inplsrch)         ) deallocate(s2D%do_inplsrch)
         ! per thread
         if( allocated(s2D%class_space_corrs)   ) deallocate(s2D%class_space_corrs)
+        if( allocated(s2D%class_space_best0)   ) deallocate(s2D%class_space_best0)
         if( allocated(s2D%class_space_inplinds)) deallocate(s2D%class_space_inplinds)
         if( allocated(s2D%inpl_bank)           ) deallocate(s2D%inpl_bank)
     end subroutine clean_strategy2D
@@ -133,10 +135,12 @@ contains
         nteam = nthr_glob
         !$ nteam = omp_get_max_threads()
         if( allocated(s2D%class_space_corrs)    ) deallocate(s2D%class_space_corrs)
+        if( allocated(s2D%class_space_best0)    ) deallocate(s2D%class_space_best0)
         if( allocated(s2D%class_space_inplinds) ) deallocate(s2D%class_space_inplinds)
-        allocate(s2D%class_space_corrs(   params%ncls, nteam),&
+        allocate(s2D%class_space_corrs(   params%ncls, nteam), s2D%class_space_best0(params%ncls, nteam),&
                 &s2D%class_space_inplinds(params%ncls, nteam))
         s2D%class_space_corrs    = -huge(1.0)
+        s2D%class_space_best0    = -huge(1.0)
         s2D%class_space_inplinds = 0
     end subroutine prep_strategy2D_glob
 
@@ -201,13 +205,15 @@ contains
     !> init thread-specific class-space search arrays (call per-particle before searching)
     subroutine prep_strategy2D_thread( ithr )
         integer, intent(in) :: ithr
-        if( .not.allocated(s2D%class_space_corrs) .or. .not.allocated(s2D%class_space_inplinds) )then
+        if( .not.allocated(s2D%class_space_corrs) .or. .not.allocated(s2D%class_space_best0) .or.&
+            &.not.allocated(s2D%class_space_inplinds) )then
             THROW_HARD('prep_strategy2D_thread called before class-space arrays were allocated')
         endif
         if( ithr < 1 .or. ithr > size(s2D%class_space_corrs,2) )then
             THROW_HARD('prep_strategy2D_thread received invalid thread index')
         endif
         s2D%class_space_corrs(   :,ithr) = -huge(1.0)
+        s2D%class_space_best0(   :,ithr) = -huge(1.0)
         s2D%class_space_inplinds(:,ithr) = 0
     end subroutine prep_strategy2D_thread
 

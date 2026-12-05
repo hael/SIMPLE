@@ -1016,7 +1016,7 @@ contains
         !$ nteam = omp_get_max_threads()
         call clean_strategy2D
         allocate(s2D%cls_pops(p%ncls), source=10)
-        allocate(s2D%class_space_corrs(p%ncls,nteam), s2D%class_space_inplinds(p%ncls,nteam))
+        allocate(s2D%class_space_corrs(p%ncls,nteam), s2D%class_space_best0(p%ncls,nteam), s2D%class_space_inplinds(p%ncls,nteam))
         allocate(s2D%do_inplsrch(1), source=.false.)
         allocate(tab%assgn_map(1))
         tab%assgn_map(1) = ptcl_ref(pind=1, dist=huge(1.))

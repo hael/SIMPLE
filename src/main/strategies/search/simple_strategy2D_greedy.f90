@@ -53,6 +53,7 @@ contains
                     shift_eval = [0.,0.]
                 endif
                 call self%s%b_ptr%pftc%gen_objfun_vals(iref, self%s%iptcl, shift_eval, corrs)
+                call self%s%note_origin_best(iref, shift_eval, corrs)
                 inpl_ind  = maxloc(corrs, dim=1)
                 inpl_corr = corrs(inpl_ind)
                 ! under the key every class's stored-shift score: the disk's screen picks its pool from them
