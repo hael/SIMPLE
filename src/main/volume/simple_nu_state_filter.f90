@@ -48,18 +48,21 @@ contains
     !! align_lp = finest bank member.
     subroutine nonuniform_filter_state( params, state, vol_base_even, vol_base_odd, &
             &vol_aux_even, vol_aux_odd, l_use_aux, res0143, res05, volname, eonames, align_lp, timings, &
-            &base_support, l_base_constrained )
+            &base_support, l_base_constrained, support_out, support_kind, use_final_support )
         class(parameters),             intent(in)              :: params
         integer,                       intent(in)              :: state
         type(image),                   intent(inout)           :: vol_base_even, vol_base_odd
         type(image),                   intent(inout)           :: vol_aux_even, vol_aux_odd
         logical,                       intent(in)              :: l_use_aux
         real,                          intent(in)              :: res0143, res05
-        class(string),                 intent(in)              :: volname, eonames(2)
-        real,                          intent(out)             :: align_lp
+        class(string),                 optional, intent(in)    :: volname, eonames(2)
+        real,                          optional, intent(out)   :: align_lp
         type(nu_state_filter_timings), optional, intent(inout) :: timings
         class(image),                  optional, intent(in)    :: base_support       !< the support that constrained the base pair (PCG)
         logical,                       optional, intent(in)    :: l_base_constrained !< the base pair was solved on base_support, not the sphere
+        type(image_msk), optional, intent(inout) :: support_out       !< only derive the native final solve support
+        character(len=*), optional, intent(out)  :: support_kind
+        logical, optional, intent(in)            :: use_final_support !< filter the shipped pair with its frozen solve mask
         type(image), allocatable :: nu_aux_even(:), nu_aux_odd(:)
         type(image)              :: vol_even_nu, vol_odd_nu, vol_base_avg, envelope_core, envelope_dilated, order_mask
         type(image_msk)          :: density_envelope, active_envelope
@@ -67,14 +70,30 @@ contains
         type(nu_order_stats)     :: order_stats
         integer(timer_int_kind)  :: t_filter, t_envmask
         real                     :: aux_resolution, bank_cap_res
-        logical                  :: l_constrained, l_nu_envelope_valid
-        align_lp = 0.
+        logical                  :: l_constrained, l_nu_envelope_valid, l_fixed
+        if( .not. present(support_out) )then
+            if( .not. (present(volname) .and. present(eonames) .and. present(align_lp)) ) &
+                &THROW_HARD('NU reference output requires volume names and a low-pass handoff')
+        endif
+        if( present(align_lp) ) align_lp = 0.
+        l_fixed = .false.
+        if( present(use_final_support) ) l_fixed = use_final_support
+        if( present(support_kind) ) support_kind = 'density'
+        l_nu_envelope_valid = .false.
         if( L_BENCH_GLOB ) t_filter = tic()
         l_constrained = .false.
         if( present(l_base_constrained) ) l_constrained = l_base_constrained
-        if( l_constrained .and. .not.present(base_support) ) &
+        if( (l_constrained .or. l_fixed) .and. .not. present(base_support) ) &
             &THROW_HARD('an envelope-constrained base pair must be accompanied by its base support; nonuniform_filter_state')
-        if( trim(params%automsk).ne.'no' )then
+        if( l_fixed )then
+            ! Use exactly the envelope installed in final PCG. Order uses the density
+            ! skirt of the same native bootstrap to set its reference background.
+            call active_envelope%copy(base_support)
+            if( trim(params%automsk) == 'order' )then
+                call density_envelope%new(vol_base_even%get_ldim(), vol_base_even%get_smpd())
+                call density_envelope%read(string(AUTOMASK_FBODY//int2str_pad(state,2)//MRC_EXT))
+            endif
+        else if( trim(params%automsk).ne.'no' )then
             ! conservative density envelope of the base pair (automask3D at envmsklp), built before setup
             ! consumes the pair; the core/dilated intermediates are kept only for the Euclidean null shell
             call vol_base_avg%copy(vol_base_even)
@@ -106,16 +125,22 @@ contains
             call setup_nu_dmats(vol_base_even, vol_base_odd, params%mskdiam, [real ::], &
                 &fsc_res=bank_cap_res)
         endif
-        if( trim(params%automsk).ne.'no' )then
+        if( l_fixed )then
+            if( trim(params%automsk) == 'order' )then
+                call set_nu_solvent_envelope(density_envelope, source='density_envelope')
+            else
+                call set_nu_solvent_envelope(active_envelope, source='final_pcg_support')
+            endif
+        else if( trim(params%automsk).ne.'no' )then
             ! evidence envelope from the live unaries: background and reference mask under automsk=nu when
             ! valid (density fallback), a diagnostic under automsk=density; null regime per set_nu_evidence_null_shell
             if( L_BENCH_GLOB ) t_envmask = tic()
             if( l_constrained ) call set_nu_evidence_null_shell(density_envelope, envelope_core, envelope_dilated, base_support)
             nu_envmask_file = string(NU_ENVMASK_FBODY)//int2str_pad(state,2)//string(MRC_EXT)
-            l_nu_envelope_valid = .false.
             call write_nu_evidence_envmask(params%nu_msk_sig, params%amsklp, vol_base_even%get_smpd(), &
                 &state, nu_envmask_file, mask_out=active_envelope, l_valid=l_nu_envelope_valid)
             if( trim(params%automsk) == 'nu' .and. l_nu_envelope_valid )then
+                if( present(support_kind) ) support_kind = 'nu'
                 call set_nu_solvent_envelope(active_envelope, source='nu_evidence_envelope')
                 write(logfhandle,'(A,I0)') &
                     &'>>> NU BACKGROUND: COARSEST CANDIDATE OUTSIDE THE NU EVIDENCE ENVELOPE, STATE ', state
@@ -141,6 +166,16 @@ contains
         call cleanup_nu_aux_images()
         call vol_aux_even%kill
         call vol_aux_odd%kill
+        if( present(support_out) .and. params%automsk == 'nu' )then
+            ! Evidence uses the bank's unaries, before label optimization or map composition.
+            call support_out%copy(active_envelope)
+            call vol_base_even%kill
+            call vol_base_odd%kill
+            call active_envelope%kill_bimg
+            call density_envelope%kill_bimg
+            call cleanup_nu_filter()
+            return
+        endif
         call optimize_nu_cutoff_finds()
         call nu_filter_vols(vol_even_nu, vol_odd_nu, vol_base_even, vol_base_odd)
         ! the base pair is filtered again by the composition: released only now
@@ -149,7 +184,12 @@ contains
         if( trim(params%automsk).ne.'no' )then
             ! The _nu_filt matching references carry the active envelope. In
             ! nu mode this is the current evidence mask, with density fallback.
-            if( trim(params%automsk) == 'order' )then
+            if( l_fixed .and. params%automsk == 'order' )then
+                call vol_even_nu%zero_env_background(density_envelope)
+                call vol_odd_nu%zero_env_background(density_envelope)
+                call vol_even_nu%mul(active_envelope)
+                call vol_odd_nu%mul(active_envelope)
+            else if( trim(params%automsk) == 'order' )then
                 ! The skirt median comes from density, before the order factor is applied.
                 call vol_even_nu%zero_env_background(density_envelope)
                 call vol_odd_nu%zero_env_background(density_envelope)
@@ -157,11 +197,14 @@ contains
                     &order_mask, order_stats)
                 order_mask_file = string(ORDER_ENVMASK_FBODY)//int2str_pad(state,2)//string(MRC_EXT)
                 if( order_stats%l_off )then
+                    if( present(support_out) ) call support_out%copy(density_envelope)
                     if( file_exists(order_mask_file) ) call del_file(order_mask_file)
                     call vol_even_nu%mul(density_envelope)
                     call vol_odd_nu%mul(density_envelope)
                 else
                     call order_mask%mul(density_envelope)
+                    if( present(support_out) ) call support_out%copy(order_mask)
+                    if( present(support_kind) ) support_kind = 'order'
                     call order_mask%write(order_mask_file, del_if_exists=.true.)
                     ! distributed workers read it through the matcher fallback
                     call wait_for_closure(order_mask_file)
@@ -179,16 +222,18 @@ contains
             endif
             call active_envelope%kill_bimg
             call density_envelope%kill_bimg
-            if( trim(params%automsk) /= 'order' )then
+            if( .not. l_fixed .and. trim(params%automsk) /= 'order' )then
                 write(logfhandle,'(A,I0,A,A)') '>>> NU REFERENCES: STATE ', state, ', MULTIPLIED BY THE ', &
                     &merge('NU EVIDENCE ENVELOPE', 'DENSITY ENVELOPE    ', &
                         &trim(params%automsk) == 'nu' .and. l_nu_envelope_valid)
             endif
         endif
-        call print_nu_filtmap_lowpass_stats()
-        if( NU_DEV_OUTPUT .and. params%part == 1 ) call analyze_filtmap_neighbor_continuity()
-        call write_nonuniform_outputs()
-        call record_nu_alignment_lowpass_limit()
+        if( .not. present(support_out) )then
+            call print_nu_filtmap_lowpass_stats()
+            if( NU_DEV_OUTPUT .and. params%part == 1 ) call analyze_filtmap_neighbor_continuity()
+            call write_nonuniform_outputs()
+            call record_nu_alignment_lowpass_limit()
+        endif
         call vol_even_nu%kill
         call vol_odd_nu%kill
         if( L_BENCH_GLOB .and. present(timings) ) call add_filter_split()

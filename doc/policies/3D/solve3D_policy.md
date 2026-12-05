@@ -1016,10 +1016,13 @@ The final reconstruction keeps NU filtering for `automsk=nu|order` and uses
 `filt_mode=none` otherwise.
 
 Final PCG uses unit shell weights and keeps the last sigma2 estimate committed
-by refinement for downstream matching. With ML regularization and active
-automasking after a cropped stage, a preliminary native-box reconstruction
+by refinement for downstream matching. With ML regularization and `automsk=density`
+after a cropped stage, a preliminary native-box reconstruction
 supplies the prior-free half-maps for the final density support. It uses the
-ordinary refinement budget. The shipped map uses the cold-solve budget of at
+ordinary refinement budget. Under `automsk=nu|order`, a spherical native
+half-pair supplies the NU bank on every final reconstruction. The master then
+uses the selected native envelope or its density fallback for both final solves.
+The shipped map uses the cold-solve budget of at
 least five iterations and derives its ML prior from the base pair's FSC.
 
 The final reconstruction does not apply fractional-update sampling or trailing

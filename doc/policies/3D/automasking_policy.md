@@ -11,7 +11,7 @@ and the PCG master's volume assembly. The public refinement modes are:
   envelope whenever the NU artifact is absent, incompatible, empty, or has an
   invalid evidence null
 - `automsk=order`: multiply the current density envelope by the soft envelope
-  of the ordered density derived from NU evidence, for the matching references
+  of the ordered density derived from NU evidence, for the matching references and the shared final reconstruction
 
 `automsk=nu|order` requires `filt_mode=nonuniform|nonuniform_lpset` in public and
 internal commands. Final native reconstruction preserves the refinement's NU
@@ -33,8 +33,7 @@ grow on each regeneration.
 
 Early consumers in iteration N use `nu_envmask3D_stateNN.mrc` written by
 iteration N-1. This intentional one-iteration lag applies to the matcher's
-reference fallback (PCG solve support is always the density envelope, see
-below). The current NU filtering pass
+reference fallback. Iterative PCG uses the density envelope. The current NU filtering pass
 derives a new evidence envelope and applies it immediately to the current
 `_nu_filt` references before publishing it for the following iteration. If
 generation does not produce a usable mask (empty evidence field, no
@@ -66,16 +65,15 @@ While NU references are not yet assembled, the matcher multiplies its
 references by the lagged order mask after subtracting the density envelope's
 skirt median, and falls back to the density envelope when either artifact is
 absent; like the density and NU fallbacks, it uses an artifact that exists and
-rescales it to the current box. The final reconstruction registers the order
-mask when compatible and otherwise the density envelope. PCG solve support and
-the FSC policy remain the density-mode policy.
+rescales it to the current box. The shared final reconstruction builds its own
+order mask at native sampling, as described below.
 
 In every mode the solvent region is the density envelope, built from the
 current base pair (maintainer, 2026-11-21). Under `automsk=order` the quantile
 and the core guard use the observed dense set alone, so the exact zero/zero
 voxels a density-constrained PCG pair carries outside its support never enter
 them, and the evidence margin enters only through ranks, so the global noise
-normalisation cancels. PCG must hold its support before it solves, so its FSC
+normalisation cancels. Iterative PCG holds its support before it solves, so its FSC
 is taken on the lag-one density envelope inside the estimator.
 
 When no usable lagged NU mask exists, `automsk=nu` uses the conservative
@@ -99,13 +97,12 @@ retains every density present at `envmsklp`, became the reference mask of
 
 ## Reconstruction and reference use
 
-On PCG, the conservative density envelope is installed as support for both
+During refinement, the conservative density envelope is installed as support for both
 the base and regularized solves under `automsk=density|nu|order`. It
 is made from the previous iteration's prior-free pair, never from a reference
 a prior shaped (`reconstruct3D_policy.md`, section 3).
 The mask therefore constrains the estimator and is not applied again to the
-diagnostic half maps. The NU-evidence envelope is never a solve support
-(review 2026-09-17): the evidence null of a constrained base pair is
+diagnostic half maps. Iterative PCG keeps density support because the evidence null of a constrained base pair is
 designated on the density envelope's dilation ring at full support weight,
 which lies outside an evidence envelope, so a NU-supported solve empties its
 own null, invalidates the next envelope and falls back to a density envelope
@@ -158,13 +155,16 @@ A state mask is compatible only when all three dimensions match the current
 cropped box and its sampling matches `smpd_crop`. Dimension-only checks are not
 sufficient across stage-dependent recropping or rescaling.
 
-Final reconstruction metadata prefers the NU artifact in `automsk=nu`, the
-order artifact in `automsk=order`, and falls back to the density artifact.
-Final maps are not masked again after the solve. Both final-reconstruction routes
-(direct, and the sigma-bootstrap route taken when the registration box differs
-from the native box) keep the refinement's NU `filt_mode` under
-`automsk=nu|order`, since those modes are valid only there; under
-`automsk=density` the shipped map is classical (`filt_mode=none`). The final
+In the shared final reconstruction, `automsk=nu|order` builds a fresh spherical
+prior-free pair from all eligible particles at native sampling, including when the
+last refinement used the same grid. Its FSC sets the native NU bank and, under
+ML regularization, the prior for its auxiliary pair. The master derives the
+requested envelope on that grid. Invalid NU evidence or a disabled order mask
+selects the native density envelope for that state. The master cold-solves the
+same worker sums on the selected support, measures FSC directly from these base
+halves, and uses that support for the regularized replay. The reference products
+and registered mask use the same frozen envelope. Under `automsk=density` the
+shipped map uses `filt_mode=none`. The final
 reconstruction takes all of its mask settings (`automsk`, the NU
 `filt_mode`, `nu_msk_sig`, `amsklp`) from the command line of the refinement it
 continues from, never from the calling workflow's parameters (maintainer,
@@ -176,8 +176,8 @@ the stage at which the requested mask starts ships on spherical support.
 - UI and parameter parsing expose `no|density|nu|order` for the 3D refinement
   programs and their internal reconstruction/assembly commands only;
   `automsk=nu|order` with a non-NU `filt_mode` is rejected.
-- PCG: density support for both solves in `density`, `nu` and `order`; sphere
-  only for the bootstrap without a density source; no phase randomization.
+- Iterative PCG uses density support in all three automask modes. Final NU and
+  order solves use the freshly selected native envelope.
 - Resolution text and logs state the method actually used (`FSC MODE`).
 - Current NU products carry the current valid NU-evidence envelope,
   otherwise the density fallback; the choice is logged per state.

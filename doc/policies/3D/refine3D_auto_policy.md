@@ -200,10 +200,13 @@ After refinement, `calc_final_rec` reconstructs all eligible particles at
 native sampling with postprocessing. It preserves the last refinement
 sigma2 estimate. The final PCG solve inherits `automsk` and uses
 `filt_mode=none` except when `automsk=nu|order` requires the NU mode.
-With active automasking, the prior-free half-maps supply the reference for
+With `automsk=density`, the prior-free half-maps supply the reference for
 the density envelope. At native registration sampling the previous pair
 already provides that reference. After cropped registration, a preliminary
 native-box reconstruction provides it for the final map and its FSC.
+With `automsk=nu|order`, fresh spherical native halves supply the NU evidence
+and order labels. The selected native mask or density fallback constrains the
+final base and replay, and the final base halves supply the FSC.
 
 Final-map postprocessing is classical global FSC/B-factor postprocessing. NU
 filtering is a refinement-reference feature, not a separate final-map

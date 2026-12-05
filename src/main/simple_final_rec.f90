@@ -27,7 +27,7 @@ end interface
 contains
 
     !> Reconstruct all eligible particles at native sampling, then register the maps in the project's out segment.
-    !! A cropped ML refinement with automasking needs a native-box base pair for the final solve's support.
+    !! NU and order supports are estimated from a fresh native half-pair inside the assembly.
     !! A weighted reconstruction uses the same state weight set for the solve and for map registration.
     subroutine calc_final_rec( params, spproj, projfile, cline_refine, xrec3D, l_postprocess, lp_snapshot )
         class(parameters),     intent(in)    :: params
@@ -39,12 +39,12 @@ contains
         real,                  intent(in)    :: lp_snapshot   !< planned low-pass fallback for the diagnostic snapshot
         type(cmdline)          :: cline_final
         type(state_weight_set) :: wset
-        type(string)           :: vol_name, stkname, vol_pproc, vol_mirr
+        type(string)           :: vol_name, stkname, vol_pproc, vol_mirr, automsk
         integer, allocatable   :: rec_rows(:)
         integer(int64)         :: wset_generation, wset_digest
         real                   :: smpd, mass, ess
         integer                :: ldim(3), state, pop, stkind, ind_in_stk, nptcls, reg_box, iptcl
-        logical                :: l_automsk
+        logical                :: l_nu_mask
         wset_generation = 0_int64
         wset_digest     = 0_int64
         write(logfhandle,'(A)') '>>>'
@@ -68,15 +68,17 @@ contains
         endif
         reg_box = params%box_crop
         if( cline_refine%defined('box_crop') ) reg_box = cline_refine%get_iarg('box_crop')
-        l_automsk = .false.
-        if( cline_refine%defined('automsk') ) l_automsk = cline_refine%get_carg('automsk') /= 'no'
-        if( l_automsk .and. reg_box > 0 .and. reg_box /= ldim(1) .and. final_stage_uses_ml_reg(cline_refine) )then
+        call final_rec_mask_settings(cline_refine, automsk, l_nu_mask)
+        if( automsk /= 'no' .and. .not. l_nu_mask .and. reg_box > 0 .and. reg_box /= ldim(1) &
+            &.and. final_stage_uses_ml_reg(cline_refine) )then
             write(logfhandle,'(A,I0,A,I0)') '>>> FINAL RECONSTRUCTION: NATIVE-BOX SUPPORT MAP, ', reg_box, ' -> ', ldim(1)
             call prep_final_rec_cline(params, projfile, cline_refine, .false., cline_final, initial_map=.true.)
             call cline_final%delete('maxits_rec')  ! the preliminary map uses the ordinary refinement budget
             call xrec3D%execute(cline_final)
         endif
-        call prep_final_rec_cline(params, projfile, cline_refine, l_postprocess, cline_final, initial_map=.false.)
+        call prep_final_rec_cline(params, projfile, cline_refine, l_postprocess, cline_final, initial_map=l_nu_mask)
+        ! Private master request. The preliminary cold solve uses the refinement budget.
+        if( l_nu_mask ) call cline_final%set('native_support', params%maxits_rec)
         write(logfhandle,'(A,I0)') '>>> FINAL PCG COLD-SOLVE ITERATION BUDGET: ', cline_final%get_iarg('maxits_rec')
         call xrec3D%execute(cline_final)
         if( .not. l_postprocess )then
@@ -336,8 +338,7 @@ contains
         if( cline_refine%defined('m_estimator') ) &
             &call child_cline%set('m_estimator', cline_refine%get_carg('m_estimator'))
         if( cline_refine%defined('state') ) call child_cline%set('state', cline_refine%get_iarg('state'))
-        ! automsk is inherited on BOTH routes: the shipped PCG map is estimated on the same
-        ! global support, with FSC from its base halves, as the last refinement iteration.
+        ! The final reconstruction inherits the last stage's choice of mask.
         if( cline_refine%defined('automsk') ) call child_cline%set('automsk', automsk)
         if( l_nu_mask )then
             ! automsk=nu|order is valid only in an NU filter mode, including

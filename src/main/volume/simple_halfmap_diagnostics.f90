@@ -57,12 +57,14 @@ contains
 
     !> Evaluate the half-map FSC, cFAR, and Nyquist-clamped FSC=0.5/0.143 resolutions of one real-space
     !! pair as supplied. The solve support is reported alongside the curve.
-    subroutine evaluate_halfmap_pair( params, state, even, odd, diagnostics, support_kind )
+    subroutine evaluate_halfmap_pair( params, state, even, odd, diagnostics, support_kind, with_cfar )
         class(parameters),                intent(in)              :: params
         integer,                          intent(in)              :: state
         class(image),                     intent(in)              :: even, odd
         type(halfmap_diagnostics_result), intent(out)             :: diagnostics
         character(len=*),                 optional, intent(in)    :: support_kind
+        logical, optional, intent(in) :: with_cfar
+        logical                     :: l_cfar
         type(image)                 :: work_even, work_odd
         type(fsc_area_score_result) :: cones
         real, allocatable           :: res(:)
@@ -73,15 +75,20 @@ contains
         call work_even%copy(even)
         call work_odd%copy(odd)
         allocate(diagnostics%fsc(nyq), source=0.)
-        ! calc_fsc_area_score converts the work maps to Fourier space in place,
-        ! so the radial FSC below reads the same representation
-        call cones%new(work_even, CFAR_NDIRS, CFAR_CONE_HALF_ANGLE_DEG, CFAR_FSC_THRESHOLD, &
-            &CFAR_MIN_COUNT)
-        call cones%calc_fsc_area_score(work_even, work_odd)
-        diagnostics%cfar = cones%cfar
-        write(logfhandle,'(A)') log_item('FSC (STATE '//int2str(state)//')', &
-            &trim(diagnostics%fsc_mode)//', cFAR '//fmt_dec(cones%cfar, 4))
-        call cones%kill
+        l_cfar = .true.
+        if( present(with_cfar) ) l_cfar = with_cfar
+        if( l_cfar )then
+            ! The cone calculation also puts the work maps in Fourier space.
+            call cones%new(work_even, CFAR_NDIRS, CFAR_CONE_HALF_ANGLE_DEG, CFAR_FSC_THRESHOLD, CFAR_MIN_COUNT)
+            call cones%calc_fsc_area_score(work_even, work_odd)
+            diagnostics%cfar = cones%cfar
+            write(logfhandle,'(A)') log_item('FSC (STATE '//int2str(state)//')', &
+                &trim(diagnostics%fsc_mode)//', cFAR '//fmt_dec(cones%cfar, 4))
+            call cones%kill
+        else
+            call work_even%fft
+            call work_odd%fft
+        endif
         call work_even%fsc(work_odd, diagnostics%fsc)
         res = get_resarr(params%box_crop, params%smpd_crop)
         call get_resolution(diagnostics%fsc, res, diagnostics%res_fsc05, diagnostics%res_fsc0143)
@@ -145,7 +152,7 @@ contains
         support_kind_here = merge('density', 'sphere ', l_constrained)
         if( present(support_kind) ) support_kind_here = trim(support_kind)
         select case(trim(support_kind_here))
-            case('none','sphere','density','nu','explicit')
+            case('none','sphere','density','nu','order','explicit')
             case default
                 THROW_HARD('invalid support kind for the support provenance sidecar')
         end select
@@ -187,7 +194,7 @@ contains
                 select case(trim(support_here))
                     case('none','sphere')
                         l_constrained = .false.
-                    case('density','nu','explicit')
+                    case('density','nu','order','explicit')
                         l_constrained = .true.
                     case default
                         l_found = .false.

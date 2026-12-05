@@ -154,7 +154,7 @@ shifts, state assignments, half assignments, CTF parameters, phase shifts and
 Neither objective weights the shells by a noise spectrum (section 8).
 `mskdiam` supplies the spherical fallback support and `pgrp` is applied by
 coordinate replication. `automsk=density|nu|order` selects the conservative
-density envelope as global solve support.
+density envelope during refinement. The shared final solve selects its support at native sampling (section 3).
 
 Under `m_estimator=flex` the project's state weight set replaces the hard state
 labels (2026-10-07). The set decides which states a particle is a member of
@@ -396,9 +396,7 @@ calculated directly from the prior-free base halves. The `>>> FSC MODE` line
 in the resolution report identifies their solve support. This is a
 deliberate, reported choice, not a claim that a constrained estimate is free
 of masked-FSC bias.
-With `automsk=nu|order` the same contract holds: the density envelope is the
-support of both solves, and the NU-evidence envelope is never installed as a
-solve support (review 2026-09-17). The evidence null of a constrained base pair
+During refinement with `automsk=nu|order`, the density envelope supports both solves. The evidence null of a constrained base pair
 lies on the density envelope's dilation ring, outside an evidence envelope, so
 an evidence-supported solve would empty its own null, invalidate the next
 envelope and fall back to a density envelope derived from a map that is zero
@@ -422,7 +420,11 @@ The original-sampling final reconstructions launched by `solve3D` and
 five; a larger user-supplied `maxits_rec` remains in force. An explicit
 positive `rtol` may still stop a converged solve earlier. Ordinary refinement
 iterations keep the default budget of two iterations from a state-free start
-(the calibrated regime).
+(the calibrated regime). For a shared final reconstruction with `automsk=nu|order`,
+the master first solves a spherical pair at native sampling with the refinement
+budget. The native NU bank derives the selected envelope, with native density
+as fallback. Both the final base solve and its optional replay use this fixed
+support. The FSC report identifies the actual base support for each state.
 
 Automatic final-map sharpening estimates its Guinier B-factor from the
 unregularized half-pair average (`_even_unfil/_odd_unfil`) between

@@ -47,18 +47,17 @@ the stashed pair. The source pair is the setup pair.
 
 - The sphere of `mskdiam` is the only NU domain; callers never pass a density mask or a logical
   envelope as support.
-- All active automask modes use the lagged density envelope for global PCG support.
+- All active automask modes use the lagged density envelope for iterative PCG support.
   FSC uses the prior-free base halves directly. The NU filter writes the current pair's density
   envelope as `automask3D_stateNN.mrc`. Under `automsk=density`, and as the `nu` fallback,
   this envelope clamps the filter background and multiplies the `_nu_filt` references.
 - `automsk=order` keeps the density clamp and derives `E` times the soft envelope of the ordered set
   (evidence margin at the guarded quantile over the observed density core, closed by the evidence
   envelope's morphology in Angstrom at the pair's sampling) from current evidence. Subtract the density
-  skirt median before applying it. The order artifact is a reference mask, never an FSC or PCG support.
+  skirt median before applying it. The shared final PCG builds the order mask at native sampling for its solve support.
 - The NU-evidence envelope (`nu_envmask3D_stateNN.mrc`, `write_nu_evidence_envmask`) is a
   diagnostic under `automsk=density`; under `automsk=nu`, when valid, it is the clamp and reference mask
-  and the `vol_msk` the final reconstruction registers (`simple_final_rec.f90`; density fallback). It is never NU support and never
-  the PCG solve support. Which mask plays which role is decided in `nonuniform_filter_state`.
+  and the `vol_msk` the final reconstruction registers (`simple_final_rec.f90`; density fallback). The shared final PCG uses the freshly built native evidence envelope as solve support. Which mask plays which role is decided in `nonuniform_filter_state`.
 - An envelope-constrained base pair (PCG density support) gets a Euclidean null shell
   (`set_nu_evidence_null_shell`: labels free on the density envelope, null statistics on its
   dilation ring).

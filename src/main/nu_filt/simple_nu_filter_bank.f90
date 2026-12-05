@@ -260,7 +260,7 @@ contains
         end do
         !$omp end parallel do
         deallocate(sel)
-        ! background clamp: outside the density envelope (no signal:
+        ! background clamp: outside the selected solvent envelope (no signal:
         ! unreconstructed under the PCG support, solvent on gridding) the
         ! label is the coarsest candidate. Applied before Potts smoothing as
         ! the intended initialization AND re-applied after: the smoothing
@@ -269,7 +269,7 @@ contains
         if( nu_l_solvent_clamp )then
             call apply_nu_solvent_clamp(n_clamped)
             if( nu_l_report ) write(logfhandle,'(A,I0,A)') &
-                &'>>> NU BACKGROUND CLAMP: ', n_clamped, ' support voxels outside the density envelope set to the coarsest candidate'
+                &'>>> NU BACKGROUND CLAMP: ', n_clamped, ' support voxels set to the coarsest candidate outside '//trim(nu_solvent_clamp_source)
         endif
         if( NU_DEV_OUTPUT .and. nu_l_report ) call log_nu_aux_replacement_margin_stats()
         if( NU_DEV_OUTPUT .and. nu_l_report ) &

@@ -56,6 +56,7 @@ contains
         call test_trailing_weight_identity()
         call test_empty_state_carried()
         call test_request_settings()
+        call test_native_final_support()
         call simple_chdir(root)
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine run_all_rec3D_service_lib_tests
@@ -223,6 +224,52 @@ contains
         call xrec3D%execute(cline)
         call cline%kill
     end subroutine run_rec3D
+
+    !> No-ML ending on a native grid: each state's native mask must reproduce its
+    !! prior-free halves when installed explicitly on an independent reconstruction.
+    subroutine test_native_final_support()
+        use simple_parameters, only: parameters
+        use simple_final_rec, only: calc_final_rec
+        use simple_fileio, only: file_exists
+        use simple_defs_fname, only: NU_ENVMASK_FBODY, AUTOMASK_FBODY, MRC_EXT
+        class(parameters), allocatable :: params
+        class(sp_project), allocatable :: project
+        class(cmdline), allocatable    :: stage
+        type(commander_rec3D)          :: rec
+        type(string)                   :: mask, half
+        character(len=2)               :: state_id
+        character(len=16)              :: args(5)
+        integer :: i, state
+        call make_project('native_support', [(conformer(i),i=1,FLEX_PHANTOM_NPTCLS)])
+        allocate(params, project, stage)
+        params%pgrp     = 'c1'
+        params%nstates  = NSTATES
+        params%nthr     = NTHR
+        params%mskdiam  = FLEX_PHANTOM_MSKDIAM
+        params%box_crop = FLEX_PHANTOM_BOX
+        call stage%set('automsk', 'nu')
+        call stage%set('filt_mode', 'nonuniform')
+        call stage%set('ml_reg', 'no')
+        call calc_final_rec(params, project, string('phantom.simple'), stage, rec, .false., CORR_LP)
+        args = [character(len=16) :: '1','oracle_mask.mrc','cc','no','5']
+        do state = 1, NSTATES
+            write(state_id,'(I2.2)') state
+            mask = NU_ENVMASK_FBODY//state_id//MRC_EXT
+            if( .not. file_exists(mask) ) mask = AUTOMASK_FBODY//state_id//MRC_EXT
+            call simple_copy_file(mask, string('oracle_mask.mrc'))
+            half = state_map_fname(state, '_even_unfil')
+            call simple_copy_file(half, half//'.native')
+            half = state_map_fname(state, '_odd_unfil')
+            call simple_copy_file(half, half//'.native')
+            args(1) = state_id
+            call run_rec3D(.false., [character(len=12) :: 'state','mskfile','objfun','ml_reg','maxits_rec'], args)
+            call assert_true(files_identical(half, half//'.native'), 'native odd half matches explicit-mask solve')
+            half = state_map_fname(state, '_even_unfil')
+            call assert_true(files_identical(half, half//'.native'), 'native even half matches explicit-mask solve')
+        enddo
+        call stage%kill
+        call project%kill
+    end subroutine test_native_final_support
 
     !> 0/1 weights equal to the hard labels give the hard run's state maps and half maps byte for byte, also
     !! when every third particle carries w_other for the other state: a weight outside the particle's 95% of

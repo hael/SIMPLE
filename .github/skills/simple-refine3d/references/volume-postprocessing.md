@@ -49,7 +49,8 @@ volumes it writes.
 - Compatibility is box plus sampling equality, not just dimensions.
 - Nonuniform filtering always uses spherical support from `mskdiam`, constructed
   internally by `setup_nu_dmats`.
-- Active automasking uses density support for global PCG. The selected density,
+- Iterative PCG uses density support. Shared final PCG builds its selected NU or
+  order envelope at native sampling, with native density as fallback. The selected density,
   NU or order envelope masks the matching references. Focused PCG with an
   explicit `mskfile` requires `automsk=no`.
 - `automsk=tight` is a real policy value (Otsu tightness) and should not be

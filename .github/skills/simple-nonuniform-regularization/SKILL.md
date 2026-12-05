@@ -41,7 +41,8 @@ reference volumes.
 - Keep spherical support as an invariant of `setup_nu_dmats`: it accepts
   `mskdiam` in Angstrom and constructs the logical sphere internally. Do not
   reintroduce caller-supplied automasks or arbitrary logical support.
-- Active automasking uses density support for global PCG. Calculate FSC from
+- Active automasking uses density support for iterative PCG. The shared final PCG builds the
+  selected envelope from native halves. Calculate FSC from
   the prior-free base halves. Use the selected density, NU or order envelope
   for matching references. Check reused masks with `state_mask_is_compatible`.
 - Preserve parity across execution modes by changing the shared
@@ -139,8 +140,8 @@ The intended behavior is:
 
 `automsk=order` derives a guarded envelope of the ordered density from current
 NU evidence on the observed density core (morphology lengths in Angstrom, so a
-downscaled stage gets the same envelope). The density envelope supplies the background median,
-FSC mask and PCG support. Test the array-level `order_mask` suite and a refinement
+downscaled stage gets the same envelope). The density envelope supplies the background median
+and iterative PCG support. FSC comes from the base halves. Test the array-level `order_mask` suite and a refinement
 run. `nu_filt3D automsk=order` is the offline path.
 
 ## Language To Prefer
@@ -159,5 +160,5 @@ Avoid:
 - describing nonuniform filtering as a particle-domain regularizer
 - conflating `filt_mode=nonuniform` with FSC or uniform low-pass filtering
 - implying density automasks define the NU objective domain
-- using the NU-evidence envelope as NU objective support or as the PCG solve support
+- using the NU-evidence envelope as NU objective support or as iterative PCG support
 - implying `_nu_filt` volumes replace the base reconstruction outputs

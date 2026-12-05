@@ -130,10 +130,11 @@ are reduced; the sequence above is the same.
 
 ## Resolution estimate
 
-The FSC between the even and odd maps is computed on the halves as solved,
-on the PCG solve support (the `mskdiam` sphere or the density envelope): no
-post-hoc mask and no phase-randomization correction, because the support is
-part of the estimator rather than applied to its result. Resolution is quoted at FSC 0.143 and 0.5. A
+The FSC is computed directly from the prior-free even and odd maps. During
+refinement PCG uses the `mskdiam` sphere or the density envelope. The shared
+final reconstruction rebuilds a requested NU or order envelope at native
+sampling and uses it as the solve support, with density as fallback. Resolution
+is quoted at FSC 0.143 and 0.5. A
 directional diagnostic, the conical FSC area ratio (cFAR), computes the FSC
 inside 256 cones of half-angle 20 degrees and reports the ratio of the
 smallest to the largest shell-weighted area under the curve: 1 is isotropic,

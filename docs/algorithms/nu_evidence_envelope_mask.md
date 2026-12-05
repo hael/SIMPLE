@@ -222,8 +222,10 @@ threshold, or use a different null model before consuming the envelope.
 The evidence envelope is selected from cross-half agreement, which makes it
 unsuitable for FSC solvent correction: the FSC would then be computed inside a
 region chosen for half-map agreement, biasing it upward. With automasking enabled,
-the density envelope supplies global PCG support. The FSC uses the resulting
-base halves directly. The NU objective uses the spherical `mskdiam` support.
+the density envelope supports iterative PCG. The shared final reconstruction
+rebuilds the requested NU or order envelope from native spherical halves and
+uses it as PCG support, with native density as fallback. Its FSC is measured
+directly from the final prior-free halves on this support. The NU objective uses the spherical `mskdiam` support.
 
 ## Implementation
 

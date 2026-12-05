@@ -625,7 +625,7 @@ contains
         type(image_msk)                  :: state_support_msk, density_mask
         logical                          :: l_state_support, l_base_support_constrained, l_nu_base_constrained
         logical                          :: l_has_updates, l_sample_seed, l_chain_carry, l_even_chain, l_odd_chain
-        logical                          :: l_shipped_support_constrained
+        logical                          :: l_shipped_support_constrained, l_native_support
         ! atm_prior=yes: the prior shared by both half operators, its strength and the products of the current state
         type(rec_atomic_prior), target      :: atm_prior
         type(image)                         :: atm_res
@@ -640,6 +640,7 @@ contains
 
         if( L_BENCH_GLOB ) t_bench = tic()
         allocate(even_job%recop, odd_job%recop, even_job%result, odd_job%result)
+        l_native_support = cline%defined('native_support')
         l_refinement = .false.
         if( present(refinement) ) l_refinement = refinement
         call validate_rec_common(params)
@@ -811,17 +812,19 @@ contains
                         &'; this iteration uses the current sample only')
                 endif
             endif
-            ! one solve support per state (build_rec_state_support)
-            if( L_BENCH_GLOB ) t_bench = tic()
-            call build_rec_state_support(params, state, state_support_msk, l_state_support, state_support_kind)
-            if( L_BENCH_GLOB ) bt%rt_support = bt%rt_support + toc(t_bench)
-            l_base_support_constrained = l_state_support
-            base_support_kind = 'sphere'
-            if( l_base_support_constrained ) base_support_kind = state_support_kind
             chain_written = .false.
             chain_mass    = 0.0_dp
             chain_contrib = 0
             l_atm_resolved = .false.
+            if( l_native_support )then
+                call build_native_final_support()
+            else
+                if( L_BENCH_GLOB ) t_bench = tic()
+                call build_rec_state_support(params, state, state_support_msk, l_state_support, state_support_kind)
+                if( L_BENCH_GLOB ) bt%rt_support = bt%rt_support + toc(t_bench)
+            endif
+            l_base_support_constrained = l_state_support
+            base_support_kind = state_support_kind
             call reduce_solve_state_pair(state, half_even, half_odd, n_even, n_odd, 'base', &
                 &atm_even=atm_even, atm_odd=atm_odd)
             ! the chain pair written by the base reductions is published by its manifest, last
@@ -878,7 +881,7 @@ contains
             endif
             time_map_output = 0.0_dp
             time_nu_filter  = 0.0_dp
-            if( params%oritype == 'ptcl3D' ) call begin_reference_set(fname_vol)
+            if( params%oritype == 'ptcl3D' .and. .not. l_native_support ) call begin_reference_set(fname_vol)
             ! the prior-free base pair, also as the _unfil pair its readers take (postprocessing, start volumes,
             ! fractionate_model) whatever the regularization
             fname_even_unfil = refine3D_state_halfvol_fname(state, 'even', unfil=.true.)
@@ -954,7 +957,7 @@ contains
                 call nonuniform_filter_state(params, state, half_even, half_odd, &
                     &ml_even, ml_odd, nu_aux_member(params), &
                     &res0143s(state), res05s(state), fname_vol, eonames, align_lps(state), timings=bt%nu, &
-                    &base_support=state_support_msk, l_base_constrained=l_nu_base_constrained)
+                    &base_support=state_support_msk, l_base_constrained=l_nu_base_constrained, use_final_support=l_native_support)
                 time_nu_filter = real(toc(t_state_phase),dp)
             endif
             eonames(1) = fname_even
@@ -1046,6 +1049,45 @@ contains
         if( present(bench) ) bench = bt
 
     contains
+
+        !> Derive one state's support entirely from this native accumulation. No artifact or
+        !! cutoff from the preceding refinement participates, even when its box was already native.
+        subroutine build_native_final_support()
+            type(image)                      :: seed_even, seed_odd, aux_even, aux_odd
+            type(halfmap_diagnostics_result) :: diag
+            integer(timer_int_kind) :: t_support
+            integer :: nseed_even, nseed_odd, final_budget
+            call state_support_msk%kill_bimg
+            l_state_support = .false.
+            state_support_kind = 'sphere'
+            write(logfhandle,'(A)') log_item('FINAL PCG SUPPORT', 'building '//trim(params%automsk)//&
+                &' from native spherical halves, state '//int2str(state))
+            final_budget = params%maxits_rec
+            params%maxits_rec = cline%get_iarg('native_support')
+            call reduce_solve_state_pair(state, seed_even, seed_odd, nseed_even, nseed_odd, 'support')
+            params%maxits_rec = final_budget
+            if( min(nseed_even, nseed_odd) > 0 )then
+                if( L_BENCH_GLOB ) t_support = tic()
+                call evaluate_halfmap_pair(params, state, seed_even, seed_odd, diag, 'sphere', with_cfar=.false.)
+                if( L_BENCH_GLOB ) bt%rt_support = bt%rt_support + toc(t_support)
+                if( nu_aux_member(params) )then
+                    call reduce_solve_state_pair(state, aux_even, aux_odd, nseed_even, nseed_odd, 'supp_ml', &
+                        &diag%fsc, seed_even, seed_odd)
+                endif
+                if( L_BENCH_GLOB ) t_support = tic()
+                if( params%oritype == 'ptcl3D' ) call begin_reference_set(refine3D_state_vol_fname(state))
+                call nonuniform_filter_state(params, state, seed_even, seed_odd, aux_even, aux_odd, &
+                    &nu_aux_member(params), diag%res_fsc0143, diag%res_fsc05, &
+                    &support_out=state_support_msk, support_kind=state_support_kind)
+                if( L_BENCH_GLOB ) bt%rt_support = bt%rt_support + toc(t_support)
+                l_state_support = .true.
+                write(logfhandle,'(A)') log_item('FINAL PCG SUPPORT', 'state '//int2str(state)//', native '//&
+                    &trim(state_support_kind)//' envelope constrains base and replay')
+            endif
+            call diag%kill
+            call seed_even%kill
+            call seed_odd%kill
+        end subroutine build_native_final_support
 
         !> Population-rule weights of one state's chain pair (class-average and
         !! reconstruct3D partials note, Section 4.1). The chain's represented
@@ -1648,11 +1690,12 @@ contains
                 bt%rt_solve(ikind) = bt%rt_solve(ikind) + toc(t_pair)
                 if( even_job%ready ) bt%rt_half_solve(1,ikind) = bt%rt_half_solve(1,ikind) + even_job%time_solve
                 if( odd_job%ready  ) bt%rt_half_solve(2,ikind) = bt%rt_half_solve(2,ikind) + odd_job%time_solve
-                bt%niters(:,ikind) = bt%niters(:,ikind) + [even_job%niters, odd_job%niters]
+                if( solve_kind == 'base' .or. solve_kind == 'ml' ) &
+                    &bt%niters(:,ikind) = bt%niters(:,ikind) + [even_job%niters, odd_job%niters]
                 t_pair = tic()
             endif
 
-            if( .not. present(fsc_prior) .and. params%l_atm_prior )then
+            if( solve_kind == 'base' .and. params%l_atm_prior )then
                 ! atm_prior=yes: the model on the prior-free pair, the prior on both operators, the cold solve
                 ! again into the atm pair; the prior-free pair is the base pair (FSC, products under _base)
                 if( even_job%ready .and. odd_job%ready )then
@@ -1826,11 +1869,12 @@ contains
                     call job%recop%add_raw_accum(fname, job%state, job%eo, part_here, params%nparts, &
                         &provenance, n_part, mass=part_mass, wset_id=part_wset_id, rt_sum=rt_sum_part)
                     if( any(part_wset_id /= wset_id) ) THROW_HARD('a raw PCG part belongs to another state weight set')
-                    ! read once (the regularized pair reuses the operator): deleted now, a node's page cache
-                    ! drops it before writeback instead of flushing gigabytes to disk under the solves
-                    !$omp critical(rec_raw_file_access)
-                    call del_file(fname)
-                    !$omp end critical(rec_raw_file_access)
+                    ! The native support prepass leaves each part for the final base reduction.
+                    if( job%solve_kind /= 'support' )then
+                        !$omp critical(rec_raw_file_access)
+                        call del_file(fname)
+                        !$omp end critical(rec_raw_file_access)
+                    endif
                     job%nptcls   = job%nptcls   + n_part
                     job%mass     = job%mass     + part_mass
                     job%time_sum = job%time_sum + rt_sum_part
