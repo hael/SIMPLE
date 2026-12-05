@@ -1,0 +1,2892 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Documentation for the SIMPLE cryo-EM image processing and reconstruction platform.">
+      
+      
+      
+        <link rel="canonical" href="https://hael.github.io/SIMPLE/algorithms/fractionate_model.html">
+      
+      
+        <link rel="prev" href="dose_filter3D.html">
+      
+      
+        <link rel="next" href="motion_correction.html">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/SIMPLE_favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Fractionate Model: Particle Re-extraction - SIMPLE</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#fractionate-model-particle-re-extraction" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../index.html" title="SIMPLE" class="md-header__button md-logo" aria-label="SIMPLE" data-md-component="logo">
+      
+  <img src="../assets/images/SIMPLE_logo.png" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            SIMPLE
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Fractionate Model: Particle Re-extraction
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/hael/SIMPLE" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    hael/SIMPLE
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../index.html" title="SIMPLE" class="md-nav__button md-logo" aria-label="SIMPLE" data-md-component="logo">
+      
+  <img src="../assets/images/SIMPLE_logo.png" alt="logo">
+
+    </a>
+    SIMPLE
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/hael/SIMPLE" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    hael/SIMPLE
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SIMPLE
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../installation.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Algorithms
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Algorithms
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SIMPLE: the algorithms
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="automatic_gain_flip.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Automatic Gain-Reference Flip Detection
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="center_ptcls.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Centring Particles at Scale
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="class_student.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The Class Student
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="continuous_inplane_refinement_solve2D.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Continuous In-Plane Refinement
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="ctf_estimation.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CTF Modeling and Estimation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="dose_filter3D.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dose-Series Accumulation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fractionate Model: Particle Re-extraction
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="fractionate_model.html" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fractionate Model: Particle Re-extraction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#problem" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Problem
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Model
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#algorithm" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Algorithm
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Algorithm">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#recenter-the-extraction-boxes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Recenter the extraction boxes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#prepare-the-movie" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Prepare the movie
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#extract-motion-corrected-particle-frames" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Extract motion-corrected particle frames
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#sum-frame-blocks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sum frame blocks
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#outputs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Outputs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#reconstruction-after-extraction" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reconstruction after extraction
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#dose-series-export" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dose-series export
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#raw-fraction-fsc-diagnostics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Raw fraction FSC diagnostics
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#accumulated-interval-maps" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Accumulated interval maps
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exporting-voxel-features" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Exporting voxel features
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#per-voxel-evenodd-analysis" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Per-voxel even/odd analysis
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rationale" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rationale
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#implementation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Implementation
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#class-averages-from-2d-particle-metadata" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Class averages from 2D particle metadata
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="motion_correction.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference-free Motion Correction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="nonuniform_filtering.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Nonuniform Filtering
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="nu_evidence_envelope_mask.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NU-Evidence Envelope Masking
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="order_envelope_mask.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ordered Density Masking
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="particle_picking.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Particle Picking
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="pose_student.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The Pose Student
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="reconstruction.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cartesian 3D Reconstruction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="refine2d_class_averaging.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Refine2D and CTF-Aware Class Averaging
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="refine3d.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Iterative 3D Refinement
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="refine3d_local.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local 3D Refinement
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="sampling_and_fractional_updates.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sampling and Fractional Updates
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="solve2d.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Solve2D: De Novo 2D Class-Average Determination
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="solve3d.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Solve3D: De Novo 3D Map Determination
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="streaming_pipeline.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Online Streaming Pipeline
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_23" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_23" id="__nav_3_23_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Heterogeneity analysis
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_23_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_23">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Heterogeneity analysis
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="heterogeneity_analysis/index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Heterogeneity Analysis
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="heterogeneity_analysis/classify3d_refs.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference-Guided 3D Classification (classify3D_refs)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="heterogeneity_analysis/flex_pca.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Projection-Aware Flex PCA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="heterogeneity_analysis/refine3d_states.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conformational State Refinement (refine3D_states)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="heterogeneity_analysis/refine3d_states_cavgs.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Class-Average State Refinement (refine3D_states_cavgs)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_24" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_24" id="__nav_3_24_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Single
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_24_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_24">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Single
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="single/index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SINGLE: atomic models of nanoparticles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="single/atomic_density_model.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The species-agnostic atomic density model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="single/atomicity_prior.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Atomicity prior in PCG reconstruction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guides
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Guides
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guides
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/project_workflows.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Project workflows
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/relocating_project_data.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Relocating project data
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/simulated_workflows.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Simulated Validation Workflows
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Command reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/reconstruct3D_wave.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    reconstruct3D_wave — Reconstruct Under a Wave Model of the Image
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/reproject.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    reproject — Generate Projections from a Volume
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/simulate_movie.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    simulate_movie — Simulate a Movie and Micrograph
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/simulate_particles.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    simulate_particles — Simulate Boxed Particle Images
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/simulate_scattering.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    simulate_scattering — Simulate Wave-Scattering Images
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/update_project.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    update_project
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Release notes
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Release notes
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../release_notes/index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Release notes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tutorials
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Tutorials
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tutorials
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_7_2" id="__nav_7_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Betagal
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Betagal
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/betagal/index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SIMPLE tutorial: from movies to a 3D map
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#problem" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Problem
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Model
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#algorithm" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Algorithm
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Algorithm">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#recenter-the-extraction-boxes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Recenter the extraction boxes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#prepare-the-movie" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Prepare the movie
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#extract-motion-corrected-particle-frames" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Extract motion-corrected particle frames
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#sum-frame-blocks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sum frame blocks
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#outputs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Outputs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#reconstruction-after-extraction" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reconstruction after extraction
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#dose-series-export" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dose-series export
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#raw-fraction-fsc-diagnostics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Raw fraction FSC diagnostics
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#accumulated-interval-maps" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Accumulated interval maps
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exporting-voxel-features" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Exporting voxel features
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#per-voxel-evenodd-analysis" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Per-voxel even/odd analysis
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rationale" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rationale
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#implementation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Implementation
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#class-averages-from-2d-particle-metadata" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Class averages from 2D particle metadata
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="fractionate-model-particle-re-extraction">Fractionate Model: Particle Re-extraction<a class="headerlink" href="#fractionate-model-particle-re-extraction" title="Permanent link">&para;</a></h1>
+<h2 id="problem">Problem<a class="headerlink" href="#problem" title="Permanent link">&para;</a></h2>
+<p>After particle alignment, the extraction coordinates can be improved using
+the translations already estimated for each particle. Returning to the raw
+movie also makes it possible to produce separate particle datasets for short
+intervals of the exposure, while correcting the motion within each interval.</p>
+<p><code>fractionate_model</code> performs this re-extraction using a saved binary motion
+model, then reconstructs each interval from saved 3D poses and exports raw
+FSC diagnostics by default. With <code>oritype=ptcl2D</code>, it instead generates class
+averages from saved 2D alignments and classes. Its polynomial refit uses the
+existing patch measurements.
+The application does not compare movie particles with reference images,
+estimate new trajectories, or write a newly refined motion model.</p>
+<p>This is distinct from <a href="motion_correction.html">reference-free motion correction</a>,
+which estimates the initial global and local motion. The
+<a href="https://github.com/hael/SIMPLE/blob/master/doc/policies/fractionate_model_policy.md">workflow policy</a> owns the current
+execution, scientific, project and output contracts; this chapter explains the
+algorithm.</p>
+<h2 id="model">Model<a class="headerlink" href="#model" title="Permanent link">&para;</a></h2>
+<p>Let <code>g(t)</code> be the stored global drift and <code>d_p(t)</code> the stored local displacement
+at patch center <code>p</code>. All displacements are in pixels of the scaled movie.
+The reference frame <code>r</code> is the saved model's fixed frame, not the start of
+each output block. Global drift is re-referenced as</p>
+<div class="arithmatex">\[
+G(t)=g(t)-g(r).
+\]</div>
+<p>When the saved patch model was accepted and its measurements are available,
+each component of local motion is fitted to <code>d_p(t) - d_p(r)</code> by unweighted
+least squares, solved by SVD. The 18 basis functions are</p>
+<div class="arithmatex">\[
+\begin{gathered}
+\{1,x,x^2,y,y^2,xy\}\times\{\tau,\tau^2,\tau^3\},\\
+\tau=t-r,\qquad
+x=\frac{X-1}{N_x-1}-\frac12,\qquad
+y=\frac{Y-1}{N_y-1}-\frac12.
+\end{gathered}
+\]</div>
+<p><code>X,Y</code> are one-based pixel coordinates and <code>Nx,Ny</code> are the scaled movie
+dimensions. Denote the fitted vector field by <code>L(X,Y,t)</code>. The time basis
+makes <span class="arithmatex">\(L(X,Y,r)=0\)</span>. If patch correction was rejected or is unavailable,
+<span class="arithmatex">\(L=0\)</span> and only global drift is applied. Refitting updates the in-memory
+coefficients and per-axis fit RMSDs; it does not alter the measured offsets,
+change the saved reference-frame metadata, or perform a new acceptance test.</p>
+<p>The saved coefficients are not reused because they follow an export
+convention (fitted relative to the first frame) rather than the reference
+frame <code>r</code>. Refitting the stored patch measurements at <code>r</code> gives the same
+unweighted fit that produced the micrograph. More generally, the persisted
+model does not depend on a particular reference frame: the stage-drift and
+local offsets can be re-referenced to any convention and the polynomial
+refitted from them.</p>
+<p>For a particle centered at <code>c</code>, the applied motion comes from
+<span class="arithmatex">\(G(t)+L(c,t)\)</span>. Local deformation is evaluated once at the particle center:
+each particle frame receives a translation, not a pixelwise deformation
+across the particle box.</p>
+<h2 id="algorithm">Algorithm<a class="headerlink" href="#algorithm" title="Permanent link">&para;</a></h2>
+<h3 id="recenter-the-extraction-boxes">Recenter the extraction boxes<a class="headerlink" href="#recenter-the-extraction-boxes" title="Permanent link">&para;</a></h3>
+<p>Both particle fields are read independently and keep their own metadata,
+with congruent row counts. In 3D mode retain particles active in both fields;
+in 2D mode use the <code>ptcl2D</code> selection. Select the existing particle translation
+<code>s</code> from the requested orientation segment
+(3D by default), and round it to an integer vector <code>k</code>:</p>
+<div class="arithmatex">\[
+\begin{aligned}
+k &amp;= \operatorname{nint}(s),\\
+\mathrm{corner}_{\mathrm{new}} &amp;= \mathrm{corner}_{\mathrm{old}}-k,\\
+\mathrm{shift}_{\mathrm{2D,new}} &amp;= \mathrm{shift}_{\mathrm{2D,old}}-k,\\
+\mathrm{shift}_{\mathrm{3D,new}} &amp;= \mathrm{shift}_{\mathrm{3D,old}}-k.
+\end{aligned}
+\]</div>
+<p>Both residual translations receive the same correction. If the box size
+changes, add <span class="arithmatex">\((\mathrm{box}_{\mathrm{old}}-\mathrm{box}_{\mathrm{new}})/2\)</span> to the new corner to preserve its center.
+These coordinates are zero-based in the scaled-movie coordinate system.
+By convention, particle shifts are also in scaled-movie pixels, so a
+translation and a box corner can be combined without conversion.</p>
+<h3 id="prepare-the-movie">Prepare the movie<a class="headerlink" href="#prepare-the-movie" title="Permanent link">&para;</a></h3>
+<p>Read the saved model, its movie, and its gain reference when present. Decode
+EER with the stored grouping and upsampling settings. Apply gain correction
+and cure the stored detector-outlier coordinates, also including zero-valued
+EER gain defects. Defect replacement uses neighboring non-outlier pixels,
+with random replacement for insufficient neighborhoods. Fourier-crop the
+frames to the stored scaled dimensions when necessary.</p>
+<p>The model contains dose metadata and frame-quality weights, but this
+re-extraction path currently does not apply dose weighting or use the
+frame-quality weights in the block sums.</p>
+<h3 id="extract-motion-corrected-particle-frames">Extract motion-corrected particle frames<a class="headerlink" href="#extract-motion-corrected-particle-frames" title="Permanent link">&para;</a></h3>
+<p>For every retained particle and every selected frame, subtract the global
+and local displacement from the padded extraction corner. Round to an
+integer extraction position, window the frame, apply the remaining
+subpixel translation as a Fourier phase shift, and clip to the output box.
+The corrected particle frames are retained for reuse across output blocks.</p>
+<h3 id="sum-frame-blocks">Sum frame blocks<a class="headerlink" href="#sum-frame-blocks" title="Permanent link">&para;</a></h3>
+<p>The <code>f</code> in <code>fromf</code>, <code>tof</code> and <code>stepf</code> stands for fraction: indices count the
+movie fractions stored in the model, so they have the same meaning for every
+movie, EER included, where a fraction is a group of raw EER frames.
+With <code>tof=0</code>, the master resolves a common endpoint from the first eligible
+movie model. This selects all fractions only when the selected movies have the
+same saved fraction count; see the policy's current limitations.</p>
+<p>For inclusive bounds <span class="arithmatex">\(a=\mathrm{fromf}\)</span>, <span class="arithmatex">\(b=\mathrm{tof}\)</span> and block width <span class="arithmatex">\(s=\mathrm{stepf}\)</span>, make
+<span class="arithmatex">\(\lceil(b-a+1)/s\rceil\)</span> blocks. For block index <code>j</code>, starting at one,</p>
+<div class="arithmatex">\[
+\begin{aligned}
+\mathrm{end}_j &amp;= \min(a-1+js,b),\\
+\mathrm{start}_j &amp;= \max(a,\mathrm{end}_j-s+1).
+\end{aligned}
+\]</div>
+<p>Thus <span class="arithmatex">\(a=1,\ b=17,\ s=5\)</span> gives <code>1-5</code>, <code>6-10</code>, <code>11-15</code>, and <code>13-17</code>.
+Blocks are not cumulative. A short final remainder is extended backward to
+retain the full width, so the last block overlaps its predecessor. When the
+entire selected interval is shorter than the width, it is used once.</p>
+<p>For particle <code>i</code>, sum the corrected frames with equal weights:</p>
+<div class="arithmatex">\[
+S_{i,j}=\sum_{t=\mathrm{start}_j}^{\mathrm{end}_j}\mathrm{corrected\_particle}_{i,t}.
+\]</div>
+<p>Each block starts from zero; there is no accumulation from the preceding
+block. Afterwards, invert contrast for black input particles, subtract a
+background ramp, and normalize background noise using a circular mask of
+radius <span class="arithmatex">\(0.75\cdot\mathrm{box}/2\)</span>. Background-ramp subtraction is unconditional in this
+path.</p>
+<h3 id="outputs">Outputs<a class="headerlink" href="#outputs" title="Permanent link">&para;</a></h3>
+<p>The default block width is three saved movie fractions (<code>stepf=3</code>). Explicit
+<code>stepf</code> values override this default.</p>
+<p>Each block <code>start-end</code> gets a directory <code>frames_&lt;start&gt;-&lt;end&gt;/</code> holding one
+particle stack per movie, <code>ptcls_from_&lt;movie&gt;_&lt;start&gt;_&lt;end&gt;</code>, and a project
+named after the input project. That project points to the block's stacks,
+carries the recentered box coordinates and 2D/3D shifts, and keeps the other
+segments of the input project. Movies with no retained particles are left out.
+Once every interval's maps (<code>ptcl3D</code>) or class averages (<code>ptcl2D</code>) are made,
+the distributed master removes these folders with their stacks and projects
+(<code>remove_fraction_stacks</code>); a failed run keeps them. The copies in
+<code>rec_frames_*</code> or <code>cavgs_frames_*</code> then point at stacks that no longer exist.</p>
+<h3 id="reconstruction-after-extraction">Reconstruction after extraction<a class="headerlink" href="#reconstruction-after-extraction" title="Permanent link">&para;</a></h3>
+<p>This branch applies to the default <code>oritype=ptcl3D</code>.</p>
+<p>The distributed master finishes writing every interval project before it
+reconstructs the intervals, sequentially, inside <code>distr_execute</code>. Extraction
+workers only write their extraction products. The existing <code>finalize_run</code>
+remains completion bookkeeping.</p>
+<p>Every <code>frames_&lt;start&gt;-&lt;end&gt;</code> project is copied into
+<code>rec_frames_&lt;start&gt;-&lt;end&gt;</code> with endpoints padded to at least two digits, for
+example <code>rec_frames_01-03</code>. The copy owns its project metadata and registered
+maps and FSC curves. Existing state-map/FSC registrations are removed from the
+copy before publishing interval products; the source interval project stays
+unchanged. Reconstruction directories must not already exist.</p>
+<p>Reconstruction uses PCG (gridding until 2026-12-02), <code>objfun=cc</code>, <code>ml_reg=no</code>, and
+<code>cc_emit_sigma=no</code>. There is no sigma2 bootstrap, loading, whitening, or
+emission. Maps use the saved 3D orientations, residual translations, CTF
+metadata, the interval stacks' native geometry, and the supplied <code>pgrp</code> and
+<code>mskdiam</code>. Additional undocumented reconstruction-crop arguments are not a
+supported cross-dispatch mode. Nonuniform filtering and automatic envelope
+masking are disabled. Classical postprocessing is enabled with <code>bfac=0</code> and
+<code>mirr=no</code>: <code>_pproc.mrc</code> receives FSC amplitude weighting and a Butterworth
+low-pass at FSC=0.143, with no B-factor fitting or sharpening. The native
+<code>_lp.mrc</code> companion is retained and no mirrored map is written. Every map,
+the <code>_unfil</code> half maps included, is solved on the spherical support at
+<code>mskdiam</code>. Each interval is reconstructed by a nested,
+complete run of the <code>reconstruct3D</code> program on its own project copy, with its
+own freshly parsed parameters; the master then registers the delivered merged
+map and FSC in that copy.</p>
+<p>Before moving to the next interval, the reconstruction has removed its raw
+even/odd partials (the PCG master deletes each one as it reduces it); the master
+checks this after validating every populated state's map/FSC and writing output registration.
+Shared filename helpers identify the targets; canonical directory and file
+checks precede deletion. Failed reconstructions retain their partials. Fraction
+stacks and projects in <code>frames_a-b/</code> are removed after the last interval (see
+Outputs). Final maps, half maps, FSCs and the copied reconstruction project
+remain.</p>
+<p>The master establishes missing even/odd labels once before extraction jobs
+start. Interval reconstruction verifies that selected particle rows and
+half-set labels agree across all projects. Selection follows <code>sample4rec</code>:
+active particles with <code>updatecnt&gt;0</code> when any active particle was updated,
+otherwise all active particles. The master's working directory and thread
+settings are restored after each run; its own parameters are never edited.
+<code>nparts=1</code> reconstructs in the master process; larger values run the
+program's own distributed PCG master.</p>
+<h2 id="dose-series-export">Dose-series export<a class="headerlink" href="#dose-series-export" title="Permanent link">&para;</a></h2>
+<p>The <code>_even_unfil.mrc</code> and <code>_odd_unfil.mrc</code> maps are the unregularized base
+half volumes, solved on the spherical support at <code>mskdiam</code> (real-space float32).
+Until 2026-12-02 the gridding route exported them before the spherical mask; a
+PCG map is never solved without one. The FSC surface describes the same pair.</p>
+<p>After all intervals complete, usable state-1 dose metadata produce a
+<code>dose_series.txt</code> manifest at the run root. Each row names the <code>_unfil</code> even/odd
+maps using paths relative to that file and records the original inclusive
+fraction range plus its accumulated physical dose bounds. The header includes
+native geometry, saved voltage, dose per fraction, contributor/half counts and
+a fingerprint of the fixed state-1 partition. The producer tag is
+<code># program fractionate_model</code>; manifest readers require that program name.</p>
+<p>For fraction dose <code>d</code> from the saved motion model and interval <code>[a,b]</code>, the
+bounds are <span class="arithmatex">\((a-1)d\)</span> and <span class="arithmatex">\(bd\)</span> e/Angstrom^2. This dose already includes EER
+fraction grouping; it is not multiplied by that grouping again. Starting after
+fraction 1 retains the preceding dose. Only micrographs contributing to the
+actual state-1 reconstruction sample enter the compatibility checks.</p>
+<p>The shared manifest class checks metadata and real MRC headers. Publication
+uses a temporary file and final rename after the full series succeeds. Missing
+or incompatible dose metadata prevents manifest publication, with a reason in
+the log, while leaving successful reconstructions and FSC outputs available.
+The consumer <code>dose_filter3D</code> applies its own statistical mask, prunes the
+predecessor of an overlapping final interval and requires at least two disjoint
+windows. Fitting is the separate application <a href="dose_filter3D.html"><code>dose_filter3D</code></a>.</p>
+<h2 id="raw-fraction-fsc-diagnostics">Raw fraction FSC diagnostics<a class="headerlink" href="#raw-fraction-fsc-diagnostics" title="Permanent link">&para;</a></h2>
+<p>Before the reconstruction loop, the strategy allocates an FSC matrix indexed
+by native Fourier shell, actual fraction interval and state. Each delivered
+binary FSC is copied directly into its interval/state column after checking
+its shell count and finite samples. Unpopulated-state curves remain <code>NaN</code>.
+For native box size B, sampling s in Å/pixel and shell j=1,...,B/2,</p>
+<div class="arithmatex">\[
+\mathrm{resolution}_j=\frac{Bs}{j},\qquad
+\mathrm{reciprocal\_frequency}_j=\frac{j}{Bs}.
+\]</div>
+<p>After all intervals finish, each state gets <code>fsc_fractions_stateNN.tsv</code> with
+columns <code>shell</code>, <code>resolution_A</code>, <code>reciprocal_frequency_A^-1</code> and one
+<code>FSC_fractions_&lt;first&gt;-&lt;last&gt;</code> column per actual inclusive interval. The decimal
+precision preserves the raw binary single-precision FSC values on round trip.</p>
+<p>Fortran-controlled gnuplot renders two panels: all raw interval FSC curves and
+a 3D surface of the same raw matrix. The surface uses reciprocal frequency,
+fraction-interval midpoint index <span class="arithmatex">\((\mathrm{first}+\mathrm{last})/2\)</span>, and FSC as its x/y/z
+coordinates. Exact fraction-interval labels preserve the correspondence,
+including an overlapping final interval. The y coordinate needs no physical
+dose or voltage metadata.</p>
+<p>Outputs share the <code>fsc_fractions_stateNN</code> prefix: <code>_diagnostics.png</code>,
+<code>.gp</code>, and <code>_surface.tsv</code>, alongside the matrix TSV. No PDF is generated.
+Negative values, zero and endpoints are displayed without clipping; missing
+samples stay missing, with no interpolation across them. Sparse and empty
+states are displayed without inventing a surface. Gnuplot runs headlessly;
+plotting failures warn and retain the numerical export and reconstructions.
+There is no Python rendering dependency.</p>
+<p>For <code>oritype=ptcl3D</code>, a second diagnostic compares the standard merged
+<code>recvol_stateNN.mrc</code> maps between fraction intervals, within each state.
+Each unordered pair is evaluated once on the native shell grid; no alignment,
+additional masking or filtering is applied. These are merged-map similarity
+curves, distinct from the even/odd FSCs above. They do not use <code>_pproc</code>, <code>_lp</code>
+or half maps.</p>
+<p>Every <code>rec_frames_aa-bb/</code> folder receives
+<code>fsc_cross_fractions_stateNN.tsv</code>, <code>_diagnostics.png</code>, <code>.gp</code> and <code>_surface.tsv</code>
+(the latter three share the <code>fsc_cross_fractions_stateNN</code> prefix). The TSV
+contains shell, resolution and reciprocal frequency, followed by one labelled
+column per other target interval in its original order; self-comparisons are
+excluded. The existing plotting routine draws the curves on the left and the
+frequency/target-interval/FSC surface on the right, using the same style as
+<code>fsc_fractions_stateNN_diagnostics.png</code>. Its title identifies the local
+reference interval and state. Missing maps remain <code>NaN</code>, sparse comparisons
+are shown as points and empty comparisons are explicitly labelled. Plotting
+failures retain the numerical files. The 2D branch does not run this step.</p>
+<p>The 3D branch delivers the reconstruction maps, unsharpened FSC-weighted
+postprocessed maps, raw half-map FSCs and cross-fraction merged-map FSCs. No SNR
+transformation, fit selection, dose-model fitting or model-derived outputs are
+performed. The raw diagnostics impose no dose-metadata or fitting-coverage
+requirements. Standalone Python analysis scripts remain independent.</p>
+<h2 id="accumulated-interval-maps">Accumulated interval maps<a class="headerlink" href="#accumulated-interval-maps" title="Permanent link">&para;</a></h2>
+<p>The 3D execution also writes one set of totals per populated state in
+<code>rec_frames_total/</code>. It sums every saved unfiltered even interval map
+and every odd interval map separately, without averaging or dose weighting.
+Overlapping final intervals remain in the sum exactly as saved. These are
+restored-map sums, not a joint reconstruction from unique frames.</p>
+<p>The outputs are <code>recvol_stateNN_even_unfil.mrc</code>,
+<code>recvol_stateNN_odd_unfil.mrc</code>, and their literal sum
+<code>recvol_stateNN_unfil.mrc</code>. All three remain unfiltered, on the spherical support.
+<code>image_msk%automask3D</code> generates <code>automask3D_stateNN.mrc</code> from a copy of that
+merged sum using non-tight Otsu, largest-component selection and fixed
+<code>amsklp=15</code> Å, <code>binwidth=1</code>, <code>edge=1</code>. At this edge width the saved mask is
+binary on the native grid. Caller mask settings are preserved.</p>
+<p>The same binary mask supplies <code>distance_to_surface.mrc</code> for state 1 and
+<code>distance_to_surface_stateNN.mrc</code> for other populated states. These volumes
+have the mask's box and sampling. Each voxel holds the Euclidean distance in
+Å to the nearest opposite-valued voxel centre, positive where the mask is 1
+and negative where it is 0. The calculation subtracts the existing distance
+transform of the complementary mask from that of the mask; it does not wrap
+at box edges or apply a half-voxel surface offset. Empty/full masks are rejected.</p>
+<p>Copies of the even and odd totals receive the ordinary soft spherical mask
+from <code>mskdiam</code> before FSC calculation. <code>fsc_stateNN.bin</code> and
+<code>fsc_stateNN.tsv</code> retain that spherical-masked curve, without density masking
+or phase randomization. The merged sum receives the usual FSC amplitude
+weighting and Butterworth low-pass at FSC=0.143; its
+<code>recvol_stateNN_pproc.mrc</code> output retains both the spherical support and the
+density envelope. Sharpening and mirrored outputs are disabled. The 2D branch
+does not generate totals.</p>
+<h2 id="exporting-voxel-features">Exporting voxel features<a class="headerlink" href="#exporting-voxel-features" title="Permanent link">&para;</a></h2>
+<p>The standalone exporter <code>scripts/export_fraction_voxel_features.py</code>
+writes a voxel-by-feature TSV for one state:</p>
+<div class="highlight"><pre><span></span><code>python3<span class="w"> </span>scripts/export_fraction_voxel_features.py<span class="w"> </span>/path/to/master<span class="w"> </span>--mskdiam<span class="w"> </span><span class="m">100</span><span class="w"> </span>-o<span class="w"> </span>voxel_features.tsv
+</code></pre></div>
+<p>It requires NumPy, SciPy and mrcfile. Use <code>--state NN</code> for another state,
+<code>--threads N</code> for FFT threads, <code>--chunk-rows N</code> to size TSV row batches, and
+<code>--tmpdir /scratch</code> to choose temporary storage. The default output is
+<code>MASTER/voxel_features_stateNN.tsv</code>. A companion <code>&lt;output&gt;.json</code> records
+geometry, units, source files, interval ordering and filtering settings.</p>
+<p>Rows contain every voxel centre inside the hard sphere of the supplied
+<code>mskdiam</code> in Å, centred on SIMPLE's origin voxel <span class="arithmatex">\((\lfloor N/2\rfloor,\lfloor N/2\rfloor,\lfloor N/2\rfloor)\)</span> in zero-based
+coordinates. This selection includes both density-envelope and solvent voxels.
+Rows run in Z/Y/X order, with X fastest. The first five columns are
+<code>x_vox</code>, <code>y_vox</code>, <code>z_vox</code>, <code>distance_to_surface_vox</code>, and <code>in_envelope</code> (0/1).
+Distance values are read from the total's Å-valued distance volume and divided
+by the isotropic sampling to obtain voxel units.</p>
+<p>Four intensity groups follow: all unfiltered even fractions, all unfiltered
+odd fractions, all FSC-filtered even fractions, then all FSC-filtered odd
+fractions. Each group is ordered by increasing interval end fraction, hence
+increasing cumulative exposure; overlapping intervals are retained. Column
+names identify the group and exact interval. There are <span class="arithmatex">\(5+4N\)</span> columns for
+<code>N</code> intervals. Absolute dose metadata are not required for this ordering.</p>
+<p>The unfiltered columns use the saved <code>_even_unfil.mrc</code> and <code>_odd_unfil.mrc</code>
+files. The native application filters only the merged map, so the script
+generates filtered halves independently using each interval's
+<code>fsc_stateNN.bin</code>. Each raw half receives the native soft sphere before FSC
+amplitude weighting and order-eight Butterworth low-pass at FSC=0.143, with
+no sharpening or density-envelope masking. A half is never replaced by the
+merged <code>_pproc</code> map. Temporary filtered maps are deleted after export; no
+input is modified. Memory mapping and row batches avoid keeping the full
+feature matrix or every volume in RAM. Geometry mismatches, missing inputs,
+nonbinary envelopes and invalid values fail without publishing a partial TSV.</p>
+<h2 id="per-voxel-evenodd-analysis">Per-voxel even/odd analysis<a class="headerlink" href="#per-voxel-evenodd-analysis" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code>python3<span class="w"> </span>scripts/analyze_fraction_voxel_features.py<span class="w"> </span>voxel_features.tsv<span class="w"> </span>-o<span class="w"> </span>voxel_stats
+</code></pre></div>
+<p>The analyser reads the TSV and its <code>.tsv.json</code> geometry sidecar. Unfiltered
+analysis and output are temporarily suspended by commenting out the unfiltered
+entry in <code>GROUPS</code>. Unfiltered columns are neither required nor parsed, and old
+unfiltered output files are left untouched. The exporter itself is unchanged.</p>
+<p>Active outputs retain the filtered Pearson, Spearman and <code>even + odd</code> population
+variance (<code>ddof=0</code>) maps, histogram figure, three-panel distance-scatter figure,
+and progress JSON. New maps are <code>voxel_stats_filtered_pearson_pvalue.mrc</code> and
+<code>voxel_stats_filtered_spearman_pvalue.mrc</code>. All maps retain full original XYZ
+geometry. Correlations/p-values for constant series are <code>NaN</code>; background voxels
+are <code>-1</code> in both correlation and both p-value maps; background variance stays
+zero. These background values are written from initialization onward. Variance units are squared input intensity.</p>
+<p>Pearson p-values use the two-sided exact beta null for independent bivariate
+normal observations, with p=1 for two nonconstant pairs. Spearman p-values use
+the two-sided absolute-tail pairing permutation test with average tied ranks.
+All N! pairings are enumerated for N&lt;=8, including tied-value multiplicities;
+above eight, use 9,999 fixed-seed Monte Carlo permutations and the conservative
+(count+1)/(B+1) estimate. <code>--spearman-resamples B</code> changes the latter count.
+Null distributions are cached by sorted rank tie patterns, and results do not
+depend on chunk size. No asymptotic Spearman p-value is substituted.</p>
+<p>These p-values are nominal and uncorrected for multiple voxel tests. Interval
+observations need independence/exchangeability under their respective nulls.
+Shared frames in overlapping intervals, temporal dependence, and shared
+FSC-derived filtering can violate those assumptions. The JSON records methods,
+permutation count/seed, assumptions and interval overlap. Exact enumeration
+removes the small-sample approximation; it does not remove dependence bias.
+See <a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.pearsonr.html">Pearson</a>
+and <a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.permutation_test.html">permutation tests</a>.</p>
+<p>Filtered histogram panels retain separately normalized inside/outside-envelope
+Pearson and Spearman distributions. The filtered scatter retains Pearson,
+Spearman and filtered sum variance vs signed distance in voxel units (positive
+inside, negative outside). Its shared fixed-seed uniform voxel sample is capped
+at 200,000 (<code>--scatter-max-points</code>); maps and histograms use every table voxel.</p>
+<p>Default analysis chunks remain 65,536 rows (<code>--chunk-rows</code>). All five active
+MRCs, including p-values, write directly to their final paths and flush with
+header statistics after every chunk. Both figures refresh after the first/last
+chunks and periodically (<code>--plot-every</code>, default ten seconds). Progress JSON
+updates per chunk; failed/interrupted outputs remain partial, and only
+<code>complete</code> certifies completion. Source files are preserved. Other options
+remain <code>--metadata</code>, <code>--bins</code>, and <code>--overwrite</code>; dependencies remain NumPy,
+SciPy, mrcfile and Matplotlib.</p>
+<h2 id="rationale">Rationale<a class="headerlink" href="#rationale" title="Permanent link">&para;</a></h2>
+<p>Integer recentering incorporates the existing particle alignment without
+discarding its subpixel residual. Using one temporal reference for every
+block keeps all extracted datasets in a common motion coordinate system.
+The polynomial transfers patch measurements smoothly to each particle center
+without re-estimating motion from weak individual-frame particle images.</p>
+<p>Fixed-width blocks normally contain equal numbers of frames. Anchoring the
+last block at the final frame avoids a short, lower-exposure remainder, at
+the cost of shared data with the preceding block. Those overlapping outputs
+must not be treated as statistically independent observations or combined
+as though they were disjoint portions of the exposure.</p>
+<h2 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h2>
+<ul>
+<li>CLI registration: <code>src/main/ui/simple/simple_ui_preproc.f90</code>,
+  <code>new_fractionate_model</code>.</li>
+<li>Entry point: <code>src/main/commanders/simple/simple_commanders_motion.f90</code>,
+  <code>exec_fractionate_model</code>.</li>
+<li>Recentering, frame-block endpoints, worker execution, and project assembly:
+  <code>src/main/strategies/parallelization/simple_fractionate_model_strategy.f90</code>:
+  <code>distr_execute</code> coordinates dispatch, <code>assemble_motion_fractions</code> merges and
+  writes interval projects, then <code>reconstruct_motion_fractions</code> delivers maps
+  or <code>generate_fractions_cavgs</code> invokes <code>commander_make_cavgs_distr</code>.</li>
+<li>Model loading, detector correction, per-frame extraction, summation, and
+  normalization: <code>src/main/preprocess/simple_particle_extractor.f90</code>.
+  <code>generate_cumulative_particles_stack</code> retains its historical name but sums
+  only the supplied inclusive interval.</li>
+<li>Binary persistence and SVD refitting:
+  <code>src/main/motion/simple_motion_model.f90</code>.</li>
+<li>Shared polynomial coordinate mapping, basis, and evaluation:
+  <code>src/main/motion/simple_motion_correct_utils.f90</code>.</li>
+<li>Raw FSC matrix export and native gnuplot diagnostics:
+  <code>src/main/strategies/parallelization/simple_fractionate_model_strategy.f90</code>.
+  The reconstruction coordinator keeps the collected matrix after interval
+  partial-volume cleanup and writes each state's tables and plots.</li>
+<li>Existing numerical coverage:
+  <code>src/main/motion/simple_motion_model_tester.f90</code> checks binary round trips,
+  accepted/rejected patch metadata, known polynomial coefficients at reference
+  frames 1 and 4, and zero/nonzero fit RMSDs. It does not exercise the complete
+  extraction and distributed assembly workflow.</li>
+</ul>
+<h2 id="class-averages-from-2d-particle-metadata">Class averages from 2D particle metadata<a class="headerlink" href="#class-averages-from-2d-particle-metadata" title="Permanent link">&para;</a></h2>
+<p><code>oritype=ptcl2D</code> selects particles, coordinates, saved in-plane alignment,
+classes, particle CTF values and halves from <code>ptcl2D</code>. Both particle segments
+are read independently and retain their own records; their row counts must
+agree. The selected 2D shift supplies integer recentering, which is subtracted
+from both fields' own residual shifts. The existing project half-partition
+checks remain in force.</p>
+<p>After extracting the same equal-weight, non-dose-weighted intervals, the
+master copies each assembled project into <code>cavgs_frames_aa-bb/</code> and invokes
+<code>commander_make_cavgs_distr</code>, using the solve2D command-copy pattern. It passes
+<code>mskdiam</code> and the original compute settings, and preserves supplied averaging
+options such as <code>ncls</code>, <code>remap_cls</code>, <code>objfun</code>, <code>ml_reg</code> and <code>pgrp</code>. Omitted
+options retain the commander's normal defaults. Class remapping or expansion,
+when requested, is performed by that existing workflow.</p>
+<p>The interval caller always sets <code>refs=fraction_cavgs_aa-bb.mrc</code>, overriding
+only the parent's output filename. The interval directory therefore contains
+that merged stack, its <code>_even</code> and <code>_odd</code> stacks, class metadata and class
+FRCs. The fraction stacks are removed after the last interval. This branch does not produce volume
+FSC diagnostics or a volume dose-series manifest; the default <code>ptcl3D</code>
+reconstruction path keeps its existing behavior.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": [], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../javascripts/mathjax.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js"></script>
+      
+    
+  </body>
+</html>

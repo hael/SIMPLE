@@ -1,0 +1,2698 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Documentation for the SIMPLE cryo-EM image processing and reconstruction platform.">
+      
+      
+      
+        <link rel="canonical" href="https://hael.github.io/SIMPLE/algorithms/pose_student.html">
+      
+      
+        <link rel="prev" href="particle_picking.html">
+      
+      
+        <link rel="next" href="reconstruction.html">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/SIMPLE_favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>The Pose Student - SIMPLE</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#the-pose-student" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../index.html" title="SIMPLE" class="md-header__button md-logo" aria-label="SIMPLE" data-md-component="logo">
+      
+  <img src="../assets/images/SIMPLE_logo.png" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            SIMPLE
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              The Pose Student
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/hael/SIMPLE" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    hael/SIMPLE
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../index.html" title="SIMPLE" class="md-nav__button md-logo" aria-label="SIMPLE" data-md-component="logo">
+      
+  <img src="../assets/images/SIMPLE_logo.png" alt="logo">
+
+    </a>
+    SIMPLE
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/hael/SIMPLE" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    hael/SIMPLE
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SIMPLE
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../installation.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Algorithms
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Algorithms
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SIMPLE: the algorithms
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="automatic_gain_flip.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Automatic Gain-Reference Flip Detection
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="center_ptcls.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Centring Particles at Scale
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="class_student.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The Class Student
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="continuous_inplane_refinement_solve2D.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Continuous In-Plane Refinement
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="ctf_estimation.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CTF Modeling and Estimation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="dose_filter3D.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dose-Series Accumulation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="fractionate_model.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fractionate Model: Particle Re-extraction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="motion_correction.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference-free Motion Correction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="nonuniform_filtering.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Nonuniform Filtering
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="nu_evidence_envelope_mask.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NU-Evidence Envelope Masking
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="order_envelope_mask.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ordered Density Masking
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="particle_picking.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Particle Picking
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The Pose Student
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="pose_student.html" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The Pose Student
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#problem" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Problem
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Model
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#training" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Training
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#prediction-and-the-hand-off" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Prediction and the hand-off
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-the-reads-found" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the reads found
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rationale" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rationale
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#implementation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Implementation
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#validation-and-benchmarks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Validation and benchmarks
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="reconstruction.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cartesian 3D Reconstruction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="refine2d_class_averaging.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Refine2D and CTF-Aware Class Averaging
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="refine3d.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Iterative 3D Refinement
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="refine3d_local.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local 3D Refinement
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="sampling_and_fractional_updates.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sampling and Fractional Updates
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="solve2d.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Solve2D: De Novo 2D Class-Average Determination
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="solve3d.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Solve3D: De Novo 3D Map Determination
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="streaming_pipeline.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Online Streaming Pipeline
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_23" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_23" id="__nav_3_23_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Heterogeneity analysis
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_23_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_23">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Heterogeneity analysis
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="heterogeneity_analysis/index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Heterogeneity Analysis
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="heterogeneity_analysis/classify3d_refs.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference-Guided 3D Classification (classify3D_refs)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="heterogeneity_analysis/flex_pca.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Projection-Aware Flex PCA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="heterogeneity_analysis/refine3d_states.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conformational State Refinement (refine3D_states)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="heterogeneity_analysis/refine3d_states_cavgs.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Class-Average State Refinement (refine3D_states_cavgs)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_24" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_24" id="__nav_3_24_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Single
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_24_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_24">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Single
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="single/index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SINGLE: atomic models of nanoparticles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="single/atomic_density_model.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The species-agnostic atomic density model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="single/atomicity_prior.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Atomicity prior in PCG reconstruction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guides
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Guides
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guides
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/project_workflows.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Project workflows
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/relocating_project_data.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Relocating project data
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/simulated_workflows.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Simulated Validation Workflows
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Command reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/reconstruct3D_wave.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    reconstruct3D_wave — Reconstruct Under a Wave Model of the Image
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/reproject.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    reproject — Generate Projections from a Volume
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/simulate_movie.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    simulate_movie — Simulate a Movie and Micrograph
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/simulate_particles.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    simulate_particles — Simulate Boxed Particle Images
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/simulate_scattering.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    simulate_scattering — Simulate Wave-Scattering Images
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/update_project.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    update_project
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Release notes
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Release notes
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../release_notes/index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Release notes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tutorials
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Tutorials
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tutorials
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_7_2" id="__nav_7_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Betagal
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Betagal
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/betagal/index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SIMPLE tutorial: from movies to a 3D map
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#problem" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Problem
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Model
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#training" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Training
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#prediction-and-the-hand-off" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Prediction and the hand-off
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-the-reads-found" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the reads found
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rationale" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rationale
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#implementation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Implementation
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#validation-and-benchmarks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Validation and benchmarks
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="the-pose-student">The Pose Student<a class="headerlink" href="#the-pose-student" title="Permanent link">&para;</a></h1>
+<h2 id="problem">Problem<a class="headerlink" href="#problem" title="Permanent link">&para;</a></h2>
+<p>Given a set of particle images whose poses have been estimated by the
+probabilistic 3D search (<a href="refine3d.html">refine3D</a>, <code>refine=prob</code>), predict for a
+particle the search has never seen a projection <em>direction</em>, a <em>cone</em> about it
+that holds most of the posterior, and a <em>confidence</em>, so that the search can
+align that particle inside the cone instead of over the whole sphere. The
+student proposes; the search decides. It never writes an in-plane rotation or
+a shift: those come from the neighbourhood search it hands the cone to, with
+the search's own machinery (the polar shift map, the refinement, the local
+refinement).</p>
+<p>The quantity estimated is a distribution over the <em>mirror pairs</em> of the
+student's grid, modulo the point group, for one state. The grid is the
+search's reference spiral of <code>nspace</code> (1,000) directions, whose first half
+holds the unmirrored directions of the asymmetric unit and whose second half
+their mirrors (<code>build_refspiral</code>; the pairs and their frame angles are what
+<code>oris%get_mirror_pairs</code> returns, the pairing the opt-in <code>mirr_proj=yes</code>
+reference extraction uses). A direction and its mirror view are related by the
+Euler angles (<code>euler_mirror</code>), and the projection of one is the reflected
+image of the other: the student classifies the 500 pairs and leaves the
+choice within a pair to the search, which resolves it with a cross-correlation.
+The pairing is the three-dimensional Friedel symmetry seen in projection: a
+real volume's transform obeys F(-k) = conj F(k), so the central section for
+the antipodal direction is the same plane in a reflected in-plane frame. A
+reflection of an image is itself a reflection of its Fourier plane, θ → -θ,
+not a conjugation; conjugation enters only because the half ring stores
+[0, π), and Friedel brings -θ back as F(k, -θ) = conj F(k, π - θ), so on the
+half ring a reflection is an index reversal with a conjugation, and in the
+angular spectrum of the full ring the reflection θ → π - θ maps F(n) to
+conj F(n). For the cyclic point groups, c1 included, the unmirrored half is the
+northern hemisphere (polar angle below 90°); for the dihedral and platonic
+groups it is cut in the azimuth instead.
+Everything continuous in the pose (the in-plane angle, the shift, the
+direction within the cone) is left to the search as well.</p>
+<h2 id="model">Model<a class="headerlink" href="#model" title="Permanent link">&para;</a></h2>
+<p><strong>The input</strong> is the particle's polar Fourier half ring exactly as the search
+holds it: <code>pftsz</code> angles over half a turn, the rings of the band <code>kfromto(1)</code>
+to <span class="arithmatex">\(\mathrm{box}\cdot\mathrm{smpd}/\mathrm{lp}\)</span> (about 25 rings at a 15 Å band for a box of 128 pixels at
+3 Å), the other half of the ring being the Friedel mate. The ring is multiplied
+by the particle's CTF (the cross term of a CTF-free model with the observation,
+as the search's objective and flex's Gram both correlate), each shell scaled by
+the square root of the shell weight <span class="arithmatex">\(k/\sigma^2(k)\)</span> the search scores with, and
+the band scaled to unit weighted power; the ring mean of the CTF squared
+travels beside the tensor. Nothing is restored (no phase flip, no Wiener
+filter) and the phases are kept. A shift is applied, when the training needs
+it, through the search's own phase ramps; an in-plane rotation by one grid
+step is a cyclic shift of the angular axis whose wrap conjugates what passes
+the ring's end.</p>
+<p><strong>The network's half ring</strong> is the calculator's capped at the band. A ring of
+Fourier radius k holds angular frequencies up to about k, so a half ring needs
+π k_max angles. The calculator's <code>pftsz</code> follows the mask radius instead and
+oversamples a low-pass band: 220 angles on bgal (256 pixels at 1.275 Å) where
+its 15 Å band of 22 rings needs 69. The network takes at most
+<code>NET_ANGLE_OVERSAMPLING</code> (2) times π k_max angles, even
+(<code>polar_feats_net_pftsz</code>). Each ring is resampled exactly onto them: the
+Friedel-extended ring's angular harmonics |j| &lt; <code>pftsz_net</code> are kept, as two
+precomputed real matrices on the real and imaginary channels. The scale keeps
+the band's unit weighted norm. The teacher, the calculator and the model's
+<code>pftsz</code> stay the calculator's, so <code>predict_poses</code> checks the geometry as
+before. Where the cap is not below <code>pftsz</code>, as on the medium assembly (128
+pixels at 3 Å, 160 angles, cap 164), nothing changes.</p>
+<p>Measured on 2026-11-11 against six base seeds, three seeds per cap, at 24
+threads on the Dell:
+- bgal at twice π k_max (140 angles): within 6° 0.876 against the base's
+  0.869 (range 0.853 to 0.880), truth in the cone 0.959 against 0.957, seeded
+  0.426 against 0.417. The designs train in 15.8 s against 32.8 s, and
+  prediction's forward pass takes 1.33 s against 2.37 s.
+- 1.5 times (104 angles): the reads hold on bgal, but T1000's seeded fraction
+  falls to the edge of its range (0.216 against 0.215 to 0.272).
+- 1 time (bgal 70, T1000 82): the student loses on both sets (T1000 within
+  6° 0.756 against 0.784, seeded 0.191 against 0.242). This is the loss the
+  low-pass crop of <code>box_crop</code> showed (<code>doc/implementation_notes/rejected/pose_student_working_grid.md</code>),
+  so it came from the angles.</p>
+<p><strong>The network is HHCNN, the Harmonic Hermitian convolutional neural
+network</strong>: Hermitian because every layer commutes with conjugation on the half
+ring with the conjugate wrap, so the network is a model of the Fourier
+transform of a real image; harmonic because the readout's class templates live
+in the angular harmonic domain of the polar transform and the rotation search
+is the cross-correlation over the cyclic shifts through the angular Fourier
+transform; convolutional on the polar Fourier representation. It is not
+Worrall's Harmonic Networks (circular-harmonic steerable filters): the
+convolution kernels here are ordinary real kernels in the ring-and-angle
+domain. Three blocks of a 3 by 3 circular convolution along the angle and the ring with real
+kernels applied alike to the real and imaginary channels (the only linear map
+of a complex signal that commutes with conjugation), a bias on the modulus and
+the gate <span class="arithmatex">\(z\,\operatorname{ReLU}(\lvert z\rvert+b)/\lvert z\rvert\)</span> that mixes the two parts only through the
+conjugation-invariant modulus, and an average over ring pairs. The kernels
+are symmetric along the angle (their two angle offsets share one weight), so a
+reflected input gives reflected feature maps; training keeps them symmetric
+bit for bit, the gradients of the two offsets being summed onto the shared
+weight. The first
+block's filters are CTF-free and each response is divided by the filter's
+energy under the particle's ring-averaged CTF squared and the shell weights,
+so that the CTF's envelope never reaches the deeper blocks as structure and a
+shell near a zero enters at no weight.</p>
+<p><strong>The readout is a learned matched-filter bank with a rotation search.</strong> A
+pointwise map with real weights reduces the last block's channels to eight, an
+average over ring bands reduces the rings to eight, and the band-limited
+angular spectrum of the full ring is taken to order 16: its even orders from
+the real part of the half ring and its odd orders from the imaginary part,
+which is what the Hermitian extension gives. Every direction class owns a
+template in that domain (eight by eight by sixteen complex values, the
+order-0 term real), initialised as the spectrum of the reprojection of the
+pair's unmirrored direction through the untrained network and then trained
+with the rest. The score of a class is the maximum, over the ring's rotation
+grid and over the map and its reflection, of the real Hermitian inner product
+of the particle's spectrum with the template,</p>
+<div class="arithmatex">\[
+\begin{aligned}
+S_c(r) &amp;= \frac{1}{N}\left[
+  \operatorname{Re} P_c(0)
+  +2\sum_{m=1}^{16}\operatorname{Re}\bigl(P_c(m)e^{2\pi i m r/N}\bigr)
+\right],\\
+P_c(m) &amp;= \sum_{\text{channels, bands}} F(m)\,\overline{T_c(m)},
+\end{aligned}
+\]</div>
+<p>with <code>N</code> the rotation grid's length, and for the reflected map <code>F(m)</code> replaced
+by its conjugate (the reflection of the ring in the angular-harmonic domain);
+the logits are a learned scale times the maxima, the posterior is their
+softmax, and the gradient flows through the maximising rotation and, where the
+reflection won, through the conjugate spectrum. Rotation equivariance is exact
+on the search's rotation grid: rotating the particle by one step leaves every
+class score unchanged and moves the maximising rotation by one step (backwards
+for a class the reflection scored). With the symmetric kernels the network is
+invariant to the mirror on that grid: a particle and its reflection, mirrored
+by the calculator's <code>mirror_ref_bank</code> at any frame angle on the rotation grid,
+score alike against every class. The readout keeps the angular structure that
+tells views apart; an earlier head that pooled rotation-invariant statistics
+(the angular mean of the real part, the mean modulus, harmonic magnitudes)
+discarded it, which is why it was replaced.</p>
+<h2 id="training">Training<a class="headerlink" href="#training" title="Permanent link">&para;</a></h2>
+<p><strong>The teacher</strong> is the probabilistic search itself: for every training
+particle, the row of the dense probability table at the student's grid and
+band, filled as the production search fills it against the training set's map,
+each direction scored at its drawn in-plane rotation with the best candidates
+refined in shift. The soft target is the row's physical posterior, the
+posterior a solve3D run ends at,
+<span class="arithmatex">\(t_c=\frac{\exp[-T(L_c-L_{\min})]}{\sum_j \exp[-T(L_j-L_{\min})]}\)</span>, <code>T</code> the
+particle's own temperature with no tempering factor (learn sets <code>prob_beta</code>
+to 1, as the class student's teacher); the whole row
+is kept, so a broad posterior stays broad, and it is folded onto the mirror
+pairs (a pair's target is the sum of its two directions') before the loss. The
+teacher scores all 1,000 directions; only the student's classes are pairs. The
+shell weights the rows were whitened with are frozen in the model.</p>
+<p><strong>The teacher's audit.</strong> Every row is audited against the physical posterior
+recomputed from its losses at the table's own temperature,
+<code>exp[-T (L_c - L_min)]</code> normalised over the valid directions: the training's
+targets must equal it within the rounding bound of the single-precision losses
+(twice T times the losses' spacing); learn stops on a row read at another
+temperature or beyond the bound (<code>&lt;fname&gt;_rows_header.txt</code> records the audit).
+The physical teacher replaced the search's tempered rows (<code>prob_beta</code> times T):
+with the alignment over the cone, its unseen maps were as good on every set
+measured and finer on one (streptavidin), the maps being the judge
+(<code>doc/implementation_notes/planned/pose_student_physical_raw_picks.md</code>,
+Phase 3).</p>
+<p><strong>The loss</strong> is the cross-entropy against those soft rows, minimised with Adam
+(rate 1e-3, decoupled weight decay 1e-5) on mini-batches of at most 256, every
+row shifted each epoch by a keyed draw in a disk of three times the search's
+centring width (the training's shift tolerance), for at most 30 epochs and
+stopped after 3 epochs without a held-out improvement (the best epoch comes at
+3 to 7 on the fixed sets, its improvements at most 2 epochs apart); the best
+epoch's weights are kept.</p>
+<p><strong>The training step</strong> is built so that the same weights come out at any
+thread count, bit for bit. The mini-batch is cut into chunks set by its size
+alone (about 96 chunks), computed in parallel and reduced in chunk order over
+slices of the weights, also in parallel, with the Adam update in the same pass.
+The blocks' convolutions are im2col and a matrix product; blocks 2 and 3 build
+their im2col matrix in tiles of 128 columns, which stay in a core's cache. The
+readout's class products, its rotation scores and their gradients are matrix
+products too; the rotation search scores every rotation of the grid (a
+coarse-to-fine search was measured and changed the winning rotation too often
+for its gain), and the templates' gradient is one product over the whole batch.
+Every matrix product takes the same arithmetic whatever the team: <code>sgemm</code>
+where the build's BLAS stays on the calling thread inside OpenMP teams
+(<code>SIMPLE_BLAS_TEAM_SAFE</code>). Otherwise the shape chooses between
+explicit loops down the columns of the result and the <code>matmul</code> intrinsic,
+gfortran's single-threaded product, which is compiled into its runtime and so
+runs optimised even in a Debug build. On the Dell's Arrow Lake core, one
+thread, the optimised loops ran at 30 to 54 GFLOP/s on the network's products
+against <code>matmul</code>'s 6 to 43. The exception is a transposed product of fewer than
+16 rows (the readout's four): there the loops ran at 6 and <code>matmul</code> at 37.
+Both Release and Debug builds take the loops except on those few-row
+products, which transpose an operand before calling <code>matmul</code>.</p>
+<p><strong>Held-out micrographs</strong> (every tenth of the selected particles' stacks in
+order of their numbers when they lie on ten or more, otherwise every tenth
+selected particle; fewer than ten selected particles are refused before
+training, so that neither cohort is empty) serve three decisions, and the test
+half is never touched before the model is frozen: early stopping on the
+held-out loss; the choice of the design, where the cheapest (16 channels) is
+kept unless 32 or then 64 channels recover clearly more held-out seeds (the
+paired difference over micrographs, resampled a thousand times by micrograph;
+kept when the 5% quantile of the gain is above zero; 64 channels are tried
+only from 10,000 training rows: below, they rarely beat 32 and cost two and a
+half times as much); and the confidence threshold.</p>
+<p><strong>A seed is recovered</strong> when the teacher's direction, or its mirror partner,
+lies inside the student's cone, the cone being within the cap of 64 directions
+and within the route's bound (below). The threshold is the confidence of the
+longest confidence-sorted prefix of held-out particles in which at least 95%
+of the seeds are recovered, a prefix ending only where the confidence drops
+(prediction takes every particle at or above the threshold, so a prefix inside
+a group of equal confidences would seed the whole group); above every
+confidence when no prefix qualifies, so that a student that cannot be trusted
+seeds nobody. The threshold and the bound are written so that they read back
+bit for bit, and learn_pose_student reads the model back and checks that it
+seeds the calibrated held-out particles.</p>
+<h2 id="prediction-and-the-hand-off">Prediction and the hand-off<a class="headerlink" href="#prediction-and-the-hand-off" title="Permanent link">&para;</a></h2>
+<p><strong>The readout's pose.</strong> The readout already estimates the in-plane rotation
+and the mirror: it scores each class at every rotation of the polar grid,
+against the template and its reflection, and only the best score enters the
+softmax. Read out for the mode's pair, the best rotation <code>ang</code> gives a full
+pose with no search: the unmirrored direction with <span class="arithmatex">\(\mathrm{e3}=360-\mathrm{ang}\)</span> (the
+search's convention for its rotation index), or, when the reflection scored,
+the mirror partner with <span class="arithmatex">\(\mathrm{e3}=\mathrm{ang}+\psi\)</span>, <code>psi</code> the pair's frame angle (the
+reflection <code>mirror_ref_bank</code> applies; the HHCNN tester pins it at 0, 75 and
+180 degrees). The template's frame is the unmirrored direction's reprojection
+at <span class="arithmatex">\(\mathrm{e3}=0\)</span>, where its training starts. The network does not estimate the
+shift: it is trained to tolerate it.</p>
+<p><strong>The centring policy</strong> (Hans, 2026-11-18): centring comes from the solve2D
+run prior to solve3D, on the particles the student is trained on and on the
+particles it predicts; shift refinement enters only after the prediction, over
+the cone, against the reference obtained from the training set (the teacher's
+map). This mirrors the class student and is what the stream needs: there the
+unseen particles' 2D shifts come from the class student's own alignment after
+its prediction. Predicting on raw picks (no 2D shift) was measured and not
+adopted: its unseen map was coarser than the centred route's on streptavidin,
+while the policy's was as good or finer on every set
+(<code>doc/implementation_notes/planned/pose_student_physical_raw_picks.md</code>,
+Phase 4).</p>
+<p><strong>The alignment after prediction.</strong> Given the map (<code>vol1</code>), <code>predict_poses</code>
+takes every particle at its stored (2D) shift, its shift not yet refined, and
+aligns it against the map's reprojections at the student's grid and
+band, with the references and sigma2 prepared as learn_pose_student prepares
+them: every in-plane rotation of the polar grid and shifts over a disk of
+three widths of a 10 Å prior (<code>POSE_DENSE_SHIFT_SIGMA</code>) about the stored
+shift, the classic searches' polar shift map (<code>shiftmap_srch</code>, as the class
+student's alignment), at the physical temperature, over every direction of
+the cone with its mirror partner (SK, at most 128 references). The best
+alignment is committed: its direction, its in-plane angle and the stored
+shift plus its increment, with the dynamic centring's state of the next
+search (<code>shsig</code>, <code>shincr</code>). Aligning over the mode's mirror pair alone (S1)
+costs a fiftieth to a seventieth as much but agrees with the reference far less
+often, on every set measured
+(<code>doc/implementation_notes/planned/pose_student_physical_raw_picks.md</code>,
+Phase 2); it was removed. The particles are prepared as the search
+prepares one whose shift is not yet refined (the box's mask). The map is never re-centred
+(<code>center=no</code>, learn's setting: re-centring would move every particle's
+shift by the map's offset). The table holds the committed pose and shift
+and the readout's pose; <code>&lt;fname&gt;_times.txt</code> the walls of the prediction and
+of the alignment. Without <code>vol1</code> the readout's pose is
+reported at the stored shift and a seeded particle takes the mode's
+direction, as before.</p>
+<p>The posterior is <strong>over mirror pairs</strong>: each pair's mass is placed on its
+unmirrored direction of the grid, the mode and the smallest set holding 99% of
+the mass (the cone) are taken over the pairs, and the cone's radius is that
+set's spread about the mode, a member's distance being the smaller of its own
+and its mirror's. The direction written is the mode pair's unmirrored
+direction; which of the pair the particle shows is the search's to decide.</p>
+<p><strong>The route</strong> sends a particle to the neighbourhood search when its cone is
+within the cap, its radius is within the bound (the dense search's cell:
+<code>prob_athres</code> or the grid's spacing, whichever is larger, recorded in the model
+with the threshold calibrated against it) and its confidence is at or above
+the threshold; every other particle takes the dense search. The seeded
+particle's record carries the direction as its orientation, with the in-plane
+angle at that direction closest to the particle's stored rotation
+(<code>euler_inpl_closest</code>: exact for any two directions and at the poles, where
+copying e3 would be wrong by the change of e1), and, in numbered slots of the
+particle's record, the cone's radius, the confidence and the route. With <code>nparts</code>, predict_poses is the master of that many parts: given
+<code>vol1</code> it makes the even/odd halves, sigma2 and the reprojection model first,
+which the parts only read; it merges the parts' records, joins their tables in
+part order and writes the project once, the shared-memory run's result byte for
+byte (the <code>pose_student</code> workflow test checks it at two parts, aligning).
+A part is given its range as every master hands it (<code>part</code>, <code>nparts</code>, <code>fromp</code>,
+<code>top</code>, with <code>outfile</code>); its tables carry its number, it writes its range's
+records to <code>outfile</code>, never the project, and a range without a selected
+particle writes its records unchanged. Training stays in one process. Prediction refuses a model of
+another geometry than the project's: the half ring, the box, the crop
+(<code>box_crop</code>) and the CTF treatment exactly, the sampling (<code>smpd</code>) within
+1e-4 Å and the mask (<code>mskdiam</code>) within 0.01 Å, the header's decimals; it does
+not resample.</p>
+<p><strong>The search</strong> (<code>refine3D refine=prob_neigh prob_neigh_mode=geom</code>) scores, for
+a particle with a cone, every reference within the cone about the stored
+direction and every reference within the same cone about its mirror (<code>euler_mirror</code>), finds
+the in-plane rotation and the shift as it does for any neighbourhood, and
+takes the better pose as it takes any; a particle without a cone runs the base
+<code>geom</code> search, the directions within <code>athres_cont</code> of its stored direction
+(the coarse cell until 2026-11-09), so a project without student records runs
+the base code path byte for byte.</p>
+<h2 id="what-the-reads-found">What the reads found<a class="headerlink" href="#what-the-reads-found" title="Permanent link">&para;</a></h2>
+<p>The split-half protocol (view-balanced halves, the training half's map as the
+references, the student trained on one half and judged on the other against
+the standard machinery's alignment and, on simulated sets, the truth) gave
+these results on the Dell in November 2026; the measurements are in the
+implementation note's Progress record.</p>
+<ul>
+<li>On centred particles of the simulated Ribosembly medium assembly at 15 Å the
+  student seeds 46% of the test half with cones about 8° wide, those particles
+  end where the dense search puts them (99% within 6° of the truth), the
+  prediction costs 0.56 ms per particle against 2.2 ms for the coarse fill it
+  is trained on, and the cone search costs 0.6 of the dense search. On the
+  easy simulated set (vcrnapol, SNR 0.1) it seeds 86%.</li>
+<li>The student is not shift-invariant: a 2 px shift changes its posterior by a
+  total variation near 0.7, and on uncentred particles (no prepared shift) it
+  seeds about 1%. The shift is the open question of the design.</li>
+<li>On the real sets at 15 Å (trpv1, beta-galactosidase, streptavidin, the
+  flagellar export gate FlhB, two CESPED entries) one dense search from nothing
+  is itself a broad teacher (6 to 69% of its directions within 6° of the
+  reference alignment), the student's confident cones are few (0 to 4% seeded),
+  but reconstructing from its directions alone, with the cone search for the
+  in-plane rotation and shift and one local-refinement iteration, gives maps as
+  good as or better than that dense search's on centred or large sets.</li>
+<li>
+<p>A tenth of the training rows can recover more held-out seeds than the whole
+  half: the training budget's early stopping is tuned for small sets.</p>
+</li>
+<li>
+<p>Classifying the 500 mirror pairs instead of the 1,000 directions, with the
+  mirror left to the search, costs nothing and gains with more training data.
+  On the centred test half of the medium assembly at 15 Å, the student trained
+  on the whole training half puts 94.0% of the particles within 6° of the truth
+  against 91.5% for the 1,000-class student, with 99.5% within 12°; its cones
+  are tighter (a 90th percentile of 14 directions against 42), and 97% of the
+  particles clear the confidence of 0.99 with the truth inside the cone for
+  99.7% of them. From 1,000 training particles it puts 85.5% within 6° against
+  81.7%; from 200 the two are level (about 70%). One seed per point.</p>
+</li>
+</ul>
+<h2 id="rationale">Rationale<a class="headerlink" href="#rationale" title="Permanent link">&para;</a></h2>
+<p>The student is a classifier over a discrete grid because the posterior over
+directions is multimodal at low signal-to-noise and the references are
+discrete; a softmax over the grid holds competing directions with their
+masses, which a regressed rotation cannot. Its classes are mirror pairs
+because the mirror is a relation of the Euler angles that the search resolves
+for free, with a cross-correlation of the two candidates: a network that had to
+tell a view from its mirror would spend its capacity on a distinction the
+search makes exactly, and would learn half as much data per class. It hands over a cone rather than a
+pose because the search already has the better continuous estimator for the
+in-plane angle, the shift and the direction within the cone, with the
+references, the shift map and the refinement. It is trained on the search's own
+posterior rows rather than on hard labels so that it inherits the search's
+uncertainty and never claims more than the teacher resolves: where the
+teacher is broad, the student seeds nobody and the search runs as it would
+have.</p>
+<h2 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h2>
+<p><code>src/main/learn/</code> holds four modules:
+- <code>simple_polar_feats</code>: the input tensor, the augmentation, a disk cache of the rows' tensors.
+- <code>simple_hhcnn</code>: HHCNN, that is the Hermitian blocks, the template readout, the trainer and the weights file.
+- <code>simple_polar_student</code>: the student's core, shared with the 2D class student.
+  - It holds the network, the features, the band, the training on soft class targets, the prediction, the
+    threshold and the training record.
+  - It also owns the model file's common part: a text header with the weights beside it.
+  - The header names the weights by their file name alone, resolved against the header's directory and never
+    the working directory.
+  - The reader refuses weights whose shape, seed or weight count differ from the header's.
+  - The header's records may be of any length, as the shell weights of a wide band need.
+- <code>simple_pose_student</code>: the 3D student around one core.
+  - It holds the grid, its mirror pairs as the core's classes, the folded cone and the read-out pose.
+  - It writes the grid's keys after the core's (model version 4).</p>
+<p>The strategy helpers both students use (the held-out cohort, the resampled design comparison, the confidence
+threshold, the geometry check, a part's range, a file's hash) are in
+<code>simple_strategy_student_common</code>. The constants both students' programs set (the grid, the caps, the training
+designs, the calibration, the teacher and the alignment, the validation's settings and file names) are in
+<code>src/defs/simple_defs_hhcnn.f90</code>. The programs
+<code>learn_pose_student</code> and <code>predict_poses</code> are
+strategy routines on the caller's <code>(params, build)</code> with thin private
+commanders; the band is <code>lp</code>, the grid <code>nspace</code>, the model <code>infile</code> and
+<code>fname</code>; no other key. The per-particle cone of the neighbourhood search lives
+in <code>simple_eul_prob_tab_neigh</code>. The design, the rulings that shaped it and
+every measurement are in
+<code>doc/implementation_notes/completed/learned_pose_state_assignment.md</code>.</p>
+<h2 id="validation-and-benchmarks">Validation and benchmarks<a class="headerlink" href="#validation-and-benchmarks" title="Permanent link">&para;</a></h2>
+<p><strong><code>validate_pose_student</code></strong> (simple_exec, developer visibility) takes solve3D's
+inputs on a project with a 2D solution; its <code>nsample</code> is the training set: a
+class-balanced greedy sample of the selected classes, best 2D scores first.
+It runs solve3D on that sample with <code>nsample</code> at the sample's size, so every
+iteration searches every training particle (no fractional update, no
+trailing reconstruction), or, given <code>dir_refine</code>, takes the frozen teacher of
+an earlier validation's solve3D directory, which must hold the same sample. It
+trains the student on solve3D's poses and map at 15 Å, with a shift disk of
+three times 2 Å since every training particle is centred by the 2D or 3D
+solution. The other selected particles are the unseen ones, predicted at
+their 2D shifts (the centring policy above) and aligned after the prediction.</p>
+<p>They are judged against <strong>the reference, the physical posterior's best
+pose</strong>: the dense table at the physical temperature against the teacher's map,
+at the student's grid and band, over the 30 Å disk, started from the 2D
+solution's shifts (from the raw picks the table's screen misses off-centre
+modes), each particle's mode with its in-plane angle and refined shift
+(<code>run_pose_posterior_mode</code>); it is the full search the student's route
+replaces. A frozen teacher's directory may hold it as <code>pose_reference.txt</code>
+(it is not reproducible bit for bit, so a comparison over several runs freezes
+it); otherwise the validation makes it. The report (<code>validate_pose_student_report.txt</code>, also in the log;
+<code>validate_pose_student_details.txt</code> per particle) gives:</p>
+<ul>
+<li>the model's threshold and held-out recovery;</li>
+<li>per arm (RO the readout's pose at the stored shift with no search, SK the
+  alignment over the cone): the seeded and capped fractions, the
+  cone holding the reference's direction and the mode's agreement (mirror
+  pairs folded), the committed direction against the reference's (point group
+  folded, mirror not), the in-plane error where it agrees within 6°, the
+  shift's distance to the reference's; a <code>READS</code> line per arm for scripts;</li>
+<li>the costs per particle: the prediction, the alignment, the reference pass
+  (the full search);</li>
+<li>two maps by reconstruct3D from the unseen particles' poses with no further
+  search: SK's and the reference's, each with its FSC against the
+  teacher's map (cross-validated: the two share no particle) and between its
+  halves;</li>
+<li>the phases' wall times.</li>
+</ul>
+<p>The phases' own records are <code>BENCH/VALIDATE_POSE_STUDENT_BENCH.txt</code>, solve3D's
+<code>BENCH/</code> in its directory, <code>learn/BENCH/POSE_STUDENT_LEARN_BENCH.txt</code> and
+<code>predict/BENCH/POSE_STUDENT_PREDICT_BENCH.txt</code>.</p>
+<p><strong><code>POSE_STUDENT_LEARN</code></strong> splits learn_pose_student into the rows (setup,
+particles, the teacher's table fill with its fill profile, the features) and,
+per design, the training into batch assembly, gradients (the parallel
+region), reduction with the Adam steps and the held-out evaluation, with the
+steps, the samples per second, the held-out prediction and the design choice.
+<strong><code>POSE_STUDENT_PREDICT</code></strong> splits predict_poses into its phases and the
+per-particle steps in thread-seconds (features, forward pass, cone, the
+reference error, ruling R2's shift check, the alignment) with the team's
+utilisation and load balance. <strong><code>test=pose_student_bench</code></strong> (simple_test_exec, no CTest entry) times
+the HHCNN kernels on synthetic tensors per ring count and width: the forward
+pass split into the blocks and the readout, the backward pass, a training step
+of 256 samples at one thread and at the team, the team's prediction throughput
+and the step's identity across threads; the arithmetic rates of the blocks'
+and the readout's products, the chunks per step and the threads they keep
+busy; and the blocks' other kernels (im2col, the gate, the pooling, their
+backward passes) at one thread (<code>BENCH/POSE_STUDENT_KERNELS_BENCH.txt</code>).</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": [], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../javascripts/mathjax.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js"></script>
+      
+    
+  </body>
+</html>
