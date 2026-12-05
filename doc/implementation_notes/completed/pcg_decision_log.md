@@ -1269,3 +1269,17 @@ split over both sockets 6 to 11 %. FLEX's two M-step accumulations were not thre
 times faster at eight threads than at one (34.9 % of an M-step on a box-64 harness). Left: the deleted gridding
 insertion took 0.45 to 0.52 of the base walk's time on the same fixtures (about half the new walk's); the reads on real data (the Dell node,
 `flex_pca_blobs`) are the maintainer's, with the commands in the report.
+
+## 2026-12-05 — Retain the direct FSC of density-supported PCG base halves
+
+Keep the density envelope in both PCG solves and use the direct base-half FSC for production.
+After particle-phase substitution, the mean density FSC beyond two guard shells was +0.00237
+on the 120-particle phantom and +0.00021 on fixed-pose PfCRT. Both showed measurable leakage
+in the two transition shells. On PfCRT the density pair and the corrected containing sphere
+both reached 3.98 Å on the original particles and recovered the 6.09 Å planted cutoff. The
+substituted density FSC averaged −0.0168 around the original crossing on this single draw.
+Across five independent 5,000-particle 1JYX stacks the density FSC gave 2.925 Å against
+2.880 Å map-to-truth within the particle region. This records the calibration evidence for
+the existing policy. Revisit particle-level substitution through PCG if another dataset shows
+a reproducible positive residual near its reported crossing.
+[Experiment, uncertainty and per-shell data](../rejected/solvent_corrected_fsc.md)
