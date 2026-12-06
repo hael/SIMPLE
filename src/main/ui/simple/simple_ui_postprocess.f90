@@ -71,14 +71,12 @@ contains
         ! PROGRAM SPECIFICATION
         call postprocess_nu%new(&
         &'postprocess_nu',&                                    ! name
-        &'Nonuniform evidence-bounded postprocessing of even/odd half-maps',& ! summary
-        &'is a program for NU-evidence local sharpening of a 3D reconstruction: local amplitude restoration in which &
-        &both the confidence field and the target spectrum derive from cross-half NU evidence (model-free LocScale &
-        &analogue). Operates on the project like postprocess: the state volume and its unregularized even/odd pair &
-        &are taken from the out segment; when the regularized pair is present the refinement filter competition is run &
-        &first and its references and local-resolution map are written. Outputs carry the _pproc_nu suffix and are &
-        &display/interpretation maps only, never inputs to FSC correction or resolution estimation. Isolated from the &
-        &standard postprocess program (global B-factor), which is unchanged',& ! help
+        &'Postprocess a density map with a nonuniform (local) low-pass',&             ! summary
+        &'Sharpens the state''s unregularized half-map average and weights it by FSC. The local low-pass cutoff comes &
+        &from the competition between filters of the same halves, with the coarsest cutoff outside the density envelope. &
+        &Set bfac explicitly or use the automatic Guinier fit below 5 A inside the state''s registered mask or, when &
+        &unavailable, its density envelope. Frozen PCG support masks the filtered _pproc_nu display map (mirrored by default) &
+        &and sets _locres_nu cutoffs to zero outside the support',& ! help
         &'simple_exec',&                                       ! executable
         &.true., &
         &visibility=UI_VIS_ADVANCED, display_name='Nonuniform Postprocessing')                           ! requires sp_project
@@ -89,9 +87,11 @@ contains
         ! parameter input/output
         call postprocess_nu%add_input(UI_PARM, 'state', 'num', 'State to postprocess', 'State to postprocess{1}', 'Input state{1}', .false., 1.0, &
         &visibility=UI_VIS_ADVANCED)
+        ! filter controls
+        call postprocess_nu%add_input(UI_FILT, bfac, &
+        &visibility=UI_VIS_ADVANCED)
         call postprocess_nu%add_input(UI_FILT, mirr, &
         &visibility=UI_VIS_ADVANCED)
-        ! filter controls
         ! mask controls
         call postprocess_nu%add_input(UI_MASK, mskdiam, &
         &visibility=UI_VIS_STANDARD)

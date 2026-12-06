@@ -2,12 +2,11 @@
 module simple_final_rec
 use, intrinsic :: iso_fortran_env, only: int64
 use simple_commanders_api
-use simple_defs_automask,     only: ORDER_ENVMASK_FBODY
 use simple_parameters,        only: parameters
 use simple_solve3D_utils,     only: configure_final_rec_solve_budget, write_final_rec_outputs, &
     &gen_ortho_reprojs4viz
 use simple_refine3D_fnames,   only: refine3D_fsc_fname, refine3D_state_vol_fname
-use simple_vol_pproc_policy,  only: state_mask_is_compatible
+use simple_vol_pproc_policy,  only: state_envelope_fname, state_mask_is_compatible
 use simple_state_weight_set,  only: state_weight_set
 implicit none
 #include "simple_local_flags.inc"
@@ -280,18 +279,11 @@ contains
         call spproj%add_fsc2os_out(refine3D_fsc_fname(state), state, ldim(1))
         call final_rec_mask_settings(cline_refine, automsk)
         if( automsk /= 'no' )then
-            if( automsk%to_char() == 'nu' )then
-                vol_envmsk = NU_ENVMASK_FBODY//trim(str_state%to_char())//MRC_EXT
+            vol_envmsk = state_envelope_fname('density', state)
+            if( automsk == 'nu' .or. automsk == 'order' )then
+                vol_envmsk = state_envelope_fname(automsk%to_char(), state)
                 call state_mask_is_compatible(vol_envmsk, ldim(1), smpd, l_mask_exists, l_mask_compatible)
-                if( .not. l_mask_compatible )then
-                    vol_envmsk = AUTOMASK_FBODY//trim(str_state%to_char())//MRC_EXT
-                endif
-            else if( automsk%to_char() == 'order' )then
-                vol_envmsk = ORDER_ENVMASK_FBODY//trim(str_state%to_char())//MRC_EXT
-                call state_mask_is_compatible(vol_envmsk, ldim(1), smpd, l_mask_exists, l_mask_compatible)
-                if( .not. l_mask_compatible ) vol_envmsk = AUTOMASK_FBODY//trim(str_state%to_char())//MRC_EXT
-            else
-                vol_envmsk = AUTOMASK_FBODY//trim(str_state%to_char())//MRC_EXT
+                if( .not. l_mask_compatible ) vol_envmsk = state_envelope_fname('density', state)
             endif
             call state_mask_is_compatible(vol_envmsk, ldim(1), smpd, l_mask_exists, l_mask_compatible)
             if( l_mask_compatible )then

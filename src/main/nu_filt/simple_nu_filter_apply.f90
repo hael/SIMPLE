@@ -50,6 +50,20 @@ contains
 
     end subroutine nu_filter_vols
 
+    module subroutine nu_filter_vol( vol_out, vol_src )
+        class(image), intent(out) :: vol_out
+        class(image), intent(in)  :: vol_src
+        integer(timer_int_kind) :: t0
+        if( L_BENCH_GLOB ) t0 = tic()
+        if( .not.allocated(cutoff_finds) ) THROW_HARD('cutoff_finds not allocated; run setup_nu_dmats before nu_filter_vol')
+        if( .not.allocated(filtmap)      ) THROW_HARD('filtmap not allocated; run optimize_nu_cutoff_finds before nu_filter_vol')
+        ! the auxiliary label names another pair's voxels: no meaning for a single map
+        if( nu_aux_replacement_label > 0 ) THROW_HARD('the label field carries the auxiliary label; nu_filter_vol')
+        call release_nu_filter_unary_storage
+        call compose_nu_labels_from_volume(vol_src, vol_out)
+        if( L_BENCH_GLOB ) nu_rt_compose = nu_rt_compose + toc(t0)
+    end subroutine nu_filter_vol
+
     !> One volume filtered per label of the current field (no auxiliary
     !! fill): the coarsest filter seeds the whole grid, the mask-packed voxels
     !! then take their own label's Butterworth. The same preparation and filter as

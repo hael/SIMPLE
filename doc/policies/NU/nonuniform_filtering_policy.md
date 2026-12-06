@@ -68,8 +68,8 @@ pinned at 8.4-9.1 A).
 
 There is one NU competition (2026-09-16): the former `nu_refine` control
 and the high-resolution shell walk it enabled are retired (section 10). The
-bank is the static ladder plus the optional auxiliary pair (section 8), the
-same in every workflow and in `postprocess_nu`.
+bank is the static ladder plus the optional auxiliary pair (section 8).
+`postprocess_nu` uses the ladder of the unregularized pair alone.
 
 `mskdiam` controls the spherical NU support mask. `automsk` separately controls
 NU-evidence envelope generation, but is valid only while NU filtering is active.
@@ -366,6 +366,33 @@ logs one `NU BANK` line and one `NU AUX MEMBER` line
 per state (admitted, or "within the ladder ... the rungs compete alone").
 Absent an FSC (the standalone `nu_filt3D` program) the bank is uncapped.
 
+`postprocess_nu` uses the selected state's `_even_unfil` and `_odd_unfil`
+halves. Their average supplies the display map. The state's registered FSC
+supplies the weighting and the 0.143 cutoff. An absent row, missing file, or
+incompatible box or shell count triggers an FSC from Fourier copies of the
+halves, preserving exact zeros for the NU competition. The average receives
+one B-factor with sharpening gain capped at the cutoff, followed by
+`sqrt(2FSC/(1+FSC))` weighting. An explicit `bfac=` takes precedence.
+Below 5 Å the automatic Guinier fit uses the compatible `vol_msk` registered
+to this state, falling back to the density envelope. At 5 Å or coarser the
+automatic B-factor is zero.
+
+The unregularized halves select the local Butterworth cutoff, constrained
+to the coarsest label outside a fresh density envelope from their average,
+including for spherical, NU and order-supported PCG inputs. For a frozen native
+PCG solve, `_locres_nu` retains the cutoff in Å at every positive support
+weight inside the NU sphere. Zero denotes unobserved voxels. After filtering,
+`_pproc_nu` is multiplied by the frozen soft mask, then mirrored if requested.
+The half-map FSC retains the support of the original solve.
+
+The state volume's `_support.txt` selects its sibling NU, order or native
+density-fallback envelope. The latter carries `frozen_support=yes` to distinguish
+it from older and iterative density records whose current envelope can differ
+from the one used in the solve. Existing `solve_support=nu|order` records also
+identify frozen support. A missing or incompatible frozen mask stops the command
+before it writes either output. Inputs without a frozen support record retain
+the display recipe based on the half-pair density envelope.
+
 An opt-in evidence API can compact this full unary bank before it is
 released. Callers must tag the setup source as `base_unfil`; the API fingerprints
 and rechecks the exact half pair and rejects the ML auxiliary-replacement path.
@@ -395,9 +422,8 @@ with the same test as the noise level); every calibration statistic
 (null-bias center, spatial beta, temperature, null/uncertain/band-support
 fractions) is confined to it, unobserved voxels are frozen at the explicit
 null with zero band support, and the summary reports `observed_fraction`.
-The spherical NU support itself is unchanged. The compact evidence state's
-only consumer is `postprocess_nu` (local sharpening); the NU-evidence envelope
-is derived from the raw unaries, not from it. The in-solve `Q_NU` consumer was
+The compact evidence API retains its separate local sharpener. The NU-evidence
+envelope is derived from the raw unaries. The in-solve `Q_NU` consumer was
 removed on 2026-09-06 (`doc/implementation_notes/completed/pcg_priors_history.md`).
 With `automsk` enabled the NU-evidence envelope is regenerated from the static
 candidate bank while the raw per-voxel evidence margins are live. It remains a
@@ -494,8 +520,8 @@ the PfCRT regressions (`latest3`/`latest4`: solve3D climb stalls,
 refine3D_auto 4.03/4.50 A against 3.93/4.14 A on 2026-09-11 from the same
 particles). The static ladder plus the auxiliary pair of section 8 -- the
 solve3D NU machinery of the ed36eb4c build, which produced the best PfCRT
-maps -- is the only NU mechanism, in solve3D, refine3D_auto and
-postprocess_nu alike. Records: `doc/implementation_notes/completed/pcg_decision_log.md`
+maps -- is the only NU mechanism in solve3D and refine3D_auto.
+Records: `doc/implementation_notes/completed/pcg_decision_log.md`
 (2026-09-16 to 2026-09-18).
 
 ## 11. Matching References

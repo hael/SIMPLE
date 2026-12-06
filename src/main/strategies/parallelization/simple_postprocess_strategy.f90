@@ -9,7 +9,7 @@ use simple_image,        only: image
 use simple_string_utils, only: log_item
 implicit none
 
-public :: run_postprocess, postprocess_volume_from_files
+public :: run_postprocess, run_postprocess_nu, postprocess_volume_from_files
 private
 #include "simple_local_flags.inc"
 
@@ -220,12 +220,11 @@ contains
         l_ml_shrunk = l_prov_kind .and. trim(prov_solve_kind) == 'regularized'
         call vol_bfac%fft()
         call vol_no_bfac%copy(vol_bfac)
-        call vol_bfac%apply_bfac(params%bfac)
         ! sharpening held at the cutoff shell's gain beyond it: exp(-B s^2/4) would outgrow the Butterworth
         lp_find  = max(1, min(box/2, calc_fourier_index(lplim, box, smpd)))
+        call apply_capped_bfac(vol_bfac, params%bfac, lp_find)
         cap_gain = 1.
         if( params%bfac < 0. )then
-            call vol_bfac%apply_filter(bfac_cap_filter(vol_bfac%get_filtsz(), box, smpd, params%bfac, lp_find))
             cap_gain = exp(-(params%bfac / 4.) * (real(lp_find) / (real(box) * smpd))**2)
         endif
         ! FSC weighting (RELION's sqrt(2FSC/(1+FSC))) exactly once: not on a map its prior already shrank
@@ -279,5 +278,206 @@ contains
         call fname_even_unfil%kill
         call fname_odd_unfil%kill
     end subroutine postprocess_volume_from_files
+
+    !> Apply B in Fourier space, holding the sharpening gain at the cutoff shell up to Nyquist.
+    subroutine apply_capped_bfac( vol, bfac, cutoff )
+        class(image), intent(inout) :: vol
+        real,         intent(in)    :: bfac
+        integer,      intent(in)    :: cutoff
+        if( bfac == 0. ) return
+        call vol%apply_bfac(bfac)
+        if( bfac < 0. )then
+            call vol%apply_filter(bfac_cap_filter(vol%get_filtsz(), vol%get_box(), vol%get_smpd(), bfac, cutoff))
+        endif
+    end subroutine apply_capped_bfac
+
+    !> Read the requested state's output records once and write its NU display map and local cutoffs.
+    subroutine run_postprocess_nu( cline )
+        use simple_halfmap_diagnostics, only: read_support_provenance
+        use simple_image_msk,        only: image_msk
+        use simple_nu_filter,        only: setup_nu_dmats, set_nu_solvent_envelope, optimize_nu_cutoff_finds, &
+            &nu_filter_vol, cleanup_nu_filter, print_nu_filtmap_lowpass_stats, write_nu_local_resolution_map
+        use simple_string_utils,     only: fmt_dec
+        use simple_vol_pproc_policy, only: state_envelope_fname, state_mask_is_compatible
+        class(cmdline), intent(inout) :: cline
+        type(parameters)  :: params
+        type(sp_project)  :: spproj
+        type(image)       :: even, odd, avg, vol_sharp
+        type(image), target :: frozen_mask
+        type(image_msk)   :: density_envelope
+        type(string)      :: vol_out, fname, fname_vol, fname_fsc, fname_msk, fname_even_unfil, fname_odd_unfil
+        type(string)      :: bfac_source, frozen_file
+        real(kind=c_float), pointer :: weights(:,:,:)
+        character(len=16) :: support_kind
+        real, allocatable :: fsc(:), res(:), optlp(:)
+        real              :: fsc05, fsc0143, smpd, smpd_msk
+        integer           :: state, box, box_fsc, box_msk, ldim(3), nptcls, lp_find
+        logical           :: l_state_msk, frozen, constrained, found, exists, compatible
+        if( .not. cline%defined('mkdir') ) call cline%set('mkdir', 'yes')
+        call cline%set('oritype', 'out')
+        call params%new(cline)
+        call spproj%read_segment(params%oritype, params%projfile)
+        state = params%state
+        call spproj%get_vol('vol', state, fname_vol, smpd, box)
+        if( .not. file_exists(fname_vol) ) THROW_HARD('volume: '//fname_vol%to_char()//' does not exist')
+        if( spproj%isthere_in_osout('fsc', state) )then
+            call spproj%get_fsc(state, fname_fsc, box_fsc)
+            if( box_fsc == box .and. file_exists(fname_fsc) )then
+                fsc = file2rarr(fname_fsc)
+                if( size(fsc) /= fdim(box)-1 ) deallocate(fsc)
+            endif
+        endif
+        ! The project has one mask slot. Its recorded state owns the Guinier window.
+        l_state_msk = spproj%isthere_in_osout('vol_msk', state)
+        if( l_state_msk )then
+            call spproj%get_vol('vol_msk', state, fname_msk, smpd_msk, box_msk)
+            l_state_msk = box_msk == box .and. abs(smpd_msk-smpd) < 1.e-3
+        endif
+        call spproj%kill
+        call read_support_provenance(fname_vol, constrained, found, support_kind=support_kind, frozen=frozen)
+        if( frozen )then
+            frozen_file = get_fpath(fname_vol)//state_envelope_fname(support_kind, state)
+            call state_mask_is_compatible(frozen_file, box, smpd, exists, compatible)
+            if( .not. exists ) THROW_HARD('missing frozen PCG support '//frozen_file%to_char()//'; postprocess_nu')
+            if( .not. compatible ) THROW_HARD('incompatible frozen PCG support '//frozen_file%to_char()//'; postprocess_nu')
+        endif
+        fname_even_unfil = add2fbody(fname_vol, params%ext, '_even_unfil')
+        fname_odd_unfil  = add2fbody(fname_vol, params%ext, '_odd_unfil')
+        if( .not. file_exists(fname_even_unfil) .or. .not. file_exists(fname_odd_unfil) ) &
+            &THROW_HARD('the unregularized half pair (_even_unfil/_odd_unfil) of '//fname_vol%to_char()//' is missing; postprocess_nu')
+        call find_ldim_nptcls(fname_even_unfil, ldim, nptcls)
+        if( any(ldim /= box) ) THROW_HARD('even half dimensions differ from the project volume; postprocess_nu')
+        call find_ldim_nptcls(fname_odd_unfil, ldim, nptcls)
+        if( any(ldim /= box) ) THROW_HARD('odd half dimensions differ from the project volume; postprocess_nu')
+        params%box  = box
+        params%smpd = smpd
+        write(logfhandle,'(A,I0,A,I0,A,F7.3)') '>>> POSTPROCESS_NU: STATE ', state, ', box ', box, ', smpd ', smpd
+        write(logfhandle,'(A)') '>>> POSTPROCESS_NU: UNREGULARIZED PAIR '//fname_odd_unfil%to_char()//' '//fname_even_unfil%to_char()
+        call odd%new([box,box,box], smpd)
+        call even%new([box,box,box], smpd)
+        call odd%read(fname_odd_unfil)
+        call even%read(fname_even_unfil)
+        call avg%copy(even)
+        call avg%add(odd)
+        call avg%mul(0.5)
+        ! the cutoff and the weighting from the refinement's FSC, as postprocess; else the pair's own
+        res = get_resarr(box, smpd)
+        if( allocated(fsc) )then
+            write(logfhandle,'(A)') '>>> POSTPROCESS_NU: FSC '//fname_fsc%to_char()
+        else
+            call pair_fsc
+            write(logfhandle,'(A)') '>>> POSTPROCESS_NU: no FSC file at this box, the FSC of the unregularized pair'
+        endif
+        call get_resolution(fsc, res, fsc05, fsc0143)
+        write(logfhandle,'(A,F8.3,A,F8.3,A)') '>>> POSTPROCESS_NU: FSC=0.5 ', fsc05, ' A, FSC=0.143 ', fsc0143, ' A'
+        if( fsc0143 <= TINY ) THROW_HARD('no half-map signal reaches FSC=0.143; postprocess_nu')
+        if( fsc0143 <= 2.*smpd + TINY ) &
+            &THROW_HARD('the FSC never falls below 0.143: are the _even_unfil/_odd_unfil halves independent? postprocess_nu')
+        ! the conservative density envelope: the NU clamp, and the B-factor's window without a state mask
+        call density_envelope%automask3D(params, avg, .false., lp_override=params%envmsklp, l_report=.false.)
+        call estimate_bfac
+        ! Choose labels on the base pair alone. The display filter uses the coarsest label outside density.
+        call setup_nu_dmats(even, odd, params%mskdiam, [real ::], fsc_res=fsc0143)
+        call set_nu_solvent_envelope(density_envelope, source='density_envelope')
+        call optimize_nu_cutoff_finds()
+        call print_nu_filtmap_lowpass_stats()
+        fname = basename(add2fbody(fname_vol, params%ext, '_locres_nu'))
+        if( frozen )then
+            call frozen_mask%new([box,box,box], smpd)
+            call frozen_mask%read(frozen_file)
+            call frozen_mask%get_rmat_ptr(weights)
+            ! PCG clips the soft window to [0,1] and solves wherever its weight is positive.
+            weights = min(1., max(0., weights))
+            if( .not. any(weights > 0.) ) THROW_HARD('empty frozen PCG support '//frozen_file%to_char()//'; postprocess_nu')
+            call write_nu_local_resolution_map(fname, mask=weights > 0.)
+            nullify(weights)
+            write(logfhandle,'(A)') log_item('POSTPROCESS_NU', 'frozen '//trim(support_kind)//' support '//frozen_file%to_char())
+        else
+            call write_nu_local_resolution_map(fname)
+        endif
+        write(logfhandle,'(A)') '>>> POSTPROCESS_NU: WROTE THE LOCAL-RESOLUTION MAP '//fname%to_char()
+        ! B, its gain held from the FSC=0.143 shell on, and sqrt(2FSC/(1+FSC)) on the average, then the label field
+        lp_find = max(1, min(box/2, calc_fourier_index(fsc0143, box, smpd)))
+        call avg%fft()
+        call apply_capped_bfac(avg, params%bfac, lp_find)
+        optlp = fsc2cref(fsc)
+        where( res < TINY ) optlp = 0.
+        call avg%apply_filter(optlp)
+        call avg%ifft()
+        call nu_filter_vol(vol_sharp, avg)
+        call cleanup_nu_filter()
+        if( frozen )then
+            call vol_sharp%mul(frozen_mask)
+            call frozen_mask%kill
+        endif
+        write(logfhandle,'(A)') log_item('POSTPROCESS_NU', 'B-factor '//fmt_dec(params%bfac, 2)//' A^2 ('//&
+            &bfac_source%to_char()//'), FSC weighting, NU low-pass')
+        if( cline%defined('outvol') )then
+            vol_out = params%outvol
+        else
+            vol_out = basename(add2fbody(fname_vol, params%ext, PPROC_NU_SUFFIX))
+        endif
+        call vol_sharp%write(vol_out, del_if_exists=.true.)
+        call wait_for_closure(vol_out)
+        if( .not. cline%defined('mirr') .or. params%mirr .ne. 'no' )then
+            call vol_sharp%mirror('x')
+            fname = basename(add2fbody(vol_out, params%ext, MIRR_SUFFIX))
+            call vol_sharp%write(fname, del_if_exists=.true.)
+        endif
+        call even%kill
+        call odd%kill
+        call avg%kill
+        call vol_sharp%kill
+        call density_envelope%kill_bimg
+
+    contains
+
+        !> FSC of copies: a round trip of the halves turns the exact zeros outside a PCG density
+        !! support into noise that the competition reads as observed
+        subroutine pair_fsc
+            type(image) :: even_ft, odd_ft
+            call even_ft%copy(even)
+            call odd_ft%copy(odd)
+            call even_ft%fft()
+            call odd_ft%fft()
+            allocate(fsc(fdim(box)-1), source=0.)
+            call even_ft%fsc(odd_ft, fsc)
+            call even_ft%kill
+            call odd_ft%kill
+        end subroutine pair_fsc
+
+        !> bfac= as given; else the Guinier slope of the average inside the state's mask (density envelope
+        !! without one), as postprocess: a support-wide fit flattens on the solvent
+        subroutine estimate_bfac
+            type(image)     :: bfac_mask
+            type(image_msk) :: state_mask
+            type(string)    :: msk_base
+            logical         :: exists, compatible
+            if( cline%defined('bfac') )then
+                bfac_source = 'bfac='
+                return
+            endif
+            params%bfac = 0.
+            bfac_source = 'cutoff >= 5 A, none'
+            if( fsc0143 >= 5. ) return
+            call bfac_mask%copy(avg)
+            compatible = .false.
+            if( l_state_msk ) call state_mask_is_compatible(fname_msk, box, smpd, exists, compatible)
+            if( compatible )then
+                call state_mask%new([box,box,box], smpd)
+                call state_mask%read(fname_msk)
+                call state_mask%apply_3Dmask(bfac_mask)
+                call state_mask%kill_bimg
+                msk_base    = basename(fname_msk)
+                bfac_source = 'Guinier in '//msk_base%to_char()
+            else
+                call density_envelope%apply_3Dmask(bfac_mask)
+                bfac_source = 'Guinier in the density envelope'
+            endif
+            params%bfac = bfac_mask%guinier_bfac(HPLIM_GUINIER, fsc0143)
+            call bfac_mask%kill
+        end subroutine estimate_bfac
+
+    end subroutine run_postprocess_nu
 
 end module simple_postprocess_strategy

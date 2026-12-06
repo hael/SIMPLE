@@ -16,7 +16,7 @@ use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
 use simple_nu_filter_vars
 implicit none
 
-public :: setup_nu_dmats, optimize_nu_cutoff_finds, nu_filter_vols, &
+public :: setup_nu_dmats, optimize_nu_cutoff_finds, nu_filter_vols, nu_filter_vol, &
           set_nu_solvent_envelope, clear_nu_solvent_envelope, &
           set_nu_evidence_null_shell, clear_nu_evidence_null_shell, &
           cleanup_nu_filter, &
@@ -493,6 +493,13 @@ interface
         class(image), intent(out) :: vol_even, vol_odd
         class(image), intent(in)  :: vol_src_even, vol_src_odd
     end subroutine nu_filter_vols
+
+    !> One volume (a map made from the competition pair, e.g. its sharpened average) filtered per
+    !! label of a field without the auxiliary label
+    module subroutine nu_filter_vol( vol_out, vol_src )
+        class(image), intent(out) :: vol_out
+        class(image), intent(in)  :: vol_src
+    end subroutine nu_filter_vol
 
     ! In submodule: simple_nu_filter_stats.f90
     module subroutine pack_filtmap_lowpass_limits( lowpass_vals, mask )

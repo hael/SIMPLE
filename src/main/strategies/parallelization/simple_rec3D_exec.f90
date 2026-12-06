@@ -937,12 +937,14 @@ contains
             call merged%write(fname_vol, del_if_exists=.true.)
             ! the sidecar follows the published map, never precedes it
             if( params%l_ml_reg )then
-                call write_support_provenance(fname_vol, l_shipped_support_constrained, 'regularized', shipped_support_kind)
+                call write_support_provenance(fname_vol, l_shipped_support_constrained, 'regularized', shipped_support_kind, &
+                    &frozen=l_native_support .and. l_base_support_constrained)
             else if( l_atm_resolved )then
                 call write_support_provenance(fname_vol, l_shipped_support_constrained, 'base', shipped_support_kind, &
-                    &atomic_prior=atomic_prior_provenance())
+                    &atomic_prior=atomic_prior_provenance(), frozen=l_native_support .and. l_base_support_constrained)
             else
-                call write_support_provenance(fname_vol, l_shipped_support_constrained, 'base', shipped_support_kind)
+                call write_support_provenance(fname_vol, l_shipped_support_constrained, 'base', shipped_support_kind, &
+                    &frozen=l_native_support .and. l_base_support_constrained)
             endif
             time_map_output = time_map_output + real(toc(t_state_phase),dp)
             if( params%l_nonuniform )then

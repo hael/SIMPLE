@@ -149,7 +149,9 @@ mask invalid and selects the density fallback.
 - `automask3D_stateNN.mrc`: conservative density envelope and fallback
 - `nu_envmask3D_stateNN.mrc`: NU-evidence envelope
 - `order_envmask3D_stateNN.mrc`: order mask (density envelope times the ordered-density envelope), `automsk=order`
-- `*_support.txt`: lagged solve-support provenance
+- `*_support.txt` records the support kind installed by PCG. A native final
+  envelope shared by base and replay also records `frozen_support=yes`, including
+  when the selected envelope is the native density fallback.
 
 A state mask is compatible only when all three dimensions match the current
 cropped box and its sampling matches `smpd_crop`. Dimension-only checks are not

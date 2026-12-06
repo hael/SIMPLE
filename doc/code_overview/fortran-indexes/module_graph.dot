@@ -96,6 +96,7 @@ digraph module_graph {
   "simple_commanders_pick";
   "simple_commanders_pose_student";
   "simple_commanders_postprocess_nu";
+  "simple_commanders_postprocess_nu_tester";
   "simple_commanders_postprocess_pdb_tester";
   "simple_commanders_preprocess";
   "simple_commanders_project_cls";
@@ -1488,9 +1489,20 @@ digraph module_graph {
   "simple_commanders_pose_student" -> "simple_string";
   "simple_commanders_pose_student" -> "simple_sym";
   "simple_commanders_pose_student" -> "simple_view_partition_sampling";
-  "simple_commanders_postprocess_nu" -> "simple_commanders_api";
-  "simple_commanders_postprocess_nu" -> "simple_nu_filter";
-  "simple_commanders_postprocess_nu" -> "simple_string_utils";
+  "simple_commanders_postprocess_nu" -> "simple_cmdline";
+  "simple_commanders_postprocess_nu" -> "simple_commander_base";
+  "simple_commanders_postprocess_nu" -> "simple_jiffys";
+  "simple_commanders_postprocess_nu" -> "simple_postprocess_strategy";
+  "simple_commanders_postprocess_nu_tester" -> "simple_cmdline";
+  "simple_commanders_postprocess_nu_tester" -> "simple_defs";
+  "simple_commanders_postprocess_nu_tester" -> "simple_exec_filter";
+  "simple_commanders_postprocess_nu_tester" -> "simple_fileio";
+  "simple_commanders_postprocess_nu_tester" -> "simple_halfmap_diagnostics";
+  "simple_commanders_postprocess_nu_tester" -> "simple_image";
+  "simple_commanders_postprocess_nu_tester" -> "simple_sp_project";
+  "simple_commanders_postprocess_nu_tester" -> "simple_string";
+  "simple_commanders_postprocess_nu_tester" -> "simple_test_rec_fixture";
+  "simple_commanders_postprocess_nu_tester" -> "simple_test_utils";
   "simple_commanders_postprocess_pdb_tester" -> "simple_atoms";
   "simple_commanders_postprocess_pdb_tester" -> "simple_cmdline";
   "simple_commanders_postprocess_pdb_tester" -> "simple_exec_filter";
@@ -1838,6 +1850,7 @@ digraph module_graph {
   "simple_commanders_test_class" -> "simple_classaverager";
   "simple_commanders_test_class" -> "simple_cmdline_tester";
   "simple_commanders_test_class" -> "simple_commanders_api";
+  "simple_commanders_test_class" -> "simple_commanders_postprocess_nu_tester";
   "simple_commanders_test_class" -> "simple_commanders_postprocess_pdb_tester";
   "simple_commanders_test_class" -> "simple_commanders_volops_tester";
   "simple_commanders_test_class" -> "simple_convergence";
@@ -2588,7 +2601,6 @@ digraph module_graph {
   "simple_fileio_tester" -> "simple_test_utils";
   "simple_final_rec" -> "iso_fortran_env";
   "simple_final_rec" -> "simple_commanders_api";
-  "simple_final_rec" -> "simple_defs_automask";
   "simple_final_rec" -> "simple_parameters";
   "simple_final_rec" -> "simple_reconstructor_pcg";
   "simple_final_rec" -> "simple_refine3d_fnames";
@@ -4321,6 +4333,7 @@ digraph module_graph {
   "simple_postprocess_strategy" -> "simple_halfmap_diagnostics";
   "simple_postprocess_strategy" -> "simple_image";
   "simple_postprocess_strategy" -> "simple_image_msk";
+  "simple_postprocess_strategy" -> "simple_nu_filter";
   "simple_postprocess_strategy" -> "simple_parameters";
   "simple_postprocess_strategy" -> "simple_sp_project";
   "simple_postprocess_strategy" -> "simple_string_utils";
@@ -6622,6 +6635,7 @@ digraph module_graph {
   "simple_view_partition_sampling" -> "simple_pftc_srch_api";
   "simple_view_partition_sampling" -> "simple_strategy2d_utils";
   "simple_vol_pproc_policy" -> "simple_core_module_api";
+  "simple_vol_pproc_policy" -> "simple_defs_automask";
   "simple_volanalyzer" -> "simple_core_module_api";
   "simple_volanalyzer" -> "simple_dock_vols";
   "simple_volanalyzer" -> "simple_image";

@@ -3792,13 +3792,42 @@ Files:
 - `main/commanders/simple/simple_commanders_postprocess_nu.f90`
 
 Uses:
-- `simple_commanders_api`
-- `simple_nu_filter`
-- `simple_string_utils`
+- `simple_cmdline`
+- `simple_commander_base`
+- `simple_jiffys`
+- `simple_postprocess_strategy`
 
 Public symbols:
 - `commander_postprocess_nu` — type
 - `exec_postprocess_nu` — subroutine
+
+---
+## Module: simple_commanders_postprocess_nu_tester
+
+Files:
+- `main/commanders/simple/simple_commanders_postprocess_nu_tester.f90`
+
+Uses:
+- `simple_cmdline`
+- `simple_defs`
+- `simple_exec_filter`
+- `simple_fileio`
+- `simple_halfmap_diagnostics`
+- `simple_image`
+- `simple_sp_project`
+- `simple_string`
+- `simple_test_rec_fixture`
+- `simple_test_utils`
+
+Public symbols:
+- `run_all_postprocess_nu_tests` — subroutine
+
+Private symbols:
+- `make_pair` — subroutine
+- `run_map` — subroutine
+- `test_frozen_support` — subroutine
+- `test_fsc_fallback` — subroutine
+- `test_state_mask` — subroutine
 
 ---
 ## Module: simple_commanders_postprocess_pdb_tester
@@ -4838,6 +4867,7 @@ Uses:
 - `simple_classaverager`
 - `simple_cmdline_tester`
 - `simple_commanders_api`
+- `simple_commanders_postprocess_nu_tester`
 - `simple_commanders_postprocess_pdb_tester`
 - `simple_commanders_volops_tester`
 - `simple_convergence`
@@ -8055,7 +8085,6 @@ Files:
 Uses:
 - `iso_fortran_env`
 - `simple_commanders_api`
-- `simple_defs_automask`
 - `simple_parameters`
 - `simple_reconstructor_pcg`
 - `simple_refine3d_fnames`
@@ -15101,6 +15130,8 @@ Public symbols:
 - `nu_evidence_sharpen_vol` — subroutine
 - `nu_evidence_state` — type
 - `nu_evidence_summary` — type
+- `nu_filter_vol` — subroutine
+- `nu_filter_vol` — subroutine
 - `nu_filter_vols` — subroutine
 - `nu_filter_vols` — subroutine
 - `nu_order_stats` — type
@@ -18738,6 +18769,7 @@ Uses:
 - `simple_halfmap_diagnostics`
 - `simple_image`
 - `simple_image_msk`
+- `simple_nu_filter`
 - `simple_parameters`
 - `simple_sp_project`
 - `simple_string_utils`
@@ -18746,6 +18778,14 @@ Uses:
 Public symbols:
 - `postprocess_volume_from_files` — subroutine
 - `run_postprocess` — subroutine
+- `run_postprocess_nu` — subroutine
+
+Private symbols:
+- `apply_capped_bfac` — subroutine
+
+Local symbols (enclosing procedure scope):
+- `run_postprocess_nu::estimate_bfac` — subroutine
+- `run_postprocess_nu::pair_fsc` — subroutine
 
 ---
 ## Module: simple_preprocess_strategy
@@ -28893,8 +28933,10 @@ Files:
 
 Uses:
 - `simple_core_module_api`
+- `simple_defs_automask`
 
 Public symbols:
+- `state_envelope_fname` — function
 - `state_mask_is_compatible` — subroutine
 
 ---

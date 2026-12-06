@@ -134,12 +134,13 @@ contains
         fname = swap_suffix(add2fbody(volname, MRC_EXT, '_support'), TXT_EXT, MRC_EXT)
     end function support_provenance_fname
 
-    subroutine write_support_provenance( volname, l_constrained, solve_kind, support_kind, atomic_prior )
+    subroutine write_support_provenance( volname, l_constrained, solve_kind, support_kind, atomic_prior, frozen )
         type(string),     intent(in)           :: volname
         logical,          intent(in)           :: l_constrained
         character(len=*), intent(in)           :: solve_kind
         character(len=*), optional, intent(in) :: support_kind
         character(len=*), optional, intent(in) :: atomic_prior  !< e.g. 'lambda_rel=0.50 natoms=23000' (atm_prior=yes)
+        logical,          optional, intent(in) :: frozen       !< native envelope installed in the base solve and kept on disk
         type(string)      :: fname
         character(len=16) :: support_kind_here
         integer           :: funit
@@ -159,23 +160,29 @@ contains
         call fopen(funit, file=fname, status='replace', action='write')
         write(funit,'(A)') 'solve_support='//trim(support_kind_here)
         write(funit,'(A)') 'solve_kind='//trim(solve_kind)
+        if( present(frozen) )then
+            if( frozen ) write(funit,'(A)') 'frozen_support=yes'
+        endif
         if( present(atomic_prior)  ) write(funit,'(A)') 'atomic_prior='//trim(atomic_prior)
         call fclose(funit)
         call fname%kill
     end subroutine write_support_provenance
 
-    subroutine read_support_provenance( volname, l_constrained, l_found, solve_kind, l_kind_found, support_kind )
+    subroutine read_support_provenance( volname, l_constrained, l_found, solve_kind, l_kind_found, support_kind, frozen )
         type(string),               intent(in)            :: volname
         logical,                    intent(out)           :: l_constrained, l_found
         character(len=*),           optional, intent(out) :: solve_kind
         logical,                    optional, intent(out) :: l_kind_found
         character(len=*),           optional, intent(out) :: support_kind
+        logical,                    optional, intent(out) :: frozen
         type(string)      :: fname
         character(len=64) :: line
         character(len=16) :: support_here
         integer           :: funit, io_stat
         l_constrained = .false.
         l_found       = .false.
+        support_here  = ''
+        if( present(frozen) ) frozen = .false.
         if( present(solve_kind) )   solve_kind   = ''
         if( present(l_kind_found) ) l_kind_found = .false.
         if( present(support_kind) ) support_kind = ''
@@ -202,6 +209,8 @@ contains
                         support_here = ''
                 end select
                 if( present(support_kind) ) support_kind = support_here
+            else if( trim(line) == 'frozen_support=yes' )then
+                if( present(frozen) ) frozen = .true.
             else if( index(line, 'solve_kind=') == 1 )then
                 if( present(solve_kind) ) solve_kind = adjustl(line(len('solve_kind=')+1:))
                 if( present(l_kind_found) ) l_kind_found = .true.
@@ -209,6 +218,10 @@ contains
         enddo
         call fclose(funit)
         call fname%kill
+        ! NU and order were only ever installed by the frozen native solve. Older density
+        ! records can also name lagged iterative support, whose on-disk mask has since advanced.
+        if( present(frozen) ) frozen = support_here == 'nu' .or. support_here == 'order' .or. &
+            &(frozen .and. support_here == 'density')
     end subroutine read_support_provenance
 
     !> The volume and its sidecar are one artifact: every copy, rename or
