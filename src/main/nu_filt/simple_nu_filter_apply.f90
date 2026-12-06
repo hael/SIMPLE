@@ -19,8 +19,8 @@ contains
         if( .not.allocated(filtmap)      ) THROW_HARD('filtmap not allocated; run optimize_nu_cutoff_finds before nu_filter_vols')
         if( .not.allocated(nu_mask_vox)  ) THROW_HARD('nu_mask_vox not allocated; run setup_nu_dmats before nu_filter_vols')
         call release_nu_filter_unary_storage
-        call compose_nu_labels_from_volume(vol_src_even, vol_even)
-        call compose_nu_labels_from_volume(vol_src_odd,  vol_odd)
+        call compose_nu_labels_from_volume(vol_src_even, vol_even, filtmap)
+        call compose_nu_labels_from_volume(vol_src_odd,  vol_odd, filtmap)
         call vol_even%get_rmat_ptr(rmat_even_out)
         call vol_odd%get_rmat_ptr(rmat_odd_out)
         call overlay_aux_label
@@ -60,15 +60,25 @@ contains
         ! the auxiliary label names another pair's voxels: no meaning for a single map
         if( nu_aux_replacement_label > 0 ) THROW_HARD('the label field carries the auxiliary label; nu_filter_vol')
         call release_nu_filter_unary_storage
-        call compose_nu_labels_from_volume(vol_src, vol_out)
+        call compose_nu_labels_from_volume(vol_src, vol_out, filtmap)
         if( L_BENCH_GLOB ) nu_rt_compose = nu_rt_compose + toc(t0)
     end subroutine nu_filter_vol
+
+    module subroutine nu_display_maps( display, src, density, locres )
+        type(nu_display_field), intent(in) :: display
+        class(image), intent(in) :: src
+        class(image), intent(out) :: density
+        class(image), intent(inout) :: locres
+        call compose_nu_labels_from_volume(src, density, display%labels)
+        call fill_nu_local_resolution_map(locres, display%labels)
+    end subroutine nu_display_maps
 
     !> One volume filtered per label of the current field (no auxiliary
     !! fill): the coarsest filter seeds the whole grid, the mask-packed voxels
     !! then take their own label's Butterworth. The same preparation and filter as
     !! the candidates of setup_nu_dmats (edge taper, FFT), so the voxels are theirs.
-    subroutine compose_nu_labels_from_volume( vol_in, vol_out )
+    subroutine compose_nu_labels_from_volume( vol_in, vol_out, labels )
+        integer(kind=NU_LABEL_KIND), intent(in) :: labels(:,:,:)
         class(image), intent(in)  :: vol_in
         class(image), intent(out) :: vol_out
         type(image)                     :: vol_in_ft, vol_filt
@@ -109,7 +119,7 @@ contains
                 i = nu_mask_vox(1,imask)
                 j = nu_mask_vox(2,imask)
                 k = nu_mask_vox(3,imask)
-                if( filtmap(i,j,k) == icut ) rmat_out(i,j,k) = rmat_filt(i,j,k)
+                if( labels(i,j,k) == icut ) rmat_out(i,j,k) = rmat_filt(i,j,k)
             end do
             !$omp end parallel do
         end do

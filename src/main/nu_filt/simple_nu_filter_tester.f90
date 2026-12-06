@@ -48,6 +48,7 @@ contains
         call test_ranking_scale_free()
         call test_coarser_region()
         call test_composition_per_label()
+        call test_static_display_winners()
         call test_evidence_envelope()
         call test_tent_smooth_exact()
         call test_label_field_threads()
@@ -618,6 +619,64 @@ contains
         end function count_label_diffs
 
     end subroutine test_composition_per_label
+
+    ! A density-clamped static competition is the oracle for display even when matching
+    ! has no clamp and an admitted ML candidate. A rejected offer also exercises shared beta.
+    subroutine test_static_display_winners()
+        type(image) :: even, odd, env, aux_even(1), aux_odd(1), density, locres, reference
+        type(nu_display_field) :: display
+        integer(kind=NU_LABEL_KIND), allocatable :: static_labels(:,:,:)
+        real, allocatable :: static_density(:,:,:), static_cutoffs(:,:,:)
+        real(kind=c_float), pointer :: weights(:,:,:)
+        real, parameter :: AUX_RES(2) = [4., 10.]
+        integer :: i, old_threads
+        old_threads = 1
+        !$ old_threads = omp_get_max_threads()
+        !$ call omp_set_num_threads(1)
+        call make_pair(.true., even, odd)
+        call env%new([BOX,BOX,BOX], SMPD)
+        env = 1.
+        call env%get_rmat_ptr(weights)
+        weights(:BOX/2,:,:) = 0.
+        nullify(weights)
+        call set_nu_filter_report(.false.)
+        call setup_nu_dmats(even, odd, MSKDIAM, [real ::])
+        call set_nu_solvent_envelope(env)
+        call optimize_nu_cutoff_finds()
+        static_labels = filtmap
+        call get_nu_local_resolution_map(reference)
+        static_cutoffs = reference%get_rmat()
+        call reference%kill
+        call nu_filter_vol(reference, even)
+        static_density = reference%get_rmat()
+        call cleanup_nu_filter()
+        ! Make the offered pair competitive by giving both halves the common average.
+        call aux_even(1)%copy(even)
+        call aux_even(1)%add(odd)
+        call aux_even(1)%mul(0.5)
+        call aux_odd(1)%copy(aux_even(1))
+        do i = 1, size(AUX_RES)
+            call setup_nu_dmats(even, odd, MSKDIAM, AUX_RES(i:i), aux_even, aux_odd)
+            call assert_true((nu_aux_replacement_label > 0) .eqv. (i == 1), 'fixture exercises both ML admission decisions')
+            call optimize_nu_cutoff_finds(display, env)
+            call assert_true(any(filtmap /= static_labels), 'the matching and display fields differ on this fixture')
+            call assert_int(0, count(display%labels /= static_labels), 'static winners give the standalone display labels')
+            call nu_display_maps(display, even, density, locres)
+            call assert_int(0, count(locres%get_rmat() /= static_cutoffs), 'static display cutoff values match fresh selection')
+            call assert_int(0, count(density%get_rmat() /= static_density), 'static display density matches fresh composition')
+            call density%kill
+            call locres%kill
+            call cleanup_nu_filter()
+        enddo
+        call set_nu_filter_report(.true.)
+        !$ call omp_set_num_threads(old_threads)
+        call reference%kill
+        call env%kill
+        call even%kill
+        call odd%kill
+        call aux_even(1)%kill
+        call aux_odd(1)%kill
+    end subroutine test_static_display_winners
 
     !> the neutral fixture through the evidence margin: it separates the molecule from the solvent and the
     !! envelope recovers the molecule; a pair zeroed outside a hard support keeps its noise level and its

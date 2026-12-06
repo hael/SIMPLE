@@ -119,6 +119,18 @@ regularized halves, and its label resolution is the raw pair's FSC 0.143.
 Where it wins, the map keeps the estimator's own high-resolution content;
 where a low-pass member wins, the estimator over-reached there.
 
+**Display map.** `postprocess_nu` selects local cutoffs from the state's
+unregularized half maps using the low-pass candidates alone. Outside a density
+envelope built from their average, it selects the coarsest cutoff. The same
+envelope windows the average for automatic Guinier fitting. It applies
+one B-factor with gain capped at the FSC 0.143 cutoff, weights the average by
+the half-map FSC, then applies the selected local filters. For a frozen PCG
+reconstruction, `_locres_nu` records the cutoff in Å inside the NU sphere
+where the frozen mask is positive. Zero denotes unobserved voxels.
+PCG has already applied the soft window to the halves. The display map
+(`_pproc_nu`) preserves the filtered density at every positive weight,
+including the rim, and sets any leakage outside that support to zero.
+
 ## High-resolution extension (retired 2026-09-16)
 
 A sequential shell walk (`nu_refine=yes`) used to challenge the frontier of
@@ -182,6 +194,8 @@ check signal retention at each protected level.
   `src/main/nu_filt/simple_nu_filter_tester.f90` (`unit_reconstruction`).
 - Integration into volume assembly (the PCG master):
   `src/main/strategies/parallelization/simple_rec3D_exec.f90`.
+- Display map and local-cutoff output from `postprocess_nu` are implemented in
+  `src/main/strategies/parallelization/simple_postprocess_strategy.f90`.
 - Matching bandwidth handoff:
   `src/main/strategies/search/simple_matcher_refvol_utils.f90`.
 - Policy: `doc/policies/NU/nonuniform_filtering_policy.md`.

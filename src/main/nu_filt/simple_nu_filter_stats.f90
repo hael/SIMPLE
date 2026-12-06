@@ -371,11 +371,17 @@ contains
 
     module subroutine get_nu_local_resolution_map( resmap )
         class(image), intent(inout) :: resmap
+        if( .not.allocated(filtmap) ) &
+            &THROW_HARD('filtmap not allocated; run optimize_nu_cutoff_finds before get_nu_local_resolution_map')
+        call fill_nu_local_resolution_map(resmap, filtmap)
+    end subroutine get_nu_local_resolution_map
+
+    module subroutine fill_nu_local_resolution_map( resmap, labels )
+        class(image), intent(inout) :: resmap
+        integer(kind=NU_LABEL_KIND), intent(in) :: labels(:,:,:)
         real(kind=c_float), pointer :: rmat(:,:,:)
         real                        :: lp_angstrom
         integer                     :: i, j, k, imask, ilabel
-        if( .not.allocated(filtmap) ) &
-            &THROW_HARD('filtmap not allocated; run optimize_nu_cutoff_finds before get_nu_local_resolution_map')
         if( .not.allocated(cutoff_finds) ) &
             &THROW_HARD('cutoff_finds not allocated; run setup_nu_dmats before get_nu_local_resolution_map')
         call require_valid_stats_mask(caller='get_nu_local_resolution_map')
@@ -387,7 +393,7 @@ contains
             i = nu_mask_vox(1,imask)
             j = nu_mask_vox(2,imask)
             k = nu_mask_vox(3,imask)
-            ilabel = int(filtmap(i,j,k))
+            ilabel = int(labels(i,j,k))
             if( ilabel < 1 .or. ilabel > size(cutoff_finds) ) cycle
             lp_angstrom = nu_label_lowpass_limit(ilabel)
             if( lp_angstrom <= TINY ) cycle
@@ -395,7 +401,7 @@ contains
         end do
         !$omp end parallel do
         nullify(rmat)
-    end subroutine get_nu_local_resolution_map
+    end subroutine fill_nu_local_resolution_map
 
     module subroutine write_nu_local_resolution_map( fname, mask )
         class(string),     intent(in)           :: fname

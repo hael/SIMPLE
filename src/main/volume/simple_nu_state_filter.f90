@@ -12,15 +12,21 @@ use simple_string_utils,     only: fmt_dec, log_item
 use simple_nu_filter,        only: setup_nu_dmats, optimize_nu_cutoff_finds, nu_filter_vols, &
     &cleanup_nu_filter, print_nu_filtmap_lowpass_stats, analyze_filtmap_neighbor_continuity, &
     &NU_DEV_OUTPUT, get_nu_filtmap_finest_selected_lp, NU_ALIGN_LP_MIN_SIGNAL_PCT, &
-    &get_nu_filter_bank_finest_lp, &
+    &get_nu_filter_bank_finest_lp, nu_display_field, nu_display_maps, &
     &write_nu_local_resolution_map, write_nu_evidence_envmask, &
     &set_nu_evidence_null_shell, set_nu_solvent_envelope, get_nu_filter_timings, &
     &nu_order_stats, make_nu_order_mask, report_nu_order_mask
 implicit none
 
-public :: nonuniform_filter_state, nu_state_filter_timings, nu_aux_member
+public :: nonuniform_filter_state, nu_state_filter_timings, nu_aux_member, nu_iteration_display
 private
 #include "simple_local_flags.inc"
+
+! Inputs from this assembly, present only for the spherical iteration benchmark.
+type nu_iteration_display
+    real, allocatable :: fsc(:)
+    logical :: explicit_bfac = .false.
+end type nu_iteration_display
 
 type nu_state_filter_timings
     real(timer_int_kind) :: envmask   = 0.
@@ -48,7 +54,8 @@ contains
     !! align_lp = finest bank member.
     subroutine nonuniform_filter_state( params, state, vol_base_even, vol_base_odd, &
             &vol_aux_even, vol_aux_odd, l_use_aux, res0143, res05, volname, eonames, align_lp, timings, &
-            &base_support, l_base_constrained, support_out, support_kind, use_final_support )
+            &base_support, l_base_constrained, support_out, support_kind, use_final_support, display )
+        use simple_vol_pproc_policy, only: nu_display_bfac, weight_nu_average
         class(parameters),             intent(in)              :: params
         integer,                       intent(in)              :: state
         type(image),                   intent(inout)           :: vol_base_even, vol_base_odd
@@ -63,13 +70,15 @@ contains
         type(image_msk), optional, intent(inout) :: support_out       !< only derive the native final solve support
         character(len=*), optional, intent(out)  :: support_kind
         logical, optional, intent(in)            :: use_final_support !< filter the shipped pair with its frozen solve mask
+        type(nu_iteration_display), optional, intent(in) :: display
+        type(nu_display_field) :: display_field
         type(image), allocatable :: nu_aux_even(:), nu_aux_odd(:)
         type(image)              :: vol_even_nu, vol_odd_nu, vol_base_avg, envelope_core, envelope_dilated, order_mask
         type(image_msk)          :: density_envelope, active_envelope
-        type(string)             :: nu_envmask_file, order_mask_file
+        type(string)             :: nu_envmask_file, order_mask_file, bfac_source
         type(nu_order_stats)     :: order_stats
         integer(timer_int_kind)  :: t_filter, t_envmask
-        real                     :: aux_resolution, bank_cap_res
+        real                     :: aux_resolution, bank_cap_res, display_bfac
         logical                  :: l_constrained, l_nu_envelope_valid, l_fixed
         if( .not. present(support_out) )then
             if( .not. (present(volname) .and. present(eonames) .and. present(align_lp)) ) &
@@ -176,7 +185,22 @@ contains
             call cleanup_nu_filter()
             return
         endif
-        call optimize_nu_cutoff_finds()
+        if( present(display) )then
+            call vol_base_avg%copy(vol_base_even)
+            call vol_base_avg%add(vol_base_odd)
+            call vol_base_avg%mul(0.5)
+            call density_envelope%automask3D(params, vol_base_avg, .false., lp_override=params%envmsklp, l_report=.false.)
+            display_bfac = params%bfac
+            bfac_source = 'bfac='
+            if( .not. display%explicit_bfac )then
+                display_bfac = nu_display_bfac(vol_base_avg, density_envelope, res0143, bfac_source)
+            endif
+            call weight_nu_average(vol_base_avg, display%fsc, res0143, display_bfac)
+            call optimize_nu_cutoff_finds(display_field, density_envelope)
+            call density_envelope%kill_bimg
+        else
+            call optimize_nu_cutoff_finds()
+        endif
         call nu_filter_vols(vol_even_nu, vol_odd_nu, vol_base_even, vol_base_odd)
         ! the base pair is filtered again by the composition: released only now
         call vol_base_even%kill
@@ -236,11 +260,25 @@ contains
         endif
         call vol_even_nu%kill
         call vol_odd_nu%kill
+        if( present(display) ) call write_iteration_display()
         if( L_BENCH_GLOB .and. present(timings) ) call add_filter_split()
         call cleanup_nu_filter()
         if( L_BENCH_GLOB .and. present(timings) ) timings%filter = timings%filter + toc(t_filter)
 
     contains
+
+        subroutine write_iteration_display()
+            use simple_refine3D_fnames, only: refine3D_iter_vol_fname
+            type(image) :: density, locres
+            call nu_display_maps(display_field, vol_base_avg, density, locres)
+            call vol_base_avg%kill
+            call locres%write(refine3D_iter_vol_fname(state, params%which_iter, PPROC_SUFFIX//NULOCRES_SUFFIX), del_if_exists=.true.)
+            call density%write(refine3D_iter_vol_fname(state, params%which_iter, PPROC_NU_SUFFIX), del_if_exists=.true.)
+            call locres%kill
+            call density%kill
+            write(logfhandle,'(A)') log_item('NU ITERATION DISPLAY', 'static winners, B-factor '//fmt_dec(display_bfac, 2)//&
+                &' A^2 ('//bfac_source%to_char()//')')
+        end subroutine write_iteration_display
 
         subroutine add_filter_split()
             real(timer_int_kind) :: filtering, objective, optimise, compose, opt_levels, opt_potts

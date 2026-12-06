@@ -1,14 +1,13 @@
 # NU-evidence local sharpening: model-free LocScale from cross-half evidence
 
-> Status 2026-09-16: the `nu_refine` shell walk referred to below is retired; `postprocess_nu` builds its evidence from the generated ladder bounded at the pair's FSC0.143/1.5 (`nonuniform_filtering_policy.md` section 8). The walk-related items here are historical.
-
 ## Status
 
-**Completed.** The current NU-filter implementation carries a frozen evidence
-state and `nu_evidence_sharpen_vol`; the `postprocess_nu` commander consumes it
-to produce the local evidence-sharpened result. The proposal and experiment
-discussion below is retained as the implementation record. Its old scheduling
-language and shell-walk assumptions are historical, as noted above.
+**Retired on 2026-12-06.** This note records the original sharpener and its
+experiments. Commit `4119a5dbd` switched `postprocess_nu` to a single B-factor,
+FSC weighting and a voxelwise low-pass cutoff selected on the unregularized
+halves. Commit `193584ceb` then removed the compact evidence state and its
+sharpener. The `nu_refine` shell walk mentioned below had already been retired
+on 2026-09-16. See the [current display recipe](../../policies/NU/nonuniform_filtering_policy.md).
 
 ## 1. The idea
 

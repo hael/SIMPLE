@@ -220,21 +220,27 @@ contains
     module subroutine set_nu_solvent_envelope( envmask, source )
         class(image),               intent(in)           :: envmask
         character(len=*),           optional, intent(in) :: source
-        real, allocatable :: env_rmat(:,:,:)
+        call clear_nu_solvent_envelope
+        call nu_solvent_region(envmask, nu_solvent_lmask)
+        nu_l_solvent_clamp = .true.
+        nu_solvent_clamp_source = 'density_envelope'
+        if( present(source) ) nu_solvent_clamp_source = trim(source)
+    end subroutine set_nu_solvent_envelope
+
+    module subroutine nu_solvent_region( envmask, solvent )
+        class(image), intent(in) :: envmask
+        logical, allocatable, intent(out) :: solvent(:,:,:)
+        real(kind=c_float), pointer :: env_rmat(:,:,:)
         integer           :: env_ldim(3)
         if( box < 1 ) THROW_HARD('set_nu_solvent_envelope requires setup_nu_dmats first')
         env_ldim = envmask%get_ldim()
         if( any(env_ldim /= ldim) ) THROW_HARD('solvent envelope dimensions differ from NU setup')
         if( envmask%is_ft() ) THROW_HARD('solvent envelope must be in real space')
-        call clear_nu_solvent_envelope
-        env_rmat = envmask%get_rmat()
-        allocate(nu_solvent_lmask(ldim(1),ldim(2),ldim(3)))
-        nu_solvent_lmask = env_rmat(:ldim(1),:ldim(2),:ldim(3)) < 0.5
-        deallocate(env_rmat)
-        nu_l_solvent_clamp = .true.
-        nu_solvent_clamp_source = 'density_envelope'
-        if( present(source) ) nu_solvent_clamp_source = trim(source)
-    end subroutine set_nu_solvent_envelope
+        call envmask%get_rmat_ptr(env_rmat)
+        allocate(solvent(ldim(1),ldim(2),ldim(3)))
+        solvent = env_rmat(:ldim(1),:ldim(2),:ldim(3)) < 0.5
+        nullify(env_rmat)
+    end subroutine nu_solvent_region
 
     module subroutine clear_nu_solvent_envelope
         if( allocated(nu_solvent_lmask) ) deallocate(nu_solvent_lmask)

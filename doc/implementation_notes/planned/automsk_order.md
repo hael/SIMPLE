@@ -94,9 +94,9 @@ base is in the appendix.
 4. (2026-11-21, Hans; amended the same day by decision 14) The quantile domain is the dense set: the
    density envelope's core, restricted to the NU domain, on both backends. The first reading of the
    ruling was the `mskdiam` sphere ("as it is done now"). On PCG the sphere outside the solve support holds
-   exact zero/zero voxels, which the NU code treats as boundary conditions and keeps out of every statistic
-   (`simple_nu_filter_evidence`: "a degenerate cluster at gap ~0 that would otherwise pin the lower
-   quartile"); on gridding the same voxels hold solvent noise. A quantile and a width taken over the sphere
+   exact zero/zero voxels. `setup_nu_observed_mask` marks those voxels unobserved, and
+   `make_nu_order_mask` excludes them from the density core used for ranking.
+   On gridding the same voxels held solvent noise. A quantile and a width taken over the sphere
    would therefore draw the line between ordered and disordered density in different places on the two
    backends. The dense set lies at least the dilation width (7.5 Å or more) inside the PCG support, so both
    backends reconstruct every voxel of it.

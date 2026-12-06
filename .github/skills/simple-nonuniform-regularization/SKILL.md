@@ -47,11 +47,12 @@ reference volumes.
   for matching references. Check reused masks with `state_mask_is_compatible`.
 - Preserve parity across execution modes by changing the shared
   `nonuniform_filter_state`, not one caller.
-- Treat `simple_nu_filter` as stateful during a call sequence. The required
-  lifecycle is `setup_nu_dmats`, `optimize_nu_cutoff_finds`,
+- For assembly of matching references, the filter sequence is
+  `setup_nu_dmats`, `optimize_nu_cutoff_finds`,
   `nu_filter_vols(vol_even_nu, vol_odd_nu, vol_src_even, vol_src_odd)`, and
   `cleanup_nu_filter`, which releases the module-level allocatables. The
-  filter writes no scratch files.
+  separate `postprocess_nu` display recipe applies the labels to the weighted half-map average
+  with `nu_filter_vol` before cleanup.
 - Keep the source pair alive and unchanged from `setup_nu_dmats` to
   `nu_filter_vols`: the composition filters it again per label. The setup pair is also the composition source.
 - When `ml_reg=yes`, use the `_unfil` even/odd pair as the base nonuniform

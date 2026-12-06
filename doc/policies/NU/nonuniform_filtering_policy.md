@@ -21,10 +21,11 @@ candidate bank is cut at `fsc/1.5` (section 8). The finest member of the bank,
 not the finest selected label, is the matching bandwidth handed to later
 iterations (section 12).
 
-It is not a separate final-map postprocessing workflow. `postprocess` and the
-automatic `reconstruct3D` postprocess step use the ordinary global
-FSC/B-factor path, even when the reconstruction that produced their input
-volumes used a NU `filt_mode`.
+The reconstruction's `filt_mode` selects how its matching references are
+filtered. `postprocess` and the automatic `reconstruct3D` postprocessing step
+use the global FSC/B-factor recipe. The separate `postprocess_nu` command
+uses the unregularized half pair to select local cutoffs for its display map
+(section 8).
 
 ## 2. User Controls
 
@@ -373,17 +374,24 @@ incompatible box or shell count triggers an FSC from Fourier copies of the
 halves, preserving exact zeros for the NU competition. The average receives
 one B-factor with sharpening gain capped at the cutoff, followed by
 `sqrt(2FSC/(1+FSC))` weighting. An explicit `bfac=` takes precedence.
-Below 5 Å the automatic Guinier fit uses the compatible `vol_msk` registered
-to this state, falling back to the density envelope. At 5 Å or coarser the
-automatic B-factor is zero.
+Below 5 Å the automatic Guinier fit windows a copy of the prior-free half-pair
+average with its own density envelope. At 5 Å or coarser the automatic B-factor is zero.
 
 The unregularized halves select the local Butterworth cutoff, constrained
 to the coarsest label outside a fresh density envelope from their average,
 including for spherical, NU and order-supported PCG inputs. For a frozen native
 PCG solve, `_locres_nu` retains the cutoff in Å at every positive support
-weight inside the NU sphere. Zero denotes unobserved voxels. After filtering,
-`_pproc_nu` is multiplied by the frozen soft mask, then mirrored if requested.
+weight inside the NU sphere. Zero denotes unobserved voxels. PCG has already
+tapered the halves. After filtering, `_pproc_nu` retains the filtered density
+where the frozen weight is positive and is exactly zero elsewhere. Mirroring follows this clip.
 The half-map FSC retains the support of the original solve.
+
+In the spherical refinement prototype, `tester=yes` opts an eligible iteration
+into writing `_iterMMM_pproc_nu` and `_iterMMM_pproc_nu_locres`. It requires
+NU matching, ML regularization, `postprocess=yes` and a usable FSC crossing.
+The display uses the static winners from the live bank and fits B through the
+same half-pair density envelope as standalone. The matcher writes its own
+`_nu_locres` field for reference handoff.
 
 The state volume's `_support.txt` selects its sibling NU, order or native
 density-fallback envelope. The latter carries `frozen_support=yes` to distinguish

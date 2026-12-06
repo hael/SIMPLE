@@ -98,9 +98,9 @@ than a reason to assign the Blush pair an artificially finer resolution.
 
 Keep envelope generation and application based on the baseline bank without
 Blush for this first comparison, including any NU evidence diagnostic. This
-isolates candidate selection from a simultaneous change in masking. The
-separate compact evidence/replay API currently rejects auxiliary pairs; do not
-relax that contract as part of this experiment.
+isolates candidate selection from a simultaneous change in masking. In
+particular, compute the envelope's coarsest-to-best cost margin on the
+baseline candidates.
 
 Keep FSC and resolution diagnostics on the particle-derived halves before
 Blush application. Blush influences alignment references; final primary maps

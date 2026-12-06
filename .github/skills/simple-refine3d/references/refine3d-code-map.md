@@ -146,8 +146,8 @@ For public workflow policy, read `doc/policies/3D/refine3D_policy.md` first.
   and the resulting orientation transform applies only to that state.
 - Every PCG assembly leaves a `recvol_stateNN_even_unfil.mrc` /
   `_odd_unfil.mrc` pair that belongs to the map it accompanies: the
-  unregularized base pair (copies of the shipped halves without a prior). `postprocess_nu` consumes that pair, and postprocessing ignores a
-  pair whose box differs from the map.
+  unregularized base pair (copies of the shipped halves without a prior).
+  `postprocess_nu` requires both halves to match the state's map dimensions.
 
 ## Questions To Ask Before Editing
 

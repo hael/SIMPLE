@@ -7,6 +7,7 @@ use simple_cmdline,      only: cmdline
 use simple_sp_project,   only: sp_project
 use simple_image,        only: image
 use simple_string_utils, only: log_item
+use simple_vol_pproc_policy, only: apply_capped_bfac
 implicit none
 
 public :: run_postprocess, run_postprocess_nu, postprocess_volume_from_files
@@ -279,18 +280,6 @@ contains
         call fname_odd_unfil%kill
     end subroutine postprocess_volume_from_files
 
-    !> Apply B in Fourier space, holding the sharpening gain at the cutoff shell up to Nyquist.
-    subroutine apply_capped_bfac( vol, bfac, cutoff )
-        class(image), intent(inout) :: vol
-        real,         intent(in)    :: bfac
-        integer,      intent(in)    :: cutoff
-        if( bfac == 0. ) return
-        call vol%apply_bfac(bfac)
-        if( bfac < 0. )then
-            call vol%apply_filter(bfac_cap_filter(vol%get_filtsz(), vol%get_box(), vol%get_smpd(), bfac, cutoff))
-        endif
-    end subroutine apply_capped_bfac
-
     !> Read the requested state's output records once and write its NU display map and local cutoffs.
     subroutine run_postprocess_nu( cline )
         use simple_halfmap_diagnostics, only: read_support_provenance
@@ -298,21 +287,22 @@ contains
         use simple_nu_filter,        only: setup_nu_dmats, set_nu_solvent_envelope, optimize_nu_cutoff_finds, &
             &nu_filter_vol, cleanup_nu_filter, print_nu_filtmap_lowpass_stats, write_nu_local_resolution_map
         use simple_string_utils,     only: fmt_dec
-        use simple_vol_pproc_policy, only: state_envelope_fname, state_mask_is_compatible
+        use simple_vol_pproc_policy, only: state_envelope_fname, state_mask_is_compatible, &
+            &nu_display_bfac, weight_nu_average
         class(cmdline), intent(inout) :: cline
         type(parameters)  :: params
         type(sp_project)  :: spproj
         type(image)       :: even, odd, avg, vol_sharp
         type(image), target :: frozen_mask
         type(image_msk)   :: density_envelope
-        type(string)      :: vol_out, fname, fname_vol, fname_fsc, fname_msk, fname_even_unfil, fname_odd_unfil
+        type(string)      :: vol_out, fname, fname_vol, fname_fsc, fname_even_unfil, fname_odd_unfil
         type(string)      :: bfac_source, frozen_file
         real(kind=c_float), pointer :: weights(:,:,:)
         character(len=16) :: support_kind
-        real, allocatable :: fsc(:), res(:), optlp(:)
-        real              :: fsc05, fsc0143, smpd, smpd_msk
-        integer           :: state, box, box_fsc, box_msk, ldim(3), nptcls, lp_find
-        logical           :: l_state_msk, frozen, constrained, found, exists, compatible
+        real, allocatable :: fsc(:), res(:)
+        real              :: fsc05, fsc0143, smpd
+        integer           :: state, box, box_fsc, ldim(3), nptcls
+        logical           :: frozen, constrained, found, exists, compatible
         if( .not. cline%defined('mkdir') ) call cline%set('mkdir', 'yes')
         call cline%set('oritype', 'out')
         call params%new(cline)
@@ -326,12 +316,6 @@ contains
                 fsc = file2rarr(fname_fsc)
                 if( size(fsc) /= fdim(box)-1 ) deallocate(fsc)
             endif
-        endif
-        ! The project has one mask slot. Its recorded state owns the Guinier window.
-        l_state_msk = spproj%isthere_in_osout('vol_msk', state)
-        if( l_state_msk )then
-            call spproj%get_vol('vol_msk', state, fname_msk, smpd_msk, box_msk)
-            l_state_msk = box_msk == box .and. abs(smpd_msk-smpd) < 1.e-3
         endif
         call spproj%kill
         call read_support_provenance(fname_vol, constrained, found, support_kind=support_kind, frozen=frozen)
@@ -373,9 +357,13 @@ contains
         if( fsc0143 <= TINY ) THROW_HARD('no half-map signal reaches FSC=0.143; postprocess_nu')
         if( fsc0143 <= 2.*smpd + TINY ) &
             &THROW_HARD('the FSC never falls below 0.143: are the _even_unfil/_odd_unfil halves independent? postprocess_nu')
-        ! the conservative density envelope: the NU clamp, and the B-factor's window without a state mask
+        ! The same base-pair density envelope windows the Guinier fit and clamps the NU labels.
         call density_envelope%automask3D(params, avg, .false., lp_override=params%envmsklp, l_report=.false.)
-        call estimate_bfac
+        if( cline%defined('bfac') )then
+            bfac_source = 'bfac='
+        else
+            params%bfac = nu_display_bfac(avg, density_envelope, fsc0143, bfac_source)
+        endif
         ! Choose labels on the base pair alone. The display filter uses the coarsest label outside density.
         call setup_nu_dmats(even, odd, params%mskdiam, [real ::], fsc_res=fsc0143)
         call set_nu_solvent_envelope(density_envelope, source='density_envelope')
@@ -386,8 +374,8 @@ contains
             call frozen_mask%new([box,box,box], smpd)
             call frozen_mask%read(frozen_file)
             call frozen_mask%get_rmat_ptr(weights)
-            ! PCG clips the soft window to [0,1] and solves wherever its weight is positive.
-            weights = min(1., max(0., weights))
+            ! The shipped halves already carry the PCG taper. Use only its positive support for both outputs.
+            weights = merge(1., 0., weights > 0.)
             if( .not. any(weights > 0.) ) THROW_HARD('empty frozen PCG support '//frozen_file%to_char()//'; postprocess_nu')
             call write_nu_local_resolution_map(fname, mask=weights > 0.)
             nullify(weights)
@@ -397,13 +385,7 @@ contains
         endif
         write(logfhandle,'(A)') '>>> POSTPROCESS_NU: WROTE THE LOCAL-RESOLUTION MAP '//fname%to_char()
         ! B, its gain held from the FSC=0.143 shell on, and sqrt(2FSC/(1+FSC)) on the average, then the label field
-        lp_find = max(1, min(box/2, calc_fourier_index(fsc0143, box, smpd)))
-        call avg%fft()
-        call apply_capped_bfac(avg, params%bfac, lp_find)
-        optlp = fsc2cref(fsc)
-        where( res < TINY ) optlp = 0.
-        call avg%apply_filter(optlp)
-        call avg%ifft()
+        call weight_nu_average(avg, fsc, fsc0143, params%bfac)
         call nu_filter_vol(vol_sharp, avg)
         call cleanup_nu_filter()
         if( frozen )then
@@ -445,38 +427,6 @@ contains
             call even_ft%kill
             call odd_ft%kill
         end subroutine pair_fsc
-
-        !> bfac= as given; else the Guinier slope of the average inside the state's mask (density envelope
-        !! without one), as postprocess: a support-wide fit flattens on the solvent
-        subroutine estimate_bfac
-            type(image)     :: bfac_mask
-            type(image_msk) :: state_mask
-            type(string)    :: msk_base
-            logical         :: exists, compatible
-            if( cline%defined('bfac') )then
-                bfac_source = 'bfac='
-                return
-            endif
-            params%bfac = 0.
-            bfac_source = 'cutoff >= 5 A, none'
-            if( fsc0143 >= 5. ) return
-            call bfac_mask%copy(avg)
-            compatible = .false.
-            if( l_state_msk ) call state_mask_is_compatible(fname_msk, box, smpd, exists, compatible)
-            if( compatible )then
-                call state_mask%new([box,box,box], smpd)
-                call state_mask%read(fname_msk)
-                call state_mask%apply_3Dmask(bfac_mask)
-                call state_mask%kill_bimg
-                msk_base    = basename(fname_msk)
-                bfac_source = 'Guinier in '//msk_base%to_char()
-            else
-                call density_envelope%apply_3Dmask(bfac_mask)
-                bfac_source = 'Guinier in the density envelope'
-            endif
-            params%bfac = bfac_mask%guinier_bfac(HPLIM_GUINIER, fsc0143)
-            call bfac_mask%kill
-        end subroutine estimate_bfac
 
     end subroutine run_postprocess_nu
 

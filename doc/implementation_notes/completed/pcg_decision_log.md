@@ -1283,3 +1283,12 @@ Across five independent 5,000-particle 1JYX stacks the density FSC gave 2.925 Å
 the existing policy. Revisit particle-level substitution through PCG if another dataset shows
 a reproducible positive residual near its reported crossing.
 [Experiment, uncertainty and per-shell data](../rejected/solvent_corrected_fsc.md)
+
+## 2026-12-06 — Retire the compact evidence state
+
+`postprocess_nu` switched to one capped B-factor and FSC weighting on the
+unregularized half-pair average, followed by the local low-pass filter
+(`4119a5dbd`). Its former sharpener was the last production consumer of
+the compact state. Both were removed in `193584ceb`. The NU envelope and
+order mask still use the raw candidate costs.
+[NU filtering policy](../../policies/NU/nonuniform_filtering_policy.md)

@@ -357,8 +357,8 @@ an empty directory. Since
 - The unfiltered pair belongs to the assembly that wrote the map it
   accompanies (2026-09-12): the PCG master writes the `_unfil` halves, the
   unregularized base pair, in every run (2026-12-02), so `postprocess_nu`
-  always finds a current pair; and
-  postprocessing ignores a pair whose box differs from the map. A final
+  can select local cutoffs on that pair. It checks that both halves match
+  the state map's dimensions before filtering. A final
   reconstruction at native sampling therefore never reads the cropped pair
   left behind by the last refinement block.
 
@@ -2121,8 +2121,7 @@ The original-sampling final reconstruction is distinct from an ordinary
 refinement iteration. Every `calc_final_rec` caller
 applies the shared minimum five-iteration budget to this cold solve. An explicit
 positive residual tolerance may still stop convergence earlier. Final
-automatic sharpening follows the isotropic postprocess protocol
-(2026-09-21, the postprocess_nu v2 recipe with one cutoff): the cutoff is
+automatic sharpening uses the isotropic `postprocess` protocol. Its single cutoff is
 the FSC=0.143 of the reconstruction's FSC file (the base pair's curve), or of the `_even_unfil/_odd_unfil`
 pair beside the map computed by postprocess when no file is given, one
 Guinier B-factor of the density-windowed unfiltered pair average

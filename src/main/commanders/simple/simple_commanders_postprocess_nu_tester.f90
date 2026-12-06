@@ -1,4 +1,4 @@
-!@descr: postprocess_nu FSC fallback, state-specific Guinier fit and frozen PCG display support
+!@descr: postprocess_nu FSC fallback, density-windowed Guinier fit and frozen PCG display support
 module simple_commanders_postprocess_nu_tester
 use simple_cmdline,          only: cmdline
 use simple_defs,             only: CWD_GLOB
@@ -35,7 +35,7 @@ contains
         call project%add_vol2os_out(string('pair.mrc'), SMPD, STATE, 'vol', box=BOX)
         call project%update_projinfo(string('pair.simple'))
         call test_fsc_fallback(project, curve)
-        call test_state_mask(project, curve)
+        call test_density_guinier_fit(project, curve)
         call test_frozen_support(project, curve, 'nu',      'nu_envmask3D_state02.mrc', 1)
         call test_frozen_support(project, curve, 'order',   'order_envmask3D_state02.mrc', 2)
         call test_frozen_support(project, curve, 'density', 'automask3D_state02.mrc', 3)
@@ -95,16 +95,34 @@ contains
         call assert_real(0., maxval(abs(actual-ref)), TOL*peak, 'missing registered FSC file uses the half pair')
     end subroutine test_fsc_fallback
 
-    subroutine test_state_mask( project, curve )
+    subroutine test_density_guinier_fit( project, curve )
+        use simple_defs,       only: HPLIM_GUINIER
+        use simple_image_msk,  only: image_msk
+        use simple_parameters, only: parameters
         class(sp_project), intent(inout) :: project
         real,              intent(in)    :: curve(:)
-        type(image)       :: mask
+        class(parameters), allocatable :: params
+        type(image_msk)   :: envelope
+        type(image)       :: mask, avg
         real, allocatable :: density(:,:,:), actual(:,:,:), zero_b(:,:,:)
+        real              :: reference_b
         integer, parameter :: CENTER = BOX/2+1
-        print *, 'test_state_mask'
+        print *, 'test_density_guinier_fit'
         call arr2file(curve, string('state.bin'))
         call project%add_fsc2os_out(string('state.bin'), STATE, BOX)
-        call run_map(project, 'density_window', density)
+        ! The fixture average and known last correlated shell give an independent fit window and range.
+        allocate(params)
+        call avg%new([BOX,BOX,BOX], SMPD)
+        call avg%read(string('pair.mrc'))
+        call envelope%automask3D(params, avg, .false., lp_override=params%envmsklp, l_report=.false.)
+        call envelope%apply_3Dmask(avg)
+        reference_b = avg%guinier_bfac(HPLIM_GUINIER, BOX*SMPD/CUTOFF)
+        call avg%kill
+        call envelope%kill_bimg
+        call run_map(project, 'density_reference', density, bfac=reference_b)
+        call run_map(project, 'density_window', actual)
+        call assert_real(0., maxval(abs(actual-density)), TOL*maxval(abs(density)), &
+            &'automatic sharpening uses the B fitted through the half-pair density envelope')
         call run_map(project, 'zero_b', zero_b, bfac=0.)
         ! The single skirt voxel supplies its own background, leaving a central
         ! impulse. Its amplitude spectrum is flat, so its fitted B is zero.
@@ -116,14 +134,14 @@ contains
         call project%add_vol2os_out(string('window.mrc'), SMPD, 1, 'vol_msk', box=BOX)
         call run_map(project, 'other_state_window', actual)
         call assert_real(0., maxval(abs(actual-density)), TOL*maxval(abs(density)), &
-            &'a mask at the same sampling belonging to another state uses the density window')
+            &'another state project mask leaves the density-windowed fit unchanged')
         call project%add_vol2os_out(string('window.mrc'), SMPD, STATE, 'vol_msk', box=BOX)
         call run_map(project, 'own_window', actual)
-        call assert_real(0., maxval(abs(actual-zero_b)), TOL*maxval(abs(zero_b)), &
-            &'the selected state uses its own mask for the Guinier fit')
+        call assert_real(0., maxval(abs(actual-density)), TOL*maxval(abs(density)), &
+            &'a compatible project mask for this state also leaves the density-windowed fit unchanged')
         call assert_true(maxval(abs(density-zero_b)) > 1.e-3*maxval(abs(zero_b)), &
             &'the density window and the flat-spectrum state window give distinguishable maps')
-    end subroutine test_state_mask
+    end subroutine test_density_guinier_fit
 
     subroutine test_frozen_support( project, curve, kind, mask_file, axis )
         use simple_halfmap_diagnostics, only: write_support_provenance
@@ -167,10 +185,10 @@ contains
         enddo
         call vol%kill
         call mask%kill
-        ! The same halves under a lagged density record give the unmasked display control.
-        ! The project's Guinier window belongs to another state; it cannot identify frozen support.
+        ! Both runs start from PCG-windowed halves. The lagged record gives the unclipped filtered control.
+        ! An unrelated registered project mask cannot identify frozen support.
         call project%add_vol2os_out(string('window.mrc'), SMPD, 1, 'vol_msk', box=BOX)
-        call write_support_provenance(string('pair.mrc'), .true., 'base', 'density')
+        call write_support_provenance(string('pair.mrc'), .true., 'regularized', 'density')
         call run_map(project, kind//'_control', control, bfac=-12., locres=control_cutoffs)
         if( kind == 'density' )then
             call write_support_provenance(string('pair.mrc'), .true., 'regularized', kind, frozen=.true.)
@@ -183,11 +201,13 @@ contains
         call assert_true(maxval(abs(control), mask=weights == 0.) > TOL*peak .and. &
             &any(control_cutoffs > 0. .and. weights == 0.), kind//' control has filtered density and cutoffs outside support')
         call assert_true(any(control_cutoffs > 0. .and. weights == 1.e-12) .and. &
-            &maxval(abs(control), mask=weights == 0.25) > TOL*peak, kind//' control exercises the soft edge')
+            &maxval(abs(control), mask=weights == 1.e-12) > TOL*peak .and. &
+            &maxval(abs(control), mask=weights == 0.25) > 2.*TOL*peak, kind//' control resolves both fractional rim weights')
         call assert_true(all(cutoffs == merge(control_cutoffs, 0., weights > 0.)), &
             &kind//' local cutoffs survive at every positive weight and are zero outside')
         call assert_true(all(display == 0. .or. weights > 0.), kind//' display vanishes outside frozen support')
-        call assert_real(0., maxval(abs(display-weights*control)), TOL*peak, kind//' display takes the soft mask once after filtering')
+        call assert_real(0., maxval(abs(display-control), mask=weights > 0.), TOL*peak, &
+            &kind//' filtered density is preserved throughout positive support, including the rim')
     end subroutine test_frozen_support
 
     subroutine run_map( project, name, values, bfac, locres )

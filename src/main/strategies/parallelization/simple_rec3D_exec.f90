@@ -594,6 +594,7 @@ contains
     !! only serves MRES (reported for the iteration before); the final reconstruction calls without it.
     subroutine rec3D_master_exec( params, build, cline, nu_align_lps, bench, refinement )
         use simple_frozen_accum, only: frozen_accum
+        use simple_nu_state_filter, only: nu_iteration_display
         type(parameters), target, intent(inout)           :: params
         type(builder),            intent(inout)           :: build
         class(cmdline),           intent(inout)           :: cline
@@ -603,6 +604,8 @@ contains
         type(image)                      :: half_even, half_odd, ml_even, ml_odd, merged, atm_even, atm_odd
         type(string)                     :: fname_even, fname_odd, fname_even_unfil, fname_odd_unfil, fname_vol, fname_fsc, raw_fname
         type(string)                     :: fname_restxt, eonames(2)
+        type(nu_iteration_display), allocatable :: display
+        logical :: l_iteration_display
         type(halfmap_diagnostics_result) :: hm_diag
         real,             allocatable    :: fsc(:), res0143s(:), res05s(:), cfars(:), align_lps(:)
         real,             allocatable    :: realized_fractions(:), update_weights(:), chain_weights(:), current_scales(:)
@@ -643,6 +646,8 @@ contains
         l_native_support = cline%defined('native_support')
         l_refinement = .false.
         if( present(refinement) ) l_refinement = refinement
+        l_iteration_display = l_refinement .and. params%tester == 'yes' .and. params%postprocess == 'yes' .and. &
+            &params%l_nonuniform .and. params%l_ml_reg .and. params%automsk == 'no' .and. params%mskfile%is_blank()
         call validate_rec_common(params)
         ! m_estimator=flex: masses come from the state weight set (its members)
         l_weighted = params%l_m_estimator_flex
@@ -956,10 +961,18 @@ contains
                 ! a constrained base pair hands its support over (the evidence null
                 ! on the dilation ring)
                 l_nu_base_constrained = l_base_support_constrained
+                ! A benchmark-only consumer of this exact state's bank and current base FSC.
+                if( l_iteration_display .and. res0143s(state) > 2.*params%smpd_crop + TINY )then
+                    allocate(display)
+                    display%fsc = fsc
+                    display%explicit_bfac = cline%defined('bfac')
+                endif
                 call nonuniform_filter_state(params, state, half_even, half_odd, &
                     &ml_even, ml_odd, nu_aux_member(params), &
                     &res0143s(state), res05s(state), fname_vol, eonames, align_lps(state), timings=bt%nu, &
-                    &base_support=state_support_msk, l_base_constrained=l_nu_base_constrained, use_final_support=l_native_support)
+                    &base_support=state_support_msk, l_base_constrained=l_nu_base_constrained, use_final_support=l_native_support, &
+                    &display=display)
+                if( allocated(display) ) deallocate(display)
                 time_nu_filter = real(toc(t_state_phase),dp)
             endif
             eonames(1) = fname_even

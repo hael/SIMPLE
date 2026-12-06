@@ -5,19 +5,19 @@ implicit none
 
 contains
 
-    module subroutine refine_nu_candidate_map_ordered_labels( candmap, n_candidates )
+    module subroutine refine_nu_candidate_map_ordered_labels( candmap, n_candidates, beta )
+        real, intent(in) :: beta
         integer(kind=NU_LABEL_KIND), intent(inout) :: candmap(:,:,:)
         integer,                     intent(in)    :: n_candidates
         integer                                  :: iter, color, i, j, k, imask, icand, cur_icand, best_icand, n_full(3,NU_LABEL_SMOOTH_NNEIGH), nsz
         integer                                  :: nchanged, n_base, ivox
-        real                                     :: beta, e, best_e, site_energy
+        real                                     :: e, best_e, site_energy
         integer(kind=NU_LABEL_KIND), allocatable :: cap(:,:,:)
         integer,                     allocatable :: color_vox(:), color_offsets(:)
         if( n_candidates < 2 ) return
         if( .not. allocated(candidate_coords) ) THROW_HARD('candidate_coords not allocated; refine_nu_candidate_map_ordered_labels')
-        if( size(candidate_coords) /= n_candidates ) &
+        if( size(candidate_coords) < n_candidates ) &
             &THROW_HARD('candidate_coords size mismatch; refine_nu_candidate_map_ordered_labels')
-        beta = estimate_nu_label_smooth_beta(n_candidates)
         if( NU_DEV_OUTPUT .and. nu_l_report )then
             n_base = size(cutoff_finds)
             write(logfhandle,'(A,ES12.4,A,I0,A,I0,A,I0,A,I0)') '>>> NU ordered-label smoothing: beta=', beta, &

@@ -35,13 +35,18 @@ the ML coupling are skill `simple-nonuniform-regularization`.
   6 sweeps; beta = 2 x the mean gap between the best and second-best cost (a real reduction); a
   voxel moves only to a label no finer than the one it entered with. Adjacent ladder steps are free,
   larger jumps pay a linear-quadratic hinge. It is part of the algorithm, not a user mode.
-- The unary bank stays allocated for `build_nu_evidence_state`; `nu_filter_vols` releases it.
 
-## Composition (`nu_filter_vols`, `_apply`)
+## Composition
 
-Each half of the source pair is tapered, transformed and filtered per label; the coarsest filter
-seeds the whole grid, support voxels take their own label's filter, auxiliary voxels are copied from
-the stashed pair. The source pair is the setup pair.
+`nu_filter_vols` tapers, transforms and filters each half of the setup pair. The coarsest filter
+seeds the whole grid. Each support voxel takes its selected filter, with auxiliary-label voxels
+copied from the stashed pair.
+
+`postprocess_nu` selects the cutoff field on the state's unregularized halves with a fresh density
+clamp. It applies one capped B-factor and FSC weighting to their average, then calls `nu_filter_vol`
+to apply the local Butterworth cutoffs to that single map. For a frozen PCG solve, `_locres_nu` is
+zero outside the positive support. PCG has already tapered the halves, so `_pproc_nu` preserves
+the filtered rim and sets voxels outside that support to zero.
 
 ## Masks
 
@@ -62,17 +67,16 @@ the stashed pair. The source pair is the setup pair.
   (`set_nu_evidence_null_shell`: labels free on the density envelope, null statistics on its
   dilation ring).
 
-## Standalone envelope (`nu_filt3D`) and evidence
+## Standalone evidence envelope (`nu_filt3D`)
 
 - Two shape controls only: `nu_msk_sig` (threshold, in null MADs) and `amsklp` (evidence scale, A).
   Fixed policy beside the constants in `simple_nu_filter.f90`: absolute evidence
   (`NU_ENVMASK_RELATIVE`), zero density weight, MRF beta 1, smallest kept component 0.1 of the
   largest; growth 1 A and a 6 A cosine edge, converted to the nearest voxel count at the input
   sampling (at least one).
-- The evidence state (`build_nu_evidence_state`, `nu_evidence_state`) is a compact immutable record
-  of one setup (selected labels and cutoffs, uncertainty, nested band support at 20, 12, 8, 5 A plus
-  appended bands, summary, identity). `assert_nu_evidence_replay_ready` checks it (null fraction
-  0.01-0.90); `nu_evidence_sharpen_vol` (`postprocess_nu`) consumes it after `cleanup_nu_filter`.
+- With `nu_envmsk=yes`, `nu_filt3D` writes the evidence margin and segments the envelope from it.
+  The margin measures how much the best candidate improves on the coarsest before smoothing at
+  `amsklp`. A voxel with exact zeros in both halves is excluded from envelope calibration.
 
 ## Timings and logs
 

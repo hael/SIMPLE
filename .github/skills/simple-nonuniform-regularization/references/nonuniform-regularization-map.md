@@ -60,7 +60,7 @@ High-level order for each state in the PCG master:
      (`set_nu_solvent_envelope`): the valid evidence envelope under
      `automsk=nu`, else the density envelope
    - `optimize_nu_cutoff_finds`
-   - `nu_filter_vols` on the base pair (or the apply pair), then kill the base
+   - `nu_filter_vols` on the base pair, then kill the base
      pair
    - multiply the references by the active envelope under active `automsk`
    - write `_nu_filt` even, odd, merged and `_nu_locres`
@@ -141,8 +141,7 @@ it is uncapped. There is no high-resolution extension.
 - runs ordered-label Potts smoothing, which never moves a voxel finer than the
   label it entered with, except for degenerate exits such as a single label or
   numerical-zero prior strength
-- stores the winners in `filtmap`; the unary bank stays allocated for
-  `build_nu_evidence_state`
+- stores the winning cutoff labels in `filtmap`
 
 The ordered-label prior uses ladder coordinates; the auxiliary label shares
 the finest rung's coordinate. Adjacent coordinate steps are tolerated; larger
@@ -154,6 +153,9 @@ jumps are penalized with a linear-quadratic hinge.
 - filters each half of the source pair per label (the coarsest seeds the whole
   grid) and scatters the voxels by `filtmap`
 - copies auxiliary voxels where the auxiliary label is selected
+
+The raw coarsest and best costs stay available until `cleanup_nu_filter`.
+Their difference supplies the evidence margin used by NU envelope and order masking.
 
 ## ML-Regularized Coupling
 
@@ -199,9 +201,9 @@ The unit tests are `src/main/nu_filt/simple_nu_filter_tester.f90`, the
 sub-suite `nonuniform filtering` of `unit_reconstruction`: the objective's
 closed form, the noise level, the ranking's independence of that level, the
 label field on a two-resolution phantom, the per-label composition, the
-evidence state and envelope on the neutral fixture (a sphere of band-limited
-common signal in a noise support; it reports envelope recall and solvent
-false-positive rate), the tent smoothing against a column-by-column reference
+evidence margin and envelope on the neutral fixture (recall of the signal
+sphere and solvent false-positive rate), the observed voxels of a hard-supported
+half pair, the tent smoothing against a column-by-column reference
 bit for bit, and the label field repeated at every processor. Run the filter
 end to end with `simple_exec prg=nu_filt3D` on a refined half-map pair.
 
@@ -218,5 +220,7 @@ For code changes, consider:
 ## Current Limitations
 
 - The module uses module-level state: one filter sequence per process at a time is the rule.
-- The selected-cutoff map and summary statistics are exposed through module
-  state and logging rather than explicit outputs.
+- Read the cutoff field before cleanup with `get_nu_local_resolution_map`,
+  or write it with `write_nu_local_resolution_map`. Assembly writes
+  `_nu_locres` for the reference pair and `postprocess_nu` writes `_locres_nu`
+  for the display map.

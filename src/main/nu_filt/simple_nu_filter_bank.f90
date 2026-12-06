@@ -182,11 +182,14 @@ contains
         get_nu_filter_bank_finest_lp = nu_label_lowpass_limit(size(cutoff_finds))
     end function get_nu_filter_bank_finest_lp
 
-    module subroutine optimize_nu_cutoff_finds()
-        integer                 :: nx, ny, nz, i, j, k, icand, n_base, n_candidates, imask, n_clamped, ilevel
+    module subroutine optimize_nu_cutoff_finds( display, density_envelope )
+        type(nu_display_field), optional, intent(out) :: display
+        class(image),           optional, intent(in)  :: density_envelope
+        integer                 :: nx, ny, nz, icand, n_base, n_candidates, imask, n_clamped, ilevel
         integer, allocatable    :: sel(:)
         real,    allocatable    :: lvl(:,:), full(:,:,:), tmp(:,:,:)
-        real                    :: lp_level
+        logical, allocatable    :: solvent(:,:,:)
+        real                    :: lp_level, beta
         integer(timer_int_kind) :: t0, t1
         if( L_BENCH_GLOB ) t0 = tic()
         if( .not.allocated(dmats_mask) ) THROW_HARD('dmats_mask not allocated; run setup_nu_dmats before nonuniform_filter_vol')
@@ -204,8 +207,9 @@ contains
         n_candidates = size(dmats_mask, 2)
         if( .not.allocated(raw_dmats_mask) ) THROW_HARD('raw_dmats_mask not allocated; run setup_nu_dmats before optimize_nu_cutoff_finds')
         if( .not.allocated(norms_mask) ) THROW_HARD('norms_mask not allocated; run setup_nu_dmats before optimize_nu_cutoff_finds')
+        if( present(display) .neqv. present(density_envelope) ) THROW_HARD('display selection requires a density envelope')
         if( allocated(filtmap) ) deallocate(filtmap)
-        allocate(filtmap(nx,ny,nz), source=1_NU_LABEL_KIND)
+
         ! Coarse-to-fine like-for-like selection: label l replaces the incumbent only if strictly cheaper, both
         ! smoothed at l's radius from raw_dmats_mask; l itself at its own radius is the setup's dmats_mask column,
         ! which also feeds the Potts prior, and the setup's norm at that radius is loaded, not smoothed again.
@@ -215,6 +219,8 @@ contains
         allocate(tmp(nx,ny,nz),  source=0.)
         if( L_BENCH_GLOB ) t1 = tic()
         do ilevel = 2, n_candidates
+            ! The appended auxiliary cannot affect any preceding static decision.
+            if( present(display) .and. ilevel == nu_aux_replacement_label ) call unpack_winners(display%labels)
             lp_level = nu_label_lowpass_limit(ilevel)
             call load_nu_smooth_norm(lp_level, norms_mask(:,ilevel))
             do icand = 1, ilevel - 1
@@ -232,14 +238,8 @@ contains
         deallocate(lvl, full, tmp)
         call release_nu_smooth_norm()
         if( L_BENCH_GLOB ) nu_rt_opt_levels = nu_rt_opt_levels + toc(t1)
-        !$omp parallel do schedule(static) default(shared) private(i,j,k,imask) proc_bind(close)
-        do imask = 1, n_nu_mask
-            i = nu_mask_vox(1,imask)
-            j = nu_mask_vox(2,imask)
-            k = nu_mask_vox(3,imask)
-            filtmap(i,j,k) = int(sel(imask), kind=NU_LABEL_KIND)
-        end do
-        !$omp end parallel do
+        call unpack_winners(filtmap)
+        if( present(display) .and. nu_aux_replacement_label == 0 ) call unpack_winners(display%labels)
         deallocate(sel)
         ! background clamp: outside the selected solvent envelope (no signal:
         ! unreconstructed under the PCG support, solvent on gridding) the
@@ -248,7 +248,7 @@ contains
         ! re-optimizes on the unaries at every sweep, so a pre-smoothing
         ! override alone is eroded wherever background unaries prefer fine labels
         if( nu_l_solvent_clamp )then
-            call apply_nu_solvent_clamp(n_clamped)
+            call apply_nu_solvent_clamp(filtmap, nu_solvent_lmask, n_clamped)
             if( nu_l_report ) write(logfhandle,'(A,I0,A)') &
                 &'>>> NU BACKGROUND CLAMP: ', n_clamped, ' support voxels set to the coarsest candidate outside '//trim(nu_solvent_clamp_source)
         endif
@@ -256,27 +256,49 @@ contains
         if( NU_DEV_OUTPUT .and. nu_l_report ) &
             &call log_nu_candidate_selection_counts(filtmap, n_base, 'before ordered-label smoothing')
         if( L_BENCH_GLOB ) t1 = tic()
-        call refine_nu_candidate_map_ordered_labels(filtmap, n_candidates)
+        beta = estimate_nu_label_smooth_beta(n_candidates)
+        call refine_nu_candidate_map_ordered_labels(filtmap, n_candidates, beta)
         if( L_BENCH_GLOB ) nu_rt_opt_potts = nu_rt_opt_potts + toc(t1)
-        if( nu_l_solvent_clamp ) call apply_nu_solvent_clamp()
+        if( nu_l_solvent_clamp ) call apply_nu_solvent_clamp(filtmap, nu_solvent_lmask)
         if( NU_DEV_OUTPUT .and. nu_l_report ) &
             &call log_nu_candidate_selection_counts(filtmap, n_base, 'after ordered-label smoothing')
         call clamp_nu_filtmap_labels(n_base)
+        if( present(display) )then
+            call nu_solvent_region(density_envelope, solvent)
+            if( nu_aux_replacement_label > 0 )then
+                n_candidates = nu_aux_replacement_label - 1
+                beta = estimate_nu_label_smooth_beta(n_candidates)
+            endif
+            call apply_nu_solvent_clamp(display%labels, solvent)
+            call refine_nu_candidate_map_ordered_labels(display%labels, n_candidates, beta)
+            call apply_nu_solvent_clamp(display%labels, solvent)
+        endif
         if( L_BENCH_GLOB ) nu_rt_optimise = nu_rt_optimise + toc(t0)
+    contains
+        subroutine unpack_winners(labels)
+            integer(kind=NU_LABEL_KIND), allocatable, intent(out) :: labels(:,:,:)
+            integer :: i, j, k, imask
+            allocate(labels(nx,ny,nz), source=1_NU_LABEL_KIND)
+            !$omp parallel do schedule(static) default(shared) private(i,j,k,imask) proc_bind(close)
+            do imask = 1, n_nu_mask
+                i = nu_mask_vox(1,imask)
+                j = nu_mask_vox(2,imask)
+                k = nu_mask_vox(3,imask)
+                labels(i,j,k) = int(sel(imask), kind=NU_LABEL_KIND)
+            end do
+            !$omp end parallel do
+        end subroutine unpack_winners
     end subroutine optimize_nu_cutoff_finds
 
     !> Enforce the solvent-constraint clamp on the module label field:
     !! support voxels outside the envelope take the coarsest candidate.
     !! Called before AND after every ordered-label smoothing pass, because
     !! the smoothing re-optimizes labels from the unaries.
-    module subroutine apply_nu_solvent_clamp( n_clamped )
+    module subroutine apply_nu_solvent_clamp( labels, solvent, n_clamped )
+        integer(kind=NU_LABEL_KIND), intent(inout) :: labels(:,:,:)
+        logical, intent(in) :: solvent(:,:,:)
         integer, optional, intent(out) :: n_clamped
         integer :: i, j, k, imask, n_here
-        if( .not. nu_l_solvent_clamp ) then
-            if( present(n_clamped) ) n_clamped = 0
-            return
-        endif
-        if( .not. allocated(filtmap) ) THROW_HARD('filtmap not allocated; apply_nu_solvent_clamp')
         n_here = 0
         !$omp parallel do schedule(static) default(shared) private(i,j,k,imask) &
         !$omp reduction(+:n_here) proc_bind(close)
@@ -284,9 +306,9 @@ contains
             i = nu_mask_vox(1,imask)
             j = nu_mask_vox(2,imask)
             k = nu_mask_vox(3,imask)
-            if( nu_solvent_lmask(i,j,k) )then
-                if( filtmap(i,j,k) /= 1_NU_LABEL_KIND )then
-                    filtmap(i,j,k) = 1_NU_LABEL_KIND
+            if( solvent(i,j,k) )then
+                if( labels(i,j,k) /= 1_NU_LABEL_KIND )then
+                    labels(i,j,k) = 1_NU_LABEL_KIND
                     n_here = n_here + 1
                 endif
             endif

@@ -1,6 +1,10 @@
 # NU-Evidence Envelope Masking
 
-> Status 2026-09-16: the `nu_refine` shell walk referred to below is retired; the evidence state is built from the generated ladder (`nonuniform_filtering_policy.md` section 8, 10). The walk-related items here are historical.
+> **Archived proposal.** The status notes and experiments below describe the
+> September 2026 implementation, including the shell walk retired on
+> 2026-09-16. Current NU and order masking use the raw
+> candidate costs. See the [automasking policy](../../policies/3D/automasking_policy.md)
+> and [NU filtering policy](../../policies/NU/nonuniform_filtering_policy.md).
 
 > **SUPERSEDED (2026-09-02).** The reference-masking decision below is
 > retired: matching references are NEVER multiplied with an envelope
@@ -11,11 +15,7 @@
 > defines the NU filter-field BACKGROUND (heavy background low-pass,
 > cisTEM-style), and on the PCG backend that field enters reconstruction
 > only through the `Q_NU` precision prior. The `envfsc=yes` density-mask FSC
-> path described as unfinished here is live. See
-> `doc/policies/3D/automasking_policy.md`,
-> `doc/policies/NU/nonuniform_filtering_policy.md`, and
-> `doc/policies/3D/reconstruct3D_pcg_policy.md` for the current
-> contract; the remainder of this note is retained as a historical record.
+> path described as unfinished here was live at the time of this update.
 
 > Implementation note. The standalone routine is reachable through
 > `simple_exec prg=nu_filt3D nu_envmsk=yes`. The workflow integration described

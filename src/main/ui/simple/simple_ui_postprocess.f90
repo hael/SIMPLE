@@ -74,8 +74,8 @@ contains
         &'Postprocess a density map with a nonuniform (local) low-pass',&             ! summary
         &'Sharpens the state''s unregularized half-map average and weights it by FSC. The local low-pass cutoff comes &
         &from the competition between filters of the same halves, with the coarsest cutoff outside the density envelope. &
-        &Set bfac explicitly or use the automatic Guinier fit below 5 A inside the state''s registered mask or, when &
-        &unavailable, its density envelope. Frozen PCG support masks the filtered _pproc_nu display map (mirrored by default) &
+        &Set bfac explicitly or fit it below 5 A through the density envelope of the state''s half-pair average. &
+        &Frozen PCG support clips the filtered _pproc_nu display map (mirrored by default) &
         &and sets _locres_nu cutoffs to zero outside the support',& ! help
         &'simple_exec',&                                       ! executable
         &.true., &

@@ -30,9 +30,15 @@ public :: setup_nu_dmats, optimize_nu_cutoff_finds, nu_filter_vols, nu_filter_vo
           NU_ENVMASK_RELATIVE, NU_ENVMASK_MINVOL_FRAC, NU_ENVMASK_GROW_A, NU_ENVMASK_EDGE_A,&
           NU_ALIGN_LP_MIN_ASSIGNED_PCT, NU_ALIGN_LP_MIN_SIGNAL_PCT
 public :: nu_order_stats, select_nu_order_mask, make_nu_order_mask, report_nu_order_mask, run_all_nu_order_mask_tests
+public :: nu_display_field, nu_display_maps
 public :: run_all_nu_filter_tests
 private
 #include "simple_local_flags.inc"
+
+type nu_display_field
+    private
+    integer(kind=NU_LABEL_KIND), allocatable :: labels(:,:,:)
+end type nu_display_field
 
 ! Static-bank cap: with fsc_res, keep rungs at or coarser than fsc_res/NU_BANK_FSC_HEADROOM (>= 2);
 ! without it (nu_filt3D) the bank is uncapped. Above the two-rung floor the cap bounds the
@@ -214,6 +220,11 @@ interface
         character(len=*),           optional, intent(in) :: source
     end subroutine set_nu_solvent_envelope
 
+    module subroutine nu_solvent_region( envmask, solvent )
+        class(image), intent(in) :: envmask
+        logical, allocatable, intent(out) :: solvent(:,:,:)
+    end subroutine nu_solvent_region
+
     module subroutine clear_nu_solvent_envelope
     end subroutine clear_nu_solvent_envelope
 
@@ -224,7 +235,9 @@ interface
     module subroutine clear_nu_evidence_null_shell
     end subroutine clear_nu_evidence_null_shell
 
-    module subroutine apply_nu_solvent_clamp( n_clamped )
+    module subroutine apply_nu_solvent_clamp( labels, solvent, n_clamped )
+        integer(kind=NU_LABEL_KIND), intent(inout) :: labels(:,:,:)
+        logical, intent(in) :: solvent(:,:,:)
         integer, optional, intent(out) :: n_clamped
     end subroutine apply_nu_solvent_clamp
 
@@ -316,7 +329,9 @@ interface
     module real function get_nu_filter_bank_finest_lp()
     end function get_nu_filter_bank_finest_lp
 
-    module subroutine optimize_nu_cutoff_finds()
+    module subroutine optimize_nu_cutoff_finds( display, density_envelope )
+        type(nu_display_field), optional, intent(out) :: display
+        class(image),           optional, intent(in)  :: density_envelope
     end subroutine optimize_nu_cutoff_finds
 
     module subroutine clamp_nu_filtmap_labels( n_base )
@@ -337,7 +352,8 @@ interface
     end function nu_candidate_coord_for_label
 
     ! In submodule: simple_nu_filter_potts.f90
-    module subroutine refine_nu_candidate_map_ordered_labels( candmap, n_candidates )
+    module subroutine refine_nu_candidate_map_ordered_labels( candmap, n_candidates, beta )
+        real, intent(in) :: beta
         integer(kind=NU_LABEL_KIND), intent(inout) :: candmap(:,:,:)
         integer,                     intent(in)    :: n_candidates
     end subroutine refine_nu_candidate_map_ordered_labels
@@ -387,6 +403,18 @@ interface
         class(image), intent(out) :: vol_out
         class(image), intent(in)  :: vol_src
     end subroutine nu_filter_vol
+
+    module subroutine nu_display_maps( display, src, density, locres )
+        type(nu_display_field), intent(in) :: display
+        class(image), intent(in) :: src
+        class(image), intent(out) :: density
+        class(image), intent(inout) :: locres
+    end subroutine nu_display_maps
+
+    module subroutine fill_nu_local_resolution_map( resmap, labels )
+        class(image), intent(inout) :: resmap
+        integer(kind=NU_LABEL_KIND), intent(in) :: labels(:,:,:)
+    end subroutine fill_nu_local_resolution_map
 
     ! In submodule: simple_nu_filter_stats.f90
     module subroutine pack_filtmap_lowpass_limits( lowpass_vals, mask )

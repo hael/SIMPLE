@@ -1,29 +1,25 @@
 ---
 name: simple-main-nu-filt
-description: Use when working in SIMPLE's src/main/nu_filt subsystem, including simple_nu_filter and its submodules, candidate-bank setup, the source pair of nu_filter_vols, like-for-like label selection, mask-packed objective costs, ordered-label Potts smoothing, tent smoothing, NU sub-timers, NU local-resolution output, the NU-evidence envelope and evidence state (nu_filt3D, postprocess_nu sharpening), and cleanup of module-level filter state.
+description: Use when working on SIMPLE's volume-domain NU filter, including candidate costs, local cutoff selection, filtered half maps, the postprocess_nu display map, evidence envelopes, and the lifetime of filter data.
 ---
 
 # `src/main/nu_filt`: the volume-domain nonuniform filter
 
 Owns `simple_nu_filter` and its submodules: the candidate bank (a static low-pass ladder capped from
 the pair's FSC), mask-packed cross-half costs, coarse-to-fine label selection with ordered-label Potts
-smoothing, composition of the filtered pair, the local-resolution map, the NU-evidence envelope and
-the evidence state. It filters the one even/odd pair it is given. When NU runs, which pair is base,
-auxiliary or apply pair, which mask plays which role and what is written belong to the callers:
-`nonuniform_filter_state` (`volume/simple_nu_state_filter.f90`, the PCG master's), `exec_nu_filt3D`
-(`simple_commanders_resolest.f90`), `simple_commanders_postprocess_nu.f90`. The workflow contract is
-skill `simple-nonuniform-regularization`.
+smoothing, per-label filtering of a pair or a single map, local-cutoff output, and evidence envelopes.
+The PCG master uses `nonuniform_filter_state` in `volume/simple_nu_state_filter.f90`. For standalone
+half-map filtering, see `exec_nu_filt3D` in `simple_commanders_resolest.f90`. For the display map,
+see `run_postprocess_nu` in `strategies/parallelization/simple_postprocess_strategy.f90`.
 
 ## Rules
 
 Silent ones first: nothing reports these.
 
-- One sequence per process at a time, never two pairs concurrently: a rule, not a limitation to lift
-  (the state is module-level, `simple_nu_filter_vars`). Order: `setup_nu_dmats` ->
-  `set_nu_evidence_null_shell` -> envelope -> `set_nu_solvent_envelope` -> `optimize_nu_cutoff_finds`
-  -> `build_nu_evidence_state` -> `nu_filter_vols` -> outputs -> `cleanup_nu_filter`. A clamp set
-  after `optimize_nu_cutoff_finds` leaves the labels unclamped, a null shell set after the envelope
-  leaves it on the mixture null; other steps out of order stop (`THROW_HARD`).
+- Run one filter sequence per process at a time. After `setup_nu_dmats`, set the null shell before
+  estimating an envelope if the input needs shell calibration. Set any solvent clamp before
+  `optimize_nu_cutoff_finds`. Apply the selected labels with `nu_filter_vols` for a half pair or
+  `nu_filter_vol` for the display map. The single-map call requires a bank without an auxiliary label.
 - `cleanup_nu_filter` after every sequence, on every path: `setup_nu_dmats` stops when the previous
   pair's clamp or null shell is still set (it does not clear them).
 - The source pair of `nu_filter_vols` stays alive and unchanged from setup to composition: it is
@@ -43,10 +39,9 @@ Silent ones first: nothing reports these.
   Without `fsc_res` the bank is uncapped (`nu_filt3D` only).
 - The Potts beta is a real OpenMP reduction: label fields repeat at a fixed thread count, not across
   counts. Compare runs at equal `nthr`.
-- `build_nu_evidence_state` needs `evidence_source=` at setup, no auxiliary pair, the setup pair
-  itself (fingerprint) and the unary bank, so it runs before `nu_filter_vols`, which releases the
-  bank; it stops otherwise. The envelope reads `nu_ev_base`/`nu_ev_best`, which last until
-  `cleanup_nu_filter`; the evidence state outlives it.
+- Both filter calls release the packed candidate-cost matrices before composing the output.
+  The selected labels and raw coarsest and best costs (`nu_ev_base`, `nu_ev_best`) remain available
+  until `cleanup_nu_filter`. The NU evidence envelope and order mask use those raw costs.
 - `src/utils/filter/simple_tent_smooth.f90` is held bit for bit to a reference by
   `test_tent_smooth_exact` here.
 - A new timed phase follows `nu_rt_*` (reset in `init_nu_filter`); a new field also goes through
@@ -56,7 +51,7 @@ Silent ones first: nothing reports these.
 
 - `simple_nu_filter.f90`: interfaces, tuning constants and their reasons. Bodies: `_bank` (setup,
   selection), `_state` (init, cleanup, packing, clamp), `_potts`, `_apply`, `_stats`, `_envmask`,
-  `_evidence`, `_ordermask`, `_sharpen`. Algorithm, mask roles, envelope policy: [references/algorithm.md](references/algorithm.md).
+  `_ordermask`. See the [algorithm and mask reference](references/algorithm.md).
 
 ## Tests
 
@@ -66,6 +61,8 @@ Silent ones first: nothing reports these.
 - `suite=order_mask`: the density-domain order fraction, the per-level core guard, the envelope's outline
   in Angstrom at two samplings, off paths (a dropped component among them) and the constrained/unconstrained
   twin.
+- `build/bin/simple_test_exec test=lib_reconstruction suite=postprocess_nu` checks FSC fallback,
+  the half-pair density envelope for Guinier fitting, and frozen PCG support on both output maps.
 - `simple_exec prg=nu_filt3D` on a refined half-map pair before and after: `_nu_filt`, `_nu_locres`,
   the `>>> NU` lines. In refinement: the `REC_ASSEMBLE` NU split, `NU AUX MEMBER`, `NU HANDOFF`.
 - Behaviour: `simulated_workflow_6vxx` (NU from solve3D stage 5; a robustness profile),
