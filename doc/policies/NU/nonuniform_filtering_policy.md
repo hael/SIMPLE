@@ -393,46 +393,14 @@ identify frozen support. A missing or incompatible frozen mask stops the command
 before it writes either output. Inputs without a frozen support record retain
 the display recipe based on the half-pair density envelope.
 
-An opt-in evidence API can compact this full unary bank before it is
-released. Callers must tag the setup source as `base_unfil`; the API fingerprints
-and rechecks the exact half pair and rejects the ML auxiliary-replacement path.
-It adds a zero cross-half-prediction null to a separate ordered-label model.
-Because raw zero prediction has a systematic cost offset relative to a
-smoothed predictor even for independent noise, and selecting the best of several
-signal candidates adds a multiple-comparison advantage, the null score
-subtracts the lower quartile of `C_zero-min(C_signal bank)` over the observed
-part of the generous spherical support: the centre of the null component,
-not a detection threshold (median and MAD are recorded as diagnostics). This calibrates
-the actual competing bank while retaining sensitivity to genuinely coarse
-shared signal whenever its candidate wins, rather than treating the 20-A label
-as solvent. The API then freezes selected
-cutoff, normalized label entropy, and nested support confidence through
-20/12/8/5 A plus the spherical-support geometry in
-`nu_evidence_state`. This evidence analysis
-does not alter the NU filtering label map or outputs.
-Before the state is used, `assert_nu_evidence_replay_ready` enforces the readiness
-contract: a state whose explicit null wins less than
-`NU_EVIDENCE_MIN_NULL_FRAC` or more than `NU_EVIDENCE_MAX_NULL_FRAC` of the
-OBSERVED part of the generous spherical support marks a failed null
-calibration (starved and saturated null respectively) and hard-errors --
-validity alone does not qualify the evidence. The
-observed part excludes exact zero/zero voxels that a density-constrained PCG
-solve leaves inside the sphere (`nu_observed_mask`, set by `setup_nu_dmats`
-with the same test as the noise level); every calibration statistic
-(null-bias center, spatial beta, temperature, null/uncertain/band-support
-fractions) is confined to it, unobserved voxels are frozen at the explicit
-null with zero band support, and the summary reports `observed_fraction`.
-The compact evidence API retains its separate local sharpener. The NU-evidence
-envelope is derived from the raw unaries. The in-solve `Q_NU` consumer was
-removed on 2026-09-06 (`doc/implementation_notes/completed/pcg_priors_history.md`).
-With `automsk` enabled the NU-evidence envelope is regenerated from the static
-candidate bank while the raw per-voxel evidence margins are live. It remains a
-diagnostic under `automsk=density`; under `automsk=nu` it is the current
-coarsest-bank boundary and reference envelope when valid, with density
-fallback.
-`write_nu_evidence_envmask` remains the single producer, called from the
-shared `simple_nu_state_filter`. The full post-hoc NU filtering path
-described in this document is production behavior.
+The NU-evidence envelope uses the difference between the coarsest and best raw
+candidate costs. Envelope calibration and order-mask selection exclude voxels
+where both input halves are exactly zero. During refinement, the NU state
+filter writes the evidence envelope as a diagnostic under `automsk=density`.
+Under `automsk=nu` a valid envelope sets the coarsest-label boundary and masks
+the matching references. The shared final PCG can freeze the native NU envelope
+as solve support, with density as the fallback. See the
+[automasking policy](../3D/automasking_policy.md).
 
 The auxiliary pair, if supplied and at or beyond the ladder's finest rung,
 is appended as the last member of the bank at that rung's Potts coordinate

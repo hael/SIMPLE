@@ -2,7 +2,7 @@
 ! (image::nu_objective, nu_objective_noise_scale), the ranking's independence of that level, the label field of
 ! setup_nu_dmats/optimize_nu_cutoff_finds on a two-resolution phantom (a white Gaussian field smoothed finely on
 ! the left and coarsely on the right, unit sdev, plus independent per-half noise, more of it on the right), and
-! the evidence state and envelope on the neutral fixture (a sphere of band-limited common signal in a noise
+! the evidence margin and envelope on the neutral fixture (a sphere of band-limited common signal in a noise
 ! support). Expected values: closed forms, the fixtures' construction, floors from a numpy emulation.
 submodule (simple_nu_filter) simple_nu_filter_tester
 use simple_test_utils
@@ -619,23 +619,18 @@ contains
 
     end subroutine test_composition_per_label
 
-    !> the neutral fixture through the evidence path: the compact state favours signal inside the molecule
-    !! and the null in the solvent, the margin separates them, the envelope recovers the molecule; a pair
-    !! zeroed outside a hard support keeps its noise level and freezes the unobserved voxels at the null
+    !> the neutral fixture through the evidence margin: it separates the molecule from the solvent and the
+    !! envelope recovers the molecule; a pair zeroed outside a hard support keeps its noise level and its
+    !! zero/zero voxels out of the observed mask
     subroutine test_evidence_envelope()
-        type(image)               :: even, odd, vol_supp
-        type(nu_evidence_state)   :: evstate
-        type(nu_evidence_summary) :: evsummary
-        type(nu_envmask_params)   :: envp
-        type(nu_envmask_stats)    :: envstats
-        real,    allocatable      :: rmat_even(:,:,:), rmat_odd(:,:,:), evmargin(:), ev_cutoff(:), ev_uncertainty(:)
-        real,    allocatable      :: ev_band_support(:,:)
-        integer, allocatable      :: ev_label(:)
-        logical, allocatable      :: l_true(:,:,:), l_supp(:,:,:), l_hard(:,:,:), l_env(:,:,:)
-        integer(kind=8)           :: s1, s2
-        real                      :: cen, dsq, sig, sigma_full, sigma_hard, support_in, support_out, null_in, null_out
-        real                      :: mean_in, mean_out, recall, fpr
-        integer                   :: i, j, k, imask, n_in, n_out, n_unobserved, n_bad, iband
+        type(image)             :: even, odd, vol_supp
+        type(nu_envmask_params) :: envp
+        type(nu_envmask_stats)  :: envstats
+        real,    allocatable    :: rmat_even(:,:,:), rmat_odd(:,:,:), evmargin(:)
+        logical, allocatable    :: l_true(:,:,:), l_supp(:,:,:), l_hard(:,:,:), l_env(:,:,:)
+        integer(kind=8)         :: s1, s2
+        real                    :: cen, dsq, sig, sigma_full, sigma_hard, mean_in, mean_out, recall, fpr
+        integer                 :: i, j, k, imask, n_in, n_out
         write(logfhandle,'(A)') '-- test_evidence_envelope'
         cen = real(EBOX) / 2. + 1.
         s1  = 1234567_8
@@ -666,50 +661,9 @@ contains
         n_in  = count(l_supp .and. l_true)
         n_out = count(l_supp .and. .not.l_true)
         sigma_full = even%nu_objective_noise_scale(odd, l_supp)
-        ! ---- the compact evidence state of the full pair ----
         call set_nu_filter_report(.false.)
-        call setup_nu_dmats(even, odd, 2. * SUPP_RAD_PX * SMPD, [real ::], evidence_source=NU_EVIDENCE_SOURCE_BASE)
+        call setup_nu_dmats(even, odd, 2. * SUPP_RAD_PX * SMPD, [real ::])
         call optimize_nu_cutoff_finds()
-        call build_nu_evidence_state(even, odd, evstate)
-        call assert_true(nu_evidence_state_is_valid(evstate), 'the compact evidence state is valid')
-        call get_nu_evidence_summary(evstate, evsummary)
-        call assert_true(evsummary%null_fraction >= NU_EVIDENCE_MIN_NULL_FRAC .and. &
-            &evsummary%null_fraction <= NU_EVIDENCE_MAX_NULL_FRAC, 'the explicit-null fraction is within its readiness bounds')
-        call assert_int(9, evsummary%n_candidates, 'the null plus the eight-rung static bank')
-        call assert_int(NU_EVIDENCE_NBANDS, evsummary%n_bands, 'the static evidence bands')
-        call assert_int(count(l_supp), evsummary%n_support, 'the state covers the spherical support')
-        call assert_true(index(evsummary%provenance, 'algorithm=nu_evidence_v2') > 0, 'the provenance names the squared-error algorithm')
-        call assert_true(index(evsummary%provenance, ';noise_scale=') > 0, 'the provenance carries the noise level')
-        call assert_real(1., evsummary%observed_fraction, 0., 'a pair without exact zeros is fully observed')
-        call unpack_nu_evidence_state(evstate, ev_label, ev_cutoff, ev_uncertainty, ev_band_support)
-        support_in  = 0.
-        support_out = 0.
-        null_in     = 0.
-        null_out    = 0.
-        imask = 0
-        do k = 1, EBOX
-            do j = 1, EBOX
-                do i = 1, EBOX
-                    if( .not.l_supp(i,j,k) ) cycle
-                    imask = imask + 1
-                    if( l_true(i,j,k) )then
-                        support_in = support_in + ev_band_support(imask,1)
-                        if( ev_label(imask) == 0 ) null_in = null_in + 1.
-                    else
-                        support_out = support_out + ev_band_support(imask,1)
-                        if( ev_label(imask) == 0 ) null_out = null_out + 1.
-                    endif
-                end do
-            end do
-        end do
-        support_in  = support_in  / real(n_in)
-        support_out = support_out / real(n_out)
-        null_in     = null_in     / real(n_in)
-        null_out    = null_out    / real(n_out)
-        write(logfhandle,'(A,F6.3,A,F6.3,A,F6.3,A,F6.3)') '   coarse-band support in/out ', support_in, '/', &
-            &support_out, ', null selections in/out ', null_in, '/', null_out
-        call assert_true(support_in > support_out, 'coarse-band support is higher inside the molecule')
-        call assert_true(null_out > null_in, 'the explicit null is selected preferentially in the solvent')
         ! ---- the margin and the envelope ----
         call calc_nu_evidence_margin(evmargin, ENV_LP, .false.)
         call assert_int(count(l_supp), size(evmargin), 'the margin is packed over the support')
@@ -751,7 +705,7 @@ contains
         call assert_true(recall >= 0.90, 'the envelope recovers at least 90% of the molecule')
         call assert_true(fpr <= 0.15,    'the envelope admits at most 15% of the solvent')
         call cleanup_nu_filter()
-        deallocate(ev_label, ev_cutoff, ev_uncertainty, ev_band_support, evmargin, l_env)
+        deallocate(evmargin, l_env)
         ! ---- the pair zeroed outside a hard support ----
         where( .not.l_hard )
             rmat_even = 0.
@@ -762,41 +716,14 @@ contains
         sigma_hard = even%nu_objective_noise_scale(odd, l_supp)
         write(logfhandle,'(A,F8.5,A,F8.5)') '   sigma_0 of the full pair ', sigma_full, ', of the hard-supported pair ', sigma_hard
         call assert_real(sigma_full, sigma_hard, 0.05 * sigma_full, 'exact zero/zero voxels leave the noise level unchanged')
-        call setup_nu_dmats(even, odd, 2. * SUPP_RAD_PX * SMPD, [real ::], evidence_source=NU_EVIDENCE_SOURCE_BASE)
-        call optimize_nu_cutoff_finds()
-        call build_nu_evidence_state(even, odd, evstate)
-        call assert_true(nu_evidence_state_is_valid(evstate), 'the hard-supported pair gives a valid evidence state')
-        call get_nu_evidence_summary(evstate, evsummary)
-        call assert_true(evsummary%null_fraction >= NU_EVIDENCE_MIN_NULL_FRAC .and. &
-            &evsummary%null_fraction <= NU_EVIDENCE_MAX_NULL_FRAC, 'its explicit-null fraction is within the readiness bounds')
-        call assert_real(real(count(l_supp .and. l_hard)) / real(count(l_supp)), evsummary%observed_fraction, 1.e-6, &
-            &'the observed fraction is the hard support inside the sphere')
-        call unpack_nu_evidence_state(evstate, ev_label, ev_cutoff, ev_uncertainty, ev_band_support)
-        n_unobserved = 0
-        n_bad        = 0
-        imask        = 0
-        do k = 1, EBOX
-            do j = 1, EBOX
-                do i = 1, EBOX
-                    if( .not.l_supp(i,j,k) ) cycle
-                    imask = imask + 1
-                    if( l_hard(i,j,k) ) cycle
-                    n_unobserved = n_unobserved + 1
-                    if( ev_label(imask) /= 0 ) n_bad = n_bad + 1
-                    if( abs(ev_uncertainty(imask) - 1.) > 1.e-6 ) n_bad = n_bad + 1
-                    do iband = 1, size(ev_band_support,2)
-                        if( abs(ev_band_support(imask,iband)) > 1.e-6 ) n_bad = n_bad + 1
-                    end do
-                end do
-            end do
-        end do
-        call assert_int(count(l_supp .and. .not.l_hard), n_unobserved, 'every voxel outside the hard support is unobserved')
-        call assert_int(0, n_bad, 'unobserved voxels are frozen at the null, maximally uncertain, with no band support')
+        call setup_nu_dmats(even, odd, 2. * SUPP_RAD_PX * SMPD, [real ::])
+        call assert_true(all(nu_observed_mask .eqv. pack(l_hard, l_supp)), &
+            &'the observed voxels match the hard support inside the NU sphere')
         call cleanup_nu_filter()
         call set_nu_filter_report(.true.)
         call even%kill
         call odd%kill
-        deallocate(rmat_even, rmat_odd, l_true, l_supp, l_hard, ev_label, ev_cutoff, ev_uncertainty, ev_band_support)
+        deallocate(rmat_even, rmat_odd, l_true, l_supp, l_hard)
 
     contains
 

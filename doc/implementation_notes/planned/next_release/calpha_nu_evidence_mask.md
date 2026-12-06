@@ -1,11 +1,23 @@
 # NU-Evidence Resolution Mask for C-alpha Detection
 
-> Status 2026-09-16: the `nu_refine` shell walk referred to below is retired; the evidence state is built from the generated ladder (`nonuniform_filtering_policy.md` section 8). The `nu_refine` control no longer exists.
-
 ## Status
 
-Design, revised 2026-09-11 after review (section 11). Not implemented.
-Decisions taken in the revision:
+Deferred as of 2026-12-06. This design needs the probability `q_T` that a voxel
+supports detail through a given resolution. Current `postprocess_nu` records
+one selected cutoff per observed voxel. Several posterior distributions can
+select the same cutoff and give different values of `q_T`.
+
+Before implementing the ROI, restore the band-probability calculation from
+`4119a5dbd:src/main/nu_filt/simple_nu_filter_evidence.f90` or design and
+validate a replacement on the half-pair fixture in section 9. The reference
+revision contains the compact state used by this proposal. The `nu_refine`
+shell walk had already been retired by that revision.
+
+The sections below record the September 2026 proposal, its former APIs and
+the PfCRT observations that motivated it. The current display recipe is
+described in the [NU filtering policy](../../../policies/NU/nonuniform_filtering_policy.md).
+
+Decisions taken in the September revision:
 
 - input is the unregularized half pair, `vol1` (odd) and `vol2` (even);
 - the workflow is its own commander and `simple_exec` program (section 2);
@@ -117,7 +129,7 @@ gates the search and a `_class` volume that ranks candidates. Nothing else in
 
 ## 3. Target support from the compact evidence state
 
-`build_nu_evidence_state` already computes, per packed support voxel `v` and
+`build_nu_evidence_state` computed, per packed support voxel `v` and
 per band `b`,
 
 ```text

@@ -28,12 +28,7 @@ public :: setup_nu_dmats, optimize_nu_cutoff_finds, nu_filter_vols, nu_filter_vo
           get_nu_evidence_map, write_nu_evidence_map, write_nu_evidence_envmask, print_nu_envmask_stats, NU_ENVMASK_BETA,&
           NU_ENVMASK_DENS_WEIGHT,&
           NU_ENVMASK_RELATIVE, NU_ENVMASK_MINVOL_FRAC, NU_ENVMASK_GROW_A, NU_ENVMASK_EDGE_A,&
-          nu_evidence_state, nu_evidence_summary, build_nu_evidence_state, &
-          NU_ALIGN_LP_MIN_ASSIGNED_PCT, NU_ALIGN_LP_MIN_SIGNAL_PCT,&
-          print_nu_evidence_summary,&
-          assert_nu_evidence_replay_ready,&
-          nu_evidence_sharpen_vol,&
-          NU_EVIDENCE_BAND_LIMITS, NU_EVIDENCE_SOURCE_BASE, NU_EVIDENCE_SOURCE_PREV
+          NU_ALIGN_LP_MIN_ASSIGNED_PCT, NU_ALIGN_LP_MIN_SIGNAL_PCT
 public :: nu_order_stats, select_nu_order_mask, make_nu_order_mask, report_nu_order_mask, run_all_nu_order_mask_tests
 public :: run_all_nu_filter_tests
 private
@@ -107,17 +102,6 @@ real,             parameter   :: NU_ORDER_FRAC_STEP           = 0.01
 ! Columns are allocated with huge() and compaction can leave stale members behind,
 ! so evidence comparisons must ignore anything at that magnitude.
 real,             parameter   :: NU_EVIDENCE_INVALID         = 0.5 * huge(1.)
-! Static nested support bands of the compact evidence state: entry b is the confidence that reproducible
-! detail is supported through 20, 12, 8, 5 A, so entries are non-increasing from coarse to fine.
-integer,          parameter   :: NU_EVIDENCE_NBANDS                          = 4
-real,             parameter   :: NU_EVIDENCE_BAND_LIMITS(NU_EVIDENCE_NBANDS) = [20., 12., 8., 5.]
-! Evidence bands beyond the static four are appended at NU_EVIDENCE_BAND_RATIO steps while the finest
-! signal candidate reaches the next boundary, up to NU_EVIDENCE_MAX_NBANDS; the 4 A ladder floor lies
-! above the first one (3.2 A), so in practice the four static bands apply.
-integer,          parameter   :: NU_EVIDENCE_MAX_NBANDS      = 8    !< band-count cap
-real,             parameter   :: NU_EVIDENCE_BAND_RATIO      = 0.64 !< geometric step, matching the 20->12->8->5 spacing
-!> an appended band is kept only if its mean support reaches this fraction (pruned finest-first)
-real,             parameter   :: NU_EVIDENCE_MIN_BAND_SUPPORT = 0.01
 !> Default gate of get_nu_filtmap_finest_selected_lp: the finest cutoff selected (it or finer) by at
 !! least this percentage of the assigned voxels. Diagnostic.
 real,             parameter   :: NU_ALIGN_LP_MIN_ASSIGNED_PCT = 5.0
@@ -125,23 +109,6 @@ real,             parameter   :: NU_ALIGN_LP_MIN_ASSIGNED_PCT = 5.0
 ! (mask minus the background clamp), quoted on the NU HANDOFF line.
 ! The handoff itself is the finest bank member (get_nu_filter_bank_finest_lp).
 real,             parameter   :: NU_ALIGN_LP_MIN_SIGNAL_PCT    = 1.0
-real,             parameter   :: NU_EVIDENCE_UNCERTAIN_ENTROPY = 0.5
-! NU-evidence nonuniform postprocessing v2 (nu_evidence_local_sharpening.md,
-! postprocess_nu commander): classical shrink-then-sharpen, localized by the
-! evidence. One Guinier B-factor inside the evidenced local passband; no user
-! gain knob.
-real,             parameter   :: NU_SHARP_BFAC_FINEST_A = 5.0 !< Guinier sharpening only when the finest evidenced cutoff is finer (mirrors the standard postprocess lp<5A gate)
-! Readiness bounds of the compact evidence state (assert_nu_evidence_replay_ready): the generous
-! sphere always holds solvent and molecule, so an explicit-null fraction outside [MIN, MAX] is a
-! failed null calibration. Provisional; recalibrate against real-data operating points before relaxing.
-real,             parameter   :: NU_EVIDENCE_MIN_NULL_FRAC = 0.01
-real,             parameter   :: NU_EVIDENCE_MAX_NULL_FRAC = 0.90
-character(len=*), parameter   :: NU_EVIDENCE_SOURCE_BASE   = 'base_unfil'
-! lag-one evidence source for the PCG trailing bootstrap: the previous
-! iteration's shipped half pair, the same pair that supplies the bootstrap FSC
-character(len=*), parameter   :: NU_EVIDENCE_SOURCE_PREV = 'previous_shipped'
-! bumped whenever the unary or its calibration changes; v2 is the squared-error unary at one noise level
-character(len=*), parameter   :: NU_EVIDENCE_ALGORITHM = 'nu_evidence_v2'
 ! Opt-in diagnostics for NU-filter development. Keep normal runs concise; this
 ! flag restores the detailed candidate, smoothing, and continuity logs.
 logical :: NU_DEV_OUTPUT = .false.
@@ -199,42 +166,6 @@ type :: nu_envmask_stats
     real    :: pct_signal_null  = 0.      !< signal as a percentage of the null shell: the dilation ring carrying evidence
     logical :: l_null_valid     = .true.  !< the null is trusted: majority (mixture) or sufficient shell (Euclidean)
 end type nu_envmask_stats
-
-! Public scalar metadata for a frozen NU evidence state. The packed arrays stay private in
-! nu_evidence_state; unpack_nu_evidence_state copies them out, so consumers cannot mutate the state.
-type :: nu_evidence_summary
-    logical :: valid                   = .false.
-    integer :: ldim(3)                 = 0
-    integer :: n_support               = 0
-    integer :: n_candidates            = 0
-    integer :: n_bands                 = 0
-    real    :: smpd                    = 0.
-    real    :: mskdiam                 = 0.
-    real    :: null_fraction           = 0.
-    real    :: uncertain_fraction      = 0.
-    real    :: observed_fraction       = 1. !< fraction of the packed support carrying a non-zero half-map pair
-    real    :: calibration_temperature = 0.
-    real    :: spatial_beta            = 0.
-    real    :: null_cost_mean          = 0.
-    real    :: null_bias_median        = 0.
-    real    :: null_bias_mad           = 0.
-    real    :: null_bias_threshold     = 0.
-    ! NU_EVIDENCE_NBANDS static entries plus appended bands, up to NU_EVIDENCE_MAX_NBANDS
-    real, allocatable          :: supported_fraction(:)
-    real, allocatable          :: band_limits(:)
-    character(len=32)          :: source     = ''
-    character(len=16)          :: identity   = ''
-    character(len=XLONGSTRLEN) :: provenance = ''
-end type nu_evidence_summary
-
-type :: nu_evidence_state
-    private
-    type(nu_evidence_summary)                :: summary
-    integer(kind=NU_LABEL_KIND), allocatable :: selected_label(:)
-    real,                        allocatable :: selected_cutoff(:)
-    real,                        allocatable :: uncertainty(:)
-    real,                        allocatable :: band_support(:,:)
-end type nu_evidence_state
 
 interface
 
@@ -362,13 +293,11 @@ interface
 
 
     ! In submodule: simple_nu_filter_bank.f90
-    module subroutine setup_nu_dmats( vol_even, vol_odd, mskdiam, aux_resolutions, aux_even, aux_odd, &
-            &evidence_source, fsc_res )
+    module subroutine setup_nu_dmats( vol_even, vol_odd, mskdiam, aux_resolutions, aux_even, aux_odd, fsc_res )
         class(image),          intent(in)           :: vol_even, vol_odd
         real,                  intent(in)           :: mskdiam
         real,                  intent(in)           :: aux_resolutions(:)
         type(image),           optional, intent(in) :: aux_even(:), aux_odd(:)
-        character(len=*),      optional, intent(in) :: evidence_source
         real,                  optional, intent(in) :: fsc_res !< pair FSC=0.143 resolution in A; caps the bank
     end subroutine setup_nu_dmats
 
@@ -406,48 +335,6 @@ interface
     module real function nu_candidate_coord_for_label( ilabel )
         integer, intent(in) :: ilabel
     end function nu_candidate_coord_for_label
-
-    ! In submodule: simple_nu_filter_evidence.f90
-    module subroutine build_nu_evidence_state( vol_even, vol_odd, state )
-        class(image),            intent(in)  :: vol_even, vol_odd
-        type(nu_evidence_state), intent(out) :: state
-    end subroutine build_nu_evidence_state
-
-    module subroutine calculate_nu_source_fingerprint( vol_even, vol_odd, fingerprint )
-        class(image), intent(in)  :: vol_even, vol_odd
-        real(kind=8), intent(out) :: fingerprint(6)
-    end subroutine calculate_nu_source_fingerprint
-
-    module logical function nu_evidence_state_is_valid( state )
-        type(nu_evidence_state), intent(in) :: state
-    end function nu_evidence_state_is_valid
-
-    module subroutine get_nu_evidence_summary( state, summary )
-        type(nu_evidence_state),   intent(in)  :: state
-        type(nu_evidence_summary), intent(out) :: summary
-    end subroutine get_nu_evidence_summary
-
-    module subroutine unpack_nu_evidence_state( state, selected_label, selected_cutoff, uncertainty, band_support )
-        type(nu_evidence_state), intent(in)                         :: state
-        integer,                 allocatable, optional, intent(out) :: selected_label(:)
-        real,                    allocatable, optional, intent(out) :: selected_cutoff(:), uncertainty(:), band_support(:,:)
-    end subroutine unpack_nu_evidence_state
-
-    module subroutine print_nu_evidence_summary( state )
-        type(nu_evidence_state), intent(in) :: state
-    end subroutine print_nu_evidence_summary
-
-    module subroutine assert_nu_evidence_replay_ready( state )
-        type(nu_evidence_state), intent(in) :: state
-    end subroutine assert_nu_evidence_replay_ready
-
-    ! In submodule: simple_nu_filter_sharpen.f90
-    module subroutine nu_evidence_sharpen_vol( state, vol_even, vol_odd, fsc, vol_sharp )
-        type(nu_evidence_state), intent(in)    :: state
-        type(image),             intent(in)    :: vol_even, vol_odd
-        real,                    intent(in)    :: fsc(:)
-        type(image),             intent(inout) :: vol_sharp
-    end subroutine nu_evidence_sharpen_vol
 
     ! In submodule: simple_nu_filter_potts.f90
     module subroutine refine_nu_candidate_map_ordered_labels( candmap, n_candidates )

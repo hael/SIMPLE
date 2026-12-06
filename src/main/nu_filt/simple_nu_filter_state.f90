@@ -204,27 +204,19 @@ contains
         if( allocated(nu_lmask)           ) deallocate(nu_lmask)
         if( allocated(nu_mask_vox)        ) deallocate(nu_mask_vox)
         if( allocated(nu_observed_mask)   ) deallocate(nu_observed_mask)
-        n_nu_observed = 0
         call clear_nu_evidence_null_shell
         call cleanup_aux_bank
         ldim = 0
         box  = 0
         n_nu_mask = 0
         smpd = 0.
-        nu_support_mskdiam = 0.
-        nu_noise_scale_cached = 0.
-        nu_evidence_requested = .false.
-        nu_evidence_source = ''
-        nu_evidence_source_fingerprint = 0.d0
         call clear_nu_solvent_envelope
         nu_bank_cap_find = 0
     end subroutine cleanup_nu_filter
 
     !> Arm the solvent-constraint clamp from a soft [0,1] envelope mask on the
     !! setup grid: voxels below half height are solvent. Call after
-    !! setup_nu_dmats. Evidence compaction first captures unconstrained
-    !! spherical-support calibration statistics, then treats this background
-    !! as a fixed coarsest-label boundary condition in its Potts field.
+    !! setup_nu_dmats and before optimize_nu_cutoff_finds.
     module subroutine set_nu_solvent_envelope( envmask, source )
         class(image),               intent(in)           :: envmask
         character(len=*),           optional, intent(in) :: source
@@ -382,7 +374,7 @@ contains
     module subroutine setup_nu_observed_mask( vol_even, vol_odd )
         class(image), intent(in) :: vol_even, vol_odd
         real(kind=c_float), pointer :: rmat_even(:,:,:), rmat_odd(:,:,:)
-        integer                     :: imask, i, j, k
+        integer                     :: imask, i, j, k, n_observed
         if( .not.allocated(nu_mask_vox) ) THROW_HARD('nu_mask_vox not allocated; setup_nu_observed_mask')
         if( allocated(nu_observed_mask) ) deallocate(nu_observed_mask)
         allocate(nu_observed_mask(n_nu_mask), source=.true.)
@@ -396,10 +388,11 @@ contains
             nu_observed_mask(imask) = rmat_even(i,j,k) /= 0. .or. rmat_odd(i,j,k) /= 0.
         enddo
         !$omp end parallel do
-        n_nu_observed = count(nu_observed_mask)
-        if( NU_DEV_OUTPUT .and. nu_l_report .and. n_nu_observed < n_nu_mask ) &
-            &write(logfhandle,'(A,I0,A,I0,A)') '>>> NU OBSERVED SUPPORT: ', n_nu_observed, ' of ', n_nu_mask, &
-            &' support voxels carry a non-zero half-map pair'
+        if( NU_DEV_OUTPUT .and. nu_l_report )then
+            n_observed = count(nu_observed_mask)
+            if( n_observed < n_nu_mask ) write(logfhandle,'(A,I0,A,I0,A)') '>>> NU OBSERVED SUPPORT: ', &
+                &n_observed, ' of ', n_nu_mask, ' support voxels carry a non-zero half-map pair'
+        endif
     end subroutine setup_nu_observed_mask
 
     module subroutine setup_nu_mask_voxels

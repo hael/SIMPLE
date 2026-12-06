@@ -391,7 +391,7 @@
 | `simple_nlcg_solver` | main/opt/simple_nlcg_solver.f90 | 13 |
 | `simple_nlcg_solver_tester` | main/opt/simple_nlcg_solver_tester.f90 | 22 |
 | `simple_nrtxtfile` | fileio/simple_nrtxtfile.f90 | 8 |
-| `simple_nu_filter` | main/nu_filt/simple_nu_filter.f90<br>main/nu_filt/simple_nu_filter_apply.f90<br>main/nu_filt/simple_nu_filter_bank.f90<br>main/nu_filt/simple_nu_filter_envmask.f90<br>main/nu_filt/simple_nu_filter_evidence.f90<br>main/nu_filt/simple_nu_filter_ordermask.f90<br>main/nu_filt/simple_nu_filter_ordermask_tester.f90<br>main/nu_filt/simple_nu_filter_potts.f90<br>main/nu_filt/simple_nu_filter_sharpen.f90<br>main/nu_filt/simple_nu_filter_state.f90<br>main/nu_filt/simple_nu_filter_stats.f90<br>main/nu_filt/simple_nu_filter_tester.f90 | 207 |
+| `simple_nu_filter` | main/nu_filt/simple_nu_filter.f90<br>main/nu_filt/simple_nu_filter_apply.f90<br>main/nu_filt/simple_nu_filter_bank.f90<br>main/nu_filt/simple_nu_filter_envmask.f90<br>main/nu_filt/simple_nu_filter_ordermask.f90<br>main/nu_filt/simple_nu_filter_ordermask_tester.f90<br>main/nu_filt/simple_nu_filter_potts.f90<br>main/nu_filt/simple_nu_filter_state.f90<br>main/nu_filt/simple_nu_filter_stats.f90<br>main/nu_filt/simple_nu_filter_tester.f90 | 184 |
 | `simple_nu_filter_vars` | main/nu_filt/simple_nu_filter_vars.f90 | 0 |
 | `simple_nu_state_filter` | main/volume/simple_nu_state_filter.f90 | 6 |
 | `simple_online_var` | utils/math/simple_online_var.f90 | 3 |

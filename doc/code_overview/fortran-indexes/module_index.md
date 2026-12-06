@@ -15069,11 +15069,9 @@ Files:
 - `main/nu_filt/simple_nu_filter_apply.f90`
 - `main/nu_filt/simple_nu_filter_bank.f90`
 - `main/nu_filt/simple_nu_filter_envmask.f90`
-- `main/nu_filt/simple_nu_filter_evidence.f90`
 - `main/nu_filt/simple_nu_filter_ordermask.f90`
 - `main/nu_filt/simple_nu_filter_ordermask_tester.f90`
 - `main/nu_filt/simple_nu_filter_potts.f90`
-- `main/nu_filt/simple_nu_filter_sharpen.f90`
 - `main/nu_filt/simple_nu_filter_state.f90`
 - `main/nu_filt/simple_nu_filter_stats.f90`
 - `main/nu_filt/simple_nu_filter_tester.f90`
@@ -15096,10 +15094,6 @@ Uses:
 Public symbols:
 - `analyze_filtmap_neighbor_continuity` — subroutine
 - `analyze_filtmap_neighbor_continuity` — subroutine
-- `assert_nu_evidence_replay_ready` — subroutine
-- `assert_nu_evidence_replay_ready` — subroutine
-- `build_nu_evidence_state` — subroutine
-- `build_nu_evidence_state` — subroutine
 - `calc_filtmap_lowpass_histogram` — subroutine
 - `calc_filtmap_lowpass_histogram` — subroutine
 - `calc_filtmap_lowpass_stats` — subroutine
@@ -15126,10 +15120,6 @@ Public symbols:
 - `nu_envmask_stats` — type
 - `nu_evidence_envelope` — subroutine
 - `nu_evidence_envelope` — subroutine
-- `nu_evidence_sharpen_vol` — subroutine
-- `nu_evidence_sharpen_vol` — subroutine
-- `nu_evidence_state` — type
-- `nu_evidence_summary` — type
 - `nu_filter_vol` — subroutine
 - `nu_filter_vol` — subroutine
 - `nu_filter_vols` — subroutine
@@ -15141,8 +15131,6 @@ Public symbols:
 - `print_filtmap_lowpass_histogram` — subroutine
 - `print_nu_envmask_stats` — subroutine
 - `print_nu_envmask_stats` — subroutine
-- `print_nu_evidence_summary` — subroutine
-- `print_nu_evidence_summary` — subroutine
 - `print_nu_filtmap_lowpass_stats` — subroutine
 - `print_nu_filtmap_lowpass_stats` — subroutine
 - `report_nu_order_mask` — subroutine
@@ -15182,8 +15170,6 @@ Private symbols:
 - `calc_nu_evidence_score` — subroutine
 - `calc_nu_label_smooth_site_energy` — function
 - `calc_nu_label_smooth_site_energy` — function
-- `calculate_nu_source_fingerprint` — subroutine
-- `calculate_nu_source_fingerprint` — subroutine
 - `clamp_nu_filtmap_labels` — subroutine
 - `clamp_nu_filtmap_labels` — subroutine
 - `clamped_setup` — type
@@ -15195,16 +15181,11 @@ Private symbols:
 - `count_nu_solvent_clamped` — function
 - `cutoff_find_to_lowpass_limit` — function
 - `cutoff_find_to_lowpass_limit` — function
-- `estimate_evidence_beta` — function
 - `estimate_nu_label_smooth_beta` — function
 - `estimate_nu_label_smooth_beta` — function
-- `evidence_site_energy` — function
-- `evidence_unary` — function
 - `fill_gaussian` — subroutine
 - `filter_nu_candidate` — subroutine
 - `filter_nu_candidate` — subroutine
-- `get_nu_evidence_summary` — subroutine
-- `get_nu_evidence_summary` — subroutine
 - `init_nu_filter` — subroutine
 - `init_nu_filter` — subroutine
 - `load_nu_smooth_norm` — subroutine
@@ -15223,8 +15204,6 @@ Private symbols:
 - `nu_evidence_baseline_floor` — function
 - `nu_evidence_calibration_mask` — subroutine
 - `nu_evidence_null_mask` — subroutine
-- `nu_evidence_state_is_valid` — function
-- `nu_evidence_state_is_valid` — function
 - `nu_label_is_aux_replacement` — function
 - `nu_label_is_aux_replacement` — function
 - `nu_label_lowpass_limit` — function
@@ -15261,7 +15240,6 @@ Private symbols:
 - `reference_tent_smooth` — subroutine
 - `refine_nu_candidate_map_ordered_labels` — subroutine
 - `refine_nu_candidate_map_ordered_labels` — subroutine
-- `regularize_evidence_labels` — subroutine
 - `release_nu_filter_unary_storage` — subroutine
 - `release_nu_filter_unary_storage` — subroutine
 - `release_nu_smooth_norm` — subroutine
@@ -15269,7 +15247,6 @@ Private symbols:
 - `require_valid_stats_mask` — subroutine
 - `segment_nu_evidence` — subroutine
 - `segment_nu_evidence` — subroutine
-- `setup_evidence_candidate_geometry` — subroutine
 - `setup_nu_candidate_coords` — subroutine
 - `setup_nu_candidate_coords` — subroutine
 - `setup_nu_mask_voxels` — subroutine
@@ -15292,13 +15269,10 @@ Private symbols:
 - `test_objective_closed_form` — subroutine
 - `test_ranking_scale_free` — subroutine
 - `test_tent_smooth_exact` — subroutine
-- `unpack_nu_evidence_state` — subroutine
-- `unpack_nu_evidence_state` — subroutine
 - `unpack_nu_raw_candidate` — subroutine
 - `unpack_nu_raw_candidate` — subroutine
 - `validate_aux_volumes` — subroutine
 - `validate_aux_volumes` — subroutine
-- `validate_compact_evidence_state` — subroutine
 
 Local symbols (enclosing procedure scope):
 - `nu_filter_vols::overlay_aux_label` — subroutine
@@ -15306,7 +15280,6 @@ Local symbols (enclosing procedure scope):
 - `reference_tent_smooth::filter_1d` — subroutine
 - `reference_tent_smooth::pass` — subroutine
 - `refine_nu_candidate_map_ordered_labels::pack_color_voxels` — subroutine
-- `regularize_evidence_labels::clamp_evidence_background` — subroutine
 - `set_nu_evidence_null_shell::check_input` — subroutine
 - `test_composition_per_label::count_label_diffs` — function
 - `test_evidence_envelope::lcg_uniform` — function

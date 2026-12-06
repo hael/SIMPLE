@@ -6,13 +6,11 @@ implicit none
 
 contains
 
-    module subroutine setup_nu_dmats( vol_even, vol_odd, mskdiam, aux_resolutions, aux_even, aux_odd, &
-            &evidence_source, fsc_res )
+    module subroutine setup_nu_dmats( vol_even, vol_odd, mskdiam, aux_resolutions, aux_even, aux_odd, fsc_res )
         class(image),          intent(in)           :: vol_even, vol_odd
         real,                  intent(in)           :: mskdiam
         real,                  intent(in)           :: aux_resolutions(:)
         type(image),           optional, intent(in) :: aux_even(:), aux_odd(:)
-        character(len=*),      optional, intent(in) :: evidence_source
         real,                  optional, intent(in) :: fsc_res
         type(image)             :: vol_even_filt, vol_odd_filt, vol_support, vol_even_ft, vol_odd_ft
         real,    allocatable    :: dmat_tmp(:,:,:), dmat_cand(:,:,:)
@@ -32,22 +30,11 @@ contains
                 &int2str(size(lowpass_limits))//' labels retained')
         endif
         if( mskdiam <= TINY ) THROW_HARD('mskdiam must be positive in setup_nu_dmats')
-        nu_support_mskdiam = mskdiam
         if( allocated(nu_lmask) ) deallocate(nu_lmask)
         call vol_support%disc(ldim, smpd, 0.5 * mskdiam / smpd, nu_lmask)
         call vol_support%kill
         if( .not. any(nu_lmask) ) THROW_HARD('spherical support has no true voxels in setup_nu_dmats')
         call setup_nu_mask_voxels
-        nu_evidence_requested = present(evidence_source)
-        nu_evidence_source = ''
-        nu_evidence_source_fingerprint = 0.d0
-        if( nu_evidence_requested )then
-            if( trim(evidence_source) /= NU_EVIDENCE_SOURCE_BASE .and. &
-                &trim(evidence_source) /= NU_EVIDENCE_SOURCE_PREV )then
-                THROW_HARD('NU replay evidence source must be base_unfil or previous_shipped')
-            endif
-            nu_evidence_source = trim(evidence_source)
-        endif
         aux_replacement_idx = 0
         if( present(aux_even) ) then
             if( .not. present(aux_odd) ) THROW_HARD('Auxiliary odd bank missing; setup_nu_dmats')
@@ -98,17 +85,11 @@ contains
             if( size(aux_resolutions) /= 0 ) THROW_HARD('Auxiliary resolutions supplied without auxiliary volumes; setup_nu_dmats')
             call cleanup_aux_bank
         end if
-        if( nu_evidence_requested .and. nu_aux_replacement_label > 0 ) &
-            &THROW_HARD('NU replay evidence cannot include an auxiliary replacement pair')
-        if( nu_evidence_requested ) &
-            &call calculate_nu_source_fingerprint(vol_even, vol_odd, nu_evidence_source_fingerprint)
         ! every candidate pair is filtered from these transforms and scored at once
         if( L_BENCH_GLOB ) t0 = tic()
         call prepare_nu_candidate_fts(vol_even, vol_odd, vol_even_ft, vol_odd_ft, vol_even_filt, vol_odd_filt)
         if( L_BENCH_GLOB ) nu_rt_filtering = nu_rt_filtering + toc(t0)
-        ! one candidate-independent level; cached for build_nu_evidence_state's null candidate
         noise_scale = vol_even%nu_objective_noise_scale(vol_odd, nu_lmask)
-        nu_noise_scale_cached = noise_scale
         call setup_nu_observed_mask(vol_even, vol_odd)
         if( NU_DEV_OUTPUT .and. nu_l_report ) &
             &write(logfhandle,'(A,ES11.4)') '>>> NU NOISE LEVEL: sigma_0 (Gaussian-scaled MAD of E - O over the observed support) ', &
@@ -282,7 +263,6 @@ contains
             &call log_nu_candidate_selection_counts(filtmap, n_base, 'after ordered-label smoothing')
         call clamp_nu_filtmap_labels(n_base)
         if( L_BENCH_GLOB ) nu_rt_optimise = nu_rt_optimise + toc(t0)
-        ! the unary bank stays allocated for build_nu_evidence_state; nu_filter_vols releases it
     end subroutine optimize_nu_cutoff_finds
 
     !> Enforce the solvent-constraint clamp on the module label field:
