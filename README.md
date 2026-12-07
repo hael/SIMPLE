@@ -1,6 +1,6 @@
            _______ _____ _______  _____         _______
           |______   |   |  |  | |_____] |      |______
-          ______| __|__ |  |  | |       |_____ |______  v4.0.0
+          ______| __|__ |  |  | |       |_____ |______  v3b1
 
 # SIMPLE
 
@@ -9,7 +9,7 @@
 ![Build](https://img.shields.io/badge/build-CMake-blue)
 ![Compiler](https://img.shields.io/badge/compiler-gcc%20%7C%20gfortran-orange)
 ![FFTW](https://img.shields.io/badge/dependency-FFTW%203.x-green)
-![Version](https://img.shields.io/badge/version-4.0.0-brightgreen)
+![Version](https://img.shields.io/badge/version-3.0.0-brightgreen)
 
 **SIMPLE** is a high‑performance, end‑to‑end cryo‑EM image processing
 and reconstruction platform.
@@ -64,9 +64,9 @@ https://rmeanapa.github.io/SIMPLE_data_testing/
 
 ## 🚀 Release
 
-Stable release (v3.0.1):
+Stable release (v3.0.0):
 
-https://github.com/hael/SIMPLE/releases/tag/v3.0.1
+https://github.com/hael/SIMPLE/releases/tag/v3.0.0
 
 Public unit tests:
 
@@ -89,18 +89,17 @@ https://zenodo.org/records/18789533
 
 ### System Requirements
 
--   Linux (Ubuntu 24.04+ recommended; on 24.04 install `gcc-14`, `g++-14` and `gfortran-14`)
--   macOS with a GNU Fortran 14.2+ toolchain (e.g. Homebrew `gcc`)
--   CMake ≥ 3.25 (≥ 3.26 for NICE)
--   GNU gcc, g++ & gfortran ≥ 14.2 (on macOS, AppleClang may provide C/C++)
+-   Linux (Ubuntu 16.04+ recommended)
+-   macOS 10.10+
+-   CMake ≥ 3.5
+-   GNU gcc & gfortran ≥ 14.2
 -   GNU make or make (SIMPLE downloads and builds its pinned OpenBLAS)
--   Perl
 -   FFTW ≥ 3.3 (double + single + threaded builds)
 -   libcurl ≥ 7 
--   libTIFF ≥ 4, with libjpeg and zlib
+-   libTIFF ≥ 4 
 -   GTK 3 development files and pkg-config, for the viewer `simple_viewer` (SIMPLE downloads and builds its pinned gtk-fortran); optional: `cmake -DUSE_GTK=OFF` or `./compile_*.sh --exclude-gtk` builds without them, e.g. on an HPC cluster
 -   jbigkit ≥ 2 (optional)
--   Python ≥ 3.7 (NICE: Python 3.10–3.13)
+-   Python ≥ 3.10
 
 ------------------------------------------------------------------------
 
@@ -108,10 +107,13 @@ https://zenodo.org/records/18789533
 
 #### 1️⃣ Obtain source
 
-Stable release: download the source from the
-[release page](https://github.com/hael/SIMPLE/releases/tag/v3.0.1) and build it
-with the instructions it ships; the requirements and steps below are for the
-current source tree.
+Stable release:
+
+``` bash
+gunzip SIMPLE-3.0.0.tar.gz
+tar -xvf SIMPLE-3.0.0.tar
+cd SIMPLE-3.0.0
+```
 
 Or clone:
 
@@ -154,10 +156,9 @@ Add to `PATH`:
     <simple_path>/build/bin
     <simple_path>/build/scripts
 
-Define (`SIMPLE_PATH` is the install prefix, `build/` by default):
+Define:
 
-    SIMPLE_PATH=<simple_path>/build
-    SIMPLE_QSYS=local
+    SIMPLE_PATH=<simple_path>
 
 ------------------------------------------------------------------------
 
@@ -173,17 +174,25 @@ make -j install
 Custom compiler / FFTW paths:
 
 ``` bash
-FFTW_DIR=<fftw_path> cmake -DCMAKE_Fortran_COMPILER=<gfortran_path> \
-  -DCMAKE_C_COMPILER=<gcc_path> -DCMAKE_CXX_COMPILER=<g++_path> ..
+FC=<gfortran_path> CC=<gcc_path> FFTW_DIR=<fftw_path> cmake ..
 make -j install
 ```
 
 ------------------------------------------------------------------------
 
-### 🖥️ GUI Build (NICE)
+### 🔁 Updating
 
-If the default `python3` is not 3.10–3.13, add
-`-DPython3_EXECUTABLE=<python3.12_path>` to the `cmake` line.
+``` bash
+cd ~/SIMPLE
+git stash
+git stash clear
+git pull
+cd build
+make -j install
+```
+------------------------------------------------------------------------
+
+### 🖥️ GUI Build (NICE)
 
 ``` bash
 mkdir build
@@ -198,10 +207,6 @@ nice_local
 ## 📚 Documentation
 
 https://hael.github.io/SIMPLE/
-
-The MkDocs site's pages and assets live in [docs/](docs/index.md), with
-configuration in `mkdocs.yml`. Internal policies and developer documentation live
-in `doc/`.
 
 ------------------------------------------------------------------------
 
