@@ -352,9 +352,10 @@ scientific conventions to propagate into new code.
   a nearly constant frame sum also bypasses this work. Complete EER defect
   handling must be tested independently of statistical detection.
 - `corrs2weights` returns all-zero weights when every correlation is nonpositive.
-  Global alignment warns on negative mean correlation but does not reject the
-  movie at that point. Successful execution alone therefore does not establish
-  a valid, nonzero integrated micrograph.
+  Global correction rejects nonfinite frame weights. Finite weights with a
+  nonpositive total trigger a warning and are replaced with uniform weights.
+  This fallback does not establish reliable alignment or a nonzero integrated
+  micrograph; blank input can still produce blank output.
 
 ## Validation and change control
 

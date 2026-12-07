@@ -286,7 +286,10 @@ contains
         if( .not. all(ieee_is_finite(frameweights)) )then
             THROW_HARD('nonfinite integration weights from motion correction')
         endif
-        if( sum(frameweights) <= 0. ) THROW_HARD('no usable frame-to-reference correlation for motion correction')
+        if( sum(frameweights) <= 0. )then
+            THROW_WARN('no usable frame-to-reference correlation; using uniform frame weights')
+            frameweights = 1./real(nframes)
+        endif
         if( corr < 0. )then
            write(logfhandle,'(a,7x,f7.4)') '>>> OPTIMAL CORRELATION:', corr
            THROW_WARN('OPTIMAL CORRELATION < 0.0')
