@@ -335,7 +335,11 @@ contains
             &'./polar_neigh_bench.tsv and ./polar_neigh_check.tsv), or the shift maps (shiftmap: the dense fill''s '//&
             &'window and screen maps, 16 candidates per particle, each map''s mode and physical width, at 2500 '//&
             &'directions and 4 states unless given; rows to ./polar_shiftmap_bench.tsv, one-thread results of 64 '//&
-            &'particles to ./polar_shiftmap_identity_*.bin for comparing builds under fftw_plans=estimate); list '//&
+            &'particles to ./polar_shiftmap_identity_*.bin for comparing builds under fftw_plans=estimate), or the '//&
+            &'rows of shifted particles against the maps (rows: both screens on the same pools of 16, 64, 80 and 256 '//&
+            &'references, both maps, interleaved per team, at 2500 directions and 1 and 4 states unless given; the '//&
+            &'agreement at whole direction steps, the team identity and the refinement''s outcome under either '//&
+            &'screen at the pool of 80; rows to ./polar_rows_bench.tsv and ./polar_rows_check.tsv); list '//&
             &'prints them. Default times all euclid layouts', '', .false., '')
         call polar_matching_bench%add_input(UI_PARM, 'nspace', 'num', 'Directions', &
             &'Run one number of projection directions. Default runs 1000 and 2500', '', .false., 0.)
@@ -344,7 +348,7 @@ contains
         call polar_matching_bench%add_input(UI_PARM, 'nptcls', 'num', 'Particles', &
             &'Particles per measurement (at most 200 at one thread)', '# particles{2000}', .false., 2000.)
         call polar_matching_bench%add_input(UI_PARM, 'fftw_plans', 'str', 'FFTW planner', &
-            &'FFTW plans of block_prod and shiftmap(measure|estimate){measure}: measure as production; estimate '//&
+            &'FFTW plans of block_prod, shiftmap and rows(measure|estimate){measure}: measure as production; estimate '//&
             &'gives reproducible output and the identity files for comparing builds', '', .false., '')
         call polar_matching_bench%add_input(UI_COMP, nthr, required_override=.false.)
         ! add to ui_hash

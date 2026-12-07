@@ -428,6 +428,9 @@ type :: prob_fill_profile
     real(dp)       :: map_times(6)      = 0.d0    !< construction, two reserved slots, selection, posterior reduction, setup wall time
     integer(int64) :: map_counts(8)     = 0_int64
     integer        :: map_geometry(3,3) = 0       !< radius/direction/order counts of full/disk/window maps
+    real(dp)       :: rows_times(4)     = 0.d0    !< the screen by rows: copies, products, transforms, reductions (thread-seconds)
+    integer(int64) :: rows_counts(3)    = 0_int64 !< and its copies made, rows reduced, pairs screened
+    integer(int64) :: rows_map_pairs(3) = 0_int64 !< the pairs screened on the full/disk/window map's lattice
     integer(int64) :: fit_counts(0:5)   = 0_int64 !< quadratic grid step: (0) fits kept, (1:5) fallbacks per reason; all zero in a single-state table
     !> Is the refinement budget binding? Per particle of the dense fill, the rank in the unrefined row of the entry
     !! that is lowest after the shift refinement: (0) rank 1, the unrefined argmin kept; (1:10) the rank by decile
@@ -1313,6 +1316,15 @@ contains
             write(fnr,'(a,i0)') key('fill map selections'), fill%map_counts(4)
             write(fnr,'(a,i0)') key('fill map widths'), fill%map_counts(5)
             write(fnr,'(a,i0)') key('fill map particle expansions'), fill%map_counts(6)
+        endif
+        if( fill%rows_counts(3) > 0 )then
+            ! the screen by rows of shifted particles: the pairs of each map's lattice, the copies and rows it took
+            write(fnr,'(a,i0)') key('fill rows disk pairs'),   fill%rows_map_pairs(2)
+            write(fnr,'(a,i0)') key('fill rows window pairs'), fill%rows_map_pairs(3)
+            write(fnr,'(a,i0)') key('fill rows copies'), fill%rows_counts(1)
+            write(fnr,'(a,i0)') key('fill rows reduced'), fill%rows_counts(2)
+        endif
+        if( fill%map_counts(7) + fill%map_counts(8) > 0 )then
             write(fnr,'(a,i0)') key('fill map geometry builds'), fill%map_counts(7)
             write(fnr,'(a,i0)') key('fill map geometry reuses'), fill%map_counts(8)
             write(fnr,'(a,3(1x,i0))') key('fill disk grid radii dirs order'), fill%map_geometry(:,2)
@@ -1352,6 +1364,12 @@ contains
             write(fnr,'(a,1x,f0.4)') key('fill map construction (thread-s)'), fill%map_times(1)
             write(fnr,'(a,1x,f0.4)') key('fill map cell selection (thread-s)'), fill%map_times(4)
             write(fnr,'(a,1x,f0.4)') key('fill map posterior reduction (thread-s)'), fill%map_times(5)
+        endif
+        if( fill%rows_counts(3) > 0 )then
+            write(fnr,'(a,1x,f0.4)') key('fill rows copies (thread-s)'),     fill%rows_times(1)
+            write(fnr,'(a,1x,f0.4)') key('fill rows products (thread-s)'),   fill%rows_times(2)
+            write(fnr,'(a,1x,f0.4)') key('fill rows transforms (thread-s)'), fill%rows_times(3)
+            write(fnr,'(a,1x,f0.4)') key('fill rows reductions (thread-s)'), fill%rows_times(4)
         endif
         if( fill%scans(1) > 0 )then
             ! parts of the refinement: the searches' scans, and the optimiser without the scans its callback asks for

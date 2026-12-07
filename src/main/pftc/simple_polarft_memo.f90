@@ -548,6 +548,8 @@ contains
             call fftwf_destroy_plan(self%plan_bwd_many_refs)
         endif
         call self%kill_block_work
+        ! the rows of shifted particles share the block kernel's work and plan
+        call self%kill_shiftrows
     end subroutine kill_memo_workspace
 
 end submodule simple_polarft_memo

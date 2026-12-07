@@ -4,8 +4,9 @@ use simple_polar_matching_bench, only: polar_matching_bench, PMB_PER_PAIR, PMB_R
     &PMB_MATRIX, PMB_MATRIX_T, PMB_PER_PAIR_CC, PMB_BLOCK_PROD, PMB_SHSRCH, PMB_NKINDS, pmb_fill_result, PMB_NROUTES, PMB_NDIFF,&
     &PMB_DIFF_NAMES,&
     &pmb_route_name, kill_fill_result, compare_fill_results, PMB_ROUTE_3D_DENSE, PMB_ROUTE_3D_SEEDED,&
-    &polar_neigh_bench, pnb_pass, PNB_PATH_REPS, PNB_PATH_MEMBERS, PNB_PATH_CONE, PNB_NPATHS
-use simple_polarft_calc,         only: SHIFTMAP_SCREEN, SHIFTMAP_WINDOW
+    &polar_neigh_bench, pnb_pass, PNB_PATH_REPS, PNB_PATH_MEMBERS, PNB_PATH_CONE, PNB_NPATHS, PMB_SCREEN_MAP,&
+    &PMB_SCREEN_ROWS
+use simple_polarft_calc,         only: SHIFTMAP_SCREEN, SHIFTMAP_WINDOW, PFTC_BLOCK_NB, PFTC_BLOCK_NR
 use simple_bench_io,             only: load_average
 implicit none
 #include "simple_local_flags.inc"
@@ -18,6 +19,8 @@ character(len=*), parameter :: FILLS_TSV         = 'polar_fill_identity.tsv'
 character(len=*), parameter :: NEIGH_TSV         = 'polar_neigh_bench.tsv'
 character(len=*), parameter :: NEIGHCHECK_TSV    = 'polar_neigh_check.tsv'
 character(len=*), parameter :: SHIFTMAP_TSV      = 'polar_shiftmap_bench.tsv'
+character(len=*), parameter :: ROWS_TSV          = 'polar_rows_bench.tsv'
+character(len=*), parameter :: ROWSCHECK_TSV     = 'polar_rows_check.tsv'
 integer,          parameter :: NSPACE_FILLS      = 200          !< directions of suite fills unless nspace is given
 integer,          parameter :: NSTATES_FILLS(2)  = [1, 2]       !< its states unless nstates is given
 integer,          parameter :: NPTCLS_FILLS      = 64           !< its particles unless nptcls is given
@@ -44,6 +47,14 @@ integer,          parameter :: NSPACE_MAPS       = 2500         !< suite shiftma
 integer,          parameter :: NSTATES_MAPS(1)   = [4]          !< its states unless nstates is given
 integer,          parameter :: NCAND_MAPS        = 16           !< its candidate references per particle (at most nrefs)
 integer,          parameter :: NCHECK_MAPS       = 64           !< its team identity: particles compared at one thread and the full team
+integer,          parameter :: NSTATES_ROWS(2)   = [1, 4]       !< suite rows: its states unless nstates is given
+integer,          parameter :: ROWS_POOLS(4)     = [16, 64, 80, 256] !< its pools (decision 7 of polar_shift_rows_and_patch.md)
+integer,          parameter :: ROWS_POOL_VERDICT = 80           !< the pool of the verdict, the agreement's and the outcome's
+integer,          parameter :: ROWS_PAIRS_THREAD = 1100         !< pooled pairs a thread per timed screen
+integer,          parameter :: NCHECK_ROWS       = 32           !< particles of the agreement and of the team identity
+integer,          parameter :: NOUTCOME_ROWS     = 192          !< particles of the refinement's outcome
+real(dp),         parameter :: ROWS_AGREE_TOL    = 1.d-4        !< the agreement at whole direction steps (plan, section 6; frozen)
+real(dp),         parameter :: ROWS_OUTCOME_LOGP = 0.01d0       !< the outcome's resolution in log-probability (plan, section 6; frozen)
 
 contains
 
@@ -55,7 +66,7 @@ module subroutine exec_test_polar_matching_bench( self, cline )
     integer, allocatable :: nspaces(:), nstates_list(:), nthrs(:), layouts(:)
     type(string)         :: suite, fftw_plans
     integer              :: nptcls, nthr_max, ispace, istate
-    logical              :: l_check, l_identity, l_fills, l_neigh, l_maps, l_measure, l_planner
+    logical              :: l_check, l_identity, l_fills, l_neigh, l_maps, l_measure, l_planner, l_rows
     integer              :: ipg
     suite    = ''
     nptcls   = 2000
@@ -73,10 +84,11 @@ module subroutine exec_test_polar_matching_bench( self, cline )
     l_fills    = .false.
     l_neigh    = .false.
     l_maps     = .false.
+    l_rows     = .false.
     select case(suite%to_char())
         case('list')
             write(logfhandle,'(a)') 'Available suites for polar_matching_bench: per_pair, replica, blocked, states_inner,&
-                & matrix, matrix_t, block_prod, per_pair_cc, shsrch, check, identity, fills, neigh, shiftmap'
+                & matrix, matrix_t, block_prod, per_pair_cc, shsrch, check, identity, fills, neigh, shiftmap, rows'
             return
         case('')
             layouts = [PMB_PER_PAIR, PMB_REPLICA, PMB_BLOCKED, PMB_STATES_INNER, PMB_MATRIX, PMB_MATRIX_T, PMB_BLOCK_PROD]
@@ -120,16 +132,21 @@ module subroutine exec_test_polar_matching_bench( self, cline )
             l_maps = .true.
             if( .not. cline%defined('nspace')  ) nspaces      = [NSPACE_MAPS]
             if( .not. cline%defined('nstates') ) nstates_list = NSTATES_MAPS
+        case('rows')
+            ! the maps' screen against the rows of shifted particles on the maps' case
+            l_rows = .true.
+            if( .not. cline%defined('nspace')  ) nspaces      = [NSPACE_MAPS]
+            if( .not. cline%defined('nstates') ) nstates_list = NSTATES_ROWS
         case default
             THROW_HARD('no suite '//suite%to_char()//' in polar_matching_bench; use suite=list')
     end select
     ! block_prod and shiftmap plan the calculator's FFTs as production does, measured, unless fftw_plans=estimate
     ! asks for the estimated plans, whose output is reproducible for comparing builds; the other suites estimate
-    l_planner  = suite%to_char() == 'block_prod' .or. suite%to_char() == 'shiftmap'
+    l_planner  = suite%to_char() == 'block_prod' .or. suite%to_char() == 'shiftmap' .or. suite%to_char() == 'rows'
     fftw_plans = 'estimate'
     if( l_planner ) fftw_plans = 'measure'
     if( cline%defined('fftw_plans') )then
-        if( .not. l_planner ) THROW_HARD('fftw_plans is supported only for block_prod and shiftmap')
+        if( .not. l_planner ) THROW_HARD('fftw_plans is supported only for block_prod, shiftmap and rows')
         fftw_plans = cline%get_carg('fftw_plans')
     endif
     select case(fftw_plans%to_char())
@@ -160,6 +177,8 @@ module subroutine exec_test_polar_matching_bench( self, cline )
                 call fills_case(nspaces(ispace), nstates_list(istate), nptcls, nthr_max)
             else if( l_maps )then
                 call shiftmap_case(nspaces(ispace), nstates_list(istate), nptcls, nthrs, l_measure)
+            else if( l_rows )then
+                call rows_case(nspaces(ispace), nstates_list(istate), nptcls, nthrs, l_measure)
             else if( l_identity )then
                 if( cline%defined('nptcls') )then
                     call identity_case(nspaces(ispace), nstates_list(istate), nptcls, nthr_max)
@@ -413,6 +432,145 @@ subroutine time_maps( bench, imap, nspace, nstates, nptcls, nthr, l_measure )
         &' nptcls=', nptcls_use, ' ncand=', ncand, ' load=', load1, ' wall=', wall_best, ' s, ', us_map,&
         &' us/map/thread, ', maps_per_s, ' maps/s'
 end subroutine time_maps
+
+!> The maps' screen against the rows of shifted particles on one case (decision 7 of polar_shift_rows_and_patch.md): per
+!! map and pool both forms on the same particles and pools, interleaved per team (best of NREPS); at the verdict's pool
+!! the agreement at whole direction steps, the rows' team identity and the refinement's outcome under either screen
+subroutine rows_case( nspace, nstates, nptcls, nthrs, l_measure )
+    use simple_rnd, only: has_global_seed
+    integer, intent(in) :: nspace, nstates, nptcls, nthrs(:)
+    logical, intent(in) :: l_measure
+    class(polar_matching_bench), allocatable, target :: bench
+    integer,                     parameter           :: MAPS(2)     = [SHIFTMAP_WINDOW, SHIFTMAP_SCREEN]
+    character(len=6),            parameter           :: MAPNAMES(2) = ['window', 'screen']
+    real(dp),                    allocatable         :: res_one(:,:,:), res_team(:,:,:), tph(:)
+    real(sp),                    allocatable         :: e_map(:,:), e_rows(:,:), e_rows1(:,:)
+    logical,                     allocatable         :: f_map(:,:), f_rows(:,:), f_rows1(:,:)
+    character(len=:),            allocatable         :: plans
+    real(dp)                                         :: wall, wmap(NREPS), wrows(NREPS), pmap(4), prows(4), maxdiff, us_map, us_rows
+    real(dp)                                         :: dlogp, bound
+    real                                             :: load1
+    integer                                          :: imap, ip, it, nt, npool, nuse, irep, funit, pftsz, nrots, kfromto(2)
+    integer                                          :: nrefs, ncells, ncoin, ndiff, nworse, nbetter, nchk, i, k, nrefined
+    logical                                          :: l_new
+    plans = 'measure'
+    if( has_global_seed() .and. .not. l_measure ) plans = 'estimate'
+    allocate(bench)
+    call bench%new(nspace, nstates, nptcls, maxval(nthrs), .true., .false., .false., 0, fills_route=PMB_ROUTE_3D_DENSE,&
+        &fftw_measure=l_measure)
+    call report_case(bench, nspace, nstates)
+    call bench%get_sizes(pftsz, nrots, kfromto, nrefs)
+    ! the table's rows at the stored shift, the pools' source
+    wall = bench%score(PMB_BLOCK_PROD, maxval(nthrs), nptcls, PFTC_BLOCK_NB, PFTC_BLOCK_NR)
+    call bench%setup_rows
+    do imap = 1,size(MAPS)
+        do ip = 1,size(ROWS_POOLS)
+            npool = ROWS_POOLS(ip)
+            call bench%make_pools(npool)
+            do it = 1,size(nthrs)
+                nt   = nthrs(it)
+                nuse = min(nptcls, nt * ((ROWS_PAIRS_THREAD + npool - 1) / npool))
+                load1 = load_average()
+                wall = bench%score_screen(MAPS(imap), PMB_SCREEN_MAP,  nt, min(nuse, 2*nt))
+                wall = bench%score_screen(MAPS(imap), PMB_SCREEN_ROWS, nt, min(nuse, 2*nt))
+                do irep = 1,NREPS
+                    wmap(irep)  = bench%score_screen(MAPS(imap), PMB_SCREEN_MAP,  nt, nuse)
+                    pmap        = bench%get_screen_parts()
+                    wrows(irep) = bench%score_screen(MAPS(imap), PMB_SCREEN_ROWS, nt, nuse)
+                    prows       = bench%get_screen_parts()
+                enddo
+                us_map  = minval(wmap)  * real(nt,dp) * 1.e6_dp / (real(nuse,dp) * real(npool,dp))
+                us_rows = minval(wrows) * real(nt,dp) * 1.e6_dp / (real(nuse,dp) * real(npool,dp))
+                pmap  = pmap  * 1.e6_dp / (real(nuse,dp) * real(npool,dp))
+                prows = prows * 1.e6_dp / (real(nuse,dp) * real(npool,dp))
+                inquire(file=ROWS_TSV, exist=l_new)
+                l_new = .not. l_new
+                open(newunit=funit, file=ROWS_TSV, position='append', action='write', status='unknown')
+                if( l_new ) write(funit,'(a)') 'map'//achar(9)//'nspace'//achar(9)//'nstates'//achar(9)//'nrefs'//achar(9)//&
+                    &'npool'//achar(9)//'nptcls'//achar(9)//'nthr'//achar(9)//'nrots'//achar(9)//'kfrom'//achar(9)//'kto'//&
+                    &achar(9)//'load1'//achar(9)//'us_map'//achar(9)//'us_rows'//achar(9)//'gain'//achar(9)//&
+                    &'map_rep1'//achar(9)//'map_rep2'//achar(9)//'map_rep3'//achar(9)//'rows_rep1'//achar(9)//&
+                    &'rows_rep2'//achar(9)//'rows_rep3'//achar(9)//'us_construct'//achar(9)//'us_select'//achar(9)//&
+                    &'us_reduce'//achar(9)//'us_copies'//achar(9)//'us_products'//achar(9)//'us_transforms'//achar(9)//&
+                    &'us_reductions'//achar(9)//'fftw_plans'
+                write(funit,'(a,9(a,i0),a,f6.2,3(a,f10.3),6(a,f9.4),7(a,f10.3),a,a)') MAPNAMES(imap), achar(9), nspace,&
+                    &achar(9), nstates, achar(9), nrefs, achar(9), bench%get_screen_npool(), achar(9), nuse, achar(9), nt,&
+                    &achar(9), nrots, achar(9), kfromto(1), achar(9), kfromto(2), achar(9), load1, achar(9), us_map,&
+                    &achar(9), us_rows, achar(9), us_map / us_rows, achar(9), wmap(1), achar(9), wmap(2), achar(9), wmap(3),&
+                    &achar(9), wrows(1), achar(9), wrows(2), achar(9), wrows(3), achar(9), pmap(1), achar(9), pmap(2),&
+                    &achar(9), pmap(3), achar(9), prows(1), achar(9), prows(2), achar(9), prows(3), achar(9), prows(4),&
+                    &achar(9), plans
+                close(funit)
+                write(logfhandle,'(4x,a,a,a,i0,a,i0,a,i0,a,f6.2,a,f10.2,a,f10.2,a,f7.3)') 'rows ', MAPNAMES(imap), ' pool=',&
+                    &bench%get_screen_npool(), ' nthr=', nt, ' nptcls=', nuse, ' load=', load1, ' us/pair: map ', us_map,&
+                    &' rows ', us_rows, ' gain ', us_map / us_rows
+            enddo
+            if( npool /= ROWS_POOL_VERDICT ) cycle
+            ! the agreement at whole direction steps and the rows' team identity, at the verdict's pool
+            call bench%rows_agreement(MAPS(imap), NCHECK_ROWS, maxdiff, ncells, ncoin)
+            call write_rows_check(MAPNAMES(imap), nspace, nstates, npool, 'agreement', ncells, maxdiff, ROWS_AGREE_TOL,&
+                &maxdiff <= ROWS_AGREE_TOL)
+            nchk = min(NCHECK_ROWS, nptcls)
+            if( maxval(nthrs) > 1 )then
+                wall = bench%score_screen(MAPS(imap), PMB_SCREEN_ROWS, 1, nchk)
+                call bench%get_screen_results(res_one)
+                wall = bench%score_screen(MAPS(imap), PMB_SCREEN_ROWS, maxval(nthrs), nchk)
+                call bench%get_screen_results(res_team)
+                ndiff = count(any(abs(res_one - res_team) > 0._dp, dim=1))
+                call write_rows_check(MAPNAMES(imap), nspace, nstates, npool, 'rows_team_identity', nchk*npool,&
+                    &real(ndiff,dp), 0._dp, ndiff == 0)
+            endif
+            ! the refinement's outcome under either screen (section 6's sign rule) and its team identity
+            nuse = min(NOUTCOME_ROWS, nptcls)
+            call bench%screen_outcome(MAPS(imap), PMB_SCREEN_MAP,  maxval(nthrs), nuse, npool, e_map,  f_map,  tph)
+            call bench%screen_outcome(MAPS(imap), PMB_SCREEN_ROWS, maxval(nthrs), nuse, npool, e_rows, f_rows, tph)
+            nworse   = 0
+            nbetter  = 0
+            nrefined = 0
+            do i = 1,nuse
+                do k = 1,size(e_map,1)
+                    if( f_map(k,i) .or. f_rows(k,i) ) nrefined = nrefined + 1
+                    dlogp = tph(i) * (real(e_rows(k,i),dp) - real(e_map(k,i),dp))
+                    if( dlogp >  ROWS_OUTCOME_LOGP ) nworse  = nworse  + 1
+                    if( dlogp < -ROWS_OUTCOME_LOGP ) nbetter = nbetter + 1
+                enddo
+            enddo
+            bound = 2._dp * sqrt(real(nworse + nbetter, dp)) + 1._dp
+            write(logfhandle,'(4x,a,a,a,i0,a,i0,a,i0,a,i0,a,f8.2)') 'rows ', MAPNAMES(imap), ' outcome: pairs refined ',&
+                &nrefined, ', worse under the rows ', nworse, ', better ', nbetter, ' of ', nuse*size(e_map,1), ', bound ', bound
+            call write_rows_check(MAPNAMES(imap), nspace, nstates, npool, 'outcome_worse_less_better', nrefined,&
+                &real(nworse - nbetter,dp), bound, real(nworse - nbetter,dp) <= bound)
+            if( maxval(nthrs) > 1 )then
+                call bench%screen_outcome(MAPS(imap), PMB_SCREEN_ROWS, 1, nuse, npool, e_rows1, f_rows1, tph)
+                ndiff = count(e_rows1 /= e_rows .or. (f_rows1 .neqv. f_rows))
+                call write_rows_check(MAPNAMES(imap), nspace, nstates, npool, 'outcome_team_identity', size(e_rows),&
+                    &real(ndiff,dp), 0._dp, ndiff == 0)
+            endif
+        enddo
+    enddo
+    call bench%kill
+    deallocate(bench)
+end subroutine rows_case
+
+!> one row of the rows suite's checks: the check, its count, its value, the bound and whether it passed
+subroutine write_rows_check( mapname, nspace, nstates, npool, check, n, val, bound, l_pass )
+    character(len=*), intent(in) :: mapname, check
+    integer,          intent(in) :: nspace, nstates, npool, n
+    real(dp),         intent(in) :: val, bound
+    logical,          intent(in) :: l_pass
+    integer :: funit
+    logical :: l_new
+    inquire(file=ROWSCHECK_TSV, exist=l_new)
+    l_new = .not. l_new
+    open(newunit=funit, file=ROWSCHECK_TSV, position='append', action='write', status='unknown')
+    if( l_new ) write(funit,'(a)') 'map'//achar(9)//'nspace'//achar(9)//'nstates'//achar(9)//'npool'//achar(9)//'check'//&
+        &achar(9)//'n'//achar(9)//'value'//achar(9)//'bound'//achar(9)//'pass'
+    write(funit,'(a,3(a,i0),a,a,a,i0,2(a,es12.5),a,a)') mapname, achar(9), nspace, achar(9), nstates, achar(9), npool,&
+        &achar(9), check, achar(9), n, achar(9), val, achar(9), bound, achar(9), merge('yes', 'no ', l_pass)
+    close(funit)
+    write(logfhandle,'(4x,a,a,a,a,a,i0,a,es12.5,a,es12.5,a,a)') 'rows ', mapname, ' check ', check, ': n ', n, ', value ',&
+        &val, ', bound ', bound, ', pass ', merge('yes', 'no ', l_pass)
+end subroutine write_rows_check
 
 !> The identity checks of one case on nkeep particles, on the full rows over the rotations (the losses the posterior
 !! draws run over): production (layout 1) at one thread is the reference every layout is held to byte for byte, the

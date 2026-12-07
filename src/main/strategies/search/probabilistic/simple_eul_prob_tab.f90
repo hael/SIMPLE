@@ -248,6 +248,8 @@ contains
         real(sp),                  allocatable :: dists_blk(:,:)                                                 !< per thread: the block kernel's drawn distances (references x block)
         integer,                   allocatable :: irots_blk(:,:)                                                 !< per thread: its drawn in-plane indices
         real(sp),                  allocatable :: dmins_blk(:,:)                                                 !< per thread, the map's path: each pair's least distance at the stored shift
+        integer,                   allocatable :: rw_ref(:,:), rw_ri(:,:), rw_irot(:,:)                          !< per thread, the map's path: the pool's calculator and table references, the rows' modes' rotations
+        real(sp),                  allocatable :: rw_xy(:,:,:), rw_loss(:,:), rw_sdev(:,:)                       !< and their shifts, losses and widths, in the pool's order
         integer,                   allocatable :: irefs_tab(:)                                                   !< the calculator's reference of every table reference
         integer,                   allocatable :: porder(:), blocks(:,:)                                         !< the batch's particles by half, and its blocks in porder
         integer(int64)                         :: seed_builds, bank_ithr
@@ -312,7 +314,10 @@ contains
             irefs_tab(i) = self%ref_full(i)
         enddo
         allocate(dists_blk(self%nrefs*PFTC_BLOCK_NB,nteam), irots_blk(self%nrefs*PFTC_BLOCK_NB,nteam))
-        if( l_map ) allocate(dmins_blk(self%nrefs*PFTC_BLOCK_NB,nteam))
+        if( l_map )then
+            allocate(dmins_blk(self%nrefs*PFTC_BLOCK_NB,nteam), rw_ref(self%nrefs,nteam), rw_ri(self%nrefs,nteam),&
+                &rw_irot(self%nrefs,nteam), rw_xy(2,self%nrefs,nteam), rw_loss(self%nrefs,nteam), rw_sdev(self%nrefs,nteam))
+        endif
         ! the pose posterior is defined by the Euclidean objective only
         l_post = self%p_ptr%l_prob_post_diag .and. self%p_ptr%cc_objfun == OBJFUN_EUCLID
         if( l_post )then
@@ -345,8 +350,9 @@ contains
                 kfromto_loc = self%b_ptr%pftc%get_kfromto()
                 allocate(seed_bank(2*(kfromto_loc(2)-kfromto_loc(1)+1), self%b_ptr%pftc%get_pftsz()+1, PFTC_BLOCK_NB, nteam))
             endif
-            ! the polar shift map (shift_sigma > 0): the coarse map over a particle's box at its likely references, the
-            ! refinement at full resolution from its optimum. The box is the disk of three sigma under the prior for a
+            ! the polar shift map (shift_sigma > 0): the screen over a particle's box (the coarse map's lattice, scored as
+            ! rows of the particle's shifted copies) at its likely references, the refinement at full resolution from its
+            ! optimum. The box is the disk of three sigma under the prior for a
             ! particle not yet centred in this workflow or whose prior width exceeds a third of the window (the
             ! dynamic centring: shift_needs_disk), the window of trs for the others
             if( l_map )then
@@ -355,6 +361,9 @@ contains
                 sigma_px    = real(self%p_ptr%shift_sigma, dp) / real(self%p_ptr%smpd, dp)
                 radius_disk = real(disk_radius_px(self%p_ptr%shift_sigma, self%p_ptr%smpd, self%p_ptr%box), dp)
                 call self%b_ptr%pftc%setup_shiftmaps(sigma_px, radius_disk, real(self%p_ptr%trs, dp), prior_w, kscreen)
+                ! the screen of both maps as rows of the particle's shifted copies
+                call self%b_ptr%pftc%setup_shiftrows(SHIFTMAP_SCREEN)
+                call self%b_ptr%pftc%setup_shiftrows(SHIFTMAP_WINDOW)
                 ! each map's radial step: the box the refinement starts in and stays in, about the coarse optimum
                 step_map(SHIFTMAP_SCREEN) = real(norm2(self%b_ptr%pftc%shiftmap_shift(SHIFTMAP_SCREEN, 2, 1) -&
                     &self%b_ptr%pftc%shiftmap_shift(SHIFTMAP_SCREEN, 1, 1)))
@@ -406,7 +415,7 @@ contains
         end do
         if( allocated(seed_bank) ) deallocate(seed_bank)
         deallocate(dists_blk, irots_blk, irefs_tab, porder, blocks)
-        if( allocated(dmins_blk) ) deallocate(dmins_blk)
+        if( allocated(dmins_blk) ) deallocate(dmins_blk, rw_ref, rw_ri, rw_irot, rw_xy, rw_loss, rw_sdev)
         call self%keep_batch_rows(rows_batch, refined_batch, nrefined_batch)
         if( l_post )then
             call self%write_posterior_diag(i_first, i_last, post_batch)
@@ -590,8 +599,8 @@ contains
             ts_seed(ithr_loc) = ts_seed(ithr_loc) + (omp_get_wtime() - t0)
         end subroutine seed_particle_map
 
-        !> The map's path (shift_sigma > 0) after the block's scores (every reference at the stored shift, which the
-        !! sections carry): the coarse map over the box at the references holding SCREEN_QUANTILE of the particle's
+        !> The map's path (shift_sigma > 0) after the block's scores (every reference at the stored shift): the screen of
+        !! the map's lattice (rows of the particle's shifted copies) at the references holding SCREEN_QUANTILE of the
         !! posterior at the origin, at least twice the refined count; the projs_ns best of the screen refined at full
         !! resolution about their coarse optima (minimize_in_cell) in the disk (l_disk, under the map's prior at the
         !! particle's first centring, l_prior) or the window; with several active states split over the states' blocks.
@@ -604,7 +613,7 @@ contains
             integer,                allocatable :: pool(:)
             real(dp)                            :: t0, temp_i, temp_s, xcell(2), prior_w_map
             real                                :: loss_cell, loss_pose, dist_loc, cxy(3), width_best(max(1,nper),self%nstates)
-            integer                             :: imap, ri_loc, irot_loc, irho_loc, ialpha_loc, j_loc, k_loc, npool, nbest, nblk, si_loc, nb_loc
+            integer                             :: imap, ri_loc, irot_loc, j_loc, k_loc, npool, nbest, nblk, si_loc, nb_loc, nrw
             logical                             :: l_cont_refined
             imap        = SHIFTMAP_WINDOW
             prior_w_map = 0.d0
@@ -619,7 +628,7 @@ contains
             temp_s = real(self%p_ptr%prob_beta, dp) * real(posterior_temperature(&
                 &self%b_ptr%pftc%wsqsum_ptcl_band(iptcl_loc, kscreen), self%b_ptr%pftc%get_pftsz()), dp)
             t0 = omp_get_wtime()
-            ! the screen: the coarse map at the origin's best references, each keeping its coarse optimum
+            ! the screen: the lattice's posterior mode at the origin's best references, each keeping its coarse optimum
             scr_dist(:,ithr_loc) = rows_batch(:,i_loc)%dist
             pool = minnloc(scr_dist(:,ithr_loc), self%nrefs)
             do k_loc = 1, self%nrefs
@@ -639,18 +648,31 @@ contains
             endif
             scr_loss(:,ithr_loc) = huge(1.0)
             width_best = huge(1.)
+            nrw = 0
             do k_loc = 1, npool
                 ri_loc = pool(k_loc)
                 if( ri_loc < 1 ) cycle
-                si_loc = (ri_loc - 1) / self%p_ptr%nspace + 1
-                call self%b_ptr%pftc%gen_shiftmap(imap, self%ref_full(ri_loc), iptcl_loc)
-                call self%b_ptr%pftc%shiftmap_mode(imap, temp_s, prior_w_map, &
-                    &irot_loc, irho_loc, ialpha_loc, loss_cell, &
-                    &temp_phys=temp_s / real(self%p_ptr%prob_beta, dp), sdev=scr_sdev(ri_loc,ithr_loc), &
-                    &width_cutoff=maxval(width_best(:,si_loc)))
+                nrw = nrw + 1
+                rw_ri(nrw,ithr_loc)  = ri_loc
+                rw_ref(nrw,ithr_loc) = self%ref_full(ri_loc)
+            enddo
+            if( nrw > 0 )then
+                ! every pooled pair's mode and physical width from the rows of the particle's copies, the width kept
+                ! only for a loss within its state's budget of best losses so far, in the pool's order
+                call self%b_ptr%pftc%shiftrows_copies(imap, iptcl_loc)
+                call self%b_ptr%pftc%shiftrows_screen(imap, iptcl_loc, nrw, rw_ref(1:nrw,ithr_loc), temp_s, prior_w_map,&
+                    &temp_s / real(self%p_ptr%prob_beta, dp), rw_irot(1:nrw,ithr_loc), rw_xy(:,1:nrw,ithr_loc),&
+                    &rw_loss(1:nrw,ithr_loc), rw_sdev(1:nrw,ithr_loc))
+            endif
+            do k_loc = 1, nrw
+                ri_loc    = rw_ri(k_loc,ithr_loc)
+                si_loc    = (ri_loc - 1) / self%p_ptr%nspace + 1
+                loss_cell = rw_loss(k_loc,ithr_loc)
+                scr_sdev(ri_loc,ithr_loc) = rw_sdev(k_loc,ithr_loc)
+                if( loss_cell > maxval(width_best(:,si_loc)) ) scr_sdev(ri_loc,ithr_loc) = -1.
                 call update_screen_best(loss_cell, width_best(:,si_loc))
-                scr_irot(ri_loc,ithr_loc) = irot_loc
-                scr_xy(:,ri_loc,ithr_loc) = real(self%b_ptr%pftc%shiftmap_shift(imap, irho_loc, ialpha_loc))
+                scr_irot(ri_loc,ithr_loc) = rw_irot(k_loc,ithr_loc)
+                scr_xy(:,ri_loc,ithr_loc) = rw_xy(:,k_loc,ithr_loc)
                 scr_loss(ri_loc,ithr_loc) = loss_cell
                 nscreens_thr(ithr_loc) = nscreens_thr(ithr_loc) + 1_int64
             enddo
@@ -1072,6 +1094,7 @@ contains
         profile = self%fill_profile
         if( associated(self%b_ptr) )then
             call self%b_ptr%pftc%get_shiftmap_profile(profile%map_times, profile%map_counts, profile%map_geometry)
+            call self%b_ptr%pftc%get_shiftrows_profile(profile%rows_times, profile%rows_counts, profile%rows_map_pairs)
         endif
     end function get_fill_profile
 

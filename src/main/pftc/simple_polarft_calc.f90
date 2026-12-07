@@ -10,7 +10,7 @@ public :: vol_pad2ref_pfts_opt
 public :: shift_ptcl2ref, shift_ref2ptcl
 public :: SHERRSQ, SHIFTMAP_SCREEN, SHIFTMAP_WINDOW, NSHIFTMAPS
 public :: PFTC_BLOCK_NB, PFTC_BLOCK_NR
-public :: run_all_polarft_shiftmap_tests, run_all_polarft_mirr_tests
+public :: run_all_polarft_shiftmap_tests, run_all_polarft_mirr_tests, run_all_polarft_shiftrows_tests
 private
 #include "simple_local_flags.inc"
 
@@ -22,6 +22,9 @@ real,    parameter :: SHERRSQ        = 0.00001 !< squared shift below which the 
 integer, parameter :: SHIFTMAP_FULL = 1, SHIFTMAP_SCREEN = 2, SHIFTMAP_WINDOW = 3, NSHIFTMAPS = 3
 ! the block kernel's product shape (score_block_posterior): at most NB particles of a block, NR references per tile
 integer, parameter :: PFTC_BLOCK_NB = 16, PFTC_BLOCK_NR = 32
+! a pooled pair's reduction over its rows: the tempered mode (log mass, copy, rotation, loss) and the physical
+! moments (the peak's log mass, the mass, its first moments and its second moment about the stored shift)
+integer, parameter :: SHIFTROWS_NACC = 9
 
 type fftw_drvec
     type(c_ptr)                  :: p
@@ -93,6 +96,31 @@ end type shiftmap_work
 type shiftmap_cache
     integer :: plan_flags = 0
 end type shiftmap_cache
+
+! the rows of one shift map (simple_polarft_shiftrows.f90): the lattice's distinct shifts in the particle's axes,
+! the origin first, with their cells' measures, and the map's band
+type shiftrows_geom
+    integer               :: nsh    = 0, nkb = 0      !< distinct shifts; shells of the map's band (kfromto(1)..kstop)
+    integer               :: nrho   = 0, nalpha = 0   !< the map's lattice the shifts were taken from
+    real(sp), allocatable :: sh(:,:)                  !< (2, nsh) the shifts, in pixels
+    real(dp), allocatable :: rho2(:)                  !< (nsh) their squared magnitudes
+    real(dp), allocatable :: logarea(:)               !< (nsh) the log area of one of the map's cells at the shift
+    real(dp), allocatable :: logmult(:)               !< (nsh) the log count of the map's cells at the shift (nalpha at the origin)
+    integer(int64)        :: map_builds = 0           !< the calculator's map builds when the rows were taken (sm_builds)
+end type shiftrows_geom
+
+! the rows' per-thread work: one particle's copies on the band's rows, the block kernel's tile of references gathered
+! on the same rows, one row's losses and weights, and the reductions of the tile's pairs
+type shiftrows_work
+    complex(sp), allocatable :: copies(:,:,:)         !< (2nkb, nsh padded to PFTC_BLOCK_NB, pftsz+1) the copies' terms per bin
+    complex(sp), allocatable :: bank(:,:)             !< (2nk, pftsz+1) one copy as memoize_shifted_ptcl gives it
+    complex(sp), allocatable :: rtile(:,:,:)          !< (2nkb, PFTC_BLOCK_NR, pftsz+1) a tile of references' terms per bin
+    real(sp),    allocatable :: rowv(:), roww(:)      !< (nrots) a row's losses, its weights
+    real(dp),    allocatable :: acc(:,:)              !< (SHIFTROWS_NACC, PFTC_BLOCK_NR) the tile's pairs' reductions
+    integer                  :: iptcl = 0             !< the particle whose copies the work holds
+    integer(int64)           :: ptcl_gen   = -1       !< the particle memo's generation the copies were made from
+    integer(int64)           :: sigma2_gen = -1       !< and the sigma2 weights' generation
+end type shiftrows_work
 
 ! the block kernel's per-thread work (simple_polarft_block.f90): the block's particle terms, a gathered tile, the
 ! products of every angular bin, each pair's bins made contiguous and their inverse transforms
@@ -177,6 +205,12 @@ type :: polarft_calc
     real(dp)                                   :: sm_setup_time             = 0.d0
     integer(int64)                             :: sm_builds                 = 0, sm_reuses = 0
     type(c_ptr)                                :: plan_shiftmap(NSHIFTMAPS) = c_null_ptr !< the batched 2D transforms
+    ! the maps' screen as rows of shifted particles (simple_polarft_shiftrows.f90)
+    type(shiftrows_geom),          allocatable :: srgeom(:)                              !< (NSHIFTMAPS), built by setup_shiftrows
+    type(shiftrows_work),          allocatable :: srwork(:,:)                            !< (team at new, NSHIFTMAPS)
+    real(dp),                      allocatable :: sr_times(:,:)                          !< copies, products, transforms, reductions
+    integer(int64),                allocatable :: sr_counts(:,:)                         !< copies, rows, pairs, pairs of each map
+    type(c_ptr)                                :: plan_rows_half = c_null_ptr            !< half the block kernel's transforms (a short last tile)
     ! Others
     ! Others
     logical, allocatable :: iseven(:)                   !< eo assignment for gold-standard FSC
@@ -329,6 +363,13 @@ type :: polarft_calc
     procedure, private :: shiftmap_draw
     procedure          :: shiftmap_mode
     procedure          :: get_shiftmap_profile
+    ! ===== SHIFT ROWS: simple_polarft_shiftrows.f90
+    procedure          :: setup_shiftrows
+    procedure, private :: kill_shiftrows
+    procedure          :: shiftrows_copies
+    procedure          :: shiftrows_screen
+    procedure          :: shiftrows_agreement
+    procedure          :: get_shiftrows_profile
     ! ===== I/O: simple_polarft_ops_io.f90
     procedure          :: write_ptcl_pft_range
     procedure          :: write_ref_pfts
@@ -1248,6 +1289,45 @@ interface
         integer,             optional, intent(out) :: geometry(3,NSHIFTMAPS)
     end subroutine get_shiftmap_profile
 
+    ! ===== SHIFT ROWS: simple_polarft_shiftrows.f90
+
+    module subroutine setup_shiftrows( self, imap )
+        class(polarft_calc), intent(inout) :: self
+        integer,             intent(in)    :: imap
+    end subroutine setup_shiftrows
+
+    module subroutine kill_shiftrows( self )
+        class(polarft_calc), intent(inout) :: self
+    end subroutine kill_shiftrows
+
+    module subroutine shiftrows_copies( self, imap, iptcl )
+        class(polarft_calc), target, intent(inout) :: self
+        integer,             intent(in)            :: imap, iptcl
+    end subroutine shiftrows_copies
+
+    module subroutine shiftrows_screen( self, imap, iptcl, nr, irefs, temp, prior_w, temp_phys, irot, xy, loss, sdev )
+        class(polarft_calc), target, intent(inout) :: self
+        integer,             intent(in)            :: imap, iptcl, nr
+        integer,             intent(in)            :: irefs(nr)
+        real(dp),            intent(in)            :: temp, prior_w, temp_phys
+        integer,             intent(out)           :: irot(nr)
+        real(sp),            intent(out)           :: xy(2,nr), loss(nr), sdev(nr)
+    end subroutine shiftrows_screen
+
+    module subroutine shiftrows_agreement( self, imap, iref, iptcl, maxdiff, ncells, nrots_coin )
+        class(polarft_calc), target, intent(inout) :: self
+        integer,             intent(in)            :: imap, iref, iptcl
+        real(dp),            intent(out)           :: maxdiff
+        integer,             intent(out)           :: ncells, nrots_coin
+    end subroutine shiftrows_agreement
+
+    module subroutine get_shiftrows_profile( self, times, counts, map_pairs )
+        class(polarft_calc),      intent(in)  :: self
+        real(dp),                 intent(out) :: times(4)
+        integer(int64),           intent(out) :: counts(3)
+        integer(int64), optional, intent(out) :: map_pairs(NSHIFTMAPS)
+    end subroutine get_shiftrows_profile
+
     ! ===== I/O: simple_polarft_ops_io.f90
 
     module subroutine write_ptcl_pft_range( self, fname, nptcls_total, iwrite_from, iwrite_to )
@@ -1279,6 +1359,10 @@ interface
 
     module subroutine run_all_polarft_shiftmap_tests()
     end subroutine run_all_polarft_shiftmap_tests
+
+    !> white-box tests of the rows of shifted particles (submodule simple_polarft_shiftrows_tester, BUILD_TESTS=ON)
+    module subroutine run_all_polarft_shiftrows_tests()
+    end subroutine run_all_polarft_shiftrows_tests
 end interface
 
 ! CLASS PARAMETERS/VARIABLES

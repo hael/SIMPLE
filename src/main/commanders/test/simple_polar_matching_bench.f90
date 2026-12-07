@@ -21,7 +21,7 @@ implicit none
 
 public :: polar_matching_bench
 public :: PMB_PER_PAIR, PMB_REPLICA, PMB_BLOCKED, PMB_STATES_INNER, PMB_MATRIX, PMB_MATRIX_T, PMB_PER_PAIR_CC, PMB_BLOCK_PROD
-public :: PMB_SHSRCH, PMB_SHSRCH_NREC
+public :: PMB_SHSRCH, PMB_SHSRCH_NREC, PMB_SCREEN_MAP, PMB_SCREEN_ROWS, PMB_SCREEN_NREC
 public :: PMB_NKINDS
 public :: pmb_fill_result, PMB_ROUTE_3D_DENSE, PMB_ROUTE_3D_NEIGH, PMB_ROUTE_2D_DENSE, PMB_ROUTE_2D_SPARSE, PMB_NROUTES
 public :: PMB_ROUTE_3D_SEEDED, PMB_ROUTE_3D_NOSHIFT, PMB_ROUTE_3D_STATE, PMB_ROUTE_3D_GEOM
@@ -40,6 +40,9 @@ integer,  parameter :: PMB_BLOCK_PROD   = 8           !< production's block kern
 integer,  parameter :: PMB_SHSRCH       = 9           !< the dense table's shift search (pftc_shsrch_grad, the cell refinement) per pair
 integer,  parameter :: PMB_SHSRCH_NCAND = 4           !< its references per particle (the shift maps' candidate stride)
 integer,  parameter :: PMB_SHSRCH_NREC  = 6           !< its record per search: cost, x, y, rotation, cost-and-gradient evaluations, alternations
+integer,  parameter :: PMB_SCREEN_MAP   = 1           !< the dense fill's screen by shift maps (gen_shiftmap, shiftmap_mode)
+integer,  parameter :: PMB_SCREEN_ROWS  = 2           !< the same screen by rows of shifted particles (shiftrows_copies, shiftrows_screen)
+integer,  parameter :: PMB_SCREEN_NREC  = 5           !< a screened pair's record: loss, width, rotation, shift in the reference's frame
 integer,  parameter :: PMB_NKINDS       = 4           !< production kernels of prod_kernels: unshifted, shifted, bank row, bank values
 real(sp), parameter :: PMB_SHIFT(2)     = [1.3, -0.7] !< the shift of the shifted and bank kernels (pixels)
 integer,  parameter :: PMB_BOX          = 180         !< native box (pixels)
@@ -150,6 +153,13 @@ type :: polar_matching_bench
     integer               :: map_kscreen  = 0     !< the maps' last shell
     logical               :: with_maps    = .false.
     real(dp), allocatable :: sh_res(:,:,:)        !< last shift searches (PMB_SHSRCH_NREC, PMB_SHSRCH_NCAND, nptcls_use)
+    ! the screen by maps and by rows (suite rows): every particle's pool at the stored shift, the last screen's records
+    integer,  allocatable :: scr_pools(:,:)       !< (npool, nptcls) the pools of make_pools, in production's order
+    real(dp), allocatable :: scr_res(:,:,:)       !< last score_screen (PMB_SCREEN_NREC, npool, nptcls_use)
+    real(dp)              :: scr_parts(4)  = 0._dp !< last score_screen's thread seconds by stage (maps: construction,
+                                                   !! selection, reduction; rows: copies, products, transforms, reductions)
+    integer               :: scr_npool     = 0
+    logical               :: with_rows     = .false.
 contains
     procedure          :: new
     procedure          :: run_fill
@@ -162,6 +172,14 @@ contains
     procedure          :: get_map_geometry
     procedure          :: get_map_parts
     procedure          :: get_map_results
+    procedure          :: setup_rows
+    procedure          :: make_pools
+    procedure          :: score_screen
+    procedure          :: get_screen_results
+    procedure          :: get_screen_parts
+    procedure          :: get_screen_npool
+    procedure          :: rows_agreement
+    procedure          :: screen_outcome
     procedure          :: get_vecs
     procedure          :: get_entries
     procedure          :: get_temps
@@ -642,6 +660,11 @@ contains
         if( allocated(self%map_temps)   ) deallocate(self%map_temps)
         if( allocated(self%map_res)     ) deallocate(self%map_res)
         if( allocated(self%sh_res)      ) deallocate(self%sh_res)
+        if( allocated(self%scr_pools)   ) deallocate(self%scr_pools)
+        if( allocated(self%scr_res)     ) deallocate(self%scr_res)
+        self%scr_parts = 0._dp
+        self%scr_npool = 0
+        self%with_rows = .false.
         self%map_prior_w = 0._dp
         self%map_parts   = 0._dp
         self%map_kscreen = 0
@@ -1179,6 +1202,344 @@ contains
         if( .not. allocated(self%map_res) ) THROW_HARD('polar_matching_bench: no shift-map results; score_maps first')
         res = self%map_res
     end subroutine get_map_results
+
+    !> the maps of score_maps on the production calculator (setup_maps) and their rows of shifted particles
+    subroutine setup_rows( self )
+        class(polar_matching_bench), intent(inout) :: self
+        if( .not. self%exists ) THROW_HARD('polar_matching_bench: setup_rows before new')
+        if( .not. self%with_prod_refs .or. self%l_cc ) THROW_HARD('polar_matching_bench: the rows need production references and euclid')
+        if( .not. self%with_maps ) call self%setup_maps
+        !$ call omp_set_num_threads(self%nthr_max)
+        call self%pftc%setup_shiftrows(SHIFTMAP_SCREEN)
+        call self%pftc%setup_shiftrows(SHIFTMAP_WINDOW)
+        self%with_rows = .true.
+    end subroutine setup_rows
+
+    !> every particle's pool of npool references, as the dense fill takes it: the references of smallest distance in
+    !! the block kernel's row at the stored shift (the table's rows, score_block_prod first), in that order; with
+    !! several states the pool's size divided over the states' blocks, each block's best
+    subroutine make_pools( self, npool )
+        use simple_srch_sort_loc, only: minnloc
+        class(polar_matching_bench), intent(inout) :: self
+        integer,                     intent(in)    :: npool
+        integer, allocatable :: loc(:)
+        integer :: i, si, nblk, n
+        if( npool < 1 .or. npool > self%nrefs ) THROW_HARD('polar_matching_bench: invalid pool size')
+        n = npool
+        if( self%nstates > 1 )then
+            nblk = min(self%nspace, (npool + self%nstates - 1) / self%nstates)
+            n    = nblk * self%nstates
+        endif
+        if( allocated(self%scr_pools) ) deallocate(self%scr_pools)
+        allocate(self%scr_pools(n, self%nptcls))
+        do i = 1, self%nptcls
+            if( self%nstates > 1 )then
+                do si = 1, self%nstates
+                    self%scr_pools((si-1)*nblk+1:si*nblk,i) = minnloc(self%dists((si-1)*self%nspace+1:si*self%nspace,i), nblk)&
+                        &+ (si - 1) * self%nspace
+                enddo
+            else
+                loc = minnloc(self%dists(:,i), self%nrefs)
+                self%scr_pools(:,i) = loc(1:n)
+            endif
+        enddo
+        self%scr_npool = n
+    end subroutine make_pools
+
+    !> The dense fill's screen of every particle 1..nptcls_use's pool on map imap by form (PMB_SCREEN_MAP or
+    !! PMB_SCREEN_ROWS) on a team of nthr: each pair's mode and the width under the fill's cutoff (the pool's
+    !! refined budget of best losses so far, per state); returns the wall time, records the stages' thread seconds
+    function score_screen( self, imap, form, nthr, nptcls_use ) result( wall )
+        class(polar_matching_bench), intent(inout) :: self
+        integer,                     intent(in)    :: imap, form, nthr, nptcls_use
+        real(dp)              :: wall, prior_w, beta, times0(6), times1(6), rtimes0(4), rtimes1(4)
+        integer(int64)        :: counts(8), rcounts(3)
+        real(sp), allocatable :: wbest(:,:,:), xy_t(:,:,:), loss_t(:,:), sdev_t(:,:)
+        integer,  allocatable :: irot_t(:,:)
+        integer               :: i, ithr, npool, nper
+        if( .not. self%with_rows ) THROW_HARD('polar_matching_bench: score_screen before setup_rows')
+        if( nthr < 1 .or. nthr > self%nthr_max ) THROW_HARD('polar_matching_bench: team larger than the calculator')
+        if( nptcls_use < 1 .or. nptcls_use > self%nptcls ) THROW_HARD('polar_matching_bench: invalid particle count')
+        npool   = self%scr_npool
+        nper    = screen_nper(self, npool)
+        prior_w = 0._dp
+        if( imap == SHIFTMAP_SCREEN ) prior_w = self%map_prior_w
+        beta    = real(self%params%prob_beta, dp)
+        if( allocated(self%scr_res) ) deallocate(self%scr_res)
+        allocate(self%scr_res(PMB_SCREEN_NREC,npool,nptcls_use), wbest(nper,self%nstates,nthr), xy_t(2,npool,nthr),&
+            &loss_t(npool,nthr), sdev_t(npool,nthr), irot_t(npool,nthr))
+        call self%pftc%get_shiftmap_profile(times0, counts)
+        call self%pftc%get_shiftrows_profile(rtimes0, rcounts)
+        !$ call omp_set_num_threads(nthr)
+        wall = 0._dp
+        !$ wall = omp_get_wtime()
+        !$omp parallel do default(shared) private(i,ithr) proc_bind(close) schedule(dynamic)
+        do i = 1,nptcls_use
+            ithr = 1
+            !$ ithr = omp_get_thread_num() + 1
+            call screen_particle(self%pftc, imap, form, i, npool, self%scr_pools(:,i), self%nspace, self%map_temps(i),&
+                &prior_w, beta, wbest(:,:,ithr), irot_t(:,ithr), xy_t(:,:,ithr), loss_t(:,ithr), sdev_t(:,ithr))
+            self%scr_res(1,:,i) = real(loss_t(:,ithr), dp)
+            self%scr_res(2,:,i) = real(sdev_t(:,ithr), dp)
+            self%scr_res(3,:,i) = real(irot_t(:,ithr), dp)
+            self%scr_res(4,:,i) = real(xy_t(1,:,ithr), dp)
+            self%scr_res(5,:,i) = real(xy_t(2,:,ithr), dp)
+        enddo
+        !$omp end parallel do
+        !$ wall = omp_get_wtime() - wall
+        !$ call omp_set_num_threads(self%nthr_max)
+        call self%pftc%get_shiftmap_profile(times1, counts)
+        call self%pftc%get_shiftrows_profile(rtimes1, rcounts)
+        if( form == PMB_SCREEN_MAP )then
+            self%scr_parts = [times1(1) - times0(1), times1(4) - times0(4), times1(5) - times0(5), 0._dp]
+        else
+            self%scr_parts = rtimes1 - rtimes0
+        endif
+        deallocate(wbest, xy_t, loss_t, sdev_t, irot_t)
+    end function score_screen
+
+    !> the per-state budget of the fill's width cutoff: the refined count of a pool of npool, its half
+    integer function screen_nper( self, npool ) result( nper )
+        class(polar_matching_bench), intent(in) :: self
+        integer,                     intent(in) :: npool
+        nper = max(1, npool / 2)
+        if( self%nstates > 1 ) nper = max(1, min(self%nspace, (nper + self%nstates - 1) / self%nstates))
+    end function screen_nper
+
+    !> One particle's screen on calculator pftc as finish_particle_map makes it: per pooled reference (in the pool's
+    !! order) the mode and the width, taken only for a loss within the state's budget of best losses so far (wbest),
+    !! by the maps or by the rows (the rows reduce every width; the cutoff applies in the pool's order after them)
+    subroutine screen_particle( pftc, imap, form, iptcl, npool, pool, nspace, temp, prior_w, beta, wbest, irot, xy, loss, sdev )
+        use simple_eul_prob_tab_utils, only: update_screen_best
+        class(polarft_calc), intent(inout) :: pftc
+        integer,             intent(in)    :: imap, form, iptcl, npool, nspace
+        integer,             intent(in)    :: pool(npool)
+        real(dp),            intent(in)    :: temp, prior_w, beta
+        real(sp),            intent(inout) :: wbest(:,:)
+        integer,             intent(out)   :: irot(npool)
+        real(sp),            intent(out)   :: xy(2,npool), loss(npool), sdev(npool)
+        real(dp) :: s(2)
+        integer  :: k, si, irho, ialpha
+        wbest = huge(1.)
+        if( form == PMB_SCREEN_MAP )then
+            do k = 1, npool
+                si = (pool(k) - 1) / nspace + 1
+                call pftc%gen_shiftmap(imap, pool(k), iptcl)
+                call pftc%shiftmap_mode(imap, temp, prior_w, irot(k), irho, ialpha, loss(k), temp_phys=temp / beta,&
+                    &sdev=sdev(k), width_cutoff=maxval(wbest(:,si)))
+                call update_screen_best(loss(k), wbest(:,si))
+                s = pftc%shiftmap_shift(imap, irho, ialpha)
+                xy(:,k) = real(s, sp)
+            enddo
+        else
+            call pftc%shiftrows_copies(imap, iptcl)
+            call pftc%shiftrows_screen(imap, iptcl, npool, pool, temp, prior_w, temp / beta, irot, xy, loss, sdev)
+            do k = 1, npool
+                si = (pool(k) - 1) / nspace + 1
+                if( loss(k) > maxval(wbest(:,si)) ) sdev(k) = -1.
+                call update_screen_best(loss(k), wbest(:,si))
+            enddo
+        endif
+    end subroutine screen_particle
+
+    !> the last score_screen's records of every pooled pair and particle (PMB_SCREEN_NREC, npool, nptcls_use)
+    subroutine get_screen_results( self, res )
+        class(polar_matching_bench), intent(in)                       :: self
+        real(dp),                    allocatable,       intent(inout) :: res(:,:,:)
+        if( .not. allocated(self%scr_res) ) THROW_HARD('polar_matching_bench: no screen results; score_screen first')
+        res = self%scr_res
+    end subroutine get_screen_results
+
+    !> the pool size of the last make_pools
+    integer function get_screen_npool( self )
+        class(polar_matching_bench), intent(in) :: self
+        get_screen_npool = self%scr_npool
+    end function get_screen_npool
+
+    !> the last score_screen's thread seconds by stage
+    function get_screen_parts( self ) result( parts )
+        class(polar_matching_bench), intent(in) :: self
+        real(dp) :: parts(4)
+        parts = self%scr_parts
+    end function get_screen_parts
+
+    !> the rows against map imap's cells at the rotations that are whole direction steps, on npairs pairs (particles
+    !! 1..npairs against their pools' first references): the largest loss difference, the cells and rotations
+    subroutine rows_agreement( self, imap, npairs, maxdiff, ncells, ncoin )
+        class(polar_matching_bench), intent(inout) :: self
+        integer,                     intent(in)    :: imap, npairs
+        real(dp),                    intent(out)   :: maxdiff
+        integer,                     intent(out)   :: ncells, ncoin
+        real(dp) :: d
+        integer  :: i, n, nc
+        if( .not. self%with_rows ) THROW_HARD('polar_matching_bench: rows_agreement before setup_rows')
+        maxdiff = 0._dp
+        ncells  = 0
+        ncoin   = 0
+        !$ call omp_set_num_threads(1)
+        do i = 1, min(npairs, self%nptcls)
+            call self%pftc%shiftrows_agreement(imap, self%scr_pools(1,i), i, d, n, nc)
+            maxdiff = max(maxdiff, d)
+            ncells  = ncells + n
+            ncoin   = nc
+        enddo
+        !$ call omp_set_num_threads(self%nthr_max)
+    end subroutine rows_agreement
+
+    !> What the refinement ends with after either screen, as finish_particle_map makes it on the dense harness's
+    !! calculator: the fill's maps, each particle's pool at the stored shift, the screen by form, the refined count's
+    !! best searched in their cells; entries (npool, nptcls_use) the final distances, refined flags beside
+    subroutine screen_outcome( self, imap, form, nthr, nptcls_use, npool, entries, refined, temps_phys )
+        use simple_eul_prob_tab_utils, only: posterior_temperature, disk_radius_px, eulprob_corr_switch, eulprob_dist_switch
+        use simple_srch_sort_loc,      only: minnloc
+        use simple_pftc_shsrch_grad,   only: pftc_shsrch_grad
+        use simple_rnd,                only: rnd_scope_key, RND_PROG_REFINE3D, RND_PASS_ALIGN
+        use simple_type_defs,          only: OBJFUN_EUCLID
+        class(polar_matching_bench), target, intent(inout) :: self
+        integer,                     intent(in)            :: imap, form, nthr, nptcls_use, npool
+        real(sp),                    allocatable,          intent(inout) :: entries(:,:)
+        logical,                     allocatable,          intent(inout) :: refined(:,:)
+        real(dp),                    allocatable,          intent(inout) :: temps_phys(:)
+        type(pftc_shsrch_grad), allocatable :: srch(:)
+        integer,                allocatable :: porder(:), blocks(:,:), irefs(:), irots_t(:,:), pools(:,:), irot_t(:,:)
+        integer,                allocatable :: loc1(:), locs(:,:)
+        real(sp),               allocatable :: dists(:,:), dmins(:,:), dists_t(:,:), dmins_t(:,:), temps_po(:)
+        real(sp),               allocatable :: wbest(:,:,:), xy_t(:,:,:), loss_t(:,:), sdev_t(:,:)
+        real(dp)                            :: sigma_px, radius_disk, prior_w, prior_map, beta, step, sh2(2), sh1(2), temp_s
+        real                                :: lims(2,2), lims_init(2,2), cxy(3), dist_loc
+        integer                             :: kscreen, ithr, ib, nb, b, ir, i, j0, k, nbest, nper, irot, n, si, nblk, nb_blk
+        logical                             :: l_cont, l_grid
+        if( self%fill_route /= PMB_ROUTE_3D_DENSE ) THROW_HARD('polar_matching_bench: the outcome runs on the dense harness')
+        if( nthr < 1 .or. nthr > self%nthr_max ) THROW_HARD('polar_matching_bench: team larger than the calculator')
+        if( nptcls_use < 1 .or. nptcls_use > self%nptcls ) THROW_HARD('polar_matching_bench: invalid particle count')
+        !$ call omp_set_num_threads(self%nthr_max)
+        call self%build%pftc%set_rnd_scope(rnd_scope_key(int(PMB_SEED, int64), RND_PROG_REFINE3D, RND_PASS_ALIGN, 1))
+        ! the fill's maps and rows (fill_tab_range's set-up)
+        sigma_px    = real(self%params%shift_sigma, dp) / real(self%params%smpd, dp)
+        radius_disk = real(disk_radius_px(self%params%shift_sigma, self%params%smpd, self%params%box), dp)
+        call self%build%pftc%setup_shiftmaps(sigma_px, radius_disk, real(self%params%trs, dp), prior_w, kscreen)
+        call self%build%pftc%setup_shiftrows(SHIFTMAP_SCREEN)
+        call self%build%pftc%setup_shiftrows(SHIFTMAP_WINDOW)
+        sh1  = self%build%pftc%shiftmap_shift(imap, 1, 1)
+        sh2  = self%build%pftc%shiftmap_shift(imap, 2, 1)
+        step = norm2(sh2 - sh1)
+        prior_map = 0._dp
+        if( imap == SHIFTMAP_SCREEN ) prior_map = prior_w
+        beta = real(self%params%prob_beta, dp)
+        ! the rows at the stored shift and each pair's best over the rotations, in blocks of one half
+        call make_blocks(self, nptcls_use, PFTC_BLOCK_NB, porder, blocks)
+        allocate(irefs(self%nrefs), temps_po(nptcls_use))
+        do ir = 1, self%nrefs
+            irefs(ir) = ir
+        enddo
+        do i = 1, nptcls_use
+            temps_po(i) = self%build%pftc%ptcl_posterior_temp(porder(i))
+        enddo
+        allocate(dists(self%nrefs,nptcls_use), dmins(self%nrefs,nptcls_use), dists_t(self%nrefs*PFTC_BLOCK_NB,self%nthr_max),&
+            &dmins_t(self%nrefs*PFTC_BLOCK_NB,self%nthr_max), irots_t(self%nrefs*PFTC_BLOCK_NB,self%nthr_max))
+        !$omp parallel do default(shared) private(ib,ithr,nb,b,ir,i,j0) proc_bind(close) schedule(dynamic)
+        do ib = 1,size(blocks,2)
+            ithr = 1
+            !$ ithr = omp_get_thread_num() + 1
+            j0 = blocks(1,ib)
+            nb = blocks(2,ib) - j0 + 1
+            call self%build%pftc%score_block_posterior(nb, porder(j0:blocks(2,ib)), self%nrefs, irefs,&
+                &temps_po(j0:blocks(2,ib)), dists_t(:,ithr), irots_t(:,ithr), dmins=dmins_t(:,ithr))
+            do b = 1,nb
+                i = porder(j0+b-1)
+                do ir = 1,self%nrefs
+                    dists(ir,i) = dists_t((b-1)*self%nrefs+ir,ithr)
+                    dmins(ir,i) = dmins_t((b-1)*self%nrefs+ir,ithr)
+                enddo
+            enddo
+        enddo
+        !$omp end parallel do
+        ! the pools in the fill's order, the screen's budget, the refined count and the searches (fill_tab_range's)
+        n    = npool
+        nblk = npool
+        if( self%nstates > 1 )then
+            nblk = min(self%nspace, (npool + self%nstates - 1) / self%nstates)
+            n    = nblk * self%nstates
+        endif
+        allocate(pools(n,nptcls_use))
+        do i = 1, nptcls_use
+            if( self%nstates > 1 )then
+                do si = 1, self%nstates
+                    pools((si-1)*nblk+1:si*nblk,i) = minnloc(dists((si-1)*self%nspace+1:si*self%nspace,i), nblk)&
+                        &+ (si - 1) * self%nspace
+                enddo
+            else
+                loc1 = minnloc(dists(:,i), self%nrefs)
+                pools(:,i) = loc1(1:n)
+            endif
+        enddo
+        nper   = screen_nper(self, n)
+        nbest  = max(1, n / 2)
+        nb_blk = min(nper, nblk)
+        if( self%nstates > 1 ) nbest = nb_blk * self%nstates
+        l_grid = self%nstates > 1
+        if( imap == SHIFTMAP_SCREEN )then
+            lims(:,1) = -real(radius_disk)
+            lims(:,2) =  real(radius_disk)
+        else
+            lims(:,1) = -self%params%trs
+            lims(:,2) =  self%params%trs
+        endif
+        lims_init(:,1) = -SHC_INPL_TRSHWDTH
+        lims_init(:,2) =  SHC_INPL_TRSHWDTH
+        allocate(srch(nthr))
+        do ithr = 1, nthr
+            call srch(ithr)%new_alternating(self%build, lims, lims_init=lims_init, maxits=self%params%maxits_sh,&
+                &coarse_init=.true., grid_fit=l_grid, grid_ptcl=l_grid)
+        enddo
+        if( allocated(entries) )    deallocate(entries)
+        if( allocated(refined) )    deallocate(refined)
+        if( allocated(temps_phys) ) deallocate(temps_phys)
+        allocate(entries(n,nptcls_use), refined(n,nptcls_use), temps_phys(nptcls_use), wbest(nper,self%nstates,nthr),&
+            &xy_t(2,n,nthr), loss_t(n,nthr), sdev_t(n,nthr), irot_t(n,nthr), locs(nbest,nthr))
+        !$ call omp_set_num_threads(nthr)
+        !$omp parallel do default(shared) private(i,ithr,k,j0,ir,irot,cxy,l_cont,dist_loc,temp_s,si) proc_bind(close)&
+        !$omp& schedule(dynamic)
+        do i = 1, nptcls_use
+            ithr = 1
+            !$ ithr = omp_get_thread_num() + 1
+            temps_phys(i) = real(posterior_temperature(self%build%pftc%wsqsum_ptcl_now(i), self%build%pftc%get_pftsz()), dp)
+            temp_s = beta * real(posterior_temperature(self%build%pftc%wsqsum_ptcl_band(i, kscreen),&
+                &self%build%pftc%get_pftsz()), dp)
+            call screen_particle(self%build%pftc, imap, form, i, n, pools(:,i), self%nspace, temp_s, prior_map, beta,&
+                &wbest(:,:,ithr), irot_t(:,ithr), xy_t(:,:,ithr), loss_t(:,ithr), sdev_t(:,ithr))
+            entries(:,i) = dists(pools(:,i),i)
+            refined(:,i) = .false.
+            if( self%nstates > 1 )then
+                do si = 1, self%nstates
+                    locs((si-1)*nb_blk+1:si*nb_blk,ithr) = minnloc(loss_t((si-1)*nblk+1:si*nblk,ithr), nb_blk) + (si - 1) * nblk
+                enddo
+            else
+                locs(:,ithr) = minnloc(loss_t(:,ithr), nbest)
+            endif
+            do j0 = 1, nbest
+                k  = locs(j0,ithr)
+                ir = pools(k,i)
+                if( loss_t(k,ithr) >= huge(1.0)/2. ) cycle
+                call srch(ithr)%set_indices(ir, i)
+                irot = irot_t(k,ithr)
+                call srch(ithr)%minimize_in_cell(irot, xy_t(:,k,ithr), real(step), cxy, l_cont,&
+                    &disk_radius=merge(real(radius_disk), 0., imap == SHIFTMAP_SCREEN),&
+                    &origin_corr=eulprob_corr_switch(max(0., dmins(ir,i)), OBJFUN_EUCLID))
+                dist_loc = eulprob_dist_switch(cxy(1), self%params%cc_objfun)
+                if( .not. l_cont .and. .not. (dist_loc < entries(k,i)) ) cycle
+                entries(k,i) = dist_loc
+                refined(k,i) = .true.
+            enddo
+        enddo
+        !$omp end parallel do
+        !$ call omp_set_num_threads(self%nthr_max)
+        do ithr = 1, nthr
+            call srch(ithr)%kill
+        enddo
+        deallocate(srch, porder, blocks, irefs, temps_po, dists, dmins, dists_t, dmins_t, irots_t, pools, wbest, xy_t,&
+            &loss_t, sdev_t, irot_t, locs)
+    end subroutine screen_outcome
 
     !> The dense table's shift search on particles 1..nptcls_use at PMB_SHSRCH_NCAND references each (the stride of
     !! score_maps), one object per thread made as the table makes it (alternating L-BFGS-B, limits +-trs, the coarse

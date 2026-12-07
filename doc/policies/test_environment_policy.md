@@ -111,7 +111,7 @@ tester module (section 4.1).
 | `unit_ui` | UI JSON, GUI metadata, GUI assembler, UI hash, UI visibility |
 | `unit_ipc` | IPC TCP socket, HTTP POST, persistent worker message, persistent worker server, stream pipe (localhost only) |
 | `unit_reconstruction` | rec3D backend, observation noise, class-average carry-over, class-average in-plane entries (the weighted accumulation of one particle plane at several in-plane angles), trailing chain identity, refine3D provenance, dose series manifest, frozen accumulator, volume pair metrics, FSC phase repeatability, nonuniform filtering, half-map enhancement, order mask, solve3D_cavgs stage rules, state assignment rules, atomic prior, rec lattice (the gather and scatter of planes on the Ewald paraboloid and of a particle's spectrum cube), wave field, wave imaging, wave multislice, wave projector (the wave operators of `reconstruct3D_wave` and `simulate_scattering`: adjoint and finite-difference checks, the weak-phase identity, the curvature's sign and size, specter's golden images, thread identity at 1, 11, 16 and 24 threads; `doc/policies/3D/wave_model_policy.md`), wave simulation (the wave mode of `simulate_particles`: its weak-signal limit against the Fourier-projection particle, the second order, per-particle B-factors, the detector's noise statistics) |
-| `unit_pftc_align2D3D` | polar correlation, polar shift map, polar shift map kernel, continuous in-plane, refine3D in-plane state, 2D probability table, 3D probability table, matcher memory, sigma2 state, sigma2 bootstrap, cavg registration, cavgs state match, solve2D stage rules |
+| `unit_pftc_align2D3D` | polar correlation, polar shift map, polar shift map kernel, polar shift rows, continuous in-plane, refine3D in-plane state, 2D probability table, 3D probability table, matcher memory, sigma2 state, sigma2 bootstrap, cavg registration, cavgs state match, solve2D stage rules |
 | `unit_cart_align3D` | local startup, local staging, startup state, Cartesian Fourier, cart calculator, pose optimizer, pose strategy, pose statistics |
 | `unit_heterogeneity` | flex PCA, flex coupled operator (with the model gather's adjoint, bitwise and team checks), flex cls_expansion, flex cls_expansion kernel |
 | `unit_parallel` | qsys control, qsys environment, test tools (the profile statistics, packing, identity rules and the registry of the suite runner) |
@@ -160,9 +160,15 @@ timings, work counts and pose errors, no thresholds; owner decision
 `polar_matching_bench` (on synthetic polar data at production sizes: the
 layouts of the dense probability table's euclid scoring, production's cc
 scoring, and with `suite=shiftmap` the dense fill's screen and window shift
-maps; timings and identity checks, including a dump of the production kernels'
-distance vectors for comparing builds, no thresholds; for `suite=block_prod` and
-`suite=shiftmap`, `fftw_plans=measure|estimate` selects the fixed-seed FFTW
+maps; with `suite=rows` the screen as rows of shifted particles against the maps on
+the same pools of 16, 64, 80 and 256 references (thread-seconds of both forms
+interleaved; the agreement at whole direction steps, the team identity and the
+refinement's outcome under either screen, each written with its bound from the plan
+and whether it passed to `polar_rows_check.tsv`, without failing the run;
+`doc/implementation_notes/planned/polar_shift_rows_and_patch.md`); timings and
+identity checks, including a dump of the production kernels'
+distance vectors for comparing builds, no thresholds; for `suite=block_prod`,
+`suite=shiftmap` and `suite=rows`, `fftw_plans=measure|estimate` selects the fixed-seed FFTW
 planner, defaulting to `measure`, production's planner; `estimate` gives
 reproducible output and is the one that writes the shift maps' identity files
 for comparing builds; measured planning uses no wisdom file and is reported
