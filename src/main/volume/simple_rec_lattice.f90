@@ -59,6 +59,7 @@ type :: rec_lattice
     procedure :: new_lattice
     procedure :: set_window_sphere
     procedure :: set_window_volume
+    procedure :: same_window
     procedure :: mask_mul
     procedure :: native_deposition_envelope
     procedure :: divide_deposition_plane
@@ -207,6 +208,16 @@ contains
         if( .not. any(self%window > 0.0) ) THROW_HARD('support window is empty; set_window_volume')
         call install_support(self)
     end subroutine set_window_volume
+
+    !> Same solve domain and soft output taper at every voxel.
+    pure logical function same_window(self, other)
+        class(rec_lattice), intent(in) :: self, other
+        same_window = .false.
+        if( self%box /= other%box .or. self%smpd /= other%smpd ) return
+        if( allocated(self%window) .neqv. allocated(other%window) ) return
+        same_window = .true.
+        if( allocated(self%window) ) same_window = all(self%window == other%window)
+    end function same_window
 
     !> The solve domain is window > 0: P^2 = P, so the projections in operator, right-hand side and
     !! preconditioner are exact, u is the estimate on that domain and the shipped map window*u is one

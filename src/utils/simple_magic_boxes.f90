@@ -6,6 +6,7 @@ use simple_defs
 implicit none
 
 public :: find_larger_magic_box, find_magic_box, magic_pftsz
+public :: cropped_mask_radius
 public :: print_magic_box_range, find_magic_boxes4scale, autoscale
 private
 #include "simple_local_flags.inc"
@@ -42,14 +43,21 @@ contains
         magic_pftsz_msk = max(MIN_PFTSZ, magic_pftsz_msk)
     end function magic_pftsz_msk
 
+    !> Radius of the native sphere on the working grid, including room for its soft edge.
+    pure real function cropped_mask_radius(msk,box,box_crop)
+        real,    intent(in) :: msk
+        integer, intent(in) :: box,box_crop
+        cropped_mask_radius = min(round2even((real(box_crop)-COSMSKHALFWIDTH)/2.), &
+            &round2even(msk*real(box_crop)/real(box)))
+    end function cropped_mask_radius
+
     !>  For finding fftw-friendly dimension for polar representation
     !   from original mask radius & image sizes
     pure integer function magic_pftsz_crop( msk, box, box_crop )
         real,    intent(in) :: msk
         integer, intent(in) :: box, box_crop
         real :: msk_crop
-        msk_crop      = min((real(box_crop)-COSMSKHALFWIDTH)/2., msk*real(box_crop)/real(box))
-        msk_crop      = real(round2even(msk_crop))
+        msk_crop      = cropped_mask_radius(msk,box,box_crop)
         magic_pftsz_crop = magic_pftsz_msk(msk_crop)
     end function magic_pftsz_crop
 

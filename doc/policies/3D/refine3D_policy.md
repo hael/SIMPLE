@@ -391,8 +391,7 @@ density envelope. Outside it the NU filter field takes the coarsest bank
 candidate. The matcher multiplies references that are not NU products by the
 density envelope under `density`, and under `nu` while no `_nu_filt` references
 exist by the lagged NU envelope with density fallback. Under `order`, the ordered-density mask applies to matching references.
-All three modes use density support for global reconstruction and evaluate FSC directly
-from the base halves.
+All three modes use density support for global reconstruction. Particle refinement measures FSC directly from the spherical PCG halves.
 
 `automsk=nu` requires `filt_mode=nonuniform|nonuniform_lpset`; `automsk=density` is
 accepted with any `filt_mode`. `automsk=tight` is rejected together with NU
@@ -413,12 +412,12 @@ Reference preparation must project only the active matching shell range. It
 must not silently project to the crop interpolation limit unless matching
 policy explicitly asks for that range.
 
-The 3D low-pass range comes from one of these sources:
+Particle refinement takes its matching bandwidth from the following sources.
 
 - explicit LP-set `lp`
-- project-carried NU-selected handoff in a continuing nonuniform refinement
-- current FSC files
-- an existing project `lp` field
+- the NU-selected bandwidth recorded with the verified spherical FSC for each
+  populated state, taking the finest of those bandwidths
+- the current spherical FSC
 
 `lpstop` caps the selected matching bandwidth. The crop Nyquist limit caps the
 final Fourier index after the matching policy has selected a candidate range.
@@ -1938,16 +1937,21 @@ records only the refine3D-side integration contract:
   multiply both `B` and `D`. The zero-mean ML prior adds precision to the
   normal operator and preconditioner only; it never weights `B`, and nothing
   prior-related is persisted in raw statistics.
-- **FSC ownership.** The FSC comes from the unregularized `_unfil` base pair
-  and remains the resolution authority. The regularized pair is the
+- **FSC ownership.** The FSC comes from cold, prior-free particle halves solved on the sphere at the
+  iteration grid. A spherical base solve also supplies these halves. The regularized pair is the
   closed-form `P_tau` optimum of the base pair on the replayed operator
   (voxelwise, `shrink_by_ml_prior`, 2026-09-14; the replay solve is retired);
   NU filtering is applied afterwards by the shared competition, never inside
   the solve (policy 2026-09-06).
+  The master publishes the `.sphere` certificate with the curve before NU filtering. A positive
+  NU bandwidth updates the certificate by atomic replacement. Restart can reuse the curve after
+  an interrupted NU pass, while matching references that require a completed NU handoff still
+  require a positive bandwidth. The named fields record the resolved diameter and realized grid
+  radius. An omitted or zero CLI `mskdiam` selects the box default before the solve.
 - **Solve support.** `automsk=density|nu|order` uses the conservative density
   envelope for base and replay. With `automsk=no`, `mskfile` can replace
-  the sphere. PCG reports FSC directly from the prior-free base pair without post-hoc masking or phase randomization,
-  logged as `>>> FSC MODE`. Before either mask source exists, the base
+  the sphere. The iteration resolution report records `support=sphere`. The diagnostic solve reuses the
+  same kernel and projects the original RHS onto each solve domain. Before either mask source exists, the base
   bootstraps on the sphere and its current pair supplies replay density.
 - **Current exclusions** (hard-errored, not approximated): matrix-free
   workflow execution. Fractional/trailing

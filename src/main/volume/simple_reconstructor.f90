@@ -145,6 +145,7 @@ type, extends(rec_lattice) :: reconstructor
     procedure          :: begin_accum
     procedure          :: begin_reduction
     procedure          :: accumulate_batch
+    procedure          :: project_finalized_rhs
     procedure          :: end_accum
     procedure          :: regularize_finalized
     procedure          :: write_raw_accum
@@ -1905,10 +1906,12 @@ contains
     !> closes accumulation: folds the RHS once, derives preconditioner and optionally Khat;
     !! with d_raw the raw density is handed out instead of freed and the RHS is also kept
     !! before the support, for regularize_finalized
-    subroutine end_accum( self, l_kernel, d_raw )
+    subroutine end_accum( self, l_kernel, d_raw, keep_rhs )
         class(reconstructor),    intent(inout)                      :: self
         logical,                     intent(in)                         :: l_kernel
         real,                        allocatable, optional, intent(out) :: d_raw(:,:,:)
+        logical, optional, intent(in) :: keep_rhs
+        logical :: save_rhs
         complex, allocatable    :: bwork(:,:,:)
         real,    allocatable    :: dwork(:,:,:)
         integer(timer_int_kind) :: tp
@@ -1926,7 +1929,9 @@ contains
         deallocate(bwork)
         call self%deapod_mul(self%b_rhs)
         if( allocated(self%b_rhs_nosupp) ) deallocate(self%b_rhs_nosupp)
-        if( present(d_raw) ) allocate(self%b_rhs_nosupp, source=self%b_rhs)
+        save_rhs = present(d_raw)
+        if( present(keep_rhs) ) save_rhs = save_rhs .or. keep_rhs
+        if( save_rhs ) allocate(self%b_rhs_nosupp, source=self%b_rhs)
         call self%mask_mul(self%b_rhs)
         self%l_rhs = .true.
         self%t_fin_rhs = clock_seconds_since(tp)
@@ -1940,6 +1945,20 @@ contains
         if( l_kernel ) call self%finalize_khat
         self%l_accum = .false.
     end subroutine end_accum
+
+    !> Project the preserved data RHS onto the newly installed support. The Fourier
+    !! kernel and its prior-free preconditioner depend only on the accumulated density.
+    subroutine project_finalized_rhs( self, keep_rhs )
+        class(reconstructor), intent(inout) :: self
+        logical, intent(in) :: keep_rhs
+        if( .not. allocated(self%b_rhs_nosupp) ) THROW_HARD('missing unprojected PCG right-hand side')
+        if( keep_rhs )then
+            self%b_rhs = self%b_rhs_nosupp
+        else
+            call move_alloc(self%b_rhs_nosupp, self%b_rhs)
+        endif
+        call self%mask_mul(self%b_rhs)
+    end subroutine project_finalized_rhs
 
     !> The ML-regularized twin of an operator end_accum finalized with d_raw, without a second fold
     !! or kernel build (the distributed master's regularized pair): Khat and the data scale are kept,
@@ -1961,8 +1980,7 @@ contains
         self%atm_lambda_rel = 0.0
         self%atm_lambda     = 0.0
         self%l_atm_prior    = .false.
-        call move_alloc(self%b_rhs_nosupp, self%b_rhs)
-        call self%mask_mul(self%b_rhs)
+        call self%project_finalized_rhs(.false.)
         call self%finalize_density_accum(d, .false.)
         deallocate(d)
     end subroutine regularize_finalized

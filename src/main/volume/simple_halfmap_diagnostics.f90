@@ -7,7 +7,7 @@ use simple_string_utils, only: fmt_dec, log_item
 implicit none
 
 public :: halfmap_diagnostics_result, evaluate_halfmap_pair, write_halfmap_diagnostics
-public :: write_base_halfmap_fsc
+public :: certify_spherical_fsc, spherical_fsc_valid
 public :: support_provenance_fname, write_support_provenance, read_support_provenance
 public :: copy_support_provenance, rename_support_provenance, remove_support_provenance
 private
@@ -33,27 +33,98 @@ end type halfmap_diagnostics_result
 
 contains
 
-    ! Raw saved-half FSC only: preserves the startup fallback without adding mask or filtering policy.
-    subroutine write_base_halfmap_fsc( even_file, odd_file, dims, smpd, fsc_file )
-        use simple_fileio, only: arr2file
-        type(string), intent(in) :: even_file, odd_file, fsc_file
-        integer,      intent(in) :: dims(3)
-        real,         intent(in) :: smpd
-        class(image), allocatable :: even, odd
-        real,         allocatable :: fsc(:)
-        allocate(even, odd)
-        call even%new(dims, smpd)
-        call odd%new(dims, smpd)
-        call even%read(even_file)
-        call odd%read(odd_file)
-        allocate(fsc(even%get_lfny(1)), source=0.)
-        call even%fft
-        call odd%fft
-        call even%fsc(odd, fsc)
-        call arr2file(fsc, fsc_file)
-        call even%kill
-        call odd%kill
-    end subroutine write_base_halfmap_fsc
+    !> The canonical curve also serves standalone and final reports. Bind an iteration-
+    !! eligible curve to the bytes the spherical PCG solve wrote and to its state and grid.
+    subroutine certify_spherical_fsc(file,state,box,smpd,diameter,iteration,radius,nu_lp)
+        use simple_file_digest, only: file_digest
+        use simple_syslib, only: simple_atomic_replace
+        class(string), intent(in) :: file
+        integer, intent(in) :: state,box,iteration
+        real, intent(in) :: smpd,diameter
+        real, intent(in) :: radius
+        real, optional, intent(in) :: nu_lp
+        real :: nu_handoff
+        integer(int64) :: curve_digest
+        namelist /sphere_pcg_v2/ state,box,smpd,diameter,radius,iteration,nu_handoff,curve_digest
+        integer :: unit,status
+        type(string) :: record
+        nu_handoff = 0.
+        if( present(nu_lp) ) nu_handoff = nu_lp
+        curve_digest = file_digest(file)
+        record = file//'.sphere'
+        call fopen(unit,file=record//'.pending',status='replace',action='write')
+        write(unit,nml=sphere_pcg_v2)
+        call fclose(unit)
+        call simple_atomic_replace(record//'.pending',record,status)
+        if( status /= 0 ) THROW_HARD('could not publish spherical FSC provenance')
+    end subroutine certify_spherical_fsc
+
+    ! The first version used an ordered line. Keep its digest and geometry gates on restart.
+    subroutine read_sphere_record(unit,state,box,smpd,diameter,radius,iteration,nu_handoff,curve_digest,ios)
+        integer, intent(in) :: unit
+        integer, intent(out) :: state,box,iteration,ios
+        real, intent(out) :: smpd,diameter,radius,nu_handoff
+        integer(int64), intent(out) :: curve_digest
+        namelist /sphere_pcg_v2/ state,box,smpd,diameter,radius,iteration,nu_handoff,curve_digest
+        character(len=256) :: line
+        character(len=20) :: version
+        state = 0
+        box = 0
+        smpd = -1.
+        diameter = -1.
+        radius = -1.
+        iteration = -1
+        nu_handoff = -1.
+        curve_digest = 0_int64
+        read(unit,'(A)',iostat=ios) line
+        if( ios /= 0 ) return
+        line = adjustl(line)
+        if( line(1:1) == '&' )then
+            rewind(unit)
+            read(unit,nml=sphere_pcg_v2,iostat=ios)
+        else
+            version = ''
+            read(line,*,iostat=ios) version,state,box,smpd,diameter,radius,iteration,nu_handoff,curve_digest
+            if( ios == 0 .and. version /= 'sphere-pcg-v1' ) ios = 1
+        endif
+    end subroutine read_sphere_record
+
+    logical function spherical_fsc_valid(file,state,box,smpd,diameter,radius,require_nu,nu_lp) result(valid)
+        use simple_file_digest, only: file_digest
+        use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
+        class(string), intent(in) :: file
+        integer, intent(in) :: state,box
+        real, intent(in) :: smpd,diameter
+        real, optional, intent(in) :: radius
+        logical, optional, intent(in) :: require_nu
+        real, optional, intent(out) :: nu_lp
+        integer :: unit,ios,s,b,iteration
+        integer(int64) :: digest
+        real :: sampling,mskdiam,mskrad,handoff
+        valid = .false.
+        if( present(nu_lp) ) nu_lp = 0.
+        if( file%is_blank() ) return
+        if( .not. file_exists(file//'.sphere') .or. .not. file_exists(file) ) return
+        call fopen(unit,file=file//'.sphere',status='old',action='read',iostat=ios)
+        if( ios /= 0 ) return
+        call read_sphere_record(unit,s,b,sampling,mskdiam,mskrad,iteration,handoff,digest,ios)
+        call fclose(unit)
+        if( ios /= 0 ) return
+        if( s /= state .or. b /= box .or. iteration < 0 ) return
+        if( .not.all(ieee_is_finite([sampling,mskdiam,mskrad,handoff])) ) return
+        ! parameters resolves an omitted or zero CLI diameter before any particle solve.
+        if( sampling <= 0. .or. mskdiam <= 0. .or. handoff < 0. ) return
+        if( .not. (abs(sampling-smpd) <= 1.e-5*smpd .and. abs(mskdiam-diameter) <= 1.e-5*diameter) ) return
+        if( .not. (mskrad > 0.) ) return
+        if( present(radius) )then
+            if( .not.(abs(mskrad-radius) <= 1.e-5*radius) ) return
+        endif
+        if( present(require_nu) )then
+            if( require_nu .and. .not. (handoff > TINY) ) return
+        endif
+        valid = digest /= 0_int64 .and. digest == file_digest(file)
+        if( valid .and. present(nu_lp) ) nu_lp = handoff
+    end function spherical_fsc_valid
 
     !> Evaluate the half-map FSC, cFAR, and Nyquist-clamped FSC=0.5/0.143 resolutions of one real-space
     !! pair as supplied. The solve support is reported alongside the curve.

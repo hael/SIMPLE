@@ -284,10 +284,15 @@ def main():
 
     # every UI input is an accepted key
     inputs, unresolved, binary = ui_inputs(root)
-    private_keys = re.search(r'INPROCESS_KEYS\(\d+\)\s*=\s*\[(.*?)\]', read(root, CMDLINE), re.S | re.I)
-    handshakes = set(re.findall(r"'([^']+)'", private_keys.group(1)))
-    for key in sorted(handshakes & (accepted | {key for key, _ in inputs})):
-        errors.append('%s: in-process handshake %s is exposed through the CLI or UI' % (CMDLINE, key))
+    declaration = join_continuations(strip_comments(read(root, CMDLINE)))
+    private_keys = re.search(r'\bINPROCESS_KEYS\s*\(\s*(?:\d+|\*)\s*\)\s*=\s*\[([^\]]*)\]', declaration, re.I)
+    literals = re.findall(r"""(['"])(\w+)\1""", private_keys.group(1)) if private_keys else []
+    if not literals:
+        errors.append('%s: cannot read INPROCESS_KEYS; expected an array of quoted command-line keys' % CMDLINE)
+    else:
+        handshakes = {key.lower() for _, key in literals}
+        for key in sorted(handshakes & (accepted | {key for key, _ in inputs})):
+            errors.append('%s: in-process handshake %s is exposed through the CLI or UI' % (CMDLINE, key))
     for key in sorted(binary & declared):
         if not {'yes', 'no'} <= choices.get(key, set()):
             errors.append('%s: %s is a yes/no (binary) UI input, but its declaration names no choices (yes|no): '

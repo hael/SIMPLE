@@ -18,7 +18,7 @@ use simple_image,                only: image
 use simple_imgarr_utils,         only: alloc_imgarr, dealloc_imgarr
 use simple_refine3D_provenance,  only: begin_reference_set, publish_reference_set, publish_reuse_provenance
 use simple_halfmap_diagnostics,  only: halfmap_diagnostics_result, evaluate_halfmap_pair, write_halfmap_diagnostics, &
-    &write_support_provenance
+    &write_support_provenance, certify_spherical_fsc
 use simple_image_msk,            only: image_msk
 use simple_nu_state_filter,      only: nonuniform_filter_state, nu_aux_member, nu_state_filter_timings
 use simple_refine3D_fnames,      only: refine3D_iter_vol_fname, refine3D_state_halfvol_fname, refine3D_state_vol_fname, &
@@ -647,6 +647,8 @@ contains
         integer                          :: rec_master_nthreads, rec_half_nthreads
         type(distributed_half_job), target :: even_job, odd_job
         type(image_msk)                  :: state_support_msk, density_mask
+        logical                          :: iteration_fsc, startup_fsc, sphere_replay, certify_curve
+        logical                          :: base_matches_final_window
         logical                          :: l_state_support, l_base_support_constrained, l_nu_base_constrained
         logical                          :: l_has_updates, l_sample_seed, l_chain_carry, l_even_chain, l_odd_chain
         logical                          :: l_shipped_support_constrained, l_native_support, l_final_halfmaps
@@ -669,6 +671,11 @@ contains
         l_native_support = cline%defined('native_support')
         l_refinement = .false.
         if( present(refinement) ) l_refinement = refinement
+        startup_fsc = .false.
+        if( cline%defined('sphere_fsc') ) startup_fsc = cline%get_carg('sphere_fsc') == 'startup'
+        iteration_fsc = params%oritype == 'ptcl3D' .and. (l_refinement .or. cline%defined('sphere_fsc')) &
+            &.and. .not. l_final_halfmaps
+        sphere_replay = .false.
         l_classical = deliver_display .and. params%postprocess == 'yes'
         l_want_display = l_classical .and. params%l_nonuniform
         call validate_rec_common(params)
@@ -779,6 +786,7 @@ contains
             ! dropped states: a state without particles, while
             ! another state has some, is dropped for this iteration and its previous maps are
             ! carried forward; a trailing chain it still has is carried by the chain path below
+            if( startup_fsc .and. state_empty(state) ) cycle
             if( state_empty(state) )then
                 l_even_chain = .false.
                 if( params%l_trail_rec )then
@@ -855,7 +863,10 @@ contains
             chain_mass    = 0.0_dp
             chain_contrib = 0
             l_atm_resolved = .false.
-            if( l_native_support )then
+            if( startup_fsc )then
+                l_state_support = .false.
+                state_support_kind = 'sphere'
+            else if( l_native_support )then
                 call build_native_final_support()
             else
                 if( L_BENCH_GLOB ) t_bench = tic()
@@ -864,6 +875,8 @@ contains
             endif
             l_base_support_constrained = l_state_support
             base_support_kind = state_support_kind
+            base_matches_final_window = .true. ! the base window ships unless ML installs a new one
+            sphere_replay = iteration_fsc .and. l_base_support_constrained
             call reduce_solve_state_pair(state, half_even, half_odd, n_even, n_odd, 'base', &
                 &atm_even=atm_even, atm_odd=atm_odd)
             ! the chain pair written by the base reductions is published by its manifest, last
@@ -898,11 +911,36 @@ contains
                 state_carried(state) = .true.
                 cycle
             endif
+            fname_fsc = refine3D_fsc_fname(state)
+            t_state_phase = tic()
+            if( .not. sphere_replay ) call calculate_rec_state_diagnostics(state, 'DISTRIBUTED', half_even, &
+                &half_odd, hm_diag, base_support_kind)
+            fsc             = hm_diag%fsc
+            res0143s(state) = hm_diag%res_fsc0143
+            res05s(state)   = hm_diag%res_fsc05
+            cfars(state)    = hm_diag%cfar
+            if( .not. startup_fsc .and. params%oritype == 'ptcl3D' .and. .not. l_native_support ) &
+                &call begin_reference_set(refine3D_state_vol_fname(state))
+            call del_file(fname_fsc//'.sphere')
+            call arr2file(fsc,fname_fsc)
+            certify_curve = params%oritype == 'ptcl3D' .and. .not. l_final_halfmaps .and. &
+                &(sphere_replay .or. base_support_kind == 'sphere')
+            if( certify_curve ) call certify_spherical_fsc(fname_fsc,state,params%box_crop,params%smpd_crop, &
+                &params%mskdiam,params%which_iter,params%msk_crop)
+            if( startup_fsc )then
+                state_written(state) = .true.
+                call half_even%kill
+                call half_odd%kill
+                cycle
+            endif
+            fname_restxt = resolve_rec_fsc_txt_fname(params, cline, state)
+            call write_halfmap_diagnostics(hm_diag, fname_restxt)
+            call fname_restxt%kill
+            time_fsc_output = real(toc(t_state_phase),dp)
             if( deliver_display .and. .not. l_refinement ) call remove_display_products(display_stem,.false.)
             fname_even = refine3D_state_halfvol_fname(state, 'even')
             fname_odd  = refine3D_state_halfvol_fname(state, 'odd')
             fname_vol  = refine3D_state_vol_fname(state)
-            fname_fsc  = refine3D_fsc_fname(state)
             call merged%copy(half_even)
             call merged%add(half_odd)
             call merged%mul(0.5)
@@ -921,7 +959,6 @@ contains
             endif
             time_map_output = 0.0_dp
             time_nu_filter  = 0.0_dp
-            if( params%oritype == 'ptcl3D' .and. .not. l_native_support ) call begin_reference_set(fname_vol)
             ! the prior-free base pair, also as the _unfil pair its readers take (postprocessing, start volumes,
             ! fractionate_model) whatever the regularization
             fname_even_unfil = refine3D_state_halfvol_fname(state, 'even', unfil=.true.)
@@ -930,20 +967,6 @@ contains
             call half_even%write(fname_even_unfil, del_if_exists=.true.)
             call half_odd%write(fname_odd_unfil, del_if_exists=.true.)
             time_map_output = real(toc(t_state_phase),dp)
-            t_state_phase = tic()
-            ! the FSC pair is the current base pair, which also seeds the NU bank
-            call calculate_rec_state_diagnostics(state, 'DISTRIBUTED', half_even, &
-                &half_odd, hm_diag, base_support_kind)
-            fsc             = hm_diag%fsc
-            res0143s(state) = hm_diag%res_fsc0143
-            res05s(state)   = hm_diag%res_fsc05
-            cfars(state)    = hm_diag%cfar
-            call arr2file(fsc, fname_fsc)
-            fname_restxt = resolve_rec_fsc_txt_fname(params, cline, state)
-            call write_halfmap_diagnostics(hm_diag, fname_restxt)
-            call fname_restxt%kill
-            time_fsc_output = real(toc(t_state_phase),dp)
-
             if( params%l_ml_reg )then
                 ! The ordinary global-ML replay starts from the prior-free pair.
                 call reduce_solve_state_pair(state, ml_even, ml_odd, n_even, n_odd, 'ml', fsc, &
@@ -1022,6 +1045,9 @@ contains
                 if( allocated(display) ) deallocate(display)
                 time_nu_filter = real(toc(t_state_phase),dp)
             endif
+            if( certify_curve .and. align_lps(state) > TINY ) &
+                &call certify_spherical_fsc(fname_fsc,state,params%box_crop,params%smpd_crop,params%mskdiam, &
+                    &params%which_iter,params%msk_crop,align_lps(state))
             call hm_diag%kill
             eonames(1) = fname_even
             eonames(2) = fname_odd
@@ -1125,7 +1151,7 @@ contains
             integer :: ne, no, ne_auto, no_auto
             call reduce_solve_state_pair(state,full_even,full_odd,ne,no,'fullbox')
             if( min(ne,no) <= 0 ) THROW_HARD('incomplete full-box final pair')
-            if( base_support_kind /= shipped_support_kind )then
+            if( .not. base_matches_final_window )then
                 call reduce_solve_state_pair(state,supported_even,supported_odd,ne_auto,no_auto,'automsk')
                 if( ne_auto /= ne .or. no_auto /= no ) THROW_HARD('final pair populations differ')
                 call stage_final_fsc(params,state,full_even,full_odd,supported_even,supported_odd,&
@@ -1134,7 +1160,7 @@ contains
                 call supported_odd%kill
             else
                 call stage_final_fsc(params,state,full_even,full_odd,half_even,half_odd,&
-                    &state_support_msk,base_support_kind,hm_diag)
+                    &state_support_msk,shipped_support_kind,hm_diag)
             endif
             call full_even%kill
             call full_odd%kill
@@ -1765,6 +1791,10 @@ contains
                     &THROW_HARD('distributed PCG regularized pair requires both base half maps')
                 call prepare_distributed_half_job(state_here, 0, 'even', solve_kind, even_job, &
                     &fsc_prior, warm_even)
+                ! Both halves used the same base window. The even operator now has the
+                ! final ML window and the odd operator still holds the base window.
+                if( l_final_halfmaps .and. solve_kind == 'ml' ) &
+                    &base_matches_final_window = even_job%recop%same_window(odd_job%recop)
                 call prepare_distributed_half_job(state_here, 1, 'odd', solve_kind, odd_job, &
                     &fsc_prior, warm_odd)
             else
@@ -1793,6 +1823,12 @@ contains
             n_odd_here  = odd_job%nptcls  + odd_job%nfrozen
 
             if( L_BENCH_GLOB ) t_pair = tic()
+            if( solve_kind == 'base' .and. sphere_replay .and. even_job%ready .and. odd_job%ready )then
+                call run_half_pair()
+                call take_spherical_half(even_job, even)
+                call take_spherical_half(odd_job, odd)
+                call calculate_rec_state_diagnostics(state_here, 'ITERATION', even, odd, hm_diag, 'sphere')
+            endif
             call run_half_pair()
             if( L_BENCH_GLOB )then
                 bt%rt_solve(ikind) = bt%rt_solve(ikind) + toc(t_pair)
@@ -1907,7 +1943,9 @@ contains
             call job%recop%new(params%box_crop, params%smpd_crop, REC_LAMBDA, &
                 &fft_nthreads=rec_half_nthreads)
             ! serial: the spherical mask memoizes coordinates at module scope
-            if( solve_kind == 'fullbox' )then
+            if( solve_kind == 'base' .and. sphere_replay )then
+                call job%recop%set_window_sphere(params%msk_crop)
+            else if( solve_kind == 'fullbox' )then
                 call job%recop%set_window_sphere(0.)
             else
                 call set_rec_solve_support(job%recop, params, state_support_msk, l_state_support)
@@ -1915,6 +1953,20 @@ contains
             call job%recop%begin_reduction
             if( L_BENCH_GLOB ) bt%rt_op_setup = bt%rt_op_setup + toc(t_bench_half)
         end subroutine prepare_distributed_half_job
+
+        ! Save the diagnostic half, then cold-start the ordinary map on its own support.
+        subroutine take_spherical_half(job, volume)
+            type(distributed_half_job), intent(inout) :: job
+            type(image),                intent(inout) :: volume
+            call handle_cold_restart_outcome(job%result, 'iteration', job%half, 'sphere')
+            call validate_solved_map(job%x, 'iteration', job%state, job%half, 'sphere')
+            call volume%new([params%box_crop,params%box_crop,params%box_crop], params%smpd_crop)
+            call volume%set_rmat(job%x,.false.)
+            call job%recop%set_window_volume(state_support_msk)
+            call job%recop%project_finalized_rhs(params%l_ml_reg)
+            job%x = 0.
+            job%l_nonzero = .false.
+        end subroutine take_spherical_half
 
         !> the base pair's raw reductions, the two halves concurrently when the master has the threads: each
         !! reads its own artifacts into its own accumulators in ascending part order, so the sums do not change
@@ -2116,7 +2168,7 @@ contains
                     job%mass_raw   = chain_mass(eo_here+1)
                 endif
             else
-                call job%recop%end_accum(.true.)
+                call job%recop%end_accum(.true., keep_rhs=sphere_replay .and. job%solve_kind == 'base')
             endif
             call job%recop%set_op_mode(REC_OP_KERNEL)
             job%time_finalize = real(toc(t_phase),dp)

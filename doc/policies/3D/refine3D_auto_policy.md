@@ -29,7 +29,7 @@ the refinement iterations are delegated to `commander_refine3D`.
 - `incrreslim=no`
 
 NU volume filtering is independent of `incrreslim`. Since 2026-09-18 there
-is one NU competition for every workflow: the static ladder `[20,15,12,10,8,6,5,4]` A capped at `fsc/1.5` of the base pair, with the ML-regularized pair as one more member beside the finest rung, competing with it at zero prior cost once its FSC=0.143 is at or beyond that rung (`ml_reg=yes`; 2026-09-19), and the finest member of the bank as the matching handoff -- the ed36eb4c solve3D machinery, the only NU mechanism since 2026-09-18 ([nonuniform filtering policy](../NU/nonuniform_filtering_policy.md) sections 8, 10, 12). The
+is one NU competition for every workflow: the static ladder `[20,15,12,10,8,6,5,4]` A capped at `fsc/1.5` of the spherical diagnostic pair, with the ML-regularized pair as one more member beside the finest rung, competing with it at zero prior cost once its FSC=0.143 is at or beyond that rung (`ml_reg=yes`; 2026-09-19), and the finest member of the bank as the matching handoff -- the ed36eb4c solve3D machinery, the only NU mechanism since 2026-09-18 ([nonuniform filtering policy](../NU/nonuniform_filtering_policy.md) sections 8, 10, 12). The
 `nu_refine=yes` shell walk that refine3D_auto used until 2026-09-16, and
 the generated dense ladder that replaced it until 2026-09-18, are gone.
 Bootstrap NU filtering never uses the generic parsed
@@ -60,8 +60,8 @@ restores the global registration pass of section 5.
 With `automsk=density|nu|order`, the lagged density envelope supports the
 base and regularized PCG solves. It is generated from low-passed density
 at `envmsklp` and dilated by at least `ENVMSKWIDTH_A_MIN` (7.5 A) by default.
-FSC is measured directly from the base halves and the resolution report names
-their solve support. `envmsklp` defaults to `ENVMSKLP_DEFAULT` (20 A).
+The bootstrap and subsequent iterations measure FSC from prior-free spherical PCG halves.
+The resolution report records `support=sphere`. `envmsklp` defaults to `ENVMSKLP_DEFAULT` (20 A).
 The `amsklp` parameter controls the
 NU-evidence smoothing scale. Its null is designated on the density
 envelope's dilation ring rather than estimated from the constrained pair.
@@ -94,7 +94,12 @@ box and sampling match the current run.
 `refine3D_auto` always runs a `reconstruct3D` startup pass, after seeding
 sigmas from the particle power spectra (`calc_pspec`), and uses its
 `vol_state01.mrc` as the initial reference. A starting volume, when available,
-enters that pass only as its `vol1` (the lag-one reference).
+enters that pass as its `vol1` (the lag-one reference). Each supplied external
+half is normalized and soft-sphere masked on its input grid for a quality
+check. At least one FSC shell must reach 0.9 for the pair to be accepted.
+The bootstrap measures the operational FSC from particles on the working
+sphere. Both solves share one particle read and fold when the reference
+uses a density window. Startup reuses that certified FSC for registration.
 
 With `sigma2_anneal=yes` (the default) refine3D_auto and refine3D_local score
 against the log-smoothed spectra the refinement starts from and reach
@@ -154,7 +159,7 @@ incumbent's direction among them, so a particle moves only when a better
 pose exists under the current objective; `prob` until 2026-09-17, whose
 sampled assignment re-basins particles at random wherever the probability
 table is flat), every active particle regardless of the sampling policy, matched against the masked startup references and
-band-limited at the resolution where the startup pair's FSC falls below
+band-limited at the resolution where the spherical startup FSC falls below
 `regpass_fsc` (default 0.143). The rationale: previous poses are a fixed point
 of the previous objective at the full band; the solvent-mask constraint on
 the references is a new objective, and a neighbourhood search at the full
@@ -206,7 +211,8 @@ already provides that reference. After cropped registration, a preliminary
 native-box reconstruction provides it for the final map and its FSC.
 With `automsk=nu|order`, fresh spherical native halves supply the NU evidence
 and order labels. The selected native mask or density fallback constrains the
-final base and replay, and the final base halves supply the FSC.
+final base and replay. The native report measures the full-box pair directly,
+the same pair through the density mask, and the automask-supported pair directly.
 
 Final delivery writes both classical displays and, for a usable prior-free
 pair and FSC crossing, the NU density and cutoff map. The final fixed-support

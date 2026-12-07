@@ -129,6 +129,7 @@ contains
         call xrefine3D%execute(cline_pose_init)
         call validate_pose_initialized_states(params%projfile, size(reference_vols), nsample_pose_init, l_all)
         cline_checkpoint = cline_pose_init
+        call cline_checkpoint%set('sphere_fsc','yes')
         call cline_checkpoint%set('prg',         'reconstruct3D')
         call cline_checkpoint%set('objfun',      'cc')
         call cline_checkpoint%set('postprocess', 'no')

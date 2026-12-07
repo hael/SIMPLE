@@ -1,6 +1,8 @@
 !@descr: versioned binary persistence and transaction primitives for canonical sigma2 state
 module simple_sigma2_state_file
 use, intrinsic :: iso_fortran_env, only: int8, int32, int64, real32, real64
+use simple_file_digest, only: sigma2_state_digest_file => file_digest, sigma2_state_digest_begin => digest_begin, &
+    &sigma2_state_digest_integer => digest_integer, sigma2_state_digest_text => digest_text
 use simple_fileio, only: get_fpath, fopen, fclose
 use simple_string, only: string
 use simple_syslib, only: file_exists, simple_sync_file, simple_sync_dir, simple_atomic_replace
@@ -43,8 +45,6 @@ integer(int64), parameter :: STATE_HEADER_BYTES = 512_int64
 integer(int64), parameter :: RANGE_HEADER_BYTES = 256_int64
 integer,        parameter :: STATE_NWORDS       = 32
 integer,        parameter :: RANGE_NWORDS       = 16
-integer(int64), parameter :: FNV_OFFSET         = int(z'CBF29CE484222325', int64)
-integer(int64), parameter :: FNV_PRIME          = int(z'00000100000001B3', int64)
 
 integer, parameter :: W_VERSION       = 1, W_HEADER_BYTES=2, W_REAL_BYTES=3, W_KFROM=4, W_KTO=5
 integer, parameter :: W_NPTCLS        = 6, W_BOX=7, W_NGROUPS=8, W_GROUPING=9, W_GENERATION=10
@@ -728,39 +728,6 @@ contains
         message = ''
     end subroutine sigma2_state_read_local_range_rows
 
-    pure integer(int64) function fnv_integer(seed, value, nbytes) result(hash)
-        integer(int64), intent(in) :: seed, value
-        integer,        intent(in) :: nbytes
-        integer :: i
-        hash = seed
-        do i = 0, nbytes-1
-            hash = ieor(hash, ibits(value, 8*i, 8))
-            hash = hash * FNV_PRIME
-        enddo
-    end function fnv_integer
-
-    pure integer(int64) function sigma2_state_digest_begin() result(hash)
-        hash = FNV_OFFSET
-    end function sigma2_state_digest_begin
-
-    pure subroutine sigma2_state_digest_text(hash, text)
-        integer(int64),   intent(inout) :: hash
-        character(len=*), intent(in)    :: text
-        integer :: i
-        do i = 1, len_trim(text)
-            hash = ieor(hash, int(iachar(text(i:i)),int64))
-            hash = hash * FNV_PRIME
-        enddo
-        hash = ieor(hash, int(10,int64))
-        hash = hash * FNV_PRIME
-    end subroutine sigma2_state_digest_text
-
-    pure subroutine sigma2_state_digest_integer(hash, value)
-        integer(int64), intent(inout) :: hash
-        integer,        intent(in)    :: value
-        hash = fnv_integer(hash, int(value,int64), 8)
-    end subroutine sigma2_state_digest_integer
-
     !> Generation of a structurally valid committed sigma2 artifact, 0 when invalid.
     !! The manifest does not compare header or payload checksums.
     integer(int64) function sigma2_state_artifact_signature( fname ) result( signature )
@@ -775,60 +742,5 @@ contains
         if( status /= 0 .or. header%state /= SIGMA2_STATE_COMMITTED ) return
         signature = header%generation
     end function sigma2_state_artifact_signature
-
-    !> FNV-1a 64 over the bytes of a file (8-byte words, then the tail), 0 when unreadable
-    integer(int64) function sigma2_state_digest_file( fname ) result( digest )
-        class(string), intent(in) :: fname
-        integer,        parameter   :: CHUNK = 65536
-        integer(int64), allocatable :: words(:)
-        integer(int64)              :: fsize, pos, nwords, i
-        integer(int8)               :: tail(8)
-        integer                     :: funit, io_stat, ntail, j
-        digest = 0_int64
-        if( .not. file_exists(fname) ) return
-        inquire(file=fname%to_char(), size=fsize)
-        if( fsize < 0 ) return
-        call fopen(funit, file=fname, status='OLD', action='READ', access='STREAM', iostat=io_stat)
-        if( io_stat /= 0 ) return
-        digest = sigma2_state_digest_begin()
-        allocate(words(CHUNK))
-        pos    = 1
-        nwords = fsize / 8_int64
-        do while( nwords > 0 )
-            i = min(int(CHUNK,int64), nwords)
-            read(funit, pos=pos, iostat=io_stat) words(1:i)
-            if( io_stat /= 0 )then
-                digest = 0_int64
-                exit
-            endif
-            do j = 1, int(i)
-                call digest_word(digest, words(j))
-            enddo
-            pos    = pos + 8_int64*i
-            nwords = nwords - i
-        enddo
-        ntail = int(fsize - 8_int64*(fsize/8_int64))
-        if( digest /= 0_int64 .and. ntail > 0 )then
-            read(funit, pos=pos, iostat=io_stat) tail(1:ntail)
-            if( io_stat /= 0 )then
-                digest = 0_int64
-            else
-                do j = 1, ntail
-                    call sigma2_state_digest_integer(digest, int(tail(j)))
-                enddo
-            endif
-        endif
-        call fclose(funit)
-        if( digest /= 0_int64 ) call sigma2_state_digest_integer(digest, int(mod(fsize, 2147483647_int64)))
-        if( digest == 0_int64 .and. io_stat == 0 ) digest = 1_int64
-    end function sigma2_state_digest_file
-
-    subroutine digest_word( digest, word )
-        integer(int64), intent(inout) :: digest
-        integer(int64), intent(in)    :: word
-        call sigma2_state_digest_integer(digest, int(ibits(word, 0, 31)))
-        call sigma2_state_digest_integer(digest, int(ibits(word, 31, 31)))
-        call sigma2_state_digest_integer(digest, int(ibits(word, 62, 2)))
-    end subroutine digest_word
 
 end module simple_sigma2_state_file

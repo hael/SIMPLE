@@ -60,7 +60,7 @@ contains
         use simple_refine3D_fnames,     only: refine3D_state_vol_fbody, refine3D_state_vol_fname
         use simple_sigma2_state_file,   only: sigma2_state_digest_file
         use simple_string_utils,        only: fmt_dec, log_item
-        use simple_halfmap_diagnostics, only: read_support_provenance
+        use simple_halfmap_diagnostics, only: read_support_provenance, spherical_fsc_valid
         use simple_refine3D_provenance, only: refine3D_provenance, REFSET_OK, REFSET_LEGACY, &
             &provenance_file, provenance_pending_file
         class(string),     intent(in)           :: volume, fsc_file
@@ -166,6 +166,12 @@ contains
             if( file_exists(curve_file) )then
                 fsc = file2rarr(curve_file)
                 if( size(fsc) /= fdim(box)-1 ) deallocate(fsc)
+            endif
+        endif
+        if( present(iterative) )then
+            if( iterative .and. params%oritype == 'ptcl3D' )then
+                if( .not. allocated(fsc) .or. .not. spherical_fsc_valid(curve_file,state,box,smpd, &
+                    &params%mskdiam,params%msk_crop) ) THROW_HARD('particle iteration display requires its spherical FSC')
             endif
         endif
         if( .not. allocated(fsc) .and. pair )then

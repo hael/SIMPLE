@@ -16,7 +16,7 @@ today.
 
 Nonuniform filtering is a volume-domain regularization feature. It selects a
 local low-pass limit inside spherical `mskdiam` support and writes NU-filtered
-derived references (`simple_nu_state_filter`, run by the PCG master). Given the base pair's FSC=0.143 resolution its
+derived references (`simple_nu_state_filter`, run by the PCG master). Given the spherical iteration pair's FSC=0.143 resolution its
 candidate bank is cut at `fsc/1.5` (section 8). The finest member of the bank,
 not the finest selected label, is the matching bandwidth handed to later
 iterations (section 12).
@@ -87,7 +87,7 @@ to `_nu_filt` products, and uses its lagged artifact for early consumers;
 density is the fallback.
 
 Global reconstruction uses the density envelope for all active automask modes.
-The FSC=0.143 resolution measured from the prior-free base halves sets the NU
+In particle refinement the FSC=0.143 resolution of the spherical PCG halves sets the NU
 bank cap and the auxiliary member's admission. The envelope smoothing scale
 is `envmsklp` (default 20 A). NU evidence smoothing uses `amsklp`.
 
@@ -135,7 +135,7 @@ the state has been calculated.
 
 For each state, the PCG master then:
 
-1. calculates radial FSC and cFAR directly from the prior-free base halves
+1. calculates radial FSC and cFAR from the prior-free spherical halves for particle iterations
 2. writes the merged/base state volumes
 3. plans the NU-evidence envelope action
 4. configures spherical NU support from `mskdiam`
@@ -536,12 +536,11 @@ Reference preparation applies ordinary spherical soft support first. Assembly
 then applies density under `automsk=density` or valid NU evidence under
 `automsk=nu`, with density fallback, before projection.
 
-## 12. Base-Half FSC and Matching-Bandwidth Handoff
+## 12. Half-Map FSC and Matching-Bandwidth Handoff
 
-The radial FSC is calculated directly from the prior-free base halves before NU filtering.
+During particle refinement, the radial FSC comes directly from the spherical cold solve before NU filtering.
 
-The reported curve is `fsc_stateNN.bin` and its text resolution report; no
-unmasked, masked or randomized diagnostic curves are written.
+The iteration writes `fsc_stateNN.bin` with its `.sphere` provenance and a text resolution report.
 
 FSC estimation and NU filtering have separate bandwidth roles. The FSC
 enters the bank as its cap (`fsc/1.5`, section 8) and as the auxiliary

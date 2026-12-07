@@ -56,6 +56,11 @@ contains
         call test_trailing_weight_identity()
         call test_empty_state_carried()
         call test_request_settings()
+        call test_iteration_fsc('no',      .false.)
+        call test_iteration_fsc('density', .false.)
+        call test_iteration_fsc('density', .true.)
+        call test_iteration_fsc('order',   .false.)
+        call test_iteration_fsc('nu',      .true.)
         call test_final_shell_geometry()
         call test_native_final_support()
         call simple_chdir(root)
@@ -226,6 +231,132 @@ contains
         call cline%kill
     end subroutine run_rec3D
 
+    !> Replay the same cropped particle observations with a focus window and with
+    !! a sphere. Only the latter half-map pair may provide the operational curve.
+    subroutine test_iteration_fsc(mode,ml)
+        use simple_fileio, only: file2rarr, arr2file
+        use simple_refine3D_strategy, only: ensure_spherical_startup
+        use simple_parameters, only: parameters
+        use simple_halfmap_diagnostics, only: spherical_fsc_valid, certify_spherical_fsc
+        use simple_refine3D_fnames, only: refine3D_fsc_fname
+        use simple_sigma2_bootstrap, only: ensure_sigma2_for_iteration
+        character(len=*), intent(in) :: mode
+        logical, intent(in) :: ml
+        integer, parameter :: BOX = 32
+        real, parameter :: SMPD = FLEX_PHANTOM_SMPD*FLEX_PHANTOM_BOX/BOX
+        character(len=12), parameter :: KEYS(*) = [character(len=12) :: 'automsk','objfun','state','box_crop','maxits_rec', &
+            &'ml_reg','filt_mode']
+        character(len=12) :: args(size(KEYS)), window_key, window_file
+        character(len=*), parameter :: SUFFIX(2) = [character(len=11) :: '_even_unfil','_odd_unfil']
+        logical :: seeded
+        class(image), allocatable :: even,odd
+        class(cmdline), allocatable :: restart
+        class(parameters), allocatable :: params,default_params
+        class(sp_project), allocatable :: project
+        type(string) :: curve,half
+        real, allocatable :: oracle(:),measured(:),focused(:)
+        integer :: i
+        allocate(even,odd,restart)
+        args = [character(len=12) :: 'no','cc','1','32','2','no','none']
+        if( ml )then
+            args(2) = 'euclid'
+            args(6) = 'yes'
+        endif
+        call make_project('sphere_fsc_'//mode//'_'//trim(args(6)), [(conformer(i), i=1,FLEX_PHANTOM_NPTCLS)])
+        if( ml )then
+            call restart%set('nthr',NTHR)
+            call ensure_sigma2_for_iteration(restart,string('phantom.simple'),'ptcl3D',1,FLEX_PHANTOM_BOX, &
+                &FLEX_PHANTOM_SMPD,'ITERATION FSC TEST',seeded)
+        endif
+        call run_rec3D(.false.,KEYS,args)
+        call even%new([BOX,BOX,BOX],SMPD)
+        call odd%new([BOX,BOX,BOX],SMPD)
+        half = state_map_fname(1,'_even_unfil')
+        call even%read(half)
+        call odd%read(state_map_fname(1,'_odd_unfil'))
+        call even%fft
+        call odd%fft
+        allocate(oracle(BOX/2))
+        call even%fsc(odd,oracle)
+        if( mode == 'no' )then
+            window_key = 'mskfile'
+            window_file = 'window.mrc'
+            call even%new([FLEX_PHANTOM_BOX,FLEX_PHANTOM_BOX,FLEX_PHANTOM_BOX],FLEX_PHANTOM_SMPD)
+            even = 1.
+            call even%write(string(trim(window_file)))
+        else
+            ! Freeze the lagged density. Each reconstruction derives the same support from it.
+            window_key = 'vol1'
+            window_file = 'lagged.mrc'
+            call simple_copy_file(truth(1),string(trim(window_file)))
+        endif
+        args(1) = mode
+        if( mode == 'nu' .or. mode == 'order' ) args(7) = 'nonuniform'
+        call run_rec3D(.false.,[KEYS,window_key],[args,window_file])
+        curve = refine3D_fsc_fname(1)
+        focused = file2rarr(curve)
+        call assert_true(maxval(abs(focused-oracle)) > 1.e-3,mode//' supported negative control differs from spherical FSC')
+        call assert_false(spherical_fsc_valid(curve,1,BOX,SMPD,FLEX_PHANTOM_MSKDIAM),'focused FSC is ineligible for restart')
+        do i=1,2
+            call simple_copy_file(state_map_fname(1,trim(SUFFIX(i))),string('fresh'//trim(SUFFIX(i))//'.mrc'))
+        enddo
+        call run_rec3D(.false.,[KEYS,window_key,'sphere_fsc  '],[args,window_file,'yes         '])
+        measured = file2rarr(curve)
+        call assert_true(all(abs(measured-oracle) < 1.e-5),'every iteration FSC shell agrees with a separate spherical solve')
+        do i=1,2
+            call assert_true(files_identical(state_map_fname(1,trim(SUFFIX(i))),string('fresh'//trim(SUFFIX(i))//'.mrc')), &
+                &mode//' '//trim(SUFFIX(i))//' equals a fresh cold solve on its support')
+        enddo
+        if( ml .and. mode == 'density' )then
+            call assert_false(files_identical(half,state_map_fname(1,'_even')), 'ML replay produces a regularized half')
+        endif
+        call even%kill
+        call odd%kill
+        if( mode /= 'no' ) return
+        ! Replace the certified bytes with the focused curve, keeping its length,
+        ! state name and the old certificate. Exercise the actual restart decision.
+        call arr2file(focused,curve)
+        allocate(params,project)
+        call restart%set('prg','refine3D')
+        call restart%set('projfile','phantom.simple')
+        call restart%set('mkdir','no')
+        call restart%set('pgrp','c1')
+        call restart%set('nthr',NTHR)
+        call restart%set('nstates',NSTATES)
+        call restart%set('box_crop',BOX)
+        call restart%set('maxits_rec',2)
+        call restart%set('mskdiam',FLEX_PHANTOM_MSKDIAM)
+        call restart%set('objfun','cc')
+        call restart%set('oritype','ptcl3D')
+        call params%new(restart)
+        call project%read(params%projfile)
+        call ensure_spherical_startup(params,restart,project,BOX,SMPD)
+        measured = file2rarr(curve)
+        call assert_true(all(abs(measured-oracle) < 1.e-5),'startup reconstructs every spherical FSC shell')
+        call assert_true(files_identical(half,string('fresh_even_unfil.mrc')),'startup preserves the saved reference half')
+        ! The auto wrapper can request the native grid from parameters initialized on a crop.
+        ! CLI zero resolves to the box default. Certify wrong-radius curves with otherwise matching metadata.
+        allocate(default_params)
+        call restart%set('mskdiam',0.)
+        call default_params%new(restart)
+        call assert_true(default_params%mskdiam > 0.,'zero CLI diameter resolves to the native box default')
+        do i=1,NSTATES
+            curve = refine3D_fsc_fname(i)
+            call certify_spherical_fsc(curve,i,FLEX_PHANTOM_BOX,FLEX_PHANTOM_SMPD,default_params%mskdiam, &
+                &1,default_params%msk_crop)
+        enddo
+        call ensure_spherical_startup(default_params,restart,project,FLEX_PHANTOM_BOX,FLEX_PHANTOM_SMPD)
+        do i=1,NSTATES
+            curve = refine3D_fsc_fname(i)
+            call assert_true(spherical_fsc_valid(curve,i,FLEX_PHANTOM_BOX,FLEX_PHANTOM_SMPD,default_params%mskdiam, &
+                &default_params%msk),'startup replaces a wrong-radius certificate on the native grid')
+            measured = file2rarr(curve)
+            call assert_int(FLEX_PHANTOM_BOX/2,size(measured),'zero-diameter startup writes every native shell')
+        enddo
+        call project%kill
+        call restart%kill
+    end subroutine test_iteration_fsc
+
     ! A real cosine at each of the independent axial frequencies gives one exact
     ! correlation per shell. Flip the sign beyond shell 16 to plant the crossing.
     subroutine test_final_shell_geometry()
@@ -300,6 +431,7 @@ contains
             &'cropped geometry cannot validate a native final report')
         call assert_false(final_fsc_valid(string('.'),1,params%box,params%smpd_crop), &
             &'equal dimensions with the wrong pixel size cannot validate a native final report')
+        call test_invalid_pending_report(params%box,params%smpd)
         allocate(ones)
         call ones%new([params%box,params%box,params%box],params%smpd)
         ones = 1.
@@ -377,6 +509,38 @@ contains
         call stage%kill
         call project%kill
     end subroutine test_native_final_support
+
+    ! Exercise the report reader against a real native set, without changing the published TSV.
+    subroutine test_invalid_pending_report(box,smpd)
+        use simple_final_halfmaps, only: final_fsc_valid
+        use simple_fileio, only: fopen, fclose, del_file
+        use simple_defs_solve3D, only: FINAL_FSC_SUFFIX
+        integer, intent(in) :: box
+        real, intent(in) :: smpd
+        type(string) :: report
+        character(len=512) :: line
+        character(len=28), parameter :: faults(3) = [character(len=28) :: 'invalid density digest', &
+            &'truncated shell table', 'missing FSC in a shell row']
+        integer :: original, pending, status, trial
+        report = 'rec_final_state01'//FINAL_FSC_SUFFIX
+        do trial = 1,3
+            call fopen(original,file=report,status='old',action='read')
+            call fopen(pending,file=report//'.pending',status='replace',action='write')
+            do
+                read(original,'(A)',iostat=status) line
+                if( status /= 0 ) exit
+                if( trial == 1 .and. index(line,'# density_digest=') == 1 ) line = '# density_digest=unreadable'
+                if( trial == 3 .and. line(1:1) == ' ' ) line = line(:index(line,achar(9),back=.true.))//'/'
+                write(pending,'(A)') trim(line)
+                if( trial == 2 .and. index(line,'frequency_A^-1') == 1 ) exit ! truncated at the header
+            enddo
+            call fclose(original)
+            call fclose(pending)
+            call assert_false(final_fsc_valid(string('.'),1,box,smpd,pending=.true.), &
+                &trim(faults(trial))//' prevents publication')
+        enddo
+        call del_file(report//'.pending')
+    end subroutine test_invalid_pending_report
 
     !> 0/1 weights equal to the hard labels give the hard run's state maps and half maps byte for byte, also
     !! when every third particle carries w_other for the other state: a weight outside the particle's 95% of

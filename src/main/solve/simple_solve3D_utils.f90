@@ -293,6 +293,7 @@ contains
     ! and is deliberately not part of this interface.
     subroutine apply_refine3D_reconstruction_controls( child_cline )
         class(cmdline), intent(inout) :: child_cline
+        if( .not. l_cavgs_mode ) call child_cline%set('sphere_fsc','yes')
         if( cline_refine3D%defined('maxits_rec') )then
             call child_cline%set('maxits_rec', cline_refine3D%get_iarg('maxits_rec'))
         endif

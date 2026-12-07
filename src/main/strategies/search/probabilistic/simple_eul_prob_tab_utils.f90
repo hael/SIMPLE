@@ -2917,9 +2917,11 @@ contains
     !! bounded by the matching low-pass limit when one is set (lp > 0); a state without an FSC file gets no cone.
     !! The rim limits are reported unless l_report is false (a distributed part, whose log the next schedule wipes;
     !! its master reports the same cone from the same files)
-    function insert_cone_from_fsc( nstates, box, smpd, mskdiam, lp, l_report ) result( cone )
-        integer,           intent(in)           :: nstates, box
-        real,              intent(in)           :: smpd, mskdiam, lp
+    function insert_cone_from_fsc( params, lp, l_report ) result( cone )
+        use simple_parameters, only: parameters
+        use simple_halfmap_diagnostics, only: spherical_fsc_valid
+        class(parameters), intent(in) :: params
+        real,              intent(in)           :: lp
         logical,           optional, intent(in) :: l_report
         type(prob_insert_cone)        :: cone
         real,             allocatable :: res05(:), fsc(:), res(:)
@@ -2931,11 +2933,14 @@ contains
         character(len=:), allocatable :: label
         ll_report = .true.
         if( present(l_report) ) ll_report = l_report
-        allocate(res05(nstates), source=0.)
-        res = get_resarr(box, smpd)
-        do s = 1,nstates
+        allocate(res05(params%nstates), source=0.)
+        res = get_resarr(params%box_crop, params%smpd_crop)
+        do s = 1,params%nstates
             fname = refine3D_fsc_fname(s)
             if( .not. file_exists(fname) ) cycle
+            if( params%oritype == 'ptcl3D' )then
+                if( .not. spherical_fsc_valid(fname,s,params%box_crop,params%smpd_crop,params%mskdiam,params%msk_crop) ) cycle
+            endif
             fsc = file2rarr(fname)
             if( size(fsc) < 1 .or. size(fsc) > size(res) ) cycle
             call get_resolution(fsc, res(:size(fsc)), fsc05, fsc0143)
@@ -2943,14 +2948,14 @@ contains
             if( lp > 0. ) res05(s) = min(res05(s), lp)
             deallocate(fsc)
         enddo
-        call cone%new(res05, mskdiam, smpd)
-        do s = 1,nstates
+        call cone%new(res05, params%mskdiam, params%smpd)
+        do s = 1,params%nstates
             if( .not. ll_report ) exit
             if( cone%get_angle(s) < 0. ) cycle
             write(limit,'(F32.2)') res05(s)
             write(angle,'(F32.2)') cone%get_angle(s)
-            write(shift,'(F32.2)') res05(s) / smpd
-            if( nstates > 1 )then
+            write(shift,'(F32.2)') res05(s) / params%smpd
+            if( params%nstates > 1 )then
                 label = 'INSERTION CONE (STATE '//int2str(s)//')'
             else
                 label = 'INSERTION CONE'

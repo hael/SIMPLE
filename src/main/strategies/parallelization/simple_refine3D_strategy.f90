@@ -17,7 +17,7 @@ use simple_strategy_sigma2,     only: prepare_canonical_sigma_update, prepare_ca
     &report_sigma2_anchor, read_sigma2_bench_counts, commit_sigma2_exec
 use simple_rec3D_exec,  only: rec3D_master_exec, rec3D_master_nthr, &
     &rec_assemble_bench, write_rec_assemble_bench, remove_rec_raw_files
-use simple_halfmap_diagnostics, only: rename_support_provenance
+use simple_halfmap_diagnostics, only: rename_support_provenance, spherical_fsc_valid
 use simple_syslib,              only: get_peak_rss_bytes
 use simple_strategy3D_cont,     only: check_cont_seeds
 use simple_refine3D_startup,    only: refine3D_startup
@@ -26,7 +26,7 @@ implicit none
 
 public :: refine3D_strategy, refine3D_inmem_strategy, refine3D_distr_strategy
 public :: create_refine3D_strategy
-public :: strip_refine3D_search_only_args
+public :: ensure_spherical_startup, strip_refine3D_search_only_args
 public :: stage_refine3D_local_references, stage_refine3D_local_chain, stage_refine3D_local_sigma2
 public :: select_refine3D_state_rows
 public :: run_all_refine3D_staging_tests
@@ -285,7 +285,7 @@ contains
         &support_verified, staged_vol, reused_derivatives )
         use simple_refine3D_fnames,     only: refine3D_startvol_fname
         use simple_imghead,             only: find_ldim_nptcls, find_img_smpd
-        use simple_halfmap_diagnostics, only: copy_support_provenance, remove_support_provenance, write_base_halfmap_fsc
+        use simple_halfmap_diagnostics, only: copy_support_provenance, remove_support_provenance
         use simple_refine3D_provenance, only: provenance_file, provenance_pending_file, local_import_marker, refine3D_provenance
         class(parameters),          intent(in)    :: params
         class(sp_project),          intent(inout) :: project
@@ -299,7 +299,7 @@ contains
         type(string)                :: staged_fsc, stale, bases(3)
         real                        :: source_smpd, align_lp
         character(len=STDLEN)       :: message
-        integer                     :: fsc_box, fsc_bytes, n, dims(3), i
+        integer                     :: n, dims(3), i
         source_vol = reference%get_anchor()
         source_even = add2fbody(source_vol, MRC_EXT, '_even')
         source_odd  = add2fbody(source_vol, MRC_EXT, '_odd')
@@ -338,7 +338,22 @@ contains
         if( file_exists(stale) ) call del_file(stale)
         stale = local_import_marker(staged_vol)
         if( file_exists(stale) ) call del_file(stale)
-        reused_derivatives = stage_reference_derivatives(params, reference, staged_vol, align_lp, message)
+        call find_ldim_nptcls(source_vol, dims, n)
+        source_smpd = find_img_smpd(source_vol)
+        reused_derivatives = .false.
+        staged_fsc = refine3D_fsc_fname(1)
+        if( spherical_fsc_valid(source_fsc_fname,1,dims(1),source_smpd,params%mskdiam) )then
+            if( simple_abspath(source_fsc_fname) /= simple_abspath(staged_fsc,check_exists=.false.) )then
+                call simple_copy_file(source_fsc_fname,staged_fsc)
+                call simple_copy_file(source_fsc_fname//'.sphere',staged_fsc//'.sphere')
+            endif
+            call project%add_fsc2os_out(staged_fsc,1,dims(1))
+            reused_derivatives = stage_reference_derivatives(params, reference, staged_vol, align_lp, message)
+        else
+            call del_file(staged_fsc//'.sphere')
+            call project%remove_entry_from_osout('fsc',1)
+            message = 'startup requires a spherical particle solve'
+        endif
         if( reused_derivatives )then
             call project%os_ptcl3D%set_all2single('lp', align_lp)
             call project%os_ptcl3D%set_all2single('lp_est', align_lp)
@@ -347,21 +362,7 @@ contains
             call simple_touch(local_import_marker(staged_vol))
             write(logfhandle,'(A)') '>>> REFINE3D_LOCAL BASE-HALF FALLBACK: '//trim(message)
         endif
-        call find_ldim_nptcls(source_vol, dims, n)
-        source_smpd = find_img_smpd(source_vol)
-        staged_fsc = refine3D_fsc_fname(1)
-        fsc_box = dims(1)
-        fsc_bytes = 0
-        if( file_exists(source_fsc_fname) ) inquire(file=source_fsc_fname%to_char(), size=fsc_bytes)
-        if( fsc_bytes > 0 )then
-            ! An in-place continuation already owns this FSC; replacing it would truncate the source.
-            if( simple_abspath(source_fsc_fname) /= simple_abspath(staged_fsc, check_exists=.false.) ) &
-                &call simple_copy_file(source_fsc_fname, staged_fsc)
-        else
-            call write_base_halfmap_fsc(source_even, source_odd, dims, source_smpd, staged_fsc)
-        endif
         call project%add_vol2os_out(staged_vol, source_smpd, 1, 'vol', box=dims(1))
-        call project%add_fsc2os_out(staged_fsc, 1, fsc_box)
         call source_even%kill
         call source_odd%kill
         call staged_even%kill
@@ -597,6 +598,83 @@ contains
         call strip_sigma2_anneal_args(cline)
     end subroutine strip_refine3D_search_only_args
 
+    !> Resolve the operational FSC before a master or worker can use one. A legacy
+    !! or final curve is rebuilt with particle weights and a cold spherical PCG solve.
+    subroutine ensure_spherical_startup(params,cline,project,box,smpd,require_curve)
+        use simple_magic_boxes, only: cropped_mask_radius
+        use simple_commanders_rec, only: commander_rec3D
+        use simple_sigma2_bootstrap, only: ensure_sigma2_for_iteration
+        class(parameters), intent(in) :: params
+        class(cmdline), intent(in) :: cline
+        class(sp_project), intent(inout) :: project
+        integer, intent(in) :: box
+        real, intent(in) :: smpd
+        type(cmdline) :: child
+        type(commander_rec3D) :: rec
+        integer :: s
+        real :: radius
+        logical, optional, intent(in) :: require_curve
+        logical :: rebuild,rebuilt_sigma,need_curve
+        type(string) :: curve
+        if( params%oritype /= 'ptcl3D' ) return
+        need_curve = .not. cline%defined('lp') .or. params%continue == 'yes'
+        if( present(require_curve) ) need_curve = need_curve .or. require_curve
+        ! The auto wrapper chooses its working grid after constructing params.
+        radius = params%msk_crop
+        if( box /= params%box_crop .and. .not. cline%defined('msk_crop') ) &
+            &radius = cropped_mask_radius(params%msk,params%box,box)
+        rebuild = .false.
+        do s = 1,params%nstates
+            curve = refine3D_fsc_fname(s)
+            if( spherical_fsc_valid(curve,s,box,smpd,params%mskdiam,radius) ) cycle
+            if( .not. need_curve .and. .not. file_exists(curve) ) cycle
+            if( project%os_ptcl3D%get_pop(s,'state') == 0 .and. .not. params%l_m_estimator_flex ) cycle
+            rebuild = .true.
+        enddo
+        if( .not. rebuild ) return
+        write(logfhandle,'(A)') '>>> STARTUP FSC: rebuilding from particles with spherical PCG support'
+        child = cline
+        call strip_refine3D_search_only_args(child)
+        call child%set('prg','reconstruct3D')
+        call child%set('sphere_fsc','startup')
+        call child%set('mkdir','no')
+        call child%set('automsk','no')
+        call child%set('objfun',trim(params%objfun))
+        call child%set('ml_reg','no')
+        call child%set('atm_prior','no')
+        call child%set('filt_mode','none')
+        call child%set('postprocess','no')
+        call child%set('box_crop',box)
+        call child%set('smpd_crop',smpd)
+        call child%set('maxits_rec',params%maxits_rec)
+        call child%set('rtol',params%rtol)
+        call child%delete('mskfile')
+        call child%delete('continue')
+        call child%delete('trail_rec')
+        call child%delete('trail_seed')
+        call child%delete('frozen_seed')
+        call child%delete('frozen_carry')
+        call child%delete('update_frac')
+        call child%delete('part')
+        if( params%cc_objfun == OBJFUN_EUCLID )then
+            call ensure_sigma2_for_iteration(child,params%projfile,params%oritype,max(1,params%which_iter), &
+                &params%box,params%smpd,'SPHERICAL STARTUP',rebuilt_sigma)
+            if( rebuilt_sigma ) call project%read_segment('projinfo',params%projfile)
+        endif
+        call rec%execute(child)
+        call project%read_segment('ptcl3D',params%projfile)
+        do s = 1,params%nstates
+            curve = refine3D_fsc_fname(s)
+            if( spherical_fsc_valid(curve,s,box,smpd,params%mskdiam,radius) )then
+                call project%add_fsc2os_out(curve,s,box)
+            else if( project%os_ptcl3D%get_pop(s,'state') > 0 )then
+                THROW_HARD('missing spherical startup FSC for state '//int2str(s))
+            endif
+        enddo
+        call project%write_segment_inside('out',params%projfile)
+        call child%kill
+    end subroutine ensure_spherical_startup
+
     !> Strategy selection based on command-line shape.
     function create_refine3D_strategy(cline) result(strategy)
         class(cmdline), intent(inout) :: cline
@@ -654,6 +732,9 @@ contains
         real, allocatable :: res(:), fsc(:)
         fsc_file = refine3D_fsc_fname(state)
         if( .not. file_exists(fsc_file) ) return
+        if( params%oritype == 'ptcl3D' )then
+            if( .not. spherical_fsc_valid(fsc_file,state,params%box_crop,params%smpd_crop,params%mskdiam,params%msk_crop) ) return
+        endif
         res = get_resarr(params%box_crop, params%smpd_crop)
         fsc = file2rarr(fsc_file)
         if( size(fsc) == 0 .or. size(fsc) > size(res) )then
@@ -679,6 +760,9 @@ contains
         do state = 1, params%nstates
             fsc_file = refine3D_fsc_fname(state)
             if( .not. file_exists(fsc_file) ) cycle
+            if( params%oritype == 'ptcl3D' )then
+                if( .not. spherical_fsc_valid(fsc_file,state,params%box_crop,params%smpd_crop,params%mskdiam,params%msk_crop) ) cycle
+            endif
             fsc = file2rarr(fsc_file)
             call get_resolution(fsc, res, fsc05, fsc0143)
             res0143s(state) = fsc0143
@@ -1146,6 +1230,7 @@ contains
             call ensure_field_halves(build%spproj, params%oritype, params%projfile)
             call ensure_canonical_sigma2(params, build, cline, startit)
         endif
+        call ensure_spherical_startup(params,cline,build%spproj,params%box_crop,params%smpd_crop)
         ! Keep run-time counters consistent with the new high-level loop
         params%startit    = startit
         params%which_iter = params%startit
@@ -1466,6 +1551,7 @@ contains
         self%cline_commit_sigma2   = cline
         call strip_refine3D_search_only_args(self%cline_rec3D)
         call strip_refine3D_search_only_args(self%cline_commit_sigma2)
+        call self%cline_rec3D%set('sphere_fsc','yes')
         call self%cline_rec3D%set( 'prg', 'reconstruct3D' )
         call self%cline_commit_sigma2%set(   'prg', 'commit_sigma2' )
         ! E/O PARTITIONING (required for consistent e/o reconstructions)
@@ -1487,6 +1573,7 @@ contains
             if( simple_abspath(prev_refine_path,check_exists=.false.) .eq. CWD_GLOB )then
                 do state=1,params%nstates
                     fsc_file  = refine3D_fsc_fname(state)
+                    if( params%oritype == 'ptcl3D' ) cycle
                     if( .not.file_exists(fsc_file)) THROW_HARD('Missing file: '//fsc_file%to_char())
                 end do
                 if( params%l_trail_rec )then
@@ -1504,6 +1591,12 @@ contains
                 ! carry over FSCs
                 do state=1,params%nstates
                     fsc_file  = refine3D_fsc_fname(state)
+                    if( params%oritype == 'ptcl3D' )then
+                        call del_file(fsc_file//'.sphere')
+                        if( .not. spherical_fsc_valid(prev_refine_path//fsc_file,state,params%box_crop, &
+                            &params%smpd_crop,params%mskdiam,params%msk_crop) ) cycle
+                        call simple_copy_file(prev_refine_path//fsc_file//'.sphere',fsc_file//'.sphere')
+                    endif
                     call simple_copy_file(prev_refine_path//fsc_file, fsc_file)
                 end do
                 ! carry over the trailing accumulator chains when present, so a
@@ -1584,6 +1677,7 @@ contains
             call start_shift_state(build%spproj_field, keeps_shift_state(params))
             call build%spproj%write_segment_inside(params%oritype)
         endif
+        call ensure_spherical_startup(params,cline,build%spproj,params%box_crop,params%smpd_crop)
         ! prepare job description
         call cline%gen_job_descr(self%job_descr)
         call self%job_descr%set('prg', 'refine3D')
@@ -1676,7 +1770,7 @@ contains
                 ! the same FSC files, bounded by the command line's limit, into logs the next schedule wipes
                 lp_cone = 0.
                 if( cline%defined('lp') ) lp_cone = cline%get_rarg('lp')
-                insert_cone = insert_cone_from_fsc(params%nstates, params%box, params%smpd, params%mskdiam, lp_cone)
+                insert_cone = insert_cone_from_fsc(params, lp_cone)
                 call insert_cone%kill
             endif
         else if( master_draws_sample3D(params) )then
@@ -1789,7 +1883,7 @@ contains
                                         &' HAS NO RECONSTRUCTION AND NO EARLIER MAP; KEEPING ITS INPUT VOLUME AS REFERENCE'
                                     cycle
                                 endif
-                                call build%spproj%add_fsc2os_out(fsc_file, state, params%box)
+                                call build%spproj%add_fsc2os_out(fsc_file, state, params%box_crop)
                                 call plot_refine3D_state_fsc(params, state, iter)
                                 if( trim(params%oritype).eq.'cls3D' )then
                                     call build%spproj%add_vol2os_out(vol_iter, params%smpd_crop, state, 'vol_cavg')

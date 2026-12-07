@@ -73,8 +73,7 @@ current base pair (maintainer, 2026-11-21). Under `automsk=order` the quantile
 and the core guard use the observed dense set alone, so the exact zero/zero
 voxels a density-constrained PCG pair carries outside its support never enter
 them, and the evidence margin enters only through ranks, so the global noise
-normalisation cancels. Iterative PCG holds its support before it solves, so its FSC
-is taken on the lag-one density envelope inside the estimator.
+normalisation cancels. Iteration FSC uses prior-free PCG halves solved on the soft sphere at `msk_crop`.
 
 When no usable lagged NU mask exists, `automsk=nu` uses the conservative
 density envelope. A PCG base solve with neither a NU artifact nor a prior
@@ -127,12 +126,23 @@ neither automatic envelope replaces that domain.
 
 ## FSC
 
-The reconstruction never performs phase randomization or post-hoc FSC
-masking. It reports the FSC of the prior-free base halves on their installed
-support. A shared mask can still bias that FSC; the method is therefore
-reported explicitly rather than presented as a solvent-corrected curve.
+Every particle refinement iteration measures radial FSC and cFAR directly from even and odd
+PCG solutions on the `mskdiam` sphere at the working grid. Both halves start at zero and receive
+the ordinary base-solve budget. The FFT sees one soft output window per half. All FSC consumers
+use this curve, including the ML prior, NU bank, matching, plots and stage resolution limits.
 
-Refinement resolution reports include an `FSC MODE` record for the support used by the measured pair. Native final reports can also name the selected NU or order support.
+A spherical base pair provides the measurement directly. With a density or explicit solve window,
+the master solves the same accumulated observations on the sphere, restores the map support
+and cold-solves the reference pair. This includes fractional weights, trailing sums and frozen
+add-on contributions. Resolution reports identify the measurement as `support=sphere`.
+The volume support sidecar identifies the window used for the shipped map.
+
+Startup and continuation check the state, grid, sphere and binary FSC digest before reuse.
+A required curve with missing or incompatible provenance is reconstructed from particles.
+A reconstruction that only regenerates the FSC supplies no NU handoff. The matcher can use
+the saved raw references and the spherical curve until assembly produces new NU references.
+At native final delivery the three reported curves are the full-box pair, that pair measured
+through the density mask, and the pair solved on the realized automask support.
 
 ## NU evidence validity
 
@@ -187,9 +197,12 @@ native Fourier shell. Its three FSC columns are
 | Column | Real-space inputs to the Fourier transforms |
 | --- | --- |
 | `fullbox_unmasked` | The delivered `_fullbox_even_unfil.mrc` and `_fullbox_odd_unfil.mrc` halves. |
-| `fullbox_density_masked` | The same halves, each multiplied once by `_fsc_density_mask.mrc`. |
+| `fullbox_density_masked_uncorrected` | The same halves, each multiplied once by `_fsc_density_mask.mrc`. |
 | `automsk` | The delivered halves solved on the last stage’s realized support, scored directly. |
 
+The second curve and its reported threshold crossings include mask-induced
+correlation. A common mask can raise the FSC, particularly at high frequency.
+Older reports labeled this same measurement `fullbox_density_masked`.
 A density-supported solve supplies its exact window for the second curve.
 Other supports use a conservative density envelope derived from the full-box
 half-map average. The report identifies the realized support for the third

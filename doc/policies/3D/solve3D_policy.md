@@ -418,8 +418,8 @@ printed stage limit.
 
 Stage-boundary FSC=0.5 advance (2026-09-06; one ladder rung since
 2026-10-18, particle route only): past stage 2, when the project's FSC=0.5
-resolution of the best resolved populated state (the per-particle `res05`
-field written by the reconstruction) is finer than the planned
+resolution of the best resolved populated state, measured on its registered
+spherical curve, is finer than the planned
 `lpinfo(istage)%lp`, the stage runs at the *next* rung
 `lpinfo(istage+1)%lp` instead, bounded by the ladder cap
 (`LPSTOP_BOUNDS(1)`, 4.5 A, or an explicit `lpstop`; the class-average route
@@ -428,7 +428,9 @@ ladder sets its size.
 
 **Stage limit from FSC=0.5 (ruling of 2026-11-13).** In a single-state
 particle run, from the first ML-regularized stage (`ML_REG_START_STAGE`, 3)
-until gold standard, the stage limit is the project's FSC=0.5 resolution at
+until gold standard, a populated state with a current resolution observation can promote the stage.
+The crossing is read from its registered, digest-verified spherical FSC on the producing grid.
+A legacy scalar alone leaves the stage on its planned rung. The stage limit uses FSC=0.5 at
 stage entry (`fsc05_sets_stage_lp`, `set_stage_lp_from_fsc05`) when it is
 finer than the planned rung (amended 2026-11-15, below), bounded by the ladder
 cap and an explicit `lpstop`; an explicit `lp` wins. The ML-regularized

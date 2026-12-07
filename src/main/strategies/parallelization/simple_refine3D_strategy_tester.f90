@@ -45,9 +45,9 @@ contains
         call cline%kill()
     end subroutine test_prior_child_scope
 
-    ! An impulse has power in every shell: identical/opposite pairs have FSC +1/-1.
+    ! Legacy halves can stage matching references but cannot certify an FSC.
     subroutine test_startup_staging()
-        use simple_halfmap_diagnostics,    only: write_base_halfmap_fsc
+        use simple_halfmap_diagnostics,    only: certify_spherical_fsc, spherical_fsc_valid
         use simple_refine3D_provenance,    only: refine3D_provenance
         use simple_sigma2_state_file,      only: sigma2_state_digest_file
         type(refine3D_provenance)      :: reference_record
@@ -73,10 +73,21 @@ contains
         do i = 1,3
             call volume%write(source(i))
         enddo
-        call write_base_halfmap_fsc(source(2), source(3), [BOX,BOX,BOX], SMPD, fsc_file)
-        fsc = file2rarr(fsc_file)
-        call assert_int(BOX/2, size(fsc), 'startup FSC: one value per nonzero shell')
-        call assert_true(all(abs(fsc-1.) < 1.e-6), 'startup FSC: identical impulses give one in every shell')
+        allocate(fsc(BOX/2),source=1.)
+        call arr2file(fsc,fsc_file)
+        call assert_false(spherical_fsc_valid(fsc_file,1,BOX,SMPD,16.), 'a legacy curve has no solve provenance')
+        call certify_spherical_fsc(fsc_file,1,BOX,SMPD,16.,1,4.)
+        call assert_true(spherical_fsc_valid(fsc_file,1,BOX,SMPD,16.), 'the certified spherical curve is reusable')
+        call assert_false(spherical_fsc_valid(fsc_file,1,BOX,SMPD,16.,require_nu=.true.), &
+            &'the published curve is usable before NU finishes and carries no NU handoff')
+        call certify_spherical_fsc(fsc_file,1,BOX,SMPD,16.,1,4.,8.)
+        call assert_true(spherical_fsc_valid(fsc_file,1,BOX,SMPD,16.,4.,.true.,registered_smpd), &
+            &'the completed NU handoff is bound to the curve')
+        call assert_true(registered_smpd == 8.,'the certificate returns the selected NU bandwidth')
+        call assert_false(spherical_fsc_valid(fsc_file,2,BOX,SMPD,16.), 'another state cannot consume the curve')
+        call assert_false(spherical_fsc_valid(fsc_file,1,BOX,SMPD,20.), 'a different sphere requires a new solve')
+        call arr2file(-fsc,fsc_file)
+        call assert_false(spherical_fsc_valid(fsc_file,1,BOX,SMPD,16.), 'a replaced curve invalidates its digest')
         call volume%set_rmat_at(1, 1, 1, -1.)
         call volume%write(source(3))
         do i = 1,3
@@ -102,9 +113,7 @@ contains
         call assert_char(target_path%to_char(), registered%to_char(), 'startup staging: caller volume is the staged volume')
         call assert_int(BOX, registered_box, 'startup staging: registered native box')
         call assert_true(abs(registered_smpd-SMPD) < 1.e-6, 'startup staging: registered native sampling')
-        call project%get_fsc(1, fsc_file, registered_box)
-        fsc = file2rarr(fsc_file)
-        call assert_true(all(abs(fsc+1.) < 1.e-6), 'startup staging: missing FSC is rebuilt from opposite impulses')
+        call assert_false(project%isthere_in_osout('fsc',1), 'legacy halves cannot provide an iteration FSC')
         do i = 1,3
             call assert_true(sigma2_state_digest_file(source(i)) == digests(i), 'startup staging: source map bytes unchanged')
         enddo
@@ -357,6 +366,7 @@ contains
         params%smpd_crop         = SMPD
         params%nstates           = 1
         params%msk_crop          = real(BOX/2-2)
+        params%mskdiam           = 2.*SMPD*params%msk_crop
         params%kfromto           = [1,BOX/2-1]
         params%lp                = 6.
         params%center            = 'no'
@@ -422,7 +432,12 @@ contains
         call cline%kill()
     contains
         subroutine write_triplet( even_amplitude, odd_amplitude )
+            use simple_halfmap_diagnostics, only: certify_spherical_fsc
             real, intent(in) :: even_amplitude, odd_amplitude
+            type(string) :: curve
+            curve = refine3D_fsc_fname(1)
+            call arr2file(build%fsc(1,:),curve)
+            call certify_spherical_fsc(curve,1,BOX,SMPD,params%mskdiam,1,params%msk_crop,params%lp)
             even    = add2fbody(merged, MRC_EXT, '_even')
             odd     = add2fbody(merged, MRC_EXT, '_odd')
             nu_even = add2fbody(even, MRC_EXT, NUFILT_SUFFIX)

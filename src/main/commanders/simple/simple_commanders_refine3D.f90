@@ -394,7 +394,7 @@ contains
         use simple_commanders_rec,               only: commander_rec3D
         use simple_commanders_euclid,            only: commander_calc_pspec
         use simple_gui_communicator,             only: gui_communicator
-        use simple_refine3D_strategy,            only: strip_refine3D_search_only_args
+        use simple_refine3D_strategy,            only: strip_refine3D_search_only_args, ensure_spherical_startup
         use simple_strategy_sigma2,              only: prepare_start_sigma_anchor
         use simple_strategy3D_cont,              only: check_cont_seeds
         use simple_refine3D_fnames,              only: refine3D_state_vol_fname
@@ -603,6 +603,7 @@ contains
             call cline_boot%set('which_iter', 1)
             call xcalc_pspec%execute(cline_boot)
             cline_boot = cline
+            call cline_boot%set('sphere_fsc','yes')
             call cline_boot%set('prg', 'reconstruct3D')
             call cline_boot%delete('trail_rec')
             call cline_boot%delete('update_frac')
@@ -621,9 +622,10 @@ contains
             call cline_boot%kill
         endif
 
-        call seed_refine3D_auto_nonuniform_lpset(params, cline, workflow_label)
+        call ensure_spherical_startup(params,cline,spproj,box_crop,smpd_crop,require_curve=.true.)
+        call seed_refine3D_auto_nonuniform_lpset(params, cline, workflow_label, box_crop, smpd_crop)
         ! Global registration against the masked startup references.
-        call run_refine3D_registration_pass(params, cline, xrefine3D, workflow_label)
+        call run_refine3D_registration_pass(params, cline, xrefine3D, workflow_label, box_crop, smpd_crop)
         call cline%set('prg',                   'refine3D')
         if( l_local .and. .not. l_local_polar )then
             ! Continuous Cartesian refinement: no projection grid.
@@ -898,36 +900,27 @@ contains
         endif
     end subroutine configure_refine3D_sampling
 
-    subroutine seed_refine3D_auto_nonuniform_lpset( params, cline, workflow_label )
+    subroutine seed_refine3D_auto_nonuniform_lpset( params, cline, workflow_label, box, smpd )
         use simple_refine3D_fnames, only: refine3D_fsc_fname
         use simple_syslib,          only: file_exists
         use simple_fileio,          only: file2rarr
         use simple_math_ft,         only: get_resarr, calc_fourier_index
         use simple_estimate_ssnr,   only: get_resolution
         use simple_parameters,      only: parameters
-        use simple_sp_project,      only: sp_project
         use simple_cmdline,         only: cmdline
         use simple_defs,            only: TINY, logfhandle
         use simple_error,           only: simple_exception
         character(len=*),  intent(in)    :: workflow_label
+        integer, intent(in) :: box
+        real,    intent(in) :: smpd
         class(parameters), intent(inout) :: params
         class(cmdline),    intent(inout) :: cline
-        type(sp_project)  :: seed_proj
         type(string)      :: fsc_fname
         real, allocatable :: fsc(:), res(:)
         real              :: fsc05, fsc0143
-        integer           :: fsc_box
         if( .not. params%l_nonuniform_lpset ) return
         if( cline%defined('lp') ) return
-        fsc_box = 0
-        call seed_proj%read_segment('out', params%projfile)
-        if( seed_proj%isthere_in_osout('fsc', 1) )then
-            call seed_proj%get_fsc(1, fsc_fname, fsc_box)
-        else
-            fsc_fname = refine3D_fsc_fname(1)
-            fsc_box = params%box
-        endif
-        call seed_proj%kill
+        fsc_fname = refine3D_fsc_fname(1)
         if( .not. file_exists(fsc_fname) )then
             THROW_HARD(workflow_label//' filt_mode=nonuniform_lpset requires starting-volume FSC metadata or explicit lp')
         endif
@@ -935,9 +928,8 @@ contains
         if( size(fsc) < 2 )then
             THROW_HARD('starting-volume FSC has too few shells; '//workflow_label//' filt_mode=nonuniform_lpset')
         endif
-        if( fsc_box < 1 ) fsc_box = params%box
-        res = get_resarr(fsc_box, params%smpd)
-        if( size(res) < size(fsc) ) THROW_HARD('starting-volume FSC/box size mismatch; '//workflow_label)
+        res = get_resarr(box,smpd)
+        if( size(res) /= size(fsc) ) THROW_HARD('starting-volume FSC/box size mismatch; '//workflow_label)
         call get_resolution(fsc, res, fsc05, fsc0143)
         if( fsc0143 <= TINY )then
             THROW_HARD(workflow_label//' nonuniform_lpset needs a positive starting resolution; set lp')
@@ -965,7 +957,7 @@ contains
     ! One global greedy pass over every particle, banded by the startup FSC via lpstop.
     ! Keep the incumbent pose; log direction/shift reassignment fractions.
     ! The main run continues from this pass's reference and poses as iteration 2.
-    subroutine run_refine3D_registration_pass( params, cline, xrefine3D, workflow_label )
+    subroutine run_refine3D_registration_pass( params, cline, xrefine3D, workflow_label, box, smpd )
         use simple_ori,             only: ori
         use simple_oris,            only: oris
         use simple_refine3D_fnames, only: refine3D_fsc_fname, refine3D_state_vol_fname
@@ -985,6 +977,8 @@ contains
         class(cmdline),        intent(inout) :: cline
         class(commander_base), intent(inout) :: xrefine3D
         character(len=*),      intent(in)    :: workflow_label
+        integer, intent(in) :: box
+        real,    intent(in) :: smpd
         integer, parameter   :: REGPASS_NSPACE = 5000
         type(cmdline)        :: cline_pass
         type(sp_project)     :: pass_proj
@@ -993,7 +987,7 @@ contains
         type(string)         :: fsc_fname
         real,    allocatable :: fsc(:), res(:)
         real                 :: res_pass, delta, dist, sh_before(2), sh_after(2), user_lpstop
-        integer              :: fsc_box, i, n, n_active, n_moved1, n_moved2, n_shift
+        integer              :: i, n, n_active, n_moved1, n_moved2, n_shift
         logical              :: l_user_lpstop
         if( .not. params%l_regpass ) return
         ! A user lpstop can only make this pass coarser.
@@ -1001,15 +995,7 @@ contains
         user_lpstop   = 0.
         if( l_user_lpstop ) user_lpstop = params%lpstop
         ! Resolution at FSC=regpass_fsc of the startup pair.
-        fsc_box = 0
-        call pass_proj%read_segment('out', params%projfile)
-        if( pass_proj%isthere_in_osout('fsc', 1) )then
-            call pass_proj%get_fsc(1, fsc_fname, fsc_box)
-        else
-            fsc_fname = refine3D_fsc_fname(1)
-            fsc_box   = params%box
-        endif
-        call pass_proj%kill
+        fsc_fname = refine3D_fsc_fname(1)
         if( .not. file_exists(fsc_fname) )then
             write(logfhandle,'(A)') '>>> '//workflow_label//' REGISTRATION PASS SKIPPED: no startup FSC on disk'
             call fsc_fname%kill
@@ -1017,10 +1003,9 @@ contains
         endif
         fsc = file2rarr(fsc_fname)
         call fsc_fname%kill
-        if( fsc_box < 1 ) fsc_box = params%box
-        res = get_resarr(fsc_box, params%smpd)
-        if( size(res) < size(fsc) ) THROW_HARD('startup FSC/box size mismatch; '//workflow_label//' registration pass')
-        call get_resolution_at_fsc(fsc, res(:size(fsc)), params%regpass_fsc, res_pass)
+        res = get_resarr(box,smpd)
+        if( size(res) /= size(fsc) ) THROW_HARD('startup FSC/box size mismatch; '//workflow_label//' registration pass')
+        call get_resolution_at_fsc(fsc, res, params%regpass_fsc, res_pass)
         deallocate(fsc, res)
         if( res_pass <= TINY )then
             write(logfhandle,'(A,F5.2)') '>>> '//workflow_label// &

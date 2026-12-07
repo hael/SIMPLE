@@ -14,6 +14,7 @@ KEEP=(
   'orthogonal_reprojs_state*.jpg'
   'prob_posterior_iter*_part*.txt'
   'fsc_state??.bin'
+  'fsc_state??.bin.sphere'
   'automask3D_state??.mrc'
   'nu_envmask3D_state??.mrc'
   'order_envmask3D_state??.mrc'

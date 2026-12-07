@@ -100,6 +100,7 @@ contains
     end subroutine test_fsc_fallback
 
     subroutine test_density_guinier_fit( project, curve )
+        use simple_linalg,     only: fit_straight_line
         use simple_defs,       only: HPLIM_GUINIER
         use simple_image_msk,  only: image_msk
         use simple_vol_pproc_policy, only: nu_display_bfac
@@ -113,6 +114,9 @@ contains
         real, allocatable              :: density(:,:,:), actual(:,:,:), zero_b(:,:,:), classical_fit(:,:,:)
         real                           :: coarse_curve(size(curve))
         real                           :: reference_b
+        real, allocatable              :: legacy_plot(:,:)
+        real                           :: slope, intercept, corr
+        integer                        :: first, last
         integer, parameter             :: CENTER = BOX/2+1
         print *, 'test_density_guinier_fit'
         call arr2file(curve, string('state.bin'))
@@ -123,7 +127,16 @@ contains
         call avg%read(string('pair.mrc'))
         call envelope%automask3D(params, avg, .false., lp_override=params%envmsklp, l_report=.false.)
         call envelope%apply_3Dmask(avg)
-        reference_b = avg%guinier_bfac(HPLIM_GUINIER, BOX*SMPD/CUTOFF)
+        ! Original estimator: four times the fitted slope on the inclusive Guinier interval.
+        call avg%fft
+        legacy_plot = avg%guinier(.false.)
+        first = avg%get_find(HPLIM_GUINIER)
+        last  = avg%get_find(BOX*SMPD/CUTOFF)
+        call fit_straight_line(last-first+1, legacy_plot(first:last,:), slope, intercept, corr)
+        reference_b = 4. * slope
+        call assert_true(abs(reference_b) > 1., 'fixed density-windowed phantom has a nonzero Guinier fit')
+        call assert_real(reference_b, avg%guinier_bfac(HPLIM_GUINIER, BOX*SMPD/CUTOFF), &
+            &8.*epsilon(reference_b)*abs(reference_b), 'valid B agrees with the original Guinier fit')
         call avg%kill
         call envelope%kill_bimg
         call run_map(project, 'density_reference', density, bfac=reference_b)

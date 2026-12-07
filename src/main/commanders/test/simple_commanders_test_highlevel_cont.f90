@@ -508,6 +508,7 @@ subroutine run_cont_refine3D_gate( nthr, metrics_file, all_ok, nu_handoff_only )
         use simple_postprocess_strategy, only: run_postprocess
         use simple_refine3D_fnames,      only: refine3D_startvol_fname, refine3D_iter_vol_fname
         use simple_refine3D_provenance,  only: refine3D_provenance, provenance_file, local_import_marker, REFSET_OK
+        use simple_halfmap_diagnostics, only: spherical_fsc_valid
         use simple_sigma2_state_file,    only: sigma2_state_digest_file
         use simple_fileio,               only: file2rarr
         type(refine3D_provenance) :: source_reference
@@ -549,7 +550,8 @@ subroutine run_cont_refine3D_gate( nthr, metrics_file, all_ok, nu_handoff_only )
         reported_fsc = file2rarr(source_files(5))
         call gate%check('nu_handoff_base_fsc_shells', size(base_fsc) == size(reported_fsc))
         if( size(base_fsc) == size(reported_fsc) ) &
-            &call gate%check('nu_handoff_fsc_from_base_halves', all(abs(base_fsc - reported_fsc) < 1.e-5))
+            &call gate%check('nu_handoff_density_fsc_excluded', maxval(abs(base_fsc - reported_fsc)) > 1.e-5)
+        call gate%check('nu_handoff_spherical_fsc', spherical_fsc_valid(source_files(5),1,vol_box,vol_smpd,MSKDIAM))
         call replay%set('prg','postprocess')
         call replay%set('projfile',source_files(1))
         call replay%set('vol1',source_files(2))

@@ -339,7 +339,14 @@ contains
             enddo
             fsc_src = refine3D_fsc_fname(state)
             fsc_dst = prefix//'_fsc_state'//int2str_pad(state,2)//'.bin'
-            if( file_exists(fsc_src) ) call simple_rename(fsc_src, fsc_dst)
+            if( file_exists(fsc_src) )then
+                call simple_rename(fsc_src, fsc_dst)
+                if( file_exists(fsc_src//'.sphere') )then
+                    call simple_rename(fsc_src//'.sphere', fsc_dst//'.sphere')
+                else
+                    call del_file(fsc_dst//'.sphere')
+                endif
+            endif
         enddo
         call src%kill
         call dst%kill

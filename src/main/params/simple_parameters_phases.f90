@@ -538,6 +538,7 @@ contains
     end subroutine derive_parallel_settings
 
     module subroutine derive_image_settings(self, cline)
+        use simple_magic_boxes, only: cropped_mask_radius
         class(parameters), intent(inout) :: self
         class(cmdline),    intent(inout) :: cline
         real    :: mskdiam_default, msk_default
@@ -583,8 +584,7 @@ contains
         endif
         if( self%box > 0 )then
             if( .not. cline%defined('msk_crop') )then
-                self%msk_crop = min(round2even((real(self%box_crop)-COSMSKHALFWIDTH)/2.), &
-                    &round2even(self%msk * real(self%box_crop) / real(self%box)))
+                self%msk_crop = cropped_mask_radius(self%msk,self%box,self%box_crop)
             endif
             ! the box's mask, under which a particle searching the polar shift map's disk is prepared
             self%msk_box      = round2even((real(self%box) - COSMSKHALFWIDTH) / 2.)

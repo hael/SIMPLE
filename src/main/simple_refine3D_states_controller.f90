@@ -571,6 +571,7 @@ contains
             return
         endif
         cline_rec3D = cline
+        call cline_rec3D%set('sphere_fsc','yes')
         call cline_rec3D%set('prg', 'reconstruct3D')
         call cline_rec3D%delete('trail_rec')
         call cline_rec3D%delete('refine')

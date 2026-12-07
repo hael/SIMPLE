@@ -24,7 +24,7 @@ def check_cleanup():
                 (run / name).write_bytes(name.encode('ascii'))
             report = run / (stem + '_fsc.tsv')
             header = ''.join('# {}={}\n'.format(key, name) for key, name in fields.items())
-            report.write_text(header + 'frequency_A^-1\tresolution_A\tfullbox_unmasked\tfullbox_density_masked\tautomsk\n')
+            report.write_text(header + 'frequency_A^-1\tresolution_A\tfullbox_unmasked\tfullbox_density_masked_uncorrected\tautomsk\n')
             reports.append((report, fields, hashlib.sha256((run / mask).read_bytes()).digest()))
         scratch = run / 'recvol_state01_final_even.raw'
         scratch.touch()

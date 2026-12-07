@@ -20,6 +20,7 @@ private
 contains
 
     subroutine set_bp_range3D( params, build, cline )
+        use simple_halfmap_diagnostics, only: spherical_fsc_valid
         class(parameters), intent(inout) :: params
         class(builder),    intent(inout) :: build
         class(cmdline),    intent(inout) :: cline
@@ -32,6 +33,12 @@ contains
         l_nu_align_lp  = .false.
         mapres(:)      = huge(0.0)
         build%fsc(:,:) = 0.0
+        do s = 1,params%nstates
+            fsc_fname = refine3D_fsc_fname(s)
+            fsc_bin_exists(s) = file_exists(fsc_fname)
+            if( params%oritype == 'ptcl3D' ) fsc_bin_exists(s) = spherical_fsc_valid(fsc_fname,s, &
+                &params%box_crop,params%smpd_crop,params%mskdiam,params%msk_crop)
+        enddo
         if( params%l_lpset )then
             ! set Fourier index range
             params%kfromto(2) = calc_fourier_index(params%lp, params%box, params%smpd)
@@ -42,7 +49,7 @@ contains
             ! FSC values are read anyway
             do s=1,params%nstates
                 fsc_fname = refine3D_fsc_fname(s)
-                if( file_exists(fsc_fname) )then
+                if( fsc_bin_exists(s) )then
                     fsc_arr = file2rarr(fsc_fname)
                     fsc_sz  = size(build%fsc(s,:))
                     arr_sz  = size(fsc_arr)
@@ -62,10 +69,7 @@ contains
         else
             ! check all fsc_state*.bin exist
             all_fsc_bin_exist = .true.
-            fsc_bin_exists    = .false.
             do s=1,params%nstates
-                fsc_fname = refine3D_fsc_fname(s)
-                fsc_bin_exists( s ) = file_exists(fsc_fname)
                 if( build%spproj_field%get_pop(s, 'state') > 0 .and. .not.fsc_bin_exists(s))&
                     & all_fsc_bin_exist = .false.
             enddo
@@ -108,6 +112,8 @@ contains
                 endif
                 ! interpolation limit is NOT Nyqvist in correlation search
                 params%kfromto(2) = calc_fourier_index(resarr(lp_ind), params%box, params%smpd)
+            else if( params%oritype == 'ptcl3D' .and. params%prg == 'refine3D' )then
+                THROW_HARD('particle refinement requires a spherical FSC or explicit lp')
             else if( build%spproj_field%isthere(params%fromp,'lp') )then
                 params%kfromto(2) = calc_fourier_index(&
                     build%spproj_field%get(params%fromp,'lp'), params%box, params%smpd)
@@ -140,10 +146,13 @@ contains
     end subroutine set_bp_range3D
 
     logical function try_nu_project_working_lp( params, build, align_lp ) result( l_use )
+        use simple_halfmap_diagnostics, only: spherical_fsc_valid
         class(parameters), intent(in)    :: params
         class(builder),    intent(inout) :: build
         real,              intent(out)   :: align_lp
         logical :: l_fresh_start
+        integer :: state
+        real :: state_lp
         align_lp = 0.
         l_use    = .false.
         if( .not. params%l_nonuniform ) return
@@ -159,10 +168,20 @@ contains
             ! exists to remove.
             if( .not. file_exists(add2fbody(params%vols_even(1), MRC_EXT, NUFILT_SUFFIX)) ) return
         endif
-        if( .not. build%spproj_field%isthere(params%fromp, 'lp') ) return
-        align_lp = build%spproj_field%get(params%fromp, 'lp')
+        if( params%oritype == 'ptcl3D' )then
+            ! Reconstruct the producer's finest populated-state handoff from its records.
+            ! A project field can still describe an earlier run in the same directory.
+            do state = 1,params%nstates
+                if( build%spproj_field%get_pop(state,'state') == 0 .and. .not. params%l_m_estimator_flex ) cycle
+                if( .not. spherical_fsc_valid(refine3D_fsc_fname(state),state,params%box_crop,params%smpd_crop, &
+                    &params%mskdiam,params%msk_crop,require_nu=.true.,nu_lp=state_lp) ) return
+                if( align_lp <= TINY .or. state_lp < align_lp ) align_lp = state_lp
+            enddo
+        else
+            if( .not. build%spproj_field%isthere(params%fromp, 'lp') ) return
+            align_lp = build%spproj_field%get(params%fromp, 'lp')
+        endif
         l_use = align_lp > TINY
-        if( align_lp <= TINY ) l_use = .false.
     end function try_nu_project_working_lp
 
     subroutine set_bp_range2D( params, build, cline, which_iter, frac_srch_space )

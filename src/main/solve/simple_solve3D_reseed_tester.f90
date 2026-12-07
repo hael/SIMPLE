@@ -281,7 +281,7 @@ contains
         addon%l_register = .false.
         addon%frozen_rec = 'frozen_context_for_fsc_rule'
         call set_cline_refine3D(params, 3, 1, .false., addon=addon)
-        call assert_real(9., cline_refine3D%get_rarg('lp'), 1.e-4, 'an add-on stage 3 follows the single-state rule')
+        call assert_real(312./35., cline_refine3D%get_rarg('lp'), 1.e-4, 'an add-on stage 3 follows the single-state rule')
         addon%active = .false.
         call addon%frozen_rec%kill
         call set_cline_refine3D(params, 1, 1, .true.)
@@ -295,7 +295,8 @@ contains
         deallocate(base_lpinfo)
         params%box     = 64
         params%smpd    = 2.
-        params%mskdiam = 0.
+        params%smpd = 1.5
+        params%mskdiam = 80.
         call write_res05(5.3)
         ! no stage is skipped: every stage runs 3 iterations, then its exits decide
         call set_cline_refine3D(params, 4, 1, .false.)
@@ -314,8 +315,8 @@ contains
         call assert_real(16., cline_refine3D%get_rarg('lp'),      1.e-6, 'stage 2 keeps its planned limit')
         call assert_real(16., cline_refine3D%get_rarg('gaufreq'), 1.e-6, 'stage 2''s Gaussian keeps its rung')
         call set_cline_refine3D(params, 3, 1, .false.)
-        call assert_real(5.3, cline_refine3D%get_rarg('lp'),     1.e-6, 'stage 3 matches at FSC=0.5')
-        call assert_real(5.3, cline_refine3D%get_rarg('lpstop'), 1.e-6, 'stage 3''s ceiling is its limit')
+        call assert_real(96./18., cline_refine3D%get_rarg('lp'),     1.e-6, 'stage 3 matches at FSC=0.5')
+        call assert_real(96./18., cline_refine3D%get_rarg('lpstop'), 1.e-6, 'stage 3''s ceiling is its limit')
         call write_res05(15.)
         call set_cline_refine3D(params, 4, 1, .false.)
         call assert_real(10., cline_refine3D%get_rarg('lp'),     1.e-6, 'a coarser FSC=0.5 than planned keeps stage 4''s rung')
@@ -331,7 +332,7 @@ contains
         call assert_real(13., cline_refine3D%get_rarg('lpstop'), 1.e-6, 'the command-line ceiling survives')
         l_refine3D_lpstop_override = .false.
         call set_cline_refine3D(params, 4, 1, .false.)
-        call assert_real(9., cline_refine3D%get_rarg('lp'), 1.e-6, 'a finer FSC=0.5 than planned sets stage 4''s limit')
+        call assert_real(96./11., cline_refine3D%get_rarg('lp'), 1.e-6, 'a finer FSC=0.5 than planned sets stage 4''s limit')
         call write_res05(3.)
         call set_cline_refine3D(params, 4, 1, .false.)
         call assert_real(4.5, cline_refine3D%get_rarg('lp'), 1.e-6, 'the ladder cap bounds the FSC=0.5 limit')
@@ -347,12 +348,12 @@ contains
         params%nstates = 1
         l_nonuniform = .false.
         call set_cline_refine3D(params, 5, 1, .false.)
-        call assert_real(5.3, cline_refine3D%get_rarg('lp'), 1.e-6, 'without NU, stage 5 matches at FSC=0.5')
+        call assert_real(96./18., cline_refine3D%get_rarg('lp'), 1.e-6, 'without NU, stage 5 matches at FSC=0.5')
         l_nonuniform = .true.
         params%filt_mode = 'nonuniform_lpset'
         call set_cline_refine3D(params, 5, 1, .false.)
         call assert_string_eq('nonuniform_lpset', cline_refine3D%get_carg('filt_mode'), 'stage 5 uses merged NU references')
-        call assert_real(5.3, cline_refine3D%get_rarg('lp'), 1.e-6, 'FSC=0.5 sets NU stage 5''s limit')
+        call assert_real(96./18., cline_refine3D%get_rarg('lp'), 1.e-6, 'FSC=0.5 sets NU stage 5''s limit')
         call assert_false(cline_refine3D%defined('lpstop'), 'NU stage 5 has no added stage ceiling')
         ! Stage 6 is passed over here: stage 7 must clear the preceding LP-set command.
         call set_cline_refine3D(params, 7, 1, .false.)
@@ -575,8 +576,22 @@ contains
     contains
 
         subroutine write_res05( res05 )
+            use simple_halfmap_diagnostics, only: certify_spherical_fsc
+            use simple_fileio, only: arr2file
             real, intent(in) :: res05
-            call proj%os_ptcl3D%set_all2single('res05', res05)
+            real :: curve(params%box/2)
+            type(string) :: file
+            integer :: shell
+            file = 'stage_fsc.bin'
+            curve = 0.
+            if( res05 > 0. )then
+                shell = min(size(curve),nint(params%box*params%smpd/res05))
+                curve(1:shell) = 1.
+            endif
+            call arr2file(curve,file)
+            call certify_spherical_fsc(file,1,params%box,params%smpd,params%mskdiam,1,16.)
+            call proj%add_fsc2os_out(file,1,params%box)
+            call proj%os_ptcl3D%set_all2single('res05', 1.) ! stale scalar must not set the stage limit
             call proj%write(params%projfile)
         end subroutine write_res05
 

@@ -84,10 +84,10 @@ work project. Local captures
 source paths before run-directory creation, stages the saved map pair, reuses a
 committed sigma file only after validation against the selected work-project
 rows and its producer record, and delegates a missing or incompatible sigma state to the existing
-bootstrap owner. It skips the startup particle-power and reconstruction passes.
+bootstrap owner. It preserves the staged reference maps through startup.
 Under `sigma2_anneal=yes` (the default) the staged spectra, log-smoothed, are the
 scoring anchor (`refine3D_policy.md`, section 5.1).
-A missing FSC is calculated from the saved half maps. The matcher prepares its
+A saved iteration FSC is eligible for reuse when its spherical PCG provenance matches the state, grid, mask diameter and curve digest. When a curve is needed, a missing or incompatible certificate triggers a spherical particle solve on the working grid. This costs one particle read and fold. Measuring a windowed external map cannot establish which support its reconstruction used. The matcher prepares its
 Cartesian references from those maps. A compatible recorded NU bundle carries
 its filtered maps, local-resolution map, recorded masks and matching LP into the
 run. Missing or incompatible derivatives use the existing logged FSC-filtered

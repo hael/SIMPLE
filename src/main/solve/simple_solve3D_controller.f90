@@ -787,7 +787,7 @@ contains
         real,              intent(inout) :: lp
         logical,           intent(out)   :: l_set
         real :: res05
-        res05 = project_best_fsc05_resolution(params%projfile)
+        res05 = project_best_fsc05_resolution(params)
         l_set = res05 > TINY .and. max(res05, lp_cap) < lp
         if( l_set ) lp = max(res05, lp_cap)
     end subroutine set_stage_lp_from_fsc05
@@ -810,7 +810,7 @@ contains
         if( istage >= size(lpinfo) )           return ! no next rung
         ! silent: the stage banner reports the limit actually used and its
         ! provenance (no res05 field = nothing to advance from)
-        res05 = project_best_fsc05_resolution(params%projfile)
+        res05 = project_best_fsc05_resolution(params)
         if( res05 < TINY ) return
         if( res05 >= lp )  return ! not ahead of schedule
         lp_new = max(lpinfo(istage+1)%lp, lp_cap)
@@ -820,22 +820,36 @@ contains
         endif
     end subroutine promote_stage_lp_from_fsc05
 
-    !> FSC=0.5 resolution of the best resolved populated state, read from the
-    !! per-particle res05 field the reconstruction writes into projfile; 0 when absent
-    real function project_best_fsc05_resolution( projfile ) result( res05 )
-        class(string), intent(in) :: projfile
-        type(sp_project)     :: spproj
-        real,    allocatable :: res05s(:), states(:)
-        logical, allocatable :: mask(:)
+    !> Stage promotion requires a populated state with a current resolution observation
+    !! and a registered spherical curve. A legacy project scalar cannot promote a rung.
+    real function project_best_fsc05_resolution( params ) result( res05 )
+        use simple_halfmap_diagnostics, only: spherical_fsc_valid
+        class(parameters), intent(in) :: params
+        type(sp_project) :: spproj
+        type(string) :: file
+        real, allocatable :: fsc(:),res(:),observations(:)
+        integer, allocatable :: states(:)
+        integer :: state,box
+        real :: smpd,crossing,res0143
         res05 = 0.
-        if( .not. file_exists(projfile) ) return
-        call spproj%read_segment('ptcl3D', projfile)
-        if( spproj%os_ptcl3D%get_noris() > 0 .and. spproj%os_ptcl3D%isthere('res05') )then
-            states = spproj%os_ptcl3D%get_all('state')
-            res05s = spproj%os_ptcl3D%get_all('res05')
-            allocate(mask(size(states)), source=states > 0.5 .and. res05s > TINY)
-            if( any(mask) ) res05 = minval(res05s, mask=mask)
-            deallocate(states, res05s, mask)
+        if( .not. file_exists(params%projfile) ) return
+        call spproj%read_segment('ptcl3D',params%projfile)
+        if( spproj%os_ptcl3D%isthere('res05') )then
+            call spproj%read_segment('out',params%projfile)
+            states = spproj%os_ptcl3D%get_all_asint('state')
+            observations = spproj%os_ptcl3D%get_all('res05')
+            do state = 1,params%nstates
+                if( .not. any(states == state .and. observations > TINY) ) cycle
+                if( .not. spproj%isthere_in_osout('fsc',state) ) cycle
+                call spproj%get_fsc(state,file,box)
+                if( box <= 0 ) cycle
+                smpd = params%smpd*real(params%box)/real(box)
+                if( .not. spherical_fsc_valid(file,state,box,smpd,params%mskdiam) ) cycle
+                fsc = file2rarr(file)
+                res = get_resarr(box,smpd)
+                call get_resolution(fsc,res,crossing,res0143)
+                if( crossing > TINY .and. (res05 <= TINY .or. crossing < res05) ) res05 = crossing
+            enddo
         endif
         call spproj%kill
     end function project_best_fsc05_resolution

@@ -362,9 +362,7 @@ Every shipped state volume carries a solve-support provenance sidecar
 maps. When a blend is due and no chain exists, the master seeds the chain from
 the current sample at full mass (raw sums scaled by `1/f`, logged as "SEEDED
 FULL-MASS TRAILING CHAIN ...; THIS ITERATION USES THE CURRENT SAMPLE ONLY"),
-scales the sums back by `f` and solves the current sample alone; as on every
-iteration, the FSC pair is the current base pair, which also seeds the NU
-candidate bank, and the previous shipped pair is not read. A state whose
+scales the sums back by `f` and solves the current sample alone; the iteration's spherical diagnostic pair and its base maps are solved from those same sums. A state whose
 realized fraction is below 0.001 (with at least one sampled particle) is
 solved from its chain, carried unchanged, or, without a chain, keeps its
 previous maps when the directory holds them (volume, half maps, FSC); with
@@ -374,7 +372,7 @@ former consumer, the base warm-start selector, went with the warm starts). The N
 pair designates its null on the density envelope's dilation ring
 (`doc/policies/3D/automasking_policy.md`).
 
-PCG runs the one static NU competition (2026-09-18: the static ladder `[20,15,12,10,8,6,5,4]` A capped at `fsc/1.5` of the base pair, with the ML-regularized pair as one more member beside the finest retained rung, competing with it at zero prior cost (`ml_reg=yes`) -- the ed36eb4c solve3D machinery, the only NU mechanism since 2026-09-18). Integer
+PCG runs the one static NU competition (2026-09-18: the static ladder `[20,15,12,10,8,6,5,4]` A capped at `fsc/1.5` from the spherical pair during particle refinement, with the ML-regularized pair as one more member beside the finest retained rung, competing with it at zero prior cost (`ml_reg=yes`) -- the ed36eb4c solve3D machinery, the only NU mechanism since 2026-09-18). Integer
 Potts coordinates, unit candidate masses, the four fixed evidence bands.
 The matching handoff is the finest selected label with at least 1% of the
 signal voxels at that label or finer (`nonuniform_filtering_policy.md`
@@ -411,8 +409,8 @@ bootstraps on the sphere and its completed pair supplies the conservative
 replay support. No PCG map is multiplied by either mask after reconstruction.
 Active automasking writes the current base pair's density envelope as
 `automask3D_stateNN.mrc` for reference preparation. With `automsk=no`, an
-explicit `mskfile` replaces the sphere for focused reconstruction. The FSC
-report and the volume's support sidecar record that support as `explicit`.
+explicit `mskfile` replaces the sphere for focused reconstruction. The volume support sidecar records `explicit`. Standalone reconstruction reports the
+FSC on that support. Particle refinement measures its FSC on the sphere.
 Combining `mskfile` with an active automask mode is an input error.
 
 The original-sampling final reconstructions launched by `solve3D` and

@@ -370,6 +370,8 @@ contains
     !! regularized, masked and filtered. With diag_halves the independent even/odd maps are
     !! used for the pose-posterior diagnostic, bypassing merged LP-set and NU references.
     subroutine read_mask_filter_refvols( params, build, s, diag_halves )
+        use simple_halfmap_diagnostics, only: spherical_fsc_valid
+        use simple_refine3D_fnames, only: refine3D_fsc_fname
         class(parameters), intent(in)           :: params
         class(builder),    intent(inout)        :: build
         integer,           intent(in)           :: s
@@ -386,7 +388,12 @@ contains
         ! both backends assemble the same _nu_filt products (doc/policies/NU/nonuniform_filtering_policy.md)
         vol_avg = params%vols(s)
         ! READ: try nonuniform refs first if requested, then regular refs, then average
-        if( l_nonuniform_mode )then
+        l_nu_refs_missing = .false.
+        if( l_nonuniform_mode .and. params%oritype == 'ptcl3D' )then
+            l_nu_refs_missing = .not. spherical_fsc_valid(refine3D_fsc_fname(s),s,params%box_crop,params%smpd_crop, &
+                &params%mskdiam,params%msk_crop,require_nu=.true.)
+        endif
+        if( l_nonuniform_mode .and. .not. l_nu_refs_missing )then
             vol_even = add2fbody(params%vols_even(s), MRC_EXT, NUFILT_SUFFIX)
             vol_odd  = add2fbody(params%vols_odd(s),  MRC_EXT, NUFILT_SUFFIX)
             if( l_use_merged_nu_ref ) vol_avg = add2fbody(params%vols(s), MRC_EXT, NUFILT_SUFFIX)
@@ -397,7 +404,6 @@ contains
         have_even = file_exists(vol_even)
         have_odd  = file_exists(vol_odd)
         ! fall back to regular refs if nonuniform versions don't exist yet (the assembly creates them later)
-        l_nu_refs_missing = .false.
         if( .not. have_even .or. .not. have_odd )then
             if( l_nonuniform_mode )then
                 vol_even = params%vols_even(s)

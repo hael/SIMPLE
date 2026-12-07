@@ -34,7 +34,29 @@ contains
         call test_cube()
         call test_fft_plan_rule()
         call test_half_accum()
+        call test_solve_window_equality()
     end subroutine run_all_rec_lattice_tests
+
+    subroutine test_solve_window_equality()
+        class(rec_lattice), allocatable :: base, shipped
+        class(image), allocatable :: density
+        allocate(base, shipped, density)
+        call base%new_lattice(BOX, SMPD)
+        call shipped%new_lattice(BOX, SMPD)
+        call density%new([BOX,BOX,BOX], SMPD)
+        call density%set_rmat_at(3,4,5, 1.)
+        call density%set_rmat_at(3,4,6, 0.5)
+        call base%set_window_volume(density)
+        call shipped%set_window_volume(density)
+        call assert_true(base%same_window(shipped), 'identical density tapers allow base half-map reuse')
+        call density%set_rmat_at(3,4,6, 0.25)
+        call shipped%set_window_volume(density)
+        call assert_true(all(base%mask == shipped%mask), 'density windows cover the same voxels')
+        call assert_true(.not.base%same_window(shipped), 'different density tapers require a separate final pair')
+        call density%kill
+        call base%kill_lattice
+        call shipped%kill_lattice
+    end subroutine test_solve_window_equality
 
     !> the half accumulator's table sends every tap's h to the row its readers take (h >= 0 as itself, the wrapped Nyquist
     !! mate to lims3(1,2)), the margin rows below h = 0 to themselves and the rest to the sink; its fold lays the same

@@ -316,13 +316,13 @@ contains
         endif
     end subroutine stage_local_trailing_chain
 
-    ! Prepare external even/odd volumes and FSC for refinement and project registration.
+    ! Prepare external even/odd matching references for project registration.
     subroutine prepare_external_init_vol( self, params, spproj, init_vol )
         use simple_syslib,              only: file_exists
-        use simple_fileio,              only: add2fbody, arr2file
+        use simple_fileio,              only: add2fbody
         use simple_imghead,             only: find_ldim_nptcls, find_img_smpd
         use simple_image,               only: image
-        use simple_refine3D_fnames,     only: refine3D_startvol_fname, refine3D_fsc_fname
+        use simple_refine3D_fnames,     only: refine3D_startvol_fname
         use simple_halfmap_diagnostics, only: remove_support_provenance
         use simple_parameters,          only: parameters
         use simple_sp_project,          only: sp_project
@@ -335,7 +335,7 @@ contains
         type(string),                        intent(inout) :: init_vol
         type(string)      :: init_even, init_odd, new_vol, new_even, new_odd
         type(image)       :: vol, vol_even, vol_odd
-        real, allocatable :: fsc(:)
+        real, allocatable :: input_fsc(:)
         real              :: ave, stdev, maxv, minv, msk, v
         integer           :: ldim(3), n, init_box
         real              :: init_smpd
@@ -366,12 +366,12 @@ contains
         if( (abs(vol_odd%get_smpd() - init_smpd) > 1.e-6) .or. (vol_odd%get_box() /= init_box) )then
             THROW_HARD('Odd half-volumes for input volume '//init_vol%to_char()//' have different dimensions/sampling')
         endif
-        ! calculate fsc and import into project
+        ! Import the external reference geometry and normalized maps.
         new_vol  = refine3D_startvol_fname(1)
         new_even = add2fbody(new_vol, MRC_EXT, '_even')
         new_odd  = add2fbody(new_vol, MRC_EXT, '_odd')
         ! normalization of volumes
-        msk = 0.5 * params%mskdiam / params%smpd
+        msk = 0.5 * params%mskdiam / init_smpd
         call vol_even%stats('foreground', ave, stdev, maxv, minv, msk=msk)
         v = stdev * real(init_box) / real(params%box) ! foreground stdev to the data-quotient reference scale
         call vol_even%norm_ext(ave, v)
@@ -384,21 +384,21 @@ contains
         call vol_even%write(new_even)
         call vol_odd%write(new_odd)
         call vol%write(new_vol)
-        call remove_support_provenance(new_vol) ! an imported map carries no support record
+        ! Screen the supplied halves on their own grid before registering the reference.
+        ! The operational startup FSC comes from spherical particle solves.
         call vol_even%mask3D_soft(msk)
         call vol_odd%mask3D_soft(msk)
         call vol_even%fft
         call vol_odd%fft
-        allocate(fsc(vol%get_lfny(1)), source=0.)
-        call vol_even%fsc(vol_odd, fsc)
-        call arr2file(fsc, refine3D_fsc_fname(1))
-        if( all(fsc < 0.9) ) THROW_HARD('Calculated FSC is too low for refinement')
+        allocate(input_fsc(vol_even%get_filtsz()))
+        call vol_even%fsc(vol_odd,input_fsc)
+        if( .not.any(input_fsc >= 0.9) ) THROW_HARD('External starting halves have no spherical FSC shell at or above 0.9')
+        call remove_support_provenance(new_vol) ! an imported map carries no support record
         init_vol = new_vol  ! renaming of global filename
         call spproj%add_vol2os_out(init_vol, init_smpd, 1, 'vol')
-        call spproj%add_fsc2os_out(refine3D_fsc_fname(1), 1, init_box)
+        call spproj%remove_entry_from_osout('fsc',1)
         call spproj%write_segment_inside('out', params%projfile)
         ! cleanup
-        deallocate(fsc)
         call vol%kill; call vol_even%kill; call vol_odd%kill
         call init_even%kill; call init_odd%kill
         call new_vol%kill; call new_even%kill; call new_odd%kill

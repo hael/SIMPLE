@@ -229,30 +229,24 @@ contains
         use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
         class(image), intent(inout) :: self
         real,         intent(in)    :: hp, lp
-        real, allocatable :: plot(:,:), spec(:)
-        integer           :: fromk, tok, nk, k
+        real, allocatable :: plot(:,:)
+        integer           :: fromk, tok
         real              :: slope, intercept, corr, bfac
         bfac = 0.
         if( hp <= 0. .or. lp <= 0. ) return
         fromk = self%get_find(hp)
         tok   = self%get_find(lp)
         if( fromk < 1 .or. tok > self%get_lfny(1) .or. tok <= fromk ) return
-        call self%spectrum('absreal', spec=spec)
-        if( .not. all(ieee_is_finite(spec(fromk:tok))) ) return
-        if( any(spec(fromk:tok) <= 0.) ) return
-        nk    = tok-fromk+1
-        allocate(plot(fromk:tok,2))
-        do k=fromk,tok
-            plot(k,1) = 1./(self%get_lp(k)**2.)
-            plot(k,2) = log(spec(k))
-        enddo
-        if( maxval(plot(:,2)) == minval(plot(:,2)) ) return
-        call fit_straight_line(nk, plot, slope, intercept, corr)
+        plot = self%guinier(.false.)
+        if( .not. all(ieee_is_finite(plot(fromk:tok,:))) ) return
+        if( maxval(plot(fromk:tok,2)) == minval(plot(fromk:tok,2)) ) return
+        call fit_straight_line(tok-fromk+1, plot(fromk:tok,:), slope, intercept, corr)
         if( .not. ieee_is_finite(slope) ) return
         bfac  = 4. * slope
     end function guinier_bfac
 
     module function guinier( self, verbose ) result( plot )
+        use, intrinsic :: ieee_arithmetic, only: ieee_is_finite, ieee_value, ieee_negative_inf
         class(image), intent(inout) :: self
         logical,      intent(in)    :: verbose
         real, allocatable :: spec(:), plot(:,:)
@@ -262,7 +256,15 @@ contains
         allocate( plot(lfny,2) )
         do k=1,lfny
             plot(k,1) = 1./(self%get_lp(k)**2.)
-            plot(k,2) = log(spec(k))
+            ! An empty shell has log amplitude -Inf. Avoid raising divide-by-zero
+            ! for an empty shell outside a caller's fit interval.
+            if( .not.ieee_is_finite(spec(k)) )then
+                plot(k,2) = spec(k)
+            else if( spec(k) == 0. )then
+                plot(k,2) = ieee_value(0.,ieee_negative_inf)
+            else
+                plot(k,2) = log(spec(k))
+            endif
             if( verbose ) write(logfhandle,'(A,1X,F8.4,1X,A,1X,F7.3)') '>>> RECIPROCAL SQUARE RES:', plot(k,1), '>>> LOG(ABS(REAL(F))):', plot(k,2)
         end do
         deallocate( spec )

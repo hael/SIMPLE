@@ -32,6 +32,7 @@ contains
         call test_write_singlelineoftext_and_read_exit_code()
         call test_simple_copy_file()
         call test_files_identical()
+        call test_file_digest()
         ! --- NEW: OS / syslib-related tests ---
         call test_simple_mkdir_dir_exists_chdir_getcwd_rmdir()
         call test_simple_touch_rename_abspath()
@@ -459,6 +460,21 @@ contains
         call src%kill
         call dst%kill
     end subroutine test_simple_copy_file
+
+    subroutine test_file_digest()
+        use simple_file_digest, only: file_digest
+        use, intrinsic :: iso_fortran_env, only: int8, int64
+        type(string) :: fname
+        integer :: unit
+        fname = 'tmp_file_digest.dat'
+        call fopen(unit,file=fname,status='replace',action='write',access='stream')
+        write(unit) int(z'FEDCBA9876543210',int64), [-2_int8,0_int8,127_int8]
+        call fclose(unit)
+        ! Independent FNV calculation over the three legacy word segments, signed tail and length.
+        call assert_true(file_digest(fname) == int(z'21F8418BD44D49FE',int64), 'file digest preserves archived provenance')
+        call del_file(fname)
+        call assert_true(file_digest(fname) == 0_int64, 'missing file has no digest')
+    end subroutine test_file_digest
 
     subroutine test_files_identical()
         type(string) :: f1, f2, f3, f4, missing
