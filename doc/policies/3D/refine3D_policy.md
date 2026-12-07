@@ -2103,8 +2103,10 @@ refinement iteration.
 
 With `postprocess=yes`, both assembly routes write one display per state they
 reconstruct, numbered by iteration: `recvol_stateSS_iterNNN_pproc_nu.mrc` when NU
-filtering is on and the iteration has a compatible scored matching bank and a usable
-FSC crossing, else `recvol_stateSS_iterNNN_pproc.mrc`. The previous iteration's
+filtering is on and the iteration has a compatible scored matching bank and an FSC
+resolution, else `recvol_stateSS_iterNNN_pproc.mrc`. An FSC still above 0.143 at the
+Nyquist limit of the stage's cropped box counts as a resolution: a stage that has
+reached its crop keeps its NU display. The previous iteration's
 display is removed. No reconstruction writes `_lp` (only standalone `postprocess` does), and
 refinement writes no mirror (`reconstruct3D` on its own does); a state dropped for an
 iteration keeps the display carried with its maps. An NU iteration that cannot

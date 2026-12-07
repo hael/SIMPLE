@@ -993,8 +993,12 @@ contains
                 ! a constrained base pair hands its support over (the evidence null
                 ! on the dilation ring)
                 l_nu_base_constrained = l_base_support_constrained
-                ! Select displays while this state owns the scored bank and its prior-free pair.
-                if( l_want_display .and. res0143s(state) > 2.*params%smpd_crop + TINY )then
+                ! Select displays while this state owns the scored bank and its prior-free pair. A refinement stage
+                ! ends with its FSC still above 0.143 at the Nyquist limit of its cropped box: that is a resolution,
+                ! not a missing crossing, and the iteration keeps its NU display. A reconstruction on its own keeps
+                ! the standalone rule (a crossing inside the band), so its display equals a postprocess replay.
+                if( l_want_display .and. (res0143s(state) > 2.*params%smpd_crop + TINY .or. &
+                    &(l_refinement .and. res0143s(state) > TINY)) )then
                     allocate(display)
                     l_live_display = .true.
                     display%stem = display_stem
@@ -1023,7 +1027,7 @@ contains
                     &state,.not. l_refinement .and. .not. params%l_nonuniform,display_stem,display_mask_kind,l_refinement,write_lp=.false.)
             endif
             if( l_classical .and. params%l_nonuniform .and. .not. l_live_display ) write(logfhandle,'(A)') &
-                &log_item('NU DISPLAY', 'state '//int2str(state)//' skipped: no usable FSC crossing')
+                &log_item('NU DISPLAY', 'state '//int2str(state)//' skipped: no usable FSC resolution')
             call write_output_diagnostics(state, 'distributed', time_map_output, time_fsc_output, time_nu_filter)
             if( L_BENCH_GLOB )then
                 bt%rt_map_output  = bt%rt_map_output + time_map_output

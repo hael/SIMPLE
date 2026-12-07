@@ -387,7 +387,9 @@ where the frozen weight is positive and is exactly zero elsewhere. Mirroring fol
 The half-map FSC retains the support of the original solve.
 
 In refinement, every eligible iteration writes `_iterNNN_pproc_nu` as the state's one display. It is eligible with a live scored NU matching bank,
-`postprocess=yes` and a usable FSC crossing.
+`postprocess=yes` and an FSC resolution. In refinement an FSC still above 0.143 at
+the Nyquist limit of the cropped box is one (the stage reached its crop); standalone
+`postprocess` and a reconstruction on its own need the crossing inside the band.
 The display uses the static winners from the live bank and fits B through the
 same half-pair density envelope as standalone. The matcher writes its own
 `_nu_locres` field for reference handoff.
