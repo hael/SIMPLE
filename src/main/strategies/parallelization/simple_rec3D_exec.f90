@@ -987,7 +987,6 @@ contains
             endif
             time_map_output = time_map_output + real(toc(t_state_phase),dp)
             if( l_final_halfmaps ) call measure_final_pairs()
-            call hm_diag%kill
             display_mask_kind = trim(params%automsk)
             if( params%l_nonuniform )then
                 ! NU competition: the bank from the current base pair, the ML pair as the
@@ -999,11 +998,11 @@ contains
                 ! on the dilation ring)
                 l_nu_base_constrained = l_base_support_constrained
                 ! Select displays while this state owns the scored bank and its prior-free pair. A refinement stage
-                ! ends with its FSC still above 0.143 at the Nyquist limit of its cropped box: that is a resolution,
-                ! not a missing crossing, and the iteration keeps its NU display. A reconstruction on its own keeps
+                ! can end with its FSC still above 0.143 at the Nyquist limit of its cropped box: that resolution
+                ! is eligible for an NU display with a nonzero B. A reconstruction on its own keeps
                 ! the standalone rule (a crossing inside the band), so its display equals a postprocess replay.
                 if( l_want_display .and. (res0143s(state) > 2.*params%smpd_crop + TINY .or. &
-                    &(l_refinement .and. res0143s(state) > TINY)) )then
+                    &(l_refinement .and. hm_diag%threshold_res(2) > TINY)) )then
                     allocate(display)
                     l_live_display = .true.
                     display%stem = display_stem
@@ -1023,6 +1022,7 @@ contains
                 if( allocated(display) ) deallocate(display)
                 time_nu_filter = real(toc(t_state_phase),dp)
             endif
+            call hm_diag%kill
             eonames(1) = fname_even
             eonames(2) = fname_odd
             call publish_reference_set(params, build%spproj, build%spproj_field, state, fname_vol, &

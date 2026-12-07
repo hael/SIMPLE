@@ -2103,10 +2103,9 @@ refinement iteration.
 
 With `postprocess=yes`, both assembly routes write one display per state they
 reconstruct, numbered by iteration: `recvol_stateSS_iterNNN_pproc_nu.mrc` when NU
-filtering is on and the iteration has a compatible scored matching bank and an FSC
-resolution, else `recvol_stateSS_iterNNN_pproc.mrc`. An FSC still above 0.143 at the
-Nyquist limit of the stage's cropped box counts as a resolution: a stage that has
-reached its crop keeps its NU display. The previous iteration's
+filtering is on and the iteration has a compatible scored matching bank, an FSC
+resolution and a nonzero explicit or fitted B-factor, else `recvol_stateSS_iterNNN_pproc.mrc`. An FSC still above 0.143 at the
+Nyquist limit of the stage's cropped box counts as a resolution for this decision. The previous iteration's
 display is removed. No reconstruction writes `_lp` (only standalone `postprocess` does), and
 refinement writes no mirror (`reconstruct3D` on its own does); a state dropped for an
 iteration keeps the display carried with its maps. An NU iteration that cannot
@@ -2134,7 +2133,8 @@ The original-sampling final reconstruction is distinct from an ordinary
 refinement iteration. Every `calc_final_rec` caller
 applies the shared minimum five-iteration budget to this cold solve. An explicit
 positive residual tolerance may still stop convergence earlier. Final
-delivery runs both recipes when the prior-free pair has a usable FSC crossing. The isotropic recipe uses a single cutoff at
+delivery adds the NU recipe when the prior-free pair has a usable FSC crossing and
+the explicit or fitted B-factor is nonzero. The isotropic recipe uses a single cutoff at
 the FSC=0.143 of the reconstruction's FSC file (the base pair's curve), or of the `_even_unfil/_odd_unfil`
 pair beside the map computed by postprocess when no file is given, one
 Guinier B-factor of the density-windowed unfiltered pair average

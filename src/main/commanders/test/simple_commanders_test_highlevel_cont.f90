@@ -504,7 +504,7 @@ subroutine run_cont_refine3D_gate( nthr, metrics_file, all_ok, nu_handoff_only )
     ! A base iteration keeps its assembly-owned NU products; a workflow ending replaces them.
     subroutine run_nu_handoff()
         use, intrinsic :: iso_fortran_env, only: int64
-        use simple_defs_fname,           only: NUFILT_SUFFIX, NULOCRES_SUFFIX, PPROC_NU_SUFFIX
+        use simple_defs_fname,           only: NUFILT_SUFFIX, NULOCRES_SUFFIX, PPROC_NU_SUFFIX, PPROC_SUFFIX
         use simple_postprocess_strategy, only: run_postprocess
         use simple_refine3D_fnames,      only: refine3D_startvol_fname, refine3D_iter_vol_fname
         use simple_refine3D_provenance,  only: refine3D_provenance, provenance_file, local_import_marker, REFSET_OK
@@ -603,9 +603,14 @@ subroutine run_cont_refine3D_gate( nthr, metrics_file, all_ok, nu_handoff_only )
         call cl%set('pgrp',      'c1')
         call cl%set('mskdiam',   MSKDIAM)
         call cl%set('maxits',    1)
+        call cl%set('bfac',      0.)
         call cl%set('nthr',      nthr)
         call xlocal%execute(cl)
         call cl%kill
+        call gate%check('zero_B_consumer_classical_iteration', file_exists(refine3D_iter_vol_fname(1,1,PPROC_SUFFIX)) .and. &
+            &.not. file_exists(refine3D_iter_vol_fname(1,1,PPROC_NU_SUFFIX)))
+        call gate%check('zero_B_consumer_classical_final', file_exists(string('rec_final_state01_pproc.mrc')) .and. &
+            &.not. file_exists(string('rec_final_state01_pproc_nu.mrc')))
         staged_base = refine3D_startvol_fname(1)
         staged_files(1) = add2fbody(staged_base, MRC_EXT, NUFILT_SUFFIX)
         staged_base = add2fbody(refine3D_startvol_fname(1), MRC_EXT, '_even')

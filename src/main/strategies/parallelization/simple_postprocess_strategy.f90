@@ -7,7 +7,7 @@ use simple_sp_project,       only: sp_project
 use simple_image,            only: image
 use simple_image_msk,        only: image_msk
 use simple_vol_pproc_policy, only: nu_display_bfac, weight_nu_average, write_classical_display, write_nu_display, &
-    &remove_display_products, state_mask_is_compatible, state_envelope_fname
+    &remove_display_products, state_mask_is_compatible, state_envelope_fname, display_needs_envelope
 implicit none
 private
 public :: run_postprocess, postprocess_volume_from_files
@@ -79,7 +79,7 @@ contains
         real, allocatable         :: fsc(:), res(:)
         real                      :: cutoff, fsc05, bfac
         integer                   :: status, generation, current_density, dims(3)
-        logical                   :: volume_exists, grid_ok
+        logical                   :: volume_exists, grid_ok, need_envelope, explicit_bfac
         logical                   :: frozen, constrained, found, verified, ml, pair, use_nu, mirror, hard, base_map, atomic
         character(len=16)         :: solve_kind, mask_kind, frozen_kind
         character(len=STDLEN)     :: message
@@ -162,23 +162,6 @@ contains
         pair = compatible_half(fe) .and. compatible_half(fo)
         if( status == REFSET_OK .and. .not. pair ) THROW_HARD('verified half pair is on an incompatible grid')
         if( base_map .and. .not. pair ) THROW_HARD('imgkind=unfil requires a compatible prior-free pair')
-        if( pair )then
-            if( L_BENCH_GLOB ) write(logfhandle,'(A)') log_item('POSTPROCESS','read the prior-free even and odd maps')
-            call even%new(dims,smpd)
-            call odd%new(dims,smpd)
-            call even%read(fe)
-            call odd%read(fo)
-            call avg%copy(even)
-            call avg%add(odd)
-            call avg%mul(0.5)
-        endif
-        if( base_map )then
-            call shipped%copy(avg)
-            call shipped%write(stem, del_if_exists=.true.)
-        else
-            call shipped%new(dims,smpd)
-            call shipped%read(volume)
-        endif
         if( .not. curve_file%is_blank() )then
             if( file_exists(curve_file) )then
                 fsc = file2rarr(curve_file)
@@ -186,6 +169,7 @@ contains
             endif
         endif
         if( .not. allocated(fsc) .and. pair )then
+            call read_halves
             call pair_fsc
             curve_file = 'prior-free half pair'
         endif
@@ -202,12 +186,27 @@ contains
             use_nu = .false.
         endif
         bfac = params%bfac
-        if( use_nu .or. (.not. cline%defined('bfac') .and. cutoff < 5.) )then
+        explicit_bfac = cline%defined('bfac')
+        need_envelope = display_needs_envelope(explicit_bfac,bfac,cutoff,use_nu)
+        if( pair .and. (base_map .or. need_envelope) )then
+            call read_halves
+            call avg%copy(even)
+            call avg%add(odd)
+            call avg%mul(0.5)
+        endif
+        if( base_map )then
+            call shipped%copy(avg)
+            call shipped%write(stem, del_if_exists=.true.)
+        else
+            call shipped%new(dims,smpd)
+            call shipped%read(volume)
+        endif
+        if( need_envelope )then
             if( .not. pair ) call avg%copy(shipped)
             call envelope%automask3D(params,avg,.false.,lp_override=params%envmsklp,l_report=.false.)
         endif
         source = 'command line'
-        if( .not. cline%defined('bfac') ) bfac = nu_display_bfac(avg,envelope,cutoff,source)
+        if( .not. explicit_bfac ) bfac = nu_display_bfac(avg,envelope,cutoff,source)
         mirror = .not. cline%defined('mirr') .or. params%mirr /= 'no'
         if( present(iterative) ) mirror = mirror .and. .not. iterative
         write(logfhandle,'(A)') log_item('POSTPROCESS','state '//int2str(state)//': cutoff '//fmt_dec(cutoff,2)// &
@@ -216,11 +215,15 @@ contains
         call write_classical_display(stem,shipped,cutoff,bfac,ml,mirror,mask,hard,skirt,fsc,write_lp)
         call shipped%kill
         call skirt%kill
-        if( use_nu )then
+        if( use_nu .and. bfac /= 0. )then
             call render_nu
         else if( build_nu )then
             call remove_display_products(stem,.true.)
-            write(logfhandle,'(A)') log_item('POSTPROCESS','NU display skipped: no usable prior-free pair and FSC crossing')
+            if( use_nu )then
+                write(logfhandle,'(A)') log_item('POSTPROCESS','NU display skipped: B=0 ('//source%to_char()//')')
+            else
+                write(logfhandle,'(A)') log_item('POSTPROCESS','NU display skipped: no usable prior-free pair and FSC crossing')
+            endif
         endif
         call even%kill
         call odd%kill
@@ -244,6 +247,15 @@ contains
             call window%get_rmat_ptr(w)
             if( .not. any(w > 0.) ) THROW_HARD('empty display support '//name%to_char())
         end subroutine load_window
+
+        subroutine read_halves
+            if( even%exists() ) return
+            if( L_BENCH_GLOB ) write(logfhandle,'(A)') log_item('POSTPROCESS','read the prior-free even and odd maps')
+            call even%new(dims,smpd)
+            call odd%new(dims,smpd)
+            call even%read(fe)
+            call odd%read(fo)
+        end subroutine read_halves
 
         subroutine pair_fsc
             type(image) :: even_ft, odd_ft

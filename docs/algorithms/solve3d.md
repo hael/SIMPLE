@@ -176,15 +176,16 @@ particle at least one post-schedule pose. Docked mode first verifies that
 every active particle received a post-split update.
 
 The final particle reconstruction fits a B-factor for its classical and NU
-displays (`rec_final_state01_pproc.mrc`, `rec_final_state01_pproc_nu.mrc` and their
-`_mirr` copies for state 1). `_raw_lp` is a low-pass preview of the reconstructed
+displays. For state 1 it writes `rec_final_state01_pproc.mrc` and adds
+`rec_final_state01_pproc_nu.mrc` when the fit yields a nonzero B and the FSC
+has a usable crossing. Each available display has its requested `_mirr` copy. `_raw_lp` is a low-pass preview of the reconstructed
 map, and `rec_final_state01_nu_locres.mrc` holds the NU cutoff at each voxel in Å,
 for colouring the map by local resolution. The half maps are
 `rec_final_state01_even.mrc` and `_odd.mrc` as shipped, and `_even_unfil.mrc` and
 `_odd_unfil.mrc` without the regularization prior; the FSC is computed from the
 latter pair. Each stage writes one display per state
-in the execution directory as soon as it finishes: `_stageNN_pproc_nu` with NU
-filtering, else `_stageNN_pproc`. See [Map postprocessing](postprocessing.md).
+in the execution directory as soon as it finishes. Stages using `bfac=0` write
+`_stageNN_pproc`. An eligible NU display uses `_stageNN_pproc_nu`. See [Map postprocessing](postprocessing.md).
 
 ## Rationale
 

@@ -3,8 +3,8 @@
 ## Problem
 
 A rigid core and a flexible domain can have very different levels of detail in
-the same reconstruction. SIMPLE's `postprocess` produces two views of each
-state. The classical view uses one low-pass cutoff for the whole map. The
+the same reconstruction. SIMPLE's `postprocess` produces a classical view of each
+state and adds a nonuniform view when a nonzero B-factor is available. The classical view uses one low-pass cutoff for the whole map. The
 nonuniform (NU) view chooses a cutoff at each voxel from the agreement between
 the even and odd half-maps. Both views use the same global B-factor and respect
 the support selected for the state.
@@ -43,7 +43,7 @@ cutoff value, even where the local filter admits finer detail.
    set supplies the half pair and FSC. If no compatible curve is available,
    SIMPLE can measure it from Fourier copies of the prior-free pair. A single
    map plus an FSC or an explicit `lp=` suffices for classical output. NU
-   requires a compatible prior-free pair and a 0.143 crossing before Nyquist.
+   requires a compatible prior-free pair, a 0.143 crossing before Nyquist and a nonzero B-factor.
    To compare both filters on the same input average, use `imgkind=unfil`.
 
     ```shell
@@ -56,7 +56,9 @@ cutoff value, even where the local filter admits finer detail.
    fits the Guinier slope from 10 Å to the cutoff. Classical single-map
    processing uses that map for the fit when the pair is unavailable. At 5 Å
    or coarser, or if the envelope lacks a usable rim for background estimation,
-   the automatic B is zero.
+   the automatic B is zero. A fit with too few shells, unusable amplitudes or
+   zero slope also yields zero. In these cases and with explicit `bfac=0`,
+   SIMPLE writes the classical display and skips the NU display calculation.
 3. **Filter the classical map.** Apply the B-factor, any applicable FSC
    weighting, and a Butterworth low-pass at the global cutoff. The no-B
    companion uses the same weighting, cutoff and display mask.
@@ -90,7 +92,7 @@ measurement.
 
 During refinement, shared-memory and distributed runs with `postprocess=yes`
 write one display per state, numbered by iteration: `_iterNNN_pproc_nu` with
-nonuniform filtering on, `_iterNNN_pproc` otherwise. The previous iteration's
+nonuniform filtering on and a usable nonzero B, or `_iterNNN_pproc` otherwise. The previous iteration's
 display is removed (`keepvol=yes` keeps them all); no `_lp` or mirror is written. An
 eligible iteration reuses the winning low-pass candidates from its live
 matching bank, then smooths a separate display field with the density envelope.
@@ -105,8 +107,8 @@ NU filtering produced one, else `_stageNN_pproc`. For example,
 `recvol_state01_stage05_pproc_nu.mrc` is the NU display for state 1 at stage 5.
 Standalone `solve3D_cavgs` uses the same volume names. During `cavg_ini=yes`,
 initializer displays such as `recvol_state01_stage04_ini3D_pproc.mrc` sit beside
-the particle stage's display. Standalone `postprocess` writes every display:
-`_pproc`, `_lp`, `_pproc_nu` and the mirrors.
+the particle stage's display. Standalone `postprocess` writes `_pproc` and
+`_lp`, adds `_pproc_nu` when eligible, and mirrors the available displays when requested.
 Read the saved displays to inspect an older iteration. Masked replay uses the
 current reference set or the matching final reconstruction. The final particle
 reconstruction fits B automatically and also writes `_raw_lp`, a low-pass

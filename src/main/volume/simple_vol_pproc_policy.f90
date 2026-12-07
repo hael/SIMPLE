@@ -8,7 +8,7 @@ private
 
 public :: state_envelope_fname, state_mask_is_compatible
 public :: write_classical_display, write_nu_display, mask_display, remove_display_products
-public :: apply_capped_bfac, nu_display_bfac, weight_nu_average
+public :: apply_capped_bfac, display_needs_envelope, nu_display_bfac, weight_nu_average
 
 contains
 
@@ -200,6 +200,17 @@ contains
         endif
     end subroutine apply_capped_bfac
 
+    ! The envelope serves the automatic fit and, for an explicit nonzero B, the NU display field.
+    pure logical function display_needs_envelope(explicit_bfac, bfac, cutoff, want_nu)
+        logical, intent(in) :: explicit_bfac, want_nu
+        real,    intent(in) :: bfac, cutoff
+        if( explicit_bfac )then
+            display_needs_envelope = want_nu .and. bfac /= 0.
+        else
+            display_needs_envelope = cutoff < 5.
+        endif
+    end function display_needs_envelope
+
     real function nu_display_bfac( avg, density_envelope, fsc0143, source ) result(bfac)
         use simple_image,     only: image
         use simple_image_msk, only: image_msk
@@ -215,8 +226,12 @@ contains
         call windowed%copy(avg)
         call density_envelope%apply_3Dmask(windowed, usable)
         if( usable )then
-            source = 'Guinier in the density envelope'
             bfac = windowed%guinier_bfac(HPLIM_GUINIER, fsc0143)
+            if( bfac == 0. )then
+                source = 'Guinier fit yielded no usable nonzero B'
+            else
+                source = 'Guinier in the density envelope'
+            endif
         else
             source = 'density envelope has no usable rim, none'
         endif

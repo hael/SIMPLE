@@ -23,7 +23,7 @@ iterations (section 12).
 
 The reconstruction's `filt_mode` selects how its matching references are
 filtered. `postprocess` and the automatic `reconstruct3D` postprocessing step
-produce the global FSC/B-factor display and its no-B companion. With a usable FSC crossing, the NU display uses the unregularized half pair to select local cutoffs for its display map
+produce the global FSC/B-factor display and its no-B companion. With a usable FSC crossing and a nonzero B, the NU display uses the unregularized half pair to select local cutoffs for its display map
 (section 8).
 
 ## 2. User Controls
@@ -376,7 +376,11 @@ one B-factor with sharpening gain capped at the cutoff, followed by
 Below 5 Å the automatic Guinier fit windows a copy of the prior-free half-pair
 average with its own density envelope. If the envelope has no usable soft rim for
 background estimation, the fit reports that condition and uses B=0. At 5 Å or
-coarser the automatic B-factor is zero.
+coarser the automatic B-factor is zero. Explicit zero, a skipped fit and a fit
+that yields no usable nonzero B all select classical display alone. The live
+bank still optimizes the matching labels and supplies the NU references, local
+resolution map and bandwidth handoff. Display-only weighting, label smoothing
+and map composition run only with a nonzero B.
 
 The unregularized halves select the local Butterworth cutoff, constrained
 to the coarsest label outside a fresh density envelope from their average,
@@ -387,7 +391,7 @@ where the frozen weight is positive and is exactly zero elsewhere. Mirroring fol
 The half-map FSC retains the support of the original solve.
 
 In refinement, every eligible iteration writes `_iterNNN_pproc_nu` as the state's one display. It is eligible with a live scored NU matching bank,
-`postprocess=yes` and an FSC resolution. In refinement an FSC still above 0.143 at
+`postprocess=yes`, a nonzero explicit or fitted B-factor and an FSC resolution. In refinement an FSC still above 0.143 at
 the Nyquist limit of the cropped box is one (the stage reached its crop); standalone
 `postprocess` and a reconstruction on its own need the crossing inside the band.
 The display uses the static winners from the live bank and fits B through the

@@ -226,18 +226,30 @@ contains
     end subroutine power_spectrum
 
     module function guinier_bfac( self, hp, lp ) result( bfac )
+        use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
         class(image), intent(inout) :: self
         real,         intent(in)    :: hp, lp
-        real, allocatable :: plot(:,:)
-        integer           :: fromk, tok, nk
+        real, allocatable :: plot(:,:), spec(:)
+        integer           :: fromk, tok, nk, k
         real              :: slope, intercept, corr, bfac
-        plot  = self%guinier(.false.)
+        bfac = 0.
+        if( hp <= 0. .or. lp <= 0. ) return
         fromk = self%get_find(hp)
         tok   = self%get_find(lp)
+        if( fromk < 1 .or. tok > self%get_lfny(1) .or. tok <= fromk ) return
+        call self%spectrum('absreal', spec=spec)
+        if( .not. all(ieee_is_finite(spec(fromk:tok))) ) return
+        if( any(spec(fromk:tok) <= 0.) ) return
         nk    = tok-fromk+1
-        call fit_straight_line(nk, plot(fromk:tok,:), slope, intercept, corr)
+        allocate(plot(fromk:tok,2))
+        do k=fromk,tok
+            plot(k,1) = 1./(self%get_lp(k)**2.)
+            plot(k,2) = log(spec(k))
+        enddo
+        if( maxval(plot(:,2)) == minval(plot(:,2)) ) return
+        call fit_straight_line(nk, plot, slope, intercept, corr)
+        if( .not. ieee_is_finite(slope) ) return
         bfac  = 4. * slope
-        deallocate(plot)
     end function guinier_bfac
 
     module function guinier( self, verbose ) result( plot )

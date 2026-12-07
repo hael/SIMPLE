@@ -27,7 +27,7 @@ type nu_iteration_display
     real, allocatable :: fsc(:)
     type(string) :: stem
     logical :: explicit_bfac = .false., mirror = .false., current_density = .false.
-    logical :: classical = .true. !< also write the classical display (a refinement iteration writes the NU display alone)
+    logical :: classical = .true. !< also write the classical display when the NU display is eligible
 end type nu_iteration_display
 
 type nu_state_filter_timings
@@ -57,7 +57,8 @@ contains
     subroutine nonuniform_filter_state( params, state, vol_base_even, vol_base_odd, &
         &vol_aux_even, vol_aux_odd, l_use_aux, res0143, res05, volname, eonames, align_lp, timings, &
         &base_support, l_base_constrained, support_out, support_kind, use_final_support, display, shipped )
-        use simple_vol_pproc_policy, only: nu_display_bfac, weight_nu_average, write_nu_display, write_classical_display
+        use simple_vol_pproc_policy, only: display_needs_envelope, nu_display_bfac, weight_nu_average, &
+            &write_nu_display, write_classical_display, remove_display_products
         class(parameters),             intent(in)              :: params
         integer,                       intent(in)              :: state
         type(image),                   intent(inout)           :: vol_base_even, vol_base_odd
@@ -82,12 +83,14 @@ contains
         type(nu_order_stats)     :: order_stats
         integer(timer_int_kind)  :: t_filter, t_envmask
         real                     :: aux_resolution, bank_cap_res, display_bfac
-        logical                  :: l_constrained, l_nu_envelope_valid, l_fixed
+        logical                  :: l_constrained, l_nu_envelope_valid, l_fixed, need_display_envelope
         if( .not. present(support_out) )then
             if( .not. (present(volname) .and. present(eonames) .and. present(align_lp)) ) &
                 &THROW_HARD('NU reference output requires volume names and a low-pass handoff')
         endif
         if( present(align_lp) ) align_lp = 0.
+        need_display_envelope = .false.
+        if( present(display) ) need_display_envelope = display_needs_envelope(display%explicit_bfac, params%bfac, res0143, .true.)
         l_fixed = .false.
         if( present(use_final_support) ) l_fixed = use_final_support
         if( present(support_kind) ) support_kind = 'density'
@@ -118,7 +121,7 @@ contains
                 call density_envelope%automask3D(params, vol_base_avg, .false., lp_override=params%envmsklp, &
                     &l_report=.false.)
             endif
-            if( .not. present(display) ) call vol_base_avg%kill
+            if( .not. need_display_envelope ) call vol_base_avg%kill
             call density_envelope%write(string(AUTOMASK_FBODY//int2str_pad(state,2)//MRC_EXT), del_if_exists=.true.)
         endif
         ! candidate bank from the base pair (the static ladder cut at
@@ -189,7 +192,7 @@ contains
             return
         endif
         if( present(display) )then
-            if( l_fixed .or. params%automsk == 'no' )then
+            if( need_display_envelope .and. (l_fixed .or. params%automsk == 'no') )then
                 call vol_base_avg%copy(vol_base_even)
                 call vol_base_avg%add(vol_base_odd)
                 call vol_base_avg%mul(0.5)
@@ -276,16 +279,19 @@ contains
             bfac_source = 'command line'
             display_bfac = params%bfac
             if( .not. display%explicit_bfac ) display_bfac = nu_display_bfac(vol_base_avg,envelope,res0143,bfac_source)
-            call weight_nu_average(vol_base_avg,display%fsc,res0143,display_bfac)
-            call optimize_nu_cutoff_finds(display_field,envelope)
+            if( display_bfac == 0. )then
+                call vol_base_avg%kill
+                call optimize_nu_cutoff_finds()
+            else
+                call weight_nu_average(vol_base_avg,display%fsc,res0143,display_bfac)
+                call optimize_nu_cutoff_finds(display_field,envelope)
+            endif
         end subroutine select_display
 
         subroutine write_iteration_display()
             type(image) :: density
             logical :: current_skirt
-            call nu_display_maps(display_field, vol_base_avg, density)
-            call vol_base_avg%kill
-            if( display%classical )then
+            if( display%classical .or. display_bfac == 0. )then
                 if( .not. present(shipped) ) THROW_HARD('classical display needs its shipped map')
                 current_skirt = display%current_density .and. (params%automsk == 'density' .or. params%automsk == 'order' &
                     &.or. (params%automsk == 'nu' .and. .not. l_nu_envelope_valid))
@@ -297,12 +303,19 @@ contains
                         &active_envelope,l_fixed .or. current_skirt,fsc=display%fsc,write_lp=.false.)
                 endif
             endif
-            call write_nu_display(display%stem,density,active_envelope,l_fixed,display%mirror)
-            call density%kill
+            if( display_bfac == 0. )then
+                call remove_display_products(display%stem,nu_only=.true.)
+                write(logfhandle,'(A)') log_item('NU DISPLAY',display%stem%to_char()//' skipped: B=0 ('//bfac_source%to_char()//')')
+            else
+                call nu_display_maps(display_field, vol_base_avg, density)
+                call vol_base_avg%kill
+                call write_nu_display(display%stem,density,active_envelope,l_fixed,display%mirror)
+                call density%kill
+                write(logfhandle,'(A)') log_item('NU DISPLAY','reused static winners for '//display%stem%to_char()// &
+                    &', B-factor '//fmt_dec(display_bfac,2)//' A^2 ('//bfac_source%to_char()//')')
+            endif
             call active_envelope%kill_bimg
             call density_envelope%kill_bimg
-            write(logfhandle,'(A)') log_item('NU DISPLAY','reused static winners for '//display%stem%to_char()// &
-                &', B-factor '//fmt_dec(display_bfac,2)//' A^2 ('//bfac_source%to_char()//')')
         end subroutine write_iteration_display
 
         subroutine add_filter_split()

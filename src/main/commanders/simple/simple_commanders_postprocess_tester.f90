@@ -74,41 +74,44 @@ contains
         ! An unrelated state's registered curve cannot supply this state's missing FSC.
         call arr2file(curve / 3., string('other.bin'))
         call project%add_fsc2os_out(string('other.bin'), 1, BOX)
-        call run_map(project, 'no_record', ref, bfac=0.)
+        call run_map(project, 'no_record', ref, bfac=-12.)
         peak = maxval(abs(ref))
         call assert_true(peak > 1.e-4, 'the fallback retains the shared low-frequency signal')
         call assert_true(file_exists(string('pair_pproc_nu.mrc')) .and. .not. file_exists(string('pair_pproc_nu_locres.mrc')), &
             &'the base pair produces the NU density and no display cutoff map')
         call arr2file(curve, string('state.bin'))
         call project%add_fsc2os_out(string('state.bin'), STATE, BOX)
-        call run_map(project, 'closed_form', actual, bfac=0.)
+        call run_map(project, 'closed_form', actual, bfac=-12.)
         call assert_real(0., maxval(abs(actual-ref)), TOL*peak, 'absent FSC row reproduces the known half-pair FSC')
         ! Same crossing and labels, but FSC=1/3 gives Cref=sqrt(1/2) in the passband.
         call arr2file(curve / 3., string('state.bin'))
-        call run_map(project, 'weighted', actual, bfac=0.)
+        call run_map(project, 'weighted', actual, bfac=-12.)
         call assert_real(0., maxval(abs(actual-ref*sqrt(0.5))), TOL*peak, 'registered FSC weights the map exactly once')
         call project%add_fsc2os_out(string('state.bin'), STATE, BOX/2)
-        call run_map(project, 'wrong_box', actual, bfac=0.)
+        call run_map(project, 'wrong_box', actual, bfac=-12.)
         call assert_real(0., maxval(abs(actual-ref)), TOL*peak, 'FSC registered at another box uses the half pair')
         call project%add_fsc2os_out(string('state.bin'), STATE, BOX)
         call arr2file(curve(:BOX/4), string('state.bin'))
-        call run_map(project, 'wrong_shell_count', actual, bfac=0.)
+        call run_map(project, 'wrong_shell_count', actual, bfac=-12.)
         call assert_real(0., maxval(abs(actual-ref)), TOL*peak, 'FSC with the wrong shell count uses the half pair')
         call del_file('state.bin')
-        call run_map(project, 'missing_file', actual, bfac=0.)
+        call run_map(project, 'missing_file', actual, bfac=-12.)
         call assert_real(0., maxval(abs(actual-ref)), TOL*peak, 'missing registered FSC file uses the half pair')
     end subroutine test_fsc_fallback
 
     subroutine test_density_guinier_fit( project, curve )
         use simple_defs,       only: HPLIM_GUINIER
         use simple_image_msk,  only: image_msk
+        use simple_vol_pproc_policy, only: nu_display_bfac
         use simple_parameters, only: parameters
         class(sp_project), intent(inout) :: project
         real,              intent(in)    :: curve(:)
         class(parameters), allocatable :: params
         type(image_msk)                :: envelope
         type(image)                    :: mask, avg
-        real, allocatable              :: density(:,:,:), actual(:,:,:), zero_b(:,:,:)
+        type(string)                   :: fit_source
+        real, allocatable              :: density(:,:,:), actual(:,:,:), zero_b(:,:,:), classical_fit(:,:,:)
+        real                           :: coarse_curve(size(curve))
         real                           :: reference_b
         integer, parameter             :: CENTER = BOX/2+1
         print *, 'test_density_guinier_fit'
@@ -124,15 +127,33 @@ contains
         call avg%kill
         call envelope%kill_bimg
         call run_map(project, 'density_reference', density, bfac=reference_b)
-        call run_map(project, 'density_window', actual)
+        call run_map(project, 'density_window', actual, mirror=.true.)
         call assert_real(0., maxval(abs(actual-density)), TOL*maxval(abs(density)), &
             &'automatic sharpening uses the B fitted through the half-pair density envelope')
-        call run_map(project, 'zero_b', zero_b, bfac=0.)
-        ! The single skirt voxel supplies its own background, leaving a central
-        ! impulse. Its amplitude spectrum is flat, so its fitted B is zero.
+        call read_product('pair_pproc.mrc',classical_fit)
+        call assert_true(file_exists(string('pair_pproc_nu_mirr.mrc')), 'accepted fit produces the requested NU mirror')
+        call run_map(project, 'zero_b', zero_b, bfac=0., expect_nu=.false.)
+        call read_product('pair_lp.mrc',actual)
+        call assert_real(0.,maxval(abs(actual-zero_b)),0., 'explicit zero B produces the no-B classical map')
+        coarse_curve = -1.
+        coarse_curve(:8) = 1. ! 6 A, inside the band and too coarse for automatic B
+        call arr2file(coarse_curve,string('state.bin'))
+        call run_map(project, 'explicit B at coarse resolution', actual, bfac=12., mirror=.true.)
+        call run_map(project, 'no fit at coarse resolution', actual, expect_nu=.false.)
+        call arr2file(curve,string('state.bin'))
+        ! A one-pixel cosine edge reaches zero at the first exterior voxel, leaving no soft rim for the fit.
+        call run_map(project, 'rejected fit at fine resolution', actual, edge=1, expect_nu=.false.)
+        call assert_real(0.,maxval(abs(actual-zero_b)),0.,'a rejected fit reproduces the explicit zero-B display')
         call mask%new([BOX,BOX,BOX], SMPD)
         call mask%set_rmat_at(CENTER,CENTER,CENTER, 1.)
         call mask%set_rmat_at(2,2,2, 0.5)
+        call avg%new([BOX,BOX,BOX], SMPD)
+        call envelope%new([BOX,BOX,BOX], SMPD)
+        call assert_real(0.,nu_display_bfac(avg,envelope,4.,fit_source),0.,'an envelope without a soft rim rejects the fit')
+        call envelope%copy(mask)
+        call assert_real(0.,nu_display_bfac(avg,envelope,4.,fit_source),0.,'zero in-band amplitudes reject the fit')
+        call avg%kill
+        call envelope%kill_bimg
         call mask%write(string('window.mrc'))
         call mask%kill
         call project%add_vol2os_out(string('window.mrc'), SMPD, 1, 'vol_msk', box=BOX)
@@ -143,8 +164,8 @@ contains
         call run_map(project, 'own_window', actual)
         call assert_real(0., maxval(abs(actual-density)), TOL*maxval(abs(density)), &
             &'a compatible project mask for this state also leaves the density-windowed fit unchanged')
-        call assert_true(maxval(abs(density-zero_b)) > 1.e-3*maxval(abs(zero_b)), &
-            &'the density window and the flat-spectrum state window give distinguishable maps')
+        call assert_true(maxval(abs(classical_fit-zero_b)) > 1.e-3*maxval(abs(zero_b)), &
+            &'fitting B changes the classical map relative to explicit zero B')
     end subroutine test_density_guinier_fit
 
     subroutine test_two_state_fit(project,curve)
@@ -257,8 +278,8 @@ contains
         call read_product('single_unfil.mrc',actual)
         call assert_real(0.,maxval(abs(actual-expected)),0.,'unfil writes the prior-free half-pair average')
         call assert_true(file_exists(string('single_unfil_pproc.mrc')) .and. file_exists(string('single_unfil_lp.mrc')) .and. &
-            &file_exists(string('single_unfil_pproc_nu.mrc')), &
-            &'unfil derives all three product names from the selected input')
+            &.not. file_exists(string('single_unfil_pproc_nu.mrc')), &
+            &'unfil with zero B writes its classical products only')
         call cline%kill
     end subroutine test_single_map
 
@@ -378,17 +399,16 @@ contains
         call product%kill
     end subroutine read_product
 
-    subroutine run_map( project, name, values, bfac, state_here, prefix, mirror )
+    subroutine run_map( project, name, values, bfac, state_here, prefix, mirror, expect_nu, edge )
         class(sp_project), intent(inout)                      :: project
         character(len=*),  intent(in)                         :: name
         real,              allocatable, intent(out)           :: values(:,:,:)
         real,              optional, intent(in)               :: bfac
-        integer,           optional, intent(in)               :: state_here
+        integer,           optional, intent(in)               :: state_here, edge
         character(len=*),  optional, intent(in)               :: prefix
-        logical,           optional, intent(in)               :: mirror
+        logical,           optional, intent(in)               :: mirror, expect_nu
         type(string)                :: stem
         class(cmdline), allocatable :: cline
-        type(image)                 :: result
         logical                     :: silent, executed
         call project%write(string('pair.simple'))
         allocate(cline)
@@ -406,14 +426,20 @@ contains
             if( mirror ) call cline%set('mirr','yes')
         endif
         if( present(bfac) ) call cline%set('bfac', bfac)
+        if( present(edge) ) call cline%set('edge', edge)
         executed = .false.
         call exec_refine3D_commander('postprocess', cline, silent, executed)
         call cline%kill
-        call result%new([BOX,BOX,BOX], SMPD)
         call assert_true(executed, 'unified command dispatched for '//name)
-        call result%read(stem//'_pproc_nu.mrc')
-        values = result%get_rmat()
-        call result%kill
+        if( present(expect_nu) )then
+            if( .not. expect_nu )then
+                call assert_true(.not. file_exists(stem//'_pproc_nu.mrc') .and. .not. file_exists(stem//'_pproc_nu_mirr.mrc'), &
+                    &'NU density and mirror absent for '//name)
+                call read_product(stem%to_char()//'_pproc.mrc',values)
+                return
+            endif
+        endif
+        call read_product(stem%to_char()//'_pproc_nu.mrc',values)
     end subroutine run_map
 
 end module simple_commanders_postprocess_tester

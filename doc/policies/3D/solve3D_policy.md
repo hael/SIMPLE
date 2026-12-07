@@ -1024,7 +1024,8 @@ least five iterations and derives its ML prior from the base pair's FSC.
 
 The final reconstruction does not apply fractional-update sampling or trailing
 average blending. Final postprocessing supplies classical and NU displays when
-the final half pair has a usable FSC crossing.
+the final half pair has a usable FSC crossing and a nonzero B-factor. A skipped
+or unusable fit leaves the classical display.
 
 ## 10. Outputs
 
@@ -1036,8 +1037,9 @@ timing. `BENCH/SOLVE3D_BENCH.txt` lists the particle stages that ran and their
 total. Add-on registration and final reconstruction have separate benchmark entries.
 
 Each iteration writes one display per state, `recvol_stateSS_iterNNN_pproc_nu`
-with NU filtering and `recvol_stateSS_iterNNN_pproc` without, and removes the
-previous iteration's; no `_lp` is written.
+for an eligible NU display or `recvol_stateSS_iterNNN_pproc` for a classical
+display. De novo stages with `bfac=0` write the classical display. By default
+each iteration removes the previous display. The `_lp` companion belongs to standalone postprocessing.
 
 Each completed stage writes one volume per state into the solve3D execution
 directory: the display of its last refinement iteration,
@@ -1066,8 +1068,10 @@ The final set per state, in every workflow that delivers one (solve3D,
 solve3D_cavgs, refine3D_auto/local, refine3D_states, classify3D_refs), is
 `rec_final_stateSS.mrc`, `_raw_lp`, `_support.txt`, the half maps `_even` and
 `_odd` (as shipped) and `_even_unfil` and `_odd_unfil` (prior-free, the pair the FSC
-is computed from), `_pproc`, `_pproc_mirr`, `_pproc_nu`, `_pproc_nu_mirr` and
-`_nu_locres`. No `_lp` is written: only standalone `postprocess` writes one.
+is computed from), the available displays and the matching `_nu_locres` when
+NU filtering ran. With postprocessing enabled the classical display is `_pproc`.
+A usable FSC crossing and nonzero B also produce `_pproc_nu`. Requested
+mirrors use `_pproc_mirr` and `_pproc_nu_mirr`.
 The halves and `_nu_locres` are copies, since the state map's reference set records
 the `recvol_stateSS` originals; the displays are moved. `_nu_locres` is the NU
 cutoff map of the final halves, in Å, for colouring the map by local resolution. An
