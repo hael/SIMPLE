@@ -1,6 +1,8 @@
 # Full-box and automsk final particle half-maps and their three FSCs
 
-Implemented in `56f985f9e` on 2026-12-07. The source findings describe the pre-change tree at `9d5586da0`. [Build and test results](#implementation-and-verification)
+Implemented in `56f985f9e` on 2026-12-07 and moved to `completed/` the same day with nothing open. The source findings describe the pre-change tree at `9d5586da0`. [Build and test results](#implementation-and-verification)
+
+Planned 2026-12-07, not implemented: [final_delivery_postprocessing.md](../planned/final_delivery_postprocessing.md) supersedes the three-FSC report, the separate automsk pair and the file names of this note (one phase-randomization-corrected FSC on the full-box pair, one density mask). This note describes the code until that plan lands.
 
 ## Delivery contract
 
