@@ -194,14 +194,10 @@ complete run of the `reconstruct3D` program on its own project copy, with its
 own freshly parsed parameters; the master then registers the delivered merged
 map and FSC in that copy.
 
-Before moving to the next interval, the reconstruction has removed its raw
-even/odd partials (the PCG master deletes each one as it reduces it); the master
-checks this after validating every populated state's map/FSC and writing output registration.
-Shared filename helpers identify the targets; canonical directory and file
-checks precede deletion. Failed reconstructions retain their partials. Fraction
-stacks and projects in `frames_a-b/` are removed after the last interval (see
-Outputs). Final maps, half maps, FSCs and the copied reconstruction project
-remain.
+The PCG master removes the raw even/odd partials during final reduction and
+cleans up any remaining raw partials before returning. The fractionation master
+then validates each populated state's map and FSC and registers them in the
+copied project.
 
 The master establishes missing even/odd labels once before extraction jobs
 start. Interval reconstruction verifies that selected particle rows and
@@ -460,8 +456,8 @@ as though they were disjoint portions of the exposure.
   `src/main/motion/simple_motion_correct_utils.f90`.
 - Raw FSC matrix export and native gnuplot diagnostics:
   `src/main/strategies/parallelization/simple_fractionate_model_strategy.f90`.
-  The reconstruction coordinator keeps the collected matrix after interval
-  partial-volume cleanup and writes each state's tables and plots.
+  The reconstruction coordinator collects the matrix across intervals and
+  writes each state's tables and plots.
 - Existing numerical coverage:
   `src/main/motion/simple_motion_model_tester.f90` checks binary round trips,
   accepted/rejected patch metadata, known polynomial coefficients at reference

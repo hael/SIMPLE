@@ -72,29 +72,29 @@ abstract interface
     subroutine init_interface(self, params, cline)
         import :: fractionate_model_strategy, parameters, cmdline
         class(fractionate_model_strategy), intent(inout) :: self
-        type(parameters),          intent(inout) :: params
-        class(cmdline),            intent(inout) :: cline
+        type(parameters),                  intent(inout) :: params
+        class(cmdline),                    intent(inout) :: cline
     end subroutine init_interface
 
     subroutine exec_interface(self, params, cline)
         import :: fractionate_model_strategy, parameters, cmdline
         class(fractionate_model_strategy), intent(inout) :: self
-        type(parameters),          intent(inout) :: params
-        class(cmdline),            intent(inout) :: cline
+        type(parameters),                  intent(inout) :: params
+        class(cmdline),                    intent(inout) :: cline
     end subroutine exec_interface
 
     subroutine finalize_interface(self, params, cline)
         import :: fractionate_model_strategy, parameters, cmdline
         class(fractionate_model_strategy), intent(inout) :: self
-        type(parameters),          intent(in)    :: params
-        class(cmdline),            intent(inout) :: cline
+        type(parameters),                  intent(in)    :: params
+        class(cmdline),                    intent(inout) :: cline
     end subroutine finalize_interface
 
     subroutine cleanup_interface(self, params, cline)
         import :: fractionate_model_strategy, parameters, cmdline
         class(fractionate_model_strategy), intent(inout) :: self
-        type(parameters),          intent(in)    :: params
-        class(cmdline),            intent(inout) :: cline
+        type(parameters),                  intent(in)    :: params
+        class(cmdline),                    intent(inout) :: cline
     end subroutine cleanup_interface
 
     function endmsg_interface(self) result(msg)
@@ -202,12 +202,12 @@ contains
         type(motion_model)      :: mcmodel
         type(string)            :: mov_name, ext, stack, range, str, frame_dir
         logical,    allocatable :: mov_mask(:), ptcl_mask(:), fraction_mask(:)
-        integer,    allocatable :: mic2stk_inds(:), boxcoords(:,:), coords(:,:)
+        integer,    allocatable :: mic2stk_inds(:), stk2mic_inds(:), boxcoords(:,:), coords(:,:)
         real    :: prev_shift(2),shift2d(2),shift3d(2),prev_shift_sc(2), translation(2)
         real    :: prev_center_sc(2), stk_min, stk_max, stk_mean, stk_sdev
         integer :: prev_pos(2), new_pos(2), ishift(2), prev_center(2), new_center(2)
         integer :: ffromto(2), i,ind, imov, iptcl, nmovs, prev_box, box_foo, cnt, nmovies_tot, stk_ind
-        integer :: fromp, top, istk, nptcls2extract, nptcls, nfractioned_stacks, imov_local, nrejected
+        integer :: fromp, top, movie_range(2), nptcls2extract, nptcls, nfractioned_stacks, imov_local, nrejected
         logical :: l_from3D
         call validate_input
         params%msk    = RADFRAC_NORM_EXTRACT * real(params%box/2)
@@ -257,7 +257,7 @@ contains
             allocate(ptcl_mask(spproj_in%os_ptcl2D%get_noris()),source=.false.)
             ! loop over movies within the specified range
             imov_local = 0
-            do imov = params%fromp, params%top
+            do imov = movie_range(1), movie_range(2)
                 if( .not.mov_mask(imov) ) cycle
                 imov_local = imov_local + 1
                 call spproj_in%os_mic%get_ori(imov, o_mov)
@@ -347,7 +347,6 @@ contains
                     call spproj_in%os_stk%set(stk_ind,'state',0)
                     call spproj_in%os_mic%set(imov,'state',0)
                     mov_mask(imov)            = .false.
-                    mic2stk_inds(imov)        = 0
                     fraction_mask(imov_local) = .false.
                     do i = 1,nfractioned_stacks
                         call fraction_projects(i)%os_stk%set(imov_local,'state',0)
@@ -380,7 +379,7 @@ contains
         call spproj%os_stk%new(nmovs, is_ptcl=.false.)
         call spproj_in%read_segment('stk', params%projfile)
         cnt = 0
-        do imov = params%fromp, params%top
+        do imov = movie_range(1), movie_range(2)
             if( .not.mov_mask(imov) )cycle
             cnt = cnt+1
             call spproj%os_mic%transfer_ori(cnt, spproj_in%os_mic, imov)
@@ -416,29 +415,22 @@ contains
                 if( spproj_in%get_nstks() == 0 ) THROW_HARD('No particles extracted!')
                 box_foo    = 0
                 prev_box   = 0
-                allocate(mic2stk_inds(nmovies_tot), source=0)
+                call spproj_in%get_mic2stk_inds(mic2stk_inds, stk2mic_inds)
                 allocate(mov_mask(nmovies_tot),     source=.false.)
-                stk_ind = 0
-                do imov = 1, nmovies_tot
-                    if( imov > params%top ) exit
+                movie_range = [max(1, params%fromp), min(nmovies_tot, params%top)]
+                do imov = movie_range(1), movie_range(2)
+                    stk_ind = mic2stk_inds(imov)
+                    if( stk_ind == 0 ) cycle
+                    if( spproj_in%os_stk%isthere(stk_ind,'state') )then
+                        if( spproj_in%os_stk%get_state(stk_ind) /= 1 ) cycle
+                    endif
                     call spproj_in%os_mic%get_ori(imov, o_mov)
                     if( o_mov%isthere('state') )then
                         if( o_mov%get_state() == 0 )cycle
                     endif
                     if( .not. o_mov%isthere('movie')   ) cycle
                     if( .not. o_mov%isthere('mcmodel') ) cycle
-                    do istk = stk_ind, spproj_in%os_stk%get_noris()
-                        stk_ind = stk_ind + 1
-                        if( spproj_in%os_stk%isthere(stk_ind,'state') )then
-                            if( spproj_in%os_stk%get_state(stk_ind) == 1 ) exit
-                        else
-                            exit
-                        endif
-                    enddo
-                    if( imov>=params%fromp .and. imov<=params%top )then
-                        mov_mask(imov) = .true.
-                        mic2stk_inds(imov) = stk_ind
-                    endif
+                    mov_mask(imov) = .true.
                 enddo
                 nmovs = count(mov_mask)
                 if( nmovs > 0 ) then
@@ -487,19 +479,28 @@ contains
     subroutine distr_initialize(self, params, cline)
         use simple_eo_partition, only: ensure_field_halves
         class(fractionate_model_distr_strategy), intent(inout) :: self
-        type(parameters),                intent(inout) :: params
-        class(cmdline),                  intent(inout) :: cline
+        type(parameters),                        intent(inout) :: params
+        class(cmdline),                          intent(inout) :: cline
         type(ori)          :: o_mov
         type(motion_model) :: mcmodel
         type(string)       :: mov_name, model_name
-        integer :: imov, state, ipart, nrejected, nmovies_valid
+        integer :: imov, state, ipart, nrejected, nremoved, nmovies_valid
         call params%new(cline)
         call cline%set('mkdir', 'no')
         call self%spproj%read(params%projfile)
+        ! validate project file
         if( self%spproj%get_nmovies() == 0 ) THROW_HARD('No movies to process!')
         if( self%spproj%get_nstks()   == 0 ) THROW_HARD('This project file does not contain stacks!')
         if( .not.self%spproj%os_mic%isthere('mcmodel') ) THROW_HARD('No Motion model to process!')
+        call self%spproj%validate_mic2stk(nremoved, remove_unmapped=.true.)
         self%nmovies = self%spproj%os_mic%get_noris()
+        if( self%nmovies /= self%spproj%get_nstks() )then
+            THROW_HARD('fractionate_model requires one micrograph per stack after cleanup')
+        endif
+        if( nremoved > 0 )then
+            call self%spproj%write_segment_inside('mic', params%projfile)
+            write(logfhandle,'(A,I0)') '>>> UNPAIRED MICROGRAPHS REMOVED: ', nremoved
+        endif
         if( self%nmovies < params%nparts ) params%nparts = self%nmovies
         if( .not.cline%defined('box') ) then
             params%box = self%spproj%get_box()
@@ -557,8 +558,8 @@ contains
 
     subroutine distr_execute(self, params, cline)
         class(fractionate_model_distr_strategy), intent(inout) :: self
-        type(parameters),                          intent(inout) :: params
-        class(cmdline),                            intent(inout) :: cline
+        type(parameters),                        intent(inout) :: params
+        class(cmdline),                          intent(inout) :: cline
         type(string), allocatable :: frame_projects(:)
         integer,      allocatable :: frame_ranges(:,:)
         type(string) :: frame_dir
@@ -592,9 +593,9 @@ contains
     subroutine assemble_motion_fractions(self, params, frame_projects, frame_ranges)
         use simple_oris, only: oris
         class(fractionate_model_distr_strategy), intent(inout) :: self
-        type(parameters),                          intent(in)    :: params
-        type(string), allocatable,                 intent(out)   :: frame_projects(:)
-        integer,      allocatable,                 intent(out)   :: frame_ranges(:,:)
+        type(parameters),                        intent(in)    :: params
+        type(string), allocatable,               intent(out)   :: frame_projects(:)
+        integer,      allocatable,               intent(out)   :: frame_ranges(:,:)
         type(sp_project), allocatable :: spproj_parts(:)
         type(string),     allocatable :: stktab(:)
         type(oris)   :: os_stk
@@ -783,13 +784,13 @@ contains
         type(string),     intent(in)    :: frame_projects(:)
         integer,          intent(in)    :: frame_ranges(:,:)
         integer,          intent(in)    :: nstates
-        type(sp_project)      :: spproj
-        type(cmdline)         :: cline_rec, cline_cfar
-        type(commander_rec3D)  :: xrec3D
+        type(sp_project)               :: spproj
+        type(cmdline)                  :: cline_rec, cline_cfar
+        type(commander_rec3D)          :: xrec3D
         type(commander_fsc_area_score) :: xcfar
-        type(dose_series_manifest) :: dose_manifest
-        type(string)          :: cwd_saved, rec_dir, rec_project, volname, fscname
-        type(string)          :: manifest_fname, manifest_message, cfar_dir
+        type(dose_series_manifest)     :: dose_manifest
+        type(string)              :: cwd_saved, rec_dir, rec_project, volname, fscname
+        type(string)              :: manifest_fname, manifest_message, cfar_dir
         type(string), allocatable :: rec_dirs(:)
         integer,      allocatable :: state1_rows(:), state1_halves(:), current_state1_rows(:), current_state1_halves(:)
         integer,      allocatable :: pinds(:), selected(:), halves(:), current_halves(:), state_pops(:)
@@ -941,7 +942,6 @@ contains
                 CWD_GLOB = cwd_saved%to_char()
                 nthr_glob = saved_nthr_glob
                 !$ call omp_set_num_threads(saved_threads)
-                call remove_fraction_partials(cwd_saved, frame_ranges(:,i), rec_dir, nstates, max(1,params%nparts))
             else
                 THROW_WARN('No particles selected for fraction reconstruction')
             endif
@@ -1105,51 +1105,6 @@ contains
         enddo
     end subroutine fraction_state1_rows
 
-    !> Remove a validated interval's partial reconstruction volumes; retain its stacks and projects.
-    subroutine remove_fraction_partials(cwd, frames, rec_dir, nstates, nparts)
-        use simple_syslib, only: simple_rmfile
-        use simple_refine3D_fnames, only: refine3D_rec_raw_accum_fname
-        class(string), intent(in) :: cwd, rec_dir
-        integer,       intent(in) :: frames(2), nstates, nparts
-        character(len=4), parameter :: HALVES(2)=[character(len=4) :: 'even','odd']
-        type(string),   allocatable :: partials(:)
-        type(string) :: root, reconstruction_dir, expected_path, resolved
-        integer      :: j, state, part, half, numlen, status, nremoved
-        if( nstates<1 .or. nparts<1 ) THROW_HARD('Invalid fraction cleanup inputs')
-        if( frames(1)<1 .or. frames(2)<frames(1) ) THROW_HARD('Invalid fraction cleanup interval')
-        root=simple_abspath(cwd,status=status)
-        if( status/=0 ) THROW_HARD('Cannot resolve fraction cleanup root')
-        expected_path=filepath(root,'rec_frames_'//int2str_pad(frames(1),2)//'-'//int2str_pad(frames(2),2))
-        reconstruction_dir=simple_abspath(rec_dir,status=status)
-        if( status/=0 ) THROW_HARD('Cannot resolve reconstruction directory for cleanup')
-        if( reconstruction_dir/=expected_path ) THROW_HARD('Unexpected reconstruction directory for cleanup')
-        allocate(partials(2*nstates*nparts))
-        numlen=len(int2str(nparts))
-        j=0
-        do state=1,nstates
-            do part=1,nparts
-                do half=1,2
-                    j=j+1
-                    partials(j)=filepath(reconstruction_dir,refine3D_rec_raw_accum_fname(state,part,numlen,trim(HALVES(half))))
-                enddo
-            enddo
-        enddo
-        do j=1,size(partials)
-            if( .not.file_exists(partials(j)) ) cycle
-            if( file_exists(partials(j)//'/') ) THROW_HARD('Partial reconstruction cleanup target is a directory')
-            resolved=simple_abspath(partials(j),status=status)
-            if( status/=0 ) THROW_HARD('Cannot resolve partial reconstruction for cleanup')
-            if( resolved/=partials(j) ) THROW_HARD('Refusing redirected partial reconstruction cleanup')
-        enddo
-        nremoved=0
-        do j=1,size(partials)
-            if( file_exists(partials(j)) ) nremoved=nremoved+1
-            call simple_rmfile(partials(j),status=status)
-            if( status/=0 ) THROW_HARD('Failed to remove partial reconstruction')
-        enddo
-        write(logfhandle,'(A,I0,A)') '>>> REMOVED ', nremoved, ' PARTIAL RECONSTRUCTION FILES FROM '//reconstruction_dir%to_char()
-    end subroutine remove_fraction_partials
-
     !> Sum saved unmasked halves per state; spherical FSC filters the sum before density-envelope masking.
     subroutine generate_fraction_totals(params, rec_dirs, populated)
         use simple_image,                     only: image
@@ -1161,17 +1116,17 @@ contains
             &FRACTIONATE_MASK_BINWIDTH, FRACTIONATE_MASK_EDGE, FRACTIONATE_DISTANCE_FBODY
         use simple_refine3D_fnames,           only: refine3D_state_halfvol_fname, refine3D_state_vol_suffix_fname, &
             &refine3D_fsc_fname, refine3D_fsc_fbody
-        type(parameters), intent(in) :: params
-        type(string), intent(in) :: rec_dirs(:)
-        logical, intent(in) :: populated(:,:)
-        class(image), allocatable :: even, odd, work, merged
+        type(parameters),  intent(in) :: params
+        type(string),      intent(in) :: rec_dirs(:)
+        logical,           intent(in) :: populated(:,:)
+        character,          parameter :: TAB = achar(9)
+        class(image),     allocatable :: even, odd, work, merged
         class(image_msk), allocatable :: envelope
-        type(string) :: total_dir, fname, halfname
-        real, allocatable :: fsc(:), resolution(:), lowpass(:)
-        real, pointer :: pixels(:,:,:)
-        real :: radius, fsc05, fsc0143
+        type(string)                  :: total_dir, fname, halfname
+        real,             allocatable :: fsc(:), resolution(:), lowpass(:)
+        real,                 pointer :: pixels(:,:,:)
+        real    :: radius, fsc05, fsc0143
         integer :: state, i, half, k, cutoff, unit, ios
-        character, parameter :: TAB = achar(9)
         if( .not. any(populated) ) return
         total_dir = string(FRACTIONATE_TOTAL_DIR)
         if( dir_exists(total_dir) ) THROW_HARD('Accumulated reconstruction directory already exists')
@@ -1308,8 +1263,8 @@ contains
         real(dp),         intent(in) :: reciprocal_frequency(:)
         class(image), allocatable :: reference, other
         type(string), allocatable :: maps(:)
-        type(string) :: prefix
-        real, allocatable :: pair_fsc(:,:,:)
+        type(string)         :: prefix
+        real,    allocatable :: pair_fsc(:,:,:)
         integer, allocatable :: targets(:)
         logical, allocatable :: available(:)
         integer :: state, i, j, nintervals
@@ -1568,15 +1523,15 @@ contains
 
     subroutine distr_finalize_run(self, params, cline)
         class(fractionate_model_distr_strategy), intent(inout) :: self
-        type(parameters),                          intent(in)    :: params
-        class(cmdline),                            intent(inout) :: cline
+        type(parameters),                        intent(in)    :: params
+        class(cmdline),                          intent(inout) :: cline
         ! No-op
     end subroutine distr_finalize_run
 
     subroutine distr_cleanup(self, params, cline)
         class(fractionate_model_distr_strategy), intent(inout) :: self
-        type(parameters),                          intent(in)    :: params
-        class(cmdline),                            intent(inout) :: cline
+        type(parameters),                        intent(in)    :: params
+        class(cmdline),                          intent(inout) :: cline
         integer :: i
         if( .not. self%skip_run )then
             call qsys_cleanup(params)

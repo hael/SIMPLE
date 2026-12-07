@@ -92,6 +92,7 @@ contains
     procedure          :: get_nintgs
     procedure          :: get_nframes
     procedure          :: get_mic2stk_inds
+    procedure          :: validate_mic2stk
 
     ! STK
     procedure          :: add_stk
@@ -440,6 +441,12 @@ interface
         class(sp_project),    intent(inout)              :: self
         integer,              allocatable, intent(inout) :: mic2stk_inds(:), stk2mic_inds(:)
     end subroutine get_mic2stk_inds
+
+    module subroutine validate_mic2stk( self, nremoved, remove_unmapped )
+        class(sp_project), intent(inout)        :: self
+        integer,           intent(out)          :: nremoved
+        logical,           optional, intent(in) :: remove_unmapped
+    end subroutine validate_mic2stk
 
     ! STK
 

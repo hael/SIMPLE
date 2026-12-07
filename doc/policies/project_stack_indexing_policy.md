@@ -245,6 +245,23 @@ Project validation should check:
 Project-writing code must write both. Validation must not silently convert
 physical `indstk` values into project-row indices.
 
+`sp_project%validate_mic2stk` checks the positional micrograph-to-stack map in
+memory. With equal segment sizes it pairs rows by index. With extra micrographs
+it pairs the rows with positive `nptcls` in order and requires explicit zero
+counts on unpaired rows. It checks paired counts and states and verifies stack
+ranges and particle ownership when particle rows are loaded. If the project
+has no stacks or has fewer micrographs than stacks, the routine returns zero
+without changing any rows. Validation errors stop with a SIMPLE diagnostic.
+
+With `remove_unmapped=.true.` and extra micrographs, validation first checks
+that every stack has a micrograph and that no paired micrograph has state zero.
+It then sets the unpaired micrographs to state zero and removes them from
+`os_mic`, preserving the order of the paired rows. The caller controls
+persistence. The `nremoved` output is the number of rows removed, or zero
+for a read-only call or a cleanup that has no rows to remove. The map is
+positional, so matching counts and states alone cannot detect an exchange of
+two indistinguishable stack rows.
+
 The `fix_projfile` program brings a project from an earlier release to this
 contract and replaces the input project after writing the repaired project successfully:
 

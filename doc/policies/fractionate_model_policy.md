@@ -166,6 +166,12 @@ its actual project file. Return the exact completed paths and bounds to the
 reconstruction coordinator; do not rediscover intervals from a directory scan.
 No reconstruction starts while an interval project is still being assembled.
 
+The master validates the micrograph-to-stack mapping with
+`sp_project%validate_mic2stk` before partitioning the movie rows. It logs how
+many unpaired micrographs were removed and writes a compacted `mic` segment
+to the execution project when rows were removed. Workers use the project
+mapper to look up the stack for each movie in their assigned range.
+
 The master calls the project-owned half-set helper before worker dispatch.
 Preserve the shared partition through extraction and assembly. Do not generate
 independent partitions for individual intervals or relabel particles from map
@@ -174,8 +180,8 @@ labels agree across interval projects.
 
 The execution project is the master's mutable state. With the default
 `mkdir=yes`, normal execution-context setup copies the input project into the
-run directory. With `mkdir=no`, shared half-set bookkeeping can be written into
-the supplied execution project; do not promise that mode leaves it untouched.
+run directory. With `mkdir=no`, micrograph cleanup and shared half-set
+bookkeeping can update the supplied execution project.
 
 ## Reconstruction contract
 
@@ -236,7 +242,7 @@ postprocessed volume. The saved `_unfil` half maps are unchanged.
 
 After each populated interval/state reconstruction, call the existing
 `commander_fsc_area_score%execute` implementation on `recvol_stateNN_odd_unfil.mrc` and
-`recvol_stateNN_even_unfil.mrc`, before partial-file cleanup. Use the native
+`recvol_stateNN_even_unfil.mrc`. Use the native
 sampling, supplied `mskdiam`, `automsk=no`, and run thread count. The
 diagnostic applies its ordinary soft spherical mask to in-memory copies;
 it does not filter or rewrite the saved half maps. Retain the diagnostic's
@@ -262,33 +268,23 @@ For each interval `a-b`, write:
 
 | Directory | Products |
 |---|---|
-| `frames_a-b/` | Assembled input-named `.simple` project and `ptcls_from_<movie>_<a>_<b>.mrcs` stacks; the directory and its contents are retained after reconstruction |
+| `frames_a-b/` | Assembled input-named `.simple` project and `ptcls_from_<movie>_<a>_<b>.mrcs` stacks |
 | `rec_frames_aa-bb/` | A separate input-named project copy, populated-state reconstruction maps, half maps, FSCs, and normal service artifacts |
 
 Reconstruction endpoints are padded to at least two digits, for example
 `rec_frames_01-03`. The current implementation rejects an existing
 reconstruction directory instead of reusing its files.
 
-Within each reconstruction iteration, clean up only after all populated states
-have delivered valid maps/FSCs, their FSCs have been copied into the in-memory
-matrix, and output registration has been written. Failed, incomplete or skipped
-reconstructions retain their fraction folders and partial volumes.
+The PCG master deletes raw even/odd partials during final reduction and
+cleans up any remaining raw partials before returning. The fractionation
+master validates each populated state's map and FSC, collects the FSC in the
+in-memory matrix, and writes output registration. Raw FSC export and plotting
+use the collected matrix.
 
-Retain every `frames_a-b/` directory, its assembled project and its particle
-stacks after both successful and unsuccessful reconstruction. These remain
-available for subsequent analysis without re-extraction.
-
-In the completed reconstruction directory, remove only the even/odd raw
-partials of the run's exact states and parts (the PCG master deletes each one
-as it reduces it). Validate the canonical run root and exact
-interval reconstruction directory before deletion. Require existing targets to be non-directory
-file entries without redirection, and preflight them before deletion. Do not use
-broad `recvol*` globs: final maps, half maps, FSCs and the copied project remain.
-Verify cleanup and log the removed partial-file count.
-
-The copied reconstruction project's stack/particle rows continue to reference
-the retained fraction stacks. Raw FSC export and plotting use the collected
-in-memory matrix.
+After successfully generating the interval products, the fractionation master
+removes the `frames_a-b/` directories with their assembled projects and particle
+stacks. The final maps, half maps, FSCs and copied reconstruction projects
+remain. The copied projects still reference the deleted stack paths.
 
 Before the reconstruction loop, allocate an FSC array with dimensions
 `(native Fourier shells, intervals, states)` using the assembled project's
@@ -542,8 +538,8 @@ shared half-label or stack-index contracts. Missing or differently sized
 particle segments are not normalized into synthetic companion fields.
 
 For `ptcl2D`, copy each assembled project into `cavgs_frames_aa-bb/`, with
-endpoints padded to at least two digits. Retain the source `frames_a-b/`
-projects and stacks. Reject an existing class-average directory. Update the
+endpoints padded to at least two digits. Apply the same end-of-run stack
+cleanup as in 3D. Reject an existing class-average directory. Update the
 copied project's own path by reading/writing only `projinfo`. Clear the
 inherited `out`, `cls2D` and `cls3D` segments in place without loading their
 records. After the commander returns, read only `out` to verify registered

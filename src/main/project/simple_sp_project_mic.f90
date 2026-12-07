@@ -497,4 +497,103 @@ contains
         enddo
     end subroutine get_mic2stk_inds
 
+    !> Validate the positional mic/stack mapping and any loaded particle rows.
+    !! Optional cleanup changes only os_mic, after all checks succeed.
+    module subroutine validate_mic2stk( self, nremoved, remove_unmapped )
+        class(sp_project), intent(inout)        :: self
+        integer,           intent(out)          :: nremoved
+        logical,           optional, intent(in) :: remove_unmapped
+        logical, allocatable :: keep(:)
+        integer :: nmics, nstks, n2D, n3D, nptcls, imic, istk, mic_count, stk_count
+        integer :: first_inactive, fromp, top, expected_fromp, iptcl
+        logical :: cleanup
+        nremoved = 0
+        nmics = self%os_mic%get_noris()
+        nstks = self%os_stk%get_noris()
+        if( nstks == 0 .or. nmics < nstks )then
+            return
+        endif
+        n2D = self%os_ptcl2D%get_noris()
+        n3D = self%os_ptcl3D%get_noris()
+        if( n2D > 0 .and. n3D > 0 .and. n2D /= n3D )then
+            THROW_HARD('ptcl2D and ptcl3D row counts differ')
+        endif
+        nptcls = max(n2D, n3D)
+        cleanup = .false.
+        if( present(remove_unmapped) ) cleanup = remove_unmapped .and. nmics > nstks
+        if( cleanup ) allocate(keep(nmics), source=.true.)
+        istk = 0
+        expected_fromp = 1
+        first_inactive = 0
+        do imic = 1,nmics
+            if( .not. self%os_mic%isthere(imic, 'nptcls') )then
+                THROW_HARD('missing nptcls on micrograph '//int2str(imic))
+            endif
+            mic_count = self%os_mic%get_int(imic, 'nptcls')
+            if( mic_count < 0 )then
+                THROW_HARD('negative nptcls on micrograph '//int2str(imic))
+            endif
+            if( nmics > nstks .and. mic_count == 0 )then
+                if( cleanup ) keep(imic) = .false.
+                cycle
+            endif
+            istk = istk + 1
+            if( istk > nstks )then
+                THROW_HARD('more micrographs with particles than stacks, first extra micrograph '//int2str(imic))
+            endif
+            if( .not. self%os_stk%isthere(istk, 'nptcls') )then
+                THROW_HARD('missing nptcls on stack '//int2str(istk))
+            endif
+            stk_count = self%os_stk%get_int(istk, 'nptcls')
+            if( mic_count /= stk_count )then
+                THROW_HARD('nptcls mismatch between micrograph '//int2str(imic)//' and stack '//int2str(istk))
+            endif
+            if( self%os_mic%get_state(imic) /= self%os_stk%get_state(istk) )then
+                THROW_HARD('state mismatch between micrograph '//int2str(imic)//' and stack '//int2str(istk))
+            endif
+            if( first_inactive == 0 .and. self%os_mic%get_state(imic) == 0 ) first_inactive = imic
+            if( nptcls == 0 ) cycle
+            if( .not. self%os_stk%isthere(istk, 'fromp') .or. .not. self%os_stk%isthere(istk, 'top') )then
+                THROW_HARD('missing project particle range on stack '//int2str(istk))
+            endif
+            fromp = self%os_stk%get_fromp(istk)
+            top   = self%os_stk%get_top(istk)
+            if( fromp /= expected_fromp .or. top < fromp - 1 .or. top > nptcls )then
+                THROW_HARD('invalid or non-contiguous project particle range on stack '//int2str(istk))
+            endif
+            if( top - fromp + 1 /= stk_count )then
+                THROW_HARD('project particle range disagrees with nptcls on stack '//int2str(istk))
+            endif
+            do iptcl = fromp,top
+                if( n2D > 0 )then
+                    if( self%os_ptcl2D%get_int(iptcl, 'stkind') /= istk )then
+                        THROW_HARD('ptcl2D row '//int2str(iptcl)//' does not point to stack '//int2str(istk))
+                    endif
+                endif
+                if( n3D > 0 )then
+                    if( self%os_ptcl3D%get_int(iptcl, 'stkind') /= istk )then
+                        THROW_HARD('ptcl3D row '//int2str(iptcl)//' does not point to stack '//int2str(istk))
+                    endif
+                endif
+            enddo
+            expected_fromp = top + 1
+        enddo
+        if( istk /= nstks )then
+            THROW_HARD('no micrograph maps to stack '//int2str(istk + 1))
+        endif
+        if( expected_fromp - 1 /= nptcls )then
+            THROW_HARD('stack ranges do not cover all project particle rows')
+        endif
+        if( cleanup )then
+            if( first_inactive > 0 )then
+                THROW_HARD('cannot remove state-zero micrographs: micrograph '//int2str(first_inactive)//' owns a stack')
+            endif
+            do imic = 1,nmics
+                if( .not. keep(imic) ) call self%os_mic%set_state(imic, 0)
+            enddo
+            call self%os_mic%compress(keep)
+            nremoved = nmics - self%os_mic%get_noris()
+        endif
+    end subroutine validate_mic2stk
+
 end submodule simple_sp_project_mic

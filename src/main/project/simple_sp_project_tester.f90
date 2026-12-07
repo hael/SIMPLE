@@ -43,6 +43,13 @@ contains
     procedure :: execute => read_mic_range
 end type range_reader
 
+type, extends(forked_process) :: mic_mapping_validator
+    class(sp_project), allocatable :: project
+    logical                        :: remove_unmapped
+contains
+    procedure :: execute => validate_mic_mapping
+end type mic_mapping_validator
+
 integer,          parameter :: NMICS      = 7
 integer,          parameter :: NPTCLS     = 300
 real,             parameter :: TOL        = 1.0e-6
@@ -67,6 +74,7 @@ contains
         call test_read_does_not_mutate_projinfo()
         call test_map_cls3D_states2ptcls()
         call test_remove_duplicate_particles()
+        call test_validate_mic2stk()
         call test_prune_particles()
         call test_ptcl_rows_match()
         call test_merge_state_rows()
@@ -613,6 +621,104 @@ contains
         call proj%kill
         deallocate(proj)
     end subroutine test_map_cls3D_states2ptcls
+
+    subroutine test_validate_mic2stk()
+        class(mic_mapping_validator), allocatable, target :: child
+        class(sp_project), pointer                        :: proj
+        integer                                           :: i, nremoved
+        integer, parameter                                :: MIC_COUNTS(4) = [0, 2, 0, 1]
+        integer, parameter                                :: STK_COUNTS(2) = [2, 1]
+        integer, parameter                                :: STKINDS(3)    = [1, 1, 2]
+        write(*,'(A)') 'test_validate_mic2stk'
+        allocate(child)
+        allocate(child%project)
+        proj => child%project
+        call proj%os_mic%new(4, is_ptcl=.false.)
+        do i = 1,4
+            call proj%os_mic%set(i, 'nptcls', MIC_COUNTS(i))
+            call proj%os_mic%set(i, 'micid', i)
+            call proj%os_mic%set_state(i, 1)
+        enddo
+        call proj%os_mic%set_state(3, 0)
+        call proj%validate_mic2stk(nremoved, remove_unmapped=.true.)
+        call assert_int(0, nremoved, 'cleanup reports zero removals for a project without stacks')
+        call assert_int(4, proj%os_mic%get_noris(), 'cleanup preserves the micrographs of a project without stacks')
+        call proj%os_stk%new(2, is_ptcl=.false.)
+        do i = 1,2
+            call proj%os_stk%set(i, 'nptcls', STK_COUNTS(i))
+            call proj%os_stk%set_state(i, 1)
+        enddo
+        call proj%os_stk%set(1, 'fromp', 1)
+        call proj%os_stk%set(1, 'top',   2)
+        call proj%os_stk%set(2, 'fromp', 3)
+        call proj%os_stk%set(2, 'top',   3)
+        call proj%os_ptcl2D%new(3, is_ptcl=.true.)
+        call proj%os_ptcl3D%new(3, is_ptcl=.true.)
+        do i = 1,3
+            call proj%os_ptcl2D%set_stkind(i, STKINDS(i))
+            call proj%os_ptcl3D%set_stkind(i, STKINDS(i))
+        enddo
+        call proj%validate_mic2stk(nremoved)
+        call assert_int(0, nremoved, 'read-only validation reports no micrographs removed')
+        call assert_int(4, proj%os_mic%get_noris(), 'validation alone preserves the micrograph rows')
+        call assert_int(1, proj%os_mic%get_state(1), 'validation alone preserves the state of an unpaired row')
+
+        call proj%os_mic%set(4, 'nptcls', 0)
+        call assert_mapping_refused(.false., 'a stack without a micrograph is diagnosed')
+        call proj%os_mic%set(4, 'nptcls', 1)
+        call proj%os_mic%delete_entry(1, 'nptcls')
+        call assert_mapping_refused(.true., 'an unknown count cannot prove a row is unpaired')
+        call proj%os_mic%set(1, 'nptcls', 0)
+        call proj%os_mic%set(4, 'nptcls', 2)
+        call assert_mapping_refused(.false., 'different counts on paired rows are diagnosed')
+        call proj%os_mic%set(4, 'nptcls', 1)
+        call proj%os_mic%set_state(4, 0)
+        call assert_mapping_refused(.false., 'different states on paired rows are diagnosed')
+        call proj%os_stk%set_state(2, 0)
+        call proj%validate_mic2stk(nremoved)
+        call assert_int(0, nremoved, 'read-only validation accepts an inactive pair')
+        call assert_mapping_refused(.true., 'cleanup refuses to remove an inactive paired row')
+        call proj%os_mic%set_state(4, 1)
+        call proj%os_stk%set_state(2, 1)
+
+        call proj%os_stk%set(2, 'fromp', 2)
+        call assert_mapping_refused(.false., 'overlapping stack ranges are diagnosed')
+        call proj%os_stk%set(2, 'fromp', 3)
+        call proj%os_ptcl3D%set_stkind(3, 1)
+        call assert_mapping_refused(.true., 'incorrect particle ownership blocks compaction')
+        call proj%os_ptcl3D%set_stkind(3, 2)
+
+        call proj%validate_mic2stk(nremoved, remove_unmapped=.true.)
+        call assert_int(2, nremoved, 'cleanup reports exactly two unpaired micrographs removed')
+        call assert_int(2, proj%os_mic%get_noris(), 'cleanup keeps one micrograph per stack')
+        call assert_int(2, proj%os_mic%get_int(1, 'micid'), 'the first surviving micrograph keeps its metadata')
+        call assert_int(4, proj%os_mic%get_int(2, 'micid'), 'the surviving micrographs keep their order')
+        call assert_int(2, proj%os_stk%get_noris(), 'cleanup preserves the stacks')
+        call assert_int(3, proj%os_ptcl2D%get_noris(), 'cleanup preserves the 2D particle rows')
+        call assert_int(3, proj%os_ptcl3D%get_noris(), 'cleanup preserves the 3D particle rows')
+        call proj%validate_mic2stk(nremoved, remove_unmapped=.true.)
+        call assert_int(0, nremoved, 'repeating cleanup on a compacted project removes no rows')
+        call proj%kill
+
+        contains
+
+            subroutine assert_mapping_refused( remove_unmapped, reason )
+                logical,          intent(in) :: remove_unmapped
+                character(len=*), intent(in) :: reason
+                child%remove_unmapped = remove_unmapped
+                call child%start(name=string('VALIDATE_MIC_MAPPING'))
+                call child%await_final_status()
+                call assert_int(1, child%get_exit_code(), reason)
+                call child%destroy
+            end subroutine assert_mapping_refused
+    end subroutine test_validate_mic2stk
+
+    subroutine validate_mic_mapping( self, cline )
+        class(mic_mapping_validator), intent(inout) :: self
+        class(cmdline),               intent(inout) :: cline
+        integer :: nremoved
+        call self%project%validate_mic2stk(nremoved, remove_unmapped=self%remove_unmapped)
+    end subroutine validate_mic_mapping
 
     !---------------- metadata-only prune ----------------
 
