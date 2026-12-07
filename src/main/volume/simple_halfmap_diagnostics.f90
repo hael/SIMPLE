@@ -58,12 +58,12 @@ contains
     !> Evaluate the half-map FSC, cFAR, and Nyquist-clamped FSC=0.5/0.143 resolutions of one real-space
     !! pair as supplied. The solve support is reported alongside the curve.
     subroutine evaluate_halfmap_pair( params, state, even, odd, diagnostics, support_kind, with_cfar )
-        class(parameters),                intent(in)              :: params
-        integer,                          intent(in)              :: state
-        class(image),                     intent(in)              :: even, odd
-        type(halfmap_diagnostics_result), intent(out)             :: diagnostics
-        character(len=*),                 optional, intent(in)    :: support_kind
-        logical, optional, intent(in) :: with_cfar
+        class(parameters),                intent(in)           :: params
+        integer,                          intent(in)           :: state
+        class(image),                     intent(in)           :: even, odd
+        type(halfmap_diagnostics_result), intent(out)          :: diagnostics
+        character(len=*),                 optional, intent(in) :: support_kind
+        logical,                          optional, intent(in) :: with_cfar
         logical                     :: l_cfar
         type(image)                 :: work_even, work_odd
         type(fsc_area_score_result) :: cones
@@ -134,12 +134,13 @@ contains
         fname = swap_suffix(add2fbody(volname, MRC_EXT, '_support'), TXT_EXT, MRC_EXT)
     end function support_provenance_fname
 
-    subroutine write_support_provenance( volname, l_constrained, solve_kind, support_kind, atomic_prior, frozen )
+    subroutine write_support_provenance( volname, l_constrained, solve_kind, support_kind, atomic_prior, frozen, current_density )
         type(string),     intent(in)           :: volname
         logical,          intent(in)           :: l_constrained
         character(len=*), intent(in)           :: solve_kind
         character(len=*), optional, intent(in) :: support_kind
         character(len=*), optional, intent(in) :: atomic_prior  !< e.g. 'lambda_rel=0.50 natoms=23000' (atm_prior=yes)
+        logical,          optional, intent(in) :: current_density
         logical,          optional, intent(in) :: frozen       !< native envelope installed in the base solve and kept on disk
         type(string)      :: fname
         character(len=16) :: support_kind_here
@@ -163,18 +164,21 @@ contains
         if( present(frozen) )then
             if( frozen ) write(funit,'(A)') 'frozen_support=yes'
         endif
+        if( present(current_density) ) write(funit,'(A,L1)') 'current_density_skirt=', current_density
         if( present(atomic_prior)  ) write(funit,'(A)') 'atomic_prior='//trim(atomic_prior)
         call fclose(funit)
         call fname%kill
     end subroutine write_support_provenance
 
-    subroutine read_support_provenance( volname, l_constrained, l_found, solve_kind, l_kind_found, support_kind, frozen )
+    subroutine read_support_provenance( volname, l_constrained, l_found, solve_kind, l_kind_found, &
+        &support_kind, frozen, current_density, atomic )
         type(string),               intent(in)            :: volname
         logical,                    intent(out)           :: l_constrained, l_found
         character(len=*),           optional, intent(out) :: solve_kind
         logical,                    optional, intent(out) :: l_kind_found
         character(len=*),           optional, intent(out) :: support_kind
-        logical,                    optional, intent(out) :: frozen
+        logical,                    optional, intent(out) :: frozen, atomic
+        integer,                    optional, intent(out) :: current_density
         type(string)      :: fname
         character(len=64) :: line
         character(len=16) :: support_here
@@ -182,6 +186,8 @@ contains
         l_constrained = .false.
         l_found       = .false.
         support_here  = ''
+        if( present(current_density) ) current_density = -1
+        if( present(atomic) ) atomic = .false.
         if( present(frozen) ) frozen = .false.
         if( present(solve_kind) )   solve_kind   = ''
         if( present(l_kind_found) ) l_kind_found = .false.
@@ -209,6 +215,10 @@ contains
                         support_here = ''
                 end select
                 if( present(support_kind) ) support_kind = support_here
+            else if( index(line, 'atomic_prior=') == 1 )then
+                if( present(atomic) ) atomic = .true.
+            else if( trim(line) == 'current_density_skirt=T' .or. trim(line) == 'current_density_skirt=F' )then
+                if( present(current_density) ) current_density = merge(1,0,trim(line) == 'current_density_skirt=T')
             else if( trim(line) == 'frozen_support=yes' )then
                 if( present(frozen) ) frozen = .true.
             else if( index(line, 'solve_kind=') == 1 )then

@@ -504,12 +504,17 @@ subroutine run_cont_refine3D_gate( nthr, metrics_file, all_ok, nu_handoff_only )
     ! A base iteration keeps its assembly-owned NU products; a workflow ending replaces them.
     subroutine run_nu_handoff()
         use, intrinsic :: iso_fortran_env, only: int64
-        use simple_defs_fname, only: NUFILT_SUFFIX, NULOCRES_SUFFIX
-        use simple_refine3D_fnames, only: refine3D_startvol_fname
-        use simple_refine3D_provenance, only: refine3D_provenance, provenance_file, local_import_marker, REFSET_OK
-        use simple_sigma2_state_file, only: sigma2_state_digest_file
-        use simple_fileio, only: file2rarr
+        use simple_defs_fname,           only: NUFILT_SUFFIX, NULOCRES_SUFFIX, PPROC_SUFFIX, PPROC_NU_SUFFIX, LP_SUFFIX
+        use simple_postprocess_strategy, only: run_postprocess
+        use simple_refine3D_fnames,      only: refine3D_startvol_fname, refine3D_iter_vol_fname
+        use simple_refine3D_provenance,  only: refine3D_provenance, provenance_file, local_import_marker, REFSET_OK
+        use simple_sigma2_state_file,    only: sigma2_state_digest_file
+        use simple_fileio,               only: file2rarr
         type(refine3D_provenance) :: source_reference
+        type(cmdline) :: replay
+        character(len=24), parameter :: DISPLAYS(*) = [character(len=24) :: PPROC_SUFFIX, LP_SUFFIX, &
+            &PPROC_NU_SUFFIX, PPROC_SUFFIX//NULOCRES_SUFFIX]
+        type(string) :: live_name, replay_name
         class(image), allocatable :: base_even, base_odd
         real, allocatable         :: base_fsc(:), reported_fsc(:)
         type(string)              :: source_files(12), staged_files(4), staged_base, producer_dir
@@ -546,6 +551,23 @@ subroutine run_cont_refine3D_gate( nthr, metrics_file, all_ok, nu_handoff_only )
         call gate%check('nu_handoff_base_fsc_shells', size(base_fsc) == size(reported_fsc))
         if( size(base_fsc) == size(reported_fsc) ) &
             &call gate%check('nu_handoff_fsc_from_base_halves', all(abs(base_fsc - reported_fsc) < 1.e-5))
+        call replay%set('prg','postprocess')
+        call replay%set('projfile',source_files(1))
+        call replay%set('vol1',source_files(2))
+        call replay%set('mkdir','no')
+        call replay%set('mirr','no')
+        call replay%set('nthr',nthr)
+        call run_postprocess(replay)
+        call replay%kill
+        do j = 1,size(DISPLAYS)
+            live_name = add2fbody(refine3D_iter_vol_fname(1,1),MRC_EXT,trim(DISPLAYS(j)))
+            replay_name = add2fbody(source_files(2),MRC_EXT,trim(DISPLAYS(j)))
+            call gate%check('nu_display_present'//trim(DISPLAYS(j)), file_exists(live_name) .and. file_exists(replay_name))
+            if( .not. file_exists(live_name) .or. .not. file_exists(replay_name) ) cycle
+            call base_even%read(live_name)
+            call base_odd%read(replay_name)
+            call gate%check('nu_display_replay'//trim(DISPLAYS(j)), all(base_even%get_rmat() == base_odd%get_rmat()))
+        enddo
         call base_even%kill()
         call base_odd%kill()
         source_files(6) = provenance_file(source_files(2))
@@ -702,12 +724,16 @@ subroutine run_cont_refine3D_gate( nthr, metrics_file, all_ok, nu_handoff_only )
     !> one refine3D refine=cont pass against the truth reference with the E25 bounds;
     !! nparts > 0 distributes it
     subroutine run_refine3D_cont( dir, objfun, nparts, out, l_nu_producer )
-        use simple_syslib, only: simple_list_files
+        use simple_defs_fname,      only: LP_SUFFIX, PPROC_SUFFIX
+        use simple_refine3D_fnames, only: refine3D_state_vol_fname, refine3D_iter_vol_fname
+        use simple_syslib,          only: simple_list_files
         character(len=*),   intent(in)           :: dir, objfun
         integer,            intent(in)           :: nparts
         class(sp_project),  intent(inout)        :: out
         logical,            optional, intent(in) :: l_nu_producer
         type(string), allocatable :: bench_parts(:)
+        character(len=8), parameter :: CLASSICAL(*) = [character(len=8) :: PPROC_SUFFIX, LP_SUFFIX]
+        integer :: i
         call enter_stage(dir)
         call cl%set('prg',      'refine3D')
         call cl%set('projfile', simple_abspath(string(PROJNAME//'.simple')))
@@ -725,6 +751,8 @@ subroutine run_cont_refine3D_gate( nthr, metrics_file, all_ok, nu_handoff_only )
                 call cl%set('filt_mode', 'nonuniform')
                 call cl%set('ml_reg',    'yes')
                 call cl%set('automsk',   'density')
+                call cl%set('nu_iter_display','yes')
+                call cl%set('postprocess','yes')
             endif
         endif
         call cl%set('maxits',   1)
@@ -736,6 +764,12 @@ subroutine run_cont_refine3D_gate( nthr, metrics_file, all_ok, nu_handoff_only )
         endif
         call xrefine3D%execute(cl)
         call cl%kill
+        do i = 1,size(CLASSICAL)
+            call gate%check(dir(1:1)//'_iteration'//trim(CLASSICAL(i)), &
+                &file_exists(add2fbody(refine3D_iter_vol_fname(1,1), MRC_EXT, trim(CLASSICAL(i)))))
+            call gate%check(dir(1:1)//'_current'//trim(CLASSICAL(i)), &
+                &file_exists(add2fbody(refine3D_state_vol_fname(1), MRC_EXT, trim(CLASSICAL(i)))))
+        enddo
         ! the path: a distributed run recorded its last part, so it ran as nparts worker jobs
         if( nparts > 0 )then
             call simple_list_files('BENCH/*PART'//int2str(nparts)//'*', bench_parts)

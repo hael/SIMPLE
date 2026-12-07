@@ -3,9 +3,6 @@ submodule(simple_solve3D_utils) simple_solve3D_controller
 implicit none
 #include "simple_local_flags.inc"
 
-! Output naming
-character(len=*), parameter :: REC_FBODY               = 'rec_final_state'
-
 ! Stage schedule and search-space sizes
 integer,          parameter :: NSTAGES                 = 8
 integer,          parameter :: NSTAGES_INI3D_MAX       = 7
@@ -71,7 +68,7 @@ contains
 
     module function solve3D_rec_fbody() result(fbody)
         character(len=15) :: fbody
-        fbody = REC_FBODY
+        fbody = FINAL_STATE_FBODY
     end function solve3D_rec_fbody
 
     module function solve3D_lpstop_bounds() result(bounds)
@@ -613,6 +610,7 @@ contains
             if( .not. l_cavgs .and. l_refine3D_lpstop_override ) lpstop_eff = max(lpstop_eff, params%lpstop)
         endif
         call cline_refine3D%set('prg',    'refine3D')
+        call cline_refine3D%set('stage',  istage)
         if( l_full_update_stage )then
             call cline_refine3D%delete('update_frac')
         else

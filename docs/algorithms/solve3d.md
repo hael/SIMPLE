@@ -51,6 +51,14 @@ mode, and sampling target:
 | ML regularization | no | no | yes | yes | yes | yes | yes | yes |
 | symmetry | start group | start group | start group, then search | target | target | target | target | target |
 
+As each stage finishes, the run log reports its elapsed wall time in seconds.
+The labels `CLASS-AVERAGE STAGE` and `PARTICLE STAGE` distinguish stages that
+share a number when `cavg_ini=yes`. The time includes stage preparation,
+refinement, stage outputs, and any symmetry work. For a multi-start run,
+particle stage 1 includes all starts and their selection. The final
+all-particle reconstruction runs after the last timed stage.
+The particle-stage breakdown and its total also appear in `BENCH/SOLVE3D_BENCH.txt`.
+
 **Bandwidth.** The ladder is defined on FRC values, not resolutions. From
 the class-average FRC curve `frc(k)` that produced the input, the two end
 criteria are
@@ -166,6 +174,12 @@ all-particle reconstruction is made at the original sampling with no staged
 search or trailing controls, after a missing-update pass has given every active
 particle at least one post-schedule pose. Docked mode first verifies that
 every active particle received a post-split update.
+
+The final particle reconstruction fits a B-factor for its classical and NU
+displays. Compare `rec_final_state01_pproc.mrc` with `rec_final_state01_lp.mrc`
+to see the effect of sharpening on state 1. The separate `_raw_lp` is a
+low-pass preview of the reconstructed map. Each stage writes its maps alongside the previews
+in the execution directory as soon as it finishes. See [Map postprocessing](postprocessing.md).
 
 ## Rationale
 

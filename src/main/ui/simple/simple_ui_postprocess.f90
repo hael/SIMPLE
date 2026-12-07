@@ -6,7 +6,6 @@ implicit none
 type(category_descriptor), parameter :: UI_CATEGORY = &
     category_descriptor('postprocess', 'Post-processing', 69)
 type(ui_program), target :: postprocess
-type(ui_program), target :: postprocess_nu
 type(ui_program), target :: postprocess_pdb
 type(ui_program), target :: enhance
 
@@ -15,7 +14,6 @@ contains
     subroutine construct_postprocess_programs(prgtab)
         class(ui_hash), intent(inout) :: prgtab
         call new_postprocess(prgtab)
-        call new_postprocess_nu(prgtab)
         call new_postprocess_pdb(prgtab)
         call new_enhance(prgtab)
     end subroutine construct_postprocess_programs
@@ -25,14 +23,14 @@ contains
         ! PROGRAM SPECIFICATION
         call postprocess%new(&
         &'postprocess',&                                                      ! name
-        &'Filter and sharpen a reconstructed density map for interpretation',& ! summary
-        &'is a program for map post-processing. Use program volops to estimate the B-factor with the Guinier plot',& ! help
+        &'Classical and locally filtered displays of a reconstructed state',& ! summary
+        &'Writes _pproc and _lp. With prior-free halves and a usable FSC crossing, also writes _pproc_nu and _pproc_nu_locres. The per-state density envelope windows the Guinier fit. Frozen support clips all displays after filtering.',& ! help
         &'simple_exec',&                                                      ! executable
         &.true., &
         &visibility=UI_VIS_STANDARD, display_name='Post-process Density Map') ! requires sp_project
         ! INPUT PARAMETER SPECIFICATIONS
         ! image input/output
-        call postprocess%add_input(UI_IMG, 'vol1', 'file', 'Volume override', 'Volume override for selected state', &
+        call postprocess%add_input(UI_IMG, 'vol1', 'file', 'State 1 volume override', 'Use vol1 for state 1, vol2 for state 2, and so on', &
             &'input volume e.g. vol_state01.mrc', .false., '', &
         &visibility=UI_VIS_ADVANCED)
         ! parameter input/output
@@ -48,8 +46,7 @@ contains
         ! filter controls
         call postprocess%add_input(UI_FILT, 'lp', 'num', 'Low-pass limit for map filtering', 'Low-pass limit for map filtering', 'low-pass limit in Angstroms', .false., 20., &
         &visibility=UI_VIS_ADVANCED)
-        call postprocess%add_input(UI_FILT, 'fsc', 'file', 'FSC file', 'Binary FSC file setting the FSC=0.143 cutoff when no '//&
-            &'_even_unfil/_odd_unfil pair sits beside the volume', &
+        call postprocess%add_input(UI_FILT, 'fsc', 'file', 'FSC file', 'Binary FSC curve to use for weighting and the FSC=0.143 cutoff', &
             &'e.g. fsc_state01.bin file', .false., '', &
         &visibility=UI_VIS_ADVANCED)
         call postprocess%add_input(UI_FILT, bfac, &
@@ -66,41 +63,6 @@ contains
         call add_ui_program('postprocess', postprocess, prgtab, UI_CATEGORY)
     end subroutine new_postprocess
 
-    subroutine new_postprocess_nu( prgtab )
-        class(ui_hash), intent(inout) :: prgtab
-        ! PROGRAM SPECIFICATION
-        call postprocess_nu%new(&
-        &'postprocess_nu',&                                    ! name
-        &'Postprocess a density map with a nonuniform (local) low-pass',&             ! summary
-        &'Sharpens the state''s unregularized half-map average and weights it by FSC. The local low-pass cutoff comes &
-        &from the competition between filters of the same halves, with the coarsest cutoff outside the density envelope. &
-        &Set bfac explicitly or fit it below 5 A through the density envelope of the state''s half-pair average. &
-        &Frozen PCG support clips the filtered _pproc_nu display map (mirrored by default) &
-        &and sets _locres_nu cutoffs to zero outside the support',& ! help
-        &'simple_exec',&                                       ! executable
-        &.true., &
-        &visibility=UI_VIS_ADVANCED, display_name='Nonuniform Postprocessing')                           ! requires sp_project
-        ! INPUT PARAMETER SPECIFICATIONS
-        ! image input/output
-        call postprocess_nu%add_input(UI_IMG, outvol, required_override=.false., &
-        &visibility=UI_VIS_ADVANCED)
-        ! parameter input/output
-        call postprocess_nu%add_input(UI_PARM, 'state', 'num', 'State to postprocess', 'State to postprocess{1}', 'Input state{1}', .false., 1.0, &
-        &visibility=UI_VIS_ADVANCED)
-        ! filter controls
-        call postprocess_nu%add_input(UI_FILT, bfac, &
-        &visibility=UI_VIS_ADVANCED)
-        call postprocess_nu%add_input(UI_FILT, mirr, &
-        &visibility=UI_VIS_ADVANCED)
-        ! mask controls
-        call postprocess_nu%add_input(UI_MASK, mskdiam, &
-        &visibility=UI_VIS_STANDARD)
-        ! computer controls
-        call postprocess_nu%add_input(UI_COMP, nthr, &
-        &visibility=UI_VIS_STANDARD)
-        ! add to ui_hash
-        call add_ui_program('postprocess_nu', postprocess_nu, prgtab, UI_CATEGORY)
-    end subroutine new_postprocess_nu
 
     subroutine new_enhance( prgtab )
         class(ui_hash), intent(inout) :: prgtab

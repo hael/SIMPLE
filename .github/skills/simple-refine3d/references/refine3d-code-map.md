@@ -147,7 +147,7 @@ For public workflow policy, read `doc/policies/3D/refine3D_policy.md` first.
 - Every PCG assembly leaves a `recvol_stateNN_even_unfil.mrc` /
   `_odd_unfil.mrc` pair that belongs to the map it accompanies: the
   unregularized base pair (copies of the shipped halves without a prior).
-  `postprocess_nu` requires both halves to match the state's map dimensions.
+  Unified `postprocess` checks dimensions and sampling before using the pair. Native final display and opt-in iteration display reuse the scored bank. The reference set binds current-generation replay to the producer's mask, pair and envelope settings.
 
 ## Questions To Ask Before Editing
 

@@ -109,10 +109,14 @@ contains
         endif
     end subroutine automask3D
 
-    subroutine apply_3Dmask( self, vol )
-        class(image_msk), intent(in)    :: self
-        class(image),     intent(inout) :: vol
-        call vol%zero_env_background(self)
+    subroutine apply_3Dmask( self, vol, usable )
+        class(image_msk), intent(in)            :: self
+        class(image),     intent(inout)         :: vol
+        logical,          optional, intent(out) :: usable
+        call vol%zero_env_background(self, usable)
+        if( present(usable) )then
+            if( .not. usable ) return
+        endif
         call vol%mul(self)
     end subroutine apply_3Dmask
 

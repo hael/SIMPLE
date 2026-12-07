@@ -119,17 +119,13 @@ regularized halves, and its label resolution is the raw pair's FSC 0.143.
 Where it wins, the map keeps the estimator's own high-resolution content;
 where a low-pass member wins, the estimator over-reached there.
 
-**Display map.** `postprocess_nu` selects local cutoffs from the state's
-unregularized half maps using the low-pass candidates alone. Outside a density
-envelope built from their average, it selects the coarsest cutoff. The same
-envelope windows the average for automatic Guinier fitting. It applies
-one B-factor with gain capped at the FSC 0.143 cutoff, weights the average by
-the half-map FSC, then applies the selected local filters. For a frozen PCG
-reconstruction, `_locres_nu` records the cutoff in Å inside the NU sphere
-where the frozen mask is positive. Zero denotes unobserved voxels.
-PCG has already applied the soft window to the halves. The display map
-(`_pproc_nu`) preserves the filtered density at every positive weight,
-including the rim, and sets any leakage outside that support to zero.
+**Display maps.** Matching can admit the regularized member. For display,
+`postprocess` uses the low-pass candidates alone and clamps solvent to the
+coarsest cutoff using the density envelope of the prior-free half-map average.
+The resulting `_pproc_nu_locres` field specifies how to filter the sharpened,
+FSC-weighted average for `_pproc_nu`. The classical companion maps, display
+support and rules for reuse during refinement are described in
+[Map postprocessing](postprocessing.md).
 
 ## High-resolution extension (retired 2026-09-16)
 
@@ -138,9 +134,9 @@ the finest populated label with the next unrepresented Fourier shell. Its
 acceptance criterion was equivalent to a local FSC above 0.5, conservative
 for the map and no better than the FSC=0.143 extent for the matching band,
 and it never let the regularized pair compete. A generated dense ladder
-replaced it for two days (2026-09-16 to 18) and regressed PfCRT; the static
-ladder with the regularized pair beside the finest retained rung is the one
-competition for every workflow.
+replaced it for two days (2026-09-16 to 18) and regressed PfCRT. Matching now
+uses the static ladder, with the regularized pair competing beside the finest
+retained rung when eligible.
 
 ## Handoff to matching
 
@@ -194,7 +190,7 @@ check signal retention at each protected level.
   `src/main/nu_filt/simple_nu_filter_tester.f90` (`unit_reconstruction`).
 - Integration into volume assembly (the PCG master):
   `src/main/strategies/parallelization/simple_rec3D_exec.f90`.
-- Display map and local-cutoff output from `postprocess_nu` are implemented in
+- Display map and local-cutoff output from `postprocess` are implemented in
   `src/main/strategies/parallelization/simple_postprocess_strategy.f90`.
 - Matching bandwidth handoff:
   `src/main/strategies/search/simple_matcher_refvol_utils.f90`.

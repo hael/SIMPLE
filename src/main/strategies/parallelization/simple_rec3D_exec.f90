@@ -2,34 +2,34 @@
 module simple_rec3D_exec
 use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
 use simple_core_module_api
-use simple_string_utils,        only: log_item, fmt_dec, fmt_sci
-use simple_builder,             only: builder
-use simple_cmdline,             only: cmdline
-use simple_parameters,          only: parameters
-use simple_timer,               only: clock_count, clock_seconds_since
-use simple_reconstructor,   only: reconstructor, pcg_solver_outcome, REC_OP_KERNEL, REC_LAMBDA, &
+use simple_string_utils,         only: log_item, fmt_dec, fmt_sci
+use simple_builder,              only: builder
+use simple_cmdline,              only: cmdline
+use simple_parameters,           only: parameters
+use simple_timer,                only: clock_count, clock_seconds_since
+use simple_reconstructor,        only: reconstructor, pcg_solver_outcome, REC_OP_KERNEL, REC_LAMBDA, &
     &rec_raw_accum_compatible, measure_closed_form_agreement, handle_cold_restart_outcome, report_rec_solve, &
     &report_closed_form_agreement, write_closed_form_diagnostics, validate_solved_map, read_rec_raw_accum_header
-use simple_matcher_ptcl_io,     only: prepimgbatch, ptcl_read_session, killimgbatch, &
+use simple_matcher_ptcl_io,      only: prepimgbatch, ptcl_read_session, killimgbatch, &
     &ptcl_read_counts, ptcl_read_counts_now, ptcl_read_counts_since, rec_state_half, rec_obs_oris, &
     &read_rec_obs_batch
-use simple_matcher_3Drec,       only: write_rec3D_bench, count_inserted_poses
-use simple_image,               only: image
-use simple_imgarr_utils,        only: alloc_imgarr, dealloc_imgarr
+use simple_matcher_3Drec,        only: write_rec3D_bench, count_inserted_poses
+use simple_image,                only: image
+use simple_imgarr_utils,         only: alloc_imgarr, dealloc_imgarr
 use simple_refine3D_provenance,  only: begin_reference_set, publish_reference_set, publish_reuse_provenance
-use simple_halfmap_diagnostics, only: halfmap_diagnostics_result, evaluate_halfmap_pair, write_halfmap_diagnostics, &
+use simple_halfmap_diagnostics,  only: halfmap_diagnostics_result, evaluate_halfmap_pair, write_halfmap_diagnostics, &
     &write_support_provenance
-use simple_image_msk,           only: image_msk
-use simple_nu_state_filter,     only: nonuniform_filter_state, nu_aux_member, nu_state_filter_timings
-use simple_refine3D_fnames,     only: refine3D_state_halfvol_fname, refine3D_state_vol_fname, &
+use simple_image_msk,            only: image_msk
+use simple_nu_state_filter,      only: nonuniform_filter_state, nu_aux_member, nu_state_filter_timings
+use simple_refine3D_fnames,      only: refine3D_iter_vol_fname, refine3D_state_halfvol_fname, refine3D_state_vol_fname, &
     &refine3D_fsc_fname, refine3D_resolution_txt_fbody, refine3D_rec_raw_accum_fname, &
     &refine3D_rec_trail_accum_fname, refine3D_rec_trail_manifest_fname
 use simple_trail_chain_manifest, only: trail_chain_manifest, TRAIL_MANIFEST_OK
-use simple_oris,                only: population_blend_weights
-use simple_state_weight_set,    only: state_weight_set, STATE_WEIGHT_FLOOR
-use simple_rec_atomic_prior,    only: rec_atomic_prior, rec_atomic_prior_stats
-use simple_atoms,               only: atoms
-use simple_eul_prob_tab_utils,  only: prob_insert_poses
+use simple_oris,                 only: population_blend_weights
+use simple_state_weight_set,     only: state_weight_set, STATE_WEIGHT_FLOOR
+use simple_rec_atomic_prior,     only: rec_atomic_prior, rec_atomic_prior_stats
+use simple_atoms,                only: atoms
+use simple_eul_prob_tab_utils,   only: prob_insert_poses
 !$ use omp_lib, only: omp_get_max_threads, omp_get_num_procs, omp_get_max_active_levels, &
 !$     &omp_set_max_active_levels, omp_set_num_threads, omp_get_thread_limit
 implicit none
@@ -592,20 +592,24 @@ contains
     !! concurrently (the solves with disjoint thread budgets).
     !! refinement: a solve at fixed iterations skips the exit iteration's preconditioner application, which
     !! only serves MRES (reported for the iteration before); the final reconstruction calls without it.
-    subroutine rec3D_master_exec( params, build, cline, nu_align_lps, bench, refinement )
-        use simple_frozen_accum, only: frozen_accum
-        use simple_nu_state_filter, only: nu_iteration_display
-        type(parameters), target, intent(inout)           :: params
+    subroutine rec3D_master_exec( params, build, cline, nu_align_lps, bench, refinement, deliver_display )
+        use simple_frozen_accum,         only: frozen_accum
+        use simple_nu_state_filter,      only: nu_iteration_display
+        use simple_postprocess_strategy, only: postprocess_volume_from_files
+        use simple_vol_pproc_policy,     only: remove_display_products
+        type(parameters),         target, intent(inout)   :: params
         type(builder),            intent(inout)           :: build
         class(cmdline),           intent(inout)           :: cline
         real,                     optional, intent(out)   :: nu_align_lps(:)
         type(rec_assemble_bench), optional, intent(inout) :: bench
         logical,                  optional, intent(in)    :: refinement
+        logical,                  intent(in)              :: deliver_display
         type(image)                      :: half_even, half_odd, ml_even, ml_odd, merged, atm_even, atm_odd
         type(string)                     :: fname_even, fname_odd, fname_even_unfil, fname_odd_unfil, fname_vol, fname_fsc, raw_fname
         type(string)                     :: fname_restxt, eonames(2)
         type(nu_iteration_display), allocatable :: display
-        logical :: l_iteration_display
+        logical                          :: l_want_display, l_classical, l_live_display, write_lp
+        type(string)                     :: display_stem
         type(halfmap_diagnostics_result) :: hm_diag
         real,             allocatable    :: fsc(:), res0143s(:), res05s(:), cfars(:), align_lps(:)
         real,             allocatable    :: realized_fractions(:), update_weights(:), chain_weights(:), current_scales(:)
@@ -636,7 +640,7 @@ contains
         real                                :: atm_lambda_rel, atm_lambda_abs(2), atm_amp_rres(2), atm_resid(2), atm_mres(2)
         integer                             :: atm_amp_nits(2), atm_nits(2)
         logical                             :: l_atm_resolved, l_refinement
-        character(len=16)                   :: state_support_kind, base_support_kind, shipped_support_kind
+        character(len=16)                   :: state_support_kind, base_support_kind, shipped_support_kind, display_mask_kind
         integer(timer_int_kind)             :: t_state_phase, t_bench
         real(dp)                            :: time_map_output, time_fsc_output, time_nu_filter
         type(rec_assemble_bench)            :: bt         !< this assembly's phases, handed to bench
@@ -646,8 +650,10 @@ contains
         l_native_support = cline%defined('native_support')
         l_refinement = .false.
         if( present(refinement) ) l_refinement = refinement
-        l_iteration_display = l_refinement .and. params%tester == 'yes' .and. params%postprocess == 'yes' .and. &
-            &params%l_nonuniform .and. params%l_ml_reg .and. params%automsk == 'no' .and. params%mskfile%is_blank()
+        write_lp = .not. (l_refinement .and. params%stage > 0 .and. cline%defined('bfac') .and. params%bfac == 0.)
+        l_classical = deliver_display .and. params%postprocess == 'yes'
+        l_want_display = l_classical .and. params%l_nonuniform .and. &
+            &(.not. l_refinement .or. params%nu_iter_display == 'yes')
         call validate_rec_common(params)
         ! m_estimator=flex: masses come from the state weight set (its members)
         l_weighted = params%l_m_estimator_flex
@@ -748,6 +754,14 @@ contains
         do state = 1, params%nstates
             ! state= reconstructs that state alone: the other states' parts are empty by construction
             if( params%l_state_defined .and. state /= params%state ) cycle
+            display_stem = refine3D_state_vol_fname(state)
+            if( l_refinement )then
+                display_stem = refine3D_iter_vol_fname(state,params%which_iter)
+                if( params%which_iter > 1 .and. params%keepvol == 'no' ) &
+                    &call remove_display_products(refine3D_iter_vol_fname(state,params%which_iter-1),.false.)
+                call remove_display_products(display_stem,.false.)
+            endif
+            l_live_display = .false.
             ! dropped states: a state without particles, while
             ! another state has some, is dropped for this iteration and its previous maps are
             ! carried forward; a trailing chain it still has is carried by the chain path below
@@ -864,6 +878,7 @@ contains
                 state_carried(state) = .true.
                 cycle
             endif
+            if( deliver_display .and. .not. l_refinement ) call remove_display_products(display_stem,.false.)
             fname_even = refine3D_state_halfvol_fname(state, 'even')
             fname_odd  = refine3D_state_halfvol_fname(state, 'odd')
             fname_vol  = refine3D_state_vol_fname(state)
@@ -943,7 +958,7 @@ contains
             ! the sidecar follows the published map, never precedes it
             if( params%l_ml_reg )then
                 call write_support_provenance(fname_vol, l_shipped_support_constrained, 'regularized', shipped_support_kind, &
-                    &frozen=l_native_support .and. l_base_support_constrained)
+                    &current_density=l_state_support .and. .not. l_base_support_constrained, frozen=l_native_support .and. l_base_support_constrained)
             else if( l_atm_resolved )then
                 call write_support_provenance(fname_vol, l_shipped_support_constrained, 'base', shipped_support_kind, &
                     &atomic_prior=atomic_prior_provenance(), frozen=l_native_support .and. l_base_support_constrained)
@@ -952,6 +967,7 @@ contains
                     &frozen=l_native_support .and. l_base_support_constrained)
             endif
             time_map_output = time_map_output + real(toc(t_state_phase),dp)
+            display_mask_kind = trim(params%automsk)
             if( params%l_nonuniform )then
                 ! NU competition: the bank from the current base pair, the ML pair as the
                 ! auxiliary member
@@ -961,9 +977,14 @@ contains
                 ! a constrained base pair hands its support over (the evidence null
                 ! on the dilation ring)
                 l_nu_base_constrained = l_base_support_constrained
-                ! A benchmark-only consumer of this exact state's bank and current base FSC.
-                if( l_iteration_display .and. res0143s(state) > 2.*params%smpd_crop + TINY )then
+                ! Select displays while this state owns the scored bank and its prior-free pair.
+                if( l_want_display .and. res0143s(state) > 2.*params%smpd_crop + TINY )then
                     allocate(display)
+                    l_live_display = .true.
+                    display%stem = display_stem
+                    display%write_lp = write_lp
+                    display%mirror = .not. l_refinement .and. (.not. cline%defined('mirr') .or. params%mirr /= 'no')
+                    display%current_density = params%l_ml_reg .and. l_state_support .and. .not. l_base_support_constrained
                     display%fsc = fsc
                     display%explicit_bfac = cline%defined('bfac')
                 endif
@@ -971,7 +992,9 @@ contains
                     &ml_even, ml_odd, nu_aux_member(params), &
                     &res0143s(state), res05s(state), fname_vol, eonames, align_lps(state), timings=bt%nu, &
                     &base_support=state_support_msk, l_base_constrained=l_nu_base_constrained, use_final_support=l_native_support, &
-                    &display=display)
+                    &display=display, shipped=merged, support_kind=display_mask_kind)
+                if( params%automsk == 'no' ) display_mask_kind = 'no'
+                if( l_native_support ) display_mask_kind = shipped_support_kind
                 if( allocated(display) ) deallocate(display)
                 time_nu_filter = real(toc(t_state_phase),dp)
             endif
@@ -979,6 +1002,19 @@ contains
             eonames(2) = fname_odd
             call publish_reference_set(params, build%spproj, build%spproj_field, state, fname_vol, &
                 &eonames, fname_fsc, align_lps(state))
+            if( l_classical .and. .not. l_live_display )then
+                call postprocess_volume_from_files(fname_vol,fname_fsc,params%box_crop,params%smpd_crop,params,cline, &
+                    &state,.not. l_refinement .and. .not. params%l_nonuniform,display_stem,display_mask_kind,l_refinement,write_lp)
+            endif
+            if( l_classical .and. l_refinement )then
+                call simple_copy_file(add2fbody(display_stem,MRC_EXT,PPROC_SUFFIX),add2fbody(fname_vol,MRC_EXT,PPROC_SUFFIX))
+                ! The unnumbered LP is also exposed to the GUI. At B=0 the classical map supplies it.
+                if( write_lp )then
+                    call simple_copy_file(add2fbody(display_stem,MRC_EXT,LP_SUFFIX),add2fbody(fname_vol,MRC_EXT,LP_SUFFIX))
+                else
+                    call simple_copy_file(add2fbody(display_stem,MRC_EXT,PPROC_SUFFIX),add2fbody(fname_vol,MRC_EXT,LP_SUFFIX))
+                endif
+            endif
             call write_output_diagnostics(state, 'distributed', time_map_output, time_fsc_output, time_nu_filter)
             if( L_BENCH_GLOB )then
                 bt%rt_map_output  = bt%rt_map_output + time_map_output

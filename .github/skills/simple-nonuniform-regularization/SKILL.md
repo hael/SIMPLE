@@ -51,7 +51,7 @@ reference volumes.
   `setup_nu_dmats`, `optimize_nu_cutoff_finds`,
   `nu_filter_vols(vol_even_nu, vol_odd_nu, vol_src_even, vol_src_odd)`, and
   `cleanup_nu_filter`, which releases the module-level allocatables. The
-  separate `postprocess_nu` display recipe applies the labels to the weighted half-map average
+  NU display recipe in `postprocess` applies the labels to the weighted half-map average
   with `nu_filter_vol` before cleanup.
 - Keep the source pair alive and unchanged from `setup_nu_dmats` to
   `nu_filter_vols`: the composition filters it again per label. The setup pair is also the composition source.

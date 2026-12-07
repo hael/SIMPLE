@@ -208,9 +208,9 @@ With `automsk=nu|order`, fresh spherical native halves supply the NU evidence
 and order labels. The selected native mask or density fallback constrains the
 final base and replay, and the final base halves supply the FSC.
 
-Final-map postprocessing is classical global FSC/B-factor postprocessing. NU
-filtering is a refinement-reference feature, not a separate final-map
-postprocess path.
+Final delivery writes both classical displays and, for a usable prior-free
+pair and FSC crossing, the NU density and cutoff map. The final fixed-support
+pass supplies its scored bank on the delivered halves.
 
 ## 6. Output Policy
 

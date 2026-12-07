@@ -179,8 +179,8 @@ that has emptied start again, at each stage boundary before the last stage
 - **Nothing is relabelled** when a reseeded state would hold 5 halves or fewer,
   or a state would stay empty: there are too few classes.
 - **The next stage starts from rebuilt volumes.** They are reconstructed from
-  the new labels by the stage-boundary reconstruction (`calc_rec`), so that
-  stage's `_stageNN` volumes are the reseeded ones. The relabelling and the
+  the new labels by the stage-boundary reconstruction (`calc_rec`), which
+  writes the incoming `startvol_stateSS_stageNN` maps. The relabelling and the
   populations are logged.
 - **The collapse check comes after the reseeding.** A reseeded run is not
   exited early (`exit_collapse`), and the restart driver (`nrestarts_collapse`)
@@ -207,6 +207,10 @@ The resulting `cls3D` orientations are mapped back to particles with
 `map2ptcls`.
 
 ## 7. Validation and Outputs
+
+Each completed stage writes `recvol_stateSS_stageNN` maps in the execution
+directory. When this command initializes a particle solve, the stage stem
+includes `_ini3D` to distinguish the two sets of volumes.
 
 When the route runs the maximum ini3D stage count, it produces validation
 artifacts:

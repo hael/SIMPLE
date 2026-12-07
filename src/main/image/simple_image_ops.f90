@@ -585,9 +585,10 @@ contains
     end subroutine zero_edgeavg
 
     ! substracts median of background defined by an envelope mask (eg 0< <1)
-    module subroutine zero_env_background( self, volmsk )
-        class(image), intent(inout) :: self
-        class(image), intent(in)    :: volmsk
+    module subroutine zero_env_background( self, volmsk, usable )
+        class(image), intent(inout)         :: self
+        class(image), intent(in)            :: volmsk
+        logical,      optional, intent(out) :: usable
         real, allocatable :: vals(:)
         real              :: med
         integer           :: cnt, npix, npix_env, i,j,k
@@ -601,8 +602,13 @@ contains
         end where
         npix_env = count(env_mask)
         if( npix_env==0 .or. npix_env==npix )then
+            if( present(usable) )then
+                usable = .false.
+                return
+            endif
             THROW_HARD('Volume mask is not a volume mask; simple_image :: zero_env_background')
         endif
+        if( present(usable) ) usable = .true.
         allocate(vals(npix_env))
         cnt = 0
         do i=1,self%ldim(1)

@@ -356,7 +356,7 @@ an empty directory. Since
   `solve3D_addon`.
 - The unfiltered pair belongs to the assembly that wrote the map it
   accompanies (2026-09-12): the PCG master writes the `_unfil` halves, the
-  unregularized base pair, in every run (2026-12-02), so `postprocess_nu`
+  unregularized base pair, in every run (2026-12-02), so `postprocess`
   can select local cutoffs on that pair. It checks that both halves match
   the state map's dimensions before filtering. A final
   reconstruction at native sampling therefore never reads the cropped pair
@@ -2101,6 +2101,14 @@ restart or workflow-handoff artifact. An empty state may produce no
 new image. Failure to write this JPEG warns but does not invalidate the
 refinement iteration.
 
+With `postprocess=yes`, both assembly routes write the classical numbered
+displays and refresh the unnumbered `_pproc` and `_lp` copies for each state
+they reconstruct. In a zero-B solve3D stage, the numbered `_pproc` supplies
+both current copies. Set `nu_iter_display=yes` to also write the numbered NU
+density and cutoff when this iteration has a compatible scored matching bank
+and a usable FSC crossing. The default is `no`. Final delivery has its own
+postprocessing policy.
+
 After assembly, both strategies write one per-state
 `fsc_stateNN_iterNNN.pdf` plot of the ordinary FSC curve. No unmasked, masked
 or phase-randomized FSC files or plots are written.
@@ -2121,7 +2129,7 @@ The original-sampling final reconstruction is distinct from an ordinary
 refinement iteration. Every `calc_final_rec` caller
 applies the shared minimum five-iteration budget to this cold solve. An explicit
 positive residual tolerance may still stop convergence earlier. Final
-automatic sharpening uses the isotropic `postprocess` protocol. Its single cutoff is
+delivery runs both recipes when the prior-free pair has a usable FSC crossing. The isotropic recipe uses a single cutoff at
 the FSC=0.143 of the reconstruction's FSC file (the base pair's curve), or of the `_even_unfil/_odd_unfil`
 pair beside the map computed by postprocess when no file is given, one
 Guinier B-factor of the density-windowed unfiltered pair average

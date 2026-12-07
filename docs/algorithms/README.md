@@ -162,40 +162,43 @@ source pointers confined to the last section.
 13. [Ordered density masking](order_envelope_mask.md). A soft reference
     envelope selected by ranking NU evidence inside the density envelope
     and checking signal retention at each protected resolution level.
+14. [Map postprocessing](postprocessing.md). Classical and locally filtered
+    views of a state, their shared sharpening and display mask, and how to
+    interpret the local-cutoff map.
 
 **Heterogeneity.**
 
 The [heterogeneity-analysis overview](heterogeneity_analysis/README.md)
 explains which workflow fits each source of particle poses and state models.
 
-14. [`refine3D_states`](heterogeneity_analysis/refine3d_states.md). Refine
+15. [`refine3D_states`](heterogeneity_analysis/refine3d_states.md). Refine
     same-lineage conformational states from an existing particle and reference
     scaffold.
-15. [`classify3D_refs`](heterogeneity_analysis/classify3d_refs.md). Classify
+16. [`classify3D_refs`](heterogeneity_analysis/classify3d_refs.md). Classify
     particles against external references, then continue from data-derived
     state maps.
-16. [`flex_pca`](heterogeneity_analysis/flex_pca.md). Fit continuous
+17. [`flex_pca`](heterogeneity_analysis/flex_pca.md). Fit continuous
     variability as a low-rank projected covariance model and derive discrete
     state maps from its latent coordinates.
 
 **Online processing.**
 
-17. [Streaming](streaming_pipeline.md). Steps 1 to 5 recast as an online
+18. [Streaming](streaming_pipeline.md). Steps 1 to 5 recast as an online
     algorithm: bounded chunks, a learned class-quality sieve, and a growing
     pool whose coarse-to-fine schedule is written in iterations rather than
     stages.
 
-18. [The pose student](pose_student.md). A Hermitian network over the polar
+19. [The pose student](pose_student.md). A Hermitian network over the polar
     Fourier half ring, trained per dataset on the probabilistic search's own
     posterior rows, that proposes a direction, a cone and a confidence for an
     unseen particle and hands them to refine3D's neighbourhood search.
 
-19. [Centring particles at scale](center_ptcls.md). A few low-resolution class
+20. [Centring particles at scale](center_ptcls.md). A few low-resolution class
     averages from a random sample, then one pass of every particle against
     them over the polar shift map's disk, so that later workflows and the
     students start from centred particles.
 
-20. [The class student](class_student.md). The pose student's network trained
+21. [The class student](class_student.md). The pose student's network trained
     on a 2D teacher's probabilistic rows against its class averages, which
     proposes a class, its rotation and a few candidate classes for an unseen,
     centred particle and hands the candidates to the sparse 2D search.

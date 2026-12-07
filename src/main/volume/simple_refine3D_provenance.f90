@@ -36,7 +36,10 @@ type :: refine3D_provenance
     integer(int64)            :: layout_digest      = 0_int64, half_digest = 0_int64, population_digest = 0_int64
     integer(int64)            :: pose_digest        = 0_int64, observation_digest = 0_int64, lineage_digest = 0_int64
     integer(int64)            :: settings_digest    = 0_int64
-    integer                   :: producer_state     = 0
+    character(len=16)         :: automsk = ''
+    real                      :: mskdiam = 0., envmsklp = 0.
+    integer                   :: binwidth = 0, edge = 0
+    integer                   :: iteration = 0, producer_state = 0
     real                      :: align_lp           = 0.
     character(len=9)          :: kind               = ''
     character(len=STDLEN)     :: validation_message = 'provenance record is not loaded'
@@ -48,6 +51,9 @@ type :: refine3D_provenance
     procedure          :: reference_matches_project
     procedure          :: reference_derivatives_match
     procedure          :: contains_file
+    procedure          :: apply_display_settings
+    procedure          :: display_sources
+    procedure          :: is_reference_generation
     procedure          :: get_anchor
     procedure, private :: read_record
     procedure, private :: reuse_matches
@@ -87,6 +93,8 @@ contains
         self%lineage_digest = 0_int64
         self%settings_digest = 0_int64
         self%producer_state = 0
+        self%automsk = ''
+        self%iteration = 0
         self%align_lp = 0.
         self%kind = ''
         self%validation_message = 'provenance record is not loaded'
@@ -100,6 +108,13 @@ contains
         anchor = self%anchor
     end function get_anchor
 
+    ! The completed generation owns these paths. An older carried state has no files for this iteration.
+    logical function is_reference_generation( self, state, iteration ) result(current)
+        class(refine3D_provenance), intent(in) :: self
+        integer,                    intent(in) :: state, iteration
+        current = self%valid .and. self%kind == 'reference' .and. self%producer_state == state .and. self%iteration == iteration
+    end function is_reference_generation
+
     logical function contains_file( self, file ) result(found)
         class(refine3D_provenance), intent(in) :: self
         class(string),              intent(in) :: file
@@ -112,6 +127,55 @@ contains
             return
         enddo
     end function contains_file
+
+    !> Reproduce the producer's sphere and fit envelope on replay, respecting explicit overrides.
+    subroutine apply_display_settings(self, cline, params)
+        use simple_cmdline, only: cmdline
+        class(refine3D_provenance), intent(in)    :: self
+        class(cmdline),             intent(in)    :: cline
+        class(parameters),          intent(inout) :: params
+        if( .not. cline%defined('mskdiam') ) params%mskdiam = self%mskdiam
+        if( .not. cline%defined('envmsklp') ) params%envmsklp = self%envmsklp
+        if( .not. cline%defined('binwidth') ) params%binwidth = self%binwidth
+        if( .not. cline%defined('edge') ) params%edge = self%edge
+    end subroutine apply_display_settings
+
+    !> Resolve members of a validated reference set beside its anchor, including after state rebinding.
+    subroutine display_sources(self, state, frozen_kind, even, odd, mask, mask_kind, generation)
+        use simple_vol_pproc_policy, only: state_envelope_fname
+        class(refine3D_provenance), intent(in)  :: self
+        integer,                    intent(in)  :: state
+        character(len=*),           intent(in)  :: frozen_kind
+        type(string),               intent(out) :: even, odd, mask
+        character(len=*),           intent(out) :: mask_kind
+        integer,                    intent(out) :: generation
+        type(string) :: base_even, base_odd
+        if( .not. self%valid .or. self%producer_state /= state ) THROW_HARD('postprocess reference state mismatch')
+        generation = self%iteration
+        even = self%files(2)
+        odd  = self%files(3)
+        base_even = add2fbody(even, MRC_EXT, '_unfil')
+        base_odd  = add2fbody(odd, MRC_EXT, '_unfil')
+        if( self%contains_file(base_even) .neqv. self%contains_file(base_odd) ) THROW_HARD('incomplete prior-free reference pair')
+        if( self%contains_file(base_even) )then
+            even = base_even
+            odd = base_odd
+        endif
+        mask_kind = self%automsk
+        if( len_trim(frozen_kind) > 0 ) mask_kind = frozen_kind
+        if( mask_kind == 'no' ) return
+        select case(trim(mask_kind))
+        case('density','nu','order')
+            mask = get_fpath(self%anchor)//state_envelope_fname(mask_kind,state)
+            if( .not. self%contains_file(mask) .and. len_trim(frozen_kind) == 0 )then
+                mask_kind = 'density'
+                mask = get_fpath(self%anchor)//state_envelope_fname(mask_kind,state)
+            endif
+            if( .not. self%contains_file(mask) ) THROW_HARD('display mask missing from reference set')
+        case default
+            THROW_HARD('invalid recorded automask for display')
+        end select
+    end subroutine display_sources
 
     function local_import_marker( volume ) result(fname)
         class(string), intent(in) :: volume
@@ -158,7 +222,7 @@ contains
         n = 4
         name = support_provenance_fname(volume)
         if( file_exists(name) ) call append(name)
-        if( params%l_ml_reg )then
+        if( params%l_ml_reg .or. params%atm_prior == 'yes' )then
             do i = 1,2
                 name = add2fbody(halves(i), MRC_EXT, '_unfil')
                 if( file_exists(name) ) call append(name)
@@ -176,7 +240,7 @@ contains
             name = add2fbody(volume, MRC_EXT, NULOCRES_SUFFIX)
             call append(name)
             name = NU_ENVMASK_FBODY//int2str_pad(state,2)//MRC_EXT
-            if( file_exists(name) ) call append(name)
+            if( params%automsk /= 'no' .and. file_exists(name) ) call append(name)
             if( trim(params%automsk) == 'order' )then
                 name = ORDER_ENVMASK_FBODY//int2str_pad(state,2)//MRC_EXT
                 if( file_exists(name) ) call append(name)
@@ -562,6 +626,9 @@ contains
         character(len=*),           intent(out)   :: message
         type(string)          :: record, pending, dir
         character(len=STDLEN) :: name, producer, stored_kind, producer_settings
+        real :: tau, amsklp, nu_msk_sig
+        character(len=32) :: pgrp, filt, ml, noise
+        integer :: settings_status
         integer(int64)        :: bytes, digest, actual_size
         integer               :: unit, status, version_read, n, i, state, iteration, box, nrows
         real                  :: smpd
@@ -589,7 +656,13 @@ contains
         if( status == 0 ) read(unit,'(A)',iostat=status) producer
         if( status == 0 ) read(unit,'(A)',iostat=status) producer_settings
         if( status == 0 ) read(unit,*,iostat=status) self%align_lp
-        if( status == 0 ) self%producer_state = state
+        if( status == 0 )then
+            self%producer_state = state
+            self%iteration = iteration
+            read(producer_settings,*,iostat=settings_status) pgrp, filt, ml, self%automsk, noise, &
+                &self%mskdiam, tau, amsklp, self%envmsklp, nu_msk_sig, self%binwidth, self%edge
+            if( settings_status /= 0 ) self%automsk = ''
+        endif
         if( status == 0 )then
             allocate(self%files(n))
             dir = get_fpath(self%anchor)

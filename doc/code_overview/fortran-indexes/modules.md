@@ -98,9 +98,8 @@
 | `simple_commanders_ori` | main/commanders/simple/simple_commanders_ori.f90 | 10 |
 | `simple_commanders_pick` | main/commanders/simple/simple_commanders_pick.f90 | 5 |
 | `simple_commanders_pose_student` | main/commanders/simple/simple_commanders_pose_student.f90 | 17 |
-| `simple_commanders_postprocess_nu` | main/commanders/simple/simple_commanders_postprocess_nu.f90 | 1 |
-| `simple_commanders_postprocess_nu_tester` | main/commanders/simple/simple_commanders_postprocess_nu_tester.f90 | 6 |
 | `simple_commanders_postprocess_pdb_tester` | main/commanders/simple/simple_commanders_postprocess_pdb_tester.f90 | 1 |
+| `simple_commanders_postprocess_tester` | main/commanders/simple/simple_commanders_postprocess_tester.f90 | 11 |
 | `simple_commanders_preprocess` | main/commanders/simple/simple_commanders_preprocess.f90 | 4 |
 | `simple_commanders_project_cls` | main/commanders/simple/simple_commanders_project_cls.f90 | 3 |
 | `simple_commanders_project_core` | main/commanders/simple/simple_commanders_project_core.f90 | 23 |
@@ -393,7 +392,7 @@
 | `simple_nrtxtfile` | fileio/simple_nrtxtfile.f90 | 8 |
 | `simple_nu_filter` | main/nu_filt/simple_nu_filter.f90<br>main/nu_filt/simple_nu_filter_apply.f90<br>main/nu_filt/simple_nu_filter_bank.f90<br>main/nu_filt/simple_nu_filter_envmask.f90<br>main/nu_filt/simple_nu_filter_ordermask.f90<br>main/nu_filt/simple_nu_filter_ordermask_tester.f90<br>main/nu_filt/simple_nu_filter_potts.f90<br>main/nu_filt/simple_nu_filter_state.f90<br>main/nu_filt/simple_nu_filter_stats.f90<br>main/nu_filt/simple_nu_filter_tester.f90 | 184 |
 | `simple_nu_filter_vars` | main/nu_filt/simple_nu_filter_vars.f90 | 0 |
-| `simple_nu_state_filter` | main/volume/simple_nu_state_filter.f90 | 6 |
+| `simple_nu_state_filter` | main/volume/simple_nu_state_filter.f90 | 8 |
 | `simple_online_var` | utils/math/simple_online_var.f90 | 3 |
 | `simple_online_var_tester` | utils/math/simple_online_var_tester.f90 | 5 |
 | `simple_openmp_offload_tester` | utils/simple_openmp_offload_tester.f90 | 25 |
@@ -459,7 +458,7 @@
 | `simple_polarft_corr_tester` | main/pftc/simple_polarft_corr_tester.f90 | 13 |
 | `simple_pose_student` | main/learn/simple_pose_student.f90<br>main/learn/simple_pose_student_tester.f90 | 54 |
 | `simple_pose_student_align` | main/strategies/parallelization/simple_pose_student_align.f90 | 4 |
-| `simple_pose_student_align_tester` | main/strategies/parallelization/simple_pose_student_align_tester.f90 | 10 |
+| `simple_pose_student_align_tester` | main/strategies/parallelization/simple_pose_student_align_tester.f90 | 11 |
 | `simple_postprocess_strategy` | main/strategies/parallelization/simple_postprocess_strategy.f90 | 6 |
 | `simple_preprocess_strategy` | main/strategies/parallelization/simple_preprocess_strategy.f90 | 17 |
 | `simple_private_exec_api` | main/apis/simple_private_exec_api.f90 | 0 |
@@ -496,10 +495,10 @@
 | `simple_qsys_slurm` | utils/qsys/simple_qsys_slurm.f90 | 5 |
 | `simple_quality_logistic` | main/quality/simple_quality_logistic.f90<br>main/quality/simple_quality_logistic_tester.f90 | 25 |
 | `simple_ran_tabu` | utils/math/simple_ran_tabu.f90 | 15 |
-| `simple_rec3D_pcg_strategy` | main/strategies/parallelization/simple_rec3D_pcg_strategy.f90 | 51 |
-| `simple_rec3D_service` | main/strategies/parallelization/simple_rec3D_service.f90 | 16 |
-| `simple_rec3D_service_tester` | main/strategies/parallelization/simple_rec3D_service_tester.f90 | 15 |
-| `simple_rec3D_strategy` | main/strategies/parallelization/simple_rec3D_strategy.f90<br>main/strategies/parallelization/simple_rec3D_strategy_tester.f90 | 24 |
+| `simple_rec3D_exec` | main/strategies/parallelization/simple_rec3D_exec.f90 | 59 |
+| `simple_rec3D_service` | main/strategies/parallelization/simple_rec3D_service.f90 | 12 |
+| `simple_rec3D_service_tester` | main/strategies/parallelization/simple_rec3D_service_tester.f90 | 16 |
+| `simple_rec3D_strategy` | main/strategies/parallelization/simple_rec3D_strategy.f90<br>main/strategies/parallelization/simple_rec3D_strategy_tester.f90 | 21 |
 | `simple_rec3D_wave_strategy` | main/strategies/parallelization/simple_rec3D_wave_strategy.f90 | 15 |
 | `simple_rec3D_wave_strategy_tester` | main/strategies/parallelization/simple_rec3D_wave_strategy_tester.f90 | 4 |
 | `simple_rec_list` | utils/structs/simple_rec_list.f90 | 42 |
@@ -512,7 +511,7 @@
 | `simple_refine2D_strategy` | main/strategies/parallelization/simple_refine2D_strategy.f90 | 31 |
 | `simple_refine3D_fnames` | defs/simple_refine3D_fnames.f90 | 37 |
 | `simple_refine3D_local_tester` | main/commanders/simple/simple_refine3D_local_tester.f90 | 6 |
-| `simple_refine3D_provenance` | main/volume/simple_refine3D_provenance.f90<br>main/volume/simple_refine3D_provenance_tester.f90 | 26 |
+| `simple_refine3D_provenance` | main/volume/simple_refine3D_provenance.f90<br>main/volume/simple_refine3D_provenance_tester.f90 | 32 |
 | `simple_refine3D_stage_plan` | main/simple_refine3D_stage_plan.f90 | 1 |
 | `simple_refine3D_startup` | main/simple_refine3D_startup.f90<br>main/simple_refine3D_startup_tester.f90 | 9 |
 | `simple_refine3D_states_controller` | main/simple_refine3D_states_controller.f90 | 31 |
@@ -547,9 +546,9 @@
 | `simple_solve3D_manifest_tester` | main/solve/simple_solve3D_manifest_tester.f90 | 21 |
 | `simple_solve3D_reseed_tester` | main/solve/simple_solve3D_reseed_tester.f90 | 16 |
 | `simple_solve3D_symmetry_tester` | main/solve/simple_solve3D_symmetry_tester.f90 | 6 |
-| `simple_solve3D_utils` | main/solve/simple_solve3D_controller.f90<br>main/solve/simple_solve3D_utils.f90 | 111 |
-| `simple_sp_project` | main/project/simple_sp_project.f90<br>main/project/simple_sp_project_cls.f90<br>main/project/simple_sp_project_core.f90<br>main/project/simple_sp_project_io.f90<br>main/project/simple_sp_project_mic.f90<br>main/project/simple_sp_project_optics.f90<br>main/project/simple_sp_project_out.f90<br>main/project/simple_sp_project_ptcl.f90<br>main/project/simple_sp_project_stk.f90 | 252 |
-| `simple_sp_project_tester` | main/project/simple_sp_project_tester.f90 | 24 |
+| `simple_solve3D_utils` | main/solve/simple_solve3D_controller.f90<br>main/solve/simple_solve3D_utils.f90 | 113 |
+| `simple_sp_project` | main/project/simple_sp_project.f90<br>main/project/simple_sp_project_cls.f90<br>main/project/simple_sp_project_core.f90<br>main/project/simple_sp_project_io.f90<br>main/project/simple_sp_project_mic.f90<br>main/project/simple_sp_project_optics.f90<br>main/project/simple_sp_project_out.f90<br>main/project/simple_sp_project_ptcl.f90<br>main/project/simple_sp_project_stk.f90 | 262 |
+| `simple_sp_project_tester` | main/project/simple_sp_project_tester.f90 | 34 |
 | `simple_srch_sort_loc` | utils/math/simple_srch_sort_loc.f90 | 28 |
 | `simple_srch_sort_loc_tester` | utils/math/simple_srch_sort_loc_tester.f90 | 19 |
 | `simple_srchspace_map` | main/strategies/search/simple_srchspace_map.f90 | 11 |
@@ -698,8 +697,8 @@
 | `simple_ui_other` | main/ui/simple/simple_ui_other.f90 | 2 |
 | `simple_ui_param` | main/ui/simple_ui_param.f90 | 11 |
 | `simple_ui_params_common` | main/ui/simple_ui_params_common.f90 | 1 |
-| `simple_ui_postprocess` | main/ui/simple/simple_ui_postprocess.f90 | 5 |
-| `simple_ui_preproc` | main/ui/simple/simple_ui_preproc.f90 | 11 |
+| `simple_ui_postprocess` | main/ui/simple/simple_ui_postprocess.f90 | 4 |
+| `simple_ui_preproc` | main/ui/simple/simple_ui_preproc.f90 | 12 |
 | `simple_ui_print` | main/ui/simple/simple_ui_print.f90 | 6 |
 | `simple_ui_program` | main/ui/simple_ui_program.f90 | 47 |
 | `simple_ui_project` | main/ui/simple/simple_ui_project.f90 | 24 |
@@ -722,7 +721,8 @@
 | `simple_ui_volume` | main/ui/simple/simple_ui_volume.f90 | 5 |
 | `simple_umap` | main/flex/simple_umap.f90 | 8 |
 | `simple_view_partition_sampling` | main/strategies/search/simple_view_partition_sampling.f90 | 8 |
-| `simple_vol_pproc_policy` | main/volume/simple_vol_pproc_policy.f90 | 2 |
+| `simple_viewer_views` | main/exec/simple_viewer_views.f90 | 1 |
+| `simple_vol_pproc_policy` | main/volume/simple_vol_pproc_policy.f90 | 9 |
 | `simple_volanalyzer` | main/volume/simple_volanalyzer.f90 | 3 |
 | `simple_volassemble_strategy` | main/strategies/parallelization/simple_volassemble_strategy.f90 | 44 |
 | `simple_volcluster` | main/volume/simple_volcluster.f90 | 4 |

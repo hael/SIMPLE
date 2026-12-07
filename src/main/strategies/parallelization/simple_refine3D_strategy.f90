@@ -109,7 +109,6 @@ type, extends(refine3D_strategy) :: refine3D_distr_strategy
     ! Prototypes / persistent command lines
     type(cmdline)     :: cline_rec3D
     type(cmdline)     :: cline_commit_sigma2
-    type(cmdline)     :: cline_postprocess
     type(convergence) :: conv
     ! the master's general toolbox, made on its builder at the first iteration's reprojection model
     logical :: l_master_tbox = .false.
@@ -625,7 +624,7 @@ contains
         if( L_BENCH_GLOB ) t_tot = tic()
         ! the PCG master runs the assembly-owned NU competition and hands off the matching low-pass
         call rec3D_master_exec(params, build, cline, nu_align_lps=nu_align_lps, bench=bench, &
-            &refinement=.true.)
+            &refinement=.true., deliver_display=.true.)
         if( L_BENCH_GLOB ) t_handoff = tic()
         call filter_rec_nonuniform_maps(params, build, nu_align_lps, write=write)
         if( L_BENCH_GLOB )then
@@ -1464,23 +1463,11 @@ contains
         call self%qenv%new(params, params%nparts, l_active=build%spproj_field%included())
         ! prepare prototype command lines
         self%cline_rec3D = cline
-        self%cline_postprocess         = cline
         self%cline_commit_sigma2   = cline
         call strip_refine3D_search_only_args(self%cline_rec3D)
-        call strip_refine3D_search_only_args(self%cline_postprocess)
         call strip_refine3D_search_only_args(self%cline_commit_sigma2)
         call self%cline_rec3D%set( 'prg', 'reconstruct3D' )
-        call self%cline_postprocess%set(         'prg', 'postprocess' )
         call self%cline_commit_sigma2%set(   'prg', 'commit_sigma2' )
-        call self%cline_postprocess%set('mirr',    'no')
-        call self%cline_postprocess%set('mkdir',   'no')
-        call self%cline_postprocess%set('imgkind', 'vol')
-        if( trim(params%oritype).eq.'cls3D' ) call self%cline_postprocess%set('imgkind', 'vol_cavg')
-        ! remove unnecessary volume keys from postprocess
-        do state = 1, params%nstates
-            vol = 'vol'//int2str(state)
-            call self%cline_postprocess%delete(vol%to_char())
-        enddo
         ! E/O PARTITIONING (required for consistent e/o reconstructions)
         call ensure_field_halves(build%spproj, params%oritype, params%projfile)
         ! CONTINUE / STARTUP
@@ -1631,7 +1618,6 @@ contains
 
 
     subroutine distr_execute_iteration(self, params, build, cline, converged)
-        use simple_postprocess_strategy, only: run_postprocess
         use simple_eul_prob_tab_utils,   only: merge_prob_readouts, prob_insert_cone, insert_cone_from_fsc, prob_readout
         !$ use omp_lib,                  only: omp_get_max_threads, omp_set_num_threads
         use simple_matcher_smpl_and_lplims, only: sample_ptcls4iter3D, master_draws_sample3D, sample_ptcls4prob3D
@@ -1643,7 +1629,7 @@ contains
         type(string)            :: str
         integer(timer_int_kind) :: t_recphase
         type(string)            :: vol, vol_iter, fsc_file
-        type(string)            :: fname_vol, volpproc, vollp
+        type(string)            :: fname_vol
         integer, allocatable    :: state_pops(:), pinds_smpl(:)
         logical, allocatable    :: l_no_new_map(:)
         type(chash)             :: job_descr_pass
@@ -1818,25 +1804,6 @@ contains
                             call self%job_descr%set(vol, vol_iter)
                         enddo
                         call build%spproj%write_segment_inside('out')
-                        ! per-state postprocess (and optional automask)
-                        do state = 1,params%nstates
-                            if( state_pops(state) == 0 .or. l_no_new_map(state) ) cycle
-                            call self%cline_postprocess%set('state', state)
-                            call self%cline_postprocess%set('nthr',  self%nthr_master)
-                            if( cline%defined('lp') ) call self%cline_postprocess%set('lp', params%lp)
-                            call run_postprocess(self%cline_postprocess)
-                            volpproc = refine3D_state_vol_suffix_fname(state, PPROC_SUFFIX)
-                            vollp    = refine3D_state_vol_suffix_fname(state, LP_SUFFIX)
-                            ! keep per-iteration postprocessed copies
-                            vol_iter = refine3D_iter_vol_fname(state, iter, PPROC_SUFFIX)
-                            call simple_copy_file(volpproc, vol_iter)
-                            vol_iter = refine3D_iter_vol_fname(state, iter, LP_SUFFIX)
-                            call simple_copy_file(vollp, vol_iter)
-                            if( iter > 1 .and. params%keepvol.eq.'no' )then
-                                call del_file(refine3D_iter_vol_fname(state, iter-1, PPROC_SUFFIX))
-                                call del_file(refine3D_iter_vol_fname(state, iter-1, LP_SUFFIX))
-                            endif
-                        enddo
                     endif
             end select
         endif
@@ -1917,8 +1884,6 @@ contains
         call vol_iter%kill
         call fsc_file%kill
         call fname_vol%kill
-        call volpproc%kill
-        call vollp%kill
         if( allocated(state_pops) ) deallocate(state_pops)
         if( allocated(l_no_new_map) ) deallocate(l_no_new_map)
         ! the iteration's particle field, once (its out segment went to the file before postprocessing)

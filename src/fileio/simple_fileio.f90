@@ -987,7 +987,7 @@ contains
         integer                   :: recsz, i, n, funit,io_stat
         if( file_exists(fnam) )then
             inquire(iolength=recsz) rval
-            call fopen(funit, fnam,'old','unknown', io_stat,'direct','unformatted',recl=recsz)
+            call fopen(funit, fnam,'old','read', io_stat,'direct','unformatted',recl=recsz)
             call fileiochk("file2rarr fopen failed "//fnam%to_char(),io_stat)
             read(funit, rec=1,iostat=io_stat) rval
             n = nint(rval)

@@ -1,433 +1,278 @@
-!@descr: postprocessing of a state's map (sharpening, low-pass, masking): the postprocess program's body and the
-!! refine3D master's per-iteration step on its own command line
+!@descr: classical and nonuniform display products from a state's reconstruction, prior-free pair and FSC
 module simple_postprocess_strategy
 use simple_core_module_api
-use simple_parameters,   only: parameters
-use simple_cmdline,      only: cmdline
-use simple_sp_project,   only: sp_project
-use simple_image,        only: image
-use simple_string_utils, only: log_item
-use simple_vol_pproc_policy, only: apply_capped_bfac
+use simple_parameters,       only: parameters
+use simple_cmdline,          only: cmdline
+use simple_sp_project,       only: sp_project
+use simple_image,            only: image
+use simple_image_msk,        only: image_msk
+use simple_vol_pproc_policy, only: nu_display_bfac, weight_nu_average, write_classical_display, write_nu_display, &
+    &remove_display_products, state_mask_is_compatible, state_envelope_fname
 implicit none
-
-public :: run_postprocess, run_postprocess_nu, postprocess_volume_from_files
 private
+public :: run_postprocess, postprocess_volume_from_files
 #include "simple_local_flags.inc"
 
 contains
 
-    !> the postprocess program on cline: the state's volume and FSC from the project (or the command line), then
-    !! postprocess_volume_from_files
-    subroutine run_postprocess( cline )
-        class(cmdline),  intent(inout) :: cline
-        type(string)     :: fname_vol, fname_fsc, fname_even_unfil, fname_odd_unfil, pair_stem
+    subroutine run_postprocess(cline)
+        class(cmdline), intent(inout) :: cline
         type(parameters) :: params
-        type(sp_project) :: spproj
-        type(image)      :: vol_unfil, vol_unfil_odd
+        type(sp_project) :: project
+        type(string)     :: volume, fsc, kind
+        integer          :: state, box, fsc_box, dims(3), nz
         real             :: smpd
-        integer          :: state, box, fsc_box
-        ! set defaults
-        if( .not. cline%defined('mkdir') ) call cline%set('mkdir', 'yes')
-        call cline%set('oritype', 'out')
-        ! parse commad-line
+        logical          :: override
+        if( cline%defined('outvol') ) THROW_HARD('postprocess derives all output names from its input volume')
+        if( .not. cline%defined('mkdir') ) call cline%set('mkdir','yes')
+        call cline%set('oritype','out')
         call params%new(cline)
-        ! read project segment
-        call spproj%read_segment(params%oritype, params%projfile)
-        ! state
-        if( cline%defined('state') )then
-            state = params%state
+        if( params%postprocess == 'no' ) return
+        state = params%state
+        kind = 'vol'
+        if( cline%defined('imgkind') .and. params%imgkind /= 'unfil' ) kind = trim(params%imgkind)
+        call project%read_segment('out', params%projfile)
+        override = cline%defined('vol'//int2str(state))
+        if( .not. override .and. cline%defined('vol1') ) &
+            &THROW_HARD('postprocess: use vol'//int2str(state)//' to override state '//int2str(state))
+        if( override )then
+            volume = trim(params%vols(state)%to_char())
+            call find_ldim_nptcls(volume, dims, nz)
+            if( any(dims /= dims(1)) ) THROW_HARD('postprocess needs a cubic volume')
+            box = dims(1)
+            smpd = find_img_smpd(volume)
         else
-            state = 1
-        endif
-        ! check volume, get correct smpd & box
-        if( cline%defined('imgkind') .and. trim(params%imgkind) /= 'unfil' )then
-            call spproj%get_vol(params%imgkind, state, fname_vol, smpd, box)
-        else
-            call spproj%get_vol('vol', state, fname_vol, smpd, box)
-        endif
-        if( .not.file_exists(fname_vol) )then
-            THROW_HARD('volume: '//fname_vol%to_char()//' does not exist')
-        endif
-        ! using the input volume for postprocessing
-        if( cline%defined('vol'//int2str(state)) ) fname_vol = params%vols(state)
-        ! imgkind=unfil: postprocess the average of the unfiltered (prior-free base) half pair beside the project
-        ! volume, written as <vol>_unfil.mrc, for comparison with the shipped regularized map. The cutoff still
-        ! comes from the _unfil pair beside the project volume (pair_stem).
-        pair_stem = fname_vol
-        if( cline%defined('imgkind') )then
-            if( trim(params%imgkind) == 'unfil' )then
-                fname_even_unfil = add2fbody(fname_vol, params%ext, '_even_'//trim(params%imgkind))
-                fname_odd_unfil  = add2fbody(fname_vol, params%ext, '_odd_'//trim(params%imgkind))
-                if( .not. file_exists(fname_even_unfil) .or. .not. file_exists(fname_odd_unfil) )then
-                    write(logfhandle,'(A)') log_item('POSTPROCESS', 'missing '//fname_even_unfil%to_char()//' or '//&
-                        &fname_odd_unfil%to_char())
-                    THROW_HARD('imgkind='//trim(params%imgkind)//' requires that half pair beside the project volume')
-                endif
-                call vol_unfil%new([box,box,box], smpd)
-                call vol_unfil_odd%new([box,box,box], smpd)
-                call vol_unfil%read(fname_even_unfil)
-                call vol_unfil_odd%read(fname_odd_unfil)
-                call vol_unfil%add(vol_unfil_odd)
-                call vol_unfil%mul(0.5)
-                fname_vol = add2fbody(fname_vol, params%ext, '_'//trim(params%imgkind))
-                call vol_unfil%write(fname_vol, del_if_exists=.true.)
-                call vol_unfil%kill
-                call vol_unfil_odd%kill
-                write(logfhandle,'(A)') log_item('POSTPROCESS', 'source is the '//trim(params%imgkind)//&
-                    &' pair average '//fname_vol%to_char())
-            endif
+            call project%get_vol(kind%to_char(), state, volume, smpd, box)
         endif
         if( cline%defined('fsc') )then
-            if( .not.file_exists(params%fsc) ) THROW_HARD('FSC file: '//params%fsc%to_char()//' not found')
-            fname_fsc = params%fsc
-        else
-            call spproj%get_fsc(state, fname_fsc, fsc_box)
+            fsc = params%fsc
+            if( .not. file_exists(fsc) ) THROW_HARD('missing explicit FSC file '//fsc%to_char())
+        else if( .not. override .and. project%isthere_in_osout('fsc',state) )then
+            call project%get_fsc(state,fsc,fsc_box)
+            if( box /= fsc_box ) call fsc%kill
         endif
-        call postprocess_volume_from_files(fname_vol, fname_fsc, box, smpd, params, cline, state, pair_stem=pair_stem)
-        ! destruct
-        call spproj%kill
+        call project%kill
+        call postprocess_volume_from_files(volume, fsc, box, smpd, params, cline, state, .true.)
     end subroutine run_postprocess
 
-    !> Isotropic postprocess: cutoff = FSC=0.143 (FSC file, else the _unfil pair); Guinier B (lp < 5 A) from
-    !! the _unfil pair average, capped at the cutoff shell; sqrt(2FSC/(1+FSC)) unless provenance says ML-shrunk;
-    !! Butterworth at the cutoff; no mask (every map carries its support). pair_stem: _unfil pair stem.
-    subroutine postprocess_volume_from_files( fname_vol, fname_fsc, box, smpd, params, cline, state, pair_stem )
-        use simple_butterworth, only: butterworth_filter
+    subroutine postprocess_volume_from_files( volume, fsc_file, box, smpd, params, cline, state, build_nu, &
+        &output_stem, live_mask_kind, iterative, write_lp )
+        use simple_refine3D_fnames,     only: refine3D_state_vol_fbody, refine3D_state_vol_fname
+        use simple_sigma2_state_file,   only: sigma2_state_digest_file
+        use simple_string_utils,        only: fmt_dec, log_item
         use simple_halfmap_diagnostics, only: read_support_provenance
-        use simple_image_msk,           only: image_msk
-        class(string),   intent(in)           :: fname_vol, fname_fsc
-        integer,         intent(in)           :: box
-        real,            intent(in)           :: smpd
-        type(parameters),intent(inout)        :: params
-        class(cmdline),  intent(inout)        :: cline
-        integer,         intent(in)           :: state
-        class(string),   optional, intent(in) :: pair_stem
-        real, allocatable :: fsc(:), res(:), bwfilter(:), optlp(:)
-        type(string)      :: fname_mirr, fname_pproc, fname_lp
-        type(string)      :: fname_even_unfil, fname_odd_unfil
-        type(image)       :: vol_bfac, vol_no_bfac, vol_unfil, vol_unfil_odd
-        type(image_msk)   :: bfac_envmsk
-        real              :: fsc0143, fsc05, lplim, cap_gain
-        integer           :: ldim(3), ldim_unfil(3), nptcls_unfil, lp_find
-        logical           :: has_fsc, l_unfil_pair
-        logical           :: l_prov_constrained, l_prov_found, l_prov_kind, l_ml_shrunk
-        character(len=32) :: prov_solve_kind, prov_support_kind
-        character(len=32) :: cutoff_text, bfac_text, gain_text
-        if( .not.file_exists(fname_vol) )then
-            THROW_HARD('volume: '//fname_vol%to_char()//' does not exist')
-        endif
-        ! generate file names
-        fname_pproc = basename(add2fbody(fname_vol,   params%ext, PPROC_SUFFIX))
-        fname_mirr  = basename(add2fbody(fname_pproc, params%ext, MIRR_SUFFIX))
-        fname_lp    = basename(add2fbody(fname_vol,   params%ext, LP_SUFFIX))
-        ! read volume(s)
-        ldim = [box,box,box]
-        call vol_bfac%new(ldim, smpd)
-        call vol_bfac%read(fname_vol)
-        ! protocol and its measurements: doc/policies/3D/refine3D_policy.md section 11
-        has_fsc   = .false.
-        res = vol_bfac%get_res()
-        ! the unfiltered (unregularized, unpriored) pair beside the map: the
-        ! B-factor's source, and the cutoff's when no FSC file is given
-        if( present(pair_stem) )then
-            fname_even_unfil = add2fbody(pair_stem, params%ext, '_even_unfil')
-            fname_odd_unfil  = add2fbody(pair_stem, params%ext, '_odd_unfil')
-        else
-            fname_even_unfil = add2fbody(fname_vol, params%ext, '_even_unfil')
-            fname_odd_unfil  = add2fbody(fname_vol, params%ext, '_odd_unfil')
-        endif
-        l_unfil_pair = file_exists(fname_even_unfil) .and. file_exists(fname_odd_unfil)
-        if( l_unfil_pair )then
-            ! the pair must come from the assembly that produced this map
-            call find_ldim_nptcls(fname_even_unfil, ldim_unfil, nptcls_unfil)
-            l_unfil_pair = all(ldim_unfil == ldim)
-            if( l_unfil_pair )then
-                call find_ldim_nptcls(fname_odd_unfil, ldim_unfil, nptcls_unfil)
-                l_unfil_pair = all(ldim_unfil == ldim)
+        use simple_refine3D_provenance, only: refine3D_provenance, REFSET_OK, REFSET_LEGACY, &
+            &provenance_file, provenance_pending_file
+        class(string),     intent(in)           :: volume, fsc_file
+        integer,           intent(in)           :: box, state
+        real,              intent(in)           :: smpd
+        class(parameters), intent(inout)        :: params
+        class(cmdline),    intent(in)           :: cline
+        logical,           intent(in)           :: build_nu
+        class(string),     optional, intent(in) :: output_stem
+        character(len=*),  optional, intent(in) :: live_mask_kind
+        logical,           optional, intent(in) :: iterative, write_lp
+        type(refine3D_provenance) :: record
+        type(string)              :: stem, fe, fo, curve_file, recorded_fsc, maskfile, source, iter_prefix, anchor, canonical
+        type(image)               :: shipped, even, odd, avg, mask, skirt
+        type(image_msk)           :: envelope
+        real, allocatable         :: fsc(:), res(:)
+        real                      :: cutoff, fsc05, bfac
+        integer                   :: status, generation, current_density, dims(3)
+        logical                   :: volume_exists, grid_ok
+        logical                   :: frozen, constrained, found, verified, ml, pair, use_nu, mirror, hard, base_map, atomic
+        character(len=16)         :: solve_kind, mask_kind, frozen_kind
+        character(len=STDLEN)     :: message
+        call state_mask_is_compatible(volume,box,smpd,volume_exists,grid_ok)
+        if( .not. grid_ok ) THROW_HARD('missing or incompatible postprocess input '//volume%to_char())
+        stem = basename(volume)
+        if( present(output_stem) ) stem = output_stem
+        base_map = params%imgkind == 'unfil'
+        if( base_map ) stem = add2fbody(stem,MRC_EXT,'_unfil')
+        dims = box
+        status = REFSET_LEGACY
+        verified = .false.
+        anchor = volume
+        if( .not. present(live_mask_kind) )then
+            ! Final delivery copies the map. Bind that copy to its canonical set only while both match.
+            if( basename(volume) == FINAL_STATE_FBODY//int2str_pad(state,2)//MRC_EXT .and. &
+                &.not. file_exists(provenance_file(volume)) .and. .not. file_exists(provenance_pending_file(volume)) )then
+                canonical = get_fpath(volume)//refine3D_state_vol_fname(state)
+                if( file_exists(provenance_file(canonical)) .or. file_exists(provenance_pending_file(canonical)) )then
+                    if( .not. file_exists(canonical) ) THROW_HARD('missing canonical volume for final display replay')
+                    if( sigma2_state_digest_file(volume) /= sigma2_state_digest_file(canonical) ) &
+                        &THROW_HARD('final volume differs from the current canonical reconstruction')
+                    anchor = canonical
+                endif
             endif
-            if( .not. l_unfil_pair ) write(logfhandle,'(A)') &
-                &log_item('POSTPROCESS', 'ignoring the unfiltered pair at a different box than the map')
+            write(logfhandle,'(A)') log_item('POSTPROCESS','reading reference set for '//anchor%to_char())
+            call record%new(anchor,'reference',message)
+            status = record%validate_reference_set(recorded_fsc,verified,message)
         endif
-        if( l_unfil_pair )then
-            call vol_unfil%new(ldim, smpd)
-            call vol_unfil_odd%new(ldim, smpd)
-            call vol_unfil%read(fname_even_unfil)
-            call vol_unfil_odd%read(fname_odd_unfil)
-        endif
-        params%fsc = fname_fsc
-        if( trim(params%fsc%to_char()) /= '' .and. file_exists(params%fsc) )then
-            fsc = file2rarr(params%fsc)
-            call get_resolution(fsc, res, fsc05, fsc0143)
-            has_fsc = .true.
-        else if( l_unfil_pair )then
-            call vol_unfil%fft()
-            call vol_unfil_odd%fft()
-            call vol_unfil%fsc(vol_unfil_odd, fsc)
-            call vol_unfil%ifft()
-            call vol_unfil_odd%ifft()
-            call get_resolution(fsc, res, fsc05, fsc0143)
-            has_fsc = .true.
-            write(logfhandle,'(A)') log_item('POSTPROCESS', 'no FSC file, the FSC of the unfiltered pair')
+        if( status /= REFSET_OK .and. status /= REFSET_LEGACY ) THROW_HARD(trim(message))
+        frozen = .false.
+        solve_kind = ''
+        frozen_kind = ''
+        current_density = -1
+        atomic = .false.
+        if( status == REFSET_OK .and. .not. verified ) THROW_HARD('postprocess reference set has no recorded support sidecar')
+        call read_support_provenance(anchor,constrained,found,solve_kind=solve_kind,support_kind=frozen_kind, &
+            &frozen=frozen,current_density=current_density,atomic=atomic)
+        if( .not. frozen ) frozen_kind = ''
+        ml = solve_kind == 'regularized' .and. .not. base_map
+        if( .not. fsc_file%is_blank() ) curve_file = fsc_file
+        mask_kind = 'no'
+        if( status == REFSET_OK )then
+            call record%apply_display_settings(cline,params)
+            call record%display_sources(state,frozen_kind,fe,fo,maskfile,mask_kind,generation)
+            if( cline%defined('which_iter') .and. params%which_iter /= generation ) &
+                &THROW_HARD('masked replay is available only for the current generation')
+            if( .not. cline%defined('fsc') ) curve_file = recorded_fsc
+            if( (atomic .or. solve_kind == 'regularized') .and. &
+                &.not. record%contains_file(add2fbody(anchor,MRC_EXT,'_even_unfil')) ) &
+                &THROW_HARD('the reference set does not identify the prior-free pair')
         else
-            THROW_WARN('FSC file: '//params%fsc%to_char()//' not found and no unfiltered pair beside the volume')
-            if( .not. cline%defined('lp') )then
-                THROW_HARD('no method for low-pass filtering defined; give fsc|lp on command line; postprocess_volume_from_files')
-            endif
-        endif
-        if( has_fsc )then
-            lplim     = fsc0143
-            ! no shell reaches FSC=0.143 (a state without signal): cut at the first shell
-            if( lplim < TINY ) lplim = res(1)
-        else
-            lplim = params%lp
-        endif
-        ! B from the unfiltered pair: a regularized map's prior steepens the Guinier slope (map = fallback only)
-        if( cline%defined('bfac') )then
-            ! already in params%bfac
-        else if( lplim < 5. )then
-            if( l_unfil_pair )then
-                call vol_unfil%add(vol_unfil_odd)
-                call vol_unfil%mul(0.5)
-                ! Guinier over the particle, not the support: solvent noise is
-                ! flat in resolution, so the slope of a support-wide fit is set
-                ! by where the signal drops under that floor, not by the
-                ! protein's falloff. On PfCRT the support is about half solvent
-                ! and the un-windowed fit gave -25 against -105 windowed, i.e.
-                ! 1.5x instead of 5x sharpening at the cutoff. Masks only this
-                ! temporary spectrum-estimation copy; no output is modified.
-                call bfac_envmsk%automask3D(params, vol_unfil, .false., &
-                    &lp_override=params%envmsklp, l_report=.false.)
-                call bfac_envmsk%apply_3Dmask(vol_unfil)
-                params%bfac = vol_unfil%guinier_bfac(HPLIM_GUINIER, lplim)
-                write(logfhandle,'(A,1X,F8.2)') '>>> B-FACTOR (DENSITY-WINDOWED UNFILTERED PAIR) DETERMINED TO:', &
-                    &params%bfac
+            source = basename(volume)
+            iter_prefix = refine3D_state_vol_fbody(state)//'_iter'
+            if( .not. present(live_mask_kind) .and. index(source%to_char(),iter_prefix%to_char()) == 1 ) &
+                &THROW_HARD('historical iteration replay is unavailable; read its completed display')
+            fe = add2fbody(volume,MRC_EXT,'_even_unfil')
+            fo = add2fbody(volume,MRC_EXT,'_odd_unfil')
+            if( present(live_mask_kind) ) mask_kind = live_mask_kind
+            if( frozen ) mask_kind = frozen_kind
+            if( mask_kind /= 'no' )then
+                maskfile = get_fpath(volume)//state_envelope_fname(mask_kind,state)
             else
-                params%bfac = vol_bfac%guinier_bfac(HPLIM_GUINIER, lplim)
-                write(logfhandle,'(A,1X,F8.2)') '>>> B-FACTOR (THE MAP ITSELF; a regularized map over-estimates) DETERMINED TO:', &
-                    &params%bfac
+                write(logfhandle,'(A)') '>>> POSTPROCESS: unmasked replay; no verified display window'
             endif
+        endif
+        if( mask_kind /= 'no' ) call load_window(maskfile,mask)
+        hard = frozen
+        if( ml .and. .not. frozen .and. (mask_kind == 'density' .or. mask_kind == 'order') )then
+            if( current_density < 0 ) THROW_HARD('current density skirt of shipped ML input is unresolved in this record')
+            if( current_density == 1 )then
+                hard = mask_kind == 'density'
+                if( mask_kind == 'order' )then
+                    maskfile = get_fpath(volume)//state_envelope_fname('density',state)
+                    if( status == REFSET_OK .and. .not. record%contains_file(maskfile) ) &
+                        &THROW_HARD('order mask has no verified density skirt')
+                    call load_window(maskfile,skirt)
+                endif
+            endif
+        endif
+        call record%kill
+        pair = compatible_half(fe) .and. compatible_half(fo)
+        if( status == REFSET_OK .and. .not. pair ) THROW_HARD('verified half pair is on an incompatible grid')
+        if( base_map .and. .not. pair ) THROW_HARD('imgkind=unfil requires a compatible prior-free pair')
+        if( pair )then
+            if( L_BENCH_GLOB ) write(logfhandle,'(A)') log_item('POSTPROCESS HALF PAIR','read prior-free even and odd maps')
+            call even%new(dims,smpd)
+            call odd%new(dims,smpd)
+            call even%read(fe)
+            call odd%read(fo)
+            call avg%copy(even)
+            call avg%add(odd)
+            call avg%mul(0.5)
+        endif
+        if( base_map )then
+            call shipped%copy(avg)
+            call shipped%write(stem, del_if_exists=.true.)
         else
-            params%bfac = 0.
+            call shipped%new(dims,smpd)
+            call shipped%read(volume)
         endif
-        if( l_unfil_pair )then
-            call vol_unfil%kill
-            call vol_unfil_odd%kill
-        endif
-        call bfac_envmsk%kill_bimg
-        ! an ML-regularized map (provenance solve_kind) already carries ~FSC shrinkage per shell from its prior
-        prov_solve_kind = ''
-        call read_support_provenance(fname_vol, l_prov_constrained, l_prov_found, &
-            &solve_kind=prov_solve_kind, l_kind_found=l_prov_kind, support_kind=prov_support_kind)
-        l_ml_shrunk = l_prov_kind .and. trim(prov_solve_kind) == 'regularized'
-        call vol_bfac%fft()
-        call vol_no_bfac%copy(vol_bfac)
-        ! sharpening held at the cutoff shell's gain beyond it: exp(-B s^2/4) would outgrow the Butterworth
-        lp_find  = max(1, min(box/2, calc_fourier_index(lplim, box, smpd)))
-        call apply_capped_bfac(vol_bfac, params%bfac, lp_find)
-        cap_gain = 1.
-        if( params%bfac < 0. )then
-            cap_gain = exp(-(params%bfac / 4.) * (real(lp_find) / (real(box) * smpd))**2)
-        endif
-        ! FSC weighting (RELION's sqrt(2FSC/(1+FSC))) exactly once: not on a map its prior already shrank
-        if( has_fsc .and. .not. l_ml_shrunk )then
-            optlp = fsc2cref(fsc)
-            where( res < TINY ) optlp = 0.
-            call vol_bfac%apply_filter(optlp)
-            call vol_no_bfac%apply_filter(optlp)
-        endif
-        ! Nyquist-sized: apply_filter zeroes shells beyond size(filter), the cube corners where the B gain peaks
-        allocate(bwfilter(vol_bfac%get_filtsz()), source=0.)
-        call butterworth_filter(lp_find, bwfilter)
-        call vol_bfac%apply_filter(bwfilter)
-        call vol_no_bfac%apply_filter(bwfilter)
-        deallocate(bwfilter)
-        write(bfac_text,'(F32.2)') params%bfac
-        write(cutoff_text,'(F32.2)') lplim
-        if( params%bfac < 0. )then
-            write(gain_text,'(F32.2)') cap_gain
-            write(logfhandle,'(A)') log_item('POSTPROCESS', 'sharpening gain capped at '//trim(adjustl(gain_text))//&
-                &' from shell '//int2str(lp_find)//' to Nyquist')
-        endif
-        ! one line: the B-factor, the weighting (an ML-regularized map carries it in its prior) and the low-pass
-        if( has_fsc .and. l_ml_shrunk )then
-            write(logfhandle,'(A)') log_item('POSTPROCESS', 'B-factor '//trim(adjustl(bfac_text))//&
-                &' A^2, ML-prior weighting, low-pass '//trim(adjustl(cutoff_text))//' A')
-        else if( has_fsc )then
-            write(logfhandle,'(A)') log_item('POSTPROCESS', 'B-factor '//trim(adjustl(bfac_text))//&
-                &' A^2, FSC weighting, low-pass '//trim(adjustl(cutoff_text))//' A')
-        else
-            write(logfhandle,'(A)') log_item('POSTPROCESS', 'B-factor '//trim(adjustl(bfac_text))//&
-                &' A^2, low-pass '//trim(adjustl(cutoff_text))//' A')
-        endif
-        ! write low-pass filtered without B-factor or mask & read the original back in
-        call vol_no_bfac%ifft
-        call vol_no_bfac%write(fname_lp)
-        call vol_bfac%ifft()
-        ! output in cwd
-        call vol_bfac%write(fname_pproc)
-        ! also output mirrored by default (unless otherwise stated on command line)
-        if( .not. cline%defined('mirr') .or. params%mirr .ne. 'no' )then
-            call vol_bfac%mirror('x')
-            call vol_bfac%write(fname_mirr)
-        endif
-        ! destruct
-        call vol_bfac%kill
-        call vol_no_bfac%kill
-        call fname_mirr%kill
-        call fname_pproc%kill
-        call fname_lp%kill
-        call fname_even_unfil%kill
-        call fname_odd_unfil%kill
-    end subroutine postprocess_volume_from_files
-
-    !> Read the requested state's output records once and write its NU display map and local cutoffs.
-    subroutine run_postprocess_nu( cline )
-        use simple_halfmap_diagnostics, only: read_support_provenance
-        use simple_image_msk,        only: image_msk
-        use simple_nu_filter,        only: setup_nu_dmats, set_nu_solvent_envelope, optimize_nu_cutoff_finds, &
-            &nu_filter_vol, cleanup_nu_filter, print_nu_filtmap_lowpass_stats, write_nu_local_resolution_map
-        use simple_string_utils,     only: fmt_dec
-        use simple_vol_pproc_policy, only: state_envelope_fname, state_mask_is_compatible, &
-            &nu_display_bfac, weight_nu_average
-        class(cmdline), intent(inout) :: cline
-        type(parameters)  :: params
-        type(sp_project)  :: spproj
-        type(image)       :: even, odd, avg, vol_sharp
-        type(image), target :: frozen_mask
-        type(image_msk)   :: density_envelope
-        type(string)      :: vol_out, fname, fname_vol, fname_fsc, fname_even_unfil, fname_odd_unfil
-        type(string)      :: bfac_source, frozen_file
-        real(kind=c_float), pointer :: weights(:,:,:)
-        character(len=16) :: support_kind
-        real, allocatable :: fsc(:), res(:)
-        real              :: fsc05, fsc0143, smpd
-        integer           :: state, box, box_fsc, ldim(3), nptcls
-        logical           :: frozen, constrained, found, exists, compatible
-        if( .not. cline%defined('mkdir') ) call cline%set('mkdir', 'yes')
-        call cline%set('oritype', 'out')
-        call params%new(cline)
-        call spproj%read_segment(params%oritype, params%projfile)
-        state = params%state
-        call spproj%get_vol('vol', state, fname_vol, smpd, box)
-        if( .not. file_exists(fname_vol) ) THROW_HARD('volume: '//fname_vol%to_char()//' does not exist')
-        if( spproj%isthere_in_osout('fsc', state) )then
-            call spproj%get_fsc(state, fname_fsc, box_fsc)
-            if( box_fsc == box .and. file_exists(fname_fsc) )then
-                fsc = file2rarr(fname_fsc)
+        if( .not. curve_file%is_blank() )then
+            if( file_exists(curve_file) )then
+                fsc = file2rarr(curve_file)
                 if( size(fsc) /= fdim(box)-1 ) deallocate(fsc)
             endif
         endif
-        call spproj%kill
-        call read_support_provenance(fname_vol, constrained, found, support_kind=support_kind, frozen=frozen)
-        if( frozen )then
-            frozen_file = get_fpath(fname_vol)//state_envelope_fname(support_kind, state)
-            call state_mask_is_compatible(frozen_file, box, smpd, exists, compatible)
-            if( .not. exists ) THROW_HARD('missing frozen PCG support '//frozen_file%to_char()//'; postprocess_nu')
-            if( .not. compatible ) THROW_HARD('incompatible frozen PCG support '//frozen_file%to_char()//'; postprocess_nu')
-        endif
-        fname_even_unfil = add2fbody(fname_vol, params%ext, '_even_unfil')
-        fname_odd_unfil  = add2fbody(fname_vol, params%ext, '_odd_unfil')
-        if( .not. file_exists(fname_even_unfil) .or. .not. file_exists(fname_odd_unfil) ) &
-            &THROW_HARD('the unregularized half pair (_even_unfil/_odd_unfil) of '//fname_vol%to_char()//' is missing; postprocess_nu')
-        call find_ldim_nptcls(fname_even_unfil, ldim, nptcls)
-        if( any(ldim /= box) ) THROW_HARD('even half dimensions differ from the project volume; postprocess_nu')
-        call find_ldim_nptcls(fname_odd_unfil, ldim, nptcls)
-        if( any(ldim /= box) ) THROW_HARD('odd half dimensions differ from the project volume; postprocess_nu')
-        params%box  = box
-        params%smpd = smpd
-        write(logfhandle,'(A,I0,A,I0,A,F7.3)') '>>> POSTPROCESS_NU: STATE ', state, ', box ', box, ', smpd ', smpd
-        write(logfhandle,'(A)') '>>> POSTPROCESS_NU: UNREGULARIZED PAIR '//fname_odd_unfil%to_char()//' '//fname_even_unfil%to_char()
-        call odd%new([box,box,box], smpd)
-        call even%new([box,box,box], smpd)
-        call odd%read(fname_odd_unfil)
-        call even%read(fname_even_unfil)
-        call avg%copy(even)
-        call avg%add(odd)
-        call avg%mul(0.5)
-        ! the cutoff and the weighting from the refinement's FSC, as postprocess; else the pair's own
-        res = get_resarr(box, smpd)
-        if( allocated(fsc) )then
-            write(logfhandle,'(A)') '>>> POSTPROCESS_NU: FSC '//fname_fsc%to_char()
-        else
+        if( .not. allocated(fsc) .and. pair )then
             call pair_fsc
-            write(logfhandle,'(A)') '>>> POSTPROCESS_NU: no FSC file at this box, the FSC of the unregularized pair'
+            curve_file = 'prior-free half pair'
         endif
-        call get_resolution(fsc, res, fsc05, fsc0143)
-        write(logfhandle,'(A,F8.3,A,F8.3,A)') '>>> POSTPROCESS_NU: FSC=0.5 ', fsc05, ' A, FSC=0.143 ', fsc0143, ' A'
-        if( fsc0143 <= TINY ) THROW_HARD('no half-map signal reaches FSC=0.143; postprocess_nu')
-        if( fsc0143 <= 2.*smpd + TINY ) &
-            &THROW_HARD('the FSC never falls below 0.143: are the _even_unfil/_odd_unfil halves independent? postprocess_nu')
-        ! The same base-pair density envelope windows the Guinier fit and clamps the NU labels.
-        call density_envelope%automask3D(params, avg, .false., lp_override=params%envmsklp, l_report=.false.)
-        if( cline%defined('bfac') )then
-            bfac_source = 'bfac='
+        if( allocated(fsc) )then
+            res = get_resarr(box,smpd)
+            call get_resolution(fsc,res,fsc05,cutoff)
+            write(logfhandle,'(A)') log_item('POSTPROCESS','FSC from '//curve_file%to_char()//' 0.5/0.143 at '// &
+                &fmt_dec(fsc05,2)//'/'//fmt_dec(cutoff,2)//' A')
+            use_nu = build_nu .and. pair .and. cutoff > 2.*smpd + TINY
+            if( cutoff < TINY ) cutoff = res(1)
         else
-            params%bfac = nu_display_bfac(avg, density_envelope, fsc0143, bfac_source)
+            if( .not. cline%defined('lp') ) THROW_HARD('postprocess requires an FSC, prior-free pair or explicit lp')
+            cutoff = params%lp
+            use_nu = .false.
         endif
-        ! Choose labels on the base pair alone. The display filter uses the coarsest label outside density.
-        call setup_nu_dmats(even, odd, params%mskdiam, [real ::], fsc_res=fsc0143)
-        call set_nu_solvent_envelope(density_envelope, source='density_envelope')
-        call optimize_nu_cutoff_finds()
-        call print_nu_filtmap_lowpass_stats()
-        fname = basename(add2fbody(fname_vol, params%ext, '_locres_nu'))
-        if( frozen )then
-            call frozen_mask%new([box,box,box], smpd)
-            call frozen_mask%read(frozen_file)
-            call frozen_mask%get_rmat_ptr(weights)
-            ! The shipped halves already carry the PCG taper. Use only its positive support for both outputs.
-            weights = merge(1., 0., weights > 0.)
-            if( .not. any(weights > 0.) ) THROW_HARD('empty frozen PCG support '//frozen_file%to_char()//'; postprocess_nu')
-            call write_nu_local_resolution_map(fname, mask=weights > 0.)
-            nullify(weights)
-            write(logfhandle,'(A)') log_item('POSTPROCESS_NU', 'frozen '//trim(support_kind)//' support '//frozen_file%to_char())
-        else
-            call write_nu_local_resolution_map(fname)
+        bfac = params%bfac
+        if( use_nu .or. (.not. cline%defined('bfac') .and. cutoff < 5.) )then
+            if( .not. pair ) call avg%copy(shipped)
+            call envelope%automask3D(params,avg,.false.,lp_override=params%envmsklp,l_report=.false.)
         endif
-        write(logfhandle,'(A)') '>>> POSTPROCESS_NU: WROTE THE LOCAL-RESOLUTION MAP '//fname%to_char()
-        ! B, its gain held from the FSC=0.143 shell on, and sqrt(2FSC/(1+FSC)) on the average, then the label field
-        call weight_nu_average(avg, fsc, fsc0143, params%bfac)
-        call nu_filter_vol(vol_sharp, avg)
-        call cleanup_nu_filter()
-        if( frozen )then
-            call vol_sharp%mul(frozen_mask)
-            call frozen_mask%kill
-        endif
-        write(logfhandle,'(A)') log_item('POSTPROCESS_NU', 'B-factor '//fmt_dec(params%bfac, 2)//' A^2 ('//&
-            &bfac_source%to_char()//'), FSC weighting, NU low-pass')
-        if( cline%defined('outvol') )then
-            vol_out = params%outvol
-        else
-            vol_out = basename(add2fbody(fname_vol, params%ext, PPROC_NU_SUFFIX))
-        endif
-        call vol_sharp%write(vol_out, del_if_exists=.true.)
-        call wait_for_closure(vol_out)
-        if( .not. cline%defined('mirr') .or. params%mirr .ne. 'no' )then
-            call vol_sharp%mirror('x')
-            fname = basename(add2fbody(vol_out, params%ext, MIRR_SUFFIX))
-            call vol_sharp%write(fname, del_if_exists=.true.)
+        source = 'bfac='
+        if( .not. cline%defined('bfac') ) bfac = nu_display_bfac(avg,envelope,cutoff,source)
+        mirror = .not. cline%defined('mirr') .or. params%mirr /= 'no'
+        if( present(iterative) ) mirror = mirror .and. .not. iterative
+        write(logfhandle,'(A,I0,A,F8.3,A,F8.2,A,A)') '>>> POSTPROCESS: state ',state,', cutoff ',cutoff, &
+            &' A, B-factor ',bfac,' A^2 ('//source%to_char()//'), display support ',trim(mask_kind)
+        call write_classical_display(stem,shipped,cutoff,bfac,ml,mirror,mask,hard,skirt,fsc,write_lp)
+        call shipped%kill
+        call skirt%kill
+        if( use_nu )then
+            call render_nu
+        else if( build_nu )then
+            call remove_display_products(stem,.true.)
+            write(logfhandle,'(A)') '>>> POSTPROCESS: NU skipped; no usable prior-free pair and FSC crossing'
         endif
         call even%kill
         call odd%kill
         call avg%kill
-        call vol_sharp%kill
-        call density_envelope%kill_bimg
-
+        call envelope%kill_bimg
+        call mask%kill
     contains
+        logical function compatible_half(name)
+            class(string), intent(in) :: name
+            logical :: exists
+            call state_mask_is_compatible(name,box,smpd,exists,compatible_half)
+        end function compatible_half
 
-        !> FSC of copies: a round trip of the halves turns the exact zeros outside a PCG density
-        !! support into noise that the competition reads as observed
+        subroutine load_window(name,window)
+            class(string), intent(in)    :: name
+            type(image),   intent(inout) :: window
+            real(c_float), pointer :: w(:,:,:)
+            if( .not. compatible_half(name) ) THROW_HARD('missing or incompatible display support '//name%to_char())
+            call window%new(dims,smpd)
+            call window%read(name)
+            call window%get_rmat_ptr(w)
+            if( .not. any(w > 0.) ) THROW_HARD('empty display support '//name%to_char())
+        end subroutine load_window
+
         subroutine pair_fsc
             type(image) :: even_ft, odd_ft
             call even_ft%copy(even)
             call odd_ft%copy(odd)
             call even_ft%fft()
             call odd_ft%fft()
-            allocate(fsc(fdim(box)-1), source=0.)
-            call even_ft%fsc(odd_ft, fsc)
+            allocate(fsc(fdim(box)-1),source=0.)
+            call even_ft%fsc(odd_ft,fsc)
             call even_ft%kill
             call odd_ft%kill
         end subroutine pair_fsc
 
-    end subroutine run_postprocess_nu
+        subroutine render_nu
+            use simple_nu_filter, only: setup_nu_dmats, set_nu_solvent_envelope, optimize_nu_cutoff_finds, &
+                &get_nu_local_resolution_map, nu_filter_vol, cleanup_nu_filter
+            type(image) :: density, locres
+            call setup_nu_dmats(even,odd,params%mskdiam,[real ::],fsc_res=cutoff)
+            call set_nu_solvent_envelope(envelope,source='density_envelope')
+            call optimize_nu_cutoff_finds()
+            call get_nu_local_resolution_map(locres)
+            call weight_nu_average(avg,fsc,cutoff,bfac)
+            call nu_filter_vol(density,avg)
+            call cleanup_nu_filter()
+            call write_nu_display(stem,density,locres,mask,frozen,mirror)
+            call locres%kill
+            call density%kill
+        end subroutine render_nu
+    end subroutine postprocess_volume_from_files
 
 end module simple_postprocess_strategy

@@ -45,7 +45,7 @@ Names come from `src/defs/simple_refine3D_fnames.f90`; assembly decides when.
 | `rec_trail_stateNN_{even,odd}.bin` + `rec_trail_stateNN.txt` | PCG master, `trail_chain_manifest` | PCG master, refine3D_local staging |
 | `frozen_stateNN_boxBBBB_{even,odd}.bin`, `carried_*` + manifests | `frozen_accum` (`write_set_half`) | `add_set_half`, `import_set` |
 | state volume, halves, `_unfil`, `fsc_stateNN.bin`, `RESOLUTION_STATENN` | assembly through `simple_halfmap_diagnostics` | matchers, postprocess, final rec |
-| `<vol>_support.txt` | `write_support_provenance` | postprocess (FSC weighting) |
+| `<vol>_support.txt` | `write_support_provenance` | postprocess (FSC weighting, frozen support and bootstrap density skirt) |
 | `<vol>.provenance` (`.pending` while writing) | `begin_/publish_reference_set` | refine3D_local |
 | `_nu_filt`, `_nu_locres`, `automask3D_stateNN`, `nu_envmask3D_stateNN` | `nonuniform_filter_state`, diagnostics | matchers, refine3D_local |
 

@@ -42,9 +42,9 @@ the ML coupling are skill `simple-nonuniform-regularization`.
 seeds the whole grid. Each support voxel takes its selected filter, with auxiliary-label voxels
 copied from the stashed pair.
 
-`postprocess_nu` selects the cutoff field on the state's unregularized halves with a fresh density
+`postprocess` selects the cutoff field on the state's unregularized halves with a fresh density
 clamp. It applies one capped B-factor and FSC weighting to their average, then calls `nu_filter_vol`
-to apply the local Butterworth cutoffs to that single map. For a frozen PCG solve, `_locres_nu` is
+to apply the local Butterworth cutoffs to that single map. For a frozen PCG solve, `_pproc_nu_locres` is
 zero outside the positive support. PCG has already tapered the halves, so `_pproc_nu` preserves
 the filtered rim and sets voxels outside that support to zero.
 

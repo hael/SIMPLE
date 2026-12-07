@@ -136,6 +136,7 @@ contains
         &visibility=UI_VIS_ADVANCED)
         call refine3D%add_input(UI_FILT, lp_backgr, group="filter", &
         &visibility=UI_VIS_ADVANCED)
+        call refine3D%add_input(UI_FILT, nu_iter_display, group='filter', visibility=UI_VIS_ADVANCED)
         call refine3D%add_input(UI_FILT, 'filt_mode', 'multi', 'Filtering mode', &
         &'Filtering mode(none|uniform|fsc|nonuniform|nonuniform_lpset){none}','', .false., 'none', group="filter", &
         &choices=ui_choices([character(len=16) :: 'none', 'uniform', 'fsc', 'nonuniform', 'nonuniform_lpset']), &
@@ -348,6 +349,7 @@ contains
         call prg%add_input(UI_FILT, 'res_target', 'num', 'Resolution target (in A)',&
         & 'Resolution target in Angstroms', 'Resolution target in Angstroms', .false., 3., group="filter", &
         &visibility=UI_VIS_ADVANCED)
+        call prg%add_input(UI_FILT, nu_iter_display, group='filter', visibility=UI_VIS_ADVANCED)
         ! mask controls
         call prg%add_input(UI_MASK, mskdiam, group="mask", visibility=UI_VIS_STANDARD)
         call prg%add_input(UI_MASK, automsk_refine3D, group="mask", &

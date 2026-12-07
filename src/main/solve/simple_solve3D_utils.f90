@@ -561,6 +561,94 @@ contains
         call vol_lp_stage%kill
     end subroutine exec_refine3D
 
+    ! Preserve the last refinement generation before a boundary reconstruction can replace its maps.
+    subroutine save_stage_volumes( params, istage, iteration, initializer )
+        use simple_defs_solve3D,        only: INI3D_STAGE_SUFFIX
+        use simple_halfmap_diagnostics, only: read_support_provenance
+        use simple_refine3D_fnames,     only: refine3D_iter_vol_fname
+        use simple_refine3D_provenance, only: refine3D_provenance, REFSET_OK, REFSET_LEGACY
+        use simple_syslib,              only: simple_atomic_replace
+        use simple_vol_pproc_policy,    only: state_envelope_fname
+        class(parameters), intent(in) :: params
+        integer,           intent(in) :: istage, iteration
+        logical,           intent(in) :: initializer
+        character(len=32), parameter :: displays(*) = [character(len=32) :: PPROC_SUFFIX, PPROC_NU_SUFFIX, &
+            &PPROC_SUFFIX//NULOCRES_SUFFIX, PPROC_SUFFIX//MIRR_SUFFIX, PPROC_NU_SUFFIX//MIRR_SUFFIX]
+        character(len=16), parameter :: maps(*) = [character(len=16) :: '', '_even', '_odd', NUFILT_SUFFIX, &
+            &'_even'//NUFILT_SUFFIX, '_odd'//NUFILT_SUFFIX, NULOCRES_SUFFIX]
+        character(len=12), parameter :: atomic_maps(*) = [character(len=12) :: '_base','_even_base','_odd_base','_res']
+        character(len=7),  parameter :: masks(*) = [character(len=7) :: 'density','nu','order']
+        character(len=4),  parameter :: halves(*) = [character(len=4) :: 'even','odd']
+        type(refine3D_provenance)    :: record
+        type(string)                 :: volume, file, fsc, stage, stem, dest
+        character(len=STDLEN)        :: message
+        integer                      :: state, i, status, saved_states
+        logical                      :: current, verified, constrained, found, atomic
+        if( iteration < 1 ) THROW_HARD('stage snapshot requires a completed refinement iteration')
+        stage = '_stage'//int2str_pad(istage,2)
+        if( initializer ) stage = stage//INI3D_STAGE_SUFFIX
+        saved_states = 0
+        do state = 1,params%nstates
+            volume = refine3D_state_vol_fname(state)
+            stem   = refine3D_state_vol_fbody(state)//stage
+            call record%new(volume, 'reference', message)
+            status = record%validate_reference_set(fsc, verified, message)
+            if( status /= REFSET_LEGACY .and. status /= REFSET_OK ) THROW_HARD('stage snapshot: '//trim(message))
+            current = record%is_reference_generation(state, iteration)
+            if( current ) saved_states = saved_states + 1
+            do i = 1,size(maps)
+                file = add2fbody(volume, MRC_EXT, trim(maps(i)))
+                call publish(file, stem//trim(maps(i))//MRC_EXT, current .and. record%contains_file(file))
+            enddo
+            ! A base-only solve also ships prior-free halves, even when they coincide with the recorded pair.
+            do i = 1,size(halves)
+                file = refine3D_state_halfvol_fname(state, trim(halves(i)), unfil=.true.)
+                call publish(file, stem//'_'//trim(halves(i))//'_unfil'//MRC_EXT, current .and. file_exists(file))
+            enddo
+            do i = 1,size(masks)
+                file = state_envelope_fname(trim(masks(i)), state)
+                dest = add2fbody(file, string(MRC_EXT), stage)
+                call publish(file, dest, current .and. record%contains_file(file))
+            enddo
+            atomic = .false.
+            if( current .and. verified ) call read_support_provenance(volume, constrained, found, atomic=atomic)
+            do i = 1,size(atomic_maps)
+                file = add2fbody(volume, MRC_EXT, trim(atomic_maps(i)))
+                call publish(file, stem//trim(atomic_maps(i))//MRC_EXT, atomic)
+            enddo
+            ! With the stage schedule's B=0, the numbered classical display already contains the no-B view.
+            do i = 1,size(displays)
+                file = refine3D_iter_vol_fname(state, iteration, trim(displays(i)))
+                call publish(file, stem//trim(displays(i))//MRC_EXT, current .and. file_exists(file))
+            enddo
+            if( initializer )then
+                file = refine3D_state_vol_fbody(state)//'_stage'//int2str_pad(istage,2)//LP_SUFFIX//MRC_EXT
+                call publish(file, stem//LP_SUFFIX//MRC_EXT, current)
+            endif
+        enddo
+        if( saved_states == 0 )then
+            THROW_HARD('no current state volumes for stage '//int2str(istage)//' at iteration '//int2str(iteration))
+        endif
+    contains
+        subroutine publish( source, destination, selected )
+            class(string), intent(in) :: source, destination
+            logical,       intent(in) :: selected
+            type(string) :: temp
+            ! A rerun can select a different mask or produce fewer maps for the same state and stage.
+            if( .not. selected )then
+                call del_file(destination)
+                return
+            endif
+            temp = destination//'.partial'
+            call simple_copy_file(source, temp, status)
+            if( status == 0 ) call simple_atomic_replace(temp, destination, status)
+            if( status /= 0 )then
+                call del_file(temp)
+                THROW_HARD('cannot publish stage volume '//destination%to_char())
+            endif
+        end subroutine publish
+    end subroutine save_stage_volumes
+
     !> Replaces each ptcl3D pose by a random symmetry mate. The stage's refinement wrote the poses into projfile,
     !! so they are read back first: spproj still holds the previous stage's.
     subroutine symmetry_randomize_poses( symobj, spproj, projfile )
@@ -831,7 +919,7 @@ contains
         class(commander_base),   intent(inout) :: xrec3D
         integer,                 intent(in)    :: istage
         type(string)      :: vol_even, vol_odd, vol_even_unfil, vol_odd_unfil, vol_even_order, vol_odd_order
-        type(string)      :: tmpl, src, dest, dest_main, dest_even, dest_odd, sstate, sstage, pgrp, vol_diag
+        type(string)      :: tmpl, src, dest, dest_main, dest_even, dest_odd, pgrp, vol_diag
         type(cmdline)     :: cline_rec
         integer           :: state, sigma_iter
         real              :: lp_snapshot
@@ -885,15 +973,10 @@ contains
         endif
         call xrec3D%execute(cline_rec)
         ! Rename volumes, update cline & project
-        sstage  = int2str_pad(istage-1,2)
         do state = 1,params%nstates
-            sstate = int2str_pad(state,2)
-            ! Rename volumes
-            if( istage == 1 )then
-                tmpl = refine3D_startvol_fbody(state)
-            else
-                tmpl = refine3D_state_vol_fbody(state)//'_stage'//sstage
-            endif
+            tmpl = refine3D_startvol_fbody(state)
+            ! Boundary inputs can use a different grid from the preceding stage's outputs.
+            if( istage > 1 ) tmpl = tmpl//'_stage'//int2str_pad(istage,2)
             have_even_stage = .false.
             have_odd_stage  = .false.
             src  = refine3D_state_vol_fname(state)
@@ -1048,39 +1131,46 @@ contains
             &call final_cline%set('maxits_ml', source_cline%get_iarg('maxits_ml'))
     end subroutine configure_final_rec_solve_budget
 
-    subroutine write_final_rec_outputs( params, spproj, lp )
+    subroutine write_final_rec_outputs( params, spproj, lp, displays )
+        use simple_syslib,           only: simple_atomic_replace
+        use simple_vol_pproc_policy, only: remove_display_products
+        logical,           intent(in) :: displays
         class(parameters), intent(in) :: params
         class(sp_project), intent(in) :: spproj
         real,              intent(in) :: lp
         type(string) :: str_state, vol_name, vol_final, vol_final_lp
-        type(string) :: vol_pproc, vol_final_pproc, vol_mirr, vol_final_mirr
-        integer      :: state
+        character(len=32), parameter :: products(*) = [character(len=32) :: PPROC_SUFFIX, LP_SUFFIX, PPROC_SUFFIX//MIRR_SUFFIX, &
+            &PPROC_SUFFIX//NULOCRES_SUFFIX, PPROC_NU_SUFFIX//MIRR_SUFFIX, PPROC_NU_SUFFIX]
+        type(string) :: src, dst, staged
+        integer :: state, i, status
         real         :: lp_snapshot
         do state = 1, params%nstates
-            if( .not.spproj%isthere_in_osout('vol', state) )cycle ! empty-state case
             str_state      = int2str_pad(state,2)
             vol_name       = refine3D_state_vol_fname(state) ! reconstruction from particles stored in project
-            if( .not. file_exists(vol_name) )cycle
             vol_final      = string(solve3D_rec_fbody())//str_state//MRC_EXT
+            if( .not. spproj%isthere_in_osout('vol',state) .or. .not. file_exists(vol_name) )then
+                call remove_display_products(vol_final,.false.)
+                cycle
+            endif
             call simple_copy_file(vol_name, vol_final)
             call copy_support_provenance(vol_name, vol_final)
-            vol_final_lp = add2fbody(vol_final, MRC_EXT, LP_SUFFIX)
+            vol_final_lp = add2fbody(vol_final, MRC_EXT, RAW_LP_SUFFIX)
             lp_snapshot = solve3D_state_fsc_lowpass(state, params%box, params%smpd, lp)
             call write_solve3D_lowpass_snapshot(vol_final, lp_snapshot, vol_final_lp, params%smpd, box=params%box)
-            vol_pproc = add2fbody(vol_name, MRC_EXT, PPROC_SUFFIX)
-            vol_final_pproc = add2fbody(vol_final, MRC_EXT, PPROC_SUFFIX)
-            if( file_exists(vol_pproc) )then
-                call simple_copy_file(vol_pproc, vol_final_pproc)
-                vol_mirr = add2fbody(vol_pproc, MRC_EXT, MIRR_SUFFIX)
-                if( file_exists(vol_mirr) )then
-                    vol_final_mirr = add2fbody(vol_final_pproc, MRC_EXT, MIRR_SUFFIX)
-                    call simple_copy_file(vol_mirr, vol_final_mirr)
+            ! Publish the NU density last, after the cutoff and any requested mirror.
+            call remove_display_products(vol_final,.true.)
+            do i = 1,size(products)
+                src = add2fbody(vol_name,MRC_EXT,trim(products(i)))
+                dst = add2fbody(vol_final,MRC_EXT,trim(products(i)))
+                if( displays .and. file_exists(src) )then
+                    staged = add2fbody(dst,MRC_EXT,'_partial')
+                    call simple_copy_file(src,staged,status)
+                    if( status == 0 ) call simple_atomic_replace(staged,dst,status)
+                    if( status /= 0 ) THROW_HARD('cannot publish final display '//dst%to_char())
+                else if( file_exists(dst) )then
+                    call del_file(dst)
                 endif
-            else
-                if( file_exists(vol_final_pproc) ) call del_file(vol_final_pproc)
-                vol_final_mirr = add2fbody(vol_final_pproc, MRC_EXT, MIRR_SUFFIX)
-                if( file_exists(vol_final_mirr) ) call del_file(vol_final_mirr)
-            endif
+            enddo
         enddo
         call vol_final_lp%kill
     end subroutine write_final_rec_outputs

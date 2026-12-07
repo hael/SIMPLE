@@ -2267,9 +2267,10 @@ interface
         class(image), intent(inout) :: self
     end subroutine zero_edgeavg
 
-    module subroutine zero_env_background( self, volmsk )
-        class(image), intent(inout) :: self
-        class(image), intent(in)    :: volmsk
+    module subroutine zero_env_background( self, volmsk, usable )
+        class(image), intent(inout)         :: self
+        class(image), intent(in)            :: volmsk
+        logical,      optional, intent(out) :: usable
     end subroutine zero_env_background
 
     module subroutine zero_neg( self )

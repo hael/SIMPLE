@@ -3,6 +3,7 @@ module simple_defs_solve3D
 implicit none
 
 ! solve3D_cavgs
+character(len=*), parameter :: INI3D_STAGE_SUFFIX = '_ini3D'
 character(len=*), parameter :: CAVGS_SIGMA2_STATE_FNAME = 'solve3D_cavgs_sigma2_state.bin'
 
 ! stage-1 starts (nstarts > 1): stashes of the run directory, docking band, weight bounds

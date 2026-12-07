@@ -236,9 +236,9 @@ interface
     end subroutine clear_nu_evidence_null_shell
 
     module subroutine apply_nu_solvent_clamp( labels, solvent, n_clamped )
-        integer(kind=NU_LABEL_KIND), intent(inout) :: labels(:,:,:)
-        logical, intent(in) :: solvent(:,:,:)
-        integer, optional, intent(out) :: n_clamped
+        integer(kind=NU_LABEL_KIND), intent(inout)         :: labels(:,:,:)
+        logical,                     intent(in)            :: solvent(:,:,:)
+        integer,                     optional, intent(out) :: n_clamped
     end subroutine apply_nu_solvent_clamp
 
     module subroutine cleanup_aux_bank
@@ -405,15 +405,15 @@ interface
     end subroutine nu_filter_vol
 
     module subroutine nu_display_maps( display, src, density, locres )
-        type(nu_display_field), intent(in) :: display
-        class(image), intent(in) :: src
-        class(image), intent(out) :: density
-        class(image), intent(inout) :: locres
+        type(nu_display_field), intent(in)    :: display
+        class(image),           intent(in)    :: src
+        class(image),           intent(out)   :: density
+        class(image),           intent(inout) :: locres
     end subroutine nu_display_maps
 
     module subroutine fill_nu_local_resolution_map( resmap, labels )
-        class(image), intent(inout) :: resmap
-        integer(kind=NU_LABEL_KIND), intent(in) :: labels(:,:,:)
+        class(image),                intent(inout) :: resmap
+        integer(kind=NU_LABEL_KIND), intent(in)    :: labels(:,:,:)
     end subroutine fill_nu_local_resolution_map
 
     ! In submodule: simple_nu_filter_stats.f90

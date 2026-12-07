@@ -1,6 +1,6 @@
 ---
 name: simple-main-nu-filt
-description: Use when working on SIMPLE's volume-domain NU filter, including candidate costs, local cutoff selection, filtered half maps, the postprocess_nu display map, evidence envelopes, and the lifetime of filter data.
+description: Use when working on SIMPLE's volume-domain NU filter, including candidate costs, local cutoff selection, filtered half maps, the postprocess display map, evidence envelopes, and the lifetime of filter data.
 ---
 
 # `src/main/nu_filt`: the volume-domain nonuniform filter
@@ -10,7 +10,7 @@ the pair's FSC), mask-packed cross-half costs, coarse-to-fine label selection wi
 smoothing, per-label filtering of a pair or a single map, local-cutoff output, and evidence envelopes.
 The PCG master uses `nonuniform_filter_state` in `volume/simple_nu_state_filter.f90`. For standalone
 half-map filtering, see `exec_nu_filt3D` in `simple_commanders_resolest.f90`. For the display map,
-see `run_postprocess_nu` in `strategies/parallelization/simple_postprocess_strategy.f90`.
+see `run_postprocess` in `strategies/parallelization/simple_postprocess_strategy.f90`.
 
 ## Rules
 
@@ -61,7 +61,7 @@ Silent ones first: nothing reports these.
 - `suite=order_mask`: the density-domain order fraction, the per-level core guard, the envelope's outline
   in Angstrom at two samplings, off paths (a dropped component among them) and the constrained/unconstrained
   twin.
-- `build/bin/simple_test_exec test=lib_reconstruction suite=postprocess_nu` checks FSC fallback,
+- `build/bin/simple_test_exec test=lib_reconstruction suite=postprocess` checks FSC fallback,
   the half-pair density envelope for Guinier fitting, and frozen PCG support on both output maps.
 - `simple_exec prg=nu_filt3D` on a refined half-map pair before and after: `_nu_filt`, `_nu_locres`,
   the `>>> NU` lines. In refinement: the `REC_ASSEMBLE` NU split, `NU AUX MEMBER`, `NU HANDOFF`.

@@ -3786,50 +3786,6 @@ Local symbols (enclosing procedure scope):
 - `report_reads::quant` — subroutine
 
 ---
-## Module: simple_commanders_postprocess_nu
-
-Files:
-- `main/commanders/simple/simple_commanders_postprocess_nu.f90`
-
-Uses:
-- `simple_cmdline`
-- `simple_commander_base`
-- `simple_jiffys`
-- `simple_postprocess_strategy`
-
-Public symbols:
-- `commander_postprocess_nu` — type
-- `exec_postprocess_nu` — subroutine
-
----
-## Module: simple_commanders_postprocess_nu_tester
-
-Files:
-- `main/commanders/simple/simple_commanders_postprocess_nu_tester.f90`
-
-Uses:
-- `simple_cmdline`
-- `simple_defs`
-- `simple_exec_filter`
-- `simple_fileio`
-- `simple_halfmap_diagnostics`
-- `simple_image`
-- `simple_sp_project`
-- `simple_string`
-- `simple_test_rec_fixture`
-- `simple_test_utils`
-
-Public symbols:
-- `run_all_postprocess_nu_tests` — subroutine
-
-Private symbols:
-- `make_pair` — subroutine
-- `run_map` — subroutine
-- `test_frozen_support` — subroutine
-- `test_fsc_fallback` — subroutine
-- `test_state_mask` — subroutine
-
----
 ## Module: simple_commanders_postprocess_pdb_tester
 
 Files:
@@ -3847,6 +3803,42 @@ Uses:
 
 Public symbols:
 - `run_all_postprocess_pdb_tests` — subroutine
+
+---
+## Module: simple_commanders_postprocess_tester
+
+Files:
+- `main/commanders/simple/simple_commanders_postprocess_tester.f90`
+
+Uses:
+- `simple_cmdline`
+- `simple_defs`
+- `simple_exec_refine3d`
+- `simple_fileio`
+- `simple_halfmap_diagnostics`
+- `simple_image`
+- `simple_sp_project`
+- `simple_string`
+- `simple_test_rec_fixture`
+- `simple_test_utils`
+- `simple_vol_pproc_policy`
+
+Public symbols:
+- `run_all_postprocess_tests` — subroutine
+
+Private symbols:
+- `make_pair` — subroutine
+- `read_product` — subroutine
+- `run_map` — subroutine
+- `test_composite_mask` — subroutine
+- `test_density_guinier_fit` — subroutine
+- `test_frozen_support` — subroutine
+- `test_fsc_fallback` — subroutine
+- `test_single_map` — subroutine
+- `test_two_state_fit` — subroutine
+
+Local symbols (enclosing procedure scope):
+- `test_frozen_support::check_classical_rim` — subroutine
 
 ---
 ## Module: simple_commanders_preprocess
@@ -4465,6 +4457,7 @@ Uses:
 - `simple_solve3d_addon_report`
 - `simple_solve3d_manifest`
 - `simple_solve3d_utils`
+- `simple_timer`
 - `simple_ui`
 - `simple_ui_program`
 - `simple_view_partition_sampling`
@@ -4867,8 +4860,8 @@ Uses:
 - `simple_classaverager`
 - `simple_cmdline_tester`
 - `simple_commanders_api`
-- `simple_commanders_postprocess_nu_tester`
 - `simple_commanders_postprocess_pdb_tester`
+- `simple_commanders_postprocess_tester`
 - `simple_commanders_volops_tester`
 - `simple_convergence`
 - `simple_ctf_tester`
@@ -5179,8 +5172,11 @@ Uses:
 - `simple_parameters`
 - `simple_pcg_solver`
 - `simple_polar_matching_bench`
-- `simple_rec3d_pcg_strategy`
-- `simple_reconstructor_pcg`
+- `simple_polarft_calc`
+- `simple_postprocess_strategy`
+- `simple_ptcl_sieve2`
+- `simple_rec3d_exec`
+- `simple_reconstructor`
 - `simple_refine3d_fnames`
 - `simple_refine3d_provenance`
 - `simple_rnd`
@@ -7460,7 +7456,6 @@ Uses:
 - `simple_cmdline`
 - `simple_commanders_halfmap_enhance`
 - `simple_commanders_imgops`
-- `simple_commanders_postprocess_nu`
 - `simple_commanders_resolest`
 - `simple_commanders_volops`
 
@@ -8085,6 +8080,7 @@ Files:
 Uses:
 - `iso_fortran_env`
 - `simple_commanders_api`
+- `simple_halfmap_diagnostics`
 - `simple_parameters`
 - `simple_reconstructor_pcg`
 - `simple_refine3d_fnames`
@@ -15319,6 +15315,8 @@ Local symbols (enclosing procedure scope):
 - `nonuniform_filter_state::add_filter_split` — subroutine
 - `nonuniform_filter_state::cleanup_nu_aux_images` — subroutine
 - `nonuniform_filter_state::record_nu_alignment_lowpass_limit` — subroutine
+- `nonuniform_filter_state::select_display` — subroutine
+- `nonuniform_filter_state::write_iteration_display` — subroutine
 - `nonuniform_filter_state::write_nonuniform_outputs` — subroutine
 
 ---
@@ -18736,7 +18734,6 @@ Files:
 - `main/strategies/parallelization/simple_postprocess_strategy.f90`
 
 Uses:
-- `simple_butterworth`
 - `simple_cmdline`
 - `simple_core_module_api`
 - `simple_halfmap_diagnostics`
@@ -18744,6 +18741,9 @@ Uses:
 - `simple_image_msk`
 - `simple_nu_filter`
 - `simple_parameters`
+- `simple_refine3d_fnames`
+- `simple_refine3d_provenance`
+- `simple_sigma2_state_file`
 - `simple_sp_project`
 - `simple_string_utils`
 - `simple_vol_pproc_policy`
@@ -18751,14 +18751,15 @@ Uses:
 Public symbols:
 - `postprocess_volume_from_files` — subroutine
 - `run_postprocess` — subroutine
-- `run_postprocess_nu` — subroutine
 
 Private symbols:
 - `apply_capped_bfac` — subroutine
 
 Local symbols (enclosing procedure scope):
-- `run_postprocess_nu::estimate_bfac` — subroutine
-- `run_postprocess_nu::pair_fsc` — subroutine
+- `postprocess_volume_from_files::compatible_half` — function
+- `postprocess_volume_from_files::load_window` — subroutine
+- `postprocess_volume_from_files::pair_fsc` — subroutine
+- `postprocess_volume_from_files::render_nu` — subroutine
 
 ---
 ## Module: simple_preprocess_strategy
@@ -19973,13 +19974,15 @@ Uses:
 - `simple_nu_state_filter`
 - `simple_oris`
 - `simple_parameters`
-- `simple_pcg_atomic_prior`
-- `simple_reconstructor_pcg`
+- `simple_postprocess_strategy`
+- `simple_rec_atomic_prior`
+- `simple_reconstructor`
 - `simple_refine3d_fnames`
 - `simple_refine3d_provenance`
 - `simple_sigma2_files`
 - `simple_state_weight_set`
 - `simple_trail_chain_manifest`
+- `simple_vol_pproc_policy`
 
 Public symbols:
 - `accumulate_pcg_extras` — subroutine
@@ -20052,7 +20055,6 @@ Uses:
 - `simple_core_module_api`
 - `simple_matcher_3drec`
 - `simple_parameters`
-- `simple_postprocess_strategy`
 - `simple_qsys_env`
 - `simple_rec3d_pcg_strategy`
 - `simple_refine3d_fnames`
@@ -20075,7 +20077,6 @@ Private symbols:
 - `execute_queue` — subroutine
 - `kill` — subroutine
 - `new` — subroutine
-- `postprocess_states` — subroutine
 - `rec3D_saved_params` — type
 - `register_outputs` — subroutine
 - `rename_outputs` — subroutine
@@ -20826,6 +20827,7 @@ Files:
 Uses:
 - `ieee_arithmetic`
 - `iso_fortran_env`
+- `simple_cmdline`
 - `simple_defs`
 - `simple_defs_automask`
 - `simple_defs_fname`
@@ -20842,6 +20844,7 @@ Uses:
 - `simple_string_utils`
 - `simple_syslib`
 - `simple_test_utils`
+- `simple_vol_pproc_policy`
 
 Public symbols:
 - `begin_reference_set` — subroutine
@@ -20856,10 +20859,13 @@ Public symbols:
 - `run_all_refine3D_provenance_tests` — subroutine
 
 Private symbols:
+- `apply_display_settings` — subroutine
 - `contains_file` — function
+- `display_sources` — subroutine
 - `get_anchor` — function
 - `hash_observations` — subroutine
 - `hash_reals` — subroutine
+- `is_reference_generation` — function
 - `kill` — subroutine
 - `new` — subroutine
 - `particle_identity` — subroutine
@@ -21027,7 +21033,6 @@ Uses:
 - `simple_matcher_smpl_and_lplims`
 - `simple_oris`
 - `simple_parameters`
-- `simple_postprocess_strategy`
 - `simple_qsys_env`
 - `simple_qsys_funs`
 - `simple_rec3d_pcg_strategy`
@@ -22282,6 +22287,7 @@ Uses:
 - `simple_commanders_api`
 - `simple_commanders_euclid`
 - `simple_commanders_volops`
+- `simple_defs_solve3d`
 - `simple_halfmap_diagnostics`
 - `simple_matcher_refvol_utils`
 - `simple_parameters`
@@ -22289,6 +22295,8 @@ Uses:
 - `simple_refine3d_provenance`
 - `simple_sigma2_bootstrap`
 - `simple_solve3d_manifest`
+- `simple_syslib`
+- `simple_vol_pproc_policy`
 
 Public symbols:
 - `active_lp_schedule_nstages` — function
@@ -22308,6 +22316,7 @@ Public symbols:
 - `register_stage_volume` — subroutine
 - `release_sticky_subset` — subroutine
 - `reseed_state_labels` — subroutine
+- `save_stage_volumes` — subroutine
 - `set_cline_refine3D` — subroutine
 - `set_cline_refine3D` — subroutine
 - `set_lplims_from_input` — subroutine
@@ -22406,6 +22415,9 @@ Private symbols:
 - `set_refine3D_update_policy` — subroutine
 - `set_stage_lp_from_fsc05` — subroutine
 - `stage_matching_lp` — function
+
+Local symbols (enclosing procedure scope):
+- `save_stage_volumes::publish` — subroutine
 
 ---
 ## Module: simple_sp_project
@@ -28378,7 +28390,6 @@ Public symbols:
 - `construct_postprocess_programs` — subroutine
 - `new_enhance` — subroutine
 - `new_postprocess` — subroutine
-- `new_postprocess_nu` — subroutine
 - `new_postprocess_pdb` — subroutine
 
 ---
@@ -28905,12 +28916,24 @@ Files:
 - `main/volume/simple_vol_pproc_policy.f90`
 
 Uses:
+- `simple_butterworth`
 - `simple_core_module_api`
 - `simple_defs_automask`
+- `simple_image`
+- `simple_image_msk`
+- `simple_string_utils`
+- `simple_syslib`
 
 Public symbols:
+- `apply_capped_bfac` — subroutine
+- `mask_display` — subroutine
+- `nu_display_bfac` — function
+- `remove_display_products` — subroutine
 - `state_envelope_fname` — function
 - `state_mask_is_compatible` — subroutine
+- `weight_nu_average` — subroutine
+- `write_classical_display` — subroutine
+- `write_nu_display` — subroutine
 
 ---
 ## Module: simple_volanalyzer

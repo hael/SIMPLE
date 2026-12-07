@@ -134,7 +134,6 @@ contains
                 call execute_queue(self, params, build, cline, request)
         end select
         if( request%register ) call register_outputs(params, build)
-        if( request%output == REC3D_OUTPUT_DELIVERED ) call postprocess_states(params, build, cline)
         if( request%prefix%strlen_trim() > 0 ) call rename_outputs(params, request%prefix)
         call restore_params(params, saved)
     end subroutine execute
@@ -224,7 +223,7 @@ contains
         else
             call rec3D_worker_exec(params, build, cline, request%pinds)
         endif
-        call assemble_rec(params, build, cline)
+        call assemble_rec(params, build, cline, request%output == REC3D_OUTPUT_DELIVERED .and. .not. cline%defined('part'))
         call wset%kill
     end subroutine execute_inproc
 
@@ -244,29 +243,30 @@ contains
         call self%job_descr%delete('pindfile')
         call del_file(PINDS_FNAME)
         call pindfile%kill
-        call assemble_rec(params, build, cline)
+        call assemble_rec(params, build, cline, request%output == REC3D_OUTPUT_DELIVERED .and. .not. cline%defined('part'))
     end subroutine execute_queue
 
     !> The PCG master: reduce the parts' raw accumulators and solve; with nonuniform filtering also the
     !! NU competition and the matching low-pass handoff, so the outputs equal a refinement iteration's.
     !! Appends the master's REC_ASSEMBLE bench record (L_BENCH_GLOB)
-    subroutine assemble_rec( params, build, cline )
+    subroutine assemble_rec( params, build, cline, delivered )
         type(parameters), intent(inout) :: params
         type(builder),    intent(inout) :: build
         class(cmdline),   intent(inout) :: cline
+        logical,          intent(in)    :: delivered
         type(rec_assemble_bench) :: bench
         integer(timer_int_kind)  :: t_tot, t_handoff
         real, allocatable        :: nu_align_lps(:)
         if( L_BENCH_GLOB ) t_tot = tic()
         if( params%l_nonuniform )then
             allocate(nu_align_lps(params%nstates), source=0.0)
-            call rec3D_master_exec(params, build, cline, nu_align_lps=nu_align_lps, bench=bench)
+            call rec3D_master_exec(params, build, cline, nu_align_lps=nu_align_lps, bench=bench, deliver_display=delivered)
             if( L_BENCH_GLOB ) t_handoff = tic()
             call filter_rec_nonuniform_maps(params, build, nu_align_lps)
             if( L_BENCH_GLOB ) bench%rt_nu_handoff = toc(t_handoff)
             deallocate(nu_align_lps)
         else
-            call rec3D_master_exec(params, build, cline, bench=bench)
+            call rec3D_master_exec(params, build, cline, bench=bench, deliver_display=delivered)
         endif
         if( L_BENCH_GLOB )then
             bench%rt_tot = toc(t_tot)
@@ -302,53 +302,6 @@ contains
         call build%spproj%write_segment_inside('out', params%projfile)
     end subroutine register_outputs
 
-    !> Post-processing of every populated state map (postprocess=yes; not in a worker part)
-    subroutine postprocess_states( params, build, cline )
-        use simple_postprocess_strategy, only: postprocess_volume_from_files
-        type(parameters), intent(inout) :: params
-        type(builder),    intent(inout) :: build
-        class(cmdline),   intent(inout) :: cline
-        type(state_weight_set) :: wset
-        type(string)           :: fname_vol, fname_fsc, fsc_saved
-        real                   :: bfac_saved
-        integer                :: state, nptcls, ldim(3)
-        if( trim(params%postprocess) /= 'yes' )return
-        if( cline%defined('part') )return
-        if( params%l_m_estimator_flex ) call wset%new(build%spproj, build%spproj_field)
-        if( params%l_nonuniform )then
-            write(logfhandle,'(A)') &
-                &'>>> reconstruct3D postprocess: using classical postprocessing'
-        endif
-        ! postprocessing sets fsc and bfac in params for each state; the caller's values are kept
-        fsc_saved  = params%fsc
-        bfac_saved = params%bfac
-        do state = 1, params%nstates
-            if( params%l_state_defined .and. state /= params%state ) cycle
-            ! a state without particles (hard labels) or without weight (weight set) is not post-processed
-            if( params%l_m_estimator_flex )then
-                if( wset%get_mass(state) <= 0._dp ) cycle
-            else if( .not. cline%defined('frozen_rec') )then
-                if( build%spproj_field%get_pop(state, 'state') == 0 ) cycle
-            endif
-            fname_vol = refine3D_state_vol_fname(state)
-            fname_fsc = refine3D_fsc_fname(state)
-            if( .not. file_exists(fname_vol) )then
-                call fname_vol%kill
-                call fname_fsc%kill
-                cycle
-            endif
-            call find_ldim_nptcls(fname_vol, ldim, nptcls)
-            params%fsc  = fsc_saved
-            params%bfac = bfac_saved
-            call postprocess_volume_from_files(fname_vol, fname_fsc, ldim(1), params%smpd_crop, params, cline, state)
-            call fname_vol%kill
-            call fname_fsc%kill
-        enddo
-        params%fsc  = fsc_saved
-        params%bfac = bfac_saved
-        call fsc_saved%kill
-        call wset%kill
-    end subroutine postprocess_states
 
     !> the weight set a weighted reconstruction uses, recorded in its log (D3: the kind with every result)
     subroutine report_weight_set( params, build )

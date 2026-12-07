@@ -1029,6 +1029,8 @@ contains
         end select
         select case(trim(self%imgkind))
             case('movie','mic','ptcl','cavg','cavg3D','vol','vol_cavg')
+            case('unfil')
+                if( self%prg /= 'postprocess' ) THROW_HARD('imgkind=unfil requires postprocess')
             case DEFAULT
                 write(logfhandle,*) 'imgkind: ', trim(self%imgkind)
                 THROW_HARD('unsupported imgkind')

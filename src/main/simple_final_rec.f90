@@ -2,12 +2,12 @@
 module simple_final_rec
 use, intrinsic :: iso_fortran_env, only: int64
 use simple_commanders_api
-use simple_parameters,        only: parameters
-use simple_solve3D_utils,     only: configure_final_rec_solve_budget, write_final_rec_outputs, &
+use simple_parameters,       only: parameters
+use simple_solve3D_utils,    only: configure_final_rec_solve_budget, write_final_rec_outputs, &
     &gen_ortho_reprojs4viz
-use simple_refine3D_fnames,   only: refine3D_fsc_fname, refine3D_state_vol_fname
-use simple_vol_pproc_policy,  only: state_envelope_fname, state_mask_is_compatible
-use simple_state_weight_set,  only: state_weight_set
+use simple_refine3D_fnames,  only: refine3D_fsc_fname, refine3D_state_vol_fname
+use simple_vol_pproc_policy, only: remove_display_products, state_envelope_fname, state_mask_is_compatible
+use simple_state_weight_set, only: state_weight_set
 implicit none
 #include "simple_local_flags.inc"
 
@@ -38,7 +38,7 @@ contains
         real,                  intent(in)    :: lp_snapshot   !< planned low-pass fallback for the diagnostic snapshot
         type(cmdline)          :: cline_final
         type(state_weight_set) :: wset
-        type(string)           :: vol_name, stkname, vol_pproc, vol_mirr, automsk
+        type(string)           :: vol_name, stkname, automsk
         integer, allocatable   :: rec_rows(:)
         integer(int64)         :: wset_generation, wset_digest
         real                   :: smpd, mass, ess
@@ -80,16 +80,10 @@ contains
         if( l_nu_mask ) call cline_final%set('native_support', params%maxits_rec)
         write(logfhandle,'(A,I0)') '>>> FINAL PCG COLD-SOLVE ITERATION BUDGET: ', cline_final%get_iarg('maxits_rec')
         call xrec3D%execute(cline_final)
-        if( .not. l_postprocess )then
+        if( .not. l_postprocess .or. params%postprocess == 'no' )then
             do state = 1, params%nstates
                 vol_name  = refine3D_state_vol_fname(state)
-                vol_pproc = add2fbody(vol_name, MRC_EXT, PPROC_SUFFIX)
-                if( file_exists(vol_pproc) ) call del_file(vol_pproc)
-                vol_mirr = add2fbody(vol_pproc, MRC_EXT, MIRR_SUFFIX)
-                if( file_exists(vol_mirr) ) call del_file(vol_mirr)
-                call vol_name%kill
-                call vol_pproc%kill
-                call vol_mirr%kill
+                call remove_display_products(vol_name,.false.)
             enddo
         endif
         call spproj%read_segment('out', projfile)
@@ -127,7 +121,7 @@ contains
         if( l_postprocess )then
             ! final raw and low-pass diagnostic outputs, then the orthogonal
             ! reprojections for visualization
-            call write_final_rec_outputs(params, spproj, lp_snapshot)
+            call write_final_rec_outputs(params, spproj, lp_snapshot, params%postprocess == 'yes')
             call gen_ortho_reprojs4viz(params, spproj)
         endif
         call cline_final%kill
@@ -220,7 +214,7 @@ contains
             call register_state_map(spproj, cline_refine, state, smpd, ldim(1), pop, .false., 0., 0.)
         enddo
         call spproj%write_segment_inside('out', projfile)
-        call write_final_rec_outputs(params, spproj, lp_snapshot)
+        call write_final_rec_outputs(params, spproj, lp_snapshot, params%postprocess == 'yes')
         call gen_ortho_reprojs4viz(params, spproj)
         do state = 1, params%nstates
             call seed_vols(state)%kill
@@ -257,6 +251,7 @@ contains
     !! with its hard population, applied mass and effective sample size. The mask follows the mask
     !! settings of the refinement command line (final_rec_mask_settings), as the reconstruction did.
     subroutine register_state_map( spproj, cline_refine, state, smpd, box, pop, l_weighted, mass, ess )
+        use simple_halfmap_diagnostics, only: read_support_provenance
         type(sp_project), intent(inout) :: spproj
         class(cmdline),   intent(in)    :: cline_refine
         integer,          intent(in)    :: state, box, pop
@@ -264,7 +259,8 @@ contains
         logical,          intent(in)    :: l_weighted
         type(string) :: str_state, vol_name, vol_envmsk, automsk
         integer      :: ldim(3)
-        logical      :: l_mask_exists, l_mask_compatible
+        logical      :: l_mask_exists, l_mask_compatible, frozen, constrained, found
+        character(len=16) :: support_kind
         ldim = box
         str_state = int2str_pad(state,2)
         vol_name  = refine3D_state_vol_fname(state)
@@ -281,9 +277,14 @@ contains
         if( automsk /= 'no' )then
             vol_envmsk = state_envelope_fname('density', state)
             if( automsk == 'nu' .or. automsk == 'order' )then
-                vol_envmsk = state_envelope_fname(automsk%to_char(), state)
-                call state_mask_is_compatible(vol_envmsk, ldim(1), smpd, l_mask_exists, l_mask_compatible)
-                if( .not. l_mask_compatible ) vol_envmsk = state_envelope_fname('density', state)
+                call read_support_provenance(vol_name,constrained,found,support_kind=support_kind,frozen=frozen)
+                if( frozen )then
+                    vol_envmsk = state_envelope_fname(support_kind,state)
+                else
+                    ! Non-frozen assembly removes the rejected envelope when falling back to density.
+                    vol_envmsk = state_envelope_fname(automsk%to_char(),state)
+                    if( .not. file_exists(vol_envmsk) ) vol_envmsk = state_envelope_fname('density',state)
+                endif
             endif
             call state_mask_is_compatible(vol_envmsk, ldim(1), smpd, l_mask_exists, l_mask_compatible)
             if( l_mask_compatible )then
@@ -358,15 +359,17 @@ contains
                     &call child_cline%set('vol'//int2str(istate), refine3D_state_vol_fname(istate))
             enddo
         endif
-        if( .not. l_postprocess )then
+        if( cline_refine%defined('bfac') ) call child_cline%set('bfac',cline_refine%get_rarg('bfac'))
+        if( cline_refine%defined('mirr') ) call child_cline%set('mirr',cline_refine%get_carg('mirr'))
+        if( cline_refine%defined('mskfile') ) call child_cline%set('mskfile',cline_refine%get_carg('mskfile'))
+        if( .not. l_postprocess .or. params%postprocess == 'no' )then
             call child_cline%set('postprocess', 'no')
         endif
         if( .not. final_stage_uses_ml_reg(cline_refine) )then
             call child_cline%set('objfun', 'cc')
             call child_cline%set('ml_reg', 'no')
         endif
-        ! the final reconstruction's cold-solve budget and the refinement's tolerance; final-map
-        ! postprocessing is classical
+        ! The final reconstruction's cold-solve budget and the refinement's tolerance.
         call configure_final_rec_solve_budget(cline_refine, child_cline)
         if( cline_refine%defined('rtol') )&
             &call child_cline%set('rtol', cline_refine%get_rarg('rtol'))

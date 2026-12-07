@@ -377,8 +377,8 @@ contains
     end subroutine get_nu_local_resolution_map
 
     module subroutine fill_nu_local_resolution_map( resmap, labels )
-        class(image), intent(inout) :: resmap
-        integer(kind=NU_LABEL_KIND), intent(in) :: labels(:,:,:)
+        class(image),                intent(inout) :: resmap
+        integer(kind=NU_LABEL_KIND), intent(in)    :: labels(:,:,:)
         real(kind=c_float), pointer :: rmat(:,:,:)
         real                        :: lp_angstrom
         integer                     :: i, j, k, imask, ilabel

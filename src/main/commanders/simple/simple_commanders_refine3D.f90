@@ -1545,7 +1545,7 @@ contains
                 call simple_copy_file(vol_name, final_vols(state))
                 call copy_support_provenance(vol_name, final_vols(state))
                 lp_snapshot  = max(params%lpstop, solve3D_state_fsc_lowpass(state, params%box, params%smpd, params%lpstop))
-                vol_final_lp = add2fbody(final_vols(state), MRC_EXT, LP_SUFFIX)
+                vol_final_lp = add2fbody(final_vols(state), MRC_EXT, RAW_LP_SUFFIX)
                 call write_solve3D_lowpass_snapshot(final_vols(state), lp_snapshot, vol_final_lp, params%smpd, box=params%box)
             enddo
             call work_proj%kill

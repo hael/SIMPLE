@@ -235,6 +235,7 @@ call flex_pca%add_input(UI_FILT, 'min_state_frac', 'num', &
         call refine3D_states%add_input(UI_SRCH, 'overlap', 'num', 'State-overlap convergence target', &
         &'Required overlap of state assignments for convergence during frequency marching', 'overlap fraction', &
         &.false., .99, group='search', visibility=UI_VIS_DEVELOPER)
+        call refine3D_states%add_input(UI_FILT, nu_iter_display, group='filter', visibility=UI_VIS_ADVANCED)
         call refine3D_states%add_input(UI_FILT, 'filt_mode', 'multi', 'Filtering mode', &
         &'Filtering mode(fsc|nonuniform_lpset|none){nonuniform_lpset}', '', .false., 'nonuniform_lpset', group='filter', &
         &choices=ui_choices([character(len=16) :: 'fsc', 'nonuniform_lpset', 'none']), visibility=UI_VIS_ADVANCED)
@@ -317,6 +318,7 @@ call flex_pca%add_input(UI_FILT, 'min_state_frac', 'num', &
         call classify3D_refs%add_input(UI_SRCH, 'center', 'binary', 'Center reference volume(s)', &
         &'Center reference volume(s) and map shifts back to particles(yes|no){no}', '', .false., 'no', group='search', &
         &choices=ui_choices([character(len=3) :: 'yes', 'no']), visibility=UI_VIS_ADVANCED)
+        call classify3D_refs%add_input(UI_FILT, nu_iter_display, group='filter', visibility=UI_VIS_ADVANCED)
         call classify3D_refs%add_input(UI_FILT, 'filt_mode', 'multi', 'Filtering mode', &
         &'Filtering mode(nonuniform_lpset|none){nonuniform_lpset}', '', .false., 'nonuniform_lpset', group='filter', &
         &choices=ui_choices([character(len=16) :: 'nonuniform_lpset', 'none']), visibility=UI_VIS_ADVANCED)

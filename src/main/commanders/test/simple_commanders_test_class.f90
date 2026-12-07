@@ -165,7 +165,7 @@ use simple_atoms_tester,                     only: run_all_atoms_tests
 use simple_cif2mrc_tester,                   only: run_all_cif2mrc_tests
 use simple_calpha_finder_tester,             only: run_all_calpha_finder_tests
 use simple_nano_species,                     only: run_all_nano_species_tests
-use simple_commanders_postprocess_nu_tester,  only: run_all_postprocess_nu_tests
+use simple_commanders_postprocess_tester,    only: run_all_postprocess_tests
 use simple_commanders_postprocess_pdb_tester, only: run_all_postprocess_pdb_tests
 use simple_commanders_volops_tester,          only: run_all_volops_lib_tests
 use simple_nano_density,                     only: run_all_nano_density_tests, run_all_nano_density_lib_tests
@@ -686,7 +686,7 @@ contains
         call add_suite(s, n, 'sparse sampling',      run_all_rec_sparse_tests)
         call add_suite(s, n, 'addon report docking', run_all_solve3D_addon_dock_tests)
         call add_suite(s, n, 'truth map docking', run_all_truth_docking_tests)
-        call add_suite(s, n, 'postprocess_nu', run_all_postprocess_nu_tests)
+        call add_suite(s, n, 'postprocess', run_all_postprocess_tests)
         call add_suite(s, n, 'postprocess_pdb', run_all_postprocess_pdb_tests)
         call add_suite(s, n, 'fractional reconstruction', run_all_rec3D_service_lib_tests)
         call add_suite(s, n, 'symmetry trailing handoff', run_all_solve3D_symmetry_tests)

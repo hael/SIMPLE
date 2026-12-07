@@ -22,10 +22,11 @@ public :: nonuniform_filter_state, nu_state_filter_timings, nu_aux_member, nu_it
 private
 #include "simple_local_flags.inc"
 
-! Inputs from this assembly, present only for the spherical iteration benchmark.
+! Display request for this scored bank and its prior-free half pair.
 type nu_iteration_display
     real, allocatable :: fsc(:)
-    logical :: explicit_bfac = .false.
+    type(string) :: stem
+    logical :: explicit_bfac = .false., mirror = .false., current_density = .false., write_lp = .true.
 end type nu_iteration_display
 
 type nu_state_filter_timings
@@ -53,9 +54,9 @@ contains
     !! offered to the bank only when l_use_aux. res0143 caps the bank and is the auxiliary's resolution;
     !! align_lp = finest bank member.
     subroutine nonuniform_filter_state( params, state, vol_base_even, vol_base_odd, &
-            &vol_aux_even, vol_aux_odd, l_use_aux, res0143, res05, volname, eonames, align_lp, timings, &
-            &base_support, l_base_constrained, support_out, support_kind, use_final_support, display )
-        use simple_vol_pproc_policy, only: nu_display_bfac, weight_nu_average
+        &vol_aux_even, vol_aux_odd, l_use_aux, res0143, res05, volname, eonames, align_lp, timings, &
+        &base_support, l_base_constrained, support_out, support_kind, use_final_support, display, shipped )
+        use simple_vol_pproc_policy, only: nu_display_bfac, weight_nu_average, write_nu_display, write_classical_display
         class(parameters),             intent(in)              :: params
         integer,                       intent(in)              :: state
         type(image),                   intent(inout)           :: vol_base_even, vol_base_odd
@@ -67,14 +68,15 @@ contains
         type(nu_state_filter_timings), optional, intent(inout) :: timings
         class(image),                  optional, intent(in)    :: base_support       !< the support that constrained the base pair (PCG)
         logical,                       optional, intent(in)    :: l_base_constrained !< the base pair was solved on base_support, not the sphere
-        type(image_msk), optional, intent(inout) :: support_out       !< only derive the native final solve support
-        character(len=*), optional, intent(out)  :: support_kind
-        logical, optional, intent(in)            :: use_final_support !< filter the shipped pair with its frozen solve mask
-        type(nu_iteration_display), optional, intent(in) :: display
-        type(nu_display_field) :: display_field
+        type(image_msk),               optional, intent(inout) :: support_out       !< only derive the native final solve support
+        character(len=*),              optional, intent(out)   :: support_kind
+        logical,                       optional, intent(in)    :: use_final_support !< filter the shipped pair with its frozen solve mask
+        type(nu_iteration_display),    optional, intent(in)    :: display
+        class(image),                  optional, intent(in)    :: shipped
+        type(nu_display_field)   :: display_field
         type(image), allocatable :: nu_aux_even(:), nu_aux_odd(:)
         type(image)              :: vol_even_nu, vol_odd_nu, vol_base_avg, envelope_core, envelope_dilated, order_mask
-        type(image_msk)          :: density_envelope, active_envelope
+        type(image_msk)          :: density_envelope, active_envelope, fit_envelope
         type(string)             :: nu_envmask_file, order_mask_file, bfac_source
         type(nu_order_stats)     :: order_stats
         integer(timer_int_kind)  :: t_filter, t_envmask
@@ -115,7 +117,7 @@ contains
                 call density_envelope%automask3D(params, vol_base_avg, .false., lp_override=params%envmsklp, &
                     &l_report=.false.)
             endif
-            call vol_base_avg%kill
+            if( .not. present(display) ) call vol_base_avg%kill
             call density_envelope%write(string(AUTOMASK_FBODY//int2str_pad(state,2)//MRC_EXT), del_if_exists=.true.)
         endif
         ! candidate bank from the base pair (the static ladder cut at
@@ -186,18 +188,16 @@ contains
             return
         endif
         if( present(display) )then
-            call vol_base_avg%copy(vol_base_even)
-            call vol_base_avg%add(vol_base_odd)
-            call vol_base_avg%mul(0.5)
-            call density_envelope%automask3D(params, vol_base_avg, .false., lp_override=params%envmsklp, l_report=.false.)
-            display_bfac = params%bfac
-            bfac_source = 'bfac='
-            if( .not. display%explicit_bfac )then
-                display_bfac = nu_display_bfac(vol_base_avg, density_envelope, res0143, bfac_source)
+            if( l_fixed .or. params%automsk == 'no' )then
+                call vol_base_avg%copy(vol_base_even)
+                call vol_base_avg%add(vol_base_odd)
+                call vol_base_avg%mul(0.5)
+                call fit_envelope%automask3D(params,vol_base_avg,.false.,lp_override=params%envmsklp,l_report=.false.)
+                call select_display(fit_envelope)
+                call fit_envelope%kill_bimg
+            else
+                call select_display(density_envelope)
             endif
-            call weight_nu_average(vol_base_avg, display%fsc, res0143, display_bfac)
-            call optimize_nu_cutoff_finds(display_field, density_envelope)
-            call density_envelope%kill_bimg
         else
             call optimize_nu_cutoff_finds()
         endif
@@ -227,6 +227,7 @@ contains
                     call vol_odd_nu%mul(density_envelope)
                 else
                     call order_mask%mul(density_envelope)
+                    if( present(display) ) call active_envelope%copy(order_mask)
                     if( present(support_out) ) call support_out%copy(order_mask)
                     if( present(support_kind) ) support_kind = 'order'
                     call order_mask%write(order_mask_file, del_if_exists=.true.)
@@ -244,8 +245,10 @@ contains
                 call active_envelope%apply_3Dmask(vol_even_nu)
                 call active_envelope%apply_3Dmask(vol_odd_nu)
             endif
-            call active_envelope%kill_bimg
-            call density_envelope%kill_bimg
+            if( .not. present(display) )then
+                call active_envelope%kill_bimg
+                call density_envelope%kill_bimg
+            endif
             if( .not. l_fixed .and. trim(params%automsk) /= 'order' )then
                 write(logfhandle,'(A,I0,A,A)') '>>> NU REFERENCES: STATE ', state, ', MULTIPLIED BY THE ', &
                     &merge('NU EVIDENCE ENVELOPE', 'DENSITY ENVELOPE    ', &
@@ -267,17 +270,37 @@ contains
 
     contains
 
+        subroutine select_display(envelope)
+            class(image_msk), intent(inout) :: envelope
+            bfac_source = 'bfac='
+            display_bfac = params%bfac
+            if( .not. display%explicit_bfac ) display_bfac = nu_display_bfac(vol_base_avg,envelope,res0143,bfac_source)
+            call weight_nu_average(vol_base_avg,display%fsc,res0143,display_bfac)
+            call optimize_nu_cutoff_finds(display_field,envelope)
+        end subroutine select_display
+
         subroutine write_iteration_display()
-            use simple_refine3D_fnames, only: refine3D_iter_vol_fname
             type(image) :: density, locres
+            logical :: current_skirt
             call nu_display_maps(display_field, vol_base_avg, density, locres)
             call vol_base_avg%kill
-            call locres%write(refine3D_iter_vol_fname(state, params%which_iter, PPROC_SUFFIX//NULOCRES_SUFFIX), del_if_exists=.true.)
-            call density%write(refine3D_iter_vol_fname(state, params%which_iter, PPROC_NU_SUFFIX), del_if_exists=.true.)
+            if( .not. present(shipped) ) THROW_HARD('classical display needs its shipped map')
+            current_skirt = display%current_density .and. (params%automsk == 'density' .or. params%automsk == 'order' &
+                &.or. (params%automsk == 'nu' .and. .not. l_nu_envelope_valid))
+            if( current_skirt .and. params%automsk == 'order' )then
+                call write_classical_display(display%stem,shipped,res0143,display_bfac,params%l_ml_reg,display%mirror, &
+                    &active_envelope,.false.,density_envelope,display%fsc,write_lp=display%write_lp)
+            else
+                call write_classical_display(display%stem,shipped,res0143,display_bfac,params%l_ml_reg,display%mirror, &
+                    &active_envelope,l_fixed .or. current_skirt,fsc=display%fsc,write_lp=display%write_lp)
+            endif
+            call write_nu_display(display%stem,density,locres,active_envelope,l_fixed,display%mirror)
             call locres%kill
             call density%kill
-            write(logfhandle,'(A)') log_item('NU ITERATION DISPLAY', 'static winners, B-factor '//fmt_dec(display_bfac, 2)//&
-                &' A^2 ('//bfac_source%to_char()//')')
+            call active_envelope%kill_bimg
+            call density_envelope%kill_bimg
+            write(logfhandle,'(A)') log_item('NU DISPLAY','reused static winners for '//display%stem%to_char()// &
+                &', B-factor '//fmt_dec(display_bfac,2)//' A^2 ('//bfac_source%to_char()//')')
         end subroutine write_iteration_display
 
         subroutine add_filter_split()

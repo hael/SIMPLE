@@ -33,6 +33,10 @@ contains
         class(parameters), allocatable :: params
         class(image),      allocatable :: volume
         type(string)                   :: map, halves(2), fsc, checked_fsc, name, copy, other
+        type(string) :: chosen_even, chosen_odd, chosen_mask
+        character(len=16) :: chosen_kind
+        integer :: generation, mode
+        character(len=8), parameter :: MODES(3) = [character(len=8):: 'density','nu','order']
         character(len=256)             :: message
         real                           :: align_lp
         integer(int64)                 :: digest
@@ -89,6 +93,12 @@ contains
             if( file_exists(copy) ) call assert_true(sigma2_state_digest_file(copy) == sigma2_state_digest_file(name), &
                 &'rebind: the state-02 mask has the state-01 bytes')
         enddo
+        call record%display_sources(2,'',chosen_even,chosen_odd,chosen_mask,chosen_kind,generation)
+        call assert_true(chosen_kind == 'order' .and. basename(chosen_mask) == ORDER_ENVMASK_FBODY//'02'//MRC_EXT, &
+            &'display chooses the rebound order mask when a diagnostic NU envelope also exists')
+        call assert_int(params%which_iter,generation,'display resolves the recorded generation')
+        call assert_true(basename(chosen_even) == halves(1) .and. basename(chosen_odd) == halves(2), &
+            &'display uses the verified prior-free halves')
         valid = record%reference_derivatives_match(params, producer_state, align_lp, message)
         call assert_true(valid, 'rebind: the child''s preparation settings digest is kept')
         call assert_int(2, producer_state, 'rebind: derivatives are staged from producer state 2')
@@ -120,6 +130,30 @@ contains
         call assert_true(sigma2_state_digest_file(name) == digest, 'rebind: a refused record is left as it was')
         call assert_false(file_exists(string(trim(MASKS(1))//'03'//MRC_EXT)), 'rebind: a refused rebinding copies nothing')
         call del_file(provenance_pending_file(map))
+        do mode = 1,size(MODES)
+            params%automsk = MODES(mode)
+            name = trim(MASKS(mode))//'01'//MRC_EXT
+            call begin_reference_set(map)
+            call publish_reference_set(params,child,child%os_ptcl3D,1,map,halves,fsc,7.5)
+            call record%new(map,'reference',message)
+            call record%display_sources(1,'',chosen_even,chosen_odd,chosen_mask,chosen_kind,generation)
+            call assert_true(chosen_kind == MODES(mode) .and. basename(chosen_mask) == name, &
+                &'accepted display mask follows producer mode '//trim(MODES(mode)))
+            if( mode == 1 ) cycle
+            call del_file(name)
+            call begin_reference_set(map)
+            call publish_reference_set(params,child,child%os_ptcl3D,1,map,halves,fsc,7.5)
+            call arr2file([20.,0.],name)
+            call record%new(map,'reference',message)
+            call record%display_sources(1,'',chosen_even,chosen_odd,chosen_mask,chosen_kind,generation)
+            call assert_true(chosen_kind == 'density' .and. basename(chosen_mask) == trim(MASKS(1))//'01'//MRC_EXT, &
+                &'replay ignores unlisted sibling after '//trim(MODES(mode))//' fallback')
+        enddo
+        name = trim(MASKS(1))//'01'//MRC_EXT
+        call arr2file([21.,0.],name)
+        call record%new(map,'reference',message)
+        status = record%validate_reference_set(checked_fsc,support_verified,message)
+        call assert_int(REFSET_INVALID,status,'one changed value invalidates the selected mask at the same file size')
         ! a map without a record stays on the legacy route
         other = 'rebind_legacy.mrc'
         call volume%write(other)

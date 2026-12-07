@@ -65,10 +65,10 @@ contains
     end subroutine nu_filter_vol
 
     module subroutine nu_display_maps( display, src, density, locres )
-        type(nu_display_field), intent(in) :: display
-        class(image), intent(in) :: src
-        class(image), intent(out) :: density
-        class(image), intent(inout) :: locres
+        type(nu_display_field), intent(in)    :: display
+        class(image),           intent(in)    :: src
+        class(image),           intent(out)   :: density
+        class(image),           intent(inout) :: locres
         call compose_nu_labels_from_volume(src, density, display%labels)
         call fill_nu_local_resolution_map(locres, display%labels)
     end subroutine nu_display_maps
@@ -78,9 +78,9 @@ contains
     !! then take their own label's Butterworth. The same preparation and filter as
     !! the candidates of setup_nu_dmats (edge taper, FFT), so the voxels are theirs.
     subroutine compose_nu_labels_from_volume( vol_in, vol_out, labels )
-        integer(kind=NU_LABEL_KIND), intent(in) :: labels(:,:,:)
-        class(image), intent(in)  :: vol_in
-        class(image), intent(out) :: vol_out
+        class(image),                intent(in)  :: vol_in
+        class(image),                intent(out) :: vol_out
+        integer(kind=NU_LABEL_KIND), intent(in)  :: labels(:,:,:)
         type(image)                     :: vol_in_ft, vol_filt
         real(kind=c_float), pointer     :: rmat_filt(:,:,:), rmat_out(:,:,:)
         real,               allocatable :: bwfilter(:)

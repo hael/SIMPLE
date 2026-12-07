@@ -28,8 +28,9 @@ use simple_sigma2_state_file,                      only: sigma2_state_header, si
     &SIGMA2_STATE_FNAME
 use simple_ptcl_layout,                            only: ptcl_layout_digest
 use simple_solve3D_addon_report,                   only: solve3D_addon_report, ADDON_REPORT_FNAME
-use simple_defs_solve3D,                           only: CAVGS_SIGMA2_STATE_FNAME, STARTS_MAX
+use simple_defs_solve3D,                           only: CAVGS_SIGMA2_STATE_FNAME, INI3D_STAGE_SUFFIX, STARTS_MAX
 use simple_solve3D_starts,                         only: solve3D_starts
+use simple_timer,                                  only: clock_count, clock_seconds_since
 implicit none
 
 public :: commander_solve3D_cavgs, commander_solve3D_cavgs_conditional_restarts
@@ -38,6 +39,7 @@ private
 #include "simple_local_flags.inc"
 
 type, extends(commander_base) :: commander_solve3D_cavgs
+    logical, private :: initializer = .false.
     contains
     procedure :: execute => exec_solve3D_cavgs
 end type commander_solve3D_cavgs
@@ -89,10 +91,11 @@ contains
         integer                   :: icls, ncavgs, cnt, even_ind, odd_ind, istage, nstages_ini3D, s
         integer                   :: nstates_target, pop
         integer                   :: cavg_ldim(3), cavg_nimgs, final_nstates, fsc_box
+        integer(timer_int_kind)   :: t_stage
         real                      :: cavg_smpd
         real                      :: eo_angdist, eo_state_overlap       ! the last stage's even/odd agreement (-1: not measured)
         real                      :: eo_angdist_same, eo_angdist_median ! the angular distance over the halves in one state
-        logical                   :: l_reseed, l_reseeded
+        logical                   :: l_reseed, l_reseeded, l_collapsed
         if( cline%defined('part') )then
             THROW_HARD('solve3D_cavgs distributed execution is master-only; remove part from command line')
         endif
@@ -244,7 +247,9 @@ contains
         call set_cline_refine3D(params, 1, 1, l_cavgs=.true.)
         call rndstart(cline_refine3D)
         l_reseeded = .false.
+        l_collapsed = .false.
         do istage = 1, nstages_ini3D
+            t_stage = clock_count()
             write(logfhandle,'(A)')'>>>'
             write(logfhandle,'(A,I3,A,F5.1,A)')'>>> STAGE ', istage,' WITH LP ', lpinfo(istage)%lp, ' A'
             ! Preparation of command line for probabilistic search
@@ -258,6 +263,7 @@ contains
             endif
             ! Probabilistic search
             call exec_refine3D(params, istage, xrefine3D)
+            call save_stage_volumes(params, istage, cline_refine3D%get_iarg('endit'), initializer=self%initializer)
             ! Symmetrization
             if( istage == solve3D_symsrch_stage(l_srch4symaxis) )then
                 call symmetrize(params, istage, work_proj, work_projfile, xrec3D)
@@ -280,10 +286,14 @@ contains
                     if( pop > 0 ) final_nstates = final_nstates + 1
                     write(logfhandle, '(A,I0,A,I0)') '>>> FINAL POPULATION STATE ', s, ': ', pop
                 enddo
-                if( final_nstates < 2 )then
-                    write(logfhandle,'(A)')'>>> EARLY EXIT DUE TO STATE COLLAPSE'
-                    exit
-                endif
+                l_collapsed = final_nstates < 2
+            endif
+            write(logfhandle,'(A,I0,A,F0.2)') '>>> SOLVE3D CLASS-AVERAGE STAGE ', istage, &
+                &' WALL TIME (s): ', clock_seconds_since(t_stage)
+            call flush(logfhandle)
+            if( l_collapsed )then
+                write(logfhandle,'(A)')'>>> EARLY EXIT DUE TO STATE COLLAPSE'
+                exit
             endif
         end do
         ! update original cls3D segment
@@ -329,7 +339,7 @@ contains
             call calc_final_rec(params, work_proj, work_projfile, cline_refine3D, xrec3D, &
                 &l_postprocess=.false., lp_snapshot=lpinfo(nstages_ini3D)%lp)
             ! final raw and low-pass diagnostic 3D reconstruction outputs
-            call write_final_rec_outputs(params, work_proj, lpinfo(nstages_ini3D)%lp)
+            call write_final_rec_outputs(params, work_proj, lpinfo(nstages_ini3D)%lp, .false.)
             call gen_ortho_reprojs4viz(params, work_proj)
             ! add rec_final to os_out
             do s = 1,params%nstates
@@ -359,7 +369,7 @@ contains
             write(logfhandle,'(A)') '>>>'
             do s = 1,params%nstates
                 if( .not.work_proj%isthere_in_osout('vol', s) )cycle
-                call cline_reproject%set('vol'//int2str(s), solve3D_rec_fbody()//int2str_pad(s,2)//LP_SUFFIX//MRC_EXT)
+                call cline_reproject%set('vol'//int2str(s), solve3D_rec_fbody()//int2str_pad(s,2)//RAW_LP_SUFFIX//MRC_EXT)
             enddo
             call cline_reproject%set('box',  cavg_ldim(1))
             call cline_reproject%set('smpd', cavg_smpd)
@@ -403,7 +413,7 @@ contains
             enddo
         endif
         call cline%set('final_nstates', final_nstates)
-        ! remove postprocessed (pproc) volumes; with bfac=0 they add nothing in cavgs mode
+        ! Retire working displays after the stage representatives have been saved.
         call del_pproc_vols
         ! final update GUI
         if( nstages_ini3D == solve3D_nstages_ini3D_max() )then
@@ -426,9 +436,13 @@ contains
 
             subroutine del_pproc_vols
                 type(string), allocatable :: pproc_list(:)
-                ! covers per-state, per-iteration and mirrored pproc volumes
+                integer                   :: i
                 call simple_list_files(VOL_FBODY//'*'//PPROC_SUFFIX//'*'//MRC_EXT, pproc_list)
-                if( allocated(pproc_list) ) call del_files(pproc_list)
+                if( .not. allocated(pproc_list) ) return
+                do i = 1,size(pproc_list)
+                    if( pproc_list(i)%has_substr('_stage') ) cycle
+                    call del_file(pproc_list(i))
+                enddo
             end subroutine del_pproc_vols
 
             ! Relabels the states the stage left (nearly) empty with the worst-fitting class averages of
@@ -917,13 +931,13 @@ contains
         logical                       :: l_addon, l_cohort_chain_seeded, l_carried
         character(len=*), parameter   :: ADDON_DIAG_DIR  = 'addon_diag' !< addon_diag=yes: the cohort-only map
         character(len=*), parameter   :: FROZEN_COPY_DIR = 'frozen'     !< the frozen project's copy
-        integer(timer_int_kind)       :: t_tot, t_phase
-        real(timer_int_kind)          :: rt_setup, rt_start, rt_register, rt_stages, rt_final, rt_epilogue, rt_tot
+        integer(timer_int_kind)       :: t_tot, t_phase, t_stage
+        real(dp),         allocatable :: stage_seconds(:)
+        real(timer_int_kind)          :: rt_setup, rt_start, rt_register, rt_final, rt_epilogue, rt_tot
         if( L_BENCH_GLOB )then
             rt_setup    = 0.
             rt_start    = 0.
             rt_register = 0.
-            rt_stages   = 0.
             rt_final    = 0.
             rt_epilogue = 0.
             rt_tot      = 0.
@@ -1349,6 +1363,7 @@ contains
         ! Frequency marching
         call print_states(params, 0)
         l_sticky_prev = .false.
+        allocate(stage_seconds(start_stage:nstages_refine3D))
         do istage = start_stage, nstages_refine3D
             ! solve3D_addon: the cohort's random poses are registered against
             ! the frozen references before the stage proper
@@ -1357,6 +1372,7 @@ contains
                 call addon_register_pass(istage)
                 if( L_BENCH_GLOB ) rt_register = toc(t_phase)
             endif
+            t_stage = clock_count()
             ! Preparation of command line for refinement
             if( l_addon )then
                 call set_cline_refine3D(params, istage, start_stage, l_cavgs=.false., addon=addon_ctx)
@@ -1387,13 +1403,12 @@ contains
             call release_sticky_subset(spproj, params%projfile, l_sticky_prev)
             ! Executing the refinement with the above settings
             call flush(logfhandle)
-            if( L_BENCH_GLOB ) t_phase = tic()
             if( l_starts .and. istage == 1 )then
                 call exec_stage1_starts
             else
                 call exec_refine3D(params, istage, xrefine3D)
+                call save_stage_volumes(params, istage, cline_refine3D%get_iarg('endit'), initializer=.false.)
             endif
-            if( L_BENCH_GLOB ) rt_stages = rt_stages + toc(t_phase)
             call print_states(params, istage)
             ! Symmetrization
             if( istage == solve3D_symsrch_stage(l_srch4symaxis) )then
@@ -1405,10 +1420,15 @@ contains
             call spproj%read_segment('out',    params%projfile)
             call gen_ortho_reprojs4viz(params, spproj)
             call gui_comm%add_metadata(spproj, oritype='cls3D', stage=istage)
+            stage_seconds(istage) = clock_seconds_since(t_stage)
+            write(logfhandle,'(A,I0,A,F0.2)') '>>> SOLVE3D PARTICLE STAGE ', istage, ' WALL TIME (s): ', stage_seconds(istage)
+            call flush(logfhandle)
         enddo
         if( L_BENCH_GLOB ) t_phase = tic()
         if( l_run_final_rec )then
             call ensure_all_particle_assignments
+            ! The de novo stages imposed B=0. Fit the native display on the final halves.
+            call cline_refine3D%delete('bfac')
             ! the shared ending: final all-particle reconstruction at original
             ! sampling, project registration, final products and reprojections;
             ! solve3D_addon reconstructs incrementally from its own particles and
@@ -1459,9 +1479,11 @@ contains
 
         subroutine write_solve3D_benchmark
             use simple_bench_io, only: open_bench_report
-            integer :: fnr
+            integer  :: fnr, s
+            real(dp) :: rt_stages
             if( .not. L_BENCH_GLOB ) return
-            rt_tot = toc(t_tot)
+            rt_tot    = toc(t_tot)
+            rt_stages = sum(stage_seconds)
             call open_bench_report(fnr, 'SOLVE3D')
             write(fnr,'(a)') '*** BENCHMARK CONTEXT ***'
             write(fnr,'(a,a)')    'solve3D route                       : ', merge('solve3D_addon', 'solve3D      ', l_addon)
@@ -1483,6 +1505,10 @@ contains
             write(fnr,'(a,1x,f0.2)') 'solve3D total time                  :', rt_tot
             write(fnr,'(a,1x,f0.2)') 'solve3D % accounted for             :', &
                 &((rt_setup + rt_start + rt_register + rt_stages + rt_final + rt_epilogue) / rt_tot) * 100.
+            write(fnr,'(/,a)') '*** PARTICLE STAGE WALL TIMES (s) ***'
+            do s = start_stage, nstages_refine3D
+                write(fnr,'(a,i0,a,f0.2)') 'solve3D particle stage ', s, ' : ', stage_seconds(s)
+            enddo
             call fclose(fnr)
         end subroutine write_solve3D_benchmark
 
@@ -2246,6 +2272,7 @@ contains
             call starts%score(snapshot, smpd1, lp1, params%mskdiam)
             call starts%restore(starts%get_ref())
             call starts%give_cline(starts%get_ref(), cline_refine3D)
+            call save_stage_volumes(params, 1, cline_refine3D%get_iarg('endit'), initializer=.false.)
             vols(1) = refine3D_state_vol_fname(1)
             vols(2) = refine3D_state_halfvol_fname(1, 'even')
             vols(3) = refine3D_state_halfvol_fname(1, 'odd')
@@ -2401,6 +2428,7 @@ contains
             call cline_ini3D%delete('oritype')
             call cline_ini3D%delete('imgkind')
             call cline_ini3D%delete('prob_athres')
+            xini3D%initializer = .true.
             call xini3D%execute(cline_ini3D)
             ! update point-group symmetry
             call cline%set('pgrp_start', params%pgrp)
@@ -2408,7 +2436,7 @@ contains
             call prep_class_command_lines(params, cline, params%projfile)
             ! stash away files
             ! identfy files that stay
-            allocate(files_that_stay(7))
+            allocate(files_that_stay(8))
             files_that_stay(1) = basename(params%projfile)
             files_that_stay(2) = 'cavgs'
             files_that_stay(3) = 'nice'
@@ -2416,6 +2444,7 @@ contains
             files_that_stay(5) = 'SOLVE3D'
             files_that_stay(6) = 'execscript' ! only with streaming
             files_that_stay(7) = 'execlog'    ! only with streaming
+            files_that_stay(8) = INI3D_STAGE_SUFFIX
             ! make the move
             call move_files_in_cwd(string(INI3D_DIR), files_that_stay)
         end subroutine ini3D_from_cavgs

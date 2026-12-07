@@ -436,15 +436,15 @@ signal sinks under that floor rather than the protein's falloff. On PfCRT,
 whose support is about half solvent, the un-windowed fit gave B = -25
 against -105 windowed -- 1.5x instead of 5x sharpening at the cutoff, and
 visibly softer maps. The window masks only the temporary spectrum-estimation
-copy; no shipped product is masked, and the prohibition on post-hoc PCG
-masking below is untouched. The shipped
+copy. Display support is applied after filtering. The shipped
 regularized map is B-sharpened and Butterworth-filtered at the cutoff with
 no second FSC weighting, since its ML prior already shrank each shell by
 about its FSC (support-provenance `solve_kind=regularized`; refine3D policy,
-final sharpening). The reconstructed map, `_lp`, `_pproc`, and mirrored
-products are not multiplied by any mask; the prohibition on post-hoc PCG
-masking remains absolute. Iteration-time postprocessing retains its
-existing behavior.
+final sharpening). The raw reconstruction and halves retain their estimator support. The three
+filtered displays use the active window. A frozen native solve already
+supplied its taper, so each display preserves the filtered rim at every positive
+weight and clips exterior leakage to zero. The final raw low-pass diagnostic
+uses `_raw_lp`; the classical no-B display uses `_lp`.
 
 ### Beyond-band diagnostic
 
@@ -956,8 +956,7 @@ everything but the estimator; gridding was removed on 2026-12-02. What it set an
   ML-regularized maps);
 - `evaluate_halfmap_pair` masks nothing and applies no phase-randomization
   correction; the support kind is logged as `>>> FSC MODE`;
-- `postprocess` applies no output mask to any map (every map carries its
-  support; the B-factor estimate still windows the `_unfil` pair);
+- `postprocess` clips displays to frozen support and applies independent display weights after filtering;
 - the PCG support is a hard solve domain plus one soft window (review
   2026-09-09, finding 4.2): `set_window_sphere` (in `simple_rec_lattice`, the
   geometry and support layer shared with the FLEX PCG operator) builds the

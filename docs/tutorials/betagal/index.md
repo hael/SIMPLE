@@ -368,7 +368,7 @@ Inspect intermediate maps and the final original-sampling products:
 | Product in `8_solve3D/` | Purpose |
 | --- | --- |
 | `rec_final_state01.mrc` | Final reconstructed map |
-| `rec_final_state01_lp.mrc` | Low-pass diagnostic map |
+| `rec_final_state01_raw_lp.mrc` | Low-pass diagnostic map |
 | `rec_final_state01_pproc.mrc` | Postprocessed map |
 | `orthogonal_reprojs_state01.jpg` | Orthogonal projection montage |
 | `RESOLUTION_FINAL_STATE01` | Final FSC curve and reported thresholds |
@@ -422,7 +422,7 @@ and maps class orientations and shifts back to the original particles
 in its output project. There is no separate `map2ptcls` command to run.
 
 Let the full stage schedule finish to obtain its final validation outputs.
-Inspect `rec_final_state01.mrc`, `rec_final_state01_lp.mrc`,
+Inspect `rec_final_state01.mrc`, `rec_final_state01_raw_lp.mrc`,
 `final_oris.txt`, and `cavgs_reprojs.mrc` in the class-average execution
 directory. The last stack alternates an original class average and its model
 reprojection, making disagreement visible. The class-average route does not
