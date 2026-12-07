@@ -47,7 +47,6 @@ type :: flex_tree_node
     integer,                  allocatable :: project_states(:)     ! absent/empty selects the whole node project
     type(string)                          :: map_file, even_file, odd_file, mask_file, fsc_file
     type(string),             allocatable :: map_metadata_files(:) ! support/provenance sidecars
-    type(string),             allocatable :: site_files(:)
     type(flex_tree_model),    allocatable :: models(:)
     type(flex_tree_decision), allocatable :: decision
 end type flex_tree_node
@@ -161,7 +160,6 @@ contains
         endif
         if( data%even_file%is_blank() .neqv. data%odd_file%is_blank() ) THROW_HARD('flex_tree: supply both half maps')
         if( allocated(data%map_metadata_files) ) call check_files(data%map_metadata_files)
-        if( allocated(data%site_files) ) call check_files(data%site_files)
         if( allocated(data%models) )then
             do i = 1, size(data%models)
                 call check_model(data%models(i))

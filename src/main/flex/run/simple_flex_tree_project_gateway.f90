@@ -9,7 +9,7 @@ implicit none
 private
 public :: prepare_tree_flex, prepare_tree_refine, collect_tree_fit, split_tree_states, write_tree_mask, write_tree_groups, tree_node_rows
 public :: write_tree_record, read_tree_record, tree_value, get_tree_node
-public :: read_flex_coords, write_tree_labels, register_tree_maps, tree_two_groups
+public :: read_flex_coords, write_tree_labels, register_tree_maps
 #include "simple_local_flags.inc"
 
 contains
@@ -117,13 +117,12 @@ contains
     end subroutine prepare_tree_flex
 
     ! Compact occupied labels for refine3D, returning corresponding map references in that order.
-    subroutine prepare_tree_refine( node, destination, volumes, l_write, rows )
+    subroutine prepare_tree_refine( node, destination, volumes, l_write )
         use simple_syslib, only: file_exists
         type(flex_tree_node), intent(in)               :: node
         type(string),         intent(in)               :: destination
         type(string),         allocatable, intent(out) :: volumes(:)
         logical,              optional, intent(in)     :: l_write
-        logical,              optional, intent(in)     :: rows(:)   ! further eligible rows (a site ranks the node's entry rows)
         type(sp_project), allocatable :: project
         logical,          allocatable :: selected(:)
         integer,          allocatable :: states(:), boxes(:)
@@ -131,7 +130,6 @@ contains
         integer                       :: i
         allocate(project)
         call load_node(node, project, selected, states)
-        if( present(rows) ) selected = selected .or. rows
         allocate(volumes(size(states)), boxes(size(states)), smpds(size(states)))
         do i = 1, size(states)
             call project%get_vol('vol', states(i), volumes(i), smpds(i), boxes(i))
@@ -348,78 +346,6 @@ contains
         call project%write_segment_inside('out', project_file)
         call project%kill
     end subroutine register_tree_maps
-
-    ! The seeds of a node no site splits: the fit's states in two groups (complete linkage of their cross-half map
-    ! distances); a row the fit left unassigned joins the nearer group centre in the fit's latent.
-    function tree_two_groups( fit_project ) result( lab )
-        use simple_defs,            only: dp, logfhandle
-        use simple_syslib,          only: file_exists
-        use simple_fileio,          only: get_fpath
-        use simple_string_utils,    only: int2str
-        use simple_imghead,         only: find_img_smpd
-        use simple_refine3D_fnames, only: refine3D_state_halfvol_fname
-        use simple_variance_mask,   only: state_d2
-        use simple_hac,             only: hac
-        type(string), intent(in) :: fit_project
-        integer, allocatable :: lab(:), st(:), pres(:), grp(:), g(:), pinds(:), med(:), pairs(:,:)
-        type(string), allocatable :: evens(:), odds(:)
-        real(dp),     allocatable :: cnt(:), mu(:,:), sd(:), d(:), heights(:)
-        real,         allocatable :: z(:,:)
-        type(sp_project), allocatable :: project
-        type(hac) :: hc
-        type(string) :: dir
-        integer :: j, s, n, q, a, k, i, key(2)
-        allocate(project)
-        call project%read_segment('ptcl3D', fit_project)
-        st = [(project%os_ptcl3D%get_state(i), i=1,project%os_ptcl3D%get_noris())]
-        call project%kill
-        allocate(lab(size(st)), source=0)
-        dir = get_fpath(fit_project)
-        allocate(pres(0))
-        do s = 1, maxval([0, st])
-            if( count(st == s) == 0 ) cycle
-            if( .not. file_exists(dir//refine3D_state_halfvol_fname(s, 'even', unfil=.true.)) ) cycle
-            if( .not. file_exists(dir//refine3D_state_halfvol_fname(s, 'odd',  unfil=.true.)) ) cycle
-            pres = [pres, s]
-        end do
-        if( size(pres) < 2 ) return
-        evens = [(dir//refine3D_state_halfvol_fname(pres(j), 'even', unfil=.true.), j=1,size(pres))]
-        odds  = [(dir//refine3D_state_halfvol_fname(pres(j), 'odd',  unfil=.true.), j=1,size(pres))]
-        cnt   = [(real(count(st == pres(j)), dp), j=1,size(pres))]
-        call hc%new(size(pres), state_d2(evens, odds, cnt, find_img_smpd(evens(1)), 40., 10.), 'complete', nclust=2)
-        call hc%cluster(med, grp)
-        call hc%get_history(pairs, heights)
-        call hc%kill
-        do a = 1, 2
-            key(a) = minval(pack([(j, j=1,size(pres))], grp == a))
-            if( any(pairs(1,:) == key(a)) ) key(a) = size(pres) + findloc(pairs(1,:), key(a), dim=1, back=.true.)
-        end do
-        if( key(2) < key(1) ) grp = 3 - grp
-        do j = 1, size(pres)
-            where( st == pres(j) ) lab = grp(j)
-        end do
-        call read_flex_coords(dir%to_char()//'flex_pca_coordinates.txt', pinds, z)
-        n = size(pinds)
-        q = size(z, 2)
-        if( n == 0 ) return
-        g = lab(pinds)
-        if( q < 1 .or. count(g == 1) < 2 .or. count(g == 2) < 2 .or. count(g == 0) == 0 ) return
-        allocate(mu(q,2), sd(q), d(2))
-        do a = 1, 2
-            mu(:,a) = [(sum(real(z(:,k),dp), mask=g == a) / real(count(g == a), dp), k=1,q)]
-        end do
-        do k = 1, q
-            sd(k) = sqrt(max((sum((real(z(:,k),dp) - mu(k,1))**2, mask=g == 1) + sum((real(z(:,k),dp) - mu(k,2))**2, &
-                &mask=g == 2)) / real(count(g > 0) - 2, dp), 1.e-12_dp))
-        end do
-        do i = 1, n
-            if( g(i) /= 0 ) cycle
-            d = [(sum(((real(z(i,:),dp) - mu(:,a)) / sd)**2), a=1,2)]
-            lab(pinds(i)) = minloc(d, dim=1)
-        end do
-        write(logfhandle,'(A)') '>>> FLEX TREE the two-group fallback seeds its '//int2str(count(g == 0))//&
-            &' rows flex left unassigned by the nearer group centre'
-    end function tree_two_groups
 
     ! Each occupied positive state becomes one child; empty labels never create children.
     subroutine split_tree_states( node, decision, children )
