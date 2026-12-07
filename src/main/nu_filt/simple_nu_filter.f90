@@ -98,11 +98,11 @@ real,             parameter   :: NU_ENVMASK_EXCLUDED_SCORE    = -1.0e3
 !! fraction of the label domain, for its median/MAD to be trusted
 integer,          parameter   :: NU_ENVMASK_MIN_NULL_VOX      = 1000
 real,             parameter   :: NU_ENVMASK_MIN_NULL_FRAC     = 0.02
-! Order envelope (automsk=order): a conservative guard on each core resolution level's signal; the outline takes the
-! evidence envelope's morphology (NU_ENVMASK_MINVOL_FRAC, _GROW_A, _EDGE_A) at the volume's sampling.
-real,             parameter   :: NU_ORDER_CORE_RES_FAC        = 1.5
-real,             parameter   :: NU_ORDER_CORE_KEEP           = 0.95
-integer,          parameter   :: NU_ORDER_CORE_MIN_VOX        = 1000
+! Order envelope (automsk=order): the ordered set keeps NU_ORDER_KEEP of the dense set's cross-half signal finer than
+! the coarsest candidate, the band a micelle hardly carries; the outline takes the evidence envelope's morphology
+! (NU_ENVMASK_MINVOL_FRAC, _GROW_A, _EDGE_A) at the volume's sampling.
+real,             parameter   :: NU_ORDER_KEEP                = 0.95
+integer,          parameter   :: NU_ORDER_MIN_VOX             = 1000
 real,             parameter   :: NU_ORDER_FRAC_STEP           = 0.01
 ! Sentinel floor above which a mask-packed unary entry is treated as unpopulated.
 ! Columns are allocated with huge() and compaction can leave stale members behind,
@@ -135,12 +135,12 @@ type :: nu_envmask_params
 end type nu_envmask_params
 
 type :: nu_order_stats
-    logical           :: l_off         = .true.
-    logical           :: l_peri_signal = .false., l_fine_signal = .false.
-    integer           :: n_dense       = 0, n_core = 0, n_unobserved = 0, n_ordered = 0, n_ccs_kept = 0
-    real              :: fraction      = 0., threshold = 0., kept_core = 0., vol_frac = 0.
-    real              :: removed_peri  = -1., kept_fine_peri = -1., core_share = 0.
-    character(len=80) :: reason        = ''
+    logical           :: l_off           = .true.
+    logical           :: l_density       = .false. !< the dense set has positive cross-half signal: removed_density is a ratio
+    integer           :: n_dense         = 0, n_unobserved = 0, n_ordered = 0, n_ccs_kept = 0
+    real              :: fraction        = 0., threshold = 0., kept_fine = 0., vol_frac = 0.
+    real              :: removed_density = -1.
+    character(len=80) :: reason          = ''
 end type nu_order_stats
 
 type :: nu_envmask_stats
@@ -507,22 +507,21 @@ interface
 
     ! In submodule: simple_nu_filter_ordermask.f90
     !> automsk=order on arrays: the soft envelope of the smallest ordered fraction of the dense set keeping
-    !! NU_ORDER_CORE_KEEP of each core resolution level's cross-half signal; smpd (A) sets the morphology
+    !! NU_ORDER_KEEP of its fine cross-half signal (fine_even*fine_odd); smpd (A) sets the morphology
     !! lengths in voxels, so a downscaled volume gets the same envelope in A (factor 1 when off)
-    module subroutine select_nu_order_mask( margin, locres, dense, even, odd, res05, smpd_vol, factor, st, coarsest_lp )
-        real,                 intent(in)                 :: margin(:,:,:), locres(:,:,:), even(:,:,:), odd(:,:,:), res05
-        real,                 intent(in)                 :: smpd_vol
-        logical,              intent(in)                 :: dense(:,:,:)
-        real,                 intent(out)                :: factor(:,:,:)
-        type(nu_order_stats), intent(out)                :: st
-        real,                 optional,       intent(in) :: coarsest_lp
+    module subroutine select_nu_order_mask( margin, dense, fine_even, fine_odd, even, odd, smpd_vol, factor, st )
+        real,                 intent(in)  :: margin(:,:,:), fine_even(:,:,:), fine_odd(:,:,:), even(:,:,:), odd(:,:,:)
+        real,                 intent(in)  :: smpd_vol
+        logical,              intent(in)  :: dense(:,:,:)
+        real,                 intent(out) :: factor(:,:,:)
+        type(nu_order_stats), intent(out) :: st
     end subroutine select_nu_order_mask
 
-    !> automsk=order on the live NU state: the evidence margin and label resolution of the current
-    !! competition, the dense set (envelope core within the observed NU domain), then select_nu_order_mask
-    module subroutine make_nu_order_mask( core_image, even, odd, res05, lp_smooth, factor, st )
+    !> automsk=order on the live NU state: the evidence margin of the current competition, the dense set (envelope
+    !! core within the observed NU domain), the halves' part finer than the coarsest candidate, then select_nu_order_mask
+    module subroutine make_nu_order_mask( core_image, even, odd, lp_smooth, factor, st )
         class(image),         intent(in)    :: core_image, even, odd
-        real,                 intent(in)    :: res05, lp_smooth
+        real,                 intent(in)    :: lp_smooth
         type(image),          intent(inout) :: factor
         type(nu_order_stats), intent(out)   :: st
     end subroutine make_nu_order_mask

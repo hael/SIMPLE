@@ -58,9 +58,13 @@ Silent ones first: nothing reports these.
 - `build/bin/simple_test_exec test=unit_reconstruction suite=nonuniform_filtering` (about 3 s): closed
   form and noise level, the label field of a two-resolution phantom, composition, the evidence
   envelope, the tent identity, the label field repeated at every processor.
-- `suite=order_mask`: the density-domain order fraction, the per-level core guard, the envelope's outline
-  in Angstrom at two samplings, off paths (a dropped component among them) and the constrained/unconstrained
-  twin.
+- `suite=order_mask`: the density-domain order fraction, the fine-signal guard (a dense shell with little
+  fine signal does not hold the mask, an ordered one stays), tied margins, the envelope's outline in Angstrom
+  at two samplings, off paths (a pruned component that holds the signal among them) and the
+  constrained/unconstrained twin.
+- An order-mask change: `simple_exec prg=nu_filt3D automsk=order` (it writes the `_nu_filt` halves beside its
+  inputs) or `simple_test_exec test=automask_modes box_crop=<stage box>` on a membrane-protein pair, at native
+  sampling and at the stage box. The two fractions must agree.
 - `build/bin/simple_test_exec test=lib_reconstruction suite=postprocess` checks FSC fallback,
   the half-pair density envelope for Guinier fitting, and frozen PCG support on both output maps.
 - `simple_exec prg=nu_filt3D` on a refined half-map pair before and after: `_nu_filt`, `_nu_locres`,

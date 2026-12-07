@@ -1037,7 +1037,7 @@ contains
                 endif
                 call nonuniform_filter_state(params, state, half_even, half_odd, &
                     &ml_even, ml_odd, nu_aux_member(params), &
-                    &res0143s(state), res05s(state), fname_vol, eonames, align_lps(state), timings=bt%nu, &
+                    &res0143s(state), fname_vol, eonames, align_lps(state), timings=bt%nu, &
                     &base_support=state_support_msk, l_base_constrained=l_nu_base_constrained, use_final_support=l_native_support, &
                     &display=display, shipped=merged, support_kind=display_mask_kind)
                 if( params%automsk == 'no' ) display_mask_kind = 'no'
@@ -1202,7 +1202,7 @@ contains
                 if( L_BENCH_GLOB ) t_support = tic()
                 if( params%oritype == 'ptcl3D' ) call begin_reference_set(refine3D_state_vol_fname(state))
                 call nonuniform_filter_state(params, state, seed_even, seed_odd, aux_even, aux_odd, &
-                    &nu_aux_member(params), diag%res_fsc0143, diag%res_fsc05, &
+                    &nu_aux_member(params), diag%res_fsc0143, &
                     &support_out=state_support_msk, support_kind=state_support_kind)
                 if( L_BENCH_GLOB ) bt%rt_support = bt%rt_support + toc(t_support)
                 l_state_support = .true.

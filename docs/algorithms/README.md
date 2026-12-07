@@ -161,7 +161,7 @@ source pointers confined to the last section.
     field.
 13. [Ordered density masking](order_envelope_mask.md). A soft reference
     envelope selected by ranking NU evidence inside the density envelope
-    and checking signal retention at each protected resolution level.
+    and checking retention of the signal finer than the coarsest candidate.
 14. [Map postprocessing](postprocessing.md). Classical and locally filtered
     views of a state, their shared sharpening and display mask, and how to
     interpret the local-cutoff map.

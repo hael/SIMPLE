@@ -42,12 +42,19 @@ current products and the stale NU artifact is removed, so a missing,
 empty or incompatible artifact can never reactivate an old mask.
 
 For `automsk=order`, the current NU state filter selects an ordered fraction
-on the density envelope's undilated core within the observed NU domain. It
-uses the smallest one-percent increment with a positive evidence threshold
-whose voxels at or above the threshold keep at least 95% of the cross-half
-signal of every NU label level of the core, the dense voxels whose NU label is
-at or finer than 1.5 times the pair's FSC=0.5 resolution (per level, so the
-finest levels, which carry most of the signal, cannot let a coarser one go). Those voxels are the ordered set; the
+on the dense set, the density envelope's undilated core within the observed NU
+domain. It uses the smallest one-percent increment with a positive evidence
+threshold whose voxels at or above the threshold, less the small components the
+envelope drops, keep at least 95% of the dense set's fine cross-half signal:
+the product of the two composed halves, each after the coarsest candidate's
+low-pass (20 A) has been subtracted from it, summed over the dense set. A
+micelle is as dense as the protein but carries
+little signal in that band, so it does not hold the mask. The criterion reads
+no NU label and no FSC resolution, and it selects the same fraction on a
+downscaled stage box and at native sampling (maintainer, 2026-12-07; it
+replaces a guard on each NU label level of a core defined from FSC=0.5, which
+on small membrane proteins protected the shell of micelle around the protein
+and changed with the box). Those voxels are the ordered set; the
 NU-evidence envelope's morphology closes it (components of at least a tenth of
 the largest, holes filled, `NU_ENVMASK_GROW_A` growth, `NU_ENVMASK_EDGE_A`
 cosine edge, lengths in Angstrom converted at the filtered pair's sampling, so
@@ -55,12 +62,11 @@ a downscaled stage gets the same envelope in Angstrom), and the result is
 multiplied by the density envelope: zero outside the ordered density, never
 larger than the density envelope. The density envelope's skirt sets the
 background level before that product is applied to the current `_nu_filt`
-pair. If the core has fewer than 1000 voxels, nonpositive cross-half signal, or
-no qualifying fraction, or the closed envelope keeps less than 95% of a core
-level's signal (a dropped component), the references take the density envelope and a
-stale `order_envmask3D_stateNN.mrc` is removed.
-In the order-mask log, a regional retention or removal value is unavailable
-when that region has no positive cross-half signal from which to form a ratio.
+pair. If the dense set has fewer than 1000 voxels, nonpositive fine cross-half
+signal, or no qualifying fraction, the references take the density envelope and
+a stale `order_envmask3D_stateNN.mrc` is removed.
+In the order-mask log, the removed share of the density signal is unavailable
+when the dense set has no positive cross-half signal from which to form a ratio.
 While NU references are not yet assembled, the matcher multiplies its
 references by the lagged order mask after subtracting the density envelope's
 skirt median, and falls back to the density envelope when either artifact is
@@ -70,7 +76,7 @@ order mask at native sampling, as described below.
 
 In every mode the solvent region is the density envelope, built from the
 current base pair (maintainer, 2026-11-21). Under `automsk=order` the quantile
-and the core guard use the observed dense set alone, so the exact zero/zero
+and the fine-signal guard use the observed dense set alone, so the exact zero/zero
 voxels a density-constrained PCG pair carries outside its support never enter
 them, and the evidence margin enters only through ranks, so the global noise
 normalisation cancels. Iteration FSC uses prior-free PCG halves solved on the soft sphere at `msk_crop`.

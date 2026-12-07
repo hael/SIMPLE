@@ -141,7 +141,9 @@ The intended behavior is:
 
 `automsk=order` derives a guarded envelope of the ordered density from current
 NU evidence on the observed density core (morphology lengths in Angstrom, so a
-downscaled stage gets the same envelope). The density envelope supplies the background median
+downscaled stage gets the same envelope). The guard keeps 95% of that core's cross-half signal
+finer than the coarsest candidate and reads no NU label or FSC resolution, so the selected
+fraction is the same at a stage box and at native sampling. The density envelope supplies the background median
 and iterative PCG support. FSC comes from the base halves. Test the array-level `order_mask` suite and a refinement
 run. `nu_filt3D automsk=order` is the offline path.
 

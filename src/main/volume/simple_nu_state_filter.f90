@@ -55,7 +55,7 @@ contains
     !! offered to the bank only when l_use_aux. res0143 caps the bank and is the auxiliary's resolution;
     !! align_lp = finest bank member.
     subroutine nonuniform_filter_state( params, state, vol_base_even, vol_base_odd, &
-        &vol_aux_even, vol_aux_odd, l_use_aux, res0143, res05, volname, eonames, align_lp, timings, &
+        &vol_aux_even, vol_aux_odd, l_use_aux, res0143, volname, eonames, align_lp, timings, &
         &base_support, l_base_constrained, support_out, support_kind, use_final_support, display, shipped )
         use simple_vol_pproc_policy, only: display_needs_envelope, nu_display_bfac, weight_nu_average, &
             &write_nu_display, write_classical_display, remove_display_products
@@ -64,7 +64,7 @@ contains
         type(image),                   intent(inout)           :: vol_base_even, vol_base_odd
         type(image),                   intent(inout)           :: vol_aux_even, vol_aux_odd
         logical,                       intent(in)              :: l_use_aux
-        real,                          intent(in)              :: res0143, res05
+        real,                          intent(in)              :: res0143
         class(string),                 optional, intent(in)    :: volname, eonames(2)
         real,                          optional, intent(out)   :: align_lp
         type(nu_state_filter_timings), optional, intent(inout) :: timings
@@ -222,8 +222,7 @@ contains
                 ! The skirt median comes from density, before the order factor is applied.
                 call vol_even_nu%zero_env_background(density_envelope)
                 call vol_odd_nu%zero_env_background(density_envelope)
-                call make_nu_order_mask(envelope_core, vol_even_nu, vol_odd_nu, res05, params%amsklp, &
-                    &order_mask, order_stats)
+                call make_nu_order_mask(envelope_core, vol_even_nu, vol_odd_nu, params%amsklp, order_mask, order_stats)
                 order_mask_file = string(ORDER_ENVMASK_FBODY)//int2str_pad(state,2)//string(MRC_EXT)
                 if( order_stats%l_off )then
                     if( present(support_out) ) call support_out%copy(density_envelope)

@@ -6,10 +6,10 @@ A density envelope around a cryo-EM reconstruction can enclose both the
 macromolecule and poorly ordered material, such as a detergent micelle.
 `automsk=order` uses local cross-half evidence to select a tighter mask
 for the references used in particle alignment. The threshold is chosen
-to retain at least 95% of the measured cross-half signal in each protected
-local-resolution level, and the finished soft mask is checked against the
-same criterion. The algorithm operates separately on each reconstruction
-state and iteration.
+to retain at least 95% of the cross-half signal that the density carries
+beyond the coarsest filter candidate, and the finished soft mask is checked
+against the same criterion. The algorithm operates separately on each
+reconstruction state and iteration.
 
 ## Model
 
@@ -45,27 +45,25 @@ one voxel on the working grid. The evidence scale $s$ is set by `amsklp`
 (default 8 Å). The costs in $m$ precede the candidate-specific smoothing
 and spatial regularization used to estimate the NU cutoff field $\ell(v)$.
 The margin ranks voxels by the predictive gain from finer filtering. The
-cutoff field identifies the core levels to protect and supplies the composed
-NU half maps $Z_e$ and $Z_o$.
+cutoff field supplies the composed NU half maps $Z_e$ and $Z_o$.
 
 ## Algorithm
 
-### Define the protected core
+### Measure the fine signal
 
-Let $r_{0.5}$ be the base pair resolution at Fourier shell correlation
-(FSC) 0.5. The protected core is
-
-$$
-C=\{v\in D\mid 0<\ell(v)\leq 1.5r_{0.5}\}.
-$$
-
-Partition $C$ into sets $C_\lambda$ at each distinct NU cutoff $\lambda$.
 For each half $h\in\{e,o\}$, estimate a background $b_h$ as the median
 of $Z_h$ over the skirt of the density envelope
 ($0.0001<E(v)<0.9999$) and subtract it to obtain $Y_h=Z_h-b_h$.
-Use the signed product $q(v)=Y_e(v)Y_o(v)$ to measure cross-half
-signal. For each level, the baseline is
-$B_\lambda=\sum_{v\in C_\lambda}q(v)$.
+Let $\mathcal{L}_0$ be the low-pass filter of the coarsest NU candidate
+$c_0$ (20 Å). The fine part of a half is what that filter leaves out,
+
+$$
+F_h=Y_h-\mathcal{L}_0Y_h.
+$$
+
+Use the signed product $q(v)=F_e(v)F_o(v)$ to measure fine cross-half
+signal. Independent noise in the two halves cancels in its sum. The
+baseline is the total over the ranking domain, $B=\sum_{v\in D}q(v)$.
 
 ### Find the smallest qualifying fraction
 
@@ -86,16 +84,16 @@ Here $\operatorname{round}$ rounds to the nearest integer, with half-integers
 rounded up for these positive arguments. All ties at the threshold are
 included, so $f$ indexes the scan and the realized voxel fraction can differ.
 
-For any weight $W(v)$ common to both halves, the retained signal fraction
-at a level with $B_\lambda>0$ is
+For any weight $W(v)$ common to both halves, the retained fraction of the
+fine signal is
 
 $$
-K_\lambda(W)=\frac{\sum_{v\in C_\lambda}W(v)^2q(v)}{B_\lambda}.
+K(W)=\frac{\sum_{v\in D}W(v)^2q(v)}{B}.
 $$
 
-The weight is squared because the mask multiplies both maps. Take the first
-$f$ with $t_f>0$ and $K_\lambda(\mathbf{1}_{O_f})\geq 0.95$ for every
-level with positive baseline signal.
+The weight is squared because the mask multiplies both maps. A trial
+qualifies when $t_f>0$, $K(\mathbf{1}_{O_f})\geq 0.95$, and the soft envelope
+built from $O_f$ passes the check below. Take the first $f$ that qualifies.
 
 ### Build and check the soft envelope
 
@@ -108,14 +106,14 @@ level with positive baseline signal.
    cosine taper of nominal width 6 Å to obtain $S(v)$. Convert each length
    $L$ to $\max(1,\operatorname{round}[L/a])$ voxels at the sampling of the
    filtered pair, including on a downsampled refinement grid.
-4. Set the final mask to $A(v)=E(v)S(v)$. Since $E=1$ on $C$, check
-   $K_\lambda(S)\geq 0.95$ again for each level with $B_\lambda>0$.
+4. Check that the ordered voxels still hold the signal after pruning,
+   $\sum_{v\in O_f}S(v)^2q(v)\geq 0.95B$. If they do not, continue the scan
+   at the next fraction.
+5. Set the final mask to $A(v)=E(v)S(v)$.
 
-Use $A=E$ if the final check fails or no component remains after pruning.
-The density fallback also applies if $r_{0.5}$ is nonpositive, the core
-contains fewer than 1,000 voxels, the total cross-half signal on $C$ is
-nonpositive, or no trial qualifies. The failed state clears its saved order
-mask.
+Use $A=E$ if $D$ contains fewer than 1,000 voxels, the total fine signal $B$
+is nonpositive, or no trial qualifies. The failed state clears its saved
+order mask.
 
 ### Prepare references
 
@@ -134,13 +132,23 @@ before applying the order mask to the references.
 
 ## Rationale
 
-A single retention ratio over the entire core can let a fine level with
-strong signal compensate for loss at a coarser level. The per-level check
-prevents that compensation. Checking the soft envelope again accounts for
-changes made after thresholding, particularly pruning a small component that
-contains core signal. The numerator uses signed cross-half products from the
-current maps, so the 95% target applies to that measured quantity on the
-protected levels.
+A micelle is as dense as the protein it surrounds, so a criterion on the
+total cross-half signal protects it. Its signal lies almost entirely in the
+band the coarsest candidate already carries, whereas ordered protein keeps
+signal well beyond that band. Measuring retention on the fine part lets the
+micelle go and keeps the ordered density.
+
+The criterion reads neither the NU cutoff field nor an FSC resolution. The
+cutoff field is smooth, so around a small membrane protein its intermediate
+levels form a shell of micelle, and which levels count as well resolved
+changes with the working grid. Summing over the whole ranking domain selects
+the same fraction on a downsampled refinement grid and at native sampling.
+
+Checking the soft envelope accounts for changes made after thresholding,
+particularly pruning a small component that contains fine signal: the scan
+then moves on until the retained components carry the target. The numerator
+uses signed cross-half products from the current maps, so the 95% target
+applies to that measured quantity.
 
 The geometry of $D$ limits the ranking to observed density, while the
 common smoothing scale compares gains measured from the same coarse
@@ -155,7 +163,8 @@ Use `automsk=order` with `filt_mode=nonuniform` or
 order mask takes effect from stage 7. The reference products are the
 `_nu_filt` maps. An accepted mask is saved as
 `order_envmask3D_stateNN.mrc`. The per-state log reports the selected
-fraction, threshold, minimum retained core ratio, or reason for fallback.
+fraction, threshold, retained fine signal, removed share of the density
+signal, or reason for fallback.
 
 For an existing unfiltered pair on the same grid, `nu_filt3D automsk=order`
 accepts `vol1`, `vol2`, `smpd`, and `mskdiam`. It computes the FSC
@@ -170,7 +179,7 @@ optionally Fourier cropped with `box_crop`.
 - Assembly and standalone use:
   `src/main/volume/simple_nu_state_filter.f90` and
   `src/main/commanders/simple/simple_commanders_resolest.f90`.
-- Synthetic checks of per-level retention, component pruning, and envelope
+- Synthetic checks of fine-signal retention, component pruning, and envelope
   sizing: `simple_test_exec test=unit_reconstruction suite=order_mask`.
 
 The density threshold uses [Otsu's method](https://doi.org/10.1109/TSMC.1979.4310076).

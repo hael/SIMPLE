@@ -60,6 +60,11 @@ the filtered rim and sets voxels outside that support to zero.
   (evidence margin at the guarded quantile over the observed density core, closed by the evidence
   envelope's morphology in Angstrom at the pair's sampling) from current evidence. Subtract the density
   skirt median before applying it. The shared final PCG builds the order mask at native sampling for its solve support.
+- The order guard: the smallest fraction whose ordered voxels, less the components the envelope prunes, keep
+  `NU_ORDER_KEEP` of the core's cross-half signal finer than the coarsest candidate (the composed halves minus
+  that candidate's low-pass). It reads no NU label and no FSC resolution, on purpose: a micelle is as dense as
+  the protein, the label levels form a shell of micelle around a small membrane protein, and which levels count
+  as resolved changes with the box. A pruned component moves the scan on; it does not turn the mask off.
 - The NU-evidence envelope (`nu_envmask3D_stateNN.mrc`, `write_nu_evidence_envmask`) is a
   diagnostic under `automsk=density`; under `automsk=nu`, when valid, it is the clamp and reference mask
   and the `vol_msk` the final reconstruction registers (`simple_final_rec.f90`; density fallback). The shared final PCG uses the freshly built native evidence envelope as solve support. Which mask plays which role is decided in `nonuniform_filter_state`.

@@ -74,7 +74,7 @@ module subroutine exec_test_automask_modes( self, cline )
         call vol_even%copy(even)
         call vol_odd%copy(odd)
         call nonuniform_filter_state(params, 1, vol_even, vol_odd, aux_even, aux_odd, .false., &
-            &dens_res0143, dens_res05, volname, eonames, align_lp(imode))
+            &dens_res0143, volname, eonames, align_lp(imode))
         select case(imode)
             case(1)
                 sources(imode) = 'density envelope'

@@ -13,6 +13,9 @@ that tree before running any phase.
 Status as written, 2026-11-21: implemented locally; real-data validation outstanding. Rulings: section 3.
 2026-12-02/03: the mask is the envelope of the ordered density, not a half-depth attenuation (decision 16),
 and its core guard holds per local-resolution level (decision 17); validated on the PfCRT half maps.
+2026-12-07: the guard reads the dense set's cross-half signal finer than the coarsest candidate, with no label
+level and no FSC resolution (decision 18, which replaces the core of decision 5 and the guards of decisions 9
+and 17); measured on the tat and PorF half maps, the PfCRT pair still to be checked.
 Base: `f9fd7ca21` (tree clean). Supersedes:
 [the PCG order prior](../rejected/pcg_order_prior.md), moved to `rejected/` during Phase 4. Depends on:
 the NU evidence margin and label field (validated: yes, in production since `7e81790da`); the density
@@ -41,9 +44,12 @@ envelope (validated: yes, production); the order weight and core guard (validate
 - **Ordered set.** The dense voxels whose evidence margin is at or above the `(1-f)` quantile of the
   margin over the dense set. `f` is the *ordered fraction* of the dense set. (Until decision 16 a logistic
   *order weight* `w_f` of the margin about that threshold.)
-- **Core, density around the core.** The core is the dense voxels (inside the envelope's core) whose NU label
-  is at or finer than 1.5 × the pair's FSC=0.5 resolution; the density around the core is the dense voxels
-  outside it, on a membrane protein mostly the micelle.
+- **Core, density around the core.** (Until decision 18.) The core is the dense voxels (inside the envelope's
+  core) whose NU label is at or finer than 1.5 × the pair's FSC=0.5 resolution; the density around the core is
+  the dense voxels outside it, on a membrane protein mostly the micelle.
+- **Fine signal.** A half's part finer than the coarsest NU candidate: the composed half minus its low-pass
+  by that candidate's filter (20 Å). Its cross-half product over the dense set is what the guard keeps
+  (decision 18).
 - **Kept signal `K`.** A region's cross-half signal `sum y_e y_o`, in which the halves' independent noise
   cancels, after the mask over before it.
 - **Lag one.** Made in iteration N-1, used in iteration N.
@@ -100,7 +106,7 @@ base is in the appendix.
    would therefore draw the line between ordered and disordered density in different places on the two
    backends. The dense set lies at least the dilation width (7.5 Å or more) inside the PCG support, so both
    backends reconstruct every voxel of it.
-5. (2026-11-21, Hans: "a much safer core") The core's resolution limit is 1.5 × the pair's FSC=0.5
+5. (2026-11-21, Hans: "a much safer core"; superseded 2026-12-07 by decision 18) The core's resolution limit is 1.5 × the pair's FSC=0.5
    resolution (the order prior used FSC=0.143). `nonuniform_filter_state` therefore takes the pair's FSC=0.5
    resolution as a new argument; both callers hold it (`res05s(state)`) before they call it.
 6. (2026-11-21, Hans; updated 2026-12-05) `solve3D` runs stages 1–6 with `automsk=no`. From
@@ -108,7 +114,7 @@ base is in the appendix.
 7. (2026-11-21, Hans) The final reconstruction inherits the last stage's `automsk`.
    Every mode reports FSC directly from its base halves (decision 15).
 8. (2026-11-21, Hans) `nu_filt3D` gains `automsk=order` and replaces `prg=order_prior` as the offline check.
-9. (2026-11-21; the guard's weight amended by decision 16, its scope by decision 17) The ordered fraction: the smallest `f` on the grid
+9. (2026-11-21; the guard's weight amended by decision 16, its scope by decision 17, the guarded signal replaced by decision 18) The ordered fraction: the smallest `f` on the grid
    0.01, 0.02, …, 0.99 whose threshold is positive and whose
    `K_core(f) = sum_core M_f² y_e y_o / sum_core y_e y_o >= 0.95` (since decision 16 `M_f` is the indicator of
    the ordered set), with `y_e`, `y_o` the
@@ -169,11 +175,32 @@ base is in the appendix.
     morphology lengths are in Å at the pair's sampling, so a downscaled stage gets the same envelope in Å.
     `NU_ORDER_LAMBDA` and the logistic width are deleted.
 17. (2026-12-03, Hans, after viewing the PfCRT masks: the order mask is "on the tight side, but following the
-    molecular envelope"; of five looser variants he chose "A") The guard of decision 9 holds per NU label
+    molecular envelope"; of five looser variants he chose "A"; superseded 2026-12-07 by decision 18) The guard of decision 9 holds per NU label
     level of the core: every level keeps `K >= 0.95` of its own signal, and the reported `K_core` is the least
     kept level's. Summed over the core, the finest levels (3.98 and 5.01 Å on PfCRT, 51 % of the core's
     signal) let the 5.97 Å level go. The core's definition (1.5 × FSC=0.5) and the morphology are unchanged;
     variants that widened the core to 2 or 2.5 × FSC=0.5 or grew the set by 3 Å were not taken.
+18. (2026-12-07, Hans: the order mask "is not cutting out enough of the micelle for the small membrane proteins";
+    of the variants he viewed, "A actually looks sufficient for tat") The guard keeps the dense set's fine
+    cross-half signal: `f` is the smallest fraction on the grid of decision 9 with a positive threshold whose
+    ordered voxels, less the components the envelope drops, keep `K >= 0.95` of
+    `sum_dense (y_e - L y_e)(y_o - L y_o)`, with `L` the coarsest candidate's low-pass (its Butterworth filter,
+    20 Å) and `y_e`, `y_o` the composed halves after the skirt median of `E` is removed. No NU label and no FSC
+    resolution enters the selection. Why: the label field is smooth, so the coarsest level of the core of
+    decision 5 is a shell of micelle around a small membrane protein, as dense as the protein, and the per-level
+    guard of decision 17 made the mask cover it; which rung is that level changes with the box (at a stage box
+    FSC=0.5 sits at Nyquist), so the same map gave different masks in the loop and at native sampling. The fine
+    signal separates the two: on tat that shell held 21 % of the core's cross-half signal and 2 % of its signal
+    finer than 20 Å. What goes: the core, its levels, `NU_ORDER_CORE_RES_FAC`, the FSC=0.5 argument of
+    `nonuniform_filter_state` and of the producer, and the label resolution among the producer's inputs.
+    `NU_ORDER_CORE_KEEP` is now `NU_ORDER_KEEP`; `NU_ORDER_CORE_MIN_VOX` is `NU_ORDER_MIN_VOX` and counts dense
+    voxels. A dropped component that takes the ordered voxels below 0.95 moves the scan to the next fraction
+    (decision 16 turned the mask off). Off (decision 10): fewer than 1000 dense voxels, nonpositive fine signal,
+    or no qualifying fraction. The log line reports `f`, the threshold, the ordered voxels, the components,
+    the volume, the fine signal the envelope keeps and the share of the dense set's cross-half signal it
+    removes. Not taken: the fine band at 10 Å with `K >= 0.98` (two new constants, little to measure when a
+    stage is near 10 Å); the per-level guard with fine-signal weights and levels under 5 % of the fine signal
+    left out; a core factor of 1.25 (both still change with the box).
 
 Defaults taken without a question:
 
@@ -649,6 +676,46 @@ decision 16 236 nm³, 58.9 %, 4.03 Å; A per-level guard 278 nm³, 62.5 %, 4.09 
 native sampling (268 nm³, capture 61.7 %, uncorrected masked FSC=0.143 3.88 Å where decision 16 reached
 Nyquist). The tester adds a second core level carrying nine times the signal per voxel: at `f = 0.28` the
 core's total keeps 0.989 and the coarser level 0.89, so the guard takes 0.29.
+
+### Fine-signal guard (2026-12-07, interactive session)
+
+Decision 18. Base `ca3a7ff00`. Measured offline with `nu_filt3D automsk=order` on the final unfiltered pairs
+of two solve3D runs, at native sampling and Fourier-cropped to the stage 7-8 box; mask volumes are the voxels
+at or above 0.5.
+
+| pair | box, sampling | before: `f`, volume | after: `f`, volume |
+| --- | --- | --- | --- |
+| tat (c3, `mskdiam` 150 Å), native | 208, 1.30 Å | 0.58, 505 nm³ | 0.48, 422 nm³ |
+| tat, stage box | 132, 2.05 Å | 0.90, 760 nm³ | 0.48, 428 nm³ |
+| PorF (c1, `mskdiam` 170 Å), native | 240, 1.30 Å | 0.95, 539 nm³ | 0.72, 424 nm³ |
+| PorF, stage box | 150, 2.08 Å | 0.97, 561 nm³ | 0.74, 442 nm³ |
+
+Before, in the runs themselves: tat stages 7-8 `f` 0.88-0.98 with a core share of 0.70-0.94 (the mask was the
+density core plus its edge; the density envelope is 1171 nm³), native final 0.59; PorF 0.78-0.82. On tat the
+stage FSC=0.5 sat at Nyquist (4.10 Å), so the core's limit (6.15 Å) took in the 6.01 Å level that the native
+limit (5.88 Å) left out. `amsklp=4` made the old mask looser (`f` 0.94 at the stage box, 0.72 natively): the
+guard, not the evidence scale, set its size.
+
+Variants, from a numpy copy of the selection on the unfiltered halves (it reproduced the code's `f` within 0.01
+before the change), native and stage-box volumes: fine band at 10 Å with 0.98, tat 359 and 359 nm³, PorF 439
+and 448; per level with fine-signal weights and levels under 5 % left out, tat 411 and 443, PorF 513 and 448;
+core factor 1.25, tat 264 and 521, PorF 413 and 464. On tat the kept fraction is a steep dial: 0.90 gave about
+272 nm³ and cut into the outer helices, 0.98 about 577 nm³.
+
+On tat at native sampling the first qualifying threshold left a small second component on the c3 axis below
+the main body (a few hundred voxels in the numpy copy); pruning it took the ordered voxels just under 0.95, and
+the mask turned off under decision 16's rule. The scan now continues to the next qualifying fraction (`f` 0.48).
+That density is outside the new mask at both samplings; the old native mask (`f` 0.58) contained it.
+
+`test=automask_modes` on the tat pair (the assembly's state filter): `f` 0.48 at `box_crop=132` and at the
+native box; soft volume 417 nm³ against 430 nm³ for the NU-evidence envelope, Dice 0.985. `unit_reconstruction`
+passes (25 suites, 3258 assertions; `order mask` 21 checks: the fixture's `f`, a dense shell with a fiftieth of
+the core's fine signal per voxel that does not hold the mask, an ordered shell that stays, tied margins, the
+outline at two samplings, the constrained twin, the off paths). The fast gate passes 15/15. Built without
+installing: a production run was using the install tree.
+
+Outstanding: the PfCRT pair of decision 17 (not on the Linux machine); a solve3D run on tat or PorF with the new
+mask in the loop.
 
 ### Rebase onto `5481d42c5` (2026-11-21, interactive session, not built)
 

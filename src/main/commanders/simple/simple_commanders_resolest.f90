@@ -740,8 +740,7 @@ contains
         if( l_order )then
             call even_nu%zero_env_background(density_envelope)
             call odd_nu%zero_env_background(density_envelope)
-            call make_nu_order_mask(density_core, even_nu, odd_nu, diagnostics%res_fsc05, params%amsklp, &
-                &order_mask, order_stats)
+            call make_nu_order_mask(density_core, even_nu, odd_nu, params%amsklp, order_mask, order_stats)
             order_out = add2fbody(avg_out, params%ext, ORDER_ENVMASK_SUFFIX)
             if( order_stats%l_off )then
                 if( file_exists(order_out) ) call del_file(order_out)

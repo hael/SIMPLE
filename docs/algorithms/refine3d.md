@@ -174,7 +174,7 @@ the reference volume. During volume assembly, the filtered references
 receive the current envelope before they are used for matching. The
 reference envelope can come from density (`automsk=density`), a
 [NU-evidence threshold](nu_evidence_envelope_mask.md) (`automsk=nu`), or
-[ordered density with a per-level signal check](order_envelope_mask.md)
+[ordered density with a fine-signal check](order_envelope_mask.md)
 (`automsk=order`). When NU references are unavailable, the NU and order
 modes can fall back to their saved envelopes.
 
