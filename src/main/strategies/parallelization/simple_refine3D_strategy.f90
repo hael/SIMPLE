@@ -46,7 +46,7 @@ contains
     procedure(finalize_iter_interface), deferred :: finalize_iteration
     procedure(finalize_run_interface),  deferred :: finalize_run
     procedure(cleanup_interface),       deferred :: cleanup
-    procedure(tail_start_interface),    deferred :: anneal_tail_start
+    procedure(prep_tail_interface),     deferred :: prep_anneal_tail
 end type refine3D_strategy
 
 type :: refine3D_bench_state
@@ -92,7 +92,7 @@ contains
     procedure :: finalize_iteration => inmem_finalize_iteration
     procedure :: finalize_run       => inmem_finalize_run
     procedure :: cleanup            => inmem_cleanup
-    procedure :: anneal_tail_start  => inmem_anneal_tail_start
+    procedure :: prep_anneal_tail   => inmem_prep_anneal_tail
 end type refine3D_inmem_strategy
 
 ! ======================================================================
@@ -118,7 +118,7 @@ contains
     procedure :: finalize_iteration => distr_finalize_iteration
     procedure :: finalize_run       => distr_finalize_run
     procedure :: cleanup            => distr_cleanup
-    procedure :: anneal_tail_start  => distr_anneal_tail_start
+    procedure :: prep_anneal_tail   => distr_prep_anneal_tail
 end type refine3D_distr_strategy
 
 abstract interface
@@ -154,11 +154,14 @@ abstract interface
         type(cmdline),            intent(inout) :: cline
     end subroutine finalize_run_interface
 
-    !> the first iteration of the probability tables' annealing tail (0: none yet), kept by the convergence object
-    integer function tail_start_interface(self) result(it)
-        import :: refine3D_strategy
-        class(refine3D_strategy), intent(in) :: self
-    end function tail_start_interface
+    !> before the draws of iteration which_iter: the budget's start of the probability tables' annealing tail
+    !! (convergence%start_budget_tail), then the tail's first iteration into it (0: none yet)
+    subroutine prep_tail_interface(self, params, it)
+        import :: refine3D_strategy, parameters
+        class(refine3D_strategy), intent(inout) :: self
+        type(parameters),         intent(in)    :: params
+        integer,                  intent(out)   :: it
+    end subroutine prep_tail_interface
 
     subroutine cleanup_interface(self, params)
         import :: refine3D_strategy, parameters
@@ -2069,14 +2072,20 @@ contains
             &trim(merge(' thread ', ' threads', nthr == 1))//', peak RSS '//trim(adjustl(rss))//' GiB')
     end subroutine report_rec_master_phase
 
-    integer function inmem_anneal_tail_start(self) result(it)
-        class(refine3D_inmem_strategy), intent(in) :: self
+    subroutine inmem_prep_anneal_tail(self, params, it)
+        class(refine3D_inmem_strategy), intent(inout) :: self
+        type(parameters),               intent(in)    :: params
+        integer,                        intent(out)   :: it
+        call self%conv%start_budget_tail(params)
         it = self%conv%anneal_tail_start()
-    end function inmem_anneal_tail_start
+    end subroutine inmem_prep_anneal_tail
 
-    integer function distr_anneal_tail_start(self) result(it)
-        class(refine3D_distr_strategy), intent(in) :: self
+    subroutine distr_prep_anneal_tail(self, params, it)
+        class(refine3D_distr_strategy), intent(inout) :: self
+        type(parameters),               intent(in)    :: params
+        integer,                        intent(out)   :: it
+        call self%conv%start_budget_tail(params)
         it = self%conv%anneal_tail_start()
-    end function distr_anneal_tail_start
+    end subroutine distr_prep_anneal_tail
 
 end module simple_refine3D_strategy

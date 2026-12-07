@@ -125,12 +125,13 @@ contains
 
     !> the 2D annealing tail (as the 3D one, keyed on the class overlap): a refine=prob run with prob_beta_end above
     !! prob_beta whose class overlap converges starts the tail at the first converged iteration past minits (tail_start
-    !! = the next iteration) and converges at the tail's last iteration, PROB_BETA_TAIL after its start; a budget too
-    !! short for that starts the tail so that it completes at maxits (the absolute end iteration of the 2D rule);
-    !! a flat run has no tail and converges as before
+    !! = the next iteration) and converges at the tail's last iteration, PROB_BETA_TAIL after its start; before an
+    !! iteration's draws the budget starts the tail on the first of its last PROB_BETA_TAIL iterations, so it completes
+    !! at maxits, from the first iteration when the budget is PROB_BETA_TAIL (solve2D's last stage); a flat run has no
+    !! tail and converges as before
     subroutine test_posterior_anneal_tail2D()
         class(parameters), allocatable :: params
-        type(convergence)              :: conv, conv_short, conv_flat
+        type(convergence)              :: conv, conv_short, conv_tight, conv_flat
         type(cmdline)                  :: cline
         type(oris)                     :: os
         logical                        :: conv_at(10)
@@ -151,6 +152,7 @@ contains
         ! the class overlap converged from the first iteration: the tail starts once minits is reached
         do it = 1, 10
             params%which_iter = it
+            call conv%start_budget_tail(params)
             call converged_field(os)
             conv_at(it) = conv%check_conv2D(params, cline, os, 10, 40.)
             call os%kill
@@ -168,13 +170,30 @@ contains
         params%maxits = PROB_BETA_TAIL + 1
         do it = 1, params%maxits
             params%which_iter = it
+            call conv_short%start_budget_tail(params)
+            if( it == 1 ) call assert_int(0, conv_short%anneal_tail_start(), '2D: a budget with room for the tail starts none at its first iteration')
+            if( it == 2 ) call assert_int(2, conv_short%anneal_tail_start(), '2D: a short budget starts the tail at its second iteration')
             call converged_field(os)
             conv_at(it) = conv_short%check_conv2D(params, cline, os, 10, 40.)
             call os%kill
-            if( it == 1 ) call assert_int(2, conv_short%anneal_tail_start(), '2D: a short budget starts the tail at its second iteration')
         enddo
         call assert_true(.not. any(conv_at(1:params%maxits-1)), '2D: a short budget does not converge before its last iteration')
         call assert_true(conv_at(params%maxits), '2D: a short budget anneals to its last iteration')
+        ! a budget of the tail's length (solve2D's last stage): the tail runs from its first iteration and completes at maxits
+        call del_file(STATS_FILE)
+        conv_tight = convergence()
+        params%minits = PROB_BETA_TAIL
+        params%maxits = PROB_BETA_TAIL
+        do it = 1, params%maxits
+            params%which_iter = it
+            call conv_tight%start_budget_tail(params)
+            if( it == 1 ) call assert_int(1, conv_tight%anneal_tail_start(), '2D: a budget of the tail''s length starts it at its first iteration')
+            call converged_field(os)
+            conv_at(it) = conv_tight%check_conv2D(params, cline, os, 10, 40.)
+            call os%kill
+        enddo
+        call assert_true(.not. any(conv_at(1:params%maxits-1)), '2D: a budget of the tail''s length does not converge early')
+        call assert_true(conv_at(params%maxits), '2D: a budget of the tail''s length reaches prob_beta_end at its last iteration')
         ! no tail: the overlap rule converges as before
         call del_file(STATS_FILE)
         conv_flat = convergence()
@@ -183,6 +202,7 @@ contains
         params%prob_beta_end = params%prob_beta
         do it = 1, 3
             params%which_iter = it
+            call conv_flat%start_budget_tail(params)
             call converged_field(os)
             conv_at(it) = conv_flat%check_conv2D(params, cline, os, 10, 40.)
             call os%kill
@@ -221,10 +241,11 @@ contains
     !> the annealing tail: a refine=prob run with prob_beta_end above prob_beta
     !! searches flat while the resolution gains (FSC 0.5 or 0.143 finer than the previous iteration), starts the
     !! tail at the first iteration where neither gained (tail_start = the next iteration), and converges at the
-    !! tail's last iteration, PROB_BETA_TAIL after its start; a run without prob_beta_end never starts a tail
+    !! tail's last iteration, PROB_BETA_TAIL after its start; before an iteration's draws the budget starts the tail
+    !! on the first of its last PROB_BETA_TAIL iterations; a run without prob_beta_end never starts a tail
     subroutine test_posterior_anneal_tail()
         class(parameters), allocatable :: params
-        type(convergence)              :: conv, conv_short, conv_flat
+        type(convergence)              :: conv, conv_short, conv_tight, conv_flat
         type(cmdline)                  :: cline
         type(oris)                     :: os
         real                           :: res05(8), res143(8)
@@ -248,6 +269,7 @@ contains
         call cline%set('fracsrch', 99.)
         do it = 1, 8
             params%which_iter = it
+            call conv%start_budget_tail(params)
             call posterior_field(os, res05(it), res143(it))
             conv_at(it) = conv%check_conv3D(params, cline, os, 40.)
             call os%kill
@@ -264,13 +286,29 @@ contains
         params%maxits = PROB_BETA_TAIL + 2
         do it = 1, params%maxits
             params%which_iter = it
+            call conv_short%start_budget_tail(params)
+            if( it == 2 ) call assert_int(0, conv_short%anneal_tail_start(), 'a short budget starts no tail before its last PROB_BETA_TAIL iterations')
+            if( it == 3 ) call assert_int(3, conv_short%anneal_tail_start(), 'a short budget starts the tail on the first of its last PROB_BETA_TAIL iterations')
             call posterior_field(os, res05(it), res143(it))
             conv_at(it) = conv_short%check_conv3D(params, cline, os, 40.)
             call os%kill
-            if( it == 1 ) call assert_int(0, conv_short%anneal_tail_start(), 'the first iteration of a short budget starts no tail')
-            if( it == 2 ) call assert_int(3, conv_short%anneal_tail_start(), 'a short budget starts the tail in time to complete')
         enddo
+        call assert_true(.not. any(conv_at(1:params%maxits-1)), 'a short budget does not converge before its last iteration')
         call assert_true(conv_at(params%maxits), 'a short budget anneals to its last iteration')
+        ! a budget of the tail's length: the tail runs from the first iteration and completes at the last
+        call del_file(STATS_FILE)
+        conv_tight = convergence()
+        params%maxits = PROB_BETA_TAIL
+        do it = 1, params%maxits
+            params%which_iter = it
+            call conv_tight%start_budget_tail(params)
+            if( it == 1 ) call assert_int(1, conv_tight%anneal_tail_start(), 'a budget of the tail''s length starts it at its first iteration')
+            call posterior_field(os, res05(it), res143(it))
+            conv_at(it) = conv_tight%check_conv3D(params, cline, os, 40.)
+            call os%kill
+        enddo
+        call assert_true(.not. any(conv_at(1:params%maxits-1)), 'a budget of the tail''s length does not converge early')
+        call assert_true(conv_at(params%maxits), 'a budget of the tail''s length reaches prob_beta_end at its last iteration')
         ! no prob_beta_end: no tail
         call del_file(STATS_FILE)
         conv_flat = convergence()
@@ -278,6 +316,7 @@ contains
         params%prob_beta_end = params%prob_beta
         do it = 1, 4
             params%which_iter = it
+            call conv_flat%start_budget_tail(params)
             call posterior_field(os, 7.0, 6.0)
             conv_at(it) = conv_flat%check_conv3D(params, cline, os, 40.)
             call os%kill
@@ -619,6 +658,7 @@ contains
             call del_file(STATS_FILE)
             do it = 1, 10
                 params%which_iter = it
+                call conv%start_budget_tail(params)
                 call posterior_field(os, 7., r143(it))
                 call os%set_all2single('mi_proj', mi(it))
                 at(it) = conv%check_conv3D(params, cline, os, 40.)
@@ -919,12 +959,16 @@ contains
                 call del_file(STATS_FILE)
                 do it = 1, PROB_BETA_TAIL + 3
                     params%which_iter = params%startit + it - 1
+                    call conv%start_budget_tail(params)
                     call posterior_field(os, 7.5, 6.5)
                     call os%set_all2single('mi_proj', 1.)
                     converged = conv%check_conv3D(params, cline, os, 40.)
                     call assert_true(converged .eqv. (it == PROB_BETA_TAIL + 3), 'the minimum and tail hold the exit until iteration eight')
+                    ! the budget (route 2) starts the tail before the draws of its first of the last PROB_BETA_TAIL
+                    ! iterations, the overlap (route 3) after the iteration that reaches minits: both at startit + 3
                     tail_expected = 0
-                    if( route > 1 .and. it >= 3 ) tail_expected = params%startit + 3
+                    if( route == 2 .and. it >= 4 ) tail_expected = params%startit + 3
+                    if( route == 3 .and. it >= 3 ) tail_expected = params%startit + 3
                     call assert_int(tail_expected, conv%anneal_tail_start(), 'the tail starts at the budget boundary or the eligible overlap')
                     call os%kill
                 enddo

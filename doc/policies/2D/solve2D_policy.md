@@ -573,13 +573,19 @@ ramps the draws geometrically to `prob_beta_end` over the next
 `PROB_BETA_TAIL` (5) iterations and the run ends (`>>> CLASS OVERLAP
 CONVERGED: annealing ...`, `>>> ANNEALING TAIL COMPLETE`); a budget too short
 for that starts the tail so that it completes at the run's last iteration,
-`startit + maxits - 1`, as in 3D (`>>> BUDGET END`). The tail's
+`startit + maxits - 1`, as in 3D (`>>> BUDGET END`). The budget's start is
+decided before an iteration's draws (`prep_anneal_tail`,
+`convergence%start_budget_tail`): the tail starts on the first of the last
+`PROB_BETA_TAIL` iterations, so a budget of five, the last stage's default,
+anneals from its first iteration and its last draws are at `prob_beta_end`.
+Until 2026-12-05 the budget was checked after an iteration and the default
+last stage ended at 0.74. A budget below five still truncates the tail. The tail's
 state lives in the strategy's convergence object (the shared-memory strategy
 keeps one across iterations since this step, as the 3D one). `solve2D` sets
 `prob_beta_end=1` on its last stage unless the user set it, so the last
 probabilistic stage ends with draws from the physical posterior before the
-terminal greedy pass and the final class averages; the earlier stages run
-flat, as before. Until this step the 2D runs never annealed: a run at 0.3
+terminal greedy pass (fractional runs only) and the final class averages; the
+earlier stages run flat, as before. Until this step the 2D runs never annealed: a run at 0.3
 wrote its last class averages from draws at 0.3, in expectation a soft
 membership among the best few classes.
 

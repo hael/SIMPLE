@@ -38,7 +38,7 @@ type convergence
     real               :: cont_stable_pct        = 0. !< refine=cont: stable particles of the least stable state (%)
     real               :: cont_coverage_pct      = 0. !< refine=cont: active particles sampled during the streak (%)
     real               :: progress               = 0. !< progress estimation
-    integer            :: prob_beta_tail_start   = 0  !< the probability tables' annealing tail to prob_beta_end: its first iteration (0: the run still searches at prob_beta); set when the resolution stops gaining or at the budget's end
+    integer            :: prob_beta_tail_start   = 0  !< the probability tables' annealing tail to prob_beta_end: its first iteration (0: the run still searches at prob_beta); set when the overlap or the resolution stops gaining, or by the budget before an iteration's draws (start_budget_tail)
     integer            :: res_hist_iter(2)       = 0  !< the iterations of the last two checks (the latest first; 0: none), for the gain test two iterations back
     real               :: res05_hist(2)          = 0. !< their FSC=0.5 resolutions
     real               :: res143_hist(2)         = 0. !< their FSC=0.143 resolutions
@@ -70,6 +70,7 @@ type convergence
     procedure          :: check_cont_conv
     procedure          :: get
     procedure          :: anneal_tail_start
+    procedure          :: start_budget_tail
     procedure          :: set_state_readout
     procedure, private :: res_two_back
     procedure, private :: res_two_back_state
@@ -267,24 +268,15 @@ contains
                 converged = self%dist_inpl%avg < 0.5
             endif
         endif
-        ! The annealing tail of the probability tables' posterior draws, as check_conv3D's: a run with prob_beta_end searches at prob_beta until its class overlap converges past
-        ! minits, then exec_refine2D ramps the draws to prob_beta_end over the PROB_BETA_TAIL iterations from
-        ! self%prob_beta_tail_start
-        ! and the run ends; a budget (maxits iterations from startit, which check_refine2D_convergence enforces) too
-        ! short for that starts the tail so that it completes within it. The state is this object's, which the
-        ! strategies keep across iterations. The 2D runs had no tail before 2026-10-27: a run at prob_beta 0.3 wrote
-        ! its last class averages from draws at 0.3
-        l_tail_run = params%l_prob_align_mode .and. params%prob_beta_end > TINY .and. &
-            &abs(params%prob_beta_end - params%prob_beta) > TINY
+        ! The annealing tail, as check_conv3D's: a run with prob_beta_end searches at prob_beta until its class overlap
+        ! converges past minits, then exec_refine2D ramps the draws to prob_beta_end over the next PROB_BETA_TAIL
+        ! iterations and the run ends; the budget's start is start_budget_tail's, before an iteration's draws
+        l_tail_run = has_anneal_tail(params)
         if( l_tail_run .or. self%prob_beta_tail_start > 0 )then
             if( self%prob_beta_tail_start == 0 )then
                 if( converged .and. params%which_iter >= params%startit + params%minits - 1 )then
                     self%prob_beta_tail_start = params%which_iter + 1
                     write(logfhandle,'(A,I0,A)') '>>> CLASS OVERLAP CONVERGED, annealing the posterior draws over the next ',&
-                        &PROB_BETA_TAIL, ' iterations'
-                else if( params%which_iter + PROB_BETA_TAIL >= params%startit + params%maxits - 1 )then
-                    self%prob_beta_tail_start = params%which_iter + 1
-                    write(logfhandle,'(A,I0,A)') '>>> BUDGET END, annealing the posterior draws over the last ',&
                         &PROB_BETA_TAIL, ' iterations'
                 endif
                 converged = .false.
@@ -655,14 +647,10 @@ contains
             converged = .false.
             ! the annealing tail (prob_beta_end differs from prob_beta): the run searches flat at prob_beta until
             ! neither FSC=0.5 nor FSC=0.143 gained on the previous iteration, then exec_refine3D ramps the draws to
-            ! prob_beta_end over the PROB_BETA_TAIL iterations from self%prob_beta_tail_start and the run ends; a
-            ! budget too short for a stall starts the tail so that it completes within it. The state is this
-            ! object's: the in-memory strategy rebuilds params from the command line every iteration. The
-            ! streptavidin tally of 2026-10-24 had the ramp spread over the last stage's budget run 26 iterations
-            ! where the resolution was reached at the second
-            if( (params%l_prob_align_mode .and. params%prob_beta_end > TINY .and. &
-                &abs(params%prob_beta_end - params%prob_beta) > TINY) .or. &
-                &self%prob_beta_tail_start > 0 )then
+            ! prob_beta_end over the PROB_BETA_TAIL iterations from self%prob_beta_tail_start and the run ends; the
+            ! budget's start is start_budget_tail's, before an iteration's draws. The state is this object's: the
+            ! in-memory strategy rebuilds params from the command line every iteration
+            if( has_anneal_tail(params) .or. self%prob_beta_tail_start > 0 )then
                 if( self%prob_beta_tail_start == 0 )then
                     l_stalled = .false.
                     if( l_minits_reached .and. params%which_iter > params%startit .and. &
@@ -694,10 +682,6 @@ contains
                     else if( l_stalled )then
                         self%prob_beta_tail_start = params%which_iter + 1
                         write(logfhandle,'(A,I0,A)') '>>> RESOLUTION NO LONGER GAINING, annealing the posterior draws over the next ',&
-                            &PROB_BETA_TAIL, ' iterations'
-                    else if( params%which_iter + 1 >= params%startit + params%maxits - PROB_BETA_TAIL )then
-                        self%prob_beta_tail_start = params%which_iter + 1
-                        write(logfhandle,'(A,I0,A)') '>>> BUDGET END, annealing the posterior draws over the last ',&
                             &PROB_BETA_TAIL, ' iterations'
                     endif
                 else if( params%which_iter >= self%prob_beta_tail_start + PROB_BETA_TAIL - 1 )then
@@ -1351,6 +1335,30 @@ contains
         class(convergence), intent(in) :: self
         it = self%prob_beta_tail_start
     end function anneal_tail_start
+
+    !> before the draws of iteration which_iter: a run with an annealing tail not yet started starts it on this
+    !! iteration when its budget (maxits from startit) has PROB_BETA_TAIL iterations or fewer left, this one
+    !! included, so the ramp reaches prob_beta_end at the budget's last iteration
+    subroutine start_budget_tail( self, params )
+        use simple_parameters, only: parameters
+        use simple_defs,       only: PROB_BETA_TAIL
+        class(convergence), intent(inout) :: self
+        class(parameters),  intent(in)    :: params
+        if( self%prob_beta_tail_start > 0 ) return
+        if( .not. has_anneal_tail(params) ) return
+        if( params%which_iter + PROB_BETA_TAIL < params%startit + params%maxits ) return
+        self%prob_beta_tail_start = params%which_iter
+        write(logfhandle,'(A,I0,A,I0)') '>>> BUDGET END, annealing the posterior draws over the last ', &
+            &PROB_BETA_TAIL, ' iterations from iteration ', params%which_iter
+    end subroutine start_budget_tail
+
+    !> a probabilistic run whose draws anneal to prob_beta_end (set, and other than prob_beta)
+    logical function has_anneal_tail( params )
+        use simple_parameters, only: parameters
+        class(parameters), intent(in) :: params
+        has_anneal_tail = params%l_prob_align_mode .and. params%prob_beta_end > TINY .and. &
+            &abs(params%prob_beta_end - params%prob_beta) > TINY
+    end function has_anneal_tail
 
     !> the state readout of the probabilistic assignment's joint draw, for the statistics file of the next
     !! check_conv3D: the mean state n_eff at the draw's factor and at 1, the draws' fraction in the row mode's state

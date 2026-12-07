@@ -62,7 +62,7 @@ contains
         endif
         ! the probability tables' posterior draws, as exec_refine3D: the iteration's tempering factor on the command
         ! line for the workers, and the annealing tail to prob_beta_end once the class overlap converges
-        ! (check_conv2D starts it)
+        ! (check_conv2D starts it) or the budget nears its end (prep_anneal_tail starts it before the draws)
         beta_start = params%prob_beta
         l_anneal   = params%l_prob_align_mode .and. abs(params%prob_beta_end - beta_start) > TINY
         do
@@ -76,7 +76,7 @@ contains
             endif
             if( params%l_prob_align_mode )then
                 if( l_anneal )then
-                    it_tail = strategy%anneal_tail_start()
+                    call strategy%prep_anneal_tail(params, it_tail)
                     if( it_tail > 0 )then
                         params%prob_beta = prob_beta_at(params%which_iter - it_tail + 1, PROB_BETA_TAIL,&
                             &beta_start, params%prob_beta_end)

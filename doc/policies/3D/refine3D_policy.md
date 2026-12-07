@@ -766,7 +766,9 @@ observations), whatever the visited fraction, or on the resolution exit
 iteration budget; under an annealing tail the overlap starts the tail. A
 populated state without current observations holds the overlap exit; empty
 states are ignored. Overlap and resolution stalls respect `minits` before
-starting a tail; its budget fallback can start earlier to finish on time. The
+starting a tail; its budget fallback can start earlier to finish on time,
+decided before an iteration's draws (`prep_anneal_tail`): the tail starts on the
+first of the budget's last `PROB_BETA_TAIL` iterations. The
 hill-climbing neighbourhood modes (`prob_neigh_mode=shc|snhc`, solve3D's first
 two stages) never end on the overlap. The limit is `OVERLAP_3D` (0.99) unless
 the workflow sets `overlap`: `solve3D` emits `OVERLAP_3D_STAGE` (0.95) from

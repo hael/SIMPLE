@@ -2071,12 +2071,12 @@ contains
             endif
             ! the probability tables' posterior draws: the iteration's tempering factor, on the command line for the
             ! workers (check_conv3D reports it as POSTERIOR DRAW BETA). A run with prob_beta_end searches flat at
-            ! prob_beta until its resolution stops gaining or its budget nears its end (check_conv3D starts the
-            ! tail and keeps its first iteration), then ramps geometrically to prob_beta_end over the PROB_BETA_TAIL
-            ! iterations of the tail and ends
+            ! prob_beta until its resolution stops gaining (check_conv3D starts the tail) or its budget has the tail's
+            ! length left (prep_anneal_tail starts it on this iteration), then ramps geometrically to prob_beta_end
+            ! over the PROB_BETA_TAIL iterations of the tail and ends
             if( params%l_prob_align_mode )then
                 if( l_anneal )then
-                    it_tail = strategy%anneal_tail_start()
+                    call strategy%prep_anneal_tail(params, it_tail)
                     if( it_tail > 0 )then
                         params%prob_beta = prob_beta_at(params%which_iter - it_tail + 1, PROB_BETA_TAIL,&
                             &beta_start, params%prob_beta_end)
