@@ -445,7 +445,10 @@ subroutine refine_flex_state( run_dir, projfile, state, mode, nthr, truth, gate,
     call cline%set('mskdiam',     FLEX_PHANTOM_MSKDIAM)
     call cline%set('maxits',      STATE_REFINE_MAXITS)
     call cline%set('nthr',        nthr)
-    if( present(mskfile) ) call cline%set('mskfile', mskfile)
+    if( present(mskfile) )then
+        call cline%set('automsk', 'no')
+        call cline%set('mskfile', mskfile)
+    endif
     call set_fixed_seed(STATE_REFINE_SEED, propagate=.true.)
     call xrefine%execute(cline)
     ! refine3D_auto ran in its own numbered directory
@@ -529,6 +532,8 @@ end subroutine run_state_sweeps
 subroutine sweep_states( run_dir, projfile, mode, nthr, truth_a, truth_b, shared, direct, gate, merged_projfile, &
     &states, child_dirs, corr_auto, mskfile )
     use simple_refine3D_fnames, only: refine3D_state_sweep_fname
+    use simple_test_truth_metrics, only: published_final_fsc_matches
+    use simple_final_halfmaps, only: final_fsc_valid
     class(string),              intent(in)    :: run_dir, projfile, truth_a, truth_b
     character(len=*),           intent(in)    :: mode
     integer,                    intent(in)    :: nthr
@@ -565,7 +570,10 @@ subroutine sweep_states( run_dir, projfile, mode, nthr, truth_a, truth_b, shared
     call cline%set('mskdiam',     FLEX_PHANTOM_MSKDIAM)
     call cline%set('maxits',      STATE_REFINE_MAXITS)
     call cline%set('nthr',        nthr)
-    if( present(mskfile) ) call cline%set('mskfile', mskfile)
+    if( present(mskfile) )then
+        call cline%set('automsk', 'no')
+        call cline%set('mskfile', mskfile)
+    endif
     call set_fixed_seed(STATE_REFINE_SEED, propagate=.true.)
     call xrefine%execute(cline)
     ! the sweep ran in its own numbered directory and left its table there
@@ -608,6 +616,24 @@ subroutine sweep_states( run_dir, projfile, mode, nthr, truth_a, truth_b, shared
             s = states(k)
             call work%read(work_projfiles(k))
             call work%get_vol('vol', 1, map, map_smpd, map_box)
+            call gate%check(trim(tag)//': child native pairs and three FSCs for state '//int2str(s), &
+                &published_final_fsc_matches(child_dirs(k),1,map_box,map_smpd))
+            if( k == 1 )then
+                ! Simulate two damaged constituents in this disposable child, restoring each before continuing.
+                block
+                    type(string) :: half, mask
+                    half = child_dirs(k)//'/rec_final_state01_fullbox_odd_unfil.mrc'
+                    mask = child_dirs(k)//'/rec_final_state01_fsc_density_mask.mrc'
+                    call simple_rename(half,half//'.saved')
+                    call gate%check(trim(tag)//': missing child half is rejected',.not.final_fsc_valid(child_dirs(k),1,map_box,map_smpd))
+                    call simple_rename(half//'.saved',half)
+                    call simple_rename(mask,mask//'.saved')
+                    call simple_copy_file(half,mask)
+                    call gate%check(trim(tag)//': changed child mask is rejected',.not.final_fsc_valid(child_dirs(k),1,map_box,map_smpd))
+                    call del_file(mask)
+                    call simple_rename(mask//'.saved',mask)
+                end block
+            endif
             call work%get_fsc(1, fsc, fsc_box)
             if( merged%isthere_in_osout('vol', s) .and. merged%isthere_in_osout('fsc', s) )then
                 call merged%get_vol('vol', s, merged_map, map_smpd, map_box)
@@ -714,7 +740,16 @@ subroutine chain_states( run_dir, projfile, mode, nthr, truth_a, truth_b, shared
                     l_masks = .false.
                 endif
             enddo
-            if( nmasks == 0 ) l_masks = .false.
+            if( trim(mode) == 'no' )then
+                ! The hard sweep uses the fixture's explicit focus window. Its final copy
+                ! belongs to the child's FSC report; it has no automatic envelope to translate.
+                original = run_dir//'/'//SWEEP_SUPPORT
+                copy = auto_dirs(k)//'/rec_final_state01_automsk_window.mrc'
+                call gate%check(trim(tag)//': state'//int2str(s)//' retains the explicit solve window', &
+                    &file_exists(copy) .and. sigma2_state_digest_file(copy) == sigma2_state_digest_file(original))
+            else if( nmasks == 0 )then
+                l_masks = .false.
+            endif
             call gate%report(trim(tag)//': state'//int2str(s)//' masks translated', real(nmasks))
         endif
         call record%kill

@@ -2,6 +2,11 @@
 module simple_defs_solve3D
 implicit none
 
+! Native final particle products; suffixes follow FINAL_STATE_FBODY and the state number.
+character(len=*), parameter :: FINAL_FSC_SUFFIX         = '_fsc.tsv'
+character(len=*), parameter :: FINAL_DENSITY_MSK_SUFFIX = '_fsc_density_mask.mrc'
+character(len=*), parameter :: FINAL_AUTO_WINDOW_SUFFIX = '_automsk_window.mrc'
+
 ! solve3D_cavgs
 character(len=*), parameter :: INI3D_STAGE_SUFFIX = '_ini3D'
 character(len=*), parameter :: CAVGS_SIGMA2_STATE_FNAME = 'solve3D_cavgs_sigma2_state.bin'

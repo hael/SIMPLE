@@ -1,7 +1,6 @@
 !@descr: half-map FSC, cFAR and resolution diagnostics of the reconstruction, and the support-provenance sidecar
 module simple_halfmap_diagnostics
 use simple_core_module_api
-use simple_parameters, only: parameters
 use simple_image,      only: image
 use simple_fsc,        only: fsc_area_score_result
 use simple_string_utils, only: fmt_dec, log_item
@@ -22,7 +21,8 @@ integer, parameter :: CFAR_MIN_COUNT           = 1
 character(len=*), parameter :: FSC_MODE_UNKNOWN = 'support=unknown'
 
 type :: halfmap_diagnostics_result
-    real, allocatable  :: fsc(:)
+    real, allocatable  :: fsc(:), res(:)
+    real               :: threshold_res(2) = 0. ! raw 0.5 and 0.143 resolutions, zero when absent
     real               :: res_fsc05   = 0.
     real               :: res_fsc0143 = 0.
     real               :: cfar        = 0.
@@ -57,8 +57,7 @@ contains
 
     !> Evaluate the half-map FSC, cFAR, and Nyquist-clamped FSC=0.5/0.143 resolutions of one real-space
     !! pair as supplied. The solve support is reported alongside the curve.
-    subroutine evaluate_halfmap_pair( params, state, even, odd, diagnostics, support_kind, with_cfar )
-        class(parameters),                intent(in)           :: params
+    subroutine evaluate_halfmap_pair( state, even, odd, diagnostics, support_kind, with_cfar )
         integer,                          intent(in)           :: state
         class(image),                     intent(in)           :: even, odd
         type(halfmap_diagnostics_result), intent(out)          :: diagnostics
@@ -67,8 +66,9 @@ contains
         logical                     :: l_cfar
         type(image)                 :: work_even, work_odd
         type(fsc_area_score_result) :: cones
-        real, allocatable           :: res(:)
         integer                     :: nyq
+        if( any(even%get_ldim() /= odd%get_ldim()) .or. abs(even%get_smpd()-odd%get_smpd()) > 1.e-6 ) &
+            &THROW_HARD('incompatible half-map grids')
         nyq = even%get_filtsz()
         diagnostics%fsc_mode = 'support=as supplied'
         if( present(support_kind) ) diagnostics%fsc_mode = 'support='//trim(support_kind)
@@ -90,37 +90,31 @@ contains
             call work_odd%fft
         endif
         call work_even%fsc(work_odd, diagnostics%fsc)
-        res = get_resarr(params%box_crop, params%smpd_crop)
-        call get_resolution(diagnostics%fsc, res, diagnostics%res_fsc05, diagnostics%res_fsc0143)
-        diagnostics%res_fsc05   = max(diagnostics%res_fsc05,   2. * params%smpd_crop)
-        diagnostics%res_fsc0143 = max(diagnostics%res_fsc0143, 2. * params%smpd_crop)
+        diagnostics%res = even%get_res()
+        call get_resolution(diagnostics%fsc, diagnostics%res, diagnostics%threshold_res(1), diagnostics%threshold_res(2))
+        diagnostics%res_fsc05   = max(diagnostics%threshold_res(1), 2. * even%get_smpd())
+        diagnostics%res_fsc0143 = max(diagnostics%threshold_res(2), 2. * even%get_smpd())
         call work_even%kill
         call work_odd%kill
-        deallocate(res)
     end subroutine evaluate_halfmap_pair
 
     !> Write the half-map resolution text report to an explicit filename; filename selection stays
     !! with the workflow caller.
-    subroutine write_halfmap_diagnostics( diagnostics, box, smpd, fname )
+    subroutine write_halfmap_diagnostics( diagnostics, fname )
         class(halfmap_diagnostics_result), intent(in) :: diagnostics
-        integer,                           intent(in) :: box
-        real,                              intent(in) :: smpd
         class(string),                     intent(in) :: fname
-        real, allocatable :: res(:)
         integer           :: k, fnr
         if( .not. allocated(diagnostics%fsc) ) THROW_HARD('No half-map FSC available to write')
-        res = get_resarr(box, smpd)
         call fopen(fnr, FILE=fname, STATUS='REPLACE', action='WRITE')
-        do k = 1, min(size(res), size(diagnostics%fsc))
+        do k = 1, size(diagnostics%fsc)
             write(fnr,'(A,1X,F6.2,1X,A,1X,F7.3)') &
-                &'>>> RESOLUTION:', res(k), '>>> CORRELATION:', diagnostics%fsc(k)
+                &'>>> RESOLUTION:', diagnostics%res(k), '>>> CORRELATION:', diagnostics%fsc(k)
         end do
         write(fnr,'(A,1X,F6.2)') '>>> RESOLUTION AT FSC=0.500 DETERMINED TO:', diagnostics%res_fsc05
         write(fnr,'(A,1X,F6.2)') '>>> RESOLUTION AT FSC=0.143 DETERMINED TO:', diagnostics%res_fsc0143
         write(fnr,'(A,1X,F6.2)') '>>> CONICAL FSC AREA RATIO (cFAR) SCORE  :', diagnostics%cfar
         write(fnr,'(A,1X,A)')    '>>> FSC MODE                             :', trim(diagnostics%fsc_mode)
         call fclose(fnr)
-        deallocate(res)
     end subroutine write_halfmap_diagnostics
 
     ! DIAGNOSTIC LIFECYCLE
@@ -276,6 +270,8 @@ contains
 
     subroutine kill_halfmap_diagnostics_result( self )
         class(halfmap_diagnostics_result), intent(inout) :: self
+        if( allocated(self%res) ) deallocate(self%res)
+        self%threshold_res = 0.
         if( allocated(self%fsc) ) deallocate(self%fsc)
         self%res_fsc05   = 0.
         self%res_fsc0143 = 0.

@@ -175,7 +175,7 @@ contains
             do ihalf = 1, 2
                 call base_solve(ihalf, halves(1:nhalf(ihalf),ihalf), vols(ihalf))
             end do
-            call calculate_rec_state_diagnostics(params, state, 'WAVE START', vols(1), vols(2), diag, support_kind)
+            call calculate_rec_state_diagnostics(state, 'WAVE START', vols(1), vols(2), diag, support_kind)
             ! each half: the ML prior from the pair's FSC, the regularized flat map, then the wave solve
             do ihalf = 1, 2
                 call recops(ihalf)%set_ml_prior(diag%fsc, params%tau, params%hp)
@@ -220,10 +220,10 @@ contains
             call avg%mul(0.5)
             fname = refine3D_state_vol_fname(state)
             call avg%write(fname)
-            call calculate_rec_state_diagnostics(params, state, 'WAVE', unfil(1), unfil(2), diag, support_kind)
+            call calculate_rec_state_diagnostics(state, 'WAVE', unfil(1), unfil(2), diag, support_kind)
             fname = refine3D_fsc_fname(state)
             call arr2file(diag%fsc, fname)
-            call write_halfmap_diagnostics(diag, params%box_crop, params%smpd_crop, refine3D_resolution_txt_fbody(state))
+            call write_halfmap_diagnostics(diag, refine3D_resolution_txt_fbody(state))
             call build%spproj%add_fsc2os_out(fname, state, params%box_crop)
             call build%spproj%add_vol2os_out(refine3D_state_vol_fname(state), params%smpd_crop, state, 'vol')
             call release_pass_buffer

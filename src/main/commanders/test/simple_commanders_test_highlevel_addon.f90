@@ -170,7 +170,8 @@ subroutine run_solve3D_addon_gate( nthr, metrics_file, all_ok )
     use simple_sigma2_files,            only: canonical_sigma2_consumable
     use simple_refine3D_fnames,         only: refine3D_state_vol_fname
     use simple_test_gate,               only: test_gate
-    use simple_test_truth_metrics,      only: dock_both_hands, compare_to_truth, pair_pose_error, add_gaussian_blob
+    use simple_test_truth_metrics,      only: dock_both_hands, compare_to_truth, pair_pose_error, add_gaussian_blob, &
+        &published_final_fsc_matches
     use simple_solve3D_addon_report, only: solve3D_addon_report, ADDON_REPORT_FNAME
     use simple_frozen_accum,            only: carried_bundle
     use simple_image,                   only: image
@@ -415,6 +416,7 @@ subroutine run_solve3D_addon_gate( nthr, metrics_file, all_ok )
     call xsolve3D%execute(cl)
     call cl%kill
     call simple_getcwd(frozen_run_proj)
+    call gate%check('base native half-maps and three FSCs', published_final_fsc_matches(frozen_run_proj,1,BOX,SMPD))
     frozen_run_proj = frozen_run_proj//'/'//PROJNAME//'.simple'
     call simple_chdir(cwd_here, status)
     ! the frozen inputs, before the add-on
@@ -437,6 +439,7 @@ subroutine run_solve3D_addon_gate( nthr, metrics_file, all_ok )
     call xaddon%execute(cl)
     call cl%kill
     call simple_getcwd(mid_run_dir)
+    call gate%check('first add-on native half-maps and three FSCs', published_final_fsc_matches(mid_run_dir,1,BOX,SMPD))
     call simple_chdir(cwd_here, status)
     call gate%check('first_frozen_project_unchanged', sigma2_state_digest_file(frozen_run_proj) == dig_proj0)
     call gate%check('first_frozen_sigma2_identity_unchanged', man_base%matches_artifact('sigma2_state', 0, frozen_sigma))
@@ -479,6 +482,7 @@ subroutine run_solve3D_addon_gate( nthr, metrics_file, all_ok )
     call xaddon%execute(cl)
     call cl%kill
     call simple_getcwd(out_run_proj)
+    call gate%check('second add-on native half-maps and three FSCs', published_final_fsc_matches(out_run_proj,1,BOX,SMPD))
     out_run_proj = out_run_proj//'/'//PROJNAME//'.simple'
     call simple_chdir(cwd_here, status)
     ! ---- provenance and isolation ----

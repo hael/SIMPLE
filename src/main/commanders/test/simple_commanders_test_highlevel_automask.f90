@@ -51,7 +51,7 @@ module subroutine exec_test_automask_modes( self, cline )
     call average%add(odd)
     call average%mul(0.5)
     write(logfhandle,'(A)') '>>> AUTOMASK MODES: HALF-MAP FSC WITHOUT A MASK'
-    call evaluate_halfmap_pair(params, 1, even, odd, diag_none)
+    call evaluate_halfmap_pair(1, even, odd, diag_none)
     ! the density envelope is the density mode's mask; its corrected FSC caps the bank of every mode
     write(logfhandle,'(A)') '>>> AUTOMASK MODES: HALF-MAP FSC IN THE DENSITY ENVELOPE'
     call masks(1)%automask3D(params, average, .false., lp_override=params%envmsklp)
@@ -172,7 +172,7 @@ contains
         call work_odd%zero_env_background(mask)
         call work_even%mul(mask)
         call work_odd%mul(mask)
-        call evaluate_halfmap_pair(params, 1, work_even, work_odd, diag)
+        call evaluate_halfmap_pair(1, work_even, work_odd, diag)
         r05         = diag%res_fsc05
         r0143       = diag%res_fsc0143
         cfar_masked = diag%cfar

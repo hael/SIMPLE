@@ -337,7 +337,7 @@ contains
             call conv_eo(work_proj%os_ptcl3D)
             ! calculate 3D reconstruction at original sampling
             call calc_final_rec(params, work_proj, work_projfile, cline_refine3D, xrec3D, &
-                &l_postprocess=.false., lp_snapshot=lpinfo(nstages_ini3D)%lp)
+                &particle_final=.false., l_postprocess=.false., lp_snapshot=lpinfo(nstages_ini3D)%lp)
             ! final raw and low-pass diagnostic 3D reconstruction outputs
             call write_final_rec_outputs(params, work_proj, lpinfo(nstages_ini3D)%lp, .false.)
             call gen_ortho_reprojs4viz(params, work_proj)
@@ -1437,7 +1437,7 @@ contains
                 call addon_final
             else
                 call calc_final_rec(params, spproj, params%projfile, cline_refine3D, xrec3D, &
-                    &l_postprocess=.true., lp_snapshot=lpinfo(nstages_refine3D)%lp)
+                    &particle_final=.true., l_postprocess=.true., lp_snapshot=lpinfo(nstages_refine3D)%lp)
             endif
         else
             write(logfhandle,'(A,I0)')'>>> SOLVE3D EARLY STOP AFTER STAGE ', nstages_refine3D

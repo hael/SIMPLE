@@ -7,6 +7,7 @@ use simple_solve3D_utils,    only: configure_final_rec_solve_budget, write_final
     &gen_ortho_reprojs4viz
 use simple_refine3D_fnames,  only: refine3D_fsc_fname, refine3D_state_vol_fname
 use simple_vol_pproc_policy, only: remove_display_products, state_envelope_fname, state_mask_is_compatible
+use simple_final_halfmaps,   only: publish_final_fsc, reset_final_halfmaps
 use simple_state_weight_set, only: state_weight_set
 implicit none
 #include "simple_local_flags.inc"
@@ -28,13 +29,13 @@ contains
     !> Reconstruct all eligible particles at native sampling, then register the maps in the project's out segment.
     !! NU and order supports are estimated from a fresh native half-pair inside the assembly.
     !! A weighted reconstruction uses the same state weight set for the solve and for map registration.
-    subroutine calc_final_rec( params, spproj, projfile, cline_refine, xrec3D, l_postprocess, lp_snapshot )
+    subroutine calc_final_rec( params, spproj, projfile, cline_refine, xrec3D, l_postprocess, lp_snapshot, particle_final )
         class(parameters),     intent(in)    :: params
         type(sp_project),      intent(inout) :: spproj
         class(string),         intent(in)    :: projfile
         class(cmdline),        intent(in)    :: cline_refine  !< refinement command line the final map continues from
         class(commander_base), intent(inout) :: xrec3D
-        logical,               intent(in)    :: l_postprocess
+        logical,               intent(in)    :: l_postprocess, particle_final
         real,                  intent(in)    :: lp_snapshot   !< planned low-pass fallback for the diagnostic snapshot
         type(cmdline)          :: cline_final
         type(state_weight_set) :: wset
@@ -77,6 +78,10 @@ contains
         endif
         call prep_final_rec_cline(params, projfile, cline_refine, l_postprocess, cline_final, initial_map=l_nu_mask)
         ! Private master request. The preliminary cold solve uses the refinement budget.
+        if( particle_final )then
+            call reset_final_halfmaps(params%nstates)
+            call cline_final%set('final_halfmaps', 'yes')
+        endif
         if( l_nu_mask ) call cline_final%set('native_support', params%maxits_rec)
         write(logfhandle,'(A,I0)') '>>> FINAL PCG COLD-SOLVE ITERATION BUDGET: ', cline_final%get_iarg('maxits_rec')
         call xrec3D%execute(cline_final)
@@ -122,6 +127,7 @@ contains
             ! final raw and low-pass diagnostic outputs, then the orthogonal
             ! reprojections for visualization
             call write_final_rec_outputs(params, spproj, lp_snapshot, params%postprocess == 'yes')
+            if( particle_final ) call publish_final_fsc(params%nstates, ldim(1), smpd)
             call gen_ortho_reprojs4viz(params, spproj)
         endif
         call cline_final%kill
@@ -151,7 +157,8 @@ contains
         type(sp_project), allocatable :: spproj    !< read from projfile after every membership switch
         type(cmdline)                 :: cline_rec, cline_sigma
         type(string),     allocatable :: seed_vols(:)
-        type(string)                  :: stkname
+        type(string)                  :: stkname, automsk
+        logical                       :: l_nu_mask
         real                          :: smpd
         integer                       :: ldim(3), nptcls, stkind, ind_in_stk, iter, state, pop
         if( params%l_m_estimator_flex ) THROW_HARD('solve3D_addon carries hard-label sums only; no state weight set')
@@ -199,6 +206,10 @@ contains
         endif
         call prep_final_rec_cline(params, projfile, cline_refine, .true., cline_rec, initial_map=.false.)
         call set_addon_rec_cline(cline_rec, iter + 1, l_carry=.true.)
+        call final_rec_mask_settings(cline_refine, automsk, l_nu_mask)
+        if( l_nu_mask ) call cline_rec%set('native_support', params%maxits_rec)
+        call reset_final_halfmaps(params%nstates)
+        call cline_rec%set('final_halfmaps','yes')
         write(logfhandle,'(A,I0)') '>>> SOLVE3D_ADDON: SHIPPED MAP AND CARRIED SUMS AT THE NATIVE BOX ', ldim(1)
         call xrec3D%execute(cline_rec)
         call cline_rec%kill
@@ -215,6 +226,7 @@ contains
         enddo
         call spproj%write_segment_inside('out', projfile)
         call write_final_rec_outputs(params, spproj, lp_snapshot, params%postprocess == 'yes')
+        call publish_final_fsc(params%nstates, ldim(1), smpd)
         call gen_ortho_reprojs4viz(params, spproj)
         do state = 1, params%nstates
             call seed_vols(state)%kill

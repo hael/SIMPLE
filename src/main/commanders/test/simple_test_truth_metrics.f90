@@ -26,7 +26,7 @@ use simple_test_gate,       only: test_gate
 implicit none
 
 public :: dock_both_hands, compare_to_truth, validate_reconstructed_volume, pair_pose_error, add_gaussian_blob
-public :: sym_pair_pose_error
+public :: sym_pair_pose_error, published_final_fsc_matches
 public :: match_states, adjusted_rand_index, mapped_accuracy, accuracy_null, collapsed_accuracy, population_errors
 public :: match_maps, rot_angle, carry_pose, group_errors, group_operators, axis_operator, discrimination
 public :: finite_min, offdiag, maps_distinct, state_recalls, farthest_truth_error
@@ -34,6 +34,82 @@ private
 #include "simple_local_flags.inc"
 
 contains
+
+    !> Independently sum Fourier shell cross/powers from the two delivered real-space pairs.
+    !! The full-box masked column is measured by applying the mask read back from the report.
+    logical function published_final_fsc_matches(dir,state,box,smpd) result(ok)
+        use simple_final_halfmaps, only: final_fsc_valid
+        use simple_string_utils, only: int2str_pad
+        use simple_defs_fname, only: FINAL_STATE_FBODY
+        type(string), intent(in) :: dir
+        integer, intent(in) :: state, box
+        real, intent(in) :: smpd
+        class(image), allocatable :: a,b,mask
+        type(string) :: stem, auto, pair, report
+        real(dp) :: sums(3,box/2),expected(box/2,3)
+        complex(dp) :: x,y
+        integer :: col,h,k,l,j,u,io,py,pz
+        real :: row(5)
+        character(len=512) :: line
+        ok = final_fsc_valid(dir,state,box,smpd)
+        if( .not.ok ) return
+        allocate(a,b,mask)
+        stem = dir//'/'//FINAL_STATE_FBODY//int2str_pad(state,2)
+        report = stem//'_fsc.tsv'
+        open(newunit=u,file=report%to_char(),status='old',action='read')
+        auto = stem
+        do
+            read(u,'(A)') line
+            if( index(line,'# automsk_even=') == 1 .and. index(line,'_automsk_even_unfil') > 0 ) auto = stem//'_automsk'
+            if( line(1:1) /= '#' ) exit
+        enddo
+        call mask%new([box,box,box],smpd)
+        call mask%read(stem//'_fsc_density_mask.mrc')
+        do col=1,3
+            pair = stem//'_fullbox'
+            if( col == 3 ) pair = auto
+            call a%new([box,box,box],smpd)
+            call b%new([box,box,box],smpd)
+            call a%read(pair//'_even_unfil.mrc')
+            call b%read(pair//'_odd_unfil.mrc')
+            if( col == 2 )then
+                call a%mul(mask)
+                call b%mul(mask)
+            endif
+            call a%fft
+            call b%fft
+            sums = 0._dp
+            do pz=1,box
+                l = modulo(pz-1+box/2,box)-box/2
+                do py=1,box
+                    k = modulo(py-1+box/2,box)-box/2
+                    do h=0,box/2
+                        j = nint(sqrt(real(h*h + k*k + l*l,dp)))
+                        if( j < 1 .or. j > box/2 ) cycle
+                        x = a%get_cmat_at(h+1,py,pz)
+                        y = b%get_cmat_at(h+1,py,pz)
+                        sums(:,j) = sums(:,j) + [real(x*conjg(y),dp), abs(x)**2, abs(y)**2]
+                    enddo
+                enddo
+            enddo
+            expected(:,col) = 0._dp
+            do j=1,box/2
+                if( min(sums(2,j),sums(3,j)) > 0._dp ) expected(j,col) = sums(1,j)/sqrt(sums(2,j)*sums(3,j))
+            enddo
+        enddo
+        do j=1,box/2
+            read(u,*,iostat=io) row
+            if( io /= 0 )then
+                ok = .false.
+                exit
+            endif
+            if( maxval(abs(row(3:5)-expected(j,:))) > 2.e-5_dp ) ok = .false.
+        enddo
+        close(u)
+        call a%kill
+        call b%kill
+        call mask%kill
+    end function published_final_fsc_matches
 
     !> the error of the defocus fit (fdx, fdy) against the truth of the other item whose truth lies farthest
     !! from item i's (tdx, tdy), each truth one record of truths, the astigmatic axes unordered as in the

@@ -178,7 +178,8 @@ contains
         use simple_state_weight_set,    only: state_weight_set
         use simple_eo_partition,        only: eo_transaction
         use simple_rnd,                 only: has_global_seed, rnd_run_seed, seed_rnd_fixed, unset_run_seed
-        use simple_refine3D_fnames,     only: refine3D_state_sweep_fname
+        use simple_final_halfmaps,      only: final_fsc_valid
+        use simple_refine3D_fnames,     only: refine3D_state_sweep_fname, refine3D_state_vol_fname
         use simple_syslib,              only: simple_getcwd, simple_chdir, simple_abspath
         use simple_refine3D_provenance, only: refine3D_provenance, rebind_reference_set, REFSET_OK, REFSET_LEGACY
         use simple_refine3D_flex_init,  only: refine3D_flex_init_policy, run_refine3D_flex_init
@@ -328,6 +329,13 @@ contains
         do k = 1, nstates
             if( .not. parent%isthere_in_osout('vol', states(k)) ) cycle
             call parent%get_vol('vol', states(k), map, smpd, box)
+            if( any(sel(:,k) .and. eo_given == 0.) .and. any(sel(:,k) .and. eo_given == 1.) )then
+                if( basename(work_projfiles(k)) /= prg%to_char()//'_state'//int2str_pad(states(k),2)//'.simple' .or. &
+                    &map /= child_dirs(k)//'/'//refine3D_state_vol_fname(1) ) &
+                    &THROW_HARD('final half-map set belongs to another sweep child')
+                if( .not.final_fsc_valid(child_dirs(k),1,box,smpd) ) &
+                    &THROW_HARD('incomplete final FSC for sweep state '//int2str(states(k)))
+            endif
             call record%new(map, 'reference', msg)
             status = record%validate_reference_set(fsc, l_support, msg)
             call record%kill
@@ -641,7 +649,7 @@ contains
         ! Reconstruct all eligible particles at native sampling. The shared helper
         ! owns the support map, project registration and final products.
         call calc_final_rec(params, spproj, params%projfile, cline, xrec3D, &
-            &l_postprocess=.true., lp_snapshot=params%res_target)
+            &particle_final=.true., l_postprocess=.true., lp_snapshot=params%res_target)
         call spproj%read_segment('cls3D',  params%projfile)
         call spproj%read_segment('ptcl3D', params%projfile)
         call spproj%read_segment('out', params%projfile)
@@ -1157,7 +1165,7 @@ contains
         ! reconstruction at native sampling,
         ! project registration, final products and reprojections
         call calc_final_rec(params, spproj, params%projfile, cline, xrec3D, &
-            &l_postprocess=.true., lp_snapshot=params%lpstop)
+            &particle_final=.true., l_postprocess=.true., lp_snapshot=params%lpstop)
         call gui_comm%add_metadata(spproj, oritype='cls3D', stage=0, selection=.true.)
         call spproj%kill
         call states_ctrl%kill
@@ -1277,7 +1285,7 @@ contains
         call renumber_states()
         ! the final maps, from every active row as assigned, at native sampling and without postprocessing
         call calc_final_rec(params, work_proj, params%projfile, work_cline, xrec3D, &
-            &l_postprocess=.false., lp_snapshot=params%lpstop)
+            &particle_final=.false., l_postprocess=.false., lp_snapshot=params%lpstop)
         call write_final_maps()
         call commit()
         if( l_gui_comm_active ) call gui_comm%add_metadata(spproj, oritype='cls3D', stage=0, selection=.true.)
@@ -1982,7 +1990,7 @@ contains
             ! the shared ending (simple_final_rec): final all-particle
             ! reconstruction at native sampling, project registration, final products and reprojections
             call calc_final_rec(params, spproj, params%projfile, cline, xrec3D, &
-                &l_postprocess=.true., lp_snapshot=params%lpstop)
+                &particle_final=.true., l_postprocess=.true., lp_snapshot=params%lpstop)
         end subroutine reconstruct_all_particles_volumes
 
     end subroutine exec_classify3D_refs

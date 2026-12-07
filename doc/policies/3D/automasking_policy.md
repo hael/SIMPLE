@@ -132,8 +132,7 @@ masking. It reports the FSC of the prior-free base halves on their installed
 support. A shared mask can still bias that FSC; the method is therefore
 reported explicitly rather than presented as a solvent-corrected curve.
 
-Every resolution report includes an `FSC MODE` record with the support kind
-(`support=sphere`, `density`, `explicit`, or `mixed`; never `nu`).
+Refinement resolution reports include an `FSC MODE` record for the support used by the measured pair. Native final reports can also name the selected NU or order support.
 
 ## NU evidence validity
 
@@ -172,6 +171,38 @@ reconstruction takes all of its mask settings (`automsk`, the NU
 continues from, never from the calling workflow's parameters (maintainer,
 2026-11-21): under `solve3D` that is the last stage's, so a run that ends before
 the stage at which the requested mask starts ships on spherical support.
+
+### Native particle-final half-maps and FSCs
+
+For each state rebuilt from particles in both halves, the final assembly also
+cold-solves the same reduced observations over the full box. Both solves use
+the final PCG budget and tolerance. For an add-on, the saved reduction includes
+the frozen term. The full-box solve has an identity real-space window. The
+ordinary `automsk=no` final still uses the `mskdiam` sphere or the explicit
+`mskfile` when supplied.
+
+`rec_final_stateNN_fsc.tsv` records the two prior-free pairs and one row per
+native Fourier shell. Its three FSC columns are
+
+| Column | Real-space inputs to the Fourier transforms |
+| --- | --- |
+| `fullbox_unmasked` | The delivered `_fullbox_even_unfil.mrc` and `_fullbox_odd_unfil.mrc` halves. |
+| `fullbox_density_masked` | The same halves, each multiplied once by `_fsc_density_mask.mrc`. |
+| `automsk` | The delivered halves solved on the last stage’s realized support, scored directly. |
+
+A density-supported solve supplies its exact window for the second curve.
+Other supports use a conservative density envelope derived from the full-box
+half-map average. The report identifies the realized support for the third
+curve, its window or spherical radius, and the scoring mask’s file digest.
+The ordinary automsk filenames end in `_even_unfil.mrc` and `_odd_unfil.mrc`.
+If a bootstrap acquires its density window during ML replay, the separate
+prior-free solve uses `_automsk_even_unfil.mrc` and `_automsk_odd_unfil.mrc`.
+
+The TSV is published after validating the halves, masks, native sampling and
+shells. It is available with `postprocess=no`. For a state sweep, look up the
+parent state in `refine3D_state_sweep.txt` and open
+`rec_final_state01_fsc.tsv` in the named child directory. Paths in the TSV
+are relative to that directory.
 
 ## Validation criteria (`automsk=nu`, 2026-09-17; `density` and `order` 2026-11-21)
 

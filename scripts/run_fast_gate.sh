@@ -43,6 +43,7 @@ PY=$(sed -n 's/^SIMPLE_PYTHON3:INTERNAL=//p' "$BUILD/CMakeCache.txt")
 "$PY" "$ROOT/scripts/check_descr.py" "$ROOT" || exit 1
 "$PY" "$ROOT/scripts/check_flex_dag.py" "$ROOT" || exit 1
 "$PY" "$ROOT/scripts/check_guide_imports.py" "$ROOT" || exit 1
+"$PY" "$ROOT/scripts/check_final_rec_cleanup.py" || exit 1
 "$PY" "$ROOT/scripts/check_cli_chain.py" "$ROOT" || exit 1
 "$PY" "$ROOT/scripts/check_submodule_linkage.py" "$ROOT" || exit 1
 # The nightly build broke twice on commits that left out a new source file

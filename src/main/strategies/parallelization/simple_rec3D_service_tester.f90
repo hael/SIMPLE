@@ -20,7 +20,7 @@ use simple_commanders_rec,              only: commander_rec3D
 use simple_state_weight_set,            only: state_weight_set
 use simple_trail_chain_manifest,        only: trail_chain_manifest, TRAIL_MANIFEST_OK
 use simple_refine3D_fnames,             only: refine3D_state_vol_fname, refine3D_rec_trail_manifest_fname
-use simple_test_truth_metrics,          only: compare_to_truth
+use simple_test_truth_metrics,          only: compare_to_truth, published_final_fsc_matches
 use simple_test_flex_phantom_fixture, only: create_flex_pca_phantom_fixture, build_flex_pca_phantom_project, &
     &FLEX_PHANTOM_BOX, FLEX_PHANTOM_NPTCLS, FLEX_PHANTOM_SMPD, FLEX_PHANTOM_MSKDIAM
 use simple_error,                       only: simple_exception
@@ -56,6 +56,7 @@ contains
         call test_trailing_weight_identity()
         call test_empty_state_carried()
         call test_request_settings()
+        call test_final_shell_geometry()
         call test_native_final_support()
         call simple_chdir(root)
         call leave_fixture(cwd_saved, root, nfail0)
@@ -225,18 +226,58 @@ contains
         call cline%kill
     end subroutine run_rec3D
 
+    ! A real cosine at each of the independent axial frequencies gives one exact
+    ! correlation per shell. Flip the sign beyond shell 16 to plant the crossing.
+    subroutine test_final_shell_geometry()
+        use simple_halfmap_diagnostics, only: evaluate_halfmap_pair, halfmap_diagnostics_result
+        class(image), allocatable :: even,odd
+        type(halfmap_diagnostics_result) :: diag
+        complex, allocatable :: spectrum(:,:,:)
+        integer :: box,k
+        real :: smpd
+        allocate(even,odd)
+        do box=24,48,24
+            smpd = 48./real(box)
+            allocate(spectrum(box/2+1,box,box),source=(0.,0.))
+            spectrum(:,1,1) = (1.,0.)
+            call even%new([box,box,box],smpd)
+            call even%set_cmat(spectrum)
+            call even%ifft
+            do k=17,box/2
+                spectrum(k+1,1,1) = (-1.,0.)
+            enddo
+            call odd%new([box,box,box],smpd)
+            call odd%set_cmat(spectrum)
+            call odd%ifft
+            call evaluate_halfmap_pair(1,even,odd,diag,with_cfar=.false.)
+            call assert_int(box/2,size(diag%fsc),'FSC contains every measured shell')
+            call assert_true(abs(diag%res(box/2)-2.*smpd) < 1.e-6,'finest shell is the measured Nyquist')
+            call assert_true(all(abs(diag%threshold_res-48./min(16,box/2)) < 1.e-6),&
+                &'both thresholds use the planted crossing, or the last shell if above through Nyquist')
+            call odd%copy(even)
+            call odd%mul(-1.)
+            call evaluate_halfmap_pair(1,even,odd,diag,with_cfar=.false.)
+            call assert_true(all(diag%threshold_res == 0.),'neither threshold reached is recorded as absent')
+            deallocate(spectrum)
+        enddo
+        call even%kill
+        call odd%kill
+        call diag%kill
+    end subroutine test_final_shell_geometry
+
     !> No-ML ending on a native grid: each state's native mask must reproduce its
     !! prior-free halves when installed explicitly on an independent reconstruction.
     subroutine test_native_final_support()
         use simple_parameters, only: parameters
         use simple_final_rec, only: calc_final_rec
+        use simple_final_halfmaps, only: final_fsc_valid
         use simple_fileio, only: file_exists
-        use simple_defs_fname, only: NU_ENVMASK_FBODY, AUTOMASK_FBODY, MRC_EXT
         class(parameters), allocatable :: params
         class(sp_project), allocatable :: project
         class(cmdline), allocatable    :: stage
         type(commander_rec3D)          :: rec
-        type(string)                   :: mask, half
+        class(image), allocatable      :: ones
+        type(string)                   :: mask, half, stem
         character(len=2)               :: state_id
         character(len=16)              :: args(5)
         integer :: i, state
@@ -246,26 +287,92 @@ contains
         params%nstates  = NSTATES
         params%nthr     = NTHR
         params%mskdiam  = FLEX_PHANTOM_MSKDIAM
-        params%box_crop = FLEX_PHANTOM_BOX
+        params%box = FLEX_PHANTOM_BOX
+        params%smpd = FLEX_PHANTOM_SMPD
+        params%box_crop = FLEX_PHANTOM_BOX / 2
+        params%smpd_crop = 2. * FLEX_PHANTOM_SMPD
+        params%postprocess = 'no'
         call stage%set('automsk', 'nu')
         call stage%set('filt_mode', 'nonuniform')
         call stage%set('ml_reg', 'no')
-        call calc_final_rec(params, project, string('phantom.simple'), stage, rec, .false., CORR_LP)
+        call calc_final_rec(params, project, string('phantom.simple'), stage, rec, .true., CORR_LP, particle_final=.true.)
+        call assert_false(final_fsc_valid(string('.'),1,params%box_crop,params%smpd_crop), &
+            &'cropped geometry cannot validate a native final report')
+        call assert_false(final_fsc_valid(string('.'),1,params%box,params%smpd_crop), &
+            &'equal dimensions with the wrong pixel size cannot validate a native final report')
+        allocate(ones)
+        call ones%new([params%box,params%box,params%box],params%smpd)
+        ones = 1.
+        call ones%write(string('ones.mrc'))
+        call ones%kill
         args = [character(len=16) :: '1','oracle_mask.mrc','cc','no','5']
         do state = 1, NSTATES
             write(state_id,'(I2.2)') state
-            mask = NU_ENVMASK_FBODY//state_id//MRC_EXT
-            if( .not. file_exists(mask) ) mask = AUTOMASK_FBODY//state_id//MRC_EXT
+            stem = 'rec_final_state'//state_id
+            call assert_true(published_final_fsc_matches(string('.'),state,params%box,params%smpd), &
+                &'three final FSCs agree with independent shell sums from the published native halves')
+            ! Other state replays can replace public envelope files. Use the installed window saved for this state.
+            if( file_exists(stem//'_automsk_window.mrc') )then
+                mask = stem//'_automsk_window.mrc'
+            else
+                mask = stem//'_fsc_density_mask.mrc'
+            endif
             call simple_copy_file(mask, string('oracle_mask.mrc'))
-            half = state_map_fname(state, '_even_unfil')
-            call simple_copy_file(half, half//'.native')
-            half = state_map_fname(state, '_odd_unfil')
-            call simple_copy_file(half, half//'.native')
             args(1) = state_id
-            call run_rec3D(.false., [character(len=12) :: 'state','mskfile','objfun','ml_reg','maxits_rec'], args)
-            call assert_true(files_identical(half, half//'.native'), 'native odd half matches explicit-mask solve')
-            half = state_map_fname(state, '_even_unfil')
-            call assert_true(files_identical(half, half//'.native'), 'native even half matches explicit-mask solve')
+            args(2) = 'oracle_mask.mrc'
+            call run_rec3D(.false., [character(len=12) :: 'state','mskfile','objfun','ml_reg','maxits_rec','automsk'], &
+                &[args,'no              '])
+            half = state_map_fname(state,'_odd_unfil')
+            call assert_true(files_identical(half,stem//'_odd_unfil.mrc'),'published native odd matches explicit-mask solve')
+            half = state_map_fname(state,'_even_unfil')
+            call assert_true(files_identical(half,stem//'_even_unfil.mrc'),'published native even matches explicit-mask solve')
+            args(2) = 'ones.mrc'
+            call run_rec3D(.false., [character(len=12) :: 'state','mskfile','objfun','ml_reg','maxits_rec','automsk'], &
+                &[args,'no              '])
+            call assert_true(files_identical(half,stem//'_fullbox_even_unfil.mrc'),'full-box even equals CLI all-ones solve')
+            half = state_map_fname(state,'_odd_unfil')
+            call assert_true(files_identical(half,stem//'_fullbox_odd_unfil.mrc'),'full-box odd equals CLI all-ones solve')
+        enddo
+        ! The ordinary automsk=no sphere and the full-box inverse differ outside the sphere.
+        call stage%set('automsk','no')
+        call stage%set('filt_mode','none')
+        call calc_final_rec(params, project, string('phantom.simple'), stage, rec, .true., CORR_LP, particle_final=.true.)
+        call assert_true(published_final_fsc_matches(string('.'),1,params%box,params%smpd), &
+            &'sphere final publishes three reproducible FSCs')
+        block
+            real, allocatable :: voxels(:,:,:)
+            call ones%new([params%box,params%box,params%box],params%smpd)
+            do i=1,2
+                half = string('rec_final_state01')//trim(merge('_even','_odd ',i==1))//'_unfil.mrc'
+                call ones%read(half)
+                voxels = ones%get_rmat()
+                call assert_true(all(voxels(1:3,1:3,1:3) == 0.),'sphere excludes the corner')
+                half = string('rec_final_state01_fullbox')//trim(merge('_even','_odd ',i==1))//'_unfil.mrc'
+                call ones%read(half)
+                voxels = ones%get_rmat()
+                call assert_true(maxval(abs(voxels(1:3,1:3,1:3))) > 1.e-9,'full-box solve retains exterior density')
+            enddo
+            call ones%kill
+        end block
+        ! With ML and no lagged map the primary base bootstraps on a sphere, while
+        ! the replay acquires a density envelope. Cold-solve the third FSC's pair on it.
+        call make_project('bootstrap_density', [(conformer(i),i=1,FLEX_PHANTOM_NPTCLS)])
+        params%box_crop = params%box
+        call stage%set('automsk','density')
+        call stage%set('ml_reg','yes')
+        call stage%set('objfun','euclid')
+        call calc_final_rec(params, project, string('phantom.simple'), stage, rec, .true., CORR_LP, particle_final=.true.)
+        stem = 'rec_final_state01'
+        call assert_true(published_final_fsc_matches(string('.'),1,params%box,params%smpd), &
+            &'bootstrap density FSC uses the separate supported pair')
+        call simple_copy_file(stem//'_fsc_density_mask.mrc',string('oracle_mask.mrc'))
+        args = [character(len=16) :: '1','oracle_mask.mrc','euclid','yes','5']
+        call run_rec3D(.false., [character(len=12) :: 'state','mskfile','objfun','ml_reg','maxits_rec','automsk'], &
+            &[args,'no              '])
+        do i=1,2
+            half = trim(merge('_even','_odd ',i==1))//'_unfil'
+            call assert_true(files_identical(state_map_fname(1,half%to_char()),stem//'_automsk'//half//'.mrc'), &
+                &'separately published density half matches its explicit-mask cold solve')
         enddo
         call stage%kill
         call project%kill

@@ -17,8 +17,8 @@ logical, parameter :: DEBUG_HERE  = .false.
 ! (never by a user): they are outside the generated argument vocabulary, so a
 ! worker that parsed them would stop, and they are not provenance. Job
 ! descriptions (worker scripts, jobproc records) never carry them.
-character(len=*), parameter :: INPROCESS_KEYS(6) = [character(len=14) :: &
-    &'trail_seed', 'frozen_seed', 'frozen_rec', 'frozen_carry', 'addon_manifest', 'native_support']
+character(len=*), parameter :: INPROCESS_KEYS(7) = [character(len=14) :: &
+    &'trail_seed', 'frozen_seed', 'frozen_rec', 'frozen_carry', 'addon_manifest', 'native_support', 'final_halfmaps']
 
 !> cmdarg key/value pair command-line type
 type cmdarg
