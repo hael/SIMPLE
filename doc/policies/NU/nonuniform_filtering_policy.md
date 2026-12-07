@@ -278,7 +278,8 @@ Mask ownership is strict:
 
 - spherical `mskdiam` support defines the NU objective domain
 - `nu_envmask3D_stateNN.mrc` is generated from NU evidence under active
-  automasking; `automsk=nu` uses it for the NU background and matching references when valid
+  automasking; `automsk=nu` uses it for the NU background and matching references when valid, and
+  the file is removed whenever it is not that mask (`density`, `order`, invalid `nu`)
 - density-derived `automask3D_stateNN.mrc` is generated during volume assembly
   when automasking is active and is
   applied to the `_nu_filt` references under `automsk=density` (2026-09-13)

@@ -156,7 +156,8 @@ mask invalid and selects the density fallback.
 ## Artifacts and compatibility
 
 - `automask3D_stateNN.mrc`: conservative density envelope and fallback
-- `nu_envmask3D_stateNN.mrc`: NU-evidence envelope
+- `nu_envmask3D_stateNN.mrc`: NU-evidence envelope, kept only under `automsk=nu` when valid (removed under
+  `density` and `order`, where it is not applied)
 - `order_envmask3D_stateNN.mrc`: order mask (density envelope times the ordered-density envelope), `automsk=order`
 - `*_support.txt` records the support kind installed by PCG. A native final
   envelope shared by base and replay also records `frozen_support=yes`, including

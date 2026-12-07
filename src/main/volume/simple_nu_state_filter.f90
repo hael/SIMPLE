@@ -148,7 +148,8 @@ contains
             endif
         else if( trim(params%automsk).ne.'no' )then
             ! evidence envelope from the live unaries: background and reference mask under automsk=nu when
-            ! valid (density fallback), a diagnostic under automsk=density; null regime per set_nu_evidence_null_shell
+            ! valid (density fallback); its file stays only when it is the mask in force; null regime per
+            ! set_nu_evidence_null_shell
             if( L_BENCH_GLOB ) t_envmask = tic()
             if( l_constrained ) call set_nu_evidence_null_shell(density_envelope, envelope_core, envelope_dilated, base_support)
             nu_envmask_file = string(NU_ENVMASK_FBODY)//int2str_pad(state,2)//string(MRC_EXT)
@@ -160,8 +161,8 @@ contains
                 write(logfhandle,'(A,I0)') &
                     &'>>> NU BACKGROUND: COARSEST CANDIDATE OUTSIDE THE NU EVIDENCE ENVELOPE, STATE ', state
             else
+                if( file_exists(nu_envmask_file) ) call del_file(nu_envmask_file)
                 if( trim(params%automsk) == 'nu' )then
-                    if( file_exists(nu_envmask_file) ) call del_file(nu_envmask_file)
                     write(logfhandle,'(A,I0,A)') '>>> NU BACKGROUND: STATE ', state, &
                         &', NU evidence envelope unavailable or invalid; using density fallback'
                 endif

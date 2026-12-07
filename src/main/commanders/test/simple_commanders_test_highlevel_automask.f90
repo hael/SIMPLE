@@ -85,9 +85,8 @@ module subroutine exec_test_automask_modes( self, cline )
                 mask_fname = ORDER_ENVMASK_FBODY//int2str_pad(1,2)//MRC_EXT
                 call read_mode_mask(mask_fname, 'order mask', 'order off, density')
         end select
-        ! each folder keeps only its own mode's mask: the state filter writes the others as diagnostics
+        ! each folder keeps only its own mode's mask: the state filter writes the density envelope in every mode
         if( imode /= 1 ) call del_mask(string(AUTOMASK_FBODY//int2str_pad(1,2)//MRC_EXT))
-        if( imode /= 2 ) call del_mask(string(NU_ENVMASK_FBODY//int2str_pad(1,2)//MRC_EXT))
         call simple_chdir(cwd)
         call calc_mask_metrics(even_lp, odd_lp, masks(imode), params%msk_crop, metrics(imode))
         call corrected_res(masks(imode), res05(imode), res0143(imode))
