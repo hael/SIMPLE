@@ -24,7 +24,7 @@ contains
         call postprocess%new(&
         &'postprocess',&                                                      ! name
         &'Classical and locally filtered displays of a reconstructed state',& ! summary
-        &'Writes _pproc and _lp. With prior-free halves and a usable FSC crossing, also writes _pproc_nu and _pproc_nu_locres. The per-state density envelope windows the Guinier fit. Frozen support clips all displays after filtering.',& ! help
+        &'Writes _pproc and _lp. With prior-free halves and a usable FSC crossing, also writes _pproc_nu. The per-state density envelope windows the Guinier fit. Frozen support clips all displays after filtering.',& ! help
         &'simple_exec',&                                                      ! executable
         &.true., &
         &visibility=UI_VIS_STANDARD, display_name='Post-process Density Map') ! requires sp_project

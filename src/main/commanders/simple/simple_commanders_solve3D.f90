@@ -262,7 +262,7 @@ contains
                     &cline_refine3D%get_iarg('box_crop')
             endif
             ! Probabilistic search
-            call exec_refine3D(params, istage, xrefine3D)
+            call exec_refine3D(xrefine3D)
             call save_stage_volumes(params, istage, cline_refine3D%get_iarg('endit'), initializer=self%initializer)
             ! Symmetrization
             if( istage == solve3D_symsrch_stage(l_srch4symaxis) )then
@@ -1406,7 +1406,7 @@ contains
             if( l_starts .and. istage == 1 )then
                 call exec_stage1_starts
             else
-                call exec_refine3D(params, istage, xrefine3D)
+                call exec_refine3D(xrefine3D)
                 call save_stage_volumes(params, istage, cline_refine3D%get_iarg('endit'), initializer=.false.)
             endif
             call print_states(params, istage)
@@ -1848,7 +1848,7 @@ contains
             write(logfhandle,'(A,I0,A,I0,A,F7.3,A)') '>>> SOLVE3D_ADDON REGISTRATION PASS BEFORE STAGE ', istage_here, &
                 &': GLOBAL PROB, NSPACE ', cline_refine3D%get_iarg('nspace'), ', LP ', cline_refine3D%get_rarg('lp'), ' A'
             call flush(logfhandle)
-            call exec_refine3D(params, istage_here, xrefine3D)
+            call exec_refine3D(xrefine3D)
             call print_states(params, istage_here)
         end subroutine addon_register_pass
 
@@ -2238,11 +2238,12 @@ contains
         end subroutine reset_ptcl3D_from_ptcl2D_selection
 
         !> Stage 1 from params%nstarts random starts (nstarts > 1). Each start's run directory is stashed; the stage maps
-        !! are docked and weighted by their mutual agreement; the best start's files and poses continue, its
-        !! volumes replaced by the weighted average of the starts in its frame. The stashes are left for inspection.
+        !! are docked and weighted by their mutual agreement; the best start's files and poses continue, its volumes
+        !! and displays replaced by the weighted average of the starts in its frame. The stage map is that average's
+        !! display; the stashes are removed, the weights stay in the report.
         subroutine exec_stage1_starts
             type(solve3D_starts), allocatable :: starts
-            type(string) :: snapshot, vols(5)
+            type(string) :: snapshot, vols(10)
             real         :: smpd1, lp1
             integer      :: istart
             allocate(starts)
@@ -2263,23 +2264,29 @@ contains
                     call spproj%write_segment_inside(params%oritype, params%projfile)
                     call generate_random_volumes(params, solve3D_stage_box_crop(params, 1), smpd1, cline_refine3D)
                 endif
-                call exec_refine3D(params, 1, xrefine3D)
+                call exec_refine3D(xrefine3D)
                 call starts%stash(istart)
                 call starts%keep_cline(istart, cline_refine3D)
             enddo
-            snapshot = add2fbody(refine3D_state_vol_fname(1), string(MRC_EXT), '_stage01')
-            snapshot = add2fbody(snapshot, MRC_EXT, LP_SUFFIX)
+            snapshot = refine3D_state_vol_fname(1)
             call starts%score(snapshot, smpd1, lp1, params%mskdiam)
             call starts%restore(starts%get_ref())
             call starts%give_cline(starts%get_ref(), cline_refine3D)
-            call save_stage_volumes(params, 1, cline_refine3D%get_iarg('endit'), initializer=.false.)
-            vols(1) = refine3D_state_vol_fname(1)
-            vols(2) = refine3D_state_halfvol_fname(1, 'even')
-            vols(3) = refine3D_state_halfvol_fname(1, 'odd')
-            vols(4) = refine3D_state_halfvol_fname(1, 'even', unfil=.true.)
-            vols(5) = refine3D_state_halfvol_fname(1, 'odd',  unfil=.true.)
+            ! the references of stage 2 and the displays; the NU maps exist only when NU filtering runs in stage 1
+            vols(1)  = snapshot
+            vols(2)  = refine3D_state_halfvol_fname(1, 'even')
+            vols(3)  = refine3D_state_halfvol_fname(1, 'odd')
+            vols(4)  = refine3D_state_halfvol_fname(1, 'even', unfil=.true.)
+            vols(5)  = refine3D_state_halfvol_fname(1, 'odd',  unfil=.true.)
+            vols(6)  = add2fbody(snapshot, MRC_EXT, PPROC_SUFFIX)
+            vols(7)  = add2fbody(snapshot, MRC_EXT, PPROC_NU_SUFFIX)
+            vols(8)  = add2fbody(snapshot, MRC_EXT, NUFILT_SUFFIX)
+            vols(9)  = add2fbody(vols(2),  MRC_EXT, NUFILT_SUFFIX)
+            vols(10) = add2fbody(vols(3),  MRC_EXT, NUFILT_SUFFIX)
             call starts%blend(snapshot, vols, smpd1, lp1, params%mskdiam)
+            call save_stage_volumes(params, 1, cline_refine3D%get_iarg('endit'), initializer=.false.)
             call starts%write_report
+            call starts%remove_stashes
             call starts%kill
             deallocate(starts)
             call snapshot%kill

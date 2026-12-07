@@ -608,8 +608,10 @@ contains
         type(string)                     :: fname_even, fname_odd, fname_even_unfil, fname_odd_unfil, fname_vol, fname_fsc, raw_fname
         type(string)                     :: fname_restxt, eonames(2)
         type(nu_iteration_display), allocatable :: display
-        logical                          :: l_want_display, l_classical, l_live_display, write_lp
+        logical                          :: l_want_display, l_classical, l_live_display
         type(string)                     :: display_stem
+        character(len=16), parameter     :: ITER_DISPLAYS(2) = [character(len=16) :: PPROC_SUFFIX, PPROC_NU_SUFFIX]
+        integer                          :: i_display
         type(halfmap_diagnostics_result) :: hm_diag
         real,             allocatable    :: fsc(:), res0143s(:), res05s(:), cfars(:), align_lps(:)
         real,             allocatable    :: realized_fractions(:), update_weights(:), chain_weights(:), current_scales(:)
@@ -650,10 +652,8 @@ contains
         l_native_support = cline%defined('native_support')
         l_refinement = .false.
         if( present(refinement) ) l_refinement = refinement
-        write_lp = .not. (l_refinement .and. params%stage > 0 .and. cline%defined('bfac') .and. params%bfac == 0.)
         l_classical = deliver_display .and. params%postprocess == 'yes'
-        l_want_display = l_classical .and. params%l_nonuniform .and. &
-            &(.not. l_refinement .or. params%nu_iter_display == 'yes')
+        l_want_display = l_classical .and. params%l_nonuniform
         call validate_rec_common(params)
         ! m_estimator=flex: masses come from the state weight set (its members)
         l_weighted = params%l_m_estimator_flex
@@ -754,13 +754,8 @@ contains
         do state = 1, params%nstates
             ! state= reconstructs that state alone: the other states' parts are empty by construction
             if( params%l_state_defined .and. state /= params%state ) cycle
+            ! one display set per state, under the state map's stem; keepvol=yes also numbers it per iteration
             display_stem = refine3D_state_vol_fname(state)
-            if( l_refinement )then
-                display_stem = refine3D_iter_vol_fname(state,params%which_iter)
-                if( params%which_iter > 1 .and. params%keepvol == 'no' ) &
-                    &call remove_display_products(refine3D_iter_vol_fname(state,params%which_iter-1),.false.)
-                call remove_display_products(display_stem,.false.)
-            endif
             l_live_display = .false.
             ! dropped states: a state without particles, while
             ! another state has some, is dropped for this iteration and its previous maps are
@@ -784,6 +779,8 @@ contains
                     cycle
                 endif
             endif
+            ! a rebuilt state gets new displays; a dropped state above keeps the ones carried with its maps
+            if( l_refinement ) call remove_display_products(display_stem,.false.)
             ! l_sample_seed: no chain yet, so the chain is seeded from the current
             ! sample at full mass and this iteration ships the current sample's map;
             ! l_chain_carry: a sample below 0.001 of the state, so the chain carries
@@ -982,7 +979,6 @@ contains
                     allocate(display)
                     l_live_display = .true.
                     display%stem = display_stem
-                    display%write_lp = write_lp
                     display%mirror = .not. l_refinement .and. (.not. cline%defined('mirr') .or. params%mirr /= 'no')
                     display%current_density = params%l_ml_reg .and. l_state_support .and. .not. l_base_support_constrained
                     display%fsc = fsc
@@ -1004,16 +1000,16 @@ contains
                 &eonames, fname_fsc, align_lps(state))
             if( l_classical .and. .not. l_live_display )then
                 call postprocess_volume_from_files(fname_vol,fname_fsc,params%box_crop,params%smpd_crop,params,cline, &
-                    &state,.not. l_refinement .and. .not. params%l_nonuniform,display_stem,display_mask_kind,l_refinement,write_lp)
+                    &state,.not. l_refinement .and. .not. params%l_nonuniform,display_stem,display_mask_kind,l_refinement,write_lp=.false.)
             endif
-            if( l_classical .and. l_refinement )then
-                call simple_copy_file(add2fbody(display_stem,MRC_EXT,PPROC_SUFFIX),add2fbody(fname_vol,MRC_EXT,PPROC_SUFFIX))
-                ! The unnumbered LP is also exposed to the GUI. At B=0 the classical map supplies it.
-                if( write_lp )then
-                    call simple_copy_file(add2fbody(display_stem,MRC_EXT,LP_SUFFIX),add2fbody(fname_vol,MRC_EXT,LP_SUFFIX))
-                else
-                    call simple_copy_file(add2fbody(display_stem,MRC_EXT,PPROC_SUFFIX),add2fbody(fname_vol,MRC_EXT,LP_SUFFIX))
-                endif
+            if( l_classical .and. params%l_nonuniform .and. .not. l_live_display ) write(logfhandle,'(A)') &
+                &log_item('NU DISPLAY', 'state '//int2str(state)//' skipped: no usable FSC crossing')
+            if( l_classical .and. l_refinement .and. params%keepvol == 'yes' )then
+                do i_display = 1,size(ITER_DISPLAYS)
+                    if( file_exists(add2fbody(display_stem,MRC_EXT,trim(ITER_DISPLAYS(i_display)))) ) &
+                        &call simple_copy_file(add2fbody(display_stem,MRC_EXT,trim(ITER_DISPLAYS(i_display))), &
+                        &add2fbody(refine3D_iter_vol_fname(state,params%which_iter),MRC_EXT,trim(ITER_DISPLAYS(i_display))))
+                enddo
             endif
             call write_output_diagnostics(state, 'distributed', time_map_output, time_fsc_output, time_nu_filter)
             if( L_BENCH_GLOB )then

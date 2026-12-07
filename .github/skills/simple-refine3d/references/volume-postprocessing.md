@@ -64,9 +64,12 @@ volumes it writes.
   matching low-pass refresh, convergence and sigma commit.
 - The distributed master runs per-state `postprocess` after assembly and
   registers state volumes and FSCs in `os_out`.
-- `solve3D` stage `_lp` snapshots are FSC-resolution diagnostics. Do not
-  replace their cutoff with the planned stage LP except as the existing fallback
-  when no valid FSC resolution is available.
+- A `solve3D` stage keeps only its last iteration's display, `_stageNN_pproc_nu`
+  with NU or `_stageNN_pproc` without; no stage `_lp` or other stage volume is
+  written. The final `rec_final_stateSS_raw_lp` is filtered to the measured
+  state FSC resolution; the planned stage LP is only the fallback.
+- No `_pproc_nu_locres` is written, standalone included: the display cutoff field
+  only filters `_pproc_nu`. The matching `_nu_locres` stays.
 
 ## Architecture Guardrails
 

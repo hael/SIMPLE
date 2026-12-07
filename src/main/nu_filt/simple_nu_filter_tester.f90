@@ -623,10 +623,10 @@ contains
     ! A density-clamped static competition is the oracle for display even when matching
     ! has no clamp and an admitted ML candidate. A rejected offer also exercises shared beta.
     subroutine test_static_display_winners()
-        type(image) :: even, odd, env, aux_even(1), aux_odd(1), density, locres, reference
+        type(image) :: even, odd, env, aux_even(1), aux_odd(1), density, reference
         type(nu_display_field) :: display
         integer(kind=NU_LABEL_KIND), allocatable :: static_labels(:,:,:)
-        real, allocatable :: static_density(:,:,:), static_cutoffs(:,:,:)
+        real, allocatable :: static_density(:,:,:)
         real(kind=c_float), pointer :: weights(:,:,:)
         real, parameter :: AUX_RES(2) = [4., 10.]
         integer :: i, old_threads
@@ -644,9 +644,6 @@ contains
         call set_nu_solvent_envelope(env)
         call optimize_nu_cutoff_finds()
         static_labels = filtmap
-        call get_nu_local_resolution_map(reference)
-        static_cutoffs = reference%get_rmat()
-        call reference%kill
         call nu_filter_vol(reference, even)
         static_density = reference%get_rmat()
         call cleanup_nu_filter()
@@ -661,11 +658,9 @@ contains
             call optimize_nu_cutoff_finds(display, env)
             call assert_true(any(filtmap /= static_labels), 'the matching and display fields differ on this fixture')
             call assert_int(0, count(display%labels /= static_labels), 'static winners give the standalone display labels')
-            call nu_display_maps(display, even, density, locres)
-            call assert_int(0, count(locres%get_rmat() /= static_cutoffs), 'static display cutoff values match fresh selection')
+            call nu_display_maps(display, even, density)
             call assert_int(0, count(density%get_rmat() /= static_density), 'static display density matches fresh composition')
             call density%kill
-            call locres%kill
             call cleanup_nu_filter()
         enddo
         call set_nu_filter_report(.true.)

@@ -77,7 +77,8 @@ contains
         call run_map(project, 'no_record', ref, bfac=0.)
         peak = maxval(abs(ref))
         call assert_true(peak > 1.e-4, 'the fallback retains the shared low-frequency signal')
-        call assert_true(file_exists(string('pair_pproc_nu_locres.mrc')), 'the base pair also produces the local-cutoff map')
+        call assert_true(file_exists(string('pair_pproc_nu.mrc')) .and. .not. file_exists(string('pair_pproc_nu_locres.mrc')), &
+            &'the base pair produces the NU density and no display cutoff map')
         call arr2file(curve, string('state.bin'))
         call project%add_fsc2os_out(string('state.bin'), STATE, BOX)
         call run_map(project, 'closed_form', actual, bfac=0.)
@@ -206,7 +207,6 @@ contains
         call vol%write(string('single.mrc'))
         ! A retry without NU prerequisites must retire the previously published pair.
         call vol%write(string('single_pproc_nu.mrc'))
-        call vol%write(string('single_pproc_nu_locres.mrc'))
         call vol%kill
         allocate(cline)
         call cline%set('prg','postprocess')
@@ -237,8 +237,7 @@ contains
             call exec_refine3D_commander('postprocess',cline,silent,executed)
             call assert_true(executed .and. file_exists(string('single_lp.mrc')) .and. &
                 &file_exists(string('single_pproc.mrc')),'single map produces both classical products')
-            call assert_true(.not. file_exists(string('single_pproc_nu.mrc')) .and. &
-                &.not. file_exists(string('single_pproc_nu_locres.mrc')),'missing pair or absent FSC crossing retires both NU products')
+            call assert_true(.not. file_exists(string('single_pproc_nu.mrc')),'missing pair or absent FSC crossing retires the NU product')
             call del_file('single_lp.mrc')
             call del_file('single_pproc.mrc')
         enddo
@@ -258,8 +257,8 @@ contains
         call read_product('single_unfil.mrc',actual)
         call assert_real(0.,maxval(abs(actual-expected)),0.,'unfil writes the prior-free half-pair average')
         call assert_true(file_exists(string('single_unfil_pproc.mrc')) .and. file_exists(string('single_unfil_lp.mrc')) .and. &
-            &file_exists(string('single_unfil_pproc_nu.mrc')) .and. file_exists(string('single_unfil_pproc_nu_locres.mrc')), &
-            &'unfil derives all four product names from the selected input')
+            &file_exists(string('single_unfil_pproc_nu.mrc')), &
+            &'unfil derives all three product names from the selected input')
         call cline%kill
     end subroutine test_single_map
 
@@ -296,7 +295,7 @@ contains
         integer,           intent(in)    :: axis
         character(len=20), parameter :: MAPS(3) = [character(len=20) :: 'pair.mrc','pair_even_unfil.mrc','pair_odd_unfil.mrc']
         type(image)                  :: mask, vol
-        real, allocatable            :: weights(:,:,:), control(:,:,:), display(:,:,:), cutoffs(:,:,:), control_cutoffs(:,:,:)
+        real, allocatable            :: weights(:,:,:), control(:,:,:), display(:,:,:)
         real, allocatable            :: class_ref(:,:,:), lp_ref(:,:,:), actual(:,:,:), reflected(:,:,:)
         real                         :: peak
         integer                      :: i, j, k, pos(3)
@@ -335,7 +334,7 @@ contains
         ! An unrelated registered project mask cannot identify frozen support.
         call project%add_vol2os_out(string('window.mrc'), SMPD, 1, 'vol_msk', box=BOX)
         call write_support_provenance(string('pair.mrc'), .true., 'regularized', 'density')
-        call run_map(project, kind//'_control', control, bfac=-12., locres=control_cutoffs)
+        call run_map(project, kind//'_control', control, bfac=-12.)
         call read_product('pair_pproc.mrc',class_ref)
         call read_product('pair_lp.mrc',lp_ref)
         if( kind == 'density' )then
@@ -344,7 +343,7 @@ contains
             ! The first native NU/order reconstructions recorded the kind alone.
             call write_support_provenance(string('pair.mrc'), .true., 'regularized', kind)
         endif
-        call run_map(project, kind//'_display', display, bfac=-12., locres=cutoffs, mirror=.true.)
+        call run_map(project, kind//'_display', display, bfac=-12., mirror=.true.)
         call read_product('pair_pproc.mrc',actual)
         call check_classical_rim(class_ref,actual,'sharpened')
         call read_product('pair_pproc_mirr.mrc',reflected)
@@ -354,13 +353,9 @@ contains
         call read_product('pair_lp.mrc',actual)
         call check_classical_rim(lp_ref,actual,'no-B')
         peak = maxval(abs(control))
-        call assert_true(maxval(abs(control), mask=weights == 0.) > TOL*peak .and. &
-            &any(control_cutoffs > 0. .and. weights == 0.), kind//' control has filtered density and cutoffs outside support')
-        call assert_true(any(control_cutoffs > 0. .and. weights == 1.e-12) .and. &
-            &maxval(abs(control), mask=weights == 1.e-12) > TOL*peak .and. &
+        call assert_true(maxval(abs(control), mask=weights == 0.) > TOL*peak, kind//' control has filtered density outside support')
+        call assert_true(maxval(abs(control), mask=weights == 1.e-12) > TOL*peak .and. &
             &maxval(abs(control), mask=weights == 0.25) > 2.*TOL*peak, kind//' control resolves both fractional rim weights')
-        call assert_true(all(cutoffs == merge(control_cutoffs, 0., weights > 0.)), &
-            &kind//' local cutoffs survive at every positive weight and are zero outside')
         call assert_true(all(display == 0. .or. weights > 0.), kind//' display vanishes outside frozen support')
         call assert_real(0., maxval(abs(display-control), mask=weights > 0.), TOL*peak, &
             &kind//' filtered density is preserved throughout positive support, including the rim')
@@ -383,12 +378,11 @@ contains
         call product%kill
     end subroutine read_product
 
-    subroutine run_map( project, name, values, bfac, locres, state_here, prefix, mirror )
+    subroutine run_map( project, name, values, bfac, state_here, prefix, mirror )
         class(sp_project), intent(inout)                      :: project
         character(len=*),  intent(in)                         :: name
         real,              allocatable, intent(out)           :: values(:,:,:)
         real,              optional, intent(in)               :: bfac
-        real,              allocatable, optional, intent(out) :: locres(:,:,:)
         integer,           optional, intent(in)               :: state_here
         character(len=*),  optional, intent(in)               :: prefix
         logical,           optional, intent(in)               :: mirror
@@ -419,10 +413,6 @@ contains
         call assert_true(executed, 'unified command dispatched for '//name)
         call result%read(stem//'_pproc_nu.mrc')
         values = result%get_rmat()
-        if( present(locres) )then
-            call result%read(stem//'_pproc_nu_locres.mrc')
-            locres = result%get_rmat()
-        endif
         call result%kill
     end subroutine run_map
 

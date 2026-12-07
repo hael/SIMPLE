@@ -12,9 +12,8 @@ the support selected for the state.
 | Output suffix | What to read from it |
 | --- | --- |
 | `_pproc.mrc` | Classical display of the selected reconstruction, with global B-factor correction. |
-| `_lp.mrc` | The same classical display with B set to zero. Compare it with `_pproc` to see the effect of sharpening. |
+| `_lp.mrc` | The same classical display with B set to zero. Compare it with `_pproc` to see the effect of sharpening. Written by standalone `postprocess` only; reconstructions and refinements write `_pproc` (and `_pproc_nu`) alone. |
 | `_pproc_nu.mrc` | Locally filtered display of the prior-free half-map average. |
-| `_pproc_nu_locres.mrc` | The filter cutoff chosen at each voxel, in Å. Smaller positive values admit finer detail. Zero marks an unobserved or unassigned voxel. |
 
 ## Model
 
@@ -67,14 +66,13 @@ cutoff value, even where the local filter admits finer detail.
    ML candidate. Smooth the cutoff labels spatially and force the coarsest
    candidate where the density envelope is below half height. Apply the
    resulting local filters to the B-corrected, FSC-weighted average $A$.
-   The accompanying cutoff map records these filter choices. [Nonuniform filtering](nonuniform_filtering.md)
+   The cutoff field is not written. [Nonuniform filtering](nonuniform_filtering.md)
 5. **Apply the selected display support after filtering.** Both paths use the
    actual per-state selection for this reconstruction (`no`, `density`, `nu`,
    `order`, or the recorded density fallback). A display-only soft mask
    contributes its weights here. With frozen PCG support $W$, reconstruction
    has already applied the taper. Keep the filtered density wherever $W>0$,
-   including the rim, and set exterior leakage to zero. The cutoff map keeps
-   its Å values at positive weights and is zero outside the support. If a
+   including the rim, and set exterior leakage to zero. If a
    shipped ML map already carries the current density taper, the classical
    path applies only any remaining mask factor.
 
@@ -83,16 +81,17 @@ cutoff value, even where the local filter admits finer detail.
 The density envelope answers *where to estimate sharpening and allow finer
 local cutoffs*. The display support answers *which density to show*. Thus
 `automsk=no` can produce a NU map with coarse filtering in solvent, and a
-state with an order mask still fits B through its own density envelope. The
-cutoff map explains why a feature looks smoother in the NU display. For
-example, a value of 12 Å in a loop and 4 Å in the core means that the NU
-display admits finer detail in the core. These are selected filter cutoffs.
-The half-map FSC supplies the global resolution measurement.
+state with an order mask still fits B through its own density envelope. To
+colour a map by local resolution, use the matching cutoff map `_nu_locres`
+(`rec_final_stateSS_nu_locres.mrc` for a final map): a value of 12 Å in a loop
+and 4 Å in the core means that finer detail was admitted in the core. These are
+selected filter cutoffs; the half-map FSC supplies the global resolution
+measurement.
 
 During refinement, shared-memory and distributed runs with `postprocess=yes`
-write the same numbered classical displays and update the unnumbered
-`_pproc` and `_lp` previews. Set `nu_iter_display=yes` to also write NU
-iteration displays (default `no`). An
+refresh one display set per state under the state map's stem: `_pproc`, and with
+nonuniform filtering on `_pproc_nu`. No `_lp`, mirror or numbered copy is written
+(`keepvol=yes` keeps numbered copies). An
 eligible iteration reuses the winning low-pass candidates from its live
 matching bank, then smooths a separate display field with the density envelope.
 An iteration without compatible precalculated candidates skips NU display.
@@ -100,14 +99,14 @@ Matching keeps its own references and its own `_nu_locres` field. Final
 delivery reuses the native bank for the delivered half pair when available.
 Standalone processing and final delivery can build a bank when needed.
 
-In `solve3D`, a zero-B iteration's `_iterNNN_pproc` already contains the no-B
-view, so the duplicate `_iterNNN_lp` is omitted. The `_stageNN_lp` files are
-stage previews. Each completed stage writes its available maps directly into the
-solve3D execution directory. For example,
+Each completed stage writes one
+display per state into the solve3D execution directory: `_stageNN_pproc_nu` when
+NU filtering produced one, else `_stageNN_pproc`. For example,
 `recvol_state01_stage05_pproc_nu.mrc` is the NU display for state 1 at stage 5.
 Standalone `solve3D_cavgs` uses the same volume names. During `cavg_ini=yes`,
-initializer maps such as `recvol_state01_stage04_ini3D.mrc` sit beside the
-particle maps for the same stage and state.
+initializer displays such as `recvol_state01_stage04_ini3D_pproc.mrc` sit beside
+the particle stage's display. Standalone `postprocess` writes every display:
+`_pproc`, `_lp`, `_pproc_nu` and the mirrors.
 Read the saved displays to inspect an older iteration. Masked replay uses the
 current reference set or the matching final reconstruction. The final particle
 reconstruction fits B automatically and also writes `_raw_lp`, a low-pass

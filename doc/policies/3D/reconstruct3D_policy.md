@@ -444,7 +444,8 @@ final sharpening). The raw reconstruction and halves retain their estimator supp
 filtered displays use the active window. A frozen native solve already
 supplied its taper, so each display preserves the filtered rim at every positive
 weight and clips exterior leakage to zero. The final raw low-pass diagnostic
-uses `_raw_lp`; the classical no-B display uses `_lp`.
+uses `_raw_lp`. The classical no-B display `_lp` is written by standalone
+`postprocess` only, never by a reconstruction.
 
 ### Beyond-band diagnostic
 

@@ -44,8 +44,8 @@ copied from the stashed pair.
 
 `postprocess` selects the cutoff field on the state's unregularized halves with a fresh density
 clamp. It applies one capped B-factor and FSC weighting to their average, then calls `nu_filter_vol`
-to apply the local Butterworth cutoffs to that single map. For a frozen PCG solve, `_pproc_nu_locres` is
-zero outside the positive support. PCG has already tapered the halves, so `_pproc_nu` preserves
+to apply the local Butterworth cutoffs to that single map; the cutoff field is not written. For a frozen
+PCG solve, PCG has already tapered the halves, so `_pproc_nu` preserves
 the filtered rim and sets voxels outside that support to zero.
 
 ## Masks

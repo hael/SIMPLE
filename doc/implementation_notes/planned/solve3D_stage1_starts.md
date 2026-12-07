@@ -61,10 +61,11 @@ The measurement is reproduced by `doc/implementation_notes/data/solve3D_stage1_s
    cannot be told apart and share `s = a_12`. A start's weight is `sqrt(s_i) / (1 - s_i)`, normalized. No
    threshold. On the PorF triple of section 1 (0.908, 0.452, 0.422) the weights are 0.84, 0.14 and 0.01.
 5. The start with the largest signal fraction continues: its files are restored and its command line taken.
-   Its merged, even and odd volumes (and the unfiltered halves when present at the same box) are replaced by
-   the weighted average of the starts' volumes, the others docked into its frame in their better hand.
+   Its merged, even and odd volumes (and the unfiltered halves when present at the same box) and its display
+   are replaced by the weighted average of the starts', the others docked into its frame in their better hand.
+   The stage-1 map (`recvol_state01_stage01_pproc.mrc`) is that averaged display.
 6. The matrix, signal fractions, weights and the continuing start go to the log and `stage1_starts.txt`. The
-   stash directories are left for inspection.
+   stash directories are removed once the average is made (ruling R5).
 
 What the average can and cannot do: the particle poses are those of the continuing start. Stage 2 rebuilds the
 map from the poses after its first iteration, so the averaged volume is the reference of one iteration; what
@@ -79,11 +80,13 @@ With `nstarts=1` the new code that runs is the value check before `params%new` a
   implementation. The phases, the stage-1 study and the frozen threshold of the first plan are dropped.
 - R2 (2026-12-02, Hans): no more than three starts. `nstarts` takes 1 or 3. Replaced by R4.
 - R4 (2026-12-02, Hans): `nstarts` takes any value from 1 to 5.
+- R5 (2026-12-06, Hans): no stashes are kept; the per-start stage-1 maps become one stage map, the averaged
+  display.
 - R3 (2026-12-02, Hans): no agreement threshold and no selection rule; the starts are averaged with weights
   that put bad starts down.
 
 Taken without a question: the weight formula of item 4; the continuing start's poses (item 5); the key name
-`nstarts`, recorded in the manifest's input keys, not replayed by the add-on; the stashes kept.
+`nstarts`, recorded in the manifest's input keys, not replayed by the add-on.
 
 ## 4. Not done, not verified
 

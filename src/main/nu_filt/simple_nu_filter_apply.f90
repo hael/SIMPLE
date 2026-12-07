@@ -64,13 +64,11 @@ contains
         if( L_BENCH_GLOB ) nu_rt_compose = nu_rt_compose + toc(t0)
     end subroutine nu_filter_vol
 
-    module subroutine nu_display_maps( display, src, density, locres )
+    module subroutine nu_display_maps( display, src, density )
         type(nu_display_field), intent(in)    :: display
         class(image),           intent(in)    :: src
         class(image),           intent(out)   :: density
-        class(image),           intent(inout) :: locres
         call compose_nu_labels_from_volume(src, density, display%labels)
-        call fill_nu_local_resolution_map(locres, display%labels)
     end subroutine nu_display_maps
 
     !> One volume filtered per label of the current field (no auxiliary

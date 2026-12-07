@@ -181,11 +181,6 @@ contains
         l_skip = nstates <= 1
     end function solve3D_stage_skipping
 
-    module function solve3D_ml_reg_start_stage() result(istage)
-        integer :: istage
-        istage = ML_REG_START_STAGE
-    end function solve3D_ml_reg_start_stage
-
     module function solve3D_nsample_default() result(nsample)
         integer :: nsample
         nsample = NSAMPLE_SOLVE3D_DEFAULT

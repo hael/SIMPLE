@@ -260,17 +260,15 @@ contains
 
         subroutine render_nu
             use simple_nu_filter, only: setup_nu_dmats, set_nu_solvent_envelope, optimize_nu_cutoff_finds, &
-                &get_nu_local_resolution_map, nu_filter_vol, cleanup_nu_filter
-            type(image) :: density, locres
+                &nu_filter_vol, cleanup_nu_filter
+            type(image) :: density
             call setup_nu_dmats(even,odd,params%mskdiam,[real ::],fsc_res=cutoff)
             call set_nu_solvent_envelope(envelope,source='density_envelope')
             call optimize_nu_cutoff_finds()
-            call get_nu_local_resolution_map(locres)
             call weight_nu_average(avg,fsc,cutoff,bfac)
             call nu_filter_vol(density,avg)
             call cleanup_nu_filter()
-            call write_nu_display(stem,density,locres,mask,frozen,mirror)
-            call locres%kill
+            call write_nu_display(stem,density,mask,frozen,mirror)
             call density%kill
         end subroutine render_nu
     end subroutine postprocess_volume_from_files

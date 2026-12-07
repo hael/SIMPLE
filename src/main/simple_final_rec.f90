@@ -308,7 +308,7 @@ contains
         logical,           intent(in)    :: l_postprocess
         class(cmdline),    intent(inout) :: child_cline
         logical,           intent(in)    :: initial_map
-        type(string) :: automsk
+        type(string) :: automsk, filt_mode
         integer      :: istate
         logical      :: l_nu_mask
         call final_rec_mask_settings(cline_refine, automsk, l_nu_mask)
@@ -349,11 +349,17 @@ contains
             if( .not. l_nu_mask .and. cline_refine%defined('nu_msk_sig') ) &
                 &call child_cline%set('nu_msk_sig', cline_refine%get_rarg('nu_msk_sig'))
         else
-            ! the direct route ships a classical map (no nonuniform
-            ! filtering, a matching-reference feature); the last
-            ! refinement volume at this box is the lag-one
-            ! reference the solve support derives from
-            if( .not. l_nu_mask ) call child_cline%set('filt_mode', 'none')
+            ! The shipped map is the base reconstruction either way; the pass that delivers the displays of an NU
+            ! refinement also runs plain NU filtering, for the final NU display and its _nu_locres map. The last
+            ! refinement volume at this box is the lag-one reference the solve support derives from.
+            if( .not. l_nu_mask )then
+                filt_mode = cline_refine%get_carg('filt_mode')
+                if( l_postprocess .and. (filt_mode == 'nonuniform' .or. filt_mode == 'nonuniform_lpset') )then
+                    call child_cline%set('filt_mode', 'nonuniform')
+                else
+                    call child_cline%set('filt_mode', 'none')
+                endif
+            endif
             do istate = 1, params%nstates
                 if( file_exists(refine3D_state_vol_fname(istate)) ) &
                     &call child_cline%set('vol'//int2str(istate), refine3D_state_vol_fname(istate))

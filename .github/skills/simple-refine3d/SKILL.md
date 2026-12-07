@@ -105,9 +105,10 @@ Preserve that split when refactoring.
   reconstructions, the reprojection model files, state volumes, even/odd
   volumes, FSC outputs, state automasks and trailing chains are workflow
   contracts.
-- For `solve3D` stage outputs, distinguish planned stage LP from saved
-  low-pass diagnostic volumes. `_stageNN_lp.mrc` snapshots use measured state
-  FSC resolution when available, with planned stage LP only as fallback.
+- A `solve3D` stage writes one volume per state, its last iteration's display
+  (`_stageNN_pproc_nu` with NU, else `_stageNN_pproc`; `save_stage_volumes`); add
+  no other per-stage volume. The final `_raw_lp` uses the measured state FSC
+  resolution, with the planned stage LP only as fallback.
 - For multi-state `solve3D` with `pgrp_start != pgrp`, keep the symmetry-axis
   search and symmetrization state-local.
 - `cont_view=lbfgsb|lm` (`refine3D_local refine=prob_neigh`, one state) refines

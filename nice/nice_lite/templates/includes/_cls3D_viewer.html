@@ -58,7 +58,7 @@
     const activeCls3DScope = () => document.querySelector(".cls3dstagedetail:not(.hidden)") || document;
 
     // Pick the option matching the current state and kind, falling back to volpath, then
-    // any kind for that state (e.g. running stages only ever expose lppath).
+    // any kind for that state (e.g. a solve3D stage exposes only its display as pprocpath).
     const applyVolumeSelection = () => {
         const volumeSelect = activeCls3DScope().querySelector("[data-volume-source]");
         if (!volumeSelect) return;

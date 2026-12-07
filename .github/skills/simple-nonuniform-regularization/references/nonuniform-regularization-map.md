@@ -222,5 +222,5 @@ For code changes, consider:
 - The module uses module-level state: one filter sequence per process at a time is the rule.
 - Read the cutoff field before cleanup with `get_nu_local_resolution_map`,
   or write it with `write_nu_local_resolution_map`. Assembly writes
-  `_nu_locres` for the reference pair and `postprocess` writes `_pproc_nu_locres`
-  for the display map.
+  `_nu_locres` for the reference pair. The display map's cutoff field only
+  filters `_pproc_nu` and is never written.

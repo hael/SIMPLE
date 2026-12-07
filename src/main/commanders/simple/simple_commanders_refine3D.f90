@@ -1524,13 +1524,13 @@ contains
             call work_proj%kill
         end subroutine pick_better_rows
 
-        !> rec_final_stateNN.mrc, NN the renumbered state, for every populated state with a map, and its
-        !! low-pass snapshot at FSC 0.143, never finer than lpstop because the even/odd FSC of class averages
-        !! reads optimistic
+        !> rec_final_stateNN.mrc, NN the renumbered state, for every populated state with a map, its low-pass
+        !! snapshot at FSC 0.143 (never finer than lpstop: the even/odd FSC of class averages reads optimistic),
+        !! its halves and its NU cutoff map when the assembly wrote one
         subroutine write_final_maps()
             use simple_halfmap_diagnostics, only: copy_support_provenance
             use simple_solve3D_utils,       only: solve3D_rec_fbody, solve3D_state_fsc_lowpass, &
-                &write_solve3D_lowpass_snapshot
+                &write_solve3D_lowpass_snapshot, publish_final_copies
             type(string) :: vol_name, vol_final_lp
             real         :: lp_snapshot
             integer      :: state
@@ -1547,6 +1547,7 @@ contains
                 lp_snapshot  = max(params%lpstop, solve3D_state_fsc_lowpass(state, params%box, params%smpd, params%lpstop))
                 vol_final_lp = add2fbody(final_vols(state), MRC_EXT, RAW_LP_SUFFIX)
                 call write_solve3D_lowpass_snapshot(final_vols(state), lp_snapshot, vol_final_lp, params%smpd, box=params%box)
+                call publish_final_copies(vol_name, final_vols(state), .true.)
             enddo
             call work_proj%kill
             call vol_name%kill

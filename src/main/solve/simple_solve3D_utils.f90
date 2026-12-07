@@ -142,10 +142,6 @@ interface
         logical :: l_skip
     end function solve3D_stage_skipping
 
-    module function solve3D_ml_reg_start_stage() result(istage)
-        integer :: istage
-    end function solve3D_ml_reg_start_stage
-
     module function solve3D_stage_trails( params, istage ) result( l_trails )
         class(parameters), intent(in) :: params
         integer,           intent(in) :: istage
@@ -393,22 +389,14 @@ contains
         call vol_lp%kill
     end subroutine write_solve3D_lowpass_snapshot
 
-    real function solve3D_state_fsc_lowpass( state, box, smpd, fallback_lp, istage ) result( lp )
-        integer,           intent(in)           :: state, box
-        real,              intent(in)           :: smpd, fallback_lp
-        integer,           optional, intent(in) :: istage
+    !> the state's FSC=0.143 resolution, the low-pass of the final _raw_lp; fallback_lp without a usable FSC
+    real function solve3D_state_fsc_lowpass( state, box, smpd, fallback_lp ) result( lp )
+        integer, intent(in) :: state, box
+        real,    intent(in) :: smpd, fallback_lp
         type(string)      :: fsc_name
         real, allocatable :: fsc(:), res(:)
         real              :: fsc05, fsc0143
         lp = fallback_lp
-        ! In cavgs mode the even/odd class-average FSC is only unreliable for the
-        ! first stages (ml_reg off). Once ml_reg is active the FSC resolution is
-        ! trusted for filtering; final outputs (no istage) always trust it.
-        if( l_cavgs_mode )then
-            if( present(istage) )then
-                if( istage < solve3D_ml_reg_start_stage() ) return
-            endif
-        endif
         fsc_name = refine3D_fsc_fname(state)
         if( file_exists(fsc_name) )then
             fsc = file2rarr(fsc_name)
@@ -536,54 +524,26 @@ contains
         nstages = max(1, nstages)
     end function active_lp_schedule_nstages
 
-    subroutine exec_refine3D( params, istage, xrefine3D )
-        class(parameters),     intent(inout) :: params
-        integer,               intent(in)    :: istage
+    subroutine exec_refine3D( xrefine3D )
         class(commander_base), intent(inout) :: xrefine3D
-        type(string) :: stage, vol_name, vol_stage, vol_lp_stage
-        integer      :: state
-        real         :: lp_snapshot
         call cline_refine3D%delete('endit')
         call xrefine3D%execute(cline_refine3D)
-        stage = '_stage'//int2str_pad(istage,2)
-        do state = 1, params%nstates
-            vol_name  = refine3D_state_vol_fname(state)
-            vol_stage = add2fbody(vol_name, string(MRC_EXT),stage)
-            vol_lp_stage = add2fbody(vol_stage, MRC_EXT, LP_SUFFIX)
-            if( file_exists(vol_name) )then
-                lp_snapshot = solve3D_state_fsc_lowpass(state, solve3D_stage_box_crop(params, istage), &
-                    &solve3D_stage_smpd_crop(params, istage), lpinfo(istage)%lp, istage)
-                call write_solve3D_lowpass_snapshot(vol_name, lp_snapshot, vol_lp_stage, &
-                    &solve3D_stage_smpd_crop(params, istage), box=solve3D_stage_box_crop(params, istage))
-            endif
-        enddo
-        call vol_stage%kill
-        call vol_lp_stage%kill
     end subroutine exec_refine3D
 
-    ! Preserve the last refinement generation before a boundary reconstruction can replace its maps.
+    !> One display per state and stage, from the stage's last iteration: _stageNN_pproc_nu when that iteration
+    !! wrote an NU display, else _stageNN_pproc. Taken before a boundary reconstruction can replace the maps.
     subroutine save_stage_volumes( params, istage, iteration, initializer )
         use simple_defs_solve3D,        only: INI3D_STAGE_SUFFIX
-        use simple_halfmap_diagnostics, only: read_support_provenance
-        use simple_refine3D_fnames,     only: refine3D_iter_vol_fname
         use simple_refine3D_provenance, only: refine3D_provenance, REFSET_OK, REFSET_LEGACY
         use simple_syslib,              only: simple_atomic_replace
-        use simple_vol_pproc_policy,    only: state_envelope_fname
         class(parameters), intent(in) :: params
         integer,           intent(in) :: istage, iteration
         logical,           intent(in) :: initializer
-        character(len=32), parameter :: displays(*) = [character(len=32) :: PPROC_SUFFIX, PPROC_NU_SUFFIX, &
-            &PPROC_SUFFIX//NULOCRES_SUFFIX, PPROC_SUFFIX//MIRR_SUFFIX, PPROC_NU_SUFFIX//MIRR_SUFFIX]
-        character(len=16), parameter :: maps(*) = [character(len=16) :: '', '_even', '_odd', NUFILT_SUFFIX, &
-            &'_even'//NUFILT_SUFFIX, '_odd'//NUFILT_SUFFIX, NULOCRES_SUFFIX]
-        character(len=12), parameter :: atomic_maps(*) = [character(len=12) :: '_base','_even_base','_odd_base','_res']
-        character(len=7),  parameter :: masks(*) = [character(len=7) :: 'density','nu','order']
-        character(len=4),  parameter :: halves(*) = [character(len=4) :: 'even','odd']
-        type(refine3D_provenance)    :: record
-        type(string)                 :: volume, file, fsc, stage, stem, dest
-        character(len=STDLEN)        :: message
-        integer                      :: state, i, status, saved_states
-        logical                      :: current, verified, constrained, found, atomic
+        type(refine3D_provenance) :: record
+        type(string)              :: volume, fsc, stage, stem, nu_display, display
+        character(len=STDLEN)     :: message
+        integer                   :: state, status, saved_states
+        logical                   :: current, verified, l_nu
         if( iteration < 1 ) THROW_HARD('stage snapshot requires a completed refinement iteration')
         stage = '_stage'//int2str_pad(istage,2)
         if( initializer ) stage = stage//INI3D_STAGE_SUFFIX
@@ -596,35 +556,11 @@ contains
             if( status /= REFSET_LEGACY .and. status /= REFSET_OK ) THROW_HARD('stage snapshot: '//trim(message))
             current = record%is_reference_generation(state, iteration)
             if( current ) saved_states = saved_states + 1
-            do i = 1,size(maps)
-                file = add2fbody(volume, MRC_EXT, trim(maps(i)))
-                call publish(file, stem//trim(maps(i))//MRC_EXT, current .and. record%contains_file(file))
-            enddo
-            ! A base-only solve also ships prior-free halves, even when they coincide with the recorded pair.
-            do i = 1,size(halves)
-                file = refine3D_state_halfvol_fname(state, trim(halves(i)), unfil=.true.)
-                call publish(file, stem//'_'//trim(halves(i))//'_unfil'//MRC_EXT, current .and. file_exists(file))
-            enddo
-            do i = 1,size(masks)
-                file = state_envelope_fname(trim(masks(i)), state)
-                dest = add2fbody(file, string(MRC_EXT), stage)
-                call publish(file, dest, current .and. record%contains_file(file))
-            enddo
-            atomic = .false.
-            if( current .and. verified ) call read_support_provenance(volume, constrained, found, atomic=atomic)
-            do i = 1,size(atomic_maps)
-                file = add2fbody(volume, MRC_EXT, trim(atomic_maps(i)))
-                call publish(file, stem//trim(atomic_maps(i))//MRC_EXT, atomic)
-            enddo
-            ! With the stage schedule's B=0, the numbered classical display already contains the no-B view.
-            do i = 1,size(displays)
-                file = refine3D_iter_vol_fname(state, iteration, trim(displays(i)))
-                call publish(file, stem//trim(displays(i))//MRC_EXT, current .and. file_exists(file))
-            enddo
-            if( initializer )then
-                file = refine3D_state_vol_fbody(state)//'_stage'//int2str_pad(istage,2)//LP_SUFFIX//MRC_EXT
-                call publish(file, stem//LP_SUFFIX//MRC_EXT, current)
-            endif
+            nu_display = add2fbody(volume, MRC_EXT, PPROC_NU_SUFFIX)
+            display    = add2fbody(volume, MRC_EXT, PPROC_SUFFIX)
+            l_nu = current .and. file_exists(nu_display)
+            call publish(nu_display, stem//PPROC_NU_SUFFIX//MRC_EXT, l_nu)
+            call publish(display,    stem//PPROC_SUFFIX//MRC_EXT, current .and. .not. l_nu .and. file_exists(display))
         enddo
         if( saved_states == 0 )then
             THROW_HARD('no current state volumes for stage '//int2str(istage)//' at iteration '//int2str(iteration))
@@ -634,7 +570,7 @@ contains
             class(string), intent(in) :: source, destination
             logical,       intent(in) :: selected
             type(string) :: temp
-            ! A rerun can select a different mask or produce fewer maps for the same state and stage.
+            ! a rerun of the stage may choose the other display
             if( .not. selected )then
                 call del_file(destination)
                 return
@@ -686,9 +622,8 @@ contains
         class(commander_base),           optional, intent(inout) :: xrec3D
         type(commander_symmetrize_map) :: xsymmap
         type(cmdline)                  :: cline_symrec
-        type(string)                   :: vol_iter, vol_sym, stage, vol_stage, vol_lp_stage
+        type(string)                   :: vol_iter, vol_sym
         integer                        :: state
-        real                           :: lp_snapshot
         real                           :: lpsym, hpsym
         if( l_symran ) call symmetry_randomize_poses(se1, spproj, projfile)
         if( l_srch4symaxis )then
@@ -763,18 +698,9 @@ contains
                 call cline_symrec%kill
             endif
             call commit_deferred_sigma_update(params)
-            stage        = '_stage'//int2str_pad(istage,2)
             do state = 1,params%nstates
-                vol_sym      = refine3D_state_vol_fname(state)
-                vol_stage    = add2fbody(vol_sym, string(MRC_EXT), stage)
-                vol_lp_stage = add2fbody(vol_stage, MRC_EXT, LP_SUFFIX)
-                lp_snapshot  = solve3D_state_fsc_lowpass(state, solve3D_stage_box_crop(params, istage), &
-                    &solve3D_stage_smpd_crop(params, istage), lpinfo(istage)%lp, istage)
-                call write_solve3D_lowpass_snapshot(vol_sym, lp_snapshot, vol_lp_stage, &
-                    &solve3D_stage_smpd_crop(params, istage), box=solve3D_stage_box_crop(params, istage))
+                vol_sym = refine3D_state_vol_fname(state)
                 call inject_refine3D_volume(params, state, vol_sym)
-                call vol_stage%kill
-                call vol_lp_stage%kill
             enddo
         endif
     end subroutine symmetrize
@@ -919,10 +845,9 @@ contains
         class(commander_base),   intent(inout) :: xrec3D
         integer,                 intent(in)    :: istage
         type(string)      :: vol_even, vol_odd, vol_even_unfil, vol_odd_unfil, vol_even_order, vol_odd_order
-        type(string)      :: tmpl, src, dest, dest_main, dest_even, dest_odd, pgrp, vol_diag
+        type(string)      :: tmpl, src, dest, dest_main, dest_even, dest_odd, pgrp
         type(cmdline)     :: cline_rec
         integer           :: state, sigma_iter
-        real              :: lp_snapshot
         logical           :: have_even_stage, have_odd_stage, l_seed_trail_chain
         logical           :: l_sigma_bootstrapped
         ! Seed the trailing accumulator chain only when the stage this boundary
@@ -983,11 +908,6 @@ contains
             dest_main = tmpl//MRC_EXT
             call simple_rename(src, dest_main)
             call rename_support_provenance(src, dest_main)
-            vol_diag = add2fbody(dest_main, MRC_EXT, LP_SUFFIX)
-            lp_snapshot = solve3D_state_fsc_lowpass(state, solve3D_stage_box_crop(params, istage), &
-                &solve3D_stage_smpd_crop(params, istage), lpinfo(istage)%lp, istage)
-            call write_solve3D_lowpass_snapshot(dest_main, lp_snapshot, vol_diag, &
-                &solve3D_stage_smpd_crop(params, istage), box=solve3D_stage_box_crop(params, istage))
             vol_even = refine3D_state_halfvol_fname(state, 'even')
             if( file_exists(vol_even) )then
                 dest = tmpl//'_even_unfil'//MRC_EXT
@@ -1029,7 +949,6 @@ contains
             ! Update project
             call register_stage_volume(params, state, dest_main, projfile)
         enddo
-        call vol_diag%kill
         call vol_even_unfil%kill
         call vol_odd_unfil%kill
         call cline_rec%kill
@@ -1139,9 +1058,11 @@ contains
         class(sp_project), intent(in) :: spproj
         real,              intent(in) :: lp
         type(string) :: str_state, vol_name, vol_final, vol_final_lp
-        character(len=32), parameter :: products(*) = [character(len=32) :: PPROC_SUFFIX, LP_SUFFIX, PPROC_SUFFIX//MIRR_SUFFIX, &
-            &PPROC_SUFFIX//NULOCRES_SUFFIX, PPROC_NU_SUFFIX//MIRR_SUFFIX, PPROC_NU_SUFFIX]
-        type(string) :: src, dst, staged
+        ! the final set: the map, its _raw_lp and support record, the halves and NU cutoff map (publish_final_copies)
+        ! and the displays, which move here; the NU density last, after any requested mirror
+        character(len=32), parameter :: products(*) = [character(len=32) :: PPROC_SUFFIX, PPROC_SUFFIX//MIRR_SUFFIX, &
+            &PPROC_NU_SUFFIX//MIRR_SUFFIX, PPROC_NU_SUFFIX]
+        type(string) :: src, dst
         integer :: state, i, status
         real         :: lp_snapshot
         do state = 1, params%nstates
@@ -1150,6 +1071,7 @@ contains
             vol_final      = string(solve3D_rec_fbody())//str_state//MRC_EXT
             if( .not. spproj%isthere_in_osout('vol',state) .or. .not. file_exists(vol_name) )then
                 call remove_display_products(vol_final,.false.)
+                call publish_final_copies(vol_name, vol_final, .false.)
                 cycle
             endif
             call simple_copy_file(vol_name, vol_final)
@@ -1157,23 +1079,44 @@ contains
             vol_final_lp = add2fbody(vol_final, MRC_EXT, RAW_LP_SUFFIX)
             lp_snapshot = solve3D_state_fsc_lowpass(state, params%box, params%smpd, lp)
             call write_solve3D_lowpass_snapshot(vol_final, lp_snapshot, vol_final_lp, params%smpd, box=params%box)
-            ! Publish the NU density last, after the cutoff and any requested mirror.
-            call remove_display_products(vol_final,.true.)
+            call publish_final_copies(vol_name, vol_final, .true.)
+            call remove_display_products(vol_final,.false.)
             do i = 1,size(products)
                 src = add2fbody(vol_name,MRC_EXT,trim(products(i)))
                 dst = add2fbody(vol_final,MRC_EXT,trim(products(i)))
                 if( displays .and. file_exists(src) )then
-                    staged = add2fbody(dst,MRC_EXT,'_partial')
-                    call simple_copy_file(src,staged,status)
-                    if( status == 0 ) call simple_atomic_replace(staged,dst,status)
+                    call simple_atomic_replace(src,dst,status)
                     if( status /= 0 ) THROW_HARD('cannot publish final display '//dst%to_char())
-                else if( file_exists(dst) )then
-                    call del_file(dst)
                 endif
             enddo
         enddo
         call vol_final_lp%kill
     end subroutine write_final_rec_outputs
+
+    !> The final set's copies of a state map's recorded constituents, under the final map's name: the shipped halves,
+    !! the prior-free halves and the NU cutoff map. Copied, never moved: the state map's reference set records them.
+    !! A constituent the reconstruction did not write, or a state without a final map (l_state false), leaves none.
+    subroutine publish_final_copies( vol_name, vol_final, l_state )
+        use simple_syslib, only: simple_atomic_replace
+        class(string), intent(in) :: vol_name, vol_final
+        logical,       intent(in) :: l_state
+        character(len=16), parameter :: COPIES(*) = [character(len=16) :: '_even', '_odd', '_even_unfil', '_odd_unfil', &
+            &NULOCRES_SUFFIX]
+        type(string) :: src, dst, staged
+        integer      :: i, status
+        do i = 1,size(COPIES)
+            src = add2fbody(vol_name,  MRC_EXT, trim(COPIES(i)))
+            dst = add2fbody(vol_final, MRC_EXT, trim(COPIES(i)))
+            if( l_state .and. file_exists(src) )then
+                staged = add2fbody(dst, MRC_EXT, '_partial')
+                call simple_copy_file(src, staged, status)
+                if( status == 0 ) call simple_atomic_replace(staged, dst, status)
+                if( status /= 0 ) THROW_HARD('cannot publish final map '//dst%to_char())
+            else if( file_exists(dst) )then
+                call del_file(dst)
+            endif
+        enddo
+    end subroutine publish_final_copies
 
     ! create starting noise volume(s)
     subroutine generate_random_volumes( params, box, smpd, cline )

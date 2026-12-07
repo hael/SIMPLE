@@ -94,7 +94,6 @@ type :: parameters
     character(len=3)          :: noise_norm             = 'yes'  !< image normalization based on background/foreground standardization(yes|no){yes}
     character(len=3)          :: norm                   = 'no'   !< do statistical normalisation avg(yes|no){no}
     character(len=3)          :: nu_envmsk              = 'no'   !< derive an envelope mask from the nonuniform filter evidence margin(yes|no){no}
-    character(len=3)          :: nu_iter_display        = 'no'   !< write iteration NU displays from a compatible matching bank when postprocess=yes(yes|no){no}
     character(len=3)          :: omit_neg               = 'no'   !< omit negative pixels(yes|no){no}
     character(len=3)          :: regpass                = 'yes'  !< refine3D_auto: one global registration pass at the FSC=regpass_fsc band before the neighbourhood iterations; the workflow sets no without an external vol1(yes|no){yes}
     character(len=3)          :: outside                = 'no'   !< extract boxes outside the micrograph boundaries(yes|no){no}

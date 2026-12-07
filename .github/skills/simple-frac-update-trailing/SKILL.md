@@ -109,6 +109,6 @@ Then inspect the current code in this order:
 - When a stage boundary changes the next consumer's representation size, the
   prior stage must write the previous artifact in the next consumer's
   representation, not merely in its own search representation.
-- Do not confuse solve3D's planned stage LP with the saved `_stageNN_lp.mrc`
-  snapshot cutoff. Stage snapshots are filtered to the measured state FSC
-  resolution when available; the planned stage LP is only the fallback.
+- Do not confuse solve3D's planned stage LP with the measured state FSC
+  resolution that filters the final `_raw_lp`; the planned stage LP is only its
+  fallback. Stages write no `_lp` snapshot.

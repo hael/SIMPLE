@@ -134,24 +134,20 @@ contains
         call sharp%kill
     end subroutine write_classical_display
 
-    !> Stage both maps; publishing the density last makes it the completion signal.
-    subroutine write_nu_display(stem, density, locres, mask, hard, mirror)
+    !> Stage the NU density and its mirror; publishing the density last makes it the completion signal.
+    subroutine write_nu_display(stem, density, mask, hard, mirror)
         use simple_syslib, only: simple_atomic_replace
         use simple_image,  only: image
         class(string), intent(in)    :: stem
-        class(image),  intent(inout) :: density, locres
+        class(image),  intent(inout) :: density
         class(image),  intent(in)    :: mask
         logical,       intent(in)    :: hard, mirror
         integer      :: status
-        type(string) :: den, cut, tmp_den, tmp_cut, mir, tmp_mir, target
+        type(string) :: den, tmp_den, mir, tmp_mir, target
         den = add2fbody(stem, MRC_EXT, PPROC_NU_SUFFIX)
-        cut = add2fbody(stem, MRC_EXT, PPROC_SUFFIX//NULOCRES_SUFFIX)
         mir = add2fbody(den, MRC_EXT, MIRR_SUFFIX)
         tmp_den = add2fbody(den, MRC_EXT, '_partial')
-        tmp_cut = add2fbody(cut, MRC_EXT, '_partial')
         call mask_display(density, mask, hard)
-        call mask_display(locres, mask, .true.)
-        call locres%write(tmp_cut, del_if_exists=.true.)
         call density%write(tmp_den, del_if_exists=.true.)
         if( mirror )then
             tmp_mir = add2fbody(mir,MRC_EXT,'_partial')
@@ -159,25 +155,20 @@ contains
             call density%write(tmp_mir,del_if_exists=.true.)
         endif
         if( file_exists(den) ) call del_file(den)
-        target = cut
-        call simple_atomic_replace(tmp_cut,cut,status)
+        status = 0
+        if( mirror )then
+            target = mir
+            call simple_atomic_replace(tmp_mir,mir,status)
+        else
+            call del_file(mir)
+        endif
         if( status == 0 )then
-            if( mirror )then
-                target = mir
-                call simple_atomic_replace(tmp_mir,mir,status)
-            else
-                call del_file(mir)
-            endif
-            if( status == 0 )then
-                target = den
-                call simple_atomic_replace(tmp_den,den,status)
-                if( status /= 0 .and. mirror ) call del_file(mir)
-            endif
-            if( status /= 0 ) call del_file(cut)
+            target = den
+            call simple_atomic_replace(tmp_den,den,status)
+            if( status /= 0 .and. mirror ) call del_file(mir)
         endif
         if( status /= 0 )then
             call del_file(tmp_den)
-            call del_file(tmp_cut)
             if( mirror ) call del_file(tmp_mir)
             THROW_HARD('cannot publish NU display product '//target%to_char())
         endif
@@ -187,10 +178,10 @@ contains
         class(string), intent(in) :: stem
         logical,       intent(in) :: nu_only
         character(len=32), parameter :: suffixes(*) = [character(len=32) :: PPROC_NU_SUFFIX, &
-            &PPROC_SUFFIX//NULOCRES_SUFFIX, PPROC_NU_SUFFIX//MIRR_SUFFIX, PPROC_SUFFIX, LP_SUFFIX, PPROC_SUFFIX//MIRR_SUFFIX]
+            &PPROC_NU_SUFFIX//MIRR_SUFFIX, PPROC_SUFFIX, LP_SUFFIX, PPROC_SUFFIX//MIRR_SUFFIX]
         integer      :: i
         type(string) :: name
-        do i = 1,merge(3,size(suffixes),nu_only)
+        do i = 1,merge(2,size(suffixes),nu_only)
             name = add2fbody(stem, MRC_EXT, trim(suffixes(i)))
             if( file_exists(name) ) call del_file(name)
         enddo

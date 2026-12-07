@@ -122,8 +122,8 @@ where a low-pass member wins, the estimator over-reached there.
 **Display maps.** Matching can admit the regularized member. For display,
 `postprocess` uses the low-pass candidates alone and clamps solvent to the
 coarsest cutoff using the density envelope of the prior-free half-map average.
-The resulting `_pproc_nu_locres` field specifies how to filter the sharpened,
-FSC-weighted average for `_pproc_nu`. The classical companion maps, display
+The resulting cutoff field filters the sharpened, FSC-weighted average into
+`_pproc_nu`; it is not written to disk. The classical companion maps, display
 support and rules for reuse during refinement are described in
 [Map postprocessing](postprocessing.md).
 

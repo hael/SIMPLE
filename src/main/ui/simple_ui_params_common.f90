@@ -110,7 +110,6 @@ type(ui_param) :: outside
 type(ui_param) :: outstk
 type(ui_param) :: outvol
 type(ui_param) :: nu_envmsk
-type(ui_param) :: nu_iter_display
 type(ui_param) :: nu_msk_sig
 type(ui_param) :: particle_density
 type(ui_param) :: pcontrast
@@ -590,11 +589,6 @@ subroutine set_ui_params
     call outvol%set_param(         'outvol',          'file',   'Output volume name', &
                                    'Output volume name', &
                                    'e.g. outvol.mrc', .false., '')
-
-    call nu_iter_display%set_param('nu_iter_display', 'binary', 'Write NU iteration displays', &
-        &'With postprocess=yes, write the NU density and local cutoff when this iteration has a scored matching bank '//&
-        &'and a usable half-map FSC crossing(yes|no){no}', '', .false., 'no', &
-        &choices=ui_choices([character(len=3) :: 'yes', 'no']))
 
     call nu_envmsk%set_param(      'nu_envmsk',       'binary', 'NU evidence envelope mask', &
                                    'Derive an envelope mask from the nonuniform-filter evidence margin(yes|no){no}','', .false., 'no', &

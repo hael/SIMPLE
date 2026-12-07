@@ -2,6 +2,7 @@
 ! Stage 1 is run from 2 to STARTS_MAX random starts. Each start's run directory is stashed; the stage maps are
 ! docked pairwise in both hands; the pair agreements give each start's signal fraction and weight. The
 ! best start's state continues, its volumes replaced by the weighted average of all starts in its frame.
+! The stashes are removed once the average is made.
 module simple_solve3D_starts
 use simple_core_module_api
 use simple_cmdline,         only: cmdline
@@ -39,6 +40,7 @@ contains
     procedure :: blend
     procedure :: get_ref
     procedure :: write_report
+    procedure :: remove_stashes
     procedure :: kill
 end type solve3D_starts
 
@@ -124,7 +126,7 @@ contains
         cline = self%clines(k)
     end subroutine give_cline
 
-    !> Pair agreements of the starts' stage maps (file snapshot in each stash), each start's signal fraction and
+    !> Pair agreements of the starts' stage maps (the stage-1 state map in each stash), each start's signal fraction and
     !! weight, and the start that continues. With maps of one signal and independent errors the agreement of a
     !! pair is the product of the two signal amplitudes c: log agree(i,j) = log c(i) + log c(j), solved by least
     !! squares (exact for three starts: signal(i) = agree(i,j)*agree(i,k)/agree(j,k)); two starts share theirs.
@@ -334,6 +336,14 @@ contains
         write(funit,'(A,I2)') '# poses continue from start ', self%iref
         call fclose(funit)
     end subroutine write_report
+
+    subroutine remove_stashes( self )
+        class(solve3D_starts), intent(in) :: self
+        integer :: k
+        do k = 0, self%n
+            call simple_rmdir(stash_dir(k))
+        enddo
+    end subroutine remove_stashes
 
     subroutine kill( self )
         class(solve3D_starts), intent(inout) :: self

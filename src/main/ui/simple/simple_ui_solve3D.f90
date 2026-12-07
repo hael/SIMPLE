@@ -45,7 +45,6 @@ contains
             &'Number of random starts of stage 1, 1 to 5. With more than one the stage maps of the starts are docked and averaged with &
             &weights from their mutual agreement, and the particle poses continue from the best start; single-state runs &
             &from a noise start only{1}', '# starts{1}', .false., 1., group="search", visibility=UI_VIS_ADVANCED)
-        call solve3D%add_input(UI_FILT, nu_iter_display, group='filter', visibility=UI_VIS_ADVANCED)
         call solve3D%add_input(UI_MASK, 'automsk', 'multi', 'Reference envelope in the last two stages', &
             &'From stage 7, active modes use density support for PCG. Matching uses the density, NU-evidence, '//&
             &'or ordered-density envelope. Earlier stages use spherical support(density|nu|order|no){no}', '', .false., 'no', &
@@ -281,7 +280,6 @@ contains
         &'Number of groups of similar class averages formed with balance=cavg; default is the frozen run''s value', &
         &'# groups', .false., 20., group="search", visibility=UI_VIS_ADVANCED, &
         &activation=ui_activation_equals_any('balance', [character(len=4) :: 'cavg']))
-        call solve3D_addon%add_input(UI_FILT, nu_iter_display, group='filter', visibility=UI_VIS_ADVANCED)
         ! mask controls
         call solve3D_addon%add_input(UI_MASK, mskdiam, required_override=.false., &
         &help_override='Mask diameter in A of the searched particles and the union maps; default is the frozen run''s '//&

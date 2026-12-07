@@ -2101,13 +2101,15 @@ restart or workflow-handoff artifact. An empty state may produce no
 new image. Failure to write this JPEG warns but does not invalidate the
 refinement iteration.
 
-With `postprocess=yes`, both assembly routes write the classical numbered
-displays and refresh the unnumbered `_pproc` and `_lp` copies for each state
-they reconstruct. In a zero-B solve3D stage, the numbered `_pproc` supplies
-both current copies. Set `nu_iter_display=yes` to also write the numbered NU
-density and cutoff when this iteration has a compatible scored matching bank
-and a usable FSC crossing. The default is `no`. Final delivery has its own
-postprocessing policy.
+With `postprocess=yes`, both assembly routes write one display set per state they
+reconstruct, under the state map's stem: `_pproc`, and with NU filtering `_pproc_nu`
+whenever the iteration has a compatible scored matching bank and a usable FSC
+crossing. No reconstruction writes `_lp` (only standalone `postprocess` does), and
+refinement writes no mirror (`reconstruct3D` on its own does); a state dropped for an
+iteration keeps the displays carried with its maps. An NU iteration that cannot
+write its NU display says so in the log (`NU DISPLAY ... skipped`). `keepvol=yes` also
+copies the displays to `_iterNNN_pproc` and `_iterNNN_pproc_nu`. Final delivery has
+its own postprocessing policy.
 
 After assembly, both strategies write one per-state
 `fsc_stateNN_iterNNN.pdf` plot of the ordinary FSC curve. No unmasked, masked

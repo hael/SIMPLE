@@ -404,11 +404,10 @@ interface
         class(image), intent(in)  :: vol_src
     end subroutine nu_filter_vol
 
-    module subroutine nu_display_maps( display, src, density, locres )
+    module subroutine nu_display_maps( display, src, density )
         type(nu_display_field), intent(in)    :: display
         class(image),           intent(in)    :: src
         class(image),           intent(out)   :: density
-        class(image),           intent(inout) :: locres
     end subroutine nu_display_maps
 
     module subroutine fill_nu_local_resolution_map( resmap, labels )

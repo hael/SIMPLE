@@ -133,7 +133,6 @@ contains
         call reg%add_char('niceserver', self%niceserver)
         call reg%add_yesno('noise_norm', self%noise_norm)
         call reg%add_yesno('norm', self%norm)
-        call reg%add_yesno('nu_iter_display', self%nu_iter_display)
         call reg%add_yesno('nu_envmsk', self%nu_envmsk)
         call reg%add_yesno('regpass', self%regpass)
         call reg%add_char('objfun', self%objfun)

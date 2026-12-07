@@ -70,8 +70,8 @@ contains
         type(string),                allocatable :: projects(:), stacks(:)
         integer,                     allocatable :: ranges(:,:)
         type(string)                             :: arm, directory, model, message, even, odd
-        class(image), allocatable :: pproc, lowpass
-        real,             pointer :: pproc_pixels(:,:,:), lowpass_pixels(:,:,:)
+        class(image), allocatable :: pproc
+        real,             pointer :: pproc_pixels(:,:,:)
         real,         allocatable :: fsc(:)
         real(dp)                  :: dlo, dhi
         integer                   :: i, j, nwin, nstates, a, b
@@ -137,9 +137,8 @@ contains
         call assert_true(params%amsklp == 32., 'fraction totals: caller low-pass is preserved')
         call assert_int(5, params%binwidth, 'fraction totals: caller binwidth is preserved')
         call assert_int(4, params%edge, 'fraction totals: caller edge is preserved')
-        allocate(pproc, lowpass)
+        allocate(pproc)
         call pproc%new([params%box,params%box,params%box], params%smpd)
-        call lowpass%new([params%box,params%box,params%box], params%smpd)
         call assert_true(file_exists(arm//'/fsc_fractions_state01.tsv'), 'fraction export '//name//': raw FSC matrix retained')
         do i = 1, nwin
             call assert_true(file_exists(stacks(i)), 'fraction export '//name//': extracted stack retained')
@@ -151,17 +150,13 @@ contains
             call assert_true(file_exists(directory//'/recvol_state01_odd_unfil.mrc'), 'fraction export '//name//': raw odd half')
             call assert_true(file_exists(directory//'/recvol_state01_pproc.mrc'), &
                 &'fraction export '//name//': postprocessed merged map')
-            call assert_true(file_exists(directory//'/recvol_state01_lp.mrc'), &
-                &'fraction export '//name//': filtered no-B-factor companion')
+            call assert_false(file_exists(directory//'/recvol_state01_lp.mrc'), &
+                &'fraction export '//name//': a reconstruction writes no _lp companion')
             call assert_false(file_exists(directory//'/recvol_state01_pproc_mirr.mrc'), &
                 &'fraction export '//name//': mirrored output disabled')
             call pproc%read(directory//'/recvol_state01_pproc.mrc')
-            call lowpass%read(directory//'/recvol_state01_lp.mrc')
             call pproc%get_rmat_ptr(pproc_pixels)
-            call lowpass%get_rmat_ptr(lowpass_pixels)
             call assert_true(all(ieee_is_finite(pproc_pixels)), 'fraction postprocess: finite voxels')
-            call assert_true(maxval(abs(pproc_pixels-lowpass_pixels)) <= &
-                &1.e-6*max(1.,maxval(abs(lowpass_pixels))), 'fraction postprocess: no sharpening applied')
             fsc = file2rarr(directory//'/fsc_state01.bin')
             call assert_int(FLEX_PHANTOM_BOX/2, size(fsc), 'fraction export '//name//': native FSC shell count')
         enddo
@@ -183,7 +178,6 @@ contains
             endif
         endif
         call pproc%kill
-        call lowpass%kill
         call manifest%kill
         call simple_chdir(root)
         CWD_GLOB = root%to_char()

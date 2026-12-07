@@ -380,16 +380,14 @@ coarser the automatic B-factor is zero.
 
 The unregularized halves select the local Butterworth cutoff, constrained
 to the coarsest label outside a fresh density envelope from their average,
-including for spherical, NU and order-supported PCG inputs. For a frozen native
-PCG solve, `_pproc_nu_locres` retains the cutoff in Å at every positive support
-weight inside the NU sphere. Zero denotes unobserved voxels. PCG has already
-tapered the halves. After filtering, `_pproc_nu` retains the filtered density
+including for spherical, NU and order-supported PCG inputs. The cutoff field
+only filters the display and is not written. For a frozen native PCG solve,
+PCG has already tapered the halves. After filtering, `_pproc_nu` retains the filtered density
 where the frozen weight is positive and is exactly zero elsewhere. Mirroring follows this clip.
 The half-map FSC retains the support of the original solve.
 
-In refinement, `nu_iter_display=yes` (default `no`) opts an eligible iteration
-into writing `_iterMMM_pproc_nu` and `_iterMMM_pproc_nu_locres`. It requires
-a live scored NU matching bank, `postprocess=yes` and a usable FSC crossing.
+In refinement, every eligible iteration refreshes the state's `_pproc_nu`. It is eligible with a live scored NU matching bank,
+`postprocess=yes` and a usable FSC crossing.
 The display uses the static winners from the live bank and fits B through the
 same half-pair density envelope as standalone. The matcher writes its own
 `_nu_locres` field for reference handoff.

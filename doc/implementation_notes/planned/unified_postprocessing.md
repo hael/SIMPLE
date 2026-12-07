@@ -1,6 +1,6 @@
 # One postprocess application for classical and NU maps
 
-Implemented on `master` against `31d79f680`, 2026-12-06. Standalone and final delivery use the unified command. Shared-memory and distributed iterations deliver the same classical products. Both opt in to NU display with `nu_iter_display=yes`. The [original 144³ prototype](#spherical-iteration-prototype) provided the control for the implementation below.
+Implemented on `master` against `31d79f680`, 2026-12-06. Standalone and final delivery use the unified command. Shared-memory and distributed iterations deliver the same classical products. Both opted in to NU display with `nu_iter_display=yes` until 2026-12-06, when the maintainer retired the key and made the NU iteration display the default whenever NU filtering is on (the default decision below is superseded; the measured cost stands). The same day the display cutoff map `_pproc_nu_locres` was retired on the maintainer's ruling that it holds no diagnostic value: the cutoff field still filters `_pproc_nu` but is not written. The contract and naming sections below describe it as written then. The [original 144³ prototype](#spherical-iteration-prototype) provided the control for the implementation below.
 
 In solve3D, zero-B iterations omit the duplicate numbered `_lp`. Final particle reconstruction uses the automatic B fit. Each completed stage writes its representative volumes and preview into the solve3D execution directory. See the [solve3D output policy](../../policies/3D/solve3D_policy.md#10-outputs).
 

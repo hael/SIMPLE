@@ -26,7 +26,7 @@ private
 type nu_iteration_display
     real, allocatable :: fsc(:)
     type(string) :: stem
-    logical :: explicit_bfac = .false., mirror = .false., current_density = .false., write_lp = .true.
+    logical :: explicit_bfac = .false., mirror = .false., current_density = .false.
 end type nu_iteration_display
 
 type nu_state_filter_timings
@@ -280,22 +280,21 @@ contains
         end subroutine select_display
 
         subroutine write_iteration_display()
-            type(image) :: density, locres
+            type(image) :: density
             logical :: current_skirt
-            call nu_display_maps(display_field, vol_base_avg, density, locres)
+            call nu_display_maps(display_field, vol_base_avg, density)
             call vol_base_avg%kill
             if( .not. present(shipped) ) THROW_HARD('classical display needs its shipped map')
             current_skirt = display%current_density .and. (params%automsk == 'density' .or. params%automsk == 'order' &
                 &.or. (params%automsk == 'nu' .and. .not. l_nu_envelope_valid))
             if( current_skirt .and. params%automsk == 'order' )then
                 call write_classical_display(display%stem,shipped,res0143,display_bfac,params%l_ml_reg,display%mirror, &
-                    &active_envelope,.false.,density_envelope,display%fsc,write_lp=display%write_lp)
+                    &active_envelope,.false.,density_envelope,display%fsc,write_lp=.false.)
             else
                 call write_classical_display(display%stem,shipped,res0143,display_bfac,params%l_ml_reg,display%mirror, &
-                    &active_envelope,l_fixed .or. current_skirt,fsc=display%fsc,write_lp=display%write_lp)
+                    &active_envelope,l_fixed .or. current_skirt,fsc=display%fsc,write_lp=.false.)
             endif
-            call write_nu_display(display%stem,density,locres,active_envelope,l_fixed,display%mirror)
-            call locres%kill
+            call write_nu_display(display%stem,density,active_envelope,l_fixed,display%mirror)
             call density%kill
             call active_envelope%kill_bimg
             call density_envelope%kill_bimg
