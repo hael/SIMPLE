@@ -18,6 +18,7 @@ public :: fractionate_model_inmem_strategy
 public :: fractionate_model_distr_strategy
 public :: create_fractionate_model_strategy
 public :: prepare_fraction_dose_manifest, reconstruct_motion_fractions, remove_fraction_stacks
+public :: validate_fraction_map_geometry
 public :: run_all_fractionate_model_tests, run_all_fractionate_model_lib_tests
 private
 #include "simple_local_flags.inc"
@@ -1153,7 +1154,6 @@ contains
     subroutine generate_fraction_totals(params, rec_dirs, populated)
         use simple_image,                     only: image
         use simple_image_msk,                 only: image_msk
-        use simple_imghead,                   only: find_ldim_nptcls, find_img_smpd
         use simple_estimate_ssnr,             only: fsc2cref
         use simple_butterworth,               only: butterworth_filter
         use simple_halfmap_diagnostics,       only: write_support_provenance
@@ -1170,7 +1170,7 @@ contains
         real, allocatable :: fsc(:), resolution(:), lowpass(:)
         real, pointer :: pixels(:,:,:)
         real :: radius, fsc05, fsc0143
-        integer :: state, i, half, k, cutoff, unit, ios, ldim(3), nimages
+        integer :: state, i, half, k, cutoff, unit, ios
         character, parameter :: TAB = achar(9)
         if( .not. any(populated) ) return
         total_dir = string(FRACTIONATE_TOTAL_DIR)
@@ -1197,9 +1197,7 @@ contains
                     endif
                     fname = filepath(rec_dirs(i), halfname)
                     if( .not. file_exists(fname) ) THROW_HARD('Missing fraction half map for accumulation: '//fname%to_char())
-                    call find_ldim_nptcls(fname, ldim, nimages)
-                    if( any(ldim /= params%box) ) THROW_HARD('Accumulated half-map box mismatch')
-                    if( .not. is_equal(find_img_smpd(fname),params%smpd) ) THROW_HARD('Accumulated half-map sampling mismatch')
+                    call validate_fraction_map_geometry(fname, params%box, params%smpd)
                     call work%read(fname)
                     call work%get_rmat_ptr(pixels)
                     if( .not. all(ieee_is_finite(pixels)) ) THROW_HARD('Nonfinite fraction half map for accumulation')
@@ -1280,10 +1278,28 @@ contains
         call envelope%kill_bimg
     end subroutine generate_fraction_totals
 
+    !> Validate the disk grid against project geometry before reading a fraction map.
+    subroutine validate_fraction_map_geometry(fname, box, smpd)
+        use simple_imghead, only: get_mrcfile_info
+        type(string), intent(in) :: fname
+        integer,      intent(in) :: box
+        real,         intent(in) :: smpd
+        integer :: ldim(3)
+        real :: header_smpd
+        character(len=100) :: detail
+        call get_mrcfile_info(fname, ldim, 'M', header_smpd, .false.)
+        if( any(ldim /= box) ) THROW_HARD('Fraction map box mismatch: '//fname%to_char())
+        ! MRC stores single-precision cell lengths, so recovering the voxel size can round twice.
+        if( ieee_is_finite(header_smpd) )then
+            if( header_smpd > 0. .and. abs(header_smpd-smpd) <= 2.*epsilon(smpd)*smpd ) return
+        endif
+        write(detail,'(A,ES15.8,A,ES15.8,A)') ' (header ', header_smpd, ', expected ', smpd, ' A/voxel)'
+        THROW_HARD('Fraction map sampling mismatch: '//fname%to_char()//trim(detail))
+    end subroutine validate_fraction_map_geometry
+
     !> Compare standard merged maps once per pair, then export each reference interval's diagnostics.
     subroutine export_cross_fraction_fsc(params, rec_dirs, frame_ranges, resolution, reciprocal_frequency, nstates)
         use simple_image,           only: image
-        use simple_imghead,         only: find_ldim_nptcls, find_img_smpd
         use simple_refine3D_fnames, only: refine3D_state_vol_fname
         type(parameters), intent(in) :: params
         type(string),     intent(in) :: rec_dirs(:)
@@ -1296,7 +1312,7 @@ contains
         real, allocatable :: pair_fsc(:,:,:)
         integer, allocatable :: targets(:)
         logical, allocatable :: available(:)
-        integer :: state, i, j, nintervals, ldim(3), nimages
+        integer :: state, i, j, nintervals
         nintervals = size(rec_dirs)
         allocate(reference, other, maps(nintervals), available(nintervals))
         call reference%new([params%box,params%box,params%box], params%smpd)
@@ -1308,10 +1324,7 @@ contains
                 maps(i) = filepath(rec_dirs(i), refine3D_state_vol_fname(state))
                 available(i) = file_exists(maps(i))
                 if( .not. available(i) ) cycle
-                call find_ldim_nptcls(maps(i), ldim, nimages)
-                if( any(ldim /= params%box) ) THROW_HARD('Cross-fraction FSC map box mismatch: '//maps(i)%to_char())
-                if( .not. is_equal(find_img_smpd(maps(i)),params%smpd) ) &
-                    &THROW_HARD('Cross-fraction FSC map sampling mismatch: '//maps(i)%to_char())
+                call validate_fraction_map_geometry(maps(i), params%box, params%smpd)
             enddo
             do i = 1, nintervals-1
                 if( .not. available(i) ) cycle

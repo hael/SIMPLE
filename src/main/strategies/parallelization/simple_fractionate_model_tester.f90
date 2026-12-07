@@ -127,8 +127,27 @@ contains
         call manifest%kill
         call project%kill
         call test_remove_fraction_stacks()
+        call test_fraction_map_roundtrip()
         call leave_fixture(cwd, root, nfail0)
     end subroutine run_all_fractionate_model_tests
+
+    !> Project sampling survives the disk-grid check when the MRC cell length rounds.
+    subroutine test_fraction_map_roundtrip()
+        use simple_imghead, only: find_img_smpd
+        integer, parameter :: BOX = 30
+        real,    parameter :: SMPD = 1.2275
+        class(image), allocatable :: volume
+        type(string) :: fname
+        real :: header_smpd
+        allocate(volume)
+        fname = 'fraction_map.mrc'
+        call volume%new([BOX,BOX,BOX], SMPD, wthreads=.false.)
+        call volume%write(fname)
+        call volume%kill
+        header_smpd = find_img_smpd(fname)
+        call assert_true(abs(header_smpd-SMPD) == spacing(SMPD), 'fraction map: header rounds by one ULP')
+        call validate_fraction_map_geometry(fname, BOX, SMPD)
+    end subroutine test_fraction_map_roundtrip
 
     !> every interval's stack folder goes, the overlapping last one included; the reconstructions and an
     !! unrelated frames_* folder stay

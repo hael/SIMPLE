@@ -341,14 +341,16 @@ contains
         call CPlot2D__OutputPostScriptPlot(plot2D, trim(fname_eps)//C_NULL_CHAR)
         call CPlot2D__delete(plot2D)
         if( file_exists(trim(fname_png)) ) call del_file(fname_png)
+        ! Open the output in the shell so Ghostscript can render with SAFER enabled.
         ps2png_cmd = 'gs -q -sDEVICE=png16m -dNOPAUSE -dBATCH -dSAFER -dEPSCrop -r144 '&
-            &//'-dGraphicsAlphaBits=4 -dTextAlphaBits=4 -sOutputFile='//posix_quote(trim(fname_png))&
-            &//' - < '//posix_quote(trim(fname_eps))
+            &//'-dGraphicsAlphaBits=4 -dTextAlphaBits=4 -sOutputFile=%stdout -sstdout=%stderr - < '&
+            &//posix_quote(trim(fname_eps))//' > '//posix_quote(trim(fname_png))
         call exec_cmdline(ps2png_cmd, suppress_errors=.true., exitstat=iostat)
         if( iostat == 0 .and. fname_size(string(trim(fname_png))) > 0 )then
             call del_file(fname_eps)
             write(logfhandle,'(A,1X,A)') '>>> FSC area score plot:', trim(fname_png)
         else
+            if( file_exists(trim(fname_png)) ) call del_file(fname_png)
             THROW_WARN('FSC area score PNG conversion failed; EPS and numerical tables retained')
         endif
         deallocate(freq, mean, stdev, minv, maxv, lower, upper, crossings, valid_shell)
