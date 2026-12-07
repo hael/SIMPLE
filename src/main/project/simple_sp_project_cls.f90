@@ -82,8 +82,10 @@ contains
         type(image)                :: img, jpegimg
         type(stack_io)             :: stkio_r
         integer                    :: icls, isel, ncls, ncls_stk, ldim_read(3), ncls_sel, ix, iy, ntiles
-        logical                    :: l_ignore_states = .true., l_invert_states = .false.
+        logical                    :: l_ignore_states, l_invert_states
         real                       :: smpd
+        l_ignore_states = .true.
+        l_invert_states = .false.
         if( present(ignore_states) ) l_ignore_states = ignore_states
         if( present(invert_states) ) l_invert_states = invert_states
         ncls = self%os_cls2D%get_noris()

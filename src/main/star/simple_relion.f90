@@ -273,23 +273,18 @@ contains
     end subroutine append_table_with_string
 
     subroutine write_particles2D_star(self, cline, spproj)
-        class(relion_project),  intent(inout)   :: self
-        class(sp_project),      intent(inout)   :: spproj
-        class(cmdline),         intent(inout)   :: cline
+        class(relion_project), intent(inout) :: self
+        class(sp_project),     intent(inout) :: spproj
+        class(cmdline),        intent(inout) :: cline
         type(string)              :: getstring, getstring_base, getstring_mrcs
         character(len=1024)       :: groupname
-        ! integer, allocatable      :: ptclcount(:)
-        integer                   :: group
         type(starfile_table_type) :: table
         real(dp)                  :: dfx, dfy
-        integer                   :: i, j, stkindex, nbase, ind_in_stk
+        real                      :: dfxmin, dfxmax, dfxstep
+        integer                   :: i, j, stkindex, nbase, ind_in_stk, group
         logical                   :: exists
         logical                   :: state, stkstate, stkind, smpd, kv, cs, l_dfx, l_dfy, angast, fraca
-        logical                   :: ptcldfx, ptcldfy, ptclangast, coords, stk, box, opticsgroup, eo
-        real                      :: dfxmin
-        real                      :: dfxmax
-        real                      :: dfxstep
-        logical                   :: l_poses3D
+        logical                   :: ptcldfx, ptcldfy, ptclangast, coords, stk, box, opticsgroup, eo, l_poses3D
         if(spproj%os_ptcl2D%get_noris() == 0) then
             return
         endif
