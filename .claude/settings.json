@@ -27,8 +27,18 @@
       "Bash(python3 scripts/plot_refine3d_bench.py:*)"
     ],
     "deny": [
-      "Bash(git commit:*)",
-      "Bash(git push:*)"
+      "Bash(git push *)",
+      "Bash(git -C * push *)",
+      "Bash(git stash *)",
+      "Bash(git reset *)",
+      "Bash(git restore *)",
+      "Bash(git checkout *)",
+      "Bash(git switch *)",
+      "Bash(git clean *)",
+      "Bash(git merge *)",
+      "Bash(git rebase *)",
+      "Bash(git cherry-pick *)",
+      "Bash(git revert *)"
     ]
   }
 }
