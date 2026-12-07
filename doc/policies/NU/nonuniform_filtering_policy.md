@@ -386,7 +386,7 @@ PCG has already tapered the halves. After filtering, `_pproc_nu` retains the fil
 where the frozen weight is positive and is exactly zero elsewhere. Mirroring follows this clip.
 The half-map FSC retains the support of the original solve.
 
-In refinement, every eligible iteration refreshes the state's `_pproc_nu`. It is eligible with a live scored NU matching bank,
+In refinement, every eligible iteration writes `_iterNNN_pproc_nu` as the state's one display. It is eligible with a live scored NU matching bank,
 `postprocess=yes` and a usable FSC crossing.
 The display uses the static winners from the live bank and fits B through the
 same half-pair density envelope as standalone. The matcher writes its own

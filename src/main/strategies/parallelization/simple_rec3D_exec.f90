@@ -22,6 +22,7 @@ use simple_halfmap_diagnostics,  only: halfmap_diagnostics_result, evaluate_half
 use simple_image_msk,            only: image_msk
 use simple_nu_state_filter,      only: nonuniform_filter_state, nu_aux_member, nu_state_filter_timings
 use simple_refine3D_fnames,      only: refine3D_iter_vol_fname, refine3D_state_halfvol_fname, refine3D_state_vol_fname, &
+    &refine3D_state_vol_fbody, &
     &refine3D_fsc_fname, refine3D_resolution_txt_fbody, refine3D_rec_raw_accum_fname, &
     &refine3D_rec_trail_accum_fname, refine3D_rec_trail_manifest_fname
 use simple_trail_chain_manifest, only: trail_chain_manifest, TRAIL_MANIFEST_OK
@@ -585,6 +586,20 @@ contains
         call recop%accumulate_batch(y_x(:,:,1:e2-e1+1), e2 - e1 + 1, n + e1)
     end subroutine accumulate_rec_extras
 
+    !> every numbered iteration display of a state (_iterNNN_pproc*), before the current iteration writes its own
+    subroutine remove_iteration_displays( state )
+        integer, intent(in) :: state
+        type(string), allocatable :: list(:)
+        type(string) :: fbody
+        integer      :: i
+        fbody = refine3D_state_vol_fbody(state)
+        call simple_list_files(fbody%to_char()//'_iter*'//PPROC_SUFFIX//'*'//MRC_EXT, list)
+        do i = 1,size(list)
+            call del_file(list(i))
+        enddo
+        if( allocated(list) ) deallocate(list)
+    end subroutine remove_iteration_displays
+
     !> Distributed master: reduce raw worker B,D artifacts in ascending part
     !! order, then perform all folding, finalization and PCG locally. For each
     !! even/odd pair, set-up, finalization and teardown stay serial while the two
@@ -610,8 +625,6 @@ contains
         type(nu_iteration_display), allocatable :: display
         logical                          :: l_want_display, l_classical, l_live_display
         type(string)                     :: display_stem
-        character(len=16), parameter     :: ITER_DISPLAYS(2) = [character(len=16) :: PPROC_SUFFIX, PPROC_NU_SUFFIX]
-        integer                          :: i_display
         type(halfmap_diagnostics_result) :: hm_diag
         real,             allocatable    :: fsc(:), res0143s(:), res05s(:), cfars(:), align_lps(:)
         real,             allocatable    :: realized_fractions(:), update_weights(:), chain_weights(:), current_scales(:)
@@ -754,8 +767,10 @@ contains
         do state = 1, params%nstates
             ! state= reconstructs that state alone: the other states' parts are empty by construction
             if( params%l_state_defined .and. state /= params%state ) cycle
-            ! one display set per state, under the state map's stem; keepvol=yes also numbers it per iteration
+            ! A refinement iteration writes one display per state under its numbered stem: _iterNNN_pproc_nu when
+            ! the NU display can be made, else _iterNNN_pproc. A reconstruction on its own writes under the state map's.
             display_stem = refine3D_state_vol_fname(state)
+            if( l_refinement ) display_stem = refine3D_iter_vol_fname(state,params%which_iter)
             l_live_display = .false.
             ! dropped states: a state without particles, while
             ! another state has some, is dropped for this iteration and its previous maps are
@@ -779,8 +794,12 @@ contains
                     cycle
                 endif
             endif
-            ! a rebuilt state gets new displays; a dropped state above keeps the ones carried with its maps
-            if( l_refinement ) call remove_display_products(display_stem,.false.)
+            ! a rebuilt state gets a new display; a dropped state above keeps the one carried with its maps.
+            ! keepvol=yes keeps the earlier iterations' displays.
+            if( l_refinement )then
+                if( params%keepvol == 'no' ) call remove_iteration_displays(state)
+                call remove_display_products(display_stem,.false.)
+            endif
             ! l_sample_seed: no chain yet, so the chain is seeded from the current
             ! sample at full mass and this iteration ships the current sample's map;
             ! l_chain_carry: a sample below 0.001 of the state, so the chain carries
@@ -983,6 +1002,7 @@ contains
                     display%current_density = params%l_ml_reg .and. l_state_support .and. .not. l_base_support_constrained
                     display%fsc = fsc
                     display%explicit_bfac = cline%defined('bfac')
+                    display%classical = .not. l_refinement
                 endif
                 call nonuniform_filter_state(params, state, half_even, half_odd, &
                     &ml_even, ml_odd, nu_aux_member(params), &
@@ -1004,13 +1024,6 @@ contains
             endif
             if( l_classical .and. params%l_nonuniform .and. .not. l_live_display ) write(logfhandle,'(A)') &
                 &log_item('NU DISPLAY', 'state '//int2str(state)//' skipped: no usable FSC crossing')
-            if( l_classical .and. l_refinement .and. params%keepvol == 'yes' )then
-                do i_display = 1,size(ITER_DISPLAYS)
-                    if( file_exists(add2fbody(display_stem,MRC_EXT,trim(ITER_DISPLAYS(i_display)))) ) &
-                        &call simple_copy_file(add2fbody(display_stem,MRC_EXT,trim(ITER_DISPLAYS(i_display))), &
-                        &add2fbody(refine3D_iter_vol_fname(state,params%which_iter),MRC_EXT,trim(ITER_DISPLAYS(i_display))))
-                enddo
-            endif
             call write_output_diagnostics(state, 'distributed', time_map_output, time_fsc_output, time_nu_filter)
             if( L_BENCH_GLOB )then
                 bt%rt_map_output  = bt%rt_map_output + time_map_output
@@ -1750,10 +1763,8 @@ contains
                         &THROW_HARD('the atomicity-prior re-solve needs its output pair; reduce_solve_state_pair')
                     call validate_solved_map(even_job%x, 'distributed', state_here, 'even', 'base')
                     call validate_solved_map(odd_job%x,  'distributed', state_here, 'odd',  'base')
-                    call report_rec_solve('DISTRIBUTED', state_here, 'even', 'base', even_job%nptcls, &
-                        &even_job%niters, even_job%time_solve, even_job%result)
-                    call report_rec_solve('DISTRIBUTED', state_here, 'odd', 'base', odd_job%nptcls, &
-                        &odd_job%niters, odd_job%time_solve, odd_job%result)
+                    call report_rec_solve('DISTRIBUTED', state_here, 'even', 'base', even_job%nptcls, even_job%time_solve)
+                    call report_rec_solve('DISTRIBUTED', state_here, 'odd',  'base', odd_job%nptcls,  odd_job%time_solve)
                     call write_distributed_diagnostics(state_here, 'even', 'base', even_job%l_concurrent, &
                         &even_job%nptcls, even_job%result, even_job%rel_res_hist, even_job%time_reduce, &
                         &even_job%time_finalize, even_job%time_solve, even_job%recop%get_data_scale(), &
@@ -2167,8 +2178,7 @@ contains
                     &job%time_solve, job%recop%get_data_scale(), job%recop%get_effective_lambda(), &
                     &recop=job%recop)
             endif
-            call report_rec_solve('DISTRIBUTED', job%state, job%half, job%solve_kind, job%nptcls, &
-                &job%niters, job%time_solve, job%result)
+            call report_rec_solve('DISTRIBUTED', job%state, job%half, job%solve_kind, job%nptcls, job%time_solve)
             call report_closed_form_agreement('DISTRIBUTED', job%state, job%half, job%result)
             if( .not. job%l_keep_op ) call job%recop%kill
             if( allocated(job%x) ) deallocate(job%x)

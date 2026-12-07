@@ -27,6 +27,7 @@ type nu_iteration_display
     real, allocatable :: fsc(:)
     type(string) :: stem
     logical :: explicit_bfac = .false., mirror = .false., current_density = .false.
+    logical :: classical = .true. !< also write the classical display (a refinement iteration writes the NU display alone)
 end type nu_iteration_display
 
 type nu_state_filter_timings
@@ -272,7 +273,7 @@ contains
 
         subroutine select_display(envelope)
             class(image_msk), intent(inout) :: envelope
-            bfac_source = 'bfac='
+            bfac_source = 'command line'
             display_bfac = params%bfac
             if( .not. display%explicit_bfac ) display_bfac = nu_display_bfac(vol_base_avg,envelope,res0143,bfac_source)
             call weight_nu_average(vol_base_avg,display%fsc,res0143,display_bfac)
@@ -284,15 +285,17 @@ contains
             logical :: current_skirt
             call nu_display_maps(display_field, vol_base_avg, density)
             call vol_base_avg%kill
-            if( .not. present(shipped) ) THROW_HARD('classical display needs its shipped map')
-            current_skirt = display%current_density .and. (params%automsk == 'density' .or. params%automsk == 'order' &
-                &.or. (params%automsk == 'nu' .and. .not. l_nu_envelope_valid))
-            if( current_skirt .and. params%automsk == 'order' )then
-                call write_classical_display(display%stem,shipped,res0143,display_bfac,params%l_ml_reg,display%mirror, &
-                    &active_envelope,.false.,density_envelope,display%fsc,write_lp=.false.)
-            else
-                call write_classical_display(display%stem,shipped,res0143,display_bfac,params%l_ml_reg,display%mirror, &
-                    &active_envelope,l_fixed .or. current_skirt,fsc=display%fsc,write_lp=.false.)
+            if( display%classical )then
+                if( .not. present(shipped) ) THROW_HARD('classical display needs its shipped map')
+                current_skirt = display%current_density .and. (params%automsk == 'density' .or. params%automsk == 'order' &
+                    &.or. (params%automsk == 'nu' .and. .not. l_nu_envelope_valid))
+                if( current_skirt .and. params%automsk == 'order' )then
+                    call write_classical_display(display%stem,shipped,res0143,display_bfac,params%l_ml_reg,display%mirror, &
+                        &active_envelope,.false.,density_envelope,display%fsc,write_lp=.false.)
+                else
+                    call write_classical_display(display%stem,shipped,res0143,display_bfac,params%l_ml_reg,display%mirror, &
+                        &active_envelope,l_fixed .or. current_skirt,fsc=display%fsc,write_lp=.false.)
+                endif
             endif
             call write_nu_display(display%stem,density,active_envelope,l_fixed,display%mirror)
             call density%kill

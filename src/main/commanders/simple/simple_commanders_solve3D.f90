@@ -2239,11 +2239,12 @@ contains
 
         !> Stage 1 from params%nstarts random starts (nstarts > 1). Each start's run directory is stashed; the stage maps
         !! are docked and weighted by their mutual agreement; the best start's files and poses continue, its volumes
-        !! and displays replaced by the weighted average of the starts in its frame. The stage map is that average's
+        !! and display replaced by the weighted average of the starts in its frame. The stage map is that average's
         !! display; the stashes are removed, the weights stay in the report.
         subroutine exec_stage1_starts
+            character(len=*), parameter :: START_DISPLAY = 'stage1_start_display.mrc' !< a start's display, one name for all
             type(solve3D_starts), allocatable :: starts
-            type(string) :: snapshot, vols(10)
+            type(string) :: snapshot, vols(9), display, stage_display
             real         :: smpd1, lp1
             integer      :: istart
             allocate(starts)
@@ -2265,6 +2266,9 @@ contains
                     call generate_random_volumes(params, solve3D_stage_box_crop(params, 1), smpd1, cline_refine3D)
                 endif
                 call exec_refine3D(xrefine3D)
+                ! the starts may end at different iterations: their displays are averaged under one name
+                display = stage1_last_display()
+                if( file_exists(display) ) call simple_copy_file(display, string(START_DISPLAY))
                 call starts%stash(istart)
                 call starts%keep_cline(istart, cline_refine3D)
             enddo
@@ -2272,25 +2276,45 @@ contains
             call starts%score(snapshot, smpd1, lp1, params%mskdiam)
             call starts%restore(starts%get_ref())
             call starts%give_cline(starts%get_ref(), cline_refine3D)
-            ! the references of stage 2 and the displays; the NU maps exist only when NU filtering runs in stage 1
-            vols(1)  = snapshot
-            vols(2)  = refine3D_state_halfvol_fname(1, 'even')
-            vols(3)  = refine3D_state_halfvol_fname(1, 'odd')
-            vols(4)  = refine3D_state_halfvol_fname(1, 'even', unfil=.true.)
-            vols(5)  = refine3D_state_halfvol_fname(1, 'odd',  unfil=.true.)
-            vols(6)  = add2fbody(snapshot, MRC_EXT, PPROC_SUFFIX)
-            vols(7)  = add2fbody(snapshot, MRC_EXT, PPROC_NU_SUFFIX)
-            vols(8)  = add2fbody(snapshot, MRC_EXT, NUFILT_SUFFIX)
-            vols(9)  = add2fbody(vols(2),  MRC_EXT, NUFILT_SUFFIX)
-            vols(10) = add2fbody(vols(3),  MRC_EXT, NUFILT_SUFFIX)
-            call starts%blend(snapshot, vols, smpd1, lp1, params%mskdiam)
+            ! the snapshot validates the continuing start's reference set, which records its files' contents:
+            ! it is taken before the average rewrites them
             call save_stage_volumes(params, 1, cline_refine3D%get_iarg('endit'), initializer=.false.)
+            ! the references of stage 2 and the display; the NU maps exist only when NU filtering runs in stage 1
+            vols(1) = snapshot
+            vols(2) = refine3D_state_halfvol_fname(1, 'even')
+            vols(3) = refine3D_state_halfvol_fname(1, 'odd')
+            vols(4) = refine3D_state_halfvol_fname(1, 'even', unfil=.true.)
+            vols(5) = refine3D_state_halfvol_fname(1, 'odd',  unfil=.true.)
+            vols(6) = START_DISPLAY
+            vols(7) = add2fbody(snapshot, MRC_EXT, NUFILT_SUFFIX)
+            vols(8) = add2fbody(vols(2),  MRC_EXT, NUFILT_SUFFIX)
+            vols(9) = add2fbody(vols(3),  MRC_EXT, NUFILT_SUFFIX)
+            call starts%blend(snapshot, vols, smpd1, lp1, params%mskdiam)
+            ! the averaged display becomes the iteration's display and the stage map
+            display = stage1_last_display()
+            if( file_exists(string(START_DISPLAY)) .and. file_exists(display) )then
+                call simple_copy_file(string(START_DISPLAY), display)
+                stage_display = refine3D_state_vol_fbody(1)//'_stage01'//PPROC_NU_SUFFIX//MRC_EXT
+                if( .not. file_exists(stage_display) ) &
+                    &stage_display = refine3D_state_vol_fbody(1)//'_stage01'//PPROC_SUFFIX//MRC_EXT
+                if( file_exists(stage_display) ) call simple_copy_file(string(START_DISPLAY), stage_display)
+            endif
+            call del_file(string(START_DISPLAY))
             call starts%write_report
             call starts%remove_stashes
             call starts%kill
             deallocate(starts)
             call snapshot%kill
         end subroutine exec_stage1_starts
+
+        !> the display stage 1's last iteration wrote: the NU display when there is one, else the classical
+        function stage1_last_display() result( fname )
+            use simple_refine3D_fnames, only: refine3D_iter_vol_fname
+            type(string) :: fname
+            fname = refine3D_iter_vol_fname(1, cline_refine3D%get_iarg('endit'), PPROC_NU_SUFFIX)
+            if( .not. file_exists(fname) ) &
+                &fname = refine3D_iter_vol_fname(1, cline_refine3D%get_iarg('endit'), PPROC_SUFFIX)
+        end function stage1_last_display
 
         !> every active particle carries a pose and a label before the final reconstruction, which leaves out the
         !! rows no stage updated. A multi-state run gives every active particle its final label in one assignment at

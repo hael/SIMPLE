@@ -2977,28 +2977,16 @@ contains
         endif
     end subroutine validate_solved_map
 
-    !> One line per half and solve kind: INIT and RESID are the true L2
-    !! relative residuals of start and end, MRES the final residual in the
-    !! preconditioned norm, in which base and regularized maps compare.
-    subroutine report_rec_solve( execution_mode, state, half, solve_kind, nptcls, niters, solve_time, outcome )
-        character(len=*),         intent(in) :: execution_mode, half, solve_kind
-        integer,                  intent(in) :: state, nptcls, niters
-        real(dp),                 intent(in) :: solve_time
-        type(pcg_solver_outcome), intent(in) :: outcome
-        character(len=:), allocatable :: head, tail, mres_tag
-        head = 'state '//int2str(state)//' '//trim(half)//' '//trim(solve_kind)//', '//int2str(nptcls)//' particles, '
-        tail = fmt_dec(real(solve_time), 2)//' s'
-        if( trim(outcome%stop_reason) == 'closed_form' )then
-            ! no iterations: the residual fields hold sentinels
-            write(logfhandle,'(A)') log_item('PCG '//trim(execution_mode), head//'closed form, '//tail)
-        else
-            mres_tag = 'MRES'
-            if( mres_before_exit(outcome) ) mres_tag = 'MRES(it-1)'
-            write(logfhandle,'(A)') log_item('PCG '//trim(execution_mode), head//int2str(niters)//' its, residual '//&
-                &fmt_sci(outcome%initial_rel_residual, 3)//' -> '//fmt_sci(outcome%final_rel_residual, 3)//', '//&
-                &mres_tag//' '//fmt_sci(outcome%final_rel_residual_m, 3)//', '//tail//', stop '//&
-                &trim(outcome%stop_reason))
-        endif
+    !> One line per half and solve kind: the particles and the solve's seconds, the halves in one column. The
+    !! iteration count and the residuals are in the state's solve diagnostics file.
+    subroutine report_rec_solve( execution_mode, state, half, solve_kind, nptcls, solve_time )
+        character(len=*), intent(in) :: execution_mode, half, solve_kind
+        integer,          intent(in) :: state, nptcls
+        real(dp),         intent(in) :: solve_time
+        character(len=4) :: half_col
+        half_col = half
+        write(logfhandle,'(A)') log_item('PCG '//trim(execution_mode), 'state '//int2str(state)//' '//half_col//' '//&
+            &trim(solve_kind)//', '//int2str(nptcls)//' particles, '//fmt_dec(real(solve_time), 2)//' s')
         call flush(logfhandle)
     end subroutine report_rec_solve
 

@@ -279,8 +279,8 @@ contains
             call handle_cold_restart_outcome(rec_outcome, 'wave start', trim(HALF_NAMES(ihalf_here)), 'base')
             call validate_solved_map(xbase, 'wave start', state, trim(HALF_NAMES(ihalf_here)), 'base')
             call system_clock(t1)
-            call report_rec_solve('WAVE START', state, trim(HALF_NAMES(ihalf_here)), 'base', size(pinds_here), niters, &
-                &real(t1-t0,dp)/real(rate,dp), rec_outcome)
+            call report_rec_solve('WAVE START', state, trim(HALF_NAMES(ihalf_here)), 'base', size(pinds_here), &
+                &real(t1-t0,dp)/real(rate,dp))
             end associate
             call vol%new([params%box_crop,params%box_crop,params%box_crop], params%smpd_crop)
             call vol%set_rmat(xbase, .false.)
@@ -305,8 +305,8 @@ contains
             call handle_cold_restart_outcome(rec_outcome, 'wave start', trim(HALF_NAMES(ihalf_here)), 'ml')
             call validate_solved_map(xout, 'wave start', state, trim(HALF_NAMES(ihalf_here)), 'ml')
             call system_clock(t1)
-            call report_rec_solve('WAVE START', state, trim(HALF_NAMES(ihalf_here)), 'ml', nhalf(ihalf_here), niters, &
-                &real(t1-t0,dp)/real(rate,dp), rec_outcome)
+            call report_rec_solve('WAVE START', state, trim(HALF_NAMES(ihalf_here)), 'ml', nhalf(ihalf_here), &
+                &real(t1-t0,dp)/real(rate,dp))
             if( allocated(x_cf) ) deallocate(x_cf)
         end subroutine regularize_start
 

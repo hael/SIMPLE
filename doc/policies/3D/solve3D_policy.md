@@ -1035,8 +1035,9 @@ check. For particle stage 1, all random starts and their selection share one
 timing. `BENCH/SOLVE3D_BENCH.txt` lists the particle stages that ran and their
 total. Add-on registration and final reconstruction have separate benchmark entries.
 
-Each iteration refreshes `recvol_stateSS_pproc` and, with NU filtering,
-`recvol_stateSS_pproc_nu`; no numbered or `_lp` display is kept.
+Each iteration writes one display per state, `recvol_stateSS_iterNNN_pproc_nu`
+with NU filtering and `recvol_stateSS_iterNNN_pproc` without, and removes the
+previous iteration's; no `_lp` is written.
 
 Each completed stage writes one volume per state into the solve3D execution
 directory: the display of its last refinement iteration,
@@ -1050,7 +1051,9 @@ reconstruction for a later stage uses the input stem `startvol_stateSS_stageNN`
 (a working input of the next stage, not an output). With multiple starts, the
 stage-1 display is the weighted average of the starts' displays in the continuing
 start's frame; the per-start copies of the run directory are removed once it is
-made, and `stage1_starts.txt` keeps the agreement matrix and the weights.
+made, and `stage1_starts.txt` keeps the agreement matrix and the weights. The
+snapshot itself is taken before the average rewrites the volumes, because the
+reference-set record it validates stores their content digests.
 
 Final outputs use the `rec_final_stateSS` stem. The particle reconstruction
 fits the final B-factor through the density envelope of that state's prior-free

@@ -89,9 +89,9 @@ selected filter cutoffs; the half-map FSC supplies the global resolution
 measurement.
 
 During refinement, shared-memory and distributed runs with `postprocess=yes`
-refresh one display set per state under the state map's stem: `_pproc`, and with
-nonuniform filtering on `_pproc_nu`. No `_lp`, mirror or numbered copy is written
-(`keepvol=yes` keeps numbered copies). An
+write one display per state, numbered by iteration: `_iterNNN_pproc_nu` with
+nonuniform filtering on, `_iterNNN_pproc` otherwise. The previous iteration's
+display is removed (`keepvol=yes` keeps them all); no `_lp` or mirror is written. An
 eligible iteration reuses the winning low-pass candidates from its live
 matching bank, then smooths a separate display field with the density envelope.
 An iteration without compatible precalculated candidates skips NU display.

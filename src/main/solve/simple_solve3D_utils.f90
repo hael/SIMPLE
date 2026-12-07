@@ -530,10 +530,11 @@ contains
         call xrefine3D%execute(cline_refine3D)
     end subroutine exec_refine3D
 
-    !> One display per state and stage, from the stage's last iteration: _stageNN_pproc_nu when that iteration
-    !! wrote an NU display, else _stageNN_pproc. Taken before a boundary reconstruction can replace the maps.
+    !> One display per state and stage, the one the stage's last iteration wrote: _stageNN_pproc_nu from its
+    !! _iterNNN_pproc_nu, else _stageNN_pproc. Taken before a boundary reconstruction can replace the maps.
     subroutine save_stage_volumes( params, istage, iteration, initializer )
         use simple_defs_solve3D,        only: INI3D_STAGE_SUFFIX
+        use simple_refine3D_fnames,     only: refine3D_iter_vol_fname
         use simple_refine3D_provenance, only: refine3D_provenance, REFSET_OK, REFSET_LEGACY
         use simple_syslib,              only: simple_atomic_replace
         class(parameters), intent(in) :: params
@@ -556,8 +557,8 @@ contains
             if( status /= REFSET_LEGACY .and. status /= REFSET_OK ) THROW_HARD('stage snapshot: '//trim(message))
             current = record%is_reference_generation(state, iteration)
             if( current ) saved_states = saved_states + 1
-            nu_display = add2fbody(volume, MRC_EXT, PPROC_NU_SUFFIX)
-            display    = add2fbody(volume, MRC_EXT, PPROC_SUFFIX)
+            nu_display = refine3D_iter_vol_fname(state, iteration, PPROC_NU_SUFFIX)
+            display    = refine3D_iter_vol_fname(state, iteration, PPROC_SUFFIX)
             l_nu = current .and. file_exists(nu_display)
             call publish(nu_display, stem//PPROC_NU_SUFFIX//MRC_EXT, l_nu)
             call publish(display,    stem//PPROC_SUFFIX//MRC_EXT, current .and. .not. l_nu .and. file_exists(display))

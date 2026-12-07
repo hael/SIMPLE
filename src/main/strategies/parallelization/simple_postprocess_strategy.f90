@@ -142,8 +142,6 @@ contains
             if( frozen ) mask_kind = frozen_kind
             if( mask_kind /= 'no' )then
                 maskfile = get_fpath(volume)//state_envelope_fname(mask_kind,state)
-            else
-                write(logfhandle,'(A)') '>>> POSTPROCESS: unmasked replay; no verified display window'
             endif
         endif
         if( mask_kind /= 'no' ) call load_window(maskfile,mask)
@@ -165,7 +163,7 @@ contains
         if( status == REFSET_OK .and. .not. pair ) THROW_HARD('verified half pair is on an incompatible grid')
         if( base_map .and. .not. pair ) THROW_HARD('imgkind=unfil requires a compatible prior-free pair')
         if( pair )then
-            if( L_BENCH_GLOB ) write(logfhandle,'(A)') log_item('POSTPROCESS HALF PAIR','read prior-free even and odd maps')
+            if( L_BENCH_GLOB ) write(logfhandle,'(A)') log_item('POSTPROCESS','read the prior-free even and odd maps')
             call even%new(dims,smpd)
             call odd%new(dims,smpd)
             call even%read(fe)
@@ -208,12 +206,13 @@ contains
             if( .not. pair ) call avg%copy(shipped)
             call envelope%automask3D(params,avg,.false.,lp_override=params%envmsklp,l_report=.false.)
         endif
-        source = 'bfac='
+        source = 'command line'
         if( .not. cline%defined('bfac') ) bfac = nu_display_bfac(avg,envelope,cutoff,source)
         mirror = .not. cline%defined('mirr') .or. params%mirr /= 'no'
         if( present(iterative) ) mirror = mirror .and. .not. iterative
-        write(logfhandle,'(A,I0,A,F8.3,A,F8.2,A,A)') '>>> POSTPROCESS: state ',state,', cutoff ',cutoff, &
-            &' A, B-factor ',bfac,' A^2 ('//source%to_char()//'), display support ',trim(mask_kind)
+        write(logfhandle,'(A)') log_item('POSTPROCESS','state '//int2str(state)//': cutoff '//fmt_dec(cutoff,2)// &
+            &' A, B-factor '//fmt_dec(bfac,2)//' A^2 ('//source%to_char()//'), display support '// &
+            &merge('none', trim(mask_kind), mask_kind == 'no'))
         call write_classical_display(stem,shipped,cutoff,bfac,ml,mirror,mask,hard,skirt,fsc,write_lp)
         call shipped%kill
         call skirt%kill
@@ -221,7 +220,7 @@ contains
             call render_nu
         else if( build_nu )then
             call remove_display_products(stem,.true.)
-            write(logfhandle,'(A)') '>>> POSTPROCESS: NU skipped; no usable prior-free pair and FSC crossing'
+            write(logfhandle,'(A)') log_item('POSTPROCESS','NU display skipped: no usable prior-free pair and FSC crossing')
         endif
         call even%kill
         call odd%kill
