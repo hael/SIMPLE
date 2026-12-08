@@ -624,7 +624,8 @@ contains
     ! has no clamp and an admitted ML candidate. A rejected offer also exercises shared beta.
     subroutine test_static_display_winners()
         integer(kind=NU_LABEL_KIND), allocatable :: static_labels(:,:,:)
-        real,                        allocatable :: static_density(:,:,:)
+        real,                        allocatable :: static_density(:,:,:), single(:,:,:), aux_map(:,:,:)
+        logical,                     allocatable :: l_aux(:,:,:)
         real(kind=c_float),          pointer     :: weights(:,:,:)
         real,                        parameter   :: AUX_RES(2) = [4., 10.]
         type(image)            :: even, odd, env, aux_even(1), aux_odd(1), density, reference
@@ -661,6 +662,17 @@ contains
             call nu_display_maps(display, even, density)
             call assert_int(0, count(density%get_rmat() /= static_density), 'static display density matches fresh composition')
             call density%kill
+            if( nu_aux_replacement_label > 0 )then
+                ! a single map of the matching field: the auxiliary label takes the auxiliary member's map
+                l_aux = int(filtmap) == nu_aux_replacement_label
+                call assert_true(any(l_aux), 'the auxiliary member holds voxels on this fixture')
+                call nu_filter_vol(density, even, vol_aux=aux_even(1))
+                single  = density%get_rmat()
+                aux_map = aux_even(1)%get_rmat()
+                call assert_int(0, count(l_aux .and. single /= aux_map), 'single map: the auxiliary label is the auxiliary map')
+                call assert_true(any(.not. l_aux .and. single /= aux_map), 'single map: the rungs keep their own filter')
+                call density%kill
+            endif
             call cleanup_nu_filter()
         enddo
         call set_nu_filter_report(.true.)

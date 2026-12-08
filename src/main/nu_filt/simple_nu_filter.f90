@@ -398,10 +398,12 @@ interface
     end subroutine nu_filter_vols
 
     !> One volume (a map made from the competition pair, e.g. its sharpened average) filtered per
-    !! label of a field without the auxiliary label
-    module subroutine nu_filter_vol( vol_out, vol_src )
-        class(image), intent(out) :: vol_out
-        class(image), intent(in)  :: vol_src
+    !! label of the field. vol_aux is the auxiliary member's form of that map (the same map made
+    !! from the auxiliary pair): its voxels fill the auxiliary label, which stops without it
+    module subroutine nu_filter_vol( vol_out, vol_src, vol_aux )
+        class(image),           intent(out) :: vol_out
+        class(image),           intent(in)  :: vol_src
+        class(image), optional, intent(in)  :: vol_aux
     end subroutine nu_filter_vol
 
     module subroutine nu_display_maps( display, src, density )

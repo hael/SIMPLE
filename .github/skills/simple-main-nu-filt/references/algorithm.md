@@ -45,9 +45,11 @@ copied from the stashed pair.
 `postprocess` selects the cutoff field on the state's unregularized halves with a fresh density
 clamp. It applies one capped B-factor and FSC weighting to their average, then calls `nu_filter_vol`
 to apply the local Butterworth cutoffs to that single map; the cutoff field is not written. A particle
-final's NU display (`write_final_displays`) runs the same bank on the final's full-box halves capped at
-the corrected curve's crossing, with the final mask as clamp, on the average weighted by
-`sqrt(2c/(1+c))` and B from `final_bfac_fit` (no cap, no low-pass), and writes its cutoffs as
+final's NU display (`write_final_displays`) runs the iterations' bank on the final's full-box halves: the
+ladder cut from the corrected curve's crossing `d` and an auxiliary member at `d`, with the final mask as
+clamp. The auxiliary member is the classical display: scored as the halves times the corrected curve,
+composed (`vol_aux`) as the average weighted by `sqrt(2c/(1+c))` and B from `final_bfac_fit` (no cap, no
+low-pass), which is also the map the rungs filter. Its cutoffs are written as
 `rec_final_stateNN_nu_locres.mrc` (`doc/policies/3D/final_delivery_policy.md`).
 
 ## Masks

@@ -359,8 +359,10 @@ contains
     end subroutine final_bfac_fit
 
     !> One display recipe for a final (decisions 17 and 18): P, the average of the halves times the FSC weight and
-    !! exp(-B s^2/4) to Nyquist, written unmasked and times the mask; Q, P through the NU bank of the halves capped
-    !! at the corrected cutoff with the labels clamped where the mask is below 0.5, likewise, with its cutoff map
+    !! exp(-B s^2/4) to Nyquist, written unmasked and times the mask; Q, P through the NU bank of the halves with
+    !! the labels clamped where the mask is below 0.5, likewise, with its cutoff map. The bank is the iterations':
+    !! the ladder cut from the corrected cutoff and an auxiliary member at that cutoff, here the halves under the
+    !! corrected curve (the shell weight of a half, the FSC itself). Where that member wins a voxel, Q is P
     subroutine write_final_displays( stem, even, odd, mask, l_mask, fsc, mskdiam, explicit_bfac, bfac_in, mirror, &
             &bfac, source, fit_from, fit_to )
         use simple_image,        only: image
@@ -375,7 +377,8 @@ contains
         real,          intent(in)  :: fsc(:), mskdiam, bfac_in
         real,          intent(out) :: bfac, fit_from, fit_to
         type(string),  intent(out) :: source
-        real, allocatable :: res(:), w(:)
+        real,        allocatable :: res(:), w(:), w_half(:)
+        type(image), allocatable :: aux_even(:), aux_odd(:)
         type(image) :: avg, p, q, e, o
         real        :: d, d05
         integer     :: kd
@@ -417,16 +420,31 @@ contains
         if( l_nu )then
             call e%copy(even)
             call o%copy(odd)
-            call setup_nu_dmats(e, o, mskdiam, [real ::], fsc_res=d)
+            ! the classical member: scored as the halves under the curve, composed as P
+            allocate(w_half(size(fsc)), source=0.)
+            where( w > 0. ) w_half = fsc
+            allocate(aux_even(1), aux_odd(1))
+            call aux_even(1)%copy(even)
+            call aux_even(1)%fft()
+            call aux_even(1)%apply_filter(w_half)
+            call aux_even(1)%ifft()
+            call aux_odd(1)%copy(odd)
+            call aux_odd(1)%fft()
+            call aux_odd(1)%apply_filter(w_half)
+            call aux_odd(1)%ifft()
+            call setup_nu_dmats(e, o, mskdiam, [d], aux_even, aux_odd, fsc_res=d)
             call set_nu_solvent_envelope(mask, source='final_mask')
             call optimize_nu_cutoff_finds()
-            call nu_filter_vol(q, p)
+            call nu_filter_vol(q, p, vol_aux=p)
             call write_nu_local_resolution_map(add2fbody(stem//MRC_EXT, MRC_EXT, NULOCRES_SUFFIX))
             call cleanup_nu_filter()
             call publish(q, FINAL_PPROC_NU_UNMASKED_SUFFIX, PPROC_NU_SUFFIX)
             call e%kill
             call o%kill
             call q%kill
+            call aux_even(1)%kill
+            call aux_odd(1)%kill
+            deallocate(aux_even, aux_odd, w_half)
         else
             call del_file(add2fbody(stem//MRC_EXT, MRC_EXT, FINAL_PPROC_NU_UNMASKED_SUFFIX))
             call del_file(add2fbody(stem//MRC_EXT, MRC_EXT, PPROC_NU_SUFFIX))

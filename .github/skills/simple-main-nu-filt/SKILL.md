@@ -19,7 +19,9 @@ Silent ones first: nothing reports these.
 - Run one filter sequence per process at a time. After `setup_nu_dmats`, set the null shell before
   estimating an envelope if the input needs shell calibration. Set any solvent clamp before
   `optimize_nu_cutoff_finds`. Apply the selected labels with `nu_filter_vols` for a half pair or
-  `nu_filter_vol` for the display map. The single-map call requires a bank without an auxiliary label.
+  `nu_filter_vol` for the display map. With an auxiliary label in the field the single-map call needs
+  `vol_aux`, the auxiliary member's form of that map (a particle final passes the classical display);
+  without it the call stops.
 - `cleanup_nu_filter` after every sequence, on every path: `setup_nu_dmats` stops when the previous
   pair's clamp or null shell is still set (it does not clear them).
 - The source pair of `nu_filter_vols` stays alive and unchanged from setup to composition: it is

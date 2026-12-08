@@ -439,12 +439,14 @@ contains
     end subroutine test_final_bfac_fit
 
     !> The final's display recipe (decision 17): the masked displays are the unmasked ones times the mask voxel for
-    !! voxel; on the twice-crossing curve the NU bank stops at shell 20; B = 0, a cutoff of 5 A or coarser and no mask
-    !! write the classical displays only (without a mask the unmasked one alone)
+    !! voxel; on the twice-crossing curve the NU bank stops at shell 20, where its finest member is the classical
+    !! display itself; B = 0, a cutoff of 5 A or coarser and no mask write the classical displays only (without a
+    !! mask the unmasked one alone)
     subroutine test_final_recipe()
         use simple_vol_pproc_policy, only: write_final_displays
         integer, parameter   :: BOX2 = 64
-        real,    allocatable :: signal(:,:,:), unmasked(:,:,:), masked(:,:,:), weights(:,:,:), locres(:,:,:)
+        real,    allocatable :: signal(:,:,:), unmasked(:,:,:), masked(:,:,:), weights(:,:,:), locres(:,:,:), classical(:,:,:)
+        logical, allocatable :: at_cutoff(:,:,:)
         type(image)  :: even, odd, mask, noise
         type(string) :: source
         real         :: c2(BOX2/2), c3(BOX2/2), bfac, fit_from, fit_to
@@ -472,6 +474,7 @@ contains
         call read_vol('recipe_pproc_unmasked.mrc', unmasked)
         call read_vol('recipe_pproc.mrc', masked)
         call assert_true(all(masked == unmasked * weights), 'recipe: _pproc is _pproc_unmasked times the mask, voxel for voxel')
+        classical = unmasked
         call read_vol('recipe_pproc_nu_unmasked.mrc', unmasked)
         call read_vol('recipe_pproc_nu.mrc', masked)
         call assert_true(all(masked == unmasked * weights), 'recipe: _pproc_nu is _pproc_nu_unmasked times the mask')
@@ -479,6 +482,13 @@ contains
         call assert_true(any(locres > 0.), 'recipe: the NU cutoff map is written')
         call assert_true(all(locres == 0. .or. locres >= real(BOX2)*SMPD/20. - 1.e-4), &
             &'recipe: on the twice-crossing curve the NU bank stops at shell 20 (no cutoff finer)')
+        ! the bank's member at the cutoff is the classical display: no rung lies at shell 20 (the ladder ends at 16)
+        at_cutoff = abs(locres - real(BOX2)*SMPD/20.) < 1.e-4
+        call assert_true(any(at_cutoff), 'recipe: the classical member holds voxels of the NU display')
+        call assert_true(all(unmasked == classical .or. .not. at_cutoff), &
+            &'recipe: where the classical member wins, the NU display is the classical display voxel for voxel')
+        call assert_true(any(unmasked /= classical .and. locres > 0. .and. .not. at_cutoff), &
+            &'recipe: where a rung wins, the NU display is filtered')
         ! B = 0: the classical displays only
         call write_final_displays(string('zero_b'), even, odd, mask, .true., c2, 50., .true., 0., .false., &
             &bfac, source, fit_from, fit_to)

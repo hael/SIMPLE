@@ -50,17 +50,36 @@ contains
 
     end subroutine nu_filter_vols
 
-    module subroutine nu_filter_vol( vol_out, vol_src )
-        class(image), intent(out) :: vol_out
-        class(image), intent(in)  :: vol_src
+    module subroutine nu_filter_vol( vol_out, vol_src, vol_aux )
+        class(image),           intent(out) :: vol_out
+        class(image),           intent(in)  :: vol_src
+        class(image), optional, intent(in)  :: vol_aux
+        real(kind=c_float), pointer :: rmat_out(:,:,:), rmat_aux(:,:,:)
         integer(timer_int_kind) :: t0
+        integer                 :: i, j, k, imask
         if( L_BENCH_GLOB ) t0 = tic()
         if( .not.allocated(cutoff_finds) ) THROW_HARD('cutoff_finds not allocated; run setup_nu_dmats before nu_filter_vol')
         if( .not.allocated(filtmap)      ) THROW_HARD('filtmap not allocated; run optimize_nu_cutoff_finds before nu_filter_vol')
-        ! the auxiliary label names another pair's voxels: no meaning for a single map
-        if( nu_aux_replacement_label > 0 ) THROW_HARD('the label field carries the auxiliary label; nu_filter_vol')
+        if( .not.allocated(nu_mask_vox)  ) THROW_HARD('nu_mask_vox not allocated; run setup_nu_dmats before nu_filter_vol')
+        ! the auxiliary label names another pair's voxels: a single map needs that pair's form of it
+        if( nu_aux_replacement_label > 0 .and. .not. present(vol_aux) ) &
+            &THROW_HARD('the label field carries the auxiliary label and no auxiliary map is given; nu_filter_vol')
         call release_nu_filter_unary_storage
         call compose_nu_labels_from_volume(vol_src, vol_out, filtmap)
+        if( nu_aux_replacement_label > 0 )then
+            if( any(vol_aux%get_ldim() /= ldim) ) THROW_HARD('auxiliary map dimensions differ; nu_filter_vol')
+            if( vol_aux%is_ft()                 ) THROW_HARD('auxiliary map must be in real space; nu_filter_vol')
+            call vol_out%get_rmat_ptr(rmat_out)
+            call vol_aux%get_rmat_ptr(rmat_aux)
+            !$omp parallel do schedule(static) default(shared) private(imask,i,j,k) proc_bind(close)
+            do imask = 1, n_nu_mask
+                i = nu_mask_vox(1,imask)
+                j = nu_mask_vox(2,imask)
+                k = nu_mask_vox(3,imask)
+                if( int(filtmap(i,j,k)) == nu_aux_replacement_label ) rmat_out(i,j,k) = rmat_aux(i,j,k)
+            end do
+            !$omp end parallel do
+        endif
         if( L_BENCH_GLOB ) nu_rt_compose = nu_rt_compose + toc(t0)
     end subroutine nu_filter_vol
 

@@ -58,10 +58,16 @@ alone:
   `exp(-B s²/4)` up to Nyquist. No low-pass and no gain cap: the weight tapers the map.
 - Classical: `_pproc_unmasked` is `P`; `_pproc` is `M·P` and its mirror (RELION's `postprocess.mrc` and
   `postprocess_masked.mrc`).
-- NU: `Q` is `P` filtered by the NU bank of `E`, `O` capped at `d`, with `M` as the solvent envelope;
-  `_pproc_nu_unmasked` is `Q`, `_pproc_nu` is `M·Q` and its mirror, `_nu_locres` the cutoff in Å. Written only
-  with a usable mask, `d` inside the band and B nonzero. The classical and the NU display differ in the filter
-  only.
+- NU: `Q` is `P` filtered by the NU bank of `E`, `O`, with `M` as the solvent envelope; `_pproc_nu_unmasked` is
+  `Q`, `_pproc_nu` is `M·Q` and its mirror, `_nu_locres` the cutoff in Å. Written only with a usable mask, `d`
+  inside the band and B nonzero.
+- The bank is the iterations' ([nonuniform_filtering_policy.md](../NU/nonuniform_filtering_policy.md) section 8):
+  the ladder `[20, 15, 12, 10, 8, 6, 5, 4]` Å cut at `d/1.5`, and one auxiliary member at `d`, appended as the
+  finest label when `d` is at or beyond the finest retained rung. Here the auxiliary member is the classical
+  display: it is scored as the pair `c·E`, `c·O` (the shell weight of a half under `c`, zero where the weight of
+  `P` is zero) and composed as `P` itself. A voxel it wins is the classical display's voxel, and a rung filters
+  `P` only where the cross-half error prefers the rung. With `d` coarser than the finest retained rung the rungs
+  compete alone. The classical and the NU display differ in the filter only.
 - The masked displays and the mirrors need a usable mask.
 
 The displays run at `nthr` threads, so standalone `postprocess` at `nthr` rewrites them byte for byte.
@@ -136,7 +142,7 @@ of the state's FSC.
 
 Each a rule the code had before: the automatic density envelope as the mask; no automatic B at a cutoff of 5 Å
 or coarser, and no NU display without a B-factor or without a mask; no MTF division; the NU filter's own cutoff
-selection and its cap at the global cutoff; `get_resolution`'s scan starting at shell 2 or 3 when the first
+selection among the ladder and the classical member; `get_resolution`'s scan starting at shell 2 or 3 when the first
 shells are below the threshold. Nothing is added to this list without a ruling of the maintainer.
 
 ## 10. Tests

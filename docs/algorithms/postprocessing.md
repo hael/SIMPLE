@@ -107,10 +107,13 @@ vert$ of the
 5. **The displays.** $P$ is $A$ weighted by $C_k$ from $c$ and by
    $\exp(-B s^2/4)$ to Nyquist, with no low-pass. `_pproc_unmasked` is $P$ and
    `_pproc` is $M P$ (RELION's `postprocess.mrc` and `postprocess_masked.mrc`). With
-   a nonzero $B$, a mask and $d$ inside the band, the local filter of step 4 above,
-   capped at $d$, turns $P$ into $Q$: `_pproc_nu_unmasked` is $Q$, `_pproc_nu` is
-   $M Q$, and `_nu_locres` holds its cutoffs. The two displays differ in the filter
-   alone.
+   a nonzero $B$, a mask and $d$ inside the band, the local filter of step 4 above
+   turns $P$ into $Q$: `_pproc_nu_unmasked` is $Q$, `_pproc_nu` is $M Q$, and
+   `_nu_locres` holds its cutoffs. Its bank is the 20 to 4 Å ladder and, when $d$ is
+   4 Å or finer, the classical display itself as the finest member at $d$: a voxel
+   that member wins is the voxel of $P$, and a coarser cutoff replaces it only where
+   the half maps agree better without the finer shells. The two displays differ in
+   the filter alone.
 
 Standalone `postprocess` on a final map finds the record that binds it and
 rewrites these displays from the delivered files, byte for byte at the same thread
