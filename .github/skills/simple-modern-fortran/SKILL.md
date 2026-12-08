@@ -67,7 +67,8 @@ Follow the local style instead of introducing foreign patterns.
   (`scripts/default_audit.py`) and the git hash (`scripts/insert_git_commit_hash.pl`).
 - Layout: in a run of `use mod, only:` lines align `only:`; continue a long list
   on the next line at statement indent + 4 with `&`; align a procedure's dummy
-  declarations so `::` lines up.
+  declarations so `::` lines up. The declaration-block rule is skill `simple-fortran-style`;
+  run `scripts/align_fortran_decls.py` on the files you touched, never align by hand.
 - Fortran does not short-circuit `.and.`/`.or.`. Never put a guard and the
   access it protects in one expression (`flag .and. arr(i)`,
   `allocated(a) .and. a(i) > 0`); nest the `if`s. The bounds-checked Debug

@@ -18,6 +18,8 @@ editing code.**
 
 - `simple-architecture`: read first when a task spans multiple subsystems.
 - `simple-modern-fortran`: Fortran style, lifecycle, generated sources, modules.
+- `simple-fortran-style`: declaration-block layout and `scripts/align_fortran_decls.py`;
+  run it on every `.f90` you touch before handing off.
 - Workflow skills: `simple-solve2d`, `simple-refine3d`,
   `simple-solve3d-importance-sampling`, `simple-cluster-cavgs-quality`,
   `simple-frac-update-trailing`, `simple-nonuniform-regularization`,
