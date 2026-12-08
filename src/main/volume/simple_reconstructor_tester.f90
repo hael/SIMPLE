@@ -772,19 +772,20 @@ contains
     !! Planted control: the layers' sums added per block of contiguous layers (a static team of four) differ
     subroutine test_shell_statistics()
         !$ use omp_lib, only: omp_get_max_threads, omp_set_num_threads
-        integer,              parameter   :: BX = 32, NBLK = 4
-        integer,              parameter   :: KINDS(3) = [DSUM_SCALE, DSUM_PRIOR, DSUM_FLOOR]
+        integer,              parameter   :: BX = 32, NBLK = 4, CONTROL_RADIUS = 5
+        integer,              parameter   :: KINDS(3)      = [DSUM_SCALE, DSUM_PRIOR, DSUM_FLOOR]
+        real,                 parameter   :: SMALL_DENSITY = real(0.375_dp * spacing(1.0_dp))
         class(reconstructor), allocatable :: op
         complex,              allocatable :: y(:,:,:), b0(:,:,:)
         real,                 allocatable :: w(:), isig2(:), d0(:,:,:), fsc(:), prior1(:,:,:), precond1(:,:,:)
-        real(dp),             allocatable :: s1(:), st(:), sblk(:), sctl(:), lsum(:,:)
+        real(dp),             allocatable :: s1(:), st(:), lsum(:,:)
         integer,              allocatable :: c1(:), ct(:), lcnt(:,:)
         type(oris)         :: os
         type(sym)          :: se
         character(len=200) :: msg
         real               :: dsc1, rsd1
-        integer            :: it, ik, nsh(3), s, nthr_prev, ib, m, nlay, mlo
-        integer(int64)     :: nctl
+        real(dp)           :: block_sum, grouped_sum
+        integer            :: it, ik, nsh(3), s, nthr_prev, ib, m, nlay, mlo, control_shell
         logical            :: l_inv, l_same
         nthr_prev = 1
         !$ nthr_prev = omp_get_max_threads()
@@ -801,11 +802,8 @@ contains
             fsc(s) = 1. / (1. + exp((real(s) - 0.6 * real(op%Rnat)) / 4.))
         enddo
         nsh  = [op%Rnat, min(size(fsc), op%Rnat), op%padf * op%Rnat]
-        mlo  = op%lims3(3,1)
-        nlay = op%lims3(3,2) - mlo + 1
-        nctl = 0_int64
         do ik = 1,size(KINDS)
-            allocate(s1(0:nsh(ik)), st(0:nsh(ik)), sblk(0:nsh(ik)), sctl(0:nsh(ik)), c1(0:nsh(ik)), ct(0:nsh(ik)))
+            allocate(s1(0:nsh(ik)), st(0:nsh(ik)), c1(0:nsh(ik)), ct(0:nsh(ik)))
             do it = 1,size(TW_TEAMS)
                 !$ call omp_set_num_threads(TW_TEAMS(it))
                 call op%density_shell_sums(d0, KINDS(ik), nsh(ik), st, ct)
@@ -817,23 +815,30 @@ contains
                     call assert_true(all(transfer(st, [0_int64]) == transfer(s1, [0_int64])) .and. all(ct == c1), trim(msg))
                 endif
             enddo
-            ! the control: per block of contiguous layers, as a static team of four would, the blocks then in order
-            allocate(lsum(0:nsh(ik),mlo:op%lims3(3,2)), lcnt(0:nsh(ik),mlo:op%lims3(3,2)))
-            call op%layer_shell_sums(d0, KINDS(ik), nsh(ik), lsum, lcnt, l_inv)
-            sctl = 0.0_dp
-            do ib = 0,NBLK-1
-                sblk = 0.0_dp
-                do m = mlo + (ib * nlay) / NBLK, mlo + ((ib + 1) * nlay) / NBLK - 1
-                    sblk = sblk + lsum(:,m)
-                enddo
-                sctl = sctl + sblk
-            enddo
-            nctl = nctl + count(transfer(sctl, [0_int64]) /= transfer(s1, [0_int64]), kind=int64)
-            deallocate(s1, st, sblk, sctl, c1, ct, lsum, lcnt)
+            deallocate(s1, st, c1, ct)
         enddo
-        write(msg,'(a,i0)') 'planted control: the layers added in thread order differ, words ', nctl
-        write(*,'(4x,a)') trim(msg)
-        call assert_true(nctl > 0_int64, trim(msg))
+        ! Three voxels share radius five. The two 3/8-ULP terms vanish separately and round up together.
+        op%acc_work = 0.
+        op%acc_work(0,0,-CONTROL_RADIUS) = 1.
+        op%acc_work(0,3,4)               = SMALL_DENSITY
+        op%acc_work(0,0,CONTROL_RADIUS)  = SMALL_DENSITY
+        control_shell = ceiling(real(CONTROL_RADIUS) / real(op%padf))
+        mlo  = op%lims3(3,1)
+        nlay = op%lims3(3,2) - mlo + 1
+        allocate(s1(0:op%Rnat), c1(0:op%Rnat))
+        allocate(lsum(0:op%Rnat,mlo:op%lims3(3,2)), lcnt(0:op%Rnat,mlo:op%lims3(3,2)))
+        call op%density_shell_sums(op%acc_work, DSUM_SCALE, op%Rnat, s1, c1)
+        call op%layer_shell_sums(op%acc_work, DSUM_SCALE, op%Rnat, lsum, lcnt, l_inv)
+        grouped_sum = 0.0_dp
+        do ib = 0,NBLK-1
+            block_sum = 0.0_dp
+            do m = mlo + (ib * nlay) / NBLK, mlo + ((ib + 1) * nlay) / NBLK - 1
+                block_sum = block_sum + lsum(control_shell,m)
+            enddo
+            grouped_sum = grouped_sum + block_sum
+        enddo
+        call assert_true(.not. l_inv .and. s1(control_shell) == 1.0_dp .and. grouped_sum == 1.0_dp + spacing(1.0_dp), &
+            &'planted control: grouping layers by thread adds one ULP to the shell sum')
         ! the statistics end_accum forms from the same raw B and D
         do it = 1,size(TW_TEAMS)
             !$ call omp_set_num_threads(TW_TEAMS(it))
