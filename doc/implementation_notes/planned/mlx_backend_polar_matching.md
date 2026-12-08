@@ -246,8 +246,12 @@ Recommended and open to the read, except where marked ruled:
     LAPACK symbols SIMPLE's executables use are their own (the bundled archive's), with a planted violation
     shown to fail.
 14. **The run path.** The build tree gets it from CMake; the installed executables through
-    `CMAKE_INSTALL_RPATH_USE_LINK_PATH`, which `cmake/CompilerConfig.cmake` already sets. Phase 1 proves it from
-    an installed prefix with the build tree moved aside.
+    `CMAKE_INSTALL_RPATH_USE_LINK_PATH`, which `cmake/CompilerConfig.cmake` already sets, for libraries outside
+    the source and build trees (Homebrew's mlx-c, the CUDA toolkit). CMake leaves out a directory inside either
+    tree, and an mlx-c the library built lies in the cache under the source tree: `cmake/MLXF.cmake` names that
+    directory in `CMAKE_INSTALL_RPATH` (mlx-fortran's own build does the same for its `.deps/install`). The
+    installed executables then point into the checkout's `.deps/mlx`: an install moved to another machine needs
+    its mlx-c there (not solved). Phase 1 proves it from an installed prefix with the build tree moved aside.
 15. **The run-time key: `mlx=no|yes|auto`, default `no`. Ruled** (2026-12-06, Hans: "Ultimately we would like
     one build to support both the MLX and the standard CPU path in order to be able to run SIMPLE from one
     binary on heterogeneous architectures"; then, of three ways to choose the route, "Strict yes, plus auto").
@@ -667,6 +671,13 @@ records it as open).
   Still open there, from the same decision 25: MLX keeps the CPU kernels of compiled graphs under `TMPDIR` and
   loads them as shared objects, which that host's `/tmp` refuses. SIMPLE's programs set no `TMPDIR`; nothing
   of SIMPLE compiles an MLX graph on the CPU device yet (Phase 2 decides where the run's `TMPDIR` goes).
+- 2026-12-08, the second compile on the Blackwell host (Hans): the CUDA MLX and SIMPLE build and install, and
+  every installed program stops at start with "libmlxc.so: cannot open shared object file" (`simple_exec
+  prg=list`): decision 14's assumption was wrong for an mlx-c in the cache (see there). Fix in
+  `cmake/MLXF.cmake`: the directory of the `mlxc` target's library goes into `CMAKE_INSTALL_RPATH` when it
+  lies inside the source or build tree. Checked on the M5: a scratch project with an imported shared library
+  inside its source tree fails after install without the lines and runs with them; SIMPLE's own installed
+  run path is unchanged there (Homebrew's mlx-c lies outside). Not yet run on the host.
 
 ### The first check on a Blackwell host (not run)
 

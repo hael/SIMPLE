@@ -188,6 +188,24 @@ endif()
 string(APPEND SIMPLE_MLXF_STATUS ", mlx-c ${mlxf_MLXC_VERSION} (${MLXC_DIR})")
 message(STATUS "mlx-fortran: ${SIMPLE_MLXF_STATUS}")
 
+# The installed executables' run path. CMAKE_INSTALL_RPATH_USE_LINK_PATH (cmake/CompilerConfig.cmake) adds the
+# directories of linked libraries only when they lie outside the source and build trees, and an mlx-c the
+# library built lies in the cache, inside the source tree: its directory is named here (libmlx.so is found
+# beside it through libmlxc.so's own run path). Homebrew's and the CUDA toolkit's lie outside and need nothing.
+get_target_property(_simple_mlxc_file mlxc LOCATION)
+if(_simple_mlxc_file)
+    get_filename_component(_simple_mlxc_dir "${_simple_mlxc_file}" DIRECTORY)
+    foreach(_simple_mlxf_tree IN ITEMS "${CMAKE_SOURCE_DIR}" "${CMAKE_BINARY_DIR}")
+        cmake_path(IS_PREFIX _simple_mlxf_tree "${_simple_mlxc_dir}" NORMALIZE _simple_mlxc_inside)
+        if(_simple_mlxc_inside AND NOT _simple_mlxc_dir IN_LIST CMAKE_INSTALL_RPATH)
+            list(APPEND CMAKE_INSTALL_RPATH "${_simple_mlxc_dir}")
+            message(STATUS "mlx-fortran: installed executables find mlx-c in ${_simple_mlxc_dir}")
+        endif()
+    endforeach()
+else()
+    message(WARNING "mlx-fortran: the mlxc target names no library file; installed executables may not find mlx-c")
+endif()
+
 # The refresh: every make builds and installs what changed in the library's source before SIMPLE's own files
 # compile. With nothing changed no file of the prefix is touched and nothing of SIMPLE is rebuilt. The library's
 # build is a make of its own with its own jobs: handed the outer make's flags, make warns that it leaves the outer
