@@ -50,6 +50,7 @@ type, abstract :: flex_tree_strategy
     procedure, private         :: rec_stage
     procedure, private         :: split_node
     procedure, private         :: apply_node_decision
+    procedure, private         :: depth_leaf
     procedure, private         :: publish_results
     procedure, private         :: stage_directory
     procedure, private         :: stage_command
@@ -225,6 +226,7 @@ contains
         type(cmdline) :: jcline
         type(string)  :: dir
         integer :: inode, slot, nrows, nwide, i, nch, iparent
+        logical :: l_leaf
         nwide = max(params%nthr, FLEX_MASTER_NTHR)
         call qstd%new(params, 1, exec_bin=string('simple_exec'), qsys_nthr=params%nthr)
         call qwide%new(params, 1, exec_bin=string('simple_exec'), qsys_nthr=nwide)
@@ -262,13 +264,8 @@ contains
                 if( allocated(node%decision) )then
                     if( node%decision%outcome /= TREE_UNASSESSED ) cycle
                 endif
-                if( params%maxdepth > 0 .and. depth(inode) > params%maxdepth )then
-                    decision = flex_tree_decision()
-                    decision%outcome = TREE_LEAF
-                    decision%reason  = 'Below maxdepth'
-                    if( allocated(children) ) deallocate(children)
-                    allocate(children(0))
-                    call self%apply_node_decision(inode, node, decision, children)
+                call self%depth_leaf(params, inode, node, l_leaf)
+                if( l_leaf )then
                     call self%write_state
                     cycle
                 endif
@@ -305,17 +302,6 @@ contains
 
     contains
 
-        integer function depth( i )
-            integer, intent(in) :: i
-            integer :: j
-            depth = 0
-            j = self%tree%get_parent(i)
-            do while( j > 0 )
-                depth = depth + 1
-                j = self%tree%get_parent(j)
-            enddo
-        end function depth
-
         integer function str2int( v )
             use simple_string_utils, only: s2i => str2int
             type(string), intent(in) :: v
@@ -339,6 +325,7 @@ contains
         type(flex_tree_decision) :: decision
         type(string) :: cwd, v
         integer :: inode, i
+        logical :: l_leaf
         if( .not. self%initialized ) THROW_HARD('FLEX tree strategy is not initialized')
         if( self%completed ) THROW_HARD('FLEX tree strategy has already completed')
         call simple_getcwd(cwd)
@@ -377,6 +364,11 @@ contains
                     endif
                 endif
                 if( size(self%tree%get_children(inode)) /= 0 ) THROW_HARD('An unresolved FLEX tree node already has children')
+                call self%depth_leaf(params, inode, node, l_leaf)
+                if( l_leaf )then
+                    inode = inode + 1
+                    cycle
+                endif
                 if( self%tree%get_parent(inode) > 0 )then
                     if( allocated(self%jparent) ) deallocate(self%jparent)
                     allocate(self%jparent, source=self%tree%get_node(self%tree%get_parent(inode)))
@@ -897,6 +889,30 @@ contains
         allocate(node%decision, source=decision)
         call self%tree%set_node(inode, node)
     end subroutine apply_node_decision
+
+    ! A node below maxdepth (the root is depth 0) is committed as a leaf without a run; both tree loops ask here.
+    subroutine depth_leaf( self, params, inode, node, l_leaf )
+        class(flex_tree_strategy), intent(inout) :: self
+        type(parameters),          intent(in)    :: params
+        integer,                   intent(in)    :: inode
+        type(flex_tree_node),      intent(inout) :: node
+        logical,                   intent(out)   :: l_leaf
+        type(flex_tree_node), allocatable :: children(:)
+        type(flex_tree_decision) :: decision
+        integer :: depth, j
+        depth = 0
+        j     = self%tree%get_parent(inode)
+        do while( j > 0 )
+            depth = depth + 1
+            j     = self%tree%get_parent(j)
+        enddo
+        l_leaf = params%maxdepth > 0 .and. depth > params%maxdepth
+        if( .not. l_leaf ) return
+        decision%outcome = TREE_LEAF
+        decision%reason  = 'Below maxdepth'
+        allocate(children(0))
+        call self%apply_node_decision(inode, node, decision, children)
+    end subroutine depth_leaf
 
     subroutine tree_finalize_run( self )
         class(flex_tree_strategy), intent(inout) :: self
