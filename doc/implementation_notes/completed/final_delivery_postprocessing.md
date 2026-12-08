@@ -1,8 +1,13 @@
 # Final delivery: one postprocessing policy on the unmasked half pair, the corrected FSC, a fixed output set
 
-Status, 2026-12-07: planned; nothing built or run. Base: `ca3a7ff00` (clean tree). Read against the sources of
-RELION `c8a33f56` and cisTEM `455de9a1` the same day (section 2.1), then amended after a review of its
-decisions against the solver, both programs' crossing rule and the archived PfCRT table (section 2.2).
+Status, 2026-12-08: completed through Phase 5 (the run `final_pp`, [report](final_delivery_postprocessing_report.md));
+moved here by the maintainer with Phase 6 (the real set), acceptance A10 (no `relion_postprocess`) and the
+real-data read of the maps still open; ruling C1 on class-average volumes (section 4) implemented the same day.
+Planned 2026-12-07 at `ca3a7ff00`, read against the sources of RELION `c8a33f56` and cisTEM `455de9a1` the same
+day (section 2.1), then amended after a review of its decisions against the solver, both programs' crossing rule
+and the archived PfCRT table (section 2.2). The run's diff (base `53e387fb7`) was merged onto `e54de6448` on
+2026-12-08: three conflicts with `63e70e8bc` (the order mask without `res05`) resolved as the union of both
+removals.
 Supersedes: the three-FSC report of [final_reconstruction_supports.md](../completed/final_reconstruction_supports.md) and the
 final-delivery sections of [unified_postprocessing.md](../completed/unified_postprocessing.md) (frozen display mask, native bank
 reuse); replaces decision 2 of [fsc_phase_randomization_transfer_plan.md](../completed/fsc_phase_randomization_transfer_plan.md)
@@ -190,6 +195,34 @@ decisions so that no number moves):
 26. The NU display is where SIMPLE can add value, since neither RELION nor cisTEM has it, and it follows the
     same policy: the same source, mask, corrected curve, weight and B-factor, written the same way. Only the
     local filter is SIMPLE's.
+
+Launch rulings of the maintainer, 2026-12-07 (L1 to L5, so that no decision number moves):
+
+- L1. Decisions 10 to 24 and 27 are ruled as recommended; none is vetoed.
+- L2. The run carries out Phases 0 to 5 only. Phase 6 needs the real set, which is not named yet; it is a later
+  resume. Phase 0 does not ask for the set, and the stop "the real set is not available when Phase 6 starts"
+  does not apply to this run. The report written at Phase 5's exit names Phase 6 as open.
+- L3. No `relion_postprocess` is supplied: A10 stays open and is not waived. Phase 0 does not ask for one;
+  Phase 4 exits without A10, so the B bound for the real set is not frozen; the report names A10 as open. The
+  run builds no RELION.
+- L4. The skill edits of Phase 5 are approved: the run makes them in the skills of the file table, not as
+  proposals.
+- L5. The run's base is `53e387fb7`, which holds `ce3643e35` and `b98758c5d` and is checked against
+  section 2 as of `feb5c1c9b`. The three files of the sync paragraph (section 8) are frozen for the run: it
+  does not rebase, and a later edit of them in the checkout is merged by the maintainer after review. Phase 0
+  re-checks items 6 and 9 of section 2 at this base.
+
+Ruling of the maintainer after the run, 2026-12-08:
+
+- C1. Class-average volumes are not postprocessed: no FSC weighting, no B-factor, no masked or NU display. They
+  get a simple filtering operation. This answers deviation 1 of the report: standalone `postprocess` keeps the
+  base's classical route for a class-average final's map only where it is not recognised as one (deviation 1).
+  Implemented on 2026-12-08 after the run: `solve3D_cavgs` and `refine3D_states_cavgs` refine with
+  `postprocess=no`; a class-average stage keeps `_stageNN_lp` (the state map low-passed at the stage's limit);
+  standalone `postprocess` on a class-average volume (the project's `vol_cavg`, or a `volN` naming that file)
+  writes only `<volume>_lp`, at `lp=` or its FSC=0.143 resolution (`lowpass_class_average`); the GUI's final view
+  falls back to the final's `_raw_lp`. The low-pass routine moved to `simple_vol_pproc_policy`
+  (`write_lowpass_volume`). Living description: section 8a of the policy.
 
 Decisions of the plan, 2026-12-07; the maintainer may veto any before launch:
 
@@ -600,34 +633,558 @@ real-data read before this note moves to `completed/`. A10 is the maintainer's t
 | File | What | Phases |
 | --- | --- | --- |
 | `src/main/commanders/test/simple_commanders_test_highlevel_cont.f90` | `cont_refine3D_bench suite=final` with the read counts of A11; the `_pproc_nu` expectation | 0, 3, 4 |
-| `src/utils/filter/simple_fsc.f90`, `simple_fsc_tester.f90` | seed, draws, onset, status; no side files | 1 |
+| `src/utils/filter/simple_fsc.f90`, `simple_fsc_tester.f90` | seed, draws, onset, status; no side files; the shell the warning read, for the TSV | 1, 3 |
 | `src/defs/simple_defs_fsc.f90`, `src/defs/simple_refine3D_fnames.f90` | the seed and draw constants; the side-file names removed | 1 |
 | `src/main/commanders/simple/simple_commanders_resolest.f90` | `exec_fsc` passes the seed | 1 |
 | `src/main/commanders/test/simple_commanders_test_highlevel_automask.f90` | the same; no frozen-window expectations | 1, 2 |
-| `src/main/simple_final_rec.f90` | the final child command line; `register_state_map`; no `native_support`; one reconstruction command at a particle final | 2, 3 |
+| `src/main/simple_final_rec.f90` | the final child command line; `register_state_map`; no `native_support`; one reconstruction command at a particle final; no resolution document at a particle final, the outputs told it is one (Phase 5) | 2, 3, 5 |
 | `src/main/strategies/parallelization/simple_rec3D_exec.f90` | retirements; the order of decision 16; the window of decision 27; `c` to its consumers; the display call | 2, 3, 4 |
 | `src/main/volume/simple_nu_state_filter.f90` | the final-only paths removed | 2 |
 | `src/main/volume/simple_halfmap_diagnostics.f90` | the `frozen_support` field and its reader removed | 2 |
+| `src/main/volume/simple_rec_lattice.f90` | a copy of the operator's window, for the master's check of the ML prior's window (decision 15) | 3 |
 | `src/main/volume/simple_refine3D_provenance.f90` | the frozen kind in `display_sources`, if the probe shows it unused | 2 |
 | `src/main/strategies/parallelization/simple_postprocess_strategy.f90` | the frozen clip removed; the final route and its binding to the producer | 2, 4 |
 | `src/main/simple_cmdline.f90`, `simple_cmdline_tester.f90`, `scripts/check_cli_chain.py` | `native_support` out of the in-process keys | 2 |
 | `src/main/commanders/simple/simple_commanders_postprocess_tester.f90` | no frozen-support test; the three checks of A6 | 2, 4 |
 | `src/main/volume/simple_final_halfmaps.f90` | the mask, the four curves, the staged set, the record and its validation | 3, 4, 5 |
-| `src/main/strategies/parallelization/simple_rec3D_service_tester.f90` | the native fixtures: columns, names, A8 | 3, 5 |
-| `src/main/commanders/test/simple_test_truth_metrics.f90`, `simple_commanders_test_highlevel_flex.f90`, `_addon.f90`, `_msworkflows.f90` | readers of the TSV and of final names; the sweep replay of A7 in `_msworkflows` | 3, 4, 5 |
+| `src/main/strategies/parallelization/simple_rec3D_service_tester.f90` | the native fixtures: columns, names, A8; the frozen-window test removed; A7's first two cases and its refusals | 2, 3, 4, 5 |
+| `src/main/commanders/test/simple_test_truth_metrics.f90`, `simple_commanders_test_highlevel_flex.f90`, `simple_commanders_test_highlevel_addon.f90`, `simple_commanders_test_highlevel_msworkflows.f90` | readers of the TSV and of final names; the sweep replay of A7 in `_msworkflows` | 3, 4, 5 |
 | `src/main/commanders/simple/simple_commanders_refine3D.f90` | the sweep's use of `final_fsc_valid`, if its interface changes | 3 |
-| `src/main/volume/simple_vol_pproc_policy.f90` | the final display recipe and RELION's B fit, as routines of the final | 4 |
+| `src/main/volume/simple_vol_pproc_policy.f90` | the frozen clip argument of `write_nu_display` removed; the final display recipe and RELION's B fit, as routines of the final | 2, 4 |
 | `src/main/nu_filt/` (one file) | writing the display's cutoff field in Å, if no routine does | 4 |
-| `src/main/ui/simple/simple_ui_postprocess.f90` | the help text | 4 |
-| `src/main/solve/simple_solve3D_utils.f90` | `write_final_rec_outputs`, `publish_final_copies` for a particle final | 5 |
-| `src/defs/simple_defs_solve3D.f90`, `src/defs/simple_defs_fname.f90` | the final suffixes | 3, 5 |
+| `src/main/ui/simple/simple_ui_postprocess.f90` | the help text | 4, 5 |
+| `src/main/solve/simple_solve3D_utils.f90` | `write_final_rec_outputs`, `publish_final_copies` for a particle final (Phase 4: the master's displays and cutoff map left in place) | 4, 5 |
+| `src/defs/simple_defs_solve3D.f90`, `src/defs/simple_defs_fname.f90` | the final suffixes | 3, 4, 5 |
 | `scripts/clean_solve3D_dirs.sh`, `scripts/check_final_rec_cleanup.py`, `scripts/fetch_solve3D_recs.sh` | the `rec_final_*` and NU rows | 5 |
 | `doc/policies/3D/final_delivery_policy.md` (new), `doc/policies/README.md` | the living description | 5 |
 | `doc/policies/3D/automasking_policy.md`, `solve3D_policy.md` (sections 9, 10), `refine3D_auto_policy.md`, `reconstruct3D_policy.md`, `doc/policies/NU/nonuniform_filtering_policy.md` | superseded paragraphs replaced by a pointer | 5 |
-| `docs/algorithms/postprocessing.md`, `docs/algorithms/solve3d.md`, the beta-galactosidase tutorial | the published statement and the file names | 5 |
+| `docs/algorithms/postprocessing.md`, `docs/algorithms/solve3d.md`, `docs/tutorials/betagal/index.md` (the beta-galactosidase tutorial) | the published statement and the file names | 5 |
 | `doc/implementation_notes/completed/final_reconstruction_supports.md`, `unified_postprocessing.md`, `doc/implementation_notes/README.md` | the "planned" pointers and the index row exist since 2026-12-07; made final ("superseded by", status of the row) | 5 |
+| `.github/skills/simple-refine3d/SKILL.md`, `.github/skills/simple-refine3d/references/volume-postprocessing.md`, `.github/skills/simple-refine3d/references/refine3d-code-map.md`, `.github/skills/simple-main-volume/references/lifecycles.md`, `.github/skills/simple-main-root/SKILL.md`, `.github/skills/simple-main-root/references/solve_controllers.md`, `.github/skills/simple-main-nu-filt/references/algorithm.md`, `.github/skills/simple-nonuniform-regularization/references/nonuniform-regularization-map.md`, and (found in Phase 5) `.github/skills/simple-frac-update-trailing/SKILL.md`, `.github/skills/simple-main-nu-filt/SKILL.md`, `.github/skills/simple-nonuniform-regularization/SKILL.md`, `.github/skills/simple-main-volume/SKILL.md` | the skills that name the final's outputs and routines (edits approved at launch, ruling L4) | 5 |
 | `doc/implementation_notes/planned/final_delivery_postprocessing.md` (this note) and its report | Progress; the report | all, 6 |
 
 ## Progress
 
 (one entry per phase, written by the run)
+
+### Phase 0, baseline (2026-12-07, run final_pp on fwl-c142985)
+
+Files changed: `src/main/commanders/test/simple_commanders_test_highlevel_cont.f90` (`suite=final`,
+`suite=final_planted`) and this entry. Evidence under `/home/elmlundho/agent_runs/final_pp/scratch` (`S` below);
+the run's journal is `state/journal_phase_0.md`. The frozen floors, exclusions and base numbers are in
+`S/keep/phase0_frozen.md`, sha256 `c4e6d2d64fdbb4130a712589024a26c478cb89d28a070844eb4c4b5066e111ef`.
+
+Rulings applied: L5 (base `53e387fb7`, no rebase; section 2 re-checked there, items 6 and 9 first), L2 and L3
+(neither the real set nor a `relion_postprocess` was asked for), R1 (heavy entries at most two at a time and 48
+threads; timed rows taken alone) and R3 (gcc-toolset-15 first in `PATH`; CMake found `/usr/bin/python3.12`
+itself). The project's CMake defaults the install prefix to the build tree, so each tree installs into itself and
+`SIMPLE_PATH` is the tree.
+
+Machine and builds. 96 CPUs, 251 GB; load 1.5-2 from others at the start. gfortran 15.2.1 (gcc-toolset-15),
+Release `-DBUILD_TESTS=ON -DNICE=OFF -DUSE_ARCHOPT=ON -DFORTLS=OFF`. BASE: `git archive 53e387fb7` in `S/src_base`,
+tree `S/keep/build_base`; its copy of the bench is the patch `S/keep/bench_suite_final.patch` (sha256
+`6288ff682c67b5dce7d6392e5606b422207c0a9c6493d29573b1632815b31c2b`, the test submodule only, equal to this
+tree's file; the base runs used its first revision, `55284af5...`, which differs in one header comment). NEW Release
+`S/build_new`, NEW Debug `S/build_new_debug`. Fast gate 15/15 on all three (`S/logs/gate_base2.log`,
+`gate_new3.log`, `gate_new_debug.log`; BASE again after the patch's last revision, `gate_base3.log`).
+
+Section 2 at the base. Items 1-5, 10, 11 and 13 hold; 12 holds for SIMPLE (no RELION checkout here). Item 6
+holds for what it is used for: the final deletes `.sphere` and never certifies it, and refine3D_local's staging
+takes the base-half fallback and deletes the staged `_nu_filt`/`_nu_locres`. Found beside it: `nu_envmask3D` and
+`order_envmask3D` written by a final have readers through the reference-set record (standalone `postprocess`'s
+display mask via `display_sources`, the sweep's `rebind_reference_set`) and through `register_state_map`
+(out-segment `vol_msk`); all of them follow the record's `automsk`, which decision 19 makes `density`, and Phase
+2 removes the nu/order branch of `register_state_map`. Item 7: `native_support` is set by `calc_final_rec` and
+`calc_final_rec_addon`, not by `prep_final_rec_cline`, and the nu/order child takes the refinement's `filt_mode`
+(possibly `nonuniform_lpset`). Item 8 omits readers of working-set names (standalone `postprocess`, `refine3D
+continue=yes`, `refine3D_states` start maps, `refine3D_flex_init`); the names stay. Item 9: after a particle
+final no reader was found; standalone `postprocess` given `rec_final_stateSS.mrc` without a record beside it
+reads the `_support.txt` and `_even_unfil` copies (decision 22 replaces that route), and the class-average
+final's `rec_final_*_even/_odd` are read by `refine3D continue=yes` (decision 23 keeps them). None of these
+contradicts a decision; Phase 2's probe judges them.
+
+`suite=final`. `simple_test_exec test=cont_refine3D_bench suite=final|final_planted [automsk= mskfile= ml_reg=
+filt_mode= box_crop= postprocess=] [projfile=]` (existing keys only): simulates the A4 stack (5 000 particles,
+SNR 1; `final_planted` randomizes every particle's phases beyond shell 31, keyed per particle), sets the
+generating poses, makes a lag-one spherical reconstruction, calls `calc_final_rec` as a particle final and
+writes to `metrics.tsv` the crossings of `fsc_state01.bin`, the truth crossings of the delivered average inside
+decision 11's envelope of it, B (from the final's log), the reconstruction records and images read, wall time,
+assembly time, peak RSS (VmHWM reset before the call) and the load. `projfile=` runs the same on an existing
+project at its stored poses (checked on a bench project). It reads no TSV and runs on both builds; NEW and BASE
+gave the same stack and byte-identical final outputs on A4 s1 (`S/runs_new0`).
+
+Base table (BASE, `nthr=24`, one run at a time; `S/runs_base/bench`, `S/keep/routes_base`):
+
+| Runs | fsc 0.143 shell | truth 0.5 shell | B (A^2) | final wall s | peak RSS GiB | records / images read |
+| --- | --- | --- | --- | --- | --- | --- |
+| A4 s1-s5 (`density`) | 65, 66, 65, 65, 65 | 65 x5 | -124.08, -122.95, -124.16, -124.20, -123.94 | 36.0-38.2 | 0.84-0.85 | 1 / 5000 |
+| A5 s1-s5 (planted 31) | 36, 37, 37, 37, 37 | 32 x5 | 0 x5 | 36.6-37.1 | 0.85-0.86 | 1 / 5000 |
+| routes `no`, `no mskfile`, `density`, `nu`, `order` | 65, 65, 65, 65, 72 | 65 x5 | -124.46, -123.93, -124.08, -124.08, -107.08 | 36.8-47.8 | 0.84-0.86 | 1 / 5000 |
+| same, ML on, `box_crop=96` | 65, 65, 65, 65, 66 | 65, 64, 64, 64, 64 | -124.46, -123.93, -124.08, -124.08, -123.50 | 40.8-62.3 | 1.05-1.11 | 1, 1, **2 / 10000**, 1, 1 |
+
+The stop rule on the base's direct density crossing (outside 63-65 on more than one stack) is not met: one stack
+at 66. The base's planted band mean of `fsc_state01` over shells 34-71 is 0.039-0.049 (direct, unclipped). The
+order route without ML reports its direct FSC=0.143 at Nyquist (shell 72), the frozen order support. A11 at the
+base: twice on `density`, once on `no`, `nu`, `order` (as expected). The base's full-box pairs of the planted runs
+are kept in `S/keep/a5_null`.
+
+File lists (`S/keep/routes_base/<route>/files.txt`), against section 2: 15 to 17 `rec_final_*` files per route,
+17 on ML `order`; five solve kinds on ML `nu`/`order`. On this fixture the `nu` routes fall back to the density
+envelope (the NU evidence envelope is invalid), so `nu_envmask3D` is never written; `_automsk_even/odd_unfil` is
+not written on any route (each has a lag-one map); `_automsk_window` on `no mskfile` and `order`; `_pproc_nu` on
+every route but `order` without ML; `_nu_locres`, the `_nu_filt` triplet on `nu`/`order`; `order_envmask3D` on
+`order`. Besides the bench's own files and the per-solve diagnostics (`reconstruct3D_rec_state01_*_diagnostics.txt`,
+one per solve kind and half, plus `_output_`), the lists hold no name section 2 does not know.
+
+Determinism. Two base runs gave byte-identical maps, FSC files, TSVs, masks and displays on every route (24
+threads) and in the four one-thread cases of A1 (6vxx workflow, standalone `reconstruct3D`, two `refine3D`
+iterations with density and NU, `solve3D_cavgs`); only files holding paths, timings or timestamps differ. The
+cases and the A1 exclusions (those files, and in the 6vxx workflow the particle final's products) are listed in
+the frozen file and are not extended later.
+
+Unit and library suites, twice on BASE: `fsc_phase_repeatability` 55/55, `rec_lattice` 28/28,
+`fractional_reconstruction` 84/84, `postprocess` 97/97, `command_line` 72/72 (`S/runs_base/unit`). A9 twice on
+BASE (`S/runs_base/a9`): `cont_refine3D_1jxy`, `solve3D_addon`, `flex_pca_blobs`, `multistate_workflows
+suite=states` pass with identical `metrics.tsv`; `automask_modes` (fed the base full-box pair of A4 s1,
+`S/keep/automask_modes_input`) is deterministic; `simulated_workflow suite=6vxx` fails its own gate at seed 0 in
+all three base runs, identically (map-to-truth correlation 0.680 against 0.8, pose error 34.7 deg), so A9 for it
+is "no breakage against the base at seed 0" (the frozen file).
+
+Exit. Base table in Progress: yes (above; times, read counts and file lists included). The planted runs'
+full-box pairs kept and the A1 exclusions written down: yes (`S/keep/a5_null`, the frozen file). Every command
+line accepted by the UI: yes (the vocabulary check of `simple_test_exec` refuses unknown keys; none was refused).
+The bench runs on the base: yes (A4, A5 and the ten routes). Open by ruling: the real set and A10 (L2, L3).
+
+### Phase 1, the corrected FSC in the library (2026-12-07, run final_pp)
+
+Files changed: `src/utils/filter/simple_fsc.f90`, `simple_fsc_tester.f90`, `src/defs/simple_defs_fsc.f90`,
+`src/defs/simple_refine3D_fnames.f90`, `src/main/commanders/simple/simple_commanders_resolest.f90`,
+`src/main/commanders/test/simple_commanders_test_highlevel_automask.f90`, this entry. Evidence under
+`/home/elmlundho/agent_runs/final_pp/scratch` (`S`); journal `state/journal_phase_1.md`.
+
+What changed. `phase_rand_fsc(even, odd, mask, state, seed, n, fsc, fsc_t, fsc_n, fsc_u, onset, status,
+mask_warning)` takes an `int64` seed from every caller (`state` stays in the key, decision 13), masks by
+multiplication only, calls neither `seed_rnd` nor `random_number`, writes no file, and returns the onset, the
+outcome (`FSC_CORR_*` of `simple_defs_fsc`) and RELION's warning. A mask with no voxel above 0.5 gives
+`none_no_mask` and the unmasked curve. The decisions on curves live in `correct_phase_rand_fsc` (decisions 12 and
+14) and `phase_rand_onset`, so the tester drives them with constructed curves; every crossing is read by
+`get_resolution` (shell numbers as its resolution array, decision 15); the warning is read and the
+unmasked-finer guard compares at the crossing of the corrected curve. `fsc_correction_name` gives the TSV word.
+`simple_defs_fsc` now holds `FSC_PHASE_SEED` (0, RELION's default `--random_seed`), `FSC_RANDOMIZED_WARN`
+(0.10) and the four outcomes. `exec_fsc` passes `FSC_PHASE_SEED` and logs the onset, correction and warning;
+`automask_modes` passes it too, and its uncorrected masked column drops the rim subtraction as well (one
+definition of "masked"). The three side-file name functions and their constants are deleted: no reference
+outside `simple_fsc.f90` and their own modules (probe, run 2: `S/logs/probe2_build.log`, build passes with
+`simple_fsc.f90` and `simple_refine3D_fnames.f90` accepted; run 1 showed the constants' only other user is
+`simple_refine3D_fnames.f90`).
+
+Tests. `suite=fsc_phase_repeatability` 87/87 in Release and in the Debug tree (`S/runs_p1/unit1/run.log`,
+`S/runs_p1/unit_debug/run.log`): same-seed identity at 1 and 3 threads and against the serial curves; a different
+seed changes the randomized curve; the process generator's state does not move the draw; unmasked and masked
+curves equal independent shell sums of the halves and of the halves times the mask within 2e-6; the returned
+onset; identical halves give `none_no_onset`; a mask at 0.5 everywhere gives `none_no_mask`; a mask over 0.102 of
+the particle (on its smooth flank) gives `none_unmasked_finer`; on constructed curves the twice-crossing curve
+(above to 20, below 21-24, above 25-27, below from 28) is reported at shell 20 while the last shell above is 27,
+the randomized curve is read at shell 20 (0.30 at shell 27 sets no warning; 0.10 at shell 20 sets none,
+0.1001 sets it), the guard fires on an unmasked crossing at 22 and not at 20, the correction starts at onset + 2
+and is zero where n > t, an onset after shell n-2 gives `none_no_onset`, and the onset is the first shell from 2
+strictly below 0.8. Mutation checks (`S/runs_p1/mutants/summary.txt`, the diffs beside it; the file restored
+byte for byte): onset scanned from shell 1, onset at `<= 0.8`, onset + 1, the rim subtraction planted back, and a
+last-shell-above crossing each fail the suite (1, 1, 3, 1 and 6 failing checks). Fast gate 15/15 in Release and
+Debug (`S/logs/p1_gate_new2.log`, `p1_gate_debug.log`).
+
+Callers. `automask_modes` on the A4 s1 pair against the base (`S/runs_p1/automask_modes{,_base}`): every map,
+mask and NU output byte-identical; the `order` mode's corrected FSC=0.143 moves from 2.88 to 2.84 A (the rim
+subtraction gone); density and nu unchanged; the three side files are no longer written. `prg=fsc` on the same
+pair: crossings unchanged (3.23/2.92 A), onset 47 and `phase_randomization` logged, no side file
+(`S/runs_p1/prg_fsc_*`).
+
+Reported: spread of the corrected FSC=0.143 shell over 20 seeds. Tester fixture (48^3): shell 14 on 13 seeds,
+13 on 7; `FSC_PHASE_SEED` 14. 1JYX A4 s1 full-box pair with decision 11's mask (0.180 of the box; scratch driver
+`S/p1tools/p1_measure.f90` linked to the NEW library): onset 47, shell 64 on 18 seeds, 63 on 2, `FSC_PHASE_SEED`
+64, unmasked crossing 58, no warning (`S/keep/phase1_spread_1jyx_run.log`). The crossing moves by at most one shell
+between seeds, the basis of A10's one-shell bound.
+
+A5 null, frozen: **b = 9.990213e-3** (mean of the 100 band means 5.875128e-3 plus 3 x sd 1.371695e-3), in
+`S/keep/phase1_A5_null_b.md`, sha256 `3c32cef3e4be42299b27faeda3ad0b63f9025be86d16696393a6fff48801d24f`
+(per-row evidence `S/keep/phase1_A5_null_run.log`). Method as A5 says: the base's full-box pairs of the five
+planted runs (checksums verified), both halves' phases replaced independently beyond shell 33 with 20 keyed seeds
+a stack, decision 11's mask of each substituted pair's average, `phase_rand_fsc` with `FSC_PHASE_SEED`, the mean
+of `c` over shells 34-71. On all 100: onset 32, crossing 33, warning set (the randomized curve exceeds 0.10 at
+shell 33 = onset + 1, where no correction applies); 18.0 of the 38 band shells clipped to zero on average. Per
+stack means 0.0051-0.0071, within the archived PfCRT corrected range (+0.0037 to +0.0071).
+
+Found for later phases: the bench's truth mask (Phase 0) is built with a hand-filled `parameters` (dilation 1
+layer, 0.125 of the box) and is not decision 11's `M` (`params%new` derives 6 layers at 1.3 A; 0.180 of the box);
+Phase 3 scores the truth crossing of A4 inside the published mask. The A4 base numbers stay as recorded.
+
+Exit. Suite with every listed assertion: yes. Planted wrong onset and planted rim subtraction fail a check: yes,
+and a last-above scan. Spread over 20 seeds in Progress: yes. Null of A5 on the kept pairs, `b` in Progress with
+its checksum: yes.
+
+### Phase 2, the final working solve on density; retirements (2026-12-07, run final_pp)
+
+Files changed: `src/main/simple_final_rec.f90`, `src/main/strategies/parallelization/simple_rec3D_exec.f90`,
+`src/main/volume/simple_nu_state_filter.f90`, `src/main/volume/simple_halfmap_diagnostics.f90`,
+`src/main/volume/simple_refine3D_provenance.f90` and its tester, `src/main/volume/simple_vol_pproc_policy.f90`,
+`src/main/strategies/parallelization/simple_postprocess_strategy.f90`, `src/main/simple_cmdline.f90` and its tester,
+`src/main/commanders/simple/simple_commanders_postprocess_tester.f90`,
+`src/main/strategies/parallelization/simple_rec3D_service_tester.f90`, this note. Two rows of the file table gained
+Phase 2 first: `simple_vol_pproc_policy.f90` (the frozen clip argument of `write_nu_display`, always false once the
+frozen support is gone) and `simple_rec3D_service_tester.f90` (its frozen-window test). `scripts/check_cli_chain.py`
+needed no edit: it reads `INPROCESS_KEYS` from the source. Evidence under `/home/elmlundho/agent_runs/final_pp/scratch`
+(`S`); journal `state/journal_phase_2.md`.
+
+What changed. `prep_final_rec_cline` takes `particle_final`: at a particle final `automsk=nu|order` becomes
+`density` and the final command gets `filt_mode=none` (decision 19); the preliminary native-box command of a cropped
+ML stage now fires for `nu`/`order` as for `density` and keeps the refinement's `filt_mode`, as density finals do
+today; `calc_final_rec_addon`'s bootstrap and stage-box commands are its own and unchanged, its shipped command is a
+particle final. Class-average finals keep their settings; without `native_support` an `nu`/`order` class-average
+final takes the ordinary NU route (`solve3D_cavgs` forces `automsk=no`, so its route is unchanged). The master
+deletes the state's `_nu_filt` triplet, `_nu_locres`, `nu_envmask3D` and `order_envmask3D` before it publishes the
+reference set of a final (`remove_iteration_nu_products`). Removed: the `native_support` key (`INPROCESS_KEYS`),
+`build_native_final_support`, the solve kinds `support` and `supp_ml` (with the part-keeping branch they needed),
+`support_out` and `use_final_support` of `nonuniform_filter_state` (whose `volname`, `eonames` and `align_lp` are now
+required: every caller passes them), the `frozen_support` sidecar field and the `frozen` argument of
+`write_support_provenance`/`read_support_provenance`, the `frozen_kind` argument of `display_sources`, `hard = frozen`
+and the `hard` argument of `write_nu_display`, the nu/order branch of `register_state_map` (any automsk registers the
+density envelope), `test_frozen_support` and the frozen-window oracle of `test_native_final_support`. The displays
+of a final come from `postprocess_volume_from_files`.
+
+Probe. `rg` finds none of `native_support`, `build_native_final_support`, `supp_ml`, `use_final_support`,
+`support_out`, `frozen_support` in `src` and `scripts`. The removed items are arguments, one contained routine and
+one key; the compiler proves the arguments (explicit interfaces) and the probe proves the callers: renaming
+`nonuniform_filter_state`, `write_support_provenance`, `read_support_provenance`, `refine3D_provenance%display_sources`
+and `write_nu_display` with the nine updated files accepted builds (run 2, `S/logs/p2_probe_build.log`; run 1
+failed only on `simple_nu_state_filter.f90`'s call of `write_nu_display`, an updated caller not yet accepted,
+`S/logs/p2_probe_build_run1.log`).
+
+Tests. Fast gate 15/15 in Release and Debug (`S/logs/p2_gate.log`, `p2_gate_debug.log`; `check_cli_chain.py`:
+consistent). `unit_core suite=command_line` 71/71; `lib_reconstruction suite=fractional_reconstruction` 97/97 in
+Release and Debug and `suite=postprocess` 61/61; `fsc_phase_repeatability` 87/87, `rec_lattice` 28/28
+(`S/runs_p2/unit`, `S/runs_p2/unit_debug`). The rewritten `test_native_final_support` keeps the sphere final's
+reproducible FSCs, the cropped-geometry refusals and each state's full-box halves equal to an independent all-ones
+`mskfile` solve (the native fixture of section 8's stop holds), and adds an `nu` stage's final with the six NU
+products planted beside the maps: none survives, the sidecar records `density`, the FSCs reproduce.
+
+Byte identity with Phase 0 (BASE `S/keep/routes_base`, NEW `S/runs_p2/routes`, seed offset 1, deterministic): on
+`no`, `no mskfile`, `density`, each with ML off and on (cropped), the working map, its four halves and
+`fsc_state01.bin` are identical, and so is every other map, display, mask and TSV of the run directory (only
+diagnostics timings, the provenance's path, the project and the bench log differ): no display difference to record.
+`nu` and `order`, ML off and on, now give the base's `density`/ML `density` working set byte for byte; their
+directories hold no `_nu_filt`, `_nu_locres`, `nu_envmask3D`, `order_envmask3D` or `_automsk_window`, three solve
+kinds remain (base, fullbox, ml), the TSV reads `realized_support=density`; 15 `rec_final_*` files against 15-17
+at the base. Cropped ML `nu`/`order` now read each particle twice (2 records, 10 000 images for 5 000), the density
+route's preliminary command, which Phase 3 removes (A11).
+
+A1 (one thread against the base runs of Phase 0): `reconstruct3D`, two `refine3D` iterations with density and NU,
+and `solve3D_cavgs` identical outside the frozen exclusion classes (`S/runs_p2/a1`); the 6vxx workflow
+`test=identity` 185 identical, 5 missing, all frozen exclusions (`7_solve3D/recvol_state01_{even_,odd_,}nu_filt.mrc`,
+`recvol_state01_nu_locres.mrc`, `rec_final_state01_nu_locres.mrc`) (`S/runs_p2/identity_simwf`). A9 (`S/runs_p2/a9`):
+`cont_refine3D_1jxy`, `solve3D_addon`, `flex_pca_blobs`, `multistate_workflows suite=states` pass, with `metrics.tsv`
+equal to the base's except two reported file counts of `cont_refine3D_1jxy` (stage e 67 to 62, NU handoff 60 to 55:
+refine3D_local's finals leave no NU products); `automask_modes` reproduces Phase 1's table; `simulated_workflow
+suite=6vxx` fails its own gate as the base does, every metrics row equal to the base's (no breakage).
+
+Exit. `rg` clean: yes. Probe confirms each removal: yes. Working map, four halves and FSC file byte identical on the
+`no`/`density` deterministic cases: yes (six routes). After an NU run's final none of decision 19's files exists:
+yes (the tester's planted products; the `nu`/`order` routes; refine3D_local finals in `cont_refine3D_1jxy`).
+`unit_core suite=command_line` and `check_cli_chain.py`: pass. A1: holds. A9: pass, 6vxx as the base.
+
+### Phase 3, the final measurement and its consumers (2026-12-07, run final_pp)
+
+Files changed: `src/main/volume/simple_final_halfmaps.f90` (rewritten), `src/main/strategies/parallelization/simple_rec3D_exec.f90`,
+`src/main/simple_final_rec.f90`, `src/defs/simple_defs_solve3D.f90` (`FINAL_MASK_SUFFIX`), `src/utils/filter/simple_fsc.f90`
+(`shell_read`), `src/main/volume/simple_rec_lattice.f90` (`get_window`), `src/main/commanders/test/simple_test_truth_metrics.f90`,
+`simple_commanders_test_highlevel_flex.f90`, `simple_commanders_test_highlevel_cont.f90` (the bench),
+`src/main/strategies/parallelization/simple_rec3D_service_tester.f90`, this note. The file table gained Phase 3 on the
+`simple_fsc.f90` row and a row for `simple_rec_lattice.f90` before their edits. Evidence under
+`/home/elmlundho/agent_runs/final_pp/scratch` (`S`); journal `state/journal_phase_3.md`.
+
+What changed. At a particle final the master (`rec3D_master_exec`) follows decision 16: the base reduction stops at
+its raw snapshot (no finalization, no solve); the full-box pair is solved from the snapshot; `build_final_mask`
+makes M (the explicit `mskfile`, values outside [0,1] by more than 1e-6 or no voxel above 0.5 stopping the run,
+else `automask3D(params, A, .false., lp_override=envmsklp)`); `final_measurement%measure` computes the four curves
+with `phase_rand_fsc` and `FSC_PHASE_SEED` and writes E, O and M; `final_window_on_mask` picks the window (M for an
+explicit mask or `automsk /= no`, the sphere otherwise and in the no-mask fallback); the base pair is solved from
+the same snapshot on that window (`restore_final_half(job, keep_for_ml)`), then the regularized pair, whose prior
+is c when the operator's window equals M voxel for voxel and the base pair's own curve on the sphere: the check is
+made on the operator (`get_window`, `window_is_mask`), the master stops if c would go to another window, and the
+curve taken is logged with the window's and M's voxel digests (`FINAL ML PRIOR`). `fsc_stateSS.bin`, `res`,
+`res05` and the displays' curve are c (absent crossings floored at 2 smpd like the iterations'); `cfar` stays the
+base pair's; `automask3D_stateSS.mrc` holds M under `automsk /= no` (deleted without a usable M); the separate
+automsk pair and the text report are gone at a final; `FINAL FSC CHECK` logs the base pair's direct crossings and
+cisTEM's analytic crossing. The record (`stage`, decision 21) is staged last; `final_fsc_valid` checks the bound
+files on the grid, M's voxel digest, the outcome's NA pattern, recomputes the unmasked and masked columns from the
+files and the onset, corrected column, warning, randomized value at the crossing and both crossings with the
+library, all within 2e-6. `calc_final_rec` runs one reconstruction command at a particle final (class-average
+finals keep the native-box support map).
+
+Phase-3 names (Phase 5 renames, the record names the files): E and O stay `rec_final_stateSS_fullbox_{even,odd}_unfil.mrc`
+(the `_even`/`_odd` names are still the working halves' copies); M is published once as `rec_final_stateSS_mask.mrc`
+(no more `_fsc_density_mask`, `_automsk_window` or `_automsk_*` pair at a final). The record's digests are voxel
+digests (FNV over the float32 bit patterns), so `average_digest` is known now; the B fields are `NA` until Phase 4.
+The bench now sets the envelope's dilation as `params%new` derives it (its hand-filled 1 layer differed from
+production and from the A5 null) and scores the truth crossing inside the record's M on the record's E and O.
+
+A2. The native fixtures of `suite=fractional_reconstruction` (111/111, Release and Debug; `S/runs_p3/unit2`,
+`S/runs_p3/unit_debug2`) check every published record with `published_final_fsc_matches`: unmasked, masked and
+randomized columns from independent shell sums (the randomized pair drawn with the record's keys beyond its onset),
+the corrected column from the correction formula on them, and the randomized and corrected columns against the
+library at another thread count, all within 2e-6. A planted mask-digest change, a truncated table, a missing field,
+a swap of the masked and unmasked columns and a changed mask file each fail validation, the restored mask passes.
+The bench reports the same check on every final it runs: 1 on the five A4, five A5 and ten route runs.
+
+A3. The A4 s1 particles through the bench's `projfile=` route (`S/runs_p3/a3`): two runs at 24 threads give
+byte-identical records; 1, 8 and 24 threads give identical curves (largest difference 0) and the same crossings
+(shell 64, 2.925 A); the 1- and 24-thread records are byte-identical.
+
+A4 (`S/runs_p3/bench`, the first measurement of the new final; stacks byte-identical to the base's): k_c 64 and
+k_T 63 on all five stacks: k_c - k_T = 1 on 5 of 5 (<= 1) and |k_c - k_T| <= 1 on 5 of 5. Pass. (The base's k_T of
+Phase 0, 65, was scored inside the bench's own 1-layer envelope, 0.125 of the box; M covers 0.180.)
+
+A5 (`S/runs_p3/bench`): k_c 33 on 5 of 5 (<= 33); the mean of c over shells 34-71 is 0.00341, 0.00539, 0.00493,
+0.00325, 0.00866, each at or below b = 0.00999. Pass. Every planted run: onset 32, `mask_warning=yes`, randomized
+value at the crossing 0.31-0.33.
+
+A11 (`S/runs_p3/routes`, the workers' records): one reconstruction record and 5 000 images read for 5 000 active
+particles on `automsk=no`, `density`, `nu` and `order` after a cropped ML stage (and `no mskfile`), against 2 records
+and 10 000 images at the base on `density`. Pass; no final needs a second command.
+
+Window cases (`S/runs_p3/routes` against the Phase 0 runs, which Phase 2 matched byte for byte;
+`S/window_cases.sh`): `automsk=no` without a mskfile: base and regularized pairs identical (ML off and on; sphere,
+the base pair's own curve as prior); `automsk=no mskfile=`: base pair identical, regularized pair differs (prior c,
+window digest = the record's `mask_digest`); `density` (and `nu`, `order`): both pairs differ, the logged window
+digest equals the record's `mask_digest`. A planted window differing from M is refused by the check the master
+stops on, and the sphere is never M (`test_final_decisions`); the no-mask fallback, forced in the tester by an
+envelope at most 0.4 (no fixture's automatic envelope comes out empty), gives no mask, the sphere for the working
+solve and so the base pair's own curve as prior, `correction=none_no_mask`, `mask=none` and NA masked and
+randomized columns. In the tester, a density final's base pair equals the CLI's cold solve with the published mask
+as `mskfile`, byte for byte.
+
+A1 (one thread against the base runs of Phase 0, final binary, `S/runs_p3/final/a1`): `reconstruct3D`,
+`refine3D` and `solve3D_cavgs` identical outside the frozen exclusion classes; the 6vxx workflow 176 identical,
+15 differing or missing, all in the frozen exclusion list (`S/runs_p3/final/identity_simwf`). A9 (final binary,
+`S/runs_p3/final/a9`): `cont_refine3D_1jxy`, `solve3D_addon`, `flex_pca_blobs`, `multistate_workflows suite=states`
+pass with no failing row (their continuation stages read the new final map: `cont` h-stage pose errors move in the
+fourth decimal, `addon` union correlation 0.99981 to 0.99980; flex differs from the earlier Phase 3 run only in last
+digits, also in its untouched class-average route); `automask_modes` reproduces Phase 1's table; `simulated_workflow
+suite=6vxx` fails its own gate as the base does, every metrics row equal to the base's. Fast gate 15/15 in Release
+and Debug (`S/logs/p3_gate2.log`, `p3_gate_debug.log`); unit suites pass (`fsc_phase_repeatability` 87/87,
+`rec_lattice` 28/28, `postprocess` 61/61, `command_line` 71/71).
+
+Timings, reported (`S/runs_p3/timing/timing_table.tsv`; three alternating base/new pairs per route, alone, 24
+threads; start load is the run's own previous run decaying): mean final wall time new/base 1.035 (`density`), 1.006
+(ML `no`), 0.700 (ML `density`), 0.765 (ML `nu`), 0.728 (ML `order`); peak RSS 0.976 to 1.029. No slowdown or RSS
+increase above 25 %; the `nu`/`order` route is faster, as hypothesized. A review of the Phase 3 diff found no
+serious defect; its points taken are above (validation, the `res` floor, image cleanup), and a stale
+`RESOLUTION_FINAL_STATESS` of an earlier generation is left to Phase 5's retirements.
+
+Exit. A2, A3, A4, A5, A11: pass. Native fixtures with independent shell sums of the four columns: yes. A planted
+mask change and a planted column swap fail validation: yes. The three window cases: hold. A planted window stops
+the master: the check refuses it. The no-mask fallback: holds. A1: holds. A9: pass, 6vxx as the base.
+
+### Phase 4, one display policy and its replay (2026-12-08, run final_pp)
+
+Files changed: `src/main/volume/simple_vol_pproc_policy.f90` (`final_bfac_fit`, `write_final_displays`),
+`src/main/volume/simple_final_halfmaps.f90` (the B fields of the record, `display_inputs`, `set_display`,
+`find_final_record`, `read_final_record`), `src/main/strategies/parallelization/simple_rec3D_exec.f90` (the display
+call), `src/main/strategies/parallelization/simple_postprocess_strategy.f90` (the final route),
+`src/main/solve/simple_solve3D_utils.f90`, `src/defs/simple_defs_solve3D.f90` (`FINAL_PPROC_UNMASKED_SUFFIX`,
+`FINAL_PPROC_NU_UNMASKED_SUFFIX`, `FINAL_AUTO_BFAC_MAX_CUTOFF_A`), `src/main/ui/simple/simple_ui_postprocess.f90`
+(help), the testers `simple_commanders_postprocess_tester.f90`, `simple_rec3D_service_tester.f90`,
+`simple_commanders_test_highlevel_cont.f90`, `simple_commanders_test_highlevel_flex.f90`, and this note. The file
+table gained Phase 4 on the `simple_solve3D_utils.f90`, `simple_defs_solve3D.f90` and `simple_rec3D_service_tester.f90`
+rows before their edits. No `nu_filt/` change: `write_nu_local_resolution_map` already writes the cutoff field in
+Å. Evidence under `/home/elmlundho/agent_runs/final_pp/scratch` (`S`); journal `state/journal_phase_4.md`.
+
+What changed. At a particle final with `postprocess=yes` the master calls `write_final_displays` with E, O, M and c
+after the record's measurement, under the final stem, at `params%nthr` threads (not the master's count, so a replay
+at `nthr` reproduces the NU display): A = (E+O)/2, d = c's crossing (`get_resolution`); B from decision 18; P =
+FT(A) weighted by `fsc2cref(c)` and `exp(-B s²/4)` to Nyquist, written as `_pproc_unmasked`, and with a usable M
+`_pproc` = M·P and its mirror; with M, B ≠ 0 and a crossing inside the band, the NU bank of E and O capped at d with
+M as the solvent envelope filters P into Q: `_pproc_nu_unmasked`, `_pproc_nu` = M·Q and its mirror, and
+`_nu_locres`; otherwise the NU names are removed. The record carries `bfac_A2`, `bfac_source` (`command line`,
+`auto`, `no usable fit`, `cutoff >= 5 A`, `no crossing`) and the fit range, all `NA` when no display was written.
+`final_bfac_fit` is RELION's `--auto_bfac`: the FSC weight zero from the first c < 1e-4 (`applyFscWeighting`), the
+mean |F| per nearest shell over the stored half-transform (`makeGuinierPlot`), the unweighted line from the first
+shell at or finer than 10 Å to the last weighted shell, B = 4 × slope. The iterations' displays and their B
+(`write_classical_display`, `nu_display_bfac`, `guinier_bfac`) are untouched. `write_final_rec_outputs` leaves a
+particle final's displays and cutoff map where the master wrote them.
+
+Standalone `postprocess` (decision 22): `postprocess_final` reads the selected volume, finds the record in its
+directory whose `average_digest` or `working_map_digest` equals the volume's voxel digest and that validates, and
+runs the recipe on the record's E, O, M and c with `nu_mskdiam_A` and the record's B when it came from the command
+line (a `bfac=` on the replay wins; `mskdiam=` is not read), writing under the record's state. **Deviation for the
+maintainer**: a `rec_final_stateSS.mrc` that no record binds stops only when the directory holds state SS's record
+(a particle final whose record does not bind it); without a record, which is a class-average final's case, the
+base's binding of the copy to its canonical set is kept. Decision 22's sentence ("since the file is no longer a copy
+of the working map") holds for particle finals only. A class-average final still copies its working map and writes
+no record. Decision 23 keeps it unchanged, and decision 22 keeps "every other input" as it was. A literal reading
+would have stopped `postprocess` on every `solve3D_cavgs` final map. Found by the review.
+
+A6 (`suite=postprocess`, 75/75 in Release and Debug). (a) Planted B = -100 Å² with a unit FSC: -100.000000, fit
+from 9.6 Å to 2.0 Å. The spread seen before the assertion: -100.000053 with the full-sphere `abs` spectrum, -100.000000
+with the half-transform means; the tolerance stays 1 Å². (b) On the noisy phantom pair (0.143 crossing at shell 14 of 24, 3.4 Å at
+1 Å/px): routine -82.0683, replica -82.0683. The first run failed, -82.07 against -84.78, because the replica
+weighted every shell with sqrt(2c/(1+c)) and fitted to Nyquist. The plan says "to the last weighted one", which is
+RELION's zero from the first c < 1e-4. The replica was corrected to that, and the routine was not changed for the
+match. (c) Unweighted fit -0.3729, fit stopped at d -34.7012: both differ by far more than 1e-3.
+
+The recipe (`test_final_recipe`). With Phase 1's twice-crossing curve (above 0.143 to shell 20, below on 21-24,
+above on 25-27, below from 28) and an explicit B, no `_nu_locres` value is finer than shell 20's resolution, and
+`_pproc` = `_pproc_unmasked` × `_mask` and `_pproc_nu` = `_pproc_nu_unmasked` × `_mask` voxel for voxel. B = 0
+(explicit) and a crossing coarser than 5 Å (auto B = 0) write the two classical displays only. Without a mask only
+`_pproc_unmasked` is written. The native fixture's `postprocess=no` final writes no display and `bfac_A2=NA` in both states.
+
+A7 (`suite=fractional_reconstruction`, 131/131 in Release and Debug; `flex_pca_blobs`). Standalone `postprocess`
+with `projfile=` and `state=` alone rewrites every display the final wrote, byte for byte at the same thread count.
+This holds in three cases. Case 1 is the phantom's own density final at the default `mskdiam`, both states; the fixture crosses
+coarser than 5 Å at 2 Å/px, so B = 0 and the classical pair only. Case 2 is a final at `mskdiam` 100 Å, 16 Å
+from the 116 Å standalone `postprocess` takes, with B = -50, so all five display names and both mirrors exist. It is
+replayed without `mskdiam=` and with `mskdiam=60`. As a control, the same set at 116 Å gives another `_pproc_nu`.
+Case 3 is state 2 of the rebound sweeps `sweep_no` and `sweep_flex`, replayed on the merged parent with `state=2`
+and no `vol` key into the child's `rec_final_state01*`. Case 3 sits in the flex test (same file-table row), not in
+`_msworkflows`: that suite's states route runs `refine3D_states`, which has no sweep. Refusals: a record with an
+altered `working_map_digest` binds nothing (`find_final_record` = 0), and state 1's record copied as state 2's binds
+state 2's map to nothing and does not validate. The restored records bind again.
+
+A10: open (ruling L3, not run). The B bound for the real set is not frozen. The B values the RELION fit gives on
+the 1JYX finals of `cont_refine3D_1jxy` (3.28-3.34 Å) are -101.3 to -107.3 Å², against the base display path's
+about -121.5 on the A4 bench.
+
+A1 (one thread against Phase 0's base runs; `S/runs_p4/a1`). `reconstruct3D`: 14 identical. `refine3D`: 28
+identical, including `iter002_pproc_nu` and `_nu_locres`, and the iteration B lines are equal (-115.00 and
+-113.90 Å²). `solve3D_cavgs`: 113 identical. Every other file is in the frozen exclusion classes. The 6vxx workflow
+fails its own gate as the base does, every metrics row equal to the base's, with 176 identical and 17 differing or
+missing, all frozen exclusions. These are the 15 of Phase 3 plus the new `rec_final_state01_pproc_unmasked` and
+`_pproc_nu_unmasked`.
+
+A9 (`S/runs_p4/a9`, final binary `S/runs_p4/final`). `cont_refine3D_1jxy` passes. Its `_pproc_nu` expectation is
+now derived from the record: `_pproc` exists iff the record has a mask, `_pproc_nu` iff the mask is there and B ≠ 0,
+and the record's B is 0 from the command line in the zero-B consumer. Reported file counts are 61 to 64 (stage e)
+and 54 to 55 (nu_handoff), the new unmasked displays. `solve3D_addon`, `multistate_workflows suite=states` and
+`automask_modes` are identical to Phase 3. `flex_pca_blobs` passes, with last digits as Phase 3's run-to-run
+variation.
+
+Gates and unit suites: fast gate 15/15 in Release and Debug. `fsc_phase_repeatability` 87/87, `rec_lattice` 28/28,
+`command_line` 71/71. Debug ran the postprocess suite for the first time in this run and stopped on the base's own
+`merge('none', trim(mask_kind), ...)` of unequal lengths, a log line of `postprocess_volume_from_files`. It is now a
+character variable.
+
+Review (subagent). Nothing serious in the fit, the recipe or the binding. The points taken are above: the display
+thread count, the narrowed stop, the record reads with `iostat`, the `no crossing` source, and three stale comments.
+Left: `simple_list_files` takes the directory unquoted, so a directory with spaces finds no record. Also left to
+Phase 5 (A8): the new display names of an earlier final in the same directory are not removed by a later
+`postprocess=no` final.
+
+Exit. A6: pass. A7: pass (three cases, two refusals). A10: open, B bound not frozen. `postprocess=no`: no display,
+`bfac_A2=NA`. B = 0 and d ≥ 5 Å: classical displays only. NU bank capped at shell 20 on the twice-crossing curve:
+yes. `_pproc` = `_pproc_unmasked` × `_mask` and `_pproc_nu` = `_pproc_nu_unmasked` × `_mask`: yes. A1: holds. A9:
+pass, 6vxx as the base.
+
+### Phase 5, output set, cleanup, policies (2026-12-08, run final_pp)
+
+Files changed: `src/main/volume/simple_final_halfmaps.f90`, `src/main/solve/simple_solve3D_utils.f90`,
+`src/main/simple_final_rec.f90`, `src/defs/simple_defs_solve3D.f90`, `src/main/ui/simple/simple_ui_postprocess.f90`,
+`src/main/strategies/parallelization/simple_rec3D_service_tester.f90`, `scripts/clean_solve3D_dirs.sh`,
+`scripts/check_final_rec_cleanup.py`, `doc/policies/3D/final_delivery_policy.md` (new), `doc/policies/README.md`,
+`doc/policies/3D/{automasking,solve3D,refine3D_auto,reconstruct3D}_policy.md`,
+`doc/policies/NU/nonuniform_filtering_policy.md`, `docs/algorithms/{postprocessing,solve3d}.md`,
+`docs/tutorials/betagal/index.md`, `doc/implementation_notes/completed/{final_reconstruction_supports,unified_postprocessing}.md`,
+`doc/implementation_notes/README.md`, twelve skill files (the file table's row), this note and its report. Before their
+edits the file table gained Phase 5 on the `simple_final_rec.f90` and `simple_ui_postprocess.f90` rows and four skill
+files on the skills row. `scripts/fetch_solve3D_recs.sh` needed no edit (it fetches `_pproc`, whose name and meaning
+stay). Evidence under `/home/elmlundho/agent_runs/final_pp/scratch` (`S`); journal `state/journal_phase_5.md`.
+
+What changed. The master writes the whole set of decision 20: `measure` writes `A` as `rec_final_stateSS.mrc` beside
+`_even.mrc`, `_odd.mrc` (the full-box pair, formerly `_fullbox_*_unfil`) and `_mask.mrc`; `stage` removes the display
+names of a pass that writes none, before the record; `final_fsc_valid` also checks that `rec_final_stateSS.mrc` is
+`(E + O)/2` of the bound pair with the record's `average_digest`. At a particle final `write_final_rec_outputs`
+(new optional `particle_final`, absent at the class-average caller) copies nothing (no map copy, `_raw_lp`,
+`_support.txt` or halves) and calls `remove_stale_final_names`, which deletes every `rec_final_stateSS*` name outside
+the set, and the class-average `RESOLUTION_FINAL_STATESS`, before the record is published; a state without a staged
+record keeps none. The class-average branch is the base's line for line (`publish_final_copies` is back to its base
+form). A particle final's command no longer gets `outfile` (its master writes no resolution document). The two
+retired constants of `simple_defs_solve3D` are deleted; the build proves they had no other user.
+
+A8 (`suite=fractional_reconstruction`, 146/146 in Release and Debug; `S/runs_p5/frac2`, `S/runs_p5/dbg_*`).
+`final_set_is` lists `rec_final_stateSS*` and compares it with decision 20's set for the run's settings, and checks
+that none of the retired working names exists. It holds after the native fixture's `postprocess=no` final (five
+names), the B = 0 finals (eight), and the explicit-B finals (twelve, both states). A planted
+`rec_final_state01_raw_lp.mrc` fails it. Stale names: postprocess=no after postprocess=yes leaves the five names
+and `bfac_A2=NA`; postprocess=yes again the twelve; state 1 restaged as the master stages it with an envelope at most
+0.4 and its unmasked display leaves `.mrc`, `_even`, `_odd`, `_fsc.tsv` and `_pproc_unmasked` with a record that
+validates and says `mask=none`, `correction=none_no_mask`. The corner check of the sphere route now keeps the working
+halves aside before the all-ones oracle overwrites them (it read the retired copies before).
+
+Identical maps (`S/runs_p5/pre` with the Phase 4 binary against `S/runs_p5/post`, seed offset 1, 24 threads). On the
+`density` and `no` routes every map is byte-identical (working set, FSC file, `automask3D`, mask, all displays; `E`
+and `O` equal to the former `_fullbox_` files) and the record differs only in its `even`/`odd` fields;
+`rec_final_*` names go from 20 to 12. Cropped ML `density`: the twelve names, one reconstruction record and 5 000
+images read for 5 000 particles.
+
+Cleanup. `scripts/clean_solve3D_dirs.sh` keeps exactly the set's twelve `rec_final_*` patterns (the retired final rows
+and `RESOLUTION_FINAL_STATE*` are out; the iterations' NU rows stay, section 5). `scripts/check_final_rec_cleanup.py`
+(fast gate) builds the full set and the no-mask set, plants five retired names and a replay scratch file, and checks
+that the dry run lists exactly the planted names and that `-x` removes them and keeps the set byte for byte: pass. With
+a `rec_final_state??_raw_lp.mrc` row planted in the allowlist (`S/runs_p5/cleanup/clean_planted_retired.sh`) it fails.
+
+`rg` for `_fullbox_`, `_automsk_window`, `_fsc_density_mask`, `FINAL_AUTO_WINDOW_SUFFIX`, `RESOLUTION_FINAL` outside
+dated notes: none of the first four. **Deviation**: `RESOLUTION_FINAL` remains as one constant,
+`FINAL_RESOLUTION_FBODY` in `simple_defs_solve3D.f90`, named once more by the tester's retired-name check: the
+class-average final still writes `RESOLUTION_FINAL_STATESS` (decision 23; it is one of the 113 identical files of
+A1's `solve3D_cavgs` case, which section 8 makes non-waivable), and the particle final's sweep removes an earlier
+one by that constant.
+
+Documents. `doc/policies/3D/final_delivery_policy.md` states the source, the mask, the four curves, the display
+recipe, the B-factor rule of ruling 8 with its reason, the output set, the record, the replay, that the final follows
+RELION's postprocessing step for step and what remains SIMPLE's (rulings 25, 26). The superseded paragraphs of the
+automasking, solve3D (sections 9 and 10), refine3D_auto, reconstruct3D and NU policies point to it;
+`docs/algorithms/postprocessing.md` has a "Final delivery" section with RELION's steps, the B rule and its reason;
+`docs/algorithms/solve3d.md` and the beta-galactosidase tutorial name the new set (the tutorial's captured output is
+dated, not edited); the `postprocess` help says the final follows RELION's postprocessing and that only the final fits
+B on the FSC-weighted map. The two completed notes carry "superseded" banners and the index rows are updated. Strict
+docs build (`mkdocs build --strict`, mkdocs 1.6.1 with mkdocs-material in a venv under `S/docs_venv`;
+`S/logs/p5_docs_build1.log`) and `check_docs_site.py` (0 problems): pass. The skill edits approved by ruling L4 are
+made in the skills of the file table; `scripts/check_guide_imports.py` passes.
+
+A1 (one thread against Phase 0's base runs; `S/runs_p5/a1`): `reconstruct3D` 14, `refine3D` 29 and `solve3D_cavgs` 114
+files identical, every other file in the frozen exclusion classes. The class-average final is untouched. The 6vxx
+workflow fails its own gate as the base does, `metrics.tsv` identical to the base's. Its identity is 169 identical
+and 24 differing or missing, all in the frozen C1 exclusions (`rec_final_state01*`, the final's NU working files,
+`fsc_state01.bin`, the manifest, the project) (`S/runs_p5/identity_simwf`).
+
+A9 (`S/runs_p5/a9`). `cont_refine3D_1jxy` passes; its reported file counts drop by the retired copies (stage e 64 to
+58, NU handoff 55 to 49). `solve3D_addon` and `automask_modes` are identical to Phase 4. `flex_pca_blobs` passes,
+with last digits as before and both sweep replays byte for byte. `multistate_workflows suite=states` passes; its
+reported truth correlations of `rec_final_stateNN.mrc`, now `A` (ruling 6) and no longer the working map, are 0.9879,
+0.9733 and 0.9638 against 0.9997, 0.9851 and 0.9968. The discrimination margin of 0.4508 is above its 0.4 floor.
+
+Final tree, kept for later phases (`S/keep`). `build_new_final` is a copy of the final NEW tree. `a4_delivered_final/s1..s5`
+holds the delivered sets of the five A4 stacks for A10, with `SHA256SUMS`. On them `k_c` is 64 and `k_T` 63 on 5/5,
+as in Phase 3, B (RELION's fit) is -116.12, -111.34, -112.10, -111.85 and -113.64 Å² against the base's -122.95 to
+-124.20, and each run read 1 record and 5 000 images. `routes_final/<route>` holds one run directory per route of
+Phase 0, ML off and on. Each holds the 12 names, 1 record and 5 000 images, `k_c` 64 (65 with the explicit mask),
+`correction=phase_randomization` and an NU display (`summary.txt`).
+
+Gates: fast gate 15/15 in Release and Debug on the final code (`S/logs/p5_gate2.log`, `p5_debug_gate.log`).
+`fsc_phase_repeatability` 87/87, `rec_lattice` 28/28, `command_line` 71/71, `postprocess` 75/75 (Release and Debug).
+Installed.
+
+Review (subagent). Nothing serious in the Phase 5 behaviour. Fixed: `final_fsc_valid` combined `average_matches()`
+and `columns_match()` in one `.and.`, while `columns_match` masks the halves in place; it now calls them in order.
+`publish_final_fsc`'s comment now names the sweep. Left, both noted in the report: the GUI comment
+(`src/utils/gui/simple_gui_project_builder.f90`, outside the file table) still says a final "moves" its displays, and
+states above `nstates` left by an earlier run in the same directory are not swept (as before this phase).
+
+The review report: [final_delivery_postprocessing_report.md](final_delivery_postprocessing_report.md).
+
+Exit. A8 in `suite=fractional_reconstruction`: yes. `check_final_rec_cleanup.py` passes on a fixture of the new set
+and fails on a planted retired name: yes. `rg` finds none of `_fullbox_`, `_automsk_window`, `_fsc_density_mask`,
+`FINAL_AUTO_WINDOW_SUFFIX` outside dated notes. `RESOLUTION_FINAL` remains only as the class-average final's
+constant (deviation above). Strict docs build: pass. Ruling 8's B-factor rule and the RELION statement of rulings 25
+and 26 are in `final_delivery_policy.md`, `docs/algorithms/postprocessing.md` and the `postprocess` help: yes. Fast
+gate: pass. Identical maps across the renaming: yes. Open for the maintainer: Phase 6 (the real set, ruling L2), A10
+(ruling L3), the real-data read before this note moves to `completed/`, and the deviation on decision 22 recorded in
+Phase 4.

@@ -5,7 +5,8 @@ use simple_image, only: image
 use CPlot2D_wrapper_module
 implicit none
 
-public :: phase_rand_fsc, plot_fsc, plot_phrand_fsc, plot_fsc_area_score
+public :: phase_rand_fsc, phase_rand_onset, correct_phase_rand_fsc, fsc_correction_name
+public :: plot_fsc, plot_phrand_fsc, plot_fsc_area_score
 public :: fsc_area_score_result, write_fsc_area_score_outputs
 private
 #include "simple_local_flags.inc"
@@ -38,101 +39,177 @@ end type fsc_area_score_result
 
 contains
 
-    ! calculate phase-randomized FSC according to Chen et al,JSB,2013
-    subroutine phase_rand_fsc(even, odd, envmask, state, n, fsc, fsc_t, fsc_n, fsc_u )
-        use iso_fortran_env,        only: int64
-        use simple_rnd,             only: rnd_key, rnd_scope, RND_PROG_FSC, RND_PASS_DIAG
-        use simple_refine3D_fnames, only: refine3D_fsc_unmasked_fname, refine3D_fsc_masked_fname, &
-            &refine3D_fsc_randomized_fname
-        class(image),                intent(in)                         :: even, odd
-        class(image),                intent(inout)                      :: envmask
-        integer,                     intent(in)                         :: state, n
-        real,                        allocatable,           intent(out) :: fsc(:), fsc_t(:), fsc_n(:)
-        real,                        allocatable, optional, intent(out) :: fsc_u(:)
-        type(image)       :: work_even, work_odd
-        real, allocatable :: fsc_unmasked(:)
-        type(rnd_key)     :: phase_key_even, phase_key_odd
-        real(dp)          :: phase_seed
-        real              :: lp_rand, smpd, denom
-        integer           :: ldim(3), k, k_rand
-        call seed_rnd()
+    !> RELION's phase-randomization-corrected FSC (Chen et al., JSB 2013) of a half pair in a mask applied by
+    !! multiplication: unmasked fsc_u, masked fsc_t, randomized fsc_n, corrected fsc, the onset shell and the outcome
+    !! (FSC_CORR_*, correct_phase_rand_fsc); one keyed draw of seed for state, nothing written
+    subroutine phase_rand_fsc( even, odd, mask, state, seed, n, fsc, fsc_t, fsc_n, fsc_u, onset, status, mask_warning, &
+        &shell_read )
+        use, intrinsic :: iso_fortran_env, only: int64
+        use simple_rnd,      only: rnd_key, rnd_scope, RND_PROG_FSC, RND_PASS_DIAG
+        use simple_defs_fsc, only: FSC_CORR_NONE_NO_MASK
+        class(image),      intent(in)  :: even, odd, mask
+        integer,           intent(in)  :: state, n
+        integer(int64),    intent(in)  :: seed
+        real, allocatable, intent(out) :: fsc(:), fsc_t(:), fsc_n(:), fsc_u(:)
+        integer,           intent(out) :: onset, status
+        logical,           intent(out) :: mask_warning
+        integer, optional, intent(out) :: shell_read !< the corrected curve's FSC=0.143 shell the guards read, 0 if none
+        type(image)   :: work_even, work_odd
+        type(rnd_key) :: phase_key_even, phase_key_odd
+        real          :: lp_rand
+        integer       :: ldim(3)
         ldim = even%get_ldim()
-        smpd = even%get_smpd()
         if( n < 1 ) THROW_HARD('phase-randomized FSC requires at least one shell')
         if( any(odd%get_ldim() /= ldim) ) THROW_HARD('even/odd dimensions differ; phase_rand_fsc')
-        if( any(envmask%get_ldim() /= ldim) ) THROW_HARD('mask dimensions differ; phase_rand_fsc')
-        allocate(fsc(n), fsc_t(n), fsc_n(n), fsc_unmasked(n), source=0.)
+        if( any(mask%get_ldim() /= ldim) ) THROW_HARD('mask dimensions differ; phase_rand_fsc')
+        allocate(fsc_t(n), fsc_n(n), fsc_u(n), source=0.)
+        mask_warning = .false.
+        if( present(shell_read) ) shell_read = 0
+        ! the unmasked curve sets the onset
         call work_even%copy(even)
         call work_odd%copy(odd)
-        ! The unmasked curve determines the randomization onset, as in the
-        ! RELION solvent-correction policy.
         call work_even%fft()
         call work_odd%fft()
-        call work_even%fsc(work_odd, fsc_unmasked)
-        ! Envelope-masked FSC.
-        call work_even%ifft()
-        call work_odd%ifft()
-        call work_even%zero_env_background(envmask)
-        call work_odd%zero_env_background(envmask)
-        call work_even%mul(envmask)
-        call work_odd%mul(envmask)
-        call work_even%fft()
-        call work_odd%fft()
-        call work_even%fsc(work_odd, fsc_t)
-        k_rand = 0
-        do k = 2,n
-            if( fsc_unmasked(k) < ENVMSK_FSC_THRESH )then
-                k_rand = k
-                exit
-            endif
-        enddo
-        if( k_rand == 0 .or. k_rand > n-2 )then
-            ! With no usable 0.8 crossing the masked correction is not
-            ! identifiable; retain the unmasked gold-standard curve.
-            fsc = fsc_unmasked
-        else
-            lp_rand = calc_lowpass_lim(k_rand, ldim(1), smpd)
+        call work_even%fsc(work_odd, fsc_u)
+        onset = phase_rand_onset(fsc_u)
+        if( .not. any(mask%get_rmat() > 0.5) )then
+            allocate(fsc(n), source=fsc_u)
+            status = FSC_CORR_NONE_NO_MASK
             call work_even%kill
             call work_odd%kill
-            call work_even%copy(even)
-            call work_odd%copy(odd)
-            call work_even%ifft()
-            call work_odd%ifft()
-            ! One serial seed preserves fresh per-call realizations; Fourier keys ignore worker state.
-            call random_number(phase_seed)
-            phase_key_even%seed      = int(phase_seed * real(shiftl(1_int64,53),dp),int64)
-            phase_key_even%scope     = rnd_scope(RND_PROG_FSC,RND_PASS_DIAG)
+            return
+        endif
+        call masked_fsc(even, odd, fsc_t)
+        if( onset >= 2 .and. onset <= n-2 )then
+            lp_rand = calc_lowpass_lim(onset, ldim(1), even%get_smpd())
+            phase_key_even%seed      = seed
+            phase_key_even%scope     = rnd_scope(RND_PROG_FSC, RND_PASS_DIAG)
             phase_key_even%reference = state
             phase_key_even%family    = 1
             phase_key_odd            = phase_key_even
             phase_key_odd%family     = 2
-            call work_even%phase_rand(lp_rand,phase_key_even)
-            call work_odd%phase_rand(lp_rand,phase_key_odd)
-            call work_even%zero_env_background(envmask)
-            call work_odd%zero_env_background(envmask)
-            call work_even%mul(envmask)
-            call work_odd%mul(envmask)
-            call work_even%fft()
-            call work_odd%fft()
-            call work_even%fsc(work_odd, fsc_n)
-            fsc = fsc_t
-            do k = k_rand+2,n
-                denom = 1. - fsc_n(k)
-                if( fsc_n(k) > fsc_t(k) .or. denom <= TINY )then
-                    fsc(k) = 0.
-                else
-                    fsc(k) = max(0., min(1., (fsc_t(k)-fsc_n(k)) / denom))
-                endif
-            enddo
+            call work_even%copy(even)
+            call work_odd%copy(odd)
+            call work_even%phase_rand(lp_rand, phase_key_even)
+            call work_odd%phase_rand(lp_rand, phase_key_odd)
+            call masked_fsc(work_even, work_odd, fsc_n)
         endif
-        if( present(fsc_u) ) allocate(fsc_u(n), source=fsc_unmasked)
-        call arr2file(fsc_unmasked, refine3D_fsc_unmasked_fname(state))
-        call arr2file(fsc_t,        refine3D_fsc_masked_fname(state))
-        call arr2file(fsc_n,        refine3D_fsc_randomized_fname(state))
+        call correct_phase_rand_fsc(fsc_u, fsc_t, fsc_n, onset, fsc, status, mask_warning, shell_read)
         call work_even%kill
         call work_odd%kill
-        deallocate(fsc_unmasked)
+
+    contains
+
+        ! FSC of the halves times the mask, a plain multiplication
+        subroutine masked_fsc( e_in, o_in, curve )
+            class(image), intent(in)    :: e_in, o_in
+            real,         intent(inout) :: curve(:)
+            type(image) :: e, o
+            call e%copy(e_in)
+            call o%copy(o_in)
+            if( e%is_ft() ) call e%ifft()
+            if( o%is_ft() ) call o%ifft()
+            call e%mul(mask)
+            call o%mul(mask)
+            call e%fft()
+            call o%fft()
+            call e%fsc(o, curve)
+            call e%kill
+            call o%kill
+        end subroutine masked_fsc
+
     end subroutine phase_rand_fsc
+
+    !> RELION's correction and guards on measured curves: c is t up to onset + 1, then (t - n)/(1 - n), 0 where n > t;
+    !! u without an onset before shell size-2 (NONE_NO_ONSET) or when u crosses 0.143 beyond c (NONE_UNMASKED_FINER);
+    !! the warning when n exceeds FSC_RANDOMIZED_WARN at c's crossing. Crossings by get_resolution's rule.
+    subroutine correct_phase_rand_fsc( fsc_u, fsc_t, fsc_n, onset, fsc, status, mask_warning, shell_read )
+        use simple_defs_fsc, only: FSC_RANDOMIZED_WARN, FSC_CORR_PHASE_RANDOMIZATION, FSC_CORR_NONE_NO_ONSET, &
+            &FSC_CORR_NONE_UNMASKED_FINER
+        real,              intent(in)  :: fsc_u(:), fsc_t(:), fsc_n(:)
+        integer,           intent(in)  :: onset
+        real, allocatable, intent(out) :: fsc(:)
+        integer,           intent(out) :: status
+        logical,           intent(out) :: mask_warning
+        integer, optional, intent(out) :: shell_read !< k_c below, 0 without a correction
+        real    :: denom
+        integer :: n, k, k_c, k_u
+        n = size(fsc_u)
+        if( size(fsc_t) /= n .or. size(fsc_n) /= n ) THROW_HARD('curves of different lengths; correct_phase_rand_fsc')
+        mask_warning = .false.
+        if( present(shell_read) ) shell_read = 0
+        if( onset < 2 .or. onset > n-2 )then
+            allocate(fsc(n), source=fsc_u)
+            status = FSC_CORR_NONE_NO_ONSET
+            return
+        endif
+        allocate(fsc(n), source=fsc_t)
+        do k = onset+2,n
+            denom = 1. - fsc_n(k)
+            if( fsc_n(k) > fsc_t(k) .or. denom <= TINY )then
+                fsc(k) = 0.
+            else
+                fsc(k) = max(0., min(1., (fsc_t(k) - fsc_n(k)) / denom))
+            endif
+        enddo
+        k_c = fsc0143_shell(fsc)
+        k_u = fsc0143_shell(fsc_u)
+        if( present(shell_read) ) shell_read = k_c
+        if( k_c >= 1 )then
+            mask_warning = fsc_n(k_c) > FSC_RANDOMIZED_WARN
+        endif
+        status = FSC_CORR_PHASE_RANDOMIZATION
+        if( k_u > k_c )then
+            fsc    = fsc_u
+            status = FSC_CORR_NONE_UNMASKED_FINER
+        endif
+    end subroutine correct_phase_rand_fsc
+
+    !> the onset of the phase randomization: the first shell from 2 where the unmasked FSC falls below
+    !! ENVMSK_FSC_THRESH, 0 without one
+    pure integer function phase_rand_onset( fsc_u ) result( onset )
+        real, intent(in) :: fsc_u(:)
+        integer :: k
+        onset = 0
+        do k = 2,size(fsc_u)
+            if( fsc_u(k) < ENVMSK_FSC_THRESH )then
+                onset = k
+                exit
+            endif
+        enddo
+    end function phase_rand_onset
+
+    !> the FSC=0.143 shell of a curve as get_resolution reads it (the shell before the first one below), 0 if absent
+    integer function fsc0143_shell( curve ) result( k0143 )
+        use simple_estimate_ssnr, only: get_resolution
+        real, intent(in) :: curve(:)
+        real, allocatable :: shells(:)
+        real :: s05, s0143
+        integer :: k
+        shells = [(real(k), k = 1,size(curve))]
+        call get_resolution(curve, shells, s05, s0143)
+        k0143 = nint(s0143)
+    end function fsc0143_shell
+
+    !> the name of a correction outcome (FSC_CORR_*), as the final's TSV writes it
+    function fsc_correction_name( status ) result( name )
+        use simple_defs_fsc, only: FSC_CORR_PHASE_RANDOMIZATION, FSC_CORR_NONE_NO_ONSET, FSC_CORR_NONE_NO_MASK, &
+            &FSC_CORR_NONE_UNMASKED_FINER
+        integer, intent(in)           :: status
+        character(len=:), allocatable :: name
+        select case(status)
+            case(FSC_CORR_PHASE_RANDOMIZATION)
+                name = 'phase_randomization'
+            case(FSC_CORR_NONE_NO_ONSET)
+                name = 'none_no_onset'
+            case(FSC_CORR_NONE_NO_MASK)
+                name = 'none_no_mask'
+            case(FSC_CORR_NONE_UNMASKED_FINER)
+                name = 'none_unmasked_finer'
+            case default
+                THROW_HARD('unknown FSC correction outcome; fsc_correction_name')
+        end select
+    end function fsc_correction_name
 
     subroutine plot_fsc( n, fsc, res, smpd, tmpl_fname )
         integer,           intent(in) :: n

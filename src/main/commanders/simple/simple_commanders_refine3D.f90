@@ -1218,6 +1218,8 @@ contains
         call cline%set('balance',         'none')
         call cline%set('lplim_crit',      0.5)
         call cline%set('incrreslim',      'no')
+        ! class-average volumes are filtered, never postprocessed (final_delivery_postprocessing.md, ruling C1)
+        call cline%set('postprocess',     'no')
         ! overridable defaults
         if( .not. cline%defined('mkdir')          ) call cline%set('mkdir',          'yes')
         if( .not. cline%defined('center')         ) call cline%set('center',         'no')
@@ -1522,8 +1524,8 @@ contains
         !! its halves and its NU cutoff map when the assembly wrote one
         subroutine write_final_maps()
             use simple_halfmap_diagnostics, only: copy_support_provenance
-            use simple_solve3D_utils,       only: solve3D_rec_fbody, solve3D_state_fsc_lowpass, &
-                &write_solve3D_lowpass_snapshot, publish_final_copies
+            use simple_solve3D_utils,       only: solve3D_rec_fbody, solve3D_state_fsc_lowpass, publish_final_copies
+            use simple_vol_pproc_policy,    only: write_lowpass_volume
             type(string) :: vol_name, vol_final_lp
             real         :: lp_snapshot
             integer      :: state
@@ -1539,7 +1541,7 @@ contains
                 call copy_support_provenance(vol_name, final_vols(state))
                 lp_snapshot  = max(params%lpstop, solve3D_state_fsc_lowpass(state, params%box, params%smpd, params%lpstop))
                 vol_final_lp = add2fbody(final_vols(state), MRC_EXT, RAW_LP_SUFFIX)
-                call write_solve3D_lowpass_snapshot(final_vols(state), lp_snapshot, vol_final_lp, params%smpd, box=params%box)
+                call write_lowpass_volume(final_vols(state), lp_snapshot, vol_final_lp, params%smpd, box=params%box)
                 call publish_final_copies(vol_name, final_vols(state), .true.)
             enddo
             call work_proj%kill

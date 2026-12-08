@@ -1,0 +1,162 @@
+# Final Delivery Policy
+
+This document records the current policy for a particle final: the last all-particle reconstruction of
+`refine3D`, `refine3D_auto`, `refine3D_local`, `solve3D` and `solve3D_addon`, run by `calc_final_rec` as one
+reconstruction command with `final_halfmaps=yes`. The final step follows RELION's postprocessing step for step
+(`relion_postprocess`); section 9 lists what remains SIMPLE's. The decisions and their evidence are in
+[final_delivery_postprocessing.md](../../implementation_notes/completed/final_delivery_postprocessing.md).
+
+Particle refinement iterations are not covered here: their supports, FSCs, displays and B-factor fit are those
+of [refine3D_policy.md](refine3D_policy.md), [automasking_policy.md](automasking_policy.md) and
+[nonuniform_filtering_policy.md](../NU/nonuniform_filtering_policy.md). Class-average volumes are never
+postprocessed (section 8a).
+
+## 1. One source
+
+Every deliverable of a particle final is a function of the full-box prior-free pair and the run's settings.
+The reconstruction workers read each active particle once. The master reduces the sums to a raw snapshot, solves
+the full-box pair `E`, `O` from it (identity window, the final cold-solve budget), and replays the same snapshot
+for the working pairs. `A = (E + O)/2`.
+
+## 2. The mask
+
+`M` is `automask3D(params, A, .false., lp_override=params%envmsklp)`: the conservative density envelope of `A`
+(`envmsklp`, default 20 Å). With an explicit `mskfile` (focused refinement) `M` is that file. A value outside
+[0, 1] by more than 1e-6 stops the run, and so does an explicit mask without a voxel above 0.5 (RELION's
+check). An automatic envelope without a voxel above 0.5 is no usable mask (`correction=none_no_mask`).
+
+`M` is the FSC mask, the display mask and the working solve's support: the base and regularized working pairs
+are solved on `M`, and on the sphere only under `automsk=no` without a `mskfile` and without a usable mask.
+`automsk=nu|order` finals solve on `density` (`filt_mode=none`): the final runs no NU filter in its working
+solve. Under `automsk` other than `no`, `automask3D_stateSS.mrc` holds the voxels of `M`.
+
+## 3. The four curves
+
+- `u`: the FSC of `E`, `O`. `t`: the FSC of `M·E`, `M·O`, a plain multiplication.
+- `n`: the same after the phases of `E` and `O` are randomized from the onset on, one deterministic draw
+  (`FSC_PHASE_SEED`, RELION's default `--random_seed 0`). The onset is the first shell `k >= 2` with `u < 0.8`.
+- `c`: `t` up to onset + 1, then `(t - n)/(1 - n)`, and 0 where `n > t` (`phase_rand_fsc`).
+- Guards, each named in the record: no onset before shell `n - 2` gives `c = u` (`none_no_onset`); no usable
+  mask gives `c = u` (`none_no_mask`); an FSC=0.143 crossing of `u` finer than that of `c` gives `c = u`, the
+  mask still windowing the masked displays (`none_unmasked_finer`). The randomized curve above 0.10 at the
+  crossing of `c` keeps `c` and sets `mask_warning=yes`.
+- A crossing is the shell before the first shell below the threshold (`get_resolution`); a curve that returns
+  above it further out does not move it. The global cutoff `d` is the crossing of `c` at 0.143.
+
+`c` goes to `fsc_stateSS.bin` and its out-segment entry, `res` and `res05`, the displays (weight, `d`, B fit,
+NU cap and gates), and the ML prior of the regularized working pair when the window on its operators is `M`
+voxel for voxel. On the sphere the prior is the base pair's own curve. The master checks the window against
+`M` before it sets the prior and stops if `c` would go to a pair on another window. The base pair's direct
+crossings and cisTEM's analytic crossing are logged as `FINAL FSC CHECK`, reported and never gated.
+
+## 4. The displays
+
+Written with `postprocess=yes`, by `write_final_displays` (`simple_vol_pproc_policy`), from `E`, `O`, `M` and `c`
+alone:
+
+- `P`: the transform of `A` times `sqrt(2c/(1+c))` (zero from the first shell with `c < 1e-4`) times
+  `exp(-B s²/4)` up to Nyquist. No low-pass and no gain cap: the weight tapers the map.
+- Classical: `_pproc_unmasked` is `P`; `_pproc` is `M·P` and its mirror (RELION's `postprocess.mrc` and
+  `postprocess_masked.mrc`).
+- NU: `Q` is `P` filtered by the NU bank of `E`, `O` capped at `d`, with `M` as the solvent envelope;
+  `_pproc_nu_unmasked` is `Q`, `_pproc_nu` is `M·Q` and its mirror, `_nu_locres` the cutoff in Å. Written only
+  with a usable mask, `d` inside the band and B nonzero. The classical and the NU display differ in the filter
+  only.
+- The masked displays and the mirrors need a usable mask.
+
+The displays run at `nthr` threads, so standalone `postprocess` at `nthr` rewrites them byte for byte.
+
+## 5. The B-factor
+
+An explicit `bfac=` wins. Otherwise, for `d < 5` Å, RELION's `--auto_bfac` (`final_bfac_fit`): the unweighted
+least-squares line through the log of the shell mean of `abs(F)` (nearest shells, the stored half-transform)
+against `1/res²`, on the unmasked `A` after the FSC weight, from 10 Å to the last shell the weight leaves
+nonzero; B is four times the slope. At 5 Å or coarser B is 0. One B per state serves both displays; B = 0
+writes the classical displays only.
+
+Only the final fits B on the FSC-weighted map. The iterations keep their unweighted Guinier fit of the
+density-windowed average (`nu_display_bfac`, `guinier_bfac`): their spherical FSC does not describe the map
+they sharpen, so weighting by it would mis-scale the fit.
+
+## 6. The output set
+
+| `rec_final_stateSS` + | Content | Written |
+| --- | --- | --- |
+| `.mrc` | `A`: unmasked, unsharpened, unfiltered | always |
+| `_even.mrc`, `_odd.mrc` | `E`, `O` | always |
+| `_mask.mrc` | `M` | a usable mask |
+| `_fsc.tsv` | the four curves and the record (section 7) | always, published last |
+| `_pproc_unmasked.mrc` | classical display, unmasked | `postprocess=yes` |
+| `_pproc.mrc`, `_pproc_mirr.mrc` | classical display, masked, and its mirror | `postprocess=yes`, a usable mask |
+| `_pproc_nu_unmasked.mrc`, `_pproc_nu.mrc`, `_pproc_nu_mirr.mrc`, `_nu_locres.mrc` | NU display, unmasked, masked, mirror, cutoffs | `postprocess=yes`, a usable mask, `d` inside the band, B nonzero |
+
+The mirrors follow `mirr` as before. A final pass removes every `rec_final_stateSS*` name outside this set
+(`remove_stale_final_names`), so a run in a directory that held an earlier run or a class-average final leaves
+exactly its own set. Nothing is copied from the working set.
+
+The working set keeps its names and readers: `recvol_stateSS.mrc`, `_even`, `_odd`, `_even_unfil`, `_odd_unfil`,
+`_support.txt`, `.provenance`, `fsc_stateSS.bin` (now `c`), `automask3D_stateSS.mrc` (now `M`, under `automsk` other than `no`), the reprojection
+JPEG. The final leaves no `_nu_filt` triplet, `_nu_locres`, `nu_envmask3D` or `order_envmask3D` beside it, and no
+resolution document. `scripts/clean_solve3D_dirs.sh` keeps this set; `scripts/check_final_rec_cleanup.py` (fast
+gate) checks it.
+
+## 7. The record
+
+`rec_final_stateSS_fsc.tsv`: header lines `# key=value` (`state`, the state number of the producer's names;
+`average_digest`, `working_map`, `working_map_digest`, `even`, `odd`, `mask`, `mask_digest`, `mask_origin`,
+`envmsklp_A`, `nu_mskdiam_A`, `phase_onset_shell`, `phase_seed`, `correction`, `randomized_at_crossing`,
+`mask_warning`, `bfac_A2`, `bfac_source`, `bfac_fit_from_A`, `bfac_fit_to_A`, `FSC0.500`, `FSC0.143`) and the
+columns `frequency_A^-1`, `resolution_A`, `unmasked`, `masked`, `randomized`, `corrected`, one row per native
+shell. A field that does not apply holds `NA` (`mask` and `mask_origin` hold `none`); the B fields are `NA`
+without displays. The digests are FNV digests of the float32 voxels. `final_fsc_valid` checks the bound files,
+the average, the mask digest, the outcome's `NA` pattern and recomputes every column; an invalid record is not
+published.
+
+## 8. Standalone `postprocess`
+
+A volume bound by a valid record in its directory (its `average_digest` or `working_map_digest` equals the
+volume's voxel digest) takes the recipe of sections 4 and 5 on the record's set, under the record's state
+(in a state sweep the parent's state 2 is a child's state 1), with the NU sphere of `nu_mskdiam_A`; a `mskdiam`
+on the command line is not read there, a `bfac` is. A `rec_final_stateSS.mrc` beside its state's record that the
+record does not bind stops with an error. A class-average volume takes the low-pass of section 8a. Every other
+input keeps the ordinary route.
+
+## 8a. Class-average volumes
+
+Volumes reconstructed from class averages (`solve3D_cavgs`, its `cavg_ini=yes` initializer, and
+`refine3D_states_cavgs`: their stages and their finals, `particle_final=.false.`) are filtered, never
+postprocessed: no FSC weighting, no B-factor, no masked or NU display (ruling C1 of the note above). Their
+refinement runs with `postprocess=no`. A solve3D_cavgs stage keeps `recvol_stateSS_stageNN_lp.mrc`, the state map
+low-passed at the stage's limit (`save_stage_volumes`); the final keeps `rec_final_stateSS_raw_lp.mrc`, low-passed
+at its FSC=0.143 resolution. Standalone `postprocess` on a class-average volume (the project's `vol_cavg`, or a
+`volN` naming that file) writes only `<volume>_lp.mrc`, low-passed at `lp=` or else at the FSC=0.143 resolution
+of the state's FSC.
+
+## 9. What remains SIMPLE's
+
+Each a rule the code had before: the automatic density envelope as the mask; no automatic B at a cutoff of 5 Å
+or coarser, and no NU display without a B-factor or without a mask; no MTF division; the NU filter's own cutoff
+selection and its cap at the global cutoff; `get_resolution`'s scan starting at shell 2 or 3 when the first
+shells are below the threshold. Nothing is added to this list without a ruling of the maintainer.
+
+## 10. Tests
+
+- `simple_test_exec test=lib_reconstruction suite=fractional_reconstruction`: the native fixtures (records
+  against independent shell sums, planted faults, the window of the working solve, the no-mask fallback), the
+  replay of the displays and its refusals, the output set and its stale names.
+- `suite=postprocess`: RELION's B fit against a replica, the display recipe on constructed curves.
+- `unit_reconstruction suite=fsc_phase_repeatability`: the corrected FSC, its guards and its seed.
+- `test=cont_refine3D_bench suite=final|final_planted`: the truth and planted-cutoff measurements on the 1JYX
+  fixture (measure-only).
+
+## 11. Code Map
+
+| Step | Owner |
+| --- | --- |
+| The final command, one per particle final | `calc_final_rec`, `prep_final_rec_cline` (`src/main/simple_final_rec.f90`) |
+| Snapshot, full-box pair, window, working pairs | `rec3D_master_exec`, `solve_final_pairs` (`src/main/strategies/parallelization/simple_rec3D_exec.f90`) |
+| Mask, curves, record, validation, set | `simple_final_halfmaps` (`src/main/volume/`) |
+| Corrected FSC | `phase_rand_fsc`, `correct_phase_rand_fsc` (`src/utils/filter/simple_fsc.f90`) |
+| Displays and B | `write_final_displays`, `final_bfac_fit` (`src/main/volume/simple_vol_pproc_policy.f90`) |
+| Publication | `write_final_rec_outputs` (`src/main/solve/simple_solve3D_utils.f90`), `publish_final_fsc` |
+| Replay | `postprocess_final` (`src/main/strategies/parallelization/simple_postprocess_strategy.f90`) |

@@ -4,8 +4,8 @@ Under `automsk=order`, the same NU competition and density background as
 `automsk=density` produce the label field. The shared state filter computes a
 guarded envelope of the ordered density from current evidence and applies it to the
 composed matching references, after subtracting the density envelope's skirt
-median. Iterative PCG uses density support. The shared final PCG rebuilds the
-order envelope at native sampling and uses it as support when valid. FSC uses the resulting base halves;
+median. Iterative PCG uses density support; a particle final runs no NU filter in its working solve
+([final delivery policy](../3D/final_delivery_policy.md)). FSC uses the resulting base halves;
 the NU evidence envelope is diagnostic. See `3D/automasking_policy.md`.
 
 This document records the current nonuniform-filtering contract. It focuses on
@@ -305,7 +305,8 @@ The `_nu_locres` map stores the resolutions in Angstroms. Voxels outside the NU
 support mask, and values above Nyquist, are written as zero.
 
 Base even/odd and merged volumes remain the primary reconstruction outputs.
-NU-filtered products are derived references and diagnostics.
+NU-filtered products are derived references and diagnostics. A particle final
+writes none of them and removes the last iteration's ([final delivery policy](../3D/final_delivery_policy.md)).
 
 ## 8. Filter Algorithm
 
@@ -367,6 +368,8 @@ logs one `NU BANK` line and one `NU AUX MEMBER` line
 per state (admitted, or "within the ladder ... the rungs compete alone").
 Absent an FSC (the standalone `nu_filt3D` program) the bank is uncapped.
 
+This and the next paragraph are the iterations' displays and standalone `postprocess` on a
+working map; a particle final's NU display, and its replay, follow the [final delivery policy](../3D/final_delivery_policy.md).
 `postprocess` uses the selected state's `_even_unfil` and `_odd_unfil`
 halves. Their average supplies the display map. The state's registered FSC
 supplies the weighting and the 0.143 cutoff. An absent row, missing file, or
@@ -386,10 +389,7 @@ and map composition run only with a nonzero B.
 The unregularized halves select the local Butterworth cutoff, constrained
 to the coarsest label outside a fresh density envelope from their average,
 including for spherical, NU and order-supported PCG inputs. The cutoff field
-only filters the display and is not written. For a frozen native PCG solve,
-PCG has already tapered the halves. After filtering, `_pproc_nu` retains the filtered density
-where the frozen weight is positive and is exactly zero elsewhere. Mirroring follows this clip.
-The half-map FSC retains the support of the original solve.
+only filters the display and is not written. The half-map FSC retains the support of the original solve.
 
 In refinement, every eligible iteration writes `_iterNNN_pproc_nu` as the state's one display. It is eligible with a live scored NU matching bank,
 `postprocess=yes`, a nonzero explicit or fitted B-factor and an FSC resolution. In refinement an FSC still above 0.143 at
@@ -399,29 +399,22 @@ The display uses the static winners from the live bank and fits B through the
 same half-pair density envelope as standalone. The matcher writes its own
 `_nu_locres` field for reference handoff.
 
-Native final delivery selects the display field from the cold solve’s scored bank. The spherical support prepass emits no displays. The final copies retain the canonical state map as their replay anchor.
-
-The state volume's `_support.txt` selects its sibling NU, order or native
-density-fallback envelope. The latter carries `frozen_support=yes` to distinguish
-it from older and iterative density records whose current envelope can differ
-from the one used in the solve. Existing `solve_support=nu|order` records also
-identify frozen support. A missing or incompatible frozen mask stops the command
-before publication. A current reference set must list the support sidecar so
+The state volume's `_support.txt` selects its sibling NU, order or density
+envelope. A current reference set must list the support sidecar so
 the classical path can determine whether the reconstruction already carries ML
 shrinkage. The set also identifies the active mask, its density fallback and
 the settings used to build the fit envelope. Both displays
 use the selected mask after filtering. On a bootstrap ML map that already
 carries the current density skirt, the classical display applies only the
-independent order factor. Legacy inputs can use a frozen support sidecar.
-Earlier iteration displays are read as written.
+independent order factor. Earlier iteration displays are read as written.
 
 The NU-evidence envelope uses the difference between the coarsest and best raw
 candidate costs. Envelope calibration and order-mask selection exclude voxels
 where both input halves are exactly zero. During refinement, the NU state
 filter writes the evidence envelope as a diagnostic under `automsk=density`.
 Under `automsk=nu` a valid envelope sets the coarsest-label boundary and masks
-the matching references. The shared final PCG can freeze the native NU envelope
-as solve support, with density as the fallback. See the
+the matching references. A particle final solves on its own mask
+([final delivery policy](../3D/final_delivery_policy.md)). See the
 [automasking policy](../3D/automasking_policy.md).
 
 The auxiliary pair, if supplied and at or beyond the ladder's finest rung,
@@ -650,7 +643,8 @@ fractional updates and trailing reconstruction are unchanged. No new planned
 stage ceiling is imposed; explicit user `lpstop` still applies.
 
 `solve3D` defaults to spherical support throughout. A requested automask takes
-effect from stage 7, and the final reconstruction inherits the last stage’s mode. Default multi-state runs stop at
+effect from stage 7, and the final reconstruction inherits the last stage’s mode (solving `nu` and `order` on
+density, [final delivery policy](../3D/final_delivery_policy.md)). Default multi-state runs stop at
 stage 5, their first NU stage; extending them preserves LP-set matching.
 The manifest records the gold-standard start-stage override for add-on replay.
 

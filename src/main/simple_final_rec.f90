@@ -27,8 +27,8 @@ end interface
 contains
 
     !> Reconstruct all eligible particles at native sampling, then register the maps in the project's out segment.
-    !! NU and order supports are estimated from a fresh native half-pair inside the assembly.
-    !! A weighted reconstruction uses the same state weight set for the solve and for map registration.
+    !! A particle final runs one reconstruction command (its mask is its own full-box pair's); a class-average
+    !! final keeps the native-box support map. A weighted reconstruction uses one state weight set for both.
     subroutine calc_final_rec( params, spproj, projfile, cline_refine, xrec3D, l_postprocess, lp_snapshot, particle_final )
         class(parameters),     intent(in)    :: params
         type(sp_project),      intent(inout) :: spproj
@@ -69,20 +69,19 @@ contains
         reg_box = params%box_crop
         if( cline_refine%defined('box_crop') ) reg_box = cline_refine%get_iarg('box_crop')
         call final_rec_mask_settings(cline_refine, automsk, l_nu_mask)
-        if( automsk /= 'no' .and. .not. l_nu_mask .and. reg_box > 0 .and. reg_box /= ldim(1) &
+        if( .not. particle_final .and. automsk /= 'no' .and. .not. l_nu_mask .and. reg_box > 0 .and. reg_box /= ldim(1) &
             &.and. final_stage_uses_ml_reg(cline_refine) )then
             write(logfhandle,'(A,I0,A,I0)') '>>> FINAL RECONSTRUCTION: NATIVE-BOX SUPPORT MAP, ', reg_box, ' -> ', ldim(1)
-            call prep_final_rec_cline(params, projfile, cline_refine, .false., cline_final, initial_map=.true.)
+            call prep_final_rec_cline(params, projfile, cline_refine, .false., cline_final, .true., particle_final)
             call cline_final%delete('maxits_rec')  ! the preliminary map uses the ordinary refinement budget
             call xrec3D%execute(cline_final)
         endif
-        call prep_final_rec_cline(params, projfile, cline_refine, l_postprocess, cline_final, initial_map=l_nu_mask)
+        call prep_final_rec_cline(params, projfile, cline_refine, l_postprocess, cline_final, .false., particle_final)
         ! Private master request. The preliminary cold solve uses the refinement budget.
         if( particle_final )then
             call reset_final_halfmaps(params%nstates)
             call cline_final%set('final_halfmaps', 'yes')
         endif
-        if( l_nu_mask ) call cline_final%set('native_support', params%maxits_rec)
         write(logfhandle,'(A,I0)') '>>> FINAL PCG COLD-SOLVE ITERATION BUDGET: ', cline_final%get_iarg('maxits_rec')
         call xrec3D%execute(cline_final)
         if( .not. l_postprocess .or. params%postprocess == 'no' )then
@@ -126,7 +125,7 @@ contains
         if( l_postprocess )then
             ! final raw and low-pass diagnostic outputs, then the orthogonal
             ! reprojections for visualization
-            call write_final_rec_outputs(params, spproj, lp_snapshot, params%postprocess == 'yes')
+            call write_final_rec_outputs(params, spproj, lp_snapshot, params%postprocess == 'yes', particle_final)
             if( particle_final ) call publish_final_fsc(params%nstates, ldim(1), smpd)
             call gen_ortho_reprojs4viz(params, spproj)
         endif
@@ -157,8 +156,7 @@ contains
         type(sp_project), allocatable :: spproj    !< read from projfile after every membership switch
         type(cmdline)                 :: cline_rec, cline_sigma
         type(string),     allocatable :: seed_vols(:)
-        type(string)                  :: stkname, automsk
-        logical                       :: l_nu_mask
+        type(string)                  :: stkname
         real                          :: smpd
         integer                       :: ldim(3), nptcls, stkind, ind_in_stk, iter, state, pop
         if( params%l_m_estimator_flex ) THROW_HARD('solve3D_addon carries hard-label sums only; no state weight set')
@@ -178,7 +176,7 @@ contains
         call switch_membership(.true., .true.)
         call switch_membership(.false., .false.)
         ! 1. bootstrap map: the carried native sums plus the cohort at its final poses, on the stage's sigmas
-        call prep_final_rec_cline(params, projfile, cline_refine, .false., cline_rec, initial_map=.true.)
+        call prep_final_rec_cline(params, projfile, cline_refine, .false., cline_rec, .true., .false.)
         call set_addon_rec_cline(cline_rec, iter)
         write(logfhandle,'(A,I0)') '>>> SOLVE3D_ADDON: BOOTSTRAP MAP (COHORT + CARRIED SUMS), SIGMA ITERATION ', iter
         call xrec3D%execute(cline_rec)
@@ -197,17 +195,15 @@ contains
         ! 3. the new carried sums: the cohort again on its new sigmas plus the carried sums, at the stage
         ! box when it differs, then the shipped map at the native box last (its outputs are the run's)
         if( stage_box /= ldim(1) )then
-            call prep_final_rec_cline(params, projfile, cline_refine, .false., cline_rec, initial_map=.false.)
+            call prep_final_rec_cline(params, projfile, cline_refine, .false., cline_rec, .false., .false.)
             call set_addon_rec_cline(cline_rec, iter + 1, l_carry=.true.)
             call cline_rec%set('box_crop', stage_box)
             write(logfhandle,'(A,I0)') '>>> SOLVE3D_ADDON: CARRIED SUMS AT THE STAGE BOX ', stage_box
             call xrec3D%execute(cline_rec)
             call cline_rec%kill
         endif
-        call prep_final_rec_cline(params, projfile, cline_refine, .true., cline_rec, initial_map=.false.)
+        call prep_final_rec_cline(params, projfile, cline_refine, .true., cline_rec, .false., .true.)
         call set_addon_rec_cline(cline_rec, iter + 1, l_carry=.true.)
-        call final_rec_mask_settings(cline_refine, automsk, l_nu_mask)
-        if( l_nu_mask ) call cline_rec%set('native_support', params%maxits_rec)
         call reset_final_halfmaps(params%nstates)
         call cline_rec%set('final_halfmaps','yes')
         write(logfhandle,'(A,I0)') '>>> SOLVE3D_ADDON: SHIPPED MAP AND CARRIED SUMS AT THE NATIVE BOX ', ldim(1)
@@ -225,7 +221,7 @@ contains
             call register_state_map(spproj, cline_refine, state, smpd, ldim(1), pop, .false., 0., 0.)
         enddo
         call spproj%write_segment_inside('out', projfile)
-        call write_final_rec_outputs(params, spproj, lp_snapshot, params%postprocess == 'yes')
+        call write_final_rec_outputs(params, spproj, lp_snapshot, params%postprocess == 'yes', particle_final=.true.)
         call publish_final_fsc(params%nstates, ldim(1), smpd)
         call gen_ortho_reprojs4viz(params, spproj)
         do state = 1, params%nstates
@@ -260,10 +256,9 @@ contains
     end subroutine calc_final_rec_addon
 
     !> one state's final map, FSC and matching mask into the out segment; under a state weight set
-    !! with its hard population, applied mass and effective sample size. The mask follows the mask
-    !! settings of the refinement command line (final_rec_mask_settings), as the reconstruction did.
+    !! with its hard population, applied mass and effective sample size. Any automsk registers the
+    !! density envelope the reconstruction wrote.
     subroutine register_state_map( spproj, cline_refine, state, smpd, box, pop, l_weighted, mass, ess )
-        use simple_halfmap_diagnostics, only: read_support_provenance
         type(sp_project), intent(inout) :: spproj
         class(cmdline),   intent(in)    :: cline_refine
         integer,          intent(in)    :: state, box, pop
@@ -271,8 +266,7 @@ contains
         logical,          intent(in)    :: l_weighted
         type(string) :: str_state, vol_name, vol_envmsk, automsk
         integer      :: ldim(3)
-        logical      :: l_mask_exists, l_mask_compatible, frozen, constrained, found
-        character(len=16) :: support_kind
+        logical      :: l_mask_exists, l_mask_compatible
         ldim = box
         str_state = int2str_pad(state,2)
         vol_name  = refine3D_state_vol_fname(state)
@@ -288,16 +282,6 @@ contains
         call final_rec_mask_settings(cline_refine, automsk)
         if( automsk /= 'no' )then
             vol_envmsk = state_envelope_fname('density', state)
-            if( automsk == 'nu' .or. automsk == 'order' )then
-                call read_support_provenance(vol_name,constrained,found,support_kind=support_kind,frozen=frozen)
-                if( frozen )then
-                    vol_envmsk = state_envelope_fname(support_kind,state)
-                else
-                    ! Non-frozen assembly removes the rejected envelope when falling back to density.
-                    vol_envmsk = state_envelope_fname(automsk%to_char(),state)
-                    if( .not. file_exists(vol_envmsk) ) vol_envmsk = state_envelope_fname('density',state)
-                endif
-            endif
             call state_mask_is_compatible(vol_envmsk, ldim(1), smpd, l_mask_exists, l_mask_compatible)
             if( l_mask_compatible )then
                 call spproj%add_vol2os_out(vol_envmsk, smpd, state, 'vol_msk', ldim(1))
@@ -313,24 +297,31 @@ contains
     !! that define the final reconstruction are copied from params and
     !! from the refinement command line. The mask settings come from the
     !! refinement command line alone (final_rec_mask_settings).
-    subroutine prep_final_rec_cline( params, projfile, cline_refine, l_postprocess, child_cline, initial_map )
+    subroutine prep_final_rec_cline( params, projfile, cline_refine, l_postprocess, child_cline, initial_map, particle_final )
+        use simple_defs_solve3D, only: FINAL_RESOLUTION_FBODY
         class(parameters), intent(in)    :: params
         class(string),     intent(in)    :: projfile
         class(cmdline),    intent(in)    :: cline_refine
         logical,           intent(in)    :: l_postprocess
         class(cmdline),    intent(inout) :: child_cline
         logical,           intent(in)    :: initial_map
+        logical,           intent(in)    :: particle_final !< a command of a particle final: the density route
         type(string) :: automsk, filt_mode
         integer      :: istate
         logical      :: l_nu_mask
         call final_rec_mask_settings(cline_refine, automsk, l_nu_mask)
+        ! a particle final solves nu and order on the density envelope, as the iterations solve them
+        if( particle_final .and. l_nu_mask )then
+            automsk   = 'density'
+            l_nu_mask = .false.
+        endif
         call child_cline%kill
         call child_cline%set('prg',      'reconstruct3D')
         call child_cline%set('mkdir',    'no')
         call child_cline%set('projfile', projfile)
-        ! the assembly appends _STATENN and writes the extension-less
-        ! resolution document next to rec_final_stateNN.mrc.
-        call child_cline%set('outfile', 'RESOLUTION_FINAL.txt')
+        ! a class-average final's assembly appends _STATENN and writes the extension-less resolution document
+        ! beside rec_final_stateNN.mrc; a particle final's record is its FSC TSV
+        if( .not. particle_final ) call child_cline%set('outfile', FINAL_RESOLUTION_FBODY//'.txt')
         call child_cline%set('pgrp',    params%pgrp)
         call child_cline%set('envmsklp', params%envmsklp)
         call child_cline%set('binwidth', params%binwidth)
@@ -361,10 +352,11 @@ contains
             if( .not. l_nu_mask .and. cline_refine%defined('nu_msk_sig') ) &
                 &call child_cline%set('nu_msk_sig', cline_refine%get_rarg('nu_msk_sig'))
         else
-            ! The shipped map is the base reconstruction either way; the pass that delivers the displays of an NU
-            ! refinement also runs plain NU filtering, for the final NU display and its _nu_locres map. The last
+            ! The shipped map is the base reconstruction either way; a particle final runs no NU filter. The last
             ! refinement volume at this box is the lag-one reference the solve support derives from.
-            if( .not. l_nu_mask )then
+            if( particle_final )then
+                call child_cline%set('filt_mode', 'none')
+            else if( .not. l_nu_mask )then
                 filt_mode = cline_refine%get_carg('filt_mode')
                 if( l_postprocess .and. (filt_mode == 'nonuniform' .or. filt_mode == 'nonuniform_lpset') )then
                     call child_cline%set('filt_mode', 'nonuniform')

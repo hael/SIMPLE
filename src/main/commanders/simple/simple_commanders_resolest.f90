@@ -497,6 +497,7 @@ contains
 
     !> calculates Fourier shell correlation from Even/Odd Volume pairs
     subroutine exec_fsc( self, cline )
+        use simple_defs_fsc, only: FSC_PHASE_SEED
         class(commander_fsc), intent(inout) :: self
         class(cmdline),       intent(inout) :: cline
         real, allocatable :: res(:), fsc(:), fsc_u(:), fsc_t(:), fsc_n(:)
@@ -504,8 +505,9 @@ contains
         type(image)       :: even, odd, merged
         type(image_msk)   :: mskvol
         type(string)      :: fsc_templ
-        integer           :: j, k_hp, k_lp, nyq
+        integer           :: j, k_hp, k_lp, nyq, onset, status
         real              :: res_fsc05, res_fsc0143
+        logical           :: mask_warning
         if( .not. cline%defined('mkdir') ) call cline%set('mkdir', 'yes')
         call params%new(cline)
         ! read even/odd pair
@@ -520,7 +522,12 @@ contains
             call merged%add(odd)
             call merged%mul(0.5)
             call mskvol%automask3D(params, merged, params%automsk.eq.'tight')
-            call phase_rand_fsc(even, odd, mskvol, 1, nyq, fsc, fsc_t, fsc_n, fsc_u)
+            call phase_rand_fsc(even, odd, mskvol, 1, FSC_PHASE_SEED, nyq, fsc, fsc_t, fsc_n, fsc_u, onset, status, &
+                &mask_warning)
+            write(logfhandle,'(A,I0,A,A)') '>>> PHASE-RANDOMIZATION ONSET SHELL: ', onset, ', CORRECTION: ', &
+                &fsc_correction_name(status)
+            if( mask_warning ) write(logfhandle,'(A)') '>>> WARNING: the phase-randomized masked FSC exceeds 0.10 '//&
+                &'at the FSC=0.143 shell; the mask may be too tight'
             call merged%kill
         else
             ! spherical masking

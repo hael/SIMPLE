@@ -1011,23 +1011,14 @@ never from solve3D's own parameters (`final_rec_mask_settings`), so it ships the
 mask the last stage ran: none unless `automsk` was given and
 the run reached stage 7.
 It does not inherit staged search controls such as `refine`, `lp` or `gauref`.
-The final reconstruction keeps NU filtering for `automsk=nu|order` and uses
-`filt_mode=none` otherwise.
 
 Final PCG uses unit shell weights and keeps the last sigma2 estimate committed
-by refinement for downstream matching. With ML regularization and `automsk=density`
-after a cropped stage, a preliminary native-box reconstruction
-supplies the prior-free half-maps for the final density support. It uses the
-ordinary refinement budget. Under `automsk=nu|order`, a spherical native
-half-pair supplies the NU bank on every final reconstruction. The master then
-uses the selected native envelope or its density fallback for both final solves.
-The shipped map uses the cold-solve budget of at
-least five iterations and derives its ML prior from the base pair's FSC.
-
-The final reconstruction does not apply fractional-update sampling or trailing
-average blending. Final postprocessing supplies classical and NU displays when
-the final half pair has a usable FSC crossing and a nonzero B-factor. A skipped
-or unusable fit leaves the classical display.
+by refinement for downstream matching. The shipped map uses the cold-solve budget
+of at least five iterations. The final reconstruction does not apply
+fractional-update sampling or trailing average blending. The particle final
+itself (one reconstruction command, its mask as solve support, the corrected
+FSC, the displays and the B-factor) is
+[final_delivery_policy.md](final_delivery_policy.md).
 
 ## 10. Outputs
 
@@ -1047,9 +1038,11 @@ Each completed stage writes one volume per state into the solve3D execution
 directory: the display of its last refinement iteration,
 `recvol_stateSS_stageNN_pproc_nu.mrc` when that iteration wrote an NU display and
 `recvol_stateSS_stageNN_pproc.mrc` otherwise. No other per-stage volume is written;
-the GUI shows this display. Standalone class-average runs use the same names. With
+the GUI shows this display. Class-average runs write no display: their stages run with
+`postprocess=no` and keep `recvol_stateSS_stageNN_lp.mrc`, the state map low-passed at
+the stage's limit ([final_delivery_policy.md](final_delivery_policy.md), section 8a). With
 `cavg_ini=yes`, the initializer adds `_ini3D` after the stage number, for example
-`recvol_state01_stage04_ini3D_pproc.mrc`. A stage publishes the states it rebuilt,
+`recvol_state01_stage04_ini3D_lp.mrc`. A stage publishes the states it rebuilt,
 before symmetry processing and the next stage's change of sampling. A boundary
 reconstruction for a later stage uses the input stem `startvol_stateSS_stageNN`
 (a working input of the next stage, not an output). With multiple starts, the
@@ -1059,27 +1052,14 @@ made, and `stage1_starts.txt` keeps the agreement matrix and the weights. The
 snapshot itself is taken before the average rewrites the volumes, because the
 reference-set record it validates stores their content digests.
 
-Final outputs use the `rec_final_stateSS` stem. The particle reconstruction
-fits the final B-factor through the density envelope of that state's prior-free
-half-pair average when the FSC cutoff is finer than 5 Å. An envelope without a usable
-soft rim cannot supply the fit background, so final delivery reports that reason and
-uses B=0. The raw low-pass diagnostic (`_raw_lp`) uses the state FSC
-resolution when available and otherwise the planned final cutoff.
-
-The final set per state, in every workflow that delivers one (solve3D,
-solve3D_cavgs, refine3D_auto/local, refine3D_states, classify3D_refs), is
-`rec_final_stateSS.mrc`, `_raw_lp`, `_support.txt`, the half maps `_even` and
-`_odd` (as shipped) and `_even_unfil` and `_odd_unfil` (prior-free, the pair the FSC
-is computed from), the available displays and the matching `_nu_locres` when
-NU filtering ran. With postprocessing enabled the classical display is `_pproc`.
-A usable FSC crossing and nonzero B also produce `_pproc_nu`. Requested
-mirrors use `_pproc_mirr` and `_pproc_nu_mirr`.
-The halves and `_nu_locres` are copies, since the state map's reference set records
-the `recvol_stateSS` originals; the displays are moved. `_nu_locres` is the NU
-cutoff map of the final halves, in Å, for colouring the map by local resolution. An
-NU refinement runs plain NU filtering in the final pass that delivers the displays
-to produce it, which also leaves the NU reference bundle `refine3D_local` re-stages
-from; a route without NU has none. The class-average routes publish no displays.
+Final outputs use the `rec_final_stateSS` stem. A particle final (solve3D,
+refine3D_auto/local, refine3D_states, classify3D_refs) delivers the set of
+[final_delivery_policy.md](final_delivery_policy.md), section 6. A class-average final
+(solve3D_cavgs) delivers `rec_final_stateSS.mrc`, `_raw_lp` (the state FSC resolution
+when available, otherwise the planned final cutoff), `_support.txt`, the half maps
+`_even` and `_odd` (as shipped) and `_even_unfil` and `_odd_unfil` (prior-free), copied
+from the `recvol_stateSS` originals its reference set records, and
+`RESOLUTION_FINAL_STATESS`; it publishes no displays.
 
 Every completed run also writes `solve3D_manifest.txt` last, atomically and
 never fatally, and registers it in `projinfo` by bare name with its run

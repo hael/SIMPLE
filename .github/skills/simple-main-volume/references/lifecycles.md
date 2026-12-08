@@ -30,6 +30,12 @@ regularised pair: `set_ml_prior(fsc of the base pair)` -> `regularize_finalized(
 closed-form shrink (`shrink_by_ml_prior`). Solvent and atomic priors after `end_accum`. The two
 halves are prepared serially and solved in `parallel sections` with nested teams.
 
+At a particle final (`final_halfmaps=yes`, `solve_final_pairs`) the base reduction stops at its raw
+snapshot; the full-box pair is solved from it, `final_measurement` makes `M` and the four curves, and
+the base and regularised pairs are solved from the same snapshot on `M` (the sphere without a usable
+mask or under `automsk=no` without a `mskfile`), the prior `c` only when the operator's window is `M`
+(`doc/policies/3D/final_delivery_policy.md`).
+
 Raw artifact (`SIMPLE_REC_RAW05`, version 5, sums without shell weights): magic, state, half, part, nparts, nptcls, applied mass, weight-set id,
 box, boxpd, padf, lattice, smpd, provenance (`rec_raw_provenance`: pgrp, objfun, iteration, boxes,
 samplings, msk, ctf); payload the `h >= 0` half. The chain's provenance leaves out the iteration
@@ -44,10 +50,11 @@ Names come from `src/defs/simple_refine3D_fnames.f90`; assembly decides when.
 | `rec_raw_stateNN_{even,odd}_partPP.bin` | `reconstructor%write_raw_accum` | master `add_raw_accum` |
 | `rec_trail_stateNN_{even,odd}.bin` + `rec_trail_stateNN.txt` | PCG master, `trail_chain_manifest` | PCG master, refine3D_local staging |
 | `frozen_stateNN_boxBBBB_{even,odd}.bin`, `carried_*` + manifests | `frozen_accum` (`write_set_half`) | `add_set_half`, `import_set` |
-| state volume, halves, `_unfil`, `fsc_stateNN.bin`, `RESOLUTION_STATENN` | assembly through `simple_halfmap_diagnostics` | matchers, postprocess, final rec |
-| `<vol>_support.txt` | `write_support_provenance` | postprocess (FSC weighting, frozen support and bootstrap density skirt) |
+| state volume, halves, `_unfil`, `fsc_stateNN.bin`, `RESOLUTION_STATENN` | assembly through `simple_halfmap_diagnostics` (at a particle final the FSC is `final_measurement`'s corrected curve, no `RESOLUTION_` file) | matchers, postprocess, final rec |
+| `<vol>_support.txt` | `write_support_provenance` | postprocess (FSC weighting and the current density skirt) |
 | `<vol>.provenance` (`.pending` while writing) | `begin_/publish_reference_set` | refine3D_local |
-| `_nu_filt`, `_nu_locres`, `automask3D_stateNN`, `nu_envmask3D_stateNN` | `nonuniform_filter_state`, diagnostics | matchers, refine3D_local |
+| `_nu_filt`, `_nu_locres`, `automask3D_stateNN`, `nu_envmask3D_stateNN` | `nonuniform_filter_state`, diagnostics (a particle final deletes the NU ones, `remove_iteration_nu_products`) | matchers, refine3D_local |
+| `rec_final_stateNN{,_even,_odd,_mask,_fsc.tsv,_pproc*,_nu_locres}` | `final_measurement` (`measure`, `stage`), `write_final_displays`, `remove_stale_final_names` | `final_fsc_valid`, the sweep merge, `postprocess_final` |
 
 None of these is registered in the project here: `add_vol2os_out`/`add_fsc2os_out` are called by
 `simple_final_rec.f90`, `solve/simple_solve3D_utils.f90`, `solve/simple_state_assignment.f90` and

@@ -26,7 +26,7 @@ use simple_test_gate,       only: test_gate
 implicit none
 
 public :: dock_both_hands, compare_to_truth, validate_reconstructed_volume, pair_pose_error, add_gaussian_blob
-public :: sym_pair_pose_error, published_final_fsc_matches
+public :: sym_pair_pose_error, published_final_fsc_matches, final_record_field
 public :: match_states, adjusted_rand_index, mapped_accuracy, accuracy_null, collapsed_accuracy, population_errors
 public :: match_maps, rot_angle, carry_pose, group_errors, group_operators, axis_operator, discrimination
 public :: finite_min, offdiag, maps_distinct, state_recalls, farthest_truth_error
@@ -35,46 +35,102 @@ private
 
 contains
 
-    !> Independently sum Fourier shell cross/powers from the two delivered real-space pairs.
-    !! The full-box masked column is measured by applying the mask read back from the report.
+    !> A2 on a published final record: valid; its four columns equal independent shell sums (the halves, times the
+    !! mask, with their phases drawn by the record's keys beyond its onset, and the correction formula) and the
+    !! library's curves at another thread count, within 2e-6 on every shell
     logical function published_final_fsc_matches(dir,state,box,smpd) result(ok)
         use simple_final_halfmaps, only: final_fsc_valid
-        use simple_string_utils, only: int2str_pad
-        use simple_defs_fname, only: FINAL_STATE_FBODY
+        use simple_fsc,            only: phase_rand_fsc, fsc_correction_name
+        use simple_defs_fsc,       only: FSC_PHASE_SEED
+        use simple_math_ft,        only: calc_lowpass_lim
+        use simple_rnd,            only: rnd_key, rnd_scope, RND_PROG_FSC, RND_PASS_DIAG
+        !$ use omp_lib,            only: omp_get_max_threads, omp_set_num_threads
         type(string), intent(in) :: dir
         integer, intent(in) :: state, box
         real, intent(in) :: smpd
-        class(image), allocatable :: a,b,mask
-        type(string) :: stem, auto, pair, report
-        real(dp) :: sums(3,box/2),expected(box/2,3)
-        complex(dp) :: x,y
-        integer :: col,h,k,l,j,u,io,py,pz
-        real :: row(5)
-        character(len=512) :: line
+        real, parameter :: TOL = 2.e-6
+        class(image), allocatable :: e, o, m
+        real, allocatable :: cols(:,:), u(:), t(:), n(:), c(:), t_ind(:), n_ind(:)
+        logical, allocatable :: na(:,:)
+        type(string) :: fe, fo, fm, correction, onset_field
+        character(len=64) :: onset_text
+        type(rnd_key) :: key
+        integer :: onset, status, nthr_saved, k
+        logical :: warn
         ok = final_fsc_valid(dir,state,box,smpd)
         if( .not.ok ) return
-        allocate(a,b,mask)
-        stem = dir//'/'//FINAL_STATE_FBODY//int2str_pad(state,2)
-        report = stem//'_fsc.tsv'
-        open(newunit=u,file=report%to_char(),status='old',action='read')
-        auto = stem
-        do
-            read(u,'(A)') line
-            if( index(line,'# automsk_even=') == 1 .and. index(line,'_automsk_even_unfil') > 0 ) auto = stem//'_automsk'
-            if( line(1:1) /= '#' ) exit
+        fe = dir//'/'//final_record_field(dir,state,'even')
+        fo = dir//'/'//final_record_field(dir,state,'odd')
+        fm = final_record_field(dir,state,'mask')
+        correction = final_record_field(dir,state,'correction')
+        call final_record_columns(dir,state,box,cols,na)
+        allocate(e,o,m)
+        call e%new([box,box,box],smpd)
+        call o%new([box,box,box],smpd)
+        call m%new([box,box,box],smpd)
+        call e%read(fe)
+        call o%read(fo)
+        if( fm /= 'none' ) call m%read(dir//'/'//fm)
+        if( maxval(abs(shell_sum_fsc(.false.) - cols(:,3))) > TOL ) ok = .false.
+        if( fm /= 'none' )then
+            t_ind = shell_sum_fsc(.true.)
+            if( maxval(abs(t_ind - cols(:,4))) > TOL ) ok = .false.
+        endif
+        if( .not. all(na(:,5)) )then
+            ! the randomized pair: the record's keys beyond its onset, then the correction formula
+            onset = 0
+            onset_field = final_record_field(dir,state,'phase_onset_shell')
+            onset_text  = onset_field%to_char()
+            read(onset_text,*) onset
+            key%seed      = FSC_PHASE_SEED
+            key%scope     = rnd_scope(RND_PROG_FSC, RND_PASS_DIAG)
+            key%reference = state
+            key%family    = 1
+            call e%phase_rand(calc_lowpass_lim(onset, box, smpd), key)
+            key%family    = 2
+            call o%phase_rand(calc_lowpass_lim(onset, box, smpd), key)
+            n_ind = shell_sum_fsc(.true.)
+            if( maxval(abs(n_ind - cols(:,5))) > TOL ) ok = .false.
+            do k = onset+2, box/2
+                if( n_ind(k) > t_ind(k) .or. 1. - n_ind(k) <= tiny(1.) )then
+                    t_ind(k) = 0.
+                else
+                    t_ind(k) = max(0., min(1., (t_ind(k) - n_ind(k)) / (1. - n_ind(k))))
+                endif
+            enddo
+            if( trim(correction%to_char()) == 'phase_randomization' )then
+                if( maxval(abs(t_ind - cols(:,6))) > TOL ) ok = .false.
+            endif
+            call e%read(dir//'/'//final_record_field(dir,state,'even'))
+            call o%read(dir//'/'//final_record_field(dir,state,'odd'))
+        endif
+        nthr_saved = 1
+        !$ nthr_saved = omp_get_max_threads()
+        !$ call omp_set_num_threads(merge(3, 2, nthr_saved == 2))
+        call phase_rand_fsc(e,o,m,state,FSC_PHASE_SEED,box/2,c,t,n,u,onset,status,warn)
+        !$ call omp_set_num_threads(nthr_saved)
+        if( fsc_correction_name(status) /= correction%to_char() ) ok = .false.
+        do k = 1,box/2
+            if( .not.na(k,5) .and. abs(n(k)-cols(k,5)) > TOL ) ok = .false.
+            if( abs(c(k)-cols(k,6)) > TOL ) ok = .false.
         enddo
-        call mask%new([box,box,box],smpd)
-        call mask%read(stem//'_fsc_density_mask.mrc')
-        do col=1,3
-            pair = stem//'_fullbox'
-            if( col == 3 ) pair = auto
-            call a%new([box,box,box],smpd)
-            call b%new([box,box,box],smpd)
-            call a%read(pair//'_even_unfil.mrc')
-            call b%read(pair//'_odd_unfil.mrc')
-            if( col == 2 )then
-                call a%mul(mask)
-                call b%mul(mask)
+        call e%kill
+        call o%kill
+        call m%kill
+    contains
+        function shell_sum_fsc(l_mask) result(fsc)
+            logical, intent(in) :: l_mask
+            real :: fsc(box/2)
+            class(image), allocatable :: a, b
+            real(dp) :: sums(3,box/2)
+            complex(dp) :: x, y
+            integer :: h, kk, l, j, py, pz
+            allocate(a,b)
+            call a%copy(e)
+            call b%copy(o)
+            if( l_mask )then
+                call a%mul(m)
+                call b%mul(m)
             endif
             call a%fft
             call b%fft
@@ -82,9 +138,9 @@ contains
             do pz=1,box
                 l = modulo(pz-1+box/2,box)-box/2
                 do py=1,box
-                    k = modulo(py-1+box/2,box)-box/2
+                    kk = modulo(py-1+box/2,box)-box/2
                     do h=0,box/2
-                        j = nint(sqrt(real(h*h + k*k + l*l,dp)))
+                        j = nint(sqrt(real(h*h + kk*kk + l*l,dp)))
                         if( j < 1 .or. j > box/2 ) cycle
                         x = a%get_cmat_at(h+1,py,pz)
                         y = b%get_cmat_at(h+1,py,pz)
@@ -92,24 +148,77 @@ contains
                     enddo
                 enddo
             enddo
-            expected(:,col) = 0._dp
+            fsc = 0.
             do j=1,box/2
-                if( min(sums(2,j),sums(3,j)) > 0._dp ) expected(j,col) = sums(1,j)/sqrt(sums(2,j)*sums(3,j))
+                if( min(sums(2,j),sums(3,j)) > 0._dp ) fsc(j) = real(sums(1,j)/sqrt(sums(2,j)*sums(3,j)))
             enddo
-        enddo
-        do j=1,box/2
-            read(u,*,iostat=io) row
-            if( io /= 0 )then
-                ok = .false.
-                exit
-            endif
-            if( maxval(abs(row(3:5)-expected(j,:))) > 2.e-5_dp ) ok = .false.
+            call a%kill
+            call b%kill
+        end function shell_sum_fsc
+    end function published_final_fsc_matches
+
+    !> the value of one header field of a state's published final record, '' when absent
+    function final_record_field(dir,state,key) result(value)
+        use simple_defs_fname,   only: FINAL_STATE_FBODY
+        use simple_defs_solve3D, only: FINAL_FSC_SUFFIX
+        use simple_string_utils, only: int2str_pad
+        type(string),     intent(in) :: dir
+        integer,          intent(in) :: state
+        character(len=*), intent(in) :: key
+        type(string) :: value, report
+        character(len=512) :: line
+        integer :: u, io
+        value  = ''
+        report = dir//'/'//FINAL_STATE_FBODY//int2str_pad(state,2)//FINAL_FSC_SUFFIX
+        if( .not. file_exists(report) ) return
+        open(newunit=u,file=report%to_char(),status='old',action='read',iostat=io)
+        if( io /= 0 ) return
+        do
+            read(u,'(A)',iostat=io) line
+            if( io /= 0 ) exit
+            if( line(1:2) /= '# ' ) exit
+            if( index(line,'# '//key//'=') == 1 ) value = trim(line(len(key)+4:))
         enddo
         close(u)
-        call a%kill
-        call b%kill
-        call mask%kill
-    end function published_final_fsc_matches
+    end function final_record_field
+
+    !> the six columns of a state's published final record, NA as missing
+    subroutine final_record_columns(dir,state,box,cols,na)
+        use simple_defs_fname,   only: FINAL_STATE_FBODY
+        use simple_defs_solve3D, only: FINAL_FSC_SUFFIX
+        use simple_string_utils, only: int2str_pad
+        type(string),         intent(in)  :: dir
+        integer,              intent(in)  :: state, box
+        real,    allocatable, intent(out) :: cols(:,:)
+        logical, allocatable, intent(out) :: na(:,:)
+        type(string) :: report
+        character(len=512) :: line
+        character(len=24)  :: fields(6)
+        integer :: u, io, k, i, first, last
+        allocate(cols(box/2,6), source=0.)
+        allocate(na(box/2,6), source=.true.)
+        report = dir//'/'//FINAL_STATE_FBODY//int2str_pad(state,2)//FINAL_FSC_SUFFIX
+        open(newunit=u,file=report%to_char(),status='old',action='read',iostat=io)
+        if( io /= 0 ) return
+        do
+            read(u,'(A)',iostat=io) line
+            if( io /= 0 .or. line(1:2) /= '# ' ) exit
+        enddo
+        do k = 1,box/2
+            read(u,'(A)',iostat=io) line
+            if( io /= 0 ) exit
+            first = 1
+            do i = 1,6
+                last = index(line(first:),achar(9)) + first - 2
+                if( i == 6 ) last = len_trim(line)
+                fields(i) = line(first:last)
+                first = last + 2
+                na(k,i) = trim(fields(i)) == 'NA'
+                if( .not. na(k,i) ) read(fields(i),*,iostat=io) cols(k,i)
+            enddo
+        enddo
+        close(u)
+    end subroutine final_record_columns
 
     !> the error of the defocus fit (fdx, fdy) against the truth of the other item whose truth lies farthest
     !! from item i's (tdx, tdy), each truth one record of truths, the astigmatic axes unordered as in the

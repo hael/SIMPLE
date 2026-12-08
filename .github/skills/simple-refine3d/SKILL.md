@@ -106,9 +106,11 @@ Preserve that split when refactoring.
   volumes, FSC outputs, state automasks and trailing chains are workflow
   contracts.
 - A `solve3D` stage writes one volume per state, its last iteration's display
-  (`_stageNN_pproc_nu` with NU, else `_stageNN_pproc`; `save_stage_volumes`); add
-  no other per-stage volume. The final `_raw_lp` uses the measured state FSC
-  resolution, with the planned stage LP only as fallback.
+  (`_stageNN_pproc_nu` with NU, else `_stageNN_pproc`; `save_stage_volumes`), or
+  `_stageNN_lp` for class averages, which are never postprocessed; add no other
+  per-stage volume. A particle final delivers exactly the set of
+  `doc/policies/3D/final_delivery_policy.md` (`simple_final_halfmaps`); only a
+  class-average final writes `_raw_lp` (measured state FSC resolution, stage LP as fallback).
 - For multi-state `solve3D` with `pgrp_start != pgrp`, keep the symmetry-axis
   search and symmetrization state-local.
 - `cont_view=lbfgsb|lm` (`refine3D_local refine=prob_neigh`, one state) refines
@@ -121,6 +123,7 @@ Preserve that split when refactoring.
 ## Adjacent Files Worth Reading
 
 - `doc/policies/3D/automasking_policy.md`
+- `doc/policies/3D/final_delivery_policy.md` (a particle final: mask, corrected FSC, displays, set)
 - `doc/policies/3D/reconstruct3D_policy.md`
 - `doc/policies/3D/separate_alignment_and_reconstruction_for_multistate_peak_mem_reduction.md`
 - `doc/policies/NU/nonuniform_filtering_policy.md`

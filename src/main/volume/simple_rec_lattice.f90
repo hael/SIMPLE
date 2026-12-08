@@ -60,6 +60,7 @@ type :: rec_lattice
     procedure :: set_window_sphere
     procedure :: set_window_volume
     procedure :: same_window
+    procedure :: get_window
     procedure :: mask_mul
     procedure :: native_deposition_envelope
     procedure :: divide_deposition_plane
@@ -208,6 +209,13 @@ contains
         if( .not. any(self%window > 0.0) ) THROW_HARD('support window is empty; set_window_volume')
         call install_support(self)
     end subroutine set_window_volume
+
+    !> The soft output window installed, unallocated on the full box (no support)
+    pure function get_window(self) result(window)
+        class(rec_lattice), intent(in) :: self
+        real, allocatable :: window(:,:,:)
+        if( allocated(self%window) ) window = self%window
+    end function get_window
 
     !> Same solve domain and soft output taper at every voxel.
     pure logical function same_window(self, other)

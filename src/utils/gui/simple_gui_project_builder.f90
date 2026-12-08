@@ -12,7 +12,7 @@
 module simple_gui_project_builder
 use simple_defs,                    only: logfhandle, GUI_PSPECSZ
 use simple_defs_fname,              only: MRC_EXT, JPG_EXT, MOVTHUMB_FBODY, PPROC_SUFFIX, PPROC_NU_SUFFIX, LP_SUFFIX, MIRR_SUFFIX, &
-    &FINAL_STATE_FBODY
+    &FINAL_STATE_FBODY, RAW_LP_SUFFIX
 use simple_error,                   only: simple_exception
 use simple_string,                  only: string
 use simple_string_utils,            only: int2str, int2str_pad
@@ -397,7 +397,9 @@ contains
             if( l_final )then
                 volpath_out   = volpath
                 lppath        = add2fbody(volpath, MRC_EXT, LP_SUFFIX)
-                ! a final reconstruction moves its displays to rec_final_stateNN beside the state map
+                ! a class-average final is filtered, not postprocessed: its low-pass is _raw_lp
+                if( .not. file_exists(lppath) ) lppath = add2fbody(volpath, MRC_EXT, RAW_LP_SUFFIX)
+                ! a particle final writes its displays as rec_final_stateNN_pproc* beside the state map
                 pprocpath     = get_fpath(volpath)//FINAL_STATE_FBODY//int2str_pad(istate,2)//PPROC_SUFFIX//MRC_EXT
                 if( .not. file_exists(pprocpath) ) pprocpath = add2fbody(volpath, MRC_EXT, PPROC_SUFFIX)
                 if( .not. file_exists(pprocpath) ) pprocpath = string('')

@@ -41,8 +41,8 @@ reference volumes.
 - Keep spherical support as an invariant of `setup_nu_dmats`: it accepts
   `mskdiam` in Angstrom and constructs the logical sphere internally. Do not
   reintroduce caller-supplied automasks or arbitrary logical support.
-- Active automasking uses density support for iterative PCG. The shared final PCG builds the
-  selected envelope from native halves. Calculate FSC from
+- Active automasking uses density support for iterative PCG. A particle final runs no NU filter in
+  its working solve and solves on its own mask (`doc/policies/3D/final_delivery_policy.md`). Calculate FSC from
   the prior-free base halves. Use the selected density, NU or order envelope
   for matching references. Check reused masks with `state_mask_is_compatible`.
 - Preserve parity across execution modes by changing the shared

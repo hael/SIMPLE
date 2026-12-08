@@ -175,17 +175,19 @@ search or trailing controls, after a missing-update pass has given every active
 particle at least one post-schedule pose. Docked mode first verifies that
 every active particle received a post-split update.
 
-The final particle reconstruction fits a B-factor for its classical and NU
-displays. For state 1 it writes `rec_final_state01_pproc.mrc` and adds
-`rec_final_state01_pproc_nu.mrc` when the fit yields a nonzero B and the FSC
-has a usable crossing. Each available display has its requested `_mirr` copy. `_raw_lp` is a low-pass preview of the reconstructed
-map, and `rec_final_state01_nu_locres.mrc` holds the NU cutoff at each voxel in Å,
-for colouring the map by local resolution. The half maps are
-`rec_final_state01_even.mrc` and `_odd.mrc` as shipped, and `_even_unfil.mrc` and
-`_odd_unfil.mrc` without the regularization prior; the FSC is computed from the
-latter pair. Each stage writes one display per state
+The final reconstruction delivers, for state 1, `rec_final_state01.mrc` (the
+average of the prior-free full-box halves, unmasked, unsharpened and unfiltered),
+the halves `rec_final_state01_even.mrc` and `_odd.mrc`, the density mask
+`_mask.mrc` and `_fsc.tsv`, the phase-randomization-corrected FSC with its unmasked,
+masked and randomized curves. With postprocessing it adds the classical displays
+`_pproc_unmasked.mrc` and `_pproc.mrc` (the latter masked) and, with a nonzero
+B-factor, the NU displays `_pproc_nu_unmasked.mrc` and `_pproc_nu.mrc` with
+`_nu_locres.mrc`, the NU cutoff at each voxel in Å for colouring the map by local
+resolution; masked displays have their requested `_mirr` copy. The shipped working
+map stays `recvol_state01.mrc`. Each stage writes one display per state
 in the execution directory as soon as it finishes. Stages using `bfac=0` write
-`_stageNN_pproc`. An eligible NU display uses `_stageNN_pproc_nu`. See [Map postprocessing](postprocessing.md).
+`_stageNN_pproc`. An eligible NU display uses `_stageNN_pproc_nu`. Class-average stages are filtered, not
+postprocessed: they keep `_stageNN_lp`. See [Map postprocessing](postprocessing.md).
 
 ## Rationale
 

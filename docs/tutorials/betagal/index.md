@@ -367,11 +367,12 @@ Inspect intermediate maps and the final original-sampling products:
 
 | Product in `8_solve3D/` | Purpose |
 | --- | --- |
-| `rec_final_state01.mrc` | Final reconstructed map |
-| `rec_final_state01_raw_lp.mrc` | Low-pass diagnostic map |
-| `rec_final_state01_pproc.mrc` | Postprocessed map |
+| `rec_final_state01.mrc` | Final map: the average of the half maps, unmasked, unsharpened and unfiltered |
+| `rec_final_state01_even.mrc`, `rec_final_state01_odd.mrc` | The half maps |
+| `rec_final_state01_mask.mrc` | The density mask of the FSC and the masked displays |
+| `rec_final_state01_fsc.tsv` | Final FSC curves (corrected, unmasked, masked, randomized) and reported thresholds |
+| `rec_final_state01_pproc_unmasked.mrc`, `rec_final_state01_pproc.mrc` | Postprocessed map, unmasked and masked |
 | `orthogonal_reprojs_state01.jpg` | Orthogonal projection montage |
-| `RESOLUTION_FINAL_STATE01` | Final FSC curve and reported thresholds |
 
 ![Orthogonal projections of the recorded beta-galactosidase reconstruction](images/reprojections.jpg){ width="700" }
 
@@ -390,12 +391,15 @@ RESOLUTION AT FSC=0.143 DETERMINED TO:   3.40
 FSC MODE: backend=gridding support=sphere posthoc_mask=none phase_randomization=no
 ```
 
+The recorded run predates the final's phase-randomization-corrected FSC
+(December 2026), so its curve is the spherical one; a run of the current release
+reports the corrected curve and its thresholds in `rec_final_state01_fsc.tsv`.
 These values describe the supplied run, rather than a guaranteed outcome for
 another execution. The images above are also from that run. Changes to
 picking, class selection, random initialization, thread settings, and current
 workflow defaults can change the result.
 
-View the low-pass and postprocessed maps, examine angular coverage, and compare
+View the final and postprocessed maps, examine angular coverage, and compare
 recognizable projections with observed class averages. Agreement is a
 consistency check; it does not by itself establish an unbiased or correct model.
 

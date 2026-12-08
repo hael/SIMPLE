@@ -34,6 +34,7 @@ validation, says so in its first lines.
 | 3D | [3D/solve3D_addon_policy.md](3D/solve3D_addon_policy.md) | extending a solved map with particles it did not contain |
 | 3D | [3D/reconstruct3D_policy.md](3D/reconstruct3D_policy.md) | the 3D reconstruction (PCG) |
 | 3D | [3D/automasking_policy.md](3D/automasking_policy.md) | automasking in refinement, `solve3D` and volume assembly |
+| 3D | [3D/final_delivery_policy.md](3D/final_delivery_policy.md) | a particle final: its mask, half-maps, corrected FSC, displays, B-factor and output set |
 | 3D | [3D/classify3D_refs_policy.md](3D/classify3D_refs_policy.md) | reference-guided 3D classification |
 | 3D | [3D/separate_alignment_and_reconstruction_for_multistate_peak_mem_reduction.md](3D/separate_alignment_and_reconstruction_for_multistate_peak_mem_reduction.md) | multi-state alignment and reconstruction peak memory |
 | 3D | [NU/nonuniform_filtering_policy.md](NU/nonuniform_filtering_policy.md) | nonuniform filtering and its handoffs |

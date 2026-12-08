@@ -45,8 +45,9 @@ For public workflow policy, read `doc/policies/3D/refine3D_policy.md` first.
 - `simple_rec3D_exec.f90`
   The PCG worker (`rec3D_worker_exec`) and master
   (`rec3D_master_exec`: raw reduction, trailing chain,
-  solve3D_addon frozen sets, base and ML solves, FSC, merged map, NU inputs)
-  and `filter_rec_nonuniform_maps` (the NU low-pass handoff).
+  solve3D_addon frozen sets, base and ML solves, FSC, merged map, NU inputs;
+  at a particle final `solve_final_pairs`: full-box pair, `M`, working pairs on
+  `M`, `write_final_displays`) and `filter_rec_nonuniform_maps` (the NU low-pass handoff).
 - `simple_strategy_sigma2.f90`
   `prepare_canonical_sigma_update` and `commit_sigma2_exec`.
 
@@ -107,16 +108,23 @@ For public workflow policy, read `doc/policies/3D/refine3D_policy.md` first.
   The shared ending of `solve3D`, `refine3D_auto`, `refine3D_states`, and
   `classify3D_refs`. `calc_final_rec` runs the final all-particle
   reconstruction at native sampling from the refinement command line it is
-  given. When automasking needs native-box density after a cropped refinement,
-  it first reconstructs a support map. It registers state maps, base-half FSCs
-  and the selected matching masks in the project, then writes the final
-  products and orthogonal reprojections.
+  given, in one command at a particle final (a class-average final first
+  reconstructs a support map when automasking needs native-box density after a
+  cropped refinement). It registers state maps, FSCs and the matching masks in the
+  project, then publishes the final set (`write_final_rec_outputs`,
+  `publish_final_fsc`) and orthogonal reprojections.
+- `src/main/volume/simple_final_halfmaps.f90`
+  A particle final's mask, four curves and record (`final_measurement`), its
+  validation (`final_fsc_valid`), its set (`remove_stale_final_names`) and the
+  replay binding (`find_final_record`, `read_final_record`);
+  `doc/policies/3D/final_delivery_policy.md`.
 - `simple_matcher_3Drec.f90`
   The reconstruction planes (`init_rec`, `prep_imgs4rec`, `gen_rec_plane`)
   and the reconstruction pass's bench record; the PCG worker groups the
   sample by `(state, half)` (or by weights under `m_estimator=flex`).
 - `src/main/volume/simple_vol_pproc_policy.f90`
-  `state_mask_is_compatible` (box and sampling equality of a state mask).
+  `state_mask_is_compatible` (box and sampling equality of a state mask); a
+  particle final's displays (`write_final_displays`) and RELION's B fit (`final_bfac_fit`).
 - `src/main/volume/simple_nu_state_filter.f90`
   The NU competition of the PCG master.
 - `src/main/volume/simple_halfmap_diagnostics.f90`
@@ -147,7 +155,7 @@ For public workflow policy, read `doc/policies/3D/refine3D_policy.md` first.
 - Every PCG assembly leaves a `recvol_stateNN_even_unfil.mrc` /
   `_odd_unfil.mrc` pair that belongs to the map it accompanies: the
   unregularized base pair (copies of the shipped halves without a prior).
-  Unified `postprocess` checks dimensions and sampling before using the pair. Native final display and opt-in iteration display reuse the scored bank. The reference set binds current-generation replay to the producer's mask, pair and envelope settings.
+  Unified `postprocess` checks dimensions and sampling before using the pair. The iteration display reuses the scored bank; a particle final's displays come from its own E, O, M and corrected curve. The reference set binds current-generation replay to the producer's mask, pair and envelope settings.
 
 ## Questions To Ask Before Editing
 

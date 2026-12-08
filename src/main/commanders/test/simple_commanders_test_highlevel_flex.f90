@@ -532,7 +532,7 @@ end subroutine run_state_sweeps
 subroutine sweep_states( run_dir, projfile, mode, nthr, truth_a, truth_b, shared, direct, gate, merged_projfile, &
     &states, child_dirs, corr_auto, mskfile )
     use simple_refine3D_fnames, only: refine3D_state_sweep_fname
-    use simple_test_truth_metrics, only: published_final_fsc_matches
+    use simple_test_truth_metrics, only: published_final_fsc_matches, final_record_field
     use simple_final_halfmaps, only: final_fsc_valid
     class(string),              intent(in)    :: run_dir, projfile, truth_a, truth_b
     character(len=*),           intent(in)    :: mode
@@ -622,8 +622,8 @@ subroutine sweep_states( run_dir, projfile, mode, nthr, truth_a, truth_b, shared
                 ! Simulate two damaged constituents in this disposable child, restoring each before continuing.
                 block
                     type(string) :: half, mask
-                    half = child_dirs(k)//'/rec_final_state01_fullbox_odd_unfil.mrc'
-                    mask = child_dirs(k)//'/rec_final_state01_fsc_density_mask.mrc'
+                    half = child_dirs(k)//'/'//final_record_field(child_dirs(k),1,'odd')
+                    mask = child_dirs(k)//'/'//final_record_field(child_dirs(k),1,'mask')
                     call simple_rename(half,half//'.saved')
                     call gate%check(trim(tag)//': missing child half is rejected',.not.final_fsc_valid(child_dirs(k),1,map_box,map_smpd))
                     call simple_rename(half//'.saved',half)
@@ -662,6 +662,7 @@ subroutine sweep_states( run_dir, projfile, mode, nthr, truth_a, truth_b, shared
             call work%kill
         enddo
         call gate%check(trim(tag)//': each state''s map and FSC entries name its child''s files', l_entries)
+        if( size(states) > 1 ) call replay_sweep_state(merged_projfile, states(2), child_dirs(2), nthr, tag, gate)
         if( l_flex )then
             call wset%new(merged, merged%os_ptcl3D, status, message)
             call gate%check(trim(tag)//': the merged parent''s state weight set validates', status == 0)
@@ -675,6 +676,53 @@ subroutine sweep_states( run_dir, projfile, mode, nthr, truth_a, truth_b, shared
     deallocate(xrefine, cline, input, merged, work)
 end subroutine sweep_states
 
+!> A7 (decision 22): standalone postprocess on the merged parent with state= alone rewrites the displays of the
+!! state's child final, its rec_final_state01 set, byte for byte at the sweep's thread count
+subroutine replay_sweep_state( merged_projfile, s, child_dir, nthr, tag, gate )
+    use simple_postprocess_strategy, only: run_postprocess
+    use simple_fileio,               only: files_identical
+    use simple_defs_fname,           only: PPROC_SUFFIX, PPROC_NU_SUFFIX, MIRR_SUFFIX, NULOCRES_SUFFIX
+    use simple_defs_solve3D,         only: FINAL_PPROC_UNMASKED_SUFFIX, FINAL_PPROC_NU_UNMASKED_SUFFIX
+    class(string),    intent(in)    :: merged_projfile, child_dir
+    integer,          intent(in)    :: s, nthr
+    character(len=*), intent(in)    :: tag
+    type(test_gate),  intent(inout) :: gate
+    type(cmdline) :: cline
+    type(string)  :: stem, names(7)
+    logical       :: had(7), same
+    integer       :: j
+    stem     = child_dir//'/rec_final_state01'
+    names(1) = stem//PPROC_SUFFIX//'.mrc'
+    names(2) = stem//FINAL_PPROC_UNMASKED_SUFFIX//'.mrc'
+    names(3) = stem//PPROC_NU_SUFFIX//'.mrc'
+    names(4) = stem//FINAL_PPROC_NU_UNMASKED_SUFFIX//'.mrc'
+    names(5) = stem//NULOCRES_SUFFIX//'.mrc'
+    names(6) = stem//PPROC_SUFFIX//MIRR_SUFFIX//'.mrc'
+    names(7) = stem//PPROC_NU_SUFFIX//MIRR_SUFFIX//'.mrc'
+    do j = 1, size(names)
+        had(j) = file_exists(names(j))
+        if( had(j) ) call simple_rename(names(j), names(j)//'.final')
+    enddo
+    call gate%check(trim(tag)//': the child final of state '//int2str(s)//' wrote its unmasked display', had(2))
+    call cline%set('prg',      'postprocess')
+    call cline%set('projfile', merged_projfile)
+    call cline%set('state',    s)
+    call cline%set('mkdir',    'no')
+    call cline%set('nthr',     nthr)
+    call run_postprocess(cline)
+    call cline%kill
+    same = .true.
+    do j = 1, size(names)
+        if( had(j) .neqv. file_exists(names(j)) )then
+            same = .false.
+        else if( had(j) )then
+            if( .not. files_identical(names(j), names(j)//'.final') ) same = .false.
+            call del_file(names(j)//'.final')
+        endif
+    enddo
+    call gate%check(trim(tag)//': postprocess state='//int2str(s)//' rewrites the child final''s displays byte for byte', same)
+end subroutine replay_sweep_state
+
 !> The chain (refine3D_state_sweep.md, section 6): refine3D_local without state= from a sweep's merged parent. Each
 !! state's record, rebound by the sweep, validates against the merged parent as that state, and for states 2 and up
 !! names the state's copies of the child's masks, with the bytes of its state-01 originals; the local sweep runs every
@@ -685,6 +733,7 @@ subroutine chain_states( run_dir, projfile, mode, nthr, truth_a, truth_b, shared
     use simple_refine3D_provenance, only: refine3D_provenance, REFSET_OK
     use simple_defs_fname,          only: AUTOMASK_FBODY, NU_ENVMASK_FBODY, MRC_EXT
     use simple_defs_automask,       only: ORDER_ENVMASK_FBODY
+    use simple_test_truth_metrics,  only: final_record_field
     class(string),          intent(in)    :: run_dir, projfile, truth_a, truth_b
     character(len=*),       intent(in)    :: mode
     integer,                intent(in)    :: nthr
@@ -744,7 +793,7 @@ subroutine chain_states( run_dir, projfile, mode, nthr, truth_a, truth_b, shared
                 ! The hard sweep uses the fixture's explicit focus window. Its final copy
                 ! belongs to the child's FSC report; it has no automatic envelope to translate.
                 original = run_dir//'/'//SWEEP_SUPPORT
-                copy = auto_dirs(k)//'/rec_final_state01_automsk_window.mrc'
+                copy = auto_dirs(k)//'/'//final_record_field(auto_dirs(k),1,'mask')
                 call gate%check(trim(tag)//': state'//int2str(s)//' retains the explicit solve window', &
                     &file_exists(copy) .and. sigma2_state_digest_file(copy) == sigma2_state_digest_file(original))
             else if( nmasks == 0 )then

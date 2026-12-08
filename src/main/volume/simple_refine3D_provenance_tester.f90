@@ -93,7 +93,7 @@ contains
             if( file_exists(copy) ) call assert_true(sigma2_state_digest_file(copy) == sigma2_state_digest_file(name), &
                 &'rebind: the state-02 mask has the state-01 bytes')
         enddo
-        call record%display_sources(2,'',chosen_even,chosen_odd,chosen_mask,chosen_kind,generation)
+        call record%display_sources(2,chosen_even,chosen_odd,chosen_mask,chosen_kind,generation)
         call assert_true(chosen_kind == 'order' .and. basename(chosen_mask) == ORDER_ENVMASK_FBODY//'02'//MRC_EXT, &
             &'display chooses the rebound order mask when a diagnostic NU envelope also exists')
         call assert_int(params%which_iter,generation,'display resolves the recorded generation')
@@ -136,7 +136,7 @@ contains
             call begin_reference_set(map)
             call publish_reference_set(params,child,child%os_ptcl3D,1,map,halves,fsc,7.5)
             call record%new(map,'reference',message)
-            call record%display_sources(1,'',chosen_even,chosen_odd,chosen_mask,chosen_kind,generation)
+            call record%display_sources(1,chosen_even,chosen_odd,chosen_mask,chosen_kind,generation)
             call assert_true(chosen_kind == MODES(mode) .and. basename(chosen_mask) == name, &
                 &'accepted display mask follows producer mode '//trim(MODES(mode)))
             if( mode == 1 ) cycle
@@ -145,7 +145,7 @@ contains
             call publish_reference_set(params,child,child%os_ptcl3D,1,map,halves,fsc,7.5)
             call arr2file([20.,0.],name)
             call record%new(map,'reference',message)
-            call record%display_sources(1,'',chosen_even,chosen_odd,chosen_mask,chosen_kind,generation)
+            call record%display_sources(1,chosen_even,chosen_odd,chosen_mask,chosen_kind,generation)
             call assert_true(chosen_kind == 'density' .and. basename(chosen_mask) == trim(MASKS(1))//'01'//MRC_EXT, &
                 &'replay ignores unlisted sibling after '//trim(MODES(mode))//' fallback')
         enddo

@@ -10,6 +10,9 @@ integer,          parameter :: CONT_BENCH_BOX    = 256
 real,             parameter :: CONT_BENCH_EXTENT = 187.2  !< Angstroms, E25's box 144 at 1.3 A
 integer,          parameter :: CONT_BENCH_NPTCLS = 10000
 real,             parameter :: CONT_BENCH_SNR    = 0.05
+! the final's workload (final_delivery_postprocessing.md, A4): E25's 1JYX fixture, 2 500 particles per half
+integer,          parameter :: FINAL_BENCH_NPTCLS = 5000
+real,             parameter :: FINAL_BENCH_SNR    = 1.
 
 contains
 
@@ -511,6 +514,7 @@ subroutine run_cont_refine3D_gate( nthr, metrics_file, all_ok, nu_handoff_only )
         use simple_halfmap_diagnostics, only: spherical_fsc_valid
         use simple_sigma2_state_file,    only: sigma2_state_digest_file
         use simple_fileio,               only: file2rarr
+        use simple_test_truth_metrics,   only: final_record_field
         type(refine3D_provenance) :: source_reference
         type(cmdline) :: replay
         character(len=24), parameter :: DISPLAYS(*) = [character(len=24) :: PPROC_NU_SUFFIX]
@@ -521,8 +525,9 @@ subroutine run_cont_refine3D_gate( nthr, metrics_file, all_ok, nu_handoff_only )
         integer(int64)            :: digests(12)
         integer                   :: j, ref_status, vol_box, halves(NPTCLS)
         real                      :: vol_smpd, saved_lp, used_lp, expected_lp
-        logical                   :: support_verified, sigma_found
+        logical                   :: support_verified, sigma_found, l_final_mask, l_final_nu
         character(len=STDLEN)     :: message
+        type(string)              :: final_bfac
         write(logfhandle,'(A)') '>>> CONT_REFINE3D_1JXY STAGE nu_handoff'
         call run_refine3D_cont('k_nu_producer', 'euclid', 0, run_proj, l_nu_producer=.true.)
         producer_dir = filepath(gate_root, 'k_nu_producer')
@@ -611,8 +616,15 @@ subroutine run_cont_refine3D_gate( nthr, metrics_file, all_ok, nu_handoff_only )
         call cl%kill
         call gate%check('zero_B_consumer_classical_iteration', file_exists(refine3D_iter_vol_fname(1,1,PPROC_SUFFIX)) .and. &
             &.not. file_exists(refine3D_iter_vol_fname(1,1,PPROC_NU_SUFFIX)))
-        call gate%check('zero_B_consumer_classical_final', file_exists(string('rec_final_state01_pproc.mrc')) .and. &
-            &.not. file_exists(string('rec_final_state01_pproc_nu.mrc')))
+        ! the final's displays follow its record: the masked ones need its mask, the NU one a nonzero B as well
+        l_final_mask = .not. (final_record_field(string('.'), 1, 'mask') == 'none')
+        final_bfac   = final_record_field(string('.'), 1, 'bfac_A2')
+        l_final_nu   = l_final_mask .and. .not. (final_bfac%to_real() == 0.)
+        call gate%check('zero_B_consumer_final_record_B', final_bfac%to_real() == 0. .and. &
+            &final_record_field(string('.'), 1, 'bfac_source') == 'command line')
+        call gate%check('zero_B_consumer_classical_final', file_exists(string('rec_final_state01_pproc_unmasked.mrc')) .and. &
+            &(file_exists(string('rec_final_state01_pproc.mrc')) .eqv. l_final_mask) .and. &
+            &(file_exists(string('rec_final_state01_pproc_nu.mrc')) .eqv. l_final_nu))
         staged_base = refine3D_startvol_fname(1)
         staged_files(1) = add2fbody(staged_base, MRC_EXT, NUFILT_SUFFIX)
         staged_base = add2fbody(refine3D_startvol_fname(1), MRC_EXT, '_even')
@@ -864,35 +876,65 @@ subroutine run_cont_refine3D_gate( nthr, metrics_file, all_ok, nu_handoff_only )
 
 end subroutine run_cont_refine3D_gate
 
-!> simple_test_exec test=cont_refine3D_bench [suite=local|capture|list] [objfun=euclid|cc] [nptcls=<n>]
-!! [snr=<x>] [nparts=<n>] [nthr=<n>]: a measurement, no assertion. Every run directory, its BENCH/
-!! and metrics.tsv stay in ./cont_refine3D_bench, which must not exist yet.
+!> simple_test_exec test=cont_refine3D_bench [suite=local|capture|final|final_planted|list] [objfun=euclid|cc]
+!! [nptcls=<n>] [snr=<x>] [nparts=<n>] [nthr=<n>]: a measurement, no assertion; outputs stay in a new
+!! ./cont_refine3D_bench. The final suites take the stage's mask, ML, filter, crop and postprocess keys, projfile=.
 module subroutine exec_test_cont_refine3D_bench( self, cline )
     use simple_ui, only: make_ui
     class(commander_test_cont_refine3D_bench), intent(inout) :: self
     class(cmdline),                            intent(inout) :: cline
+    character(len=12), parameter   :: STAGE_KEYS(6) = [character(len=12) :: 'automsk', 'mskfile', 'ml_reg', &
+        &'filt_mode', 'box_crop', 'postprocess']
     class(parameters), allocatable :: params
-    type(string)                   :: cwd_saved, root, suite, objfun
-    integer                        :: nthr, nparts, nptcls, status
+    class(cmdline),    allocatable :: stage
+    type(string)                   :: cwd_saved, root, suite, objfun, projfile_in
+    integer                        :: nthr, nparts, nptcls, status, i
     real                           :: snr
-    suite  = ''
-    objfun = ''
-    nparts = 0
+    logical                        :: l_final
+    suite       = ''
+    objfun      = ''
+    projfile_in = ''
+    nparts      = 0
+    if( cline%defined('suite')  ) suite  = cline%get_carg('suite')
+    l_final = suite == 'final' .or. suite == 'final_planted'
     nptcls = CONT_BENCH_NPTCLS
     snr    = CONT_BENCH_SNR
-    if( cline%defined('suite')  ) suite  = cline%get_carg('suite')
+    if( l_final )then
+        nptcls = FINAL_BENCH_NPTCLS
+        snr    = FINAL_BENCH_SNR
+    endif
     if( cline%defined('objfun') ) objfun = cline%get_carg('objfun')
     if( cline%defined('nparts') ) nparts = cline%get_iarg('nparts')
     if( cline%defined('nptcls') ) nptcls = cline%get_iarg('nptcls')
     if( cline%defined('snr')    ) snr    = cline%get_rarg('snr')
     select case(suite%to_char())
         case('list')
-            write(logfhandle,'(a)') 'Available suites for cont_refine3D_bench: local, capture'
+            write(logfhandle,'(a)') 'Available suites for cont_refine3D_bench: local, capture, final, final_planted'
             return
-        case('', 'local', 'capture')
+        case('', 'local', 'capture', 'final', 'final_planted')
         case default
             THROW_HARD('no sub-suite '//suite%to_char()//' in cont_refine3D_bench; use suite=list')
     end select
+    if( l_final )then
+        ! the stage the final continues from; the keys configure calc_final_rec, not this commander
+        allocate(stage)
+        do i = 1, size(STAGE_KEYS)
+            if( .not. cline%defined(trim(STAGE_KEYS(i))) ) cycle
+            select case(trim(STAGE_KEYS(i)))
+                case('box_crop')
+                    call stage%set('box_crop', cline%get_iarg('box_crop'))
+                case('mskfile')
+                    call stage%set('mskfile', simple_abspath(cline%get_carg('mskfile')))
+                case default
+                    call stage%set(trim(STAGE_KEYS(i)), cline%get_carg(trim(STAGE_KEYS(i))))
+            end select
+            call cline%delete(trim(STAGE_KEYS(i)))
+        enddo
+        if( cline%defined('projfile') )then
+            projfile_in = simple_abspath(cline%get_carg('projfile'))
+            call cline%delete('projfile')
+        endif
+    endif
     select case(objfun%to_char())
         case('', 'euclid', 'cc')
         case default
@@ -917,7 +959,13 @@ module subroutine exec_test_cont_refine3D_bench( self, cline )
     call simple_mkdir(root)
     call simple_chdir(root, status)
     if( status /= 0 ) THROW_HARD('could not enter '//CONT_BENCH_DIR)
-    call run_cont_refine3D_bench(suite%to_char(), objfun%to_char(), nthr, nparts, nptcls, snr)
+    if( l_final )then
+        call run_final_bench(suite == 'final_planted', stage, projfile_in, nthr, nparts, nptcls, snr)
+        call stage%kill
+        deallocate(stage)
+    else
+        call run_cont_refine3D_bench(suite%to_char(), objfun%to_char(), nthr, nparts, nptcls, snr)
+    endif
     call simple_chdir(cwd_saved, status)
     if( status /= 0 ) THROW_HARD('could not return to '//cwd_saved%to_char())
     CWD_GLOB = cwd_saved%to_char()
@@ -1164,5 +1212,452 @@ subroutine run_cont_refine3D_bench( suite, objfun, nthr, nparts, nptcls, snr )
     end subroutine pose_errors
 
 end subroutine run_cont_refine3D_bench
+
+!> The particle final on the A4 fixture of final_delivery_postprocessing.md: the simulated 1JYX stack at its
+!! generating poses (final_planted: every particle's phases random beyond shell 31), or projfile's particles at
+!! their poses, a lag-one reference, calc_final_rec; crossings, truth, B, reads, time and RSS to metrics.tsv.
+subroutine run_final_bench( l_planted, stage, projfile_in, nthr, nparts, nptcls, snr )
+    use simple_atoms,                 only: atoms
+    use simple_molecule_data,         only: molecule_data
+    use simple_test_molecule_fixture, only: betagal_1jyx
+    use simple_commanders_rec,        only: commander_rec3D
+    use simple_final_rec,             only: calc_final_rec
+    use simple_refine3D_fnames,       only: refine3D_fsc_fname, refine3D_state_vol_fname
+    use simple_test_gate,             only: test_gate
+    use simple_test_utils,            only: offset_seed
+    use simple_image,                 only: image
+    use simple_image_msk,             only: image_msk
+    use simple_estimate_ssnr,         only: get_resolution
+    use simple_math_ft,               only: get_resarr
+    use simple_fileio,                only: file2rarr
+    use simple_syslib,                only: simple_list_files, get_current_rss_bytes
+    use simple_rnd,                   only: rnd_key, rnd_scope, RND_PROG_FSC, RND_PASS_DIAG
+    use simple_bench_io,              only: BENCH_DIR
+    use simple_defs_solve3D,          only: FINAL_FSC_SUFFIX
+    use simple_test_truth_metrics,    only: published_final_fsc_matches, final_record_field
+    logical,           intent(in)    :: l_planted
+    class(cmdline),    intent(inout) :: stage
+    class(string),     intent(in)    :: projfile_in
+    integer,           intent(in)    :: nthr, nparts, nptcls
+    real,              intent(in)    :: snr
+    character(len=*), parameter :: ATOM_VOL    = '1JYX_atoms.mrc'
+    character(len=*), parameter :: PTCL_STK    = 'simulated_particles.mrc'
+    character(len=*), parameter :: PLANTED_STK = 'planted_particles.mrc'
+    character(len=*), parameter :: TRUTH_ORIS  = 'simulated_oris.txt'
+    character(len=*), parameter :: PROJNAME    = 'final_bench'
+    character(len=*), parameter :: FINAL_DIR   = 'final'
+    character(len=*), parameter :: FINAL_LOG   = 'final_bench.log'
+    integer,          parameter :: BOX = 144, PLANTED_SHELL = 31, PLANT_SEED = 20261207
+    real,             parameter :: SMPD = 1.3, MSKDIAM = 120., LP_SNAPSHOT = 8.
+    type(commander_simulate_particles) :: xsim
+    type(commander_new_project)        :: xnew_project
+    type(commander_rec3D)              :: xrec
+    class(cmdline),    allocatable     :: cl
+    class(sp_project), allocatable     :: spproj
+    class(parameters), allocatable     :: params
+    type(atoms)                        :: molecule
+    type(molecule_data)                :: mol
+    type(oris)                         :: truth
+    type(ctfparams)                    :: ctfvars
+    type(test_gate)                    :: gate
+    type(string)                       :: bench_root, stk_abs, projfile, truth_abs, final_root, postprocess
+    type(string),      allocatable     :: bench_files(:)
+    real,              allocatable     :: fsc(:), res(:)
+    integer(timer_int_kind)            :: t0
+    real(timer_int_kind)               :: rt_final
+    integer(int64)                     :: rss_before, rss_peak
+    integer                            :: i, status, ldim(3), n, box_native, box_stage, saved_log, funit
+    integer(int64)                     :: nrecords, nrequests, nbytes, ninserted
+    real                               :: smpd_native, bfac, rt_assembly
+    logical                            :: l_bfac, l_ml, l_record
+    allocate(cl, spproj, params)
+    write(logfhandle,'(a)') '>>> CONT_REFINE3D_BENCH: final reconstruction'
+    call simple_getcwd(bench_root)
+    call gate%new(filepath(bench_root, 'metrics.tsv'))
+    call simple_mkdir(FINAL_DIR)
+    final_root = simple_abspath(string(FINAL_DIR))
+    projfile   = filepath(final_root, string(PROJNAME//'.simple'))
+    truth_abs  = ''
+    if( projfile_in%is_blank() )then
+        ! ---- the truth: 1JYX centred; particles with the CTF spread of E25, no simulated shift ----
+        mol = betagal_1jyx()
+        call molecule%pdb2mrc(volfile=string(ATOM_VOL), smpd=SMPD, mol=mol, center_pdb=.true., vol_dim=[BOX,BOX,BOX])
+        call molecule%kill
+        truth_abs = simple_abspath(string(ATOM_VOL))
+        call cl%set('prg',      'simulate_particles')
+        call cl%set('vol1',     ATOM_VOL)
+        call cl%set('smpd',     SMPD)
+        call cl%set('mskdiam',  MSKDIAM)
+        call cl%set('nthr',     nthr)
+        call cl%set('nptcls',   nptcls)
+        call cl%set('pgrp',     'c1')
+        call cl%set('snr',      snr)
+        call cl%set('ctf',      'yes')
+        call cl%set('kv',       300.)
+        call cl%set('cs',       2.7)
+        call cl%set('fraca',    0.1)
+        call cl%set('defocus',  1.5)
+        call cl%set('dferr',    0.5)
+        call cl%set('astigerr', 0.1)
+        call cl%set('bfac',     0.)
+        call cl%set('sherr',    0.)
+        call xsim%execute(cl)
+        call cl%kill
+        stk_abs = simple_abspath(string(PTCL_STK))
+        if( l_planted )then
+            call plant_cutoff(stk_abs, string(PLANTED_STK))
+            call del_file(stk_abs)
+            stk_abs = simple_abspath(string(PLANTED_STK))
+        endif
+        call truth%new(nptcls, is_ptcl=.true.)
+        call truth%read(string(TRUTH_ORIS), [1,nptcls])
+        ! ---- the project: the generating CTF and poses, two halves ----
+        call cl%set('projname',  PROJNAME)
+        call cl%set('qsys_name', 'local')
+        call xnew_project%execute(cl)             ! creates and enters PROJNAME/
+        call cl%kill
+        call spproj%read(simple_abspath(string(PROJNAME//'.simple')))
+        ctfvars%smpd    = SMPD
+        ctfvars%kv      = 300.
+        ctfvars%cs      = 2.7
+        ctfvars%fraca   = 0.1
+        ctfvars%ctfflag = CTFFLAG_YES
+        call spproj%add_stk(stk_abs, ctfvars)
+        call spproj%os_cls2D%new(1, is_ptcl=.false.)
+        call spproj%os_cls2D%set_all2single('state', 1.)
+        do i = 1, nptcls
+            call spproj%os_ptcl3D%set(i, 'dfx',    truth%get(i, 'dfx'))
+            call spproj%os_ptcl3D%set(i, 'dfy',    truth%get(i, 'dfy'))
+            call spproj%os_ptcl3D%set(i, 'angast', truth%get(i, 'angast'))
+            call spproj%os_ptcl3D%set_state(i, 1)
+            call spproj%os_ptcl3D%set(i, 'eo',   real(mod(i,2)))
+            call spproj%os_ptcl3D%set(i, 'proj', 1.)
+            call spproj%os_ptcl3D%set_euler(i, truth%get_euler(i))
+            call spproj%os_ptcl3D%set_shift(i, truth%get_2Dshift(i))
+            call spproj%os_ptcl2D%set(i, 'class', 1.)
+            call spproj%os_ptcl2D%set(i, 'corr',  0.5)
+            call spproj%os_ptcl2D%set(i, 'dfx',    truth%get(i, 'dfx'))
+            call spproj%os_ptcl2D%set(i, 'dfy',    truth%get(i, 'dfy'))
+            call spproj%os_ptcl2D%set(i, 'angast', truth%get(i, 'angast'))
+            call spproj%os_ptcl2D%set_state(i, 1)
+        enddo
+        call truth%kill
+    else
+        ! ---- an existing project at its stored poses; its stacks resolved against its own directory ----
+        call spproj%read(projfile_in)
+        call simple_chdir(get_fpath(projfile_in), status)
+        if( status /= 0 ) THROW_HARD('could not enter the directory of '//projfile_in%to_char())
+        do i = 1, spproj%os_stk%get_noris()
+            call spproj%os_stk%set(i, 'stk', simple_abspath(spproj%os_stk%get_str(i, 'stk')))
+        enddo
+    endif
+    call simple_chdir(final_root, status)
+    if( status /= 0 ) THROW_HARD('could not enter '//FINAL_DIR)
+    call spproj%write(projfile)
+    call find_ldim_nptcls(spproj%os_stk%get_str(1, 'stk'), ldim, n)
+    box_native  = ldim(1)
+    smpd_native = spproj%os_stk%get(1, 'smpd')
+    box_stage   = box_native
+    if( stage%defined('box_crop') ) box_stage = stage%get_iarg('box_crop')
+    ! ---- the stage: ML on euclid or off on cc, NU filtering where the mask needs it ----
+    l_ml = .false.
+    if( stage%defined('ml_reg') ) l_ml = stage%get_carg('ml_reg') == 'yes'
+    if( l_ml )then
+        call stage%set('objfun', 'euclid')
+    else
+        call stage%set('ml_reg', 'no')
+        call stage%set('objfun', 'cc')
+    endif
+    if( stage%defined('automsk') )then
+        if( (stage%get_carg('automsk') == 'nu' .or. stage%get_carg('automsk') == 'order') .and. &
+            &.not. stage%defined('filt_mode') ) call stage%set('filt_mode', 'nonuniform')
+    endif
+    call gate%report('setting_box',        real(box_native))
+    call gate%report('setting_smpd',       smpd_native)
+    call gate%report('setting_box_stage',  real(box_stage))
+    call gate%report('setting_nptcls',     real(spproj%os_ptcl3D%get_noris()))
+    call gate%report('setting_snr',        snr)
+    call gate%report('setting_planted',    merge(real(PLANTED_SHELL), 0., l_planted))
+    call gate%report('setting_ml_reg',     merge(1., 0., l_ml))
+    call gate%report('setting_nthr',       real(nthr))
+    call gate%report('setting_nparts',     real(nparts))
+    ! ---- the lag-one reference: the stage's spherical reconstruction at the stored poses ----
+    call cl%set('prg',         'reconstruct3D')
+    call cl%set('projfile',    projfile)
+    call cl%set('mkdir',       'no')
+    call cl%set('oritype',     'ptcl3D')
+    call cl%set('nstates',     1)
+    call cl%set('pgrp',        'c1')
+    call cl%set('mskdiam',     MSKDIAM)
+    call cl%set('nthr',        nthr)
+    call cl%set('automsk',     'no')
+    call cl%set('postprocess', 'no')
+    call cl%set('ml_reg',      stage%get_carg('ml_reg'))
+    call cl%set('objfun',      stage%get_carg('objfun'))
+    if( box_stage /= box_native ) call cl%set('box_crop', box_stage)
+    if( nparts > 1 ) call cl%set('nparts', nparts)
+    call xrec%execute(cl)
+    call cl%kill
+    ! ---- the final: the particle reads and the master's records of this call only ----
+    if( dir_exists(string(BENCH_DIR)) ) call simple_rmdir(string(BENCH_DIR))
+    params%nstates   = 1
+    params%pgrp      = 'c1'
+    params%nthr      = nthr
+    if( nparts > 1 ) params%nparts = nparts
+    params%mskdiam   = MSKDIAM
+    params%box       = box_native
+    params%smpd      = smpd_native
+    params%box_crop  = box_stage
+    params%smpd_crop = smpd_native * real(box_native) / real(box_stage)
+    ! the envelope's dilation as params%new derives it for a density envelope at the stage's sampling
+    params%binwidth  = max(1, ceiling(ENVMSKWIDTH_A_MIN / params%smpd_crop - 1.e-4))
+    if( stage%defined('postprocess') )then
+        postprocess = stage%get_carg('postprocess')
+        params%postprocess = postprocess%to_char()
+    endif
+    call gate%report('final_load1_before', load1())
+    rss_before = get_current_rss_bytes()
+    call reset_peak_rss
+    ! the final's log goes to a file first: its B-factor is read from it
+    saved_log = logfhandle
+    call fopen(funit, string(FINAL_LOG), status='replace', action='write')
+    logfhandle = funit
+    t0 = tic()
+    call calc_final_rec(params, spproj, projfile, stage, xrec, .true., LP_SNAPSHOT, particle_final=.true.)
+    rt_final = toc(t0)
+    rss_peak = vm_hwm_bytes()
+    call fclose(funit)
+    logfhandle = saved_log
+    call echo_final_log(l_bfac, bfac)
+    call gate%report('final_wall_s',          real(rt_final))
+    call gate%report('final_rss_before_GiB',  real(rss_before)/1024.**3)
+    call gate%report('final_peak_rss_GiB',    real(rss_peak)/1024.**3)
+    call gate%report('final_active_particles', real(count(spproj%os_ptcl3D%get_all_asint('state') > 0)))
+    ! the worker records count read requests (batches) and bytes; an image is box*box float32 voxels
+    call read_bench_records(nrecords, nrequests, nbytes, ninserted, rt_assembly)
+    call gate%report('final_rec3D_records',   real(nrecords))
+    call gate%report('final_read_requests',   real(nrequests))
+    call gate%report('final_images_read',     real(real(nbytes,dp) / real(4*box_native**2,dp)))
+    call gate%report('final_images_inserted', real(ninserted))
+    if( rt_assembly >= 0. ) call gate%report('final_last_assembly_s', rt_assembly)
+    if( l_bfac ) call gate%report('final_bfac_A2', bfac)
+    ! ---- the operational curve and the delivered average against the truth ----
+    fsc = file2rarr(refine3D_fsc_fname(1))
+    res = get_resarr(box_native, smpd_native)
+    n   = min(size(fsc), size(res))
+    call report_crossings('fsc', fsc(:n))
+    if( n >= 34 ) call gate%report('fsc_mean_34_71', sum(fsc(34:min(71,n))) / real(min(71,n) - 33))
+    l_record = file_exists(FINAL_STATE_FBODY//int2str_pad(1,2)//FINAL_FSC_SUFFIX)
+    if( l_record ) call gate%report('final_record_matches_A2', &
+        &merge(1., 0., published_final_fsc_matches(string('.'), 1, box_native, smpd_native)))
+    if( .not. truth_abs%is_blank() ) call report_truth
+    call gate%kill
+    call spproj%kill
+    call simple_chdir(bench_root, status)
+    if( status /= 0 ) THROW_HARD('could not return to the benchmark directory')
+    deallocate(cl, spproj, params)
+
+  contains
+
+    !> every particle of stk_in with its phases random beyond PLANTED_SHELL (keyed per particle), to stk_out
+    subroutine plant_cutoff( stk_in, stk_out )
+        class(string), intent(in) :: stk_in, stk_out
+        type(image)   :: img
+        type(rnd_key) :: key
+        integer       :: iptcl, ldim_stk(3), nstk
+        real          :: lp_plant
+        call find_ldim_nptcls(stk_in, ldim_stk, nstk)
+        ldim_stk(3) = 1
+        ! the cutoff index of phase_rand is the integer part of box*smpd/lp
+        lp_plant  = real(ldim_stk(1)) * SMPD / (real(PLANTED_SHELL) + 0.5)
+        key%seed  = offset_seed(PLANT_SEED)
+        key%scope = rnd_scope(RND_PROG_FSC, RND_PASS_DIAG)
+        key%family = 3
+        call img%new(ldim_stk, SMPD)
+        do iptcl = 1, nstk
+            call img%read(stk_in, iptcl)
+            key%reference = iptcl
+            call img%phase_rand(lp_plant, key)
+            call img%write(stk_out, iptcl)
+        enddo
+        call img%kill
+        write(logfhandle,'(a,i0,a,f6.2,a)') '>>> CONT_REFINE3D_BENCH: phases random beyond shell ', PLANTED_SHELL, &
+            &' (', lp_plant, ' A cutoff argument)'
+    end subroutine plant_cutoff
+
+    !> the FSC=0.5 and FSC=0.143 crossings of a curve by get_resolution, with their shells
+    subroutine report_crossings( tag, curve )
+        character(len=*), intent(in) :: tag
+        real,             intent(in) :: curve(:)
+        real :: r05, r0143
+        call get_resolution(curve, res(:size(curve)), r05, r0143)
+        call gate%report(tag//'_FSC0.500_A',     r05)
+        call gate%report(tag//'_FSC0.143_A',     r0143)
+        call gate%report(tag//'_FSC0.500_shell', real(shell_of(r05)))
+        call gate%report(tag//'_FSC0.143_shell', real(shell_of(r0143)))
+    end subroutine report_crossings
+
+    integer function shell_of( r )
+        real, intent(in) :: r
+        shell_of = 0
+        if( r > 0. ) shell_of = nint(real(box_native) * smpd_native / r)
+    end function shell_of
+
+    !> A4's truth: M*A against M*generating volume, A and M bound by the final's record; without a record (the
+    !! base) the delivered average times the density envelope built here from it
+    subroutine report_truth
+        type(image)       :: avg, gen, odd
+        type(image_msk)   :: envelope
+        type(string)      :: avg_fname
+        real, allocatable :: corrs(:), voxels(:,:,:)
+        real              :: r05, r0143, k_c
+        call avg%new([box_native,box_native,box_native], smpd_native)
+        call gen%new([box_native,box_native,box_native], smpd_native)
+        call gen%read(truth_abs)
+        if( l_record )then
+            call odd%new([box_native,box_native,box_native], smpd_native)
+            call avg%read(final_record_field(string('.'), 1, 'even'))
+            call odd%read(final_record_field(string('.'), 1, 'odd'))
+            call avg%add(odd)
+            call avg%mul(0.5)
+            call odd%kill
+            if( final_record_field(string('.'), 1, 'mask') == 'none' )then
+                call envelope%new([box_native,box_native,box_native], smpd_native)
+                envelope = 1.
+            else
+                call envelope%new([box_native,box_native,box_native], smpd_native)
+                call envelope%read(final_record_field(string('.'), 1, 'mask'))
+            endif
+        else
+            avg_fname = FINAL_STATE_FBODY//int2str_pad(1,2)//MRC_EXT
+            if( .not. file_exists(avg_fname) ) avg_fname = refine3D_state_vol_fname(1)
+            call avg%read(avg_fname)
+            call envelope%automask3D(params, avg, .false., lp_override=params%envmsklp, l_report=.false.)
+        endif
+        voxels = envelope%get_rmat()
+        call gate%report('truth_mask_fraction', real(count(voxels > 0.5)) / real(size(voxels)))
+        call avg%mul(envelope)
+        call gen%mul(envelope)
+        call avg%fft()
+        call gen%fft()
+        allocate(corrs(n))
+        call avg%fsc(gen, corrs)
+        call report_crossings('truth', corrs)
+        call get_resolution(fsc(:n), res(:n), r05, r0143)
+        k_c = real(shell_of(r0143))
+        call get_resolution(corrs, res(:n), r05, r0143)
+        call gate%report('kc_minus_kT', k_c - real(shell_of(r05)))
+        call avg%kill
+        call gen%kill
+        call envelope%kill_bimg
+        call envelope%kill
+    end subroutine report_truth
+
+    !> the final's log into the run's log; the last logged B-factor of a display
+    subroutine echo_final_log( found, b )
+        logical, intent(out) :: found
+        real,    intent(out) :: b
+        character(len=XLONGSTRLEN) :: line
+        integer :: unit, ios, ipos
+        real    :: val
+        found = .false.
+        b     = 0.
+        call fopen(unit, string(FINAL_LOG), status='old', action='read')
+        do
+            read(unit, '(a)', iostat=ios) line
+            if( ios /= 0 ) exit
+            write(logfhandle,'(a)') trim(line)
+            ipos = index(line, 'B-factor ')
+            if( ipos == 0 ) cycle
+            read(line(ipos+9:), *, iostat=ios) val
+            if( ios /= 0 ) cycle
+            found = .true.
+            b     = val
+        enddo
+        call fclose(unit)
+    end subroutine echo_final_log
+
+    !> the worker records of the final's reconstruction commands and the last assembly time (-1 without one)
+    subroutine read_bench_records( nrec, nreq, nbyt, nins, rt_asm )
+        integer(int64), intent(out) :: nrec, nreq, nbyt, nins
+        real,           intent(out) :: rt_asm
+        character(len=XLONGSTRLEN) :: line
+        integer :: j, unit, ios
+        nrec   = 0_int64
+        nreq   = 0_int64
+        nbyt   = 0_int64
+        nins   = 0_int64
+        rt_asm = -1.
+        call simple_list_files(BENCH_DIR//'/REC3D_BENCH_PART*.txt', bench_files)
+        if( allocated(bench_files) )then
+            do j = 1, size(bench_files)
+                call fopen(unit, bench_files(j), status='old', action='read')
+                do
+                    read(unit, '(a)', iostat=ios) line
+                    if( ios /= 0 ) exit
+                    if( index(line, '*** BENCHMARK RECORD ***') == 1 ) nrec = nrec + 1_int64
+                    if( index(line, 'rec3D particle read requests') == 1 ) nreq = nreq + field_int(line)
+                    if( index(line, 'rec3D particle bytes requested') == 1 ) nbyt = nbyt + field_int(line)
+                    if( index(line, 'rec3D particle images inserted') == 1 ) nins = nins + field_int(line)
+                enddo
+                call fclose(unit)
+            enddo
+        endif
+        if( .not. file_exists(string(BENCH_DIR//'/REC_ASSEMBLE_BENCH.txt')) ) return
+        call fopen(unit, string(BENCH_DIR//'/REC_ASSEMBLE_BENCH.txt'), status='old', action='read')
+        do
+            read(unit, '(a)', iostat=ios) line
+            if( ios /= 0 ) exit
+            if( index(line, 'rec3D assembly total time') /= 1 ) cycle
+            read(line(index(line, ':')+1:), *, iostat=ios) rt_asm
+        enddo
+        call fclose(unit)
+    end subroutine read_bench_records
+
+    integer(int64) function field_int( line )
+        character(len=*), intent(in) :: line
+        integer :: ios
+        field_int = 0_int64
+        read(line(index(line, ':')+1:), *, iostat=ios) field_int
+        if( ios /= 0 ) field_int = 0_int64
+    end function field_int
+
+    ! The process peak RSS of the final alone: Linux resets VmHWM on writing 5 to clear_refs. The library's
+    ! get_peak_rss_bytes (getrusage) never resets, and the bench must build on the base's library.
+    subroutine reset_peak_rss
+        integer :: unit, ios
+        open(newunit=unit, file='/proc/self/clear_refs', action='write', iostat=ios)
+        if( ios /= 0 ) return
+        write(unit, '(a)', iostat=ios) '5'
+        close(unit)
+    end subroutine reset_peak_rss
+
+    integer(int64) function vm_hwm_bytes()
+        character(len=256) :: line
+        integer(int64)     :: kb
+        integer            :: unit, ios
+        vm_hwm_bytes = 0_int64
+        open(newunit=unit, file='/proc/self/status', action='read', iostat=ios)
+        if( ios /= 0 ) return
+        do
+            read(unit, '(a)', iostat=ios) line
+            if( ios /= 0 ) exit
+            if( index(line, 'VmHWM:') /= 1 ) cycle
+            read(line(7:), *, iostat=ios) kb
+            if( ios == 0 ) vm_hwm_bytes = kb * 1024_int64
+        enddo
+        close(unit)
+    end function vm_hwm_bytes
+
+    real function load1()
+        integer :: unit, ios
+        load1 = -1.
+        open(newunit=unit, file='/proc/loadavg', action='read', iostat=ios)
+        if( ios /= 0 ) return
+        read(unit, *, iostat=ios) load1
+        close(unit)
+    end function load1
+
+end subroutine run_final_bench
 
 end submodule simple_commanders_test_highlevel_cont

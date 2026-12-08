@@ -238,6 +238,9 @@ contains
         call emit_refine3D_stage_cfg( cfg, params, istage, first_stage, l_cavgs, l_refine3D_lp_override, l_addon, &
             &l_register )
         call set_refine3D_sigma2_schedule(params, istage, first_stage, l_cavgs .or. l_addon)
+        ! class-average volumes are filtered, never postprocessed: the stage keeps a low-pass snapshot instead of a
+        ! display (save_stage_volumes; final_delivery_postprocessing.md, ruling C1)
+        if( l_cavgs ) call cline_refine3D%set('postprocess', 'no')
         if( l_addon )then
             if( .not. addon%frozen_rec%is_allocated() ) THROW_HARD('active add-on context without a frozen run context')
             call cline_refine3D%set('frozen_rec', addon%frozen_rec)

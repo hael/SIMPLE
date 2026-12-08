@@ -148,10 +148,14 @@ contains
 
     !> masked FSC with the phase-randomized correction (Chen et al. 2013), Nyquist-clamped
     subroutine corrected_res( mask, r05, r0143 )
+        use simple_defs_fsc, only: FSC_PHASE_SEED
         class(image), intent(inout) :: mask
         real,         intent(out)   :: r05, r0143
-        real, allocatable :: fsc(:), fsc_t(:), fsc_n(:), res(:)
-        call phase_rand_fsc(even, odd, mask, 1, even%get_filtsz(), fsc, fsc_t, fsc_n)
+        real, allocatable :: fsc(:), fsc_t(:), fsc_n(:), fsc_u(:), res(:)
+        integer :: onset, status
+        logical :: mask_warning
+        call phase_rand_fsc(even, odd, mask, 1, FSC_PHASE_SEED, even%get_filtsz(), fsc, fsc_t, fsc_n, fsc_u, onset, status, &
+            &mask_warning)
         res = get_resarr(params%box_crop, params%smpd_crop)
         call get_resolution(fsc, res, r05, r0143)
         r05   = max(r05,   2. * params%smpd_crop)
@@ -167,8 +171,6 @@ contains
         type(halfmap_diagnostics_result) :: diag
         call work_even%copy(even)
         call work_odd%copy(odd)
-        call work_even%zero_env_background(mask)
-        call work_odd%zero_env_background(mask)
         call work_even%mul(mask)
         call work_odd%mul(mask)
         call evaluate_halfmap_pair(1, work_even, work_odd, diag)

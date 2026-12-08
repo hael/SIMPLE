@@ -208,8 +208,10 @@ The resulting `cls3D` orientations are mapped back to particles with
 
 ## 7. Validation and Outputs
 
-Each completed stage writes `recvol_stateSS_stageNN` maps in the execution
-directory. When this command initializes a particle solve, the stage stem
+Each completed stage writes `recvol_stateSS_stageNN_lp` maps in the execution
+directory: the state map low-passed at the stage's limit. Class-average volumes are
+filtered, never postprocessed: the stages run with `postprocess=no`, and the final keeps
+`rec_final_stateSS_raw_lp` ([final_delivery_policy.md](final_delivery_policy.md), section 8a). When this command initializes a particle solve, the stage stem
 includes `_ini3D` to distinguish the two sets of volumes.
 
 When the route runs the maximum ini3D stage count, it produces validation

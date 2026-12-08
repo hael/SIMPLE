@@ -202,27 +202,16 @@ The main run is base `refine3D` with:
 - the selected starting `vol1` (the pass output when the pass ran)
 
 After refinement, `calc_final_rec` reconstructs all eligible particles at
-native sampling with postprocessing. It preserves the last refinement
-sigma2 estimate. The final PCG solve inherits `automsk` and uses
-`filt_mode=none` except when `automsk=nu|order` requires the NU mode.
-With `automsk=density`, the prior-free half-maps supply the reference for
-the density envelope. At native registration sampling the previous pair
-already provides that reference. After cropped registration, a preliminary
-native-box reconstruction provides it for the final map and its FSC.
-With `automsk=nu|order`, fresh spherical native halves supply the NU evidence
-and order labels. The selected native mask or density fallback constrains the
-final base and replay. The native report measures the full-box pair directly,
-the same pair through the density mask, and the automask-supported pair directly.
-
-Final delivery writes both classical displays and, for a usable prior-free
-pair and FSC crossing, the NU density and cutoff map. The final fixed-support
-pass supplies its scored bank on the delivered halves.
+native sampling with postprocessing, in one reconstruction command. It preserves
+the last refinement sigma2 estimate and inherits `automsk`. The final's mask,
+half-maps, corrected FSC, displays and B-factor are
+[final_delivery_policy.md](final_delivery_policy.md).
 
 ## 6. Output Policy
 
-The final reconstruction writes ordinary reconstruct3D products and then
-`write_final_rec_outputs` records the final map products using the requested
-resolution target.
+The final reconstruction writes the working set (`recvol_stateSS` and its halves)
+and the final set of [final_delivery_policy.md](final_delivery_policy.md);
+`write_final_rec_outputs` removes the `rec_final_stateSS` names outside that set.
 
 Each `refine3D_auto` refinement is single-state. With `state=X` it refines state X
 of a multi-state project on a work project. Without `state=`, a project with more

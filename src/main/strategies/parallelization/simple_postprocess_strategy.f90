@@ -22,7 +22,7 @@ contains
         type(string)     :: volume, fsc, kind
         integer          :: state, box, fsc_box, dims(3), nz
         real             :: smpd
-        logical          :: override
+        logical          :: override, l_cavg
         if( cline%defined('outvol') ) THROW_HARD('postprocess derives all output names from its input volume')
         if( .not. cline%defined('mkdir') ) call cline%set('mkdir','yes')
         call cline%set('oritype','out')
@@ -44,16 +44,123 @@ contains
         else
             call project%get_vol(kind%to_char(), state, volume, smpd, box)
         endif
+        l_cavg = is_class_average_volume(project, kind, state, volume)
         if( cline%defined('fsc') )then
             fsc = params%fsc
             if( .not. file_exists(fsc) ) THROW_HARD('missing explicit FSC file '//fsc%to_char())
-        else if( .not. override .and. project%isthere_in_osout('fsc',state) )then
+        else if( (.not. override .or. l_cavg) .and. project%isthere_in_osout('fsc',state) )then
             call project%get_fsc(state,fsc,fsc_box)
             if( box /= fsc_box ) call fsc%kill
         endif
         call project%kill
+        if( l_cavg )then
+            call lowpass_class_average(volume, fsc, box, smpd, params, cline)
+            return
+        endif
+        if( postprocess_final(volume, box, smpd, params, cline) ) return
         call postprocess_volume_from_files(volume, fsc, box, smpd, params, cline, state, .true.)
     end subroutine run_postprocess
+
+    !> the project's class-average volume of the state: the vol_cavg entry, or a volume override naming its file
+    logical function is_class_average_volume( project, kind, state, volume ) result( l_cavg )
+        use simple_syslib, only: simple_abspath
+        class(sp_project), intent(in) :: project
+        class(string),     intent(in) :: kind, volume
+        integer,           intent(in) :: state
+        type(string) :: cavg_volume
+        real         :: cavg_smpd
+        integer      :: cavg_box
+        l_cavg = kind%to_char() == 'vol_cavg'
+        if( l_cavg ) return
+        if( .not. project%isthere_in_osout('vol_cavg', state) ) return
+        call project%get_vol('vol_cavg', state, cavg_volume, cavg_smpd, cavg_box)
+        if( .not. file_exists(cavg_volume) .or. .not. file_exists(volume) ) return
+        l_cavg = simple_abspath(cavg_volume) == simple_abspath(volume)
+    end function is_class_average_volume
+
+    !> A class-average volume is filtered, not postprocessed (final_delivery_postprocessing.md, ruling C1): the volume
+    !! low-passed at lp= or else at the FSC=0.143 resolution of its FSC, written as <volume>_lp. No weight, B or mask.
+    subroutine lowpass_class_average( volume, fsc_file, box, smpd, params, cline )
+        use simple_vol_pproc_policy, only: write_lowpass_volume
+        use simple_string_utils,     only: fmt_dec, log_item
+        class(string),     intent(in) :: volume, fsc_file
+        integer,           intent(in) :: box
+        real,              intent(in) :: smpd
+        class(parameters), intent(in) :: params
+        class(cmdline),    intent(in) :: cline
+        type(string)      :: vol_out
+        real, allocatable :: fsc(:), res(:)
+        real              :: lp, fsc05, fsc0143
+        lp = 0.
+        if( cline%defined('lp') )then
+            lp = params%lp
+        else if( .not. fsc_file%is_blank() )then
+            fsc = file2rarr(fsc_file)
+            res = get_resarr(box, smpd)
+            if( size(fsc) /= size(res) ) THROW_HARD('class-average FSC does not match the volume box')
+            call get_resolution(fsc, res, fsc05, fsc0143)
+            lp = fsc0143
+        endif
+        if( .not. (lp > 0.) ) THROW_HARD('a class-average volume needs an FSC or lp= for its low-pass')
+        vol_out = add2fbody(basename(volume), MRC_EXT, LP_SUFFIX)
+        call write_lowpass_volume(volume, lp, vol_out, smpd, box=box)
+        write(logfhandle,'(A)') log_item('POSTPROCESS', 'class-average volume '//volume%to_char()//' low-passed at '//&
+            &fmt_dec(max(lp, 2.*smpd), 2)//' A, no postprocessing: '//vol_out%to_char())
+    end subroutine lowpass_class_average
+
+    !> decision 22: a volume bound by a valid final record in its directory (its average or working map by voxel
+    !! digest) takes the final's display recipe on the record's set, written beside it under the record's state;
+    !! a final map beside its state's record that the record does not bind stops. False: the ordinary route follows.
+    logical function postprocess_final( volume, box, smpd, params, cline ) result( l_final )
+        use simple_final_halfmaps,   only: find_final_record, read_final_record
+        use simple_vol_pproc_policy, only: write_final_displays
+        use simple_string_utils,     only: log_item
+        use simple_defs_solve3D,     only: FINAL_FSC_SUFFIX
+        class(string),     intent(in) :: volume
+        integer,           intent(in) :: box
+        real,              intent(in) :: smpd
+        class(parameters), intent(in) :: params
+        class(cmdline),    intent(in) :: cline
+        type(image)       :: vol, even, odd, mask
+        type(string)      :: dir, source, stem
+        real, allocatable :: fsc(:)
+        real              :: mskdiam, bfac_rec, bfac, fit_from, fit_to
+        integer           :: rec_state, s
+        logical           :: l_mask, l_explicit, l_named_final
+        l_final = .false.
+        dir = get_fpath(volume)
+        if( .not. dir%is_allocated() ) dir = '.'
+        if( dir%to_char() == '' ) dir = '.'
+        call vol%new([box,box,box], smpd)
+        call vol%read(volume)
+        rec_state = find_final_record(dir, vol)
+        call vol%kill
+        if( rec_state == 0 )then
+            ! a particle final's map that its state's record does not bind has no display recipe; a final without
+            ! a record keeps the ordinary route (a class-average volume was low-passed before, ruling C1)
+            l_named_final = .false.
+            do s = 1,99
+                if( basename(volume) == FINAL_STATE_FBODY//int2str_pad(s,2)//MRC_EXT ) &
+                    &l_named_final = file_exists(dir//'/'//FINAL_STATE_FBODY//int2str_pad(s,2)//FINAL_FSC_SUFFIX)
+            enddo
+            if( l_named_final ) THROW_HARD('no valid final record binds '//volume%to_char())
+            return
+        endif
+        l_final = .true.
+        call read_final_record(dir, rec_state, box, smpd, even, odd, mask, l_mask, fsc, mskdiam, l_explicit, bfac_rec)
+        if( cline%defined('bfac') )then
+            l_explicit = .true.
+            bfac_rec   = params%bfac
+        endif
+        stem = dir//'/'//FINAL_STATE_FBODY//int2str_pad(rec_state,2)
+        write(logfhandle,'(A)') log_item('POSTPROCESS', 'final record of state '//int2str(rec_state)//' in '//dir%to_char()// &
+            &' binds '//volume%to_char()//': the final display recipe')
+        call write_final_displays(stem, even, odd, mask, l_mask, fsc, mskdiam, l_explicit, bfac_rec, &
+            &.not. cline%defined('mirr') .or. params%mirr /= 'no', bfac, source, fit_from, fit_to)
+        call even%kill
+        call odd%kill
+        call mask%kill
+    end function postprocess_final
 
     subroutine postprocess_volume_from_files( volume, fsc_file, box, smpd, params, cline, state, build_nu, &
         &output_stem, live_mask_kind, iterative, write_lp )
@@ -80,8 +187,8 @@ contains
         real                      :: cutoff, fsc05, bfac
         integer                   :: status, generation, current_density, dims(3)
         logical                   :: volume_exists, grid_ok, need_envelope, explicit_bfac
-        logical                   :: frozen, constrained, found, verified, ml, pair, use_nu, mirror, hard, base_map, atomic
-        character(len=16)         :: solve_kind, mask_kind, frozen_kind
+        logical                   :: constrained, found, verified, ml, pair, use_nu, mirror, hard, base_map, atomic
+        character(len=16)         :: solve_kind, mask_kind, support
         character(len=STDLEN)     :: message
         call state_mask_is_compatible(volume,box,smpd,volume_exists,grid_ok)
         if( .not. grid_ok ) THROW_HARD('missing or incompatible postprocess input '//volume%to_char())
@@ -94,7 +201,7 @@ contains
         verified = .false.
         anchor = volume
         if( .not. present(live_mask_kind) )then
-            ! Final delivery copies the map. Bind that copy to its canonical set only while both match.
+            ! A class-average final copies the map. Bind that copy to its canonical set only while both match.
             if( basename(volume) == FINAL_STATE_FBODY//int2str_pad(state,2)//MRC_EXT .and. &
                 &.not. file_exists(provenance_file(volume)) .and. .not. file_exists(provenance_pending_file(volume)) )then
                 canonical = get_fpath(volume)//refine3D_state_vol_fname(state)
@@ -110,21 +217,18 @@ contains
             status = record%validate_reference_set(recorded_fsc,verified,message)
         endif
         if( status /= REFSET_OK .and. status /= REFSET_LEGACY ) THROW_HARD(trim(message))
-        frozen = .false.
         solve_kind = ''
-        frozen_kind = ''
         current_density = -1
         atomic = .false.
         if( status == REFSET_OK .and. .not. verified ) THROW_HARD('postprocess reference set has no recorded support sidecar')
-        call read_support_provenance(anchor,constrained,found,solve_kind=solve_kind,support_kind=frozen_kind, &
-            &frozen=frozen,current_density=current_density,atomic=atomic)
-        if( .not. frozen ) frozen_kind = ''
+        call read_support_provenance(anchor,constrained,found,solve_kind=solve_kind,current_density=current_density, &
+            &atomic=atomic)
         ml = solve_kind == 'regularized' .and. .not. base_map
         if( .not. fsc_file%is_blank() ) curve_file = fsc_file
         mask_kind = 'no'
         if( status == REFSET_OK )then
             call record%apply_display_settings(cline,params)
-            call record%display_sources(state,frozen_kind,fe,fo,maskfile,mask_kind,generation)
+            call record%display_sources(state,fe,fo,maskfile,mask_kind,generation)
             if( cline%defined('which_iter') .and. params%which_iter /= generation ) &
                 &THROW_HARD('masked replay is available only for the current generation')
             if( .not. cline%defined('fsc') ) curve_file = recorded_fsc
@@ -139,14 +243,13 @@ contains
             fe = add2fbody(volume,MRC_EXT,'_even_unfil')
             fo = add2fbody(volume,MRC_EXT,'_odd_unfil')
             if( present(live_mask_kind) ) mask_kind = live_mask_kind
-            if( frozen ) mask_kind = frozen_kind
             if( mask_kind /= 'no' )then
                 maskfile = get_fpath(volume)//state_envelope_fname(mask_kind,state)
             endif
         endif
         if( mask_kind /= 'no' ) call load_window(maskfile,mask)
-        hard = frozen
-        if( ml .and. .not. frozen .and. (mask_kind == 'density' .or. mask_kind == 'order') )then
+        hard = .false.
+        if( ml .and. (mask_kind == 'density' .or. mask_kind == 'order') )then
             if( current_density < 0 ) THROW_HARD('current density skirt of shipped ML input is unresolved in this record')
             if( current_density == 1 )then
                 hard = mask_kind == 'density'
@@ -215,9 +318,10 @@ contains
         if( .not. explicit_bfac ) bfac = nu_display_bfac(avg,envelope,cutoff,source)
         mirror = .not. cline%defined('mirr') .or. params%mirr /= 'no'
         if( present(iterative) ) mirror = mirror .and. .not. iterative
+        support = mask_kind
+        if( mask_kind == 'no' ) support = 'none'
         write(logfhandle,'(A)') log_item('POSTPROCESS','state '//int2str(state)//': cutoff '//fmt_dec(cutoff,2)// &
-            &' A, B-factor '//fmt_dec(bfac,2)//' A^2 ('//source%to_char()//'), display support '// &
-            &merge('none', trim(mask_kind), mask_kind == 'no'))
+            &' A, B-factor '//fmt_dec(bfac,2)//' A^2 ('//source%to_char()//'), display support '//trim(support))
         call write_classical_display(stem,shipped,cutoff,bfac,ml,mirror,mask,hard,skirt,fsc,write_lp)
         call shipped%kill
         call skirt%kill
@@ -285,7 +389,7 @@ contains
             call weight_nu_average(avg,fsc,cutoff,bfac)
             call nu_filter_vol(density,avg)
             call cleanup_nu_filter()
-            call write_nu_display(stem,density,mask,frozen,mirror)
+            call write_nu_display(stem,density,mask,mirror)
             call density%kill
         end subroutine render_nu
     end subroutine postprocess_volume_from_files

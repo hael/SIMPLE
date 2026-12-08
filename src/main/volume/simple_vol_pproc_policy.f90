@@ -9,6 +9,7 @@ private
 public :: state_envelope_fname, state_mask_is_compatible
 public :: write_classical_display, write_nu_display, mask_display, remove_display_products
 public :: apply_capped_bfac, display_needs_envelope, nu_display_bfac, weight_nu_average
+public :: final_bfac_fit, write_final_displays, write_lowpass_volume
 
 contains
 
@@ -135,19 +136,19 @@ contains
     end subroutine write_classical_display
 
     !> Stage the NU density and its mirror; publishing the density last makes it the completion signal.
-    subroutine write_nu_display(stem, density, mask, hard, mirror)
+    subroutine write_nu_display(stem, density, mask, mirror)
         use simple_syslib, only: simple_atomic_replace
         use simple_image,  only: image
         class(string), intent(in)    :: stem
         class(image),  intent(inout) :: density
         class(image),  intent(in)    :: mask
-        logical,       intent(in)    :: hard, mirror
+        logical,       intent(in)    :: mirror
         integer      :: status
         type(string) :: den, tmp_den, mir, tmp_mir, target
         den = add2fbody(stem, MRC_EXT, PPROC_NU_SUFFIX)
         mir = add2fbody(den, MRC_EXT, MIRR_SUFFIX)
         tmp_den = add2fbody(den, MRC_EXT, '_partial')
-        call mask_display(density, mask, hard)
+        call mask_display(density, mask, .false.)
         call density%write(tmp_den, del_if_exists=.true.)
         if( mirror )then
             tmp_mir = add2fbody(mir,MRC_EXT,'_partial')
@@ -173,6 +174,33 @@ contains
             THROW_HARD('cannot publish NU display product '//target%to_char())
         endif
     end subroutine write_nu_display
+
+    !> A volume low-passed at lp (at least Nyquist), the filtering of class-average volumes and of the stage and
+    !! final snapshots. smpd/box describe the sampling the caller expects; a volume on disk at another box has its
+    !! pixel size rescaled with the box*smpd invariant, so the header stays physically correct.
+    subroutine write_lowpass_volume( vol_in, lp, vol_out, smpd, box )
+        use simple_image, only: image
+        class(string),     intent(in)           :: vol_in, vol_out
+        real,              intent(in)           :: lp, smpd
+        integer,           optional, intent(in) :: box
+        type(image) :: vol_lp
+        integer     :: ldim(3), nptcls
+        real        :: lp_eff, smpd_eff
+        if( .not. file_exists(vol_in) ) return
+        call find_ldim_nptcls(vol_in, ldim, nptcls)
+        smpd_eff = smpd
+        if( present(box) )then
+            if( box > 0 .and. ldim(1) > 0 .and. ldim(1) /= box ) smpd_eff = smpd * real(box) / real(ldim(1))
+        endif
+        lp_eff = max(2.0 * smpd_eff, lp)
+        call vol_lp%new(ldim, smpd_eff)
+        call vol_lp%read(vol_in)
+        call vol_lp%fft()
+        call vol_lp%bp(0., lp_eff)
+        call vol_lp%ifft()
+        call vol_lp%write(vol_out, del_if_exists=.true.)
+        call vol_lp%kill
+    end subroutine write_lowpass_volume
 
     subroutine remove_display_products(stem, nu_only)
         class(string), intent(in) :: stem
@@ -256,5 +284,182 @@ contains
         call avg%apply_filter(optlp)
         call avg%ifft()
     end subroutine weight_nu_average
+
+    !> RELION's --auto_bfac on a final (decision 18 of final_delivery_postprocessing.md): the unweighted least-squares
+    !! line through ln(shell mean |F|) against 1/res^2 of the unmasked average after the FSC weight sqrt(2c/(1+c)),
+    !! over the shells from HPLIM_GUINIER to the last one the weight leaves nonzero; B = 4 x slope, 0 without 2 shells
+    subroutine final_bfac_fit( avg, fsc, bfac, fit_from, fit_to )
+        use simple_image, only: image
+        class(image), intent(in)  :: avg
+        real,         intent(in)  :: fsc(:)
+        real,         intent(out) :: bfac, fit_from, fit_to
+        type(image)       :: weighted
+        real, allocatable :: res(:), w(:), spec(:)
+        real(dp)          :: x, y, sx, sy, sxx, sxy, npts
+        integer           :: k, klo, khi
+        bfac     = 0.
+        fit_from = 0.
+        fit_to   = 0.
+        call weighted%copy(avg)
+        call weighted%fft()
+        res = weighted%get_res()
+        w   = fsc2cref(fsc)
+        where( res < TINY ) w = 0.
+        call weighted%apply_filter(w)
+        spec = half_transform_shell_means(weighted, size(w))
+        call weighted%kill
+        klo = 0
+        khi = 0
+        do k = 1,size(w)
+            if( w(k) <= 0. ) exit
+            if( klo == 0 .and. res(k) <= HPLIM_GUINIER ) klo = k
+            khi = k
+        enddo
+        if( klo == 0 .or. khi - klo < 1 ) return
+        sx = 0._dp; sy = 0._dp; sxx = 0._dp; sxy = 0._dp; npts = 0._dp
+        do k = klo,khi
+            if( spec(k) <= 0. ) cycle
+            x   = 1._dp / real(res(k),dp)**2
+            y   = log(real(spec(k),dp))
+            sx  = sx + x
+            sy  = sy + y
+            sxx = sxx + x * x
+            sxy = sxy + x * y
+            npts = npts + 1._dp
+        enddo
+        if( npts < 2._dp ) return
+        bfac     = real(4._dp * (npts * sxy - sx * sy) / (npts * sxx - sx * sx))
+        fit_from = res(klo)
+        fit_to   = res(khi)
+    contains
+        !> RELION's makeGuinierPlot: the mean |F| per nearest shell over the stored half-transform, each stored coefficient once
+        function half_transform_shell_means( ft, nshells ) result( means )
+            class(image), intent(in) :: ft
+            integer,      intent(in) :: nshells
+            real, allocatable :: means(:)
+            real(dp)          :: sums(nshells), counts(nshells)
+            integer           :: shape(3), logi(3), i, j, l, sh
+            shape  = ft%get_array_shape()
+            sums   = 0._dp
+            counts = 0._dp
+            do l = 1,shape(3)
+                do j = 1,shape(2)
+                    do i = 1,shape(1)
+                        logi = ft%comp_addr_logi(i,j,l)
+                        sh   = nint(sqrt(real(dot_product(logi,logi))))
+                        if( sh < 1 .or. sh > nshells ) cycle
+                        sums(sh)   = sums(sh) + real(abs(ft%get_cmat_at(i,j,l)), dp)
+                        counts(sh) = counts(sh) + 1._dp
+                    enddo
+                enddo
+            enddo
+            allocate(means(nshells), source=0.)
+            where( counts > 0._dp ) means = real(sums / counts)
+        end function half_transform_shell_means
+    end subroutine final_bfac_fit
+
+    !> One display recipe for a final (decisions 17 and 18): P, the average of the halves times the FSC weight and
+    !! exp(-B s^2/4) to Nyquist, written unmasked and times the mask; Q, P through the NU bank of the halves capped
+    !! at the corrected cutoff with the labels clamped where the mask is below 0.5, likewise, with its cutoff map
+    subroutine write_final_displays( stem, even, odd, mask, l_mask, fsc, mskdiam, explicit_bfac, bfac_in, mirror, &
+            &bfac, source, fit_from, fit_to )
+        use simple_image,        only: image
+        use simple_string_utils, only: fmt_dec, log_item
+        use simple_defs_solve3D, only: FINAL_PPROC_UNMASKED_SUFFIX, FINAL_PPROC_NU_UNMASKED_SUFFIX, &
+            &FINAL_AUTO_BFAC_MAX_CUTOFF_A
+        use simple_nu_filter,    only: setup_nu_dmats, set_nu_solvent_envelope, optimize_nu_cutoff_finds, &
+            &nu_filter_vol, write_nu_local_resolution_map, cleanup_nu_filter
+        class(string), intent(in)  :: stem
+        class(image),  intent(in)  :: even, odd, mask
+        logical,       intent(in)  :: l_mask, explicit_bfac, mirror
+        real,          intent(in)  :: fsc(:), mskdiam, bfac_in
+        real,          intent(out) :: bfac, fit_from, fit_to
+        type(string),  intent(out) :: source
+        type(image)       :: avg, p, q, e, o
+        real, allocatable :: res(:), w(:)
+        real              :: d, d05
+        integer           :: kd
+        logical           :: l_nu
+        call avg%copy(even)
+        call avg%add(odd)
+        call avg%mul(0.5)
+        res = avg%get_res()
+        call get_resolution(fsc, res, d05, d)
+        kd = 0
+        if( d > 0. ) kd = nint(real(avg%get_box()) * avg%get_smpd() / d)
+        fit_from = 0.
+        fit_to   = 0.
+        if( explicit_bfac )then
+            bfac   = bfac_in
+            source = 'command line'
+        else if( d > 0. .and. d < FINAL_AUTO_BFAC_MAX_CUTOFF_A )then
+            call final_bfac_fit(avg, fsc, bfac, fit_from, fit_to)
+            source = 'auto'
+            if( bfac == 0. ) source = 'no usable fit'
+        else
+            bfac   = 0.
+            source = 'cutoff >= 5 A'
+            if( d <= 0. ) source = 'no crossing'
+        endif
+        ! P: the weight tapers the map; B to Nyquist, no cap, no low-pass
+        call p%copy(avg)
+        call p%fft()
+        w = fsc2cref(fsc)
+        where( res < TINY ) w = 0.
+        call p%apply_filter(w)
+        if( bfac /= 0. ) call p%apply_bfac(bfac)
+        call p%ifft()
+        write(logfhandle,'(A)') log_item('FINAL DISPLAY', stem%to_char()//': cutoff '//fmt_dec(d,2)//' A, B-factor '// &
+            &fmt_dec(bfac,2)//' A^2 ('//source%to_char()//')')
+        call publish(p, FINAL_PPROC_UNMASKED_SUFFIX, PPROC_SUFFIX)
+        ! Q: the NU display needs the mask (the solvent clamp), a crossing inside the band and a nonzero B
+        l_nu = l_mask .and. bfac /= 0. .and. kd > 0 .and. kd < size(fsc)
+        if( l_nu )then
+            call e%copy(even)
+            call o%copy(odd)
+            call setup_nu_dmats(e, o, mskdiam, [real ::], fsc_res=d)
+            call set_nu_solvent_envelope(mask, source='final_mask')
+            call optimize_nu_cutoff_finds()
+            call nu_filter_vol(q, p)
+            call write_nu_local_resolution_map(add2fbody(stem//MRC_EXT, MRC_EXT, NULOCRES_SUFFIX))
+            call cleanup_nu_filter()
+            call publish(q, FINAL_PPROC_NU_UNMASKED_SUFFIX, PPROC_NU_SUFFIX)
+            call e%kill
+            call o%kill
+            call q%kill
+        else
+            call del_file(add2fbody(stem//MRC_EXT, MRC_EXT, FINAL_PPROC_NU_UNMASKED_SUFFIX))
+            call del_file(add2fbody(stem//MRC_EXT, MRC_EXT, PPROC_NU_SUFFIX))
+            call del_file(add2fbody(stem//MRC_EXT, MRC_EXT, PPROC_NU_SUFFIX//MIRR_SUFFIX))
+            call del_file(add2fbody(stem//MRC_EXT, MRC_EXT, NULOCRES_SUFFIX))
+        endif
+        call avg%kill
+        call p%kill
+    contains
+        ! the unmasked display, and with a mask the masked one and its mirror (stale names removed otherwise)
+        subroutine publish( vol, suffix_unmasked, suffix_masked )
+            class(image),     intent(inout) :: vol
+            character(len=*), intent(in)    :: suffix_unmasked, suffix_masked
+            type(image)  :: masked
+            type(string) :: name
+            call vol%write(add2fbody(stem//MRC_EXT, MRC_EXT, suffix_unmasked), del_if_exists=.true.)
+            name = add2fbody(stem//MRC_EXT, MRC_EXT, suffix_masked)
+            if( l_mask )then
+                call masked%copy(vol)
+                call masked%mul(mask)
+                call masked%write(name, del_if_exists=.true.)
+                if( mirror )then
+                    call masked%mirror('x')
+                    call masked%write(add2fbody(name, MRC_EXT, MIRR_SUFFIX), del_if_exists=.true.)
+                else
+                    call del_file(add2fbody(name, MRC_EXT, MIRR_SUFFIX))
+                endif
+            else
+                call del_file(name)
+                call del_file(add2fbody(name, MRC_EXT, MIRR_SUFFIX))
+            endif
+            call masked%kill
+        end subroutine publish
+    end subroutine write_final_displays
 
 end module simple_vol_pproc_policy

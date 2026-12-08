@@ -1,47 +1,55 @@
-"""Exercise the solve3D cleanup allowlist on two disposable final half-map sets."""
+"""Exercise the solve3D cleanup allowlist on a disposable particle-final set.
+
+The set of doc/policies/3D/final_delivery_policy.md survives byte for byte; names it retired and replay
+scratch are removed. usage: check_final_rec_cleanup.py [cleaner]  (default: clean_solve3D_dirs.sh beside it)
+"""
 import hashlib
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
+# state 01 with a usable mask, postprocess=yes and an NU display; state 02 without a usable mask
+FULL_SET = ['.mrc', '_even.mrc', '_odd.mrc', '_mask.mrc', '_fsc.tsv', '_pproc_unmasked.mrc', '_pproc.mrc',
+            '_pproc_mirr.mrc', '_pproc_nu_unmasked.mrc', '_pproc_nu.mrc', '_pproc_nu_mirr.mrc', '_nu_locres.mrc']
+NO_MASK_SET = ['.mrc', '_even.mrc', '_odd.mrc', '_fsc.tsv', '_pproc_unmasked.mrc']
+RETIRED = ['_even_unfil.mrc', '_odd_unfil.mrc', '_automsk_even_unfil.mrc', '_raw_lp.mrc', '_support.txt']
 
-def check_cleanup():
-    cleaner = Path(__file__).resolve().with_name('clean_solve3D_dirs.sh')
+
+def check_cleanup(cleaner):
     with tempfile.TemporaryDirectory(prefix='simple-final-cleanup-') as tmp:
         run = Path(tmp) / '1_solve3D'
         run.mkdir()
-        reports = []
-        for state, auto, extra_mask in [('01', '', False), ('02', '_automsk', True)]:
+        kept = {}
+        for state, suffixes in [('01', FULL_SET), ('02', NO_MASK_SET)]:
             stem = 'rec_final_state' + state
-            fields = {label + '_' + half: stem + pair + '_' + half + '_unfil.mrc'
-                      for label, pair in [('fullbox', '_fullbox'), ('automsk', auto)]
-                      for half in ('even', 'odd')}
-            mask = stem + '_fsc_density_mask.mrc'
-            fields['density_mask'] = mask
-            if extra_mask:
-                fields['automsk_window'] = stem + '_automsk_window.mrc'
-            for name in fields.values():
-                (run / name).write_bytes(name.encode('ascii'))
-            report = run / (stem + '_fsc.tsv')
-            header = ''.join('# {}={}\n'.format(key, name) for key, name in fields.items())
-            report.write_text(header + 'frequency_A^-1\tresolution_A\tfullbox_unmasked\tfullbox_density_masked_uncorrected\tautomsk\n')
-            reports.append((report, fields, hashlib.sha256((run / mask).read_bytes()).digest()))
-        scratch = run / 'recvol_state01_final_even.raw'
-        scratch.touch()
+            for suffix in suffixes:
+                path = run / (stem + suffix)
+                if suffix == '_fsc.tsv':
+                    mask = stem + '_mask.mrc' if '_mask.mrc' in suffixes else 'none'
+                    path.write_text('# state={}\n# even={}_even.mrc\n# odd={}_odd.mrc\n# mask={}\n'.format(
+                        int(state), stem, stem, mask))
+                else:
+                    path.write_bytes(path.name.encode('ascii'))
+                kept[path.name] = hashlib.sha256(path.read_bytes()).digest()
+        planted = ['rec_final_state01' + suffix for suffix in RETIRED] + ['recvol_state01_final_even.raw']
+        for name in planted:
+            (run / name).touch()
         dry = subprocess.check_output(['bash', str(cleaner)], cwd=tmp, universal_newlines=True)
-        if [s for s in dry.splitlines() if s.startswith('would remove:')] != ['would remove: 1_solve3D/' + scratch.name]:
-            raise ValueError('unexpected dry-run removal list: ' + dry)
-        subprocess.check_call(['bash', str(cleaner), '-x'], cwd=tmp)
-        if scratch.exists():
-            raise ValueError('raw replay scratch survived cleanup')
-        for report, expected, digest in reports:
-            fields = dict(line[2:].split('=', 1) for line in report.read_text().splitlines() if line.startswith('# '))
-            if fields != expected or not all((report.parent / name).is_file() for name in fields.values()):
-                raise ValueError('cleanup damaged a final half-map set')
-            if hashlib.sha256((report.parent / fields['density_mask']).read_bytes()).digest() != digest:
-                raise ValueError('cleanup changed the density mask')
-    print('Final reconstruction cleanup passed for both automsk pair names.')
+        listed = sorted(s[len('would remove: 1_solve3D/'):] for s in dry.splitlines() if s.startswith('would remove:'))
+        if listed != sorted(planted):
+            raise ValueError('dry run removes {}, expected {}'.format(listed, sorted(planted)))
+        subprocess.check_call(['bash', str(cleaner), '-x'], cwd=tmp, stdout=subprocess.DEVNULL)
+        survivors = [name for name in planted if (run / name).exists()]
+        if survivors:
+            raise ValueError('retired names or scratch survived cleanup: {}'.format(survivors))
+        for name, digest in kept.items():
+            path = run / name
+            if not path.is_file() or hashlib.sha256(path.read_bytes()).digest() != digest:
+                raise ValueError('cleanup damaged the final set: ' + name)
+    print('Final reconstruction cleanup passed: the set kept, retired names and scratch removed.')
 
 
 if __name__ == '__main__':
-    check_cleanup()
+    default = Path(__file__).resolve().with_name('clean_solve3D_dirs.sh')
+    check_cleanup(Path(sys.argv[1]) if len(sys.argv) > 1 else default)

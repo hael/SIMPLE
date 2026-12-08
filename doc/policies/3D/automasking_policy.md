@@ -11,11 +11,11 @@ and the PCG master's volume assembly. The public refinement modes are:
   envelope whenever the NU artifact is absent, incompatible, empty, or has an
   invalid evidence null
 - `automsk=order`: multiply the current density envelope by the soft envelope
-  of the ordered density derived from NU evidence, for the matching references and the shared final reconstruction
+  of the ordered density derived from NU evidence, for the matching references
 
 `automsk=nu|order` requires `filt_mode=nonuniform|nonuniform_lpset` in public and
-internal commands. Final native reconstruction preserves the refinement's NU
-filter mode rather than pairing `automsk=nu` with `filt_mode=none`.
+internal commands. A particle final solves `nu` and `order` on the density
+route with `filt_mode=none` ([final_delivery_policy.md](final_delivery_policy.md)).
 `automsk=tight` remains available to standalone density-mask utilities; the
 refinement programs do not offer it, and parameter validation rejects it
 together with NU filtering.
@@ -71,8 +71,8 @@ While NU references are not yet assembled, the matcher multiplies its
 references by the lagged order mask after subtracting the density envelope's
 skirt median, and falls back to the density envelope when either artifact is
 absent; like the density and NU fallbacks, it uses an artifact that exists and
-rescales it to the current box. The shared final reconstruction builds its own
-order mask at native sampling, as described below.
+rescales it to the current box. A particle final builds no order mask: its
+support is the mask of [final_delivery_policy.md](final_delivery_policy.md).
 
 In every mode the solvent region is the density envelope, built from the
 current base pair (maintainer, 2026-11-21). Under `automsk=order` the quantile
@@ -147,8 +147,8 @@ Startup and continuation check the state, grid, sphere and binary FSC digest bef
 A required curve with missing or incompatible provenance is reconstructed from particles.
 A reconstruction that only regenerates the FSC supplies no NU handoff. The matcher can use
 the saved raw references and the spherical curve until assembly produces new NU references.
-At native final delivery the three reported curves are the full-box pair, that pair measured
-through the density mask, and the pair solved on the realized automask support.
+A particle final's curve is the phase-randomization-corrected FSC of its full-box pair
+([final_delivery_policy.md](final_delivery_policy.md)).
 
 ## NU evidence validity
 
@@ -165,72 +165,29 @@ mask invalid and selects the density fallback.
 - `nu_envmask3D_stateNN.mrc`: NU-evidence envelope, kept only under `automsk=nu` when valid (removed under
   `density` and `order`, where it is not applied)
 - `order_envmask3D_stateNN.mrc`: order mask (density envelope times the ordered-density envelope), `automsk=order`
-- `*_support.txt` records the support kind installed by PCG. A native final
-  envelope shared by base and replay also records `frozen_support=yes`, including
-  when the selected envelope is the native density fallback.
+- `*_support.txt` records the support kind installed by PCG.
 
 A state mask is compatible only when all three dimensions match the current
 cropped box and its sampling matches `smpd_crop`. Dimension-only checks are not
 sufficient across stage-dependent recropping or rescaling.
 
-In the shared final reconstruction, `automsk=nu|order` builds a fresh spherical
-prior-free pair from all eligible particles at native sampling, including when the
-last refinement used the same grid. Its FSC sets the native NU bank and, under
-ML regularization, the prior for its auxiliary pair. The master derives the
-requested envelope on that grid. Invalid NU evidence or a disabled order mask
-selects the native density envelope for that state. The master cold-solves the
-same worker sums on the selected support, measures FSC directly from these base
-halves, and uses that support for the regularized replay. The reference products
-and registered mask use the same frozen envelope. Under `automsk=density` the
-shipped map uses `filt_mode=none`. The final
-reconstruction takes all of its mask settings (`automsk`, the NU
+The final reconstruction takes all of its mask settings (`automsk`, the NU
 `filt_mode`, `nu_msk_sig`, `amsklp`) from the command line of the refinement it
 continues from, never from the calling workflow's parameters (maintainer,
 2026-11-21): under `solve3D` that is the last stage's, so a run that ends before
-the stage at which the requested mask starts ships on spherical support.
-
-### Native particle-final half-maps and FSCs
-
-For each state rebuilt from particles in both halves, the final assembly also
-cold-solves the same reduced observations over the full box. Both solves use
-the final PCG budget and tolerance. For an add-on, the saved reduction includes
-the frozen term. The full-box solve has an identity real-space window. The
-ordinary `automsk=no` final still uses the `mskdiam` sphere or the explicit
-`mskfile` when supplied.
-
-`rec_final_stateNN_fsc.tsv` records the two prior-free pairs and one row per
-native Fourier shell. Its three FSC columns are
-
-| Column | Real-space inputs to the Fourier transforms |
-| --- | --- |
-| `fullbox_unmasked` | The delivered `_fullbox_even_unfil.mrc` and `_fullbox_odd_unfil.mrc` halves. |
-| `fullbox_density_masked_uncorrected` | The same halves, each multiplied once by `_fsc_density_mask.mrc`. |
-| `automsk` | The delivered halves solved on the last stage’s realized support, scored directly. |
-
-The second curve and its reported threshold crossings include mask-induced
-correlation. A common mask can raise the FSC, particularly at high frequency.
-Older reports labeled this same measurement `fullbox_density_masked`.
-A density-supported solve supplies its exact window for the second curve.
-Other supports use a conservative density envelope derived from the full-box
-half-map average. The report identifies the realized support for the third
-curve, its window or spherical radius, and the scoring mask’s file digest.
-The ordinary automsk filenames end in `_even_unfil.mrc` and `_odd_unfil.mrc`.
-If a bootstrap acquires its density window during ML replay, the separate
-prior-free solve uses `_automsk_even_unfil.mrc` and `_automsk_odd_unfil.mrc`.
-
-The TSV is published after validating the halves, masks, native sampling and
-shells. It is available with `postprocess=no`. For a state sweep, look up the
-parent state in `refine3D_state_sweep.txt` and open
-`rec_final_state01_fsc.tsv` in the named child directory. Paths in the TSV
-are relative to that directory.
+the stage at which the requested mask starts ships on spherical support. What a
+particle final does with them, its mask, half-maps, corrected FSC, record and
+displays, is [final_delivery_policy.md](final_delivery_policy.md); for a state
+sweep, the parent state's record is `rec_final_state01_fsc.tsv` in the child
+directory named in `refine3D_state_sweep.txt`.
 
 ## Validation criteria (`automsk=nu`, 2026-09-17; `density` and `order` 2026-11-21)
 
 - UI and parameter parsing expose `no|density|nu|order` for the 3D refinement
   programs and their internal reconstruction/assembly commands only;
   `automsk=nu|order` with a non-NU `filt_mode` is rejected.
-- Iterative PCG uses density support in all three automask modes. Final NU and
-  order solves use the freshly selected native envelope.
+- Iterative PCG uses density support in all three automask modes; a particle
+  final solves on its mask ([final_delivery_policy.md](final_delivery_policy.md)).
 - Resolution text and logs state the method actually used (`FSC MODE`).
 - Current NU products carry the current valid NU-evidence envelope,
   otherwise the density fallback; the choice is logged per state.

@@ -24,7 +24,7 @@ contains
         call postprocess%new(&
         &'postprocess',&                                                      ! name
         &'Classical and locally filtered displays of a reconstructed state',& ! summary
-        &'Writes _pproc and _lp. Adds _pproc_nu for a nonzero B-factor, prior-free halves and a usable FSC crossing. The per-state density envelope windows the Guinier fit. Frozen support clips all displays after filtering.',& ! help
+        &'Writes _pproc and _lp. Adds _pproc_nu for a nonzero B-factor, prior-free halves and a usable FSC crossing. The per-state density envelope windows the Guinier fit. A final map follows RELION''s postprocessing, replayed from its record: corrected FSC, its mask, unmasked and masked displays, and B fitted on the FSC-weighted map, which only the final does. A class-average volume is only low-passed (_lp), at lp or its FSC=0.143 resolution.',& ! help
         &'simple_exec',&                                                      ! executable
         &.true., &
         &visibility=UI_VIS_STANDARD, display_name='Post-process Density Map') ! requires sp_project

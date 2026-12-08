@@ -110,5 +110,5 @@ Then inspect the current code in this order:
   prior stage must write the previous artifact in the next consumer's
   representation, not merely in its own search representation.
 - Do not confuse solve3D's planned stage LP with the measured state FSC
-  resolution that filters the final `_raw_lp`; the planned stage LP is only its
-  fallback. Stages write no `_lp` snapshot.
+  resolution that filters a class-average final's `_raw_lp`; the planned stage LP
+  is only its fallback (a particle final writes no `_raw_lp`). Stages write no `_lp` snapshot.

@@ -1,4 +1,4 @@
-!@descr: postprocess FSC fallback, density-windowed Guinier fit and frozen PCG display support
+!@descr: postprocess FSC fallback, Guinier fit, composite display masks, the final's recipe, class-average low-pass
 module simple_commanders_postprocess_tester
 use simple_cmdline,          only: cmdline
 use simple_defs,             only: CWD_GLOB
@@ -39,9 +39,9 @@ contains
         call test_two_state_fit(project, curve)
         call test_single_map(project, curve)
         call test_composite_mask()
-        call test_frozen_support(project, curve, 'nu',      'nu_envmask3D_state02.mrc', 1)
-        call test_frozen_support(project, curve, 'order',   'order_envmask3D_state02.mrc', 2)
-        call test_frozen_support(project, curve, 'density', 'automask3D_state02.mrc', 3)
+        call test_final_bfac_fit()
+        call test_final_recipe()
+        call test_class_average_lowpass(curve)
         call project%kill
         call leave_fixture(saved, root, nfail0)
         CWD_GLOB = saved%to_char()
@@ -321,86 +321,198 @@ contains
         call skirt%kill
     end subroutine test_composite_mask
 
-    subroutine test_frozen_support( project, curve, kind, mask_file, axis )
-        use simple_halfmap_diagnostics, only: write_support_provenance
-        class(sp_project), intent(inout) :: project
-        real,              intent(in)    :: curve(:)
-        character(len=*),  intent(in)    :: kind, mask_file
-        integer,           intent(in)    :: axis
-        character(len=20), parameter :: MAPS(3) = [character(len=20) :: 'pair.mrc','pair_even_unfil.mrc','pair_odd_unfil.mrc']
-        type(image)                  :: mask, vol
-        real, allocatable            :: weights(:,:,:), control(:,:,:), display(:,:,:)
-        real, allocatable            :: class_ref(:,:,:), lp_ref(:,:,:), actual(:,:,:), reflected(:,:,:)
-        real                         :: peak
-        integer                      :: i, j, k, pos(3)
-        print *, 'test_frozen_support ', kind
-        allocate(weights(BOX,BOX,BOX))
-        do k = 1,BOX
-            do j = 1,BOX
-                do i = 1,BOX
-                    pos = [i,j,k]
-                    select case(pos(axis)-BOX/2)
-                    case(:-2)
-                        weights(i,j,k) = 1.
-                    case(-1:1)
-                        weights(i,j,k) = 0.25
-                    case(2)
-                        weights(i,j,k) = 1.e-12
-                    case default
-                        weights(i,j,k) = 0.
-                    end select
+    !> A6: RELION's B fit of a final. (a) a noise-free map with a planted B of -100 A^2 and a unit FSC; (b) a noisy
+    !! pair crossing near 3.5 A against a replica of makeGuinierPlot and fitStraightLine; (c) the fit without the FSC
+    !! weight and the fit stopped at the cutoff each differ from it
+    subroutine test_final_bfac_fit()
+        use simple_vol_pproc_policy, only: final_bfac_fit
+        use simple_defs,             only: dp
+        real, parameter :: B_PLANTED = -100., REL_TOL = 1.e-3
+        type(image)       :: vol, noise
+        real, allocatable :: signal(:,:,:)
+        real              :: ones(BOX/2), c(BOX/2), bfac, fit_from, fit_to, b_rep, b_unw, b_d
+        complex           :: comp
+        integer           :: h, k, l, py, pz, sh, kd
+        print *, 'test_final_bfac_fit'
+        ! (a) the amplitude of every coefficient exp(B/4 s^2) at its shell, the phases of noise
+        call vol%new([BOX,BOX,BOX], SMPD)
+        call vol%gauran(0., 1.)
+        call vol%fft()
+        do pz = 1,BOX
+            l = modulo(pz-1+BOX/2,BOX)-BOX/2
+            do py = 1,BOX
+                k = modulo(py-1+BOX/2,BOX)-BOX/2
+                do h = 0,BOX/2
+                    sh   = nint(sqrt(real(h*h+k*k+l*l)))
+                    comp = vol%get_cmat_at(h+1,py,pz)
+                    if( abs(comp) > 0. ) comp = comp / abs(comp) * exp(B_PLANTED/4. * (real(sh)/(real(BOX)*SMPD))**2)
+                    call vol%set_cmat_at(h+1,py,pz,comp)
                 enddo
             enddo
         enddo
-        call mask%new([BOX,BOX,BOX], SMPD)
-        call mask%set_rmat(weights, .false.)
-        call mask%write(string(mask_file))
-        call make_pair(curve)
+        call vol%ifft()
+        ones = 1.
+        call final_bfac_fit(vol, ones, bfac, fit_from, fit_to)
+        write(*,'(A,F12.6,2F8.3)') 'FINAL_BFAC_PLANTED', bfac, fit_from, fit_to
+        call assert_real(B_PLANTED, bfac, 1., 'A6a: the fit returns the planted B within 1 A^2')
+        call assert_real(10., fit_from, 0.5, 'A6a: the fit starts at the first shell from 10 A')
+        call assert_real(2.*SMPD, fit_to, 1.e-5, 'A6a: a unit FSC weights every shell: the fit ends at Nyquist')
+        ! (b) a noisy pair, its FSC crossing near 3.5 A, against the replica
+        call rec_bench_phantom('atoms', BOX, signal)
         call vol%new([BOX,BOX,BOX], SMPD)
-        do i = 1,size(MAPS)
-            call vol%read(string(trim(MAPS(i))))
-            call vol%mul(mask)
-            call vol%write(string(trim(MAPS(i))), del_if_exists=.true.)
+        call vol%set_rmat(signal, .false.)
+        call noise%new([BOX,BOX,BOX], SMPD)
+        call noise%gauran(0., 0.3*maxval(abs(signal)))
+        call vol%add(noise)
+        do k = 1,BOX/2
+            c(k) = 0.95 / (1. + exp((real(k) - 12.) / 1.2))
         enddo
+        call final_bfac_fit(vol, c, bfac, fit_from, fit_to)
+        b_rep = replica_bfac(vol, c, .true., BOX/2)
+        write(*,'(A,2F12.4)') 'FINAL_BFAC_REPLICA', bfac, b_rep
+        call assert_true(abs(bfac - b_rep) <= REL_TOL * abs(b_rep), 'A6b: the fit equals the replica within 1e-3')
+        ! (c) the negative controls
+        kd = 0
+        do k = 1,BOX/2
+            if( c(k) < 0.143 ) exit
+            kd = k
+        enddo
+        b_unw = replica_bfac(vol, c, .false., BOX/2)
+        b_d   = replica_bfac(vol, c, .true., kd)
+        write(*,'(A,2F12.4)') 'FINAL_BFAC_CONTROLS', b_unw, b_d
+        call assert_true(abs(b_unw - bfac) > REL_TOL * abs(bfac), 'A6c: the fit without the FSC weight differs')
+        call assert_true(abs(b_d - bfac) > REL_TOL * abs(bfac), 'A6c: the fit stopped at the cutoff differs')
         call vol%kill
-        call mask%kill
-        ! Both runs start from PCG-windowed halves. The lagged record gives the unclipped filtered control.
-        ! An unrelated registered project mask cannot identify frozen support.
-        call project%add_vol2os_out(string('window.mrc'), SMPD, 1, 'vol_msk', box=BOX)
-        call write_support_provenance(string('pair.mrc'), .true., 'regularized', 'density')
-        call run_map(project, kind//'_control', control, bfac=-12.)
-        call read_product('pair_pproc.mrc',class_ref)
-        call read_product('pair_lp.mrc',lp_ref)
-        if( kind == 'density' )then
-            call write_support_provenance(string('pair.mrc'), .true., 'regularized', kind, frozen=.true.)
-        else
-            ! The first native NU/order reconstructions recorded the kind alone.
-            call write_support_provenance(string('pair.mrc'), .true., 'regularized', kind)
-        endif
-        call run_map(project, kind//'_display', display, bfac=-12., mirror=.true.)
-        call read_product('pair_pproc.mrc',actual)
-        call check_classical_rim(class_ref,actual,'sharpened')
-        call read_product('pair_pproc_mirr.mrc',reflected)
-        call assert_true(all(reflected == actual(BOX:1:-1,:,:)),kind//' classical mirror follows clipping')
-        call read_product('pair_pproc_nu_mirr.mrc',reflected)
-        call assert_true(all(reflected == display(BOX:1:-1,:,:)),kind//' NU mirror follows clipping')
-        call read_product('pair_lp.mrc',actual)
-        call check_classical_rim(lp_ref,actual,'no-B')
-        peak = maxval(abs(control))
-        call assert_true(maxval(abs(control), mask=weights == 0.) > TOL*peak, kind//' control has filtered density outside support')
-        call assert_true(maxval(abs(control), mask=weights == 1.e-12) > TOL*peak .and. &
-            &maxval(abs(control), mask=weights == 0.25) > 2.*TOL*peak, kind//' control resolves both fractional rim weights')
-        call assert_true(all(display == 0. .or. weights > 0.), kind//' display vanishes outside frozen support')
-        call assert_real(0., maxval(abs(display-control), mask=weights > 0.), TOL*peak, &
-            &kind//' filtered density is preserved throughout positive support, including the rim')
+        call noise%kill
     contains
-        subroutine check_classical_rim(ref, result, role)
-            real,             intent(in) :: ref(:,:,:), result(:,:,:)
-            character(len=*), intent(in) :: role
-            call assert_true(maxval(abs(ref),mask=weights == 0.) > TOL*maxval(abs(ref)), kind//' '//role//' control leaks')
-            call assert_true(all(result == merge(ref,0.,weights > 0.)),kind//' '//role//' preserves rim and clips exterior')
-        end subroutine check_classical_rim
-    end subroutine test_frozen_support
+        !> applyFscWeighting, makeGuinierPlot and fitStraightLine: ln of the shell mean |F| (after sqrt(2c/(1+c)) up to
+        !! the shell before the first c < 1e-4, 0 beyond, if weighted) against 1/res^2, unweighted least squares from
+        !! the first shell at or finer than 10 A to shell khi or the last weighted one; B = 4 x slope
+        real function replica_bfac( map, curve, weighted, khi ) result( b )
+            type(image), intent(in) :: map
+            real,        intent(in) :: curve(:)
+            logical,     intent(in) :: weighted
+            integer,     intent(in) :: khi
+            type(image) :: ft
+            real(dp)    :: amp(BOX/2), cnt(BOX/2), x, y, sx, sy, sxx, sxy, n
+            real        :: wt, wts(BOX/2)
+            integer     :: hh, kk, ll, qy, qz, s, ires_max, slast
+            ires_max = 0
+            do s = 1,BOX/2
+                if( curve(s) < 1.e-4 ) exit
+                ires_max = s
+            enddo
+            wts = 0.
+            do s = 1,ires_max
+                wts(s) = sqrt(2.*curve(s)/(1.+curve(s)))
+            enddo
+            slast = khi
+            if( weighted ) slast = min(khi, ires_max)
+            call ft%copy(map)
+            call ft%fft()
+            amp = 0._dp
+            cnt = 0._dp
+            do qz = 1,BOX
+                ll = modulo(qz-1+BOX/2,BOX)-BOX/2
+                do qy = 1,BOX
+                    kk = modulo(qy-1+BOX/2,BOX)-BOX/2
+                    do hh = 0,BOX/2
+                        s = nint(sqrt(real(hh*hh+kk*kk+ll*ll)))
+                        if( s < 1 .or. s > BOX/2 ) cycle
+                        wt = 1.
+                        if( weighted ) wt = wts(s)
+                        amp(s) = amp(s) + real(wt * abs(ft%get_cmat_at(hh+1,qy,qz)), dp)
+                        cnt(s) = cnt(s) + 1._dp
+                    enddo
+                enddo
+            enddo
+            call ft%kill
+            sx = 0._dp; sy = 0._dp; sxx = 0._dp; sxy = 0._dp; n = 0._dp
+            do s = 1,slast
+                if( real(BOX)*SMPD/real(s) > 10. ) cycle
+                x = (real(s,dp)/(real(BOX,dp)*real(SMPD,dp)))**2
+                y = log(amp(s)/cnt(s))
+                sx = sx + x; sy = sy + y; sxx = sxx + x*x; sxy = sxy + x*y; n = n + 1._dp
+            enddo
+            b = real(4._dp * (n*sxy - sx*sy) / (n*sxx - sx*sx))
+        end function replica_bfac
+    end subroutine test_final_bfac_fit
+
+    !> The final's display recipe (decision 17): the masked displays are the unmasked ones times the mask voxel for
+    !! voxel; on the twice-crossing curve the NU bank stops at shell 20; B = 0, a cutoff of 5 A or coarser and no mask
+    !! write the classical displays only (without a mask the unmasked one alone)
+    subroutine test_final_recipe()
+        use simple_vol_pproc_policy, only: write_final_displays
+        integer, parameter :: BOX2 = 64
+        type(image)       :: even, odd, mask, noise
+        type(string)      :: source
+        real, allocatable :: signal(:,:,:), unmasked(:,:,:), masked(:,:,:), weights(:,:,:), locres(:,:,:)
+        real              :: c2(BOX2/2), c3(BOX2/2), bfac, fit_from, fit_to
+        print *, 'test_final_recipe'
+        call rec_bench_phantom('atoms', BOX2, signal)
+        call even%new([BOX2,BOX2,BOX2], SMPD)
+        call odd%new([BOX2,BOX2,BOX2], SMPD)
+        call noise%new([BOX2,BOX2,BOX2], SMPD)
+        call even%set_rmat(signal, .false.)
+        call odd%set_rmat(signal, .false.)
+        call noise%gauran(0., 0.2*maxval(abs(signal)))
+        call even%add(noise)
+        call noise%gauran(0., 0.2*maxval(abs(signal)))
+        call odd%add(noise)
+        call mask%new([BOX2,BOX2,BOX2], SMPD)
+        mask = 1.
+        call mask%mask3D_soft(20., backgr=0.)
+        weights = mask%get_rmat()
+        ! the twice-crossing curve of the corrected FSC: above 0.143 to shell 20, below on 21-24, above on 25-27
+        c2 = 0.05
+        c2(1:20)  = 0.9
+        c2(25:27) = 0.5
+        call write_final_displays(string('recipe'), even, odd, mask, .true., c2, 50., .true., -50., .false., &
+            &bfac, source, fit_from, fit_to)
+        call read_vol('recipe_pproc_unmasked.mrc', unmasked)
+        call read_vol('recipe_pproc.mrc', masked)
+        call assert_true(all(masked == unmasked * weights), 'recipe: _pproc is _pproc_unmasked times the mask, voxel for voxel')
+        call read_vol('recipe_pproc_nu_unmasked.mrc', unmasked)
+        call read_vol('recipe_pproc_nu.mrc', masked)
+        call assert_true(all(masked == unmasked * weights), 'recipe: _pproc_nu is _pproc_nu_unmasked times the mask')
+        call read_vol('recipe_nu_locres.mrc', locres)
+        call assert_true(any(locres > 0.), 'recipe: the NU cutoff map is written')
+        call assert_true(all(locres == 0. .or. locres >= real(BOX2)*SMPD/20. - 1.e-4), &
+            &'recipe: on the twice-crossing curve the NU bank stops at shell 20 (no cutoff finer)')
+        ! B = 0: the classical displays only
+        call write_final_displays(string('zero_b'), even, odd, mask, .true., c2, 50., .true., 0., .false., &
+            &bfac, source, fit_from, fit_to)
+        call assert_true(file_exists(string('zero_b_pproc_unmasked.mrc')) .and. file_exists(string('zero_b_pproc.mrc')) .and. &
+            &.not. file_exists(string('zero_b_pproc_nu.mrc')) .and. .not. file_exists(string('zero_b_pproc_nu_unmasked.mrc')) &
+            &.and. .not. file_exists(string('zero_b_nu_locres.mrc')), 'recipe: B = 0 writes the two classical displays only')
+        ! a cutoff of 5 A or coarser: no automatic B, the classical displays only
+        c3 = 0.05
+        c3(1:10) = 0.9
+        call write_final_displays(string('coarse'), even, odd, mask, .true., c3, 50., .false., 0., .false., &
+            &bfac, source, fit_from, fit_to)
+        call assert_real(0., bfac, 0., 'recipe: no automatic B at a cutoff of 6.4 A')
+        call assert_true(file_exists(string('coarse_pproc_unmasked.mrc')) .and. file_exists(string('coarse_pproc.mrc')) .and. &
+            &.not. file_exists(string('coarse_pproc_nu.mrc')), 'recipe: a cutoff of 5 A or coarser writes the classical displays only')
+        ! without a mask: the unmasked classical display alone
+        call write_final_displays(string('nomask'), even, odd, mask, .false., c2, 50., .true., -50., .false., &
+            &bfac, source, fit_from, fit_to)
+        call assert_true(file_exists(string('nomask_pproc_unmasked.mrc')) .and. .not. file_exists(string('nomask_pproc.mrc')) &
+            &.and. .not. file_exists(string('nomask_pproc_nu.mrc')), 'recipe: without a mask the unmasked display alone')
+        call even%kill
+        call odd%kill
+        call mask%kill
+        call noise%kill
+    contains
+        subroutine read_vol( name, values )
+            character(len=*),  intent(in)  :: name
+            real, allocatable, intent(out) :: values(:,:,:)
+            type(image) :: v
+            call v%new([BOX2,BOX2,BOX2], SMPD)
+            call v%read(string(name))
+            values = v%get_rmat()
+            call v%kill
+        end subroutine read_vol
+    end subroutine test_final_recipe
 
     subroutine read_product(name, values)
         character(len=*), intent(in)               :: name
@@ -411,6 +523,77 @@ contains
         values = product%get_rmat()
         call product%kill
     end subroutine read_product
+
+    !> Ruling C1: a class-average volume (its vol_cavg entry, or a vol1 naming that file) is only low-passed: at its
+    !! FSC=0.143 resolution, or at lp=; no _pproc product is written.
+    subroutine test_class_average_lowpass( curve )
+        use simple_math_ft,       only: get_resarr
+        use simple_estimate_ssnr, only: get_resolution
+        real, intent(in) :: curve(:)
+        class(sp_project), allocatable :: cavg_project
+        real, allocatable :: res(:)
+        real              :: fsc05, fsc0143
+        print *, 'test_class_average_lowpass'
+        allocate(cavg_project)
+        call arr2file(curve, string('cavg_fsc.bin'))
+        call cavg_project%add_vol2os_out(string('pair.mrc'), SMPD, 1, 'vol_cavg', box=BOX)
+        call cavg_project%add_fsc2os_out(string('cavg_fsc.bin'), 1, BOX)
+        call cavg_project%update_projinfo(string('cavg.simple'))
+        call cavg_project%write(string('cavg.simple'))
+        res = get_resarr(BOX, SMPD)
+        call get_resolution(curve, res, fsc05, fsc0143)
+        call assert_true(fsc0143 > 2.*SMPD, 'the class-average curve crosses inside the band')
+        call check_lowpass('vol_cavg entry', 'imgkind', 'vol_cavg', fsc0143)
+        call check_lowpass('vol1 naming the class-average file', 'vol1', 'pair.mrc', fsc0143)
+        call check_lowpass('lp= given', 'imgkind', 'vol_cavg', 8., lp=8.)
+        call cavg_project%kill
+        call del_file('cavg.simple')
+        call del_file('cavg_fsc.bin')
+    contains
+        subroutine check_lowpass( name, key, val, lp_expected, lp )
+            character(len=*), intent(in) :: name, key, val
+            real,             intent(in) :: lp_expected
+            real, optional,   intent(in) :: lp
+            character(len=24), parameter :: PPROC_NAMES(4) = [character(len=24) :: 'pair_pproc.mrc', &
+                &'pair_pproc_nu.mrc', 'pair_pproc_unmasked.mrc', 'pair_pproc_nu_locres.mrc']
+            class(cmdline), allocatable :: cline
+            type(image)       :: ref
+            real, allocatable :: expected(:,:,:), actual(:,:,:)
+            integer           :: i
+            logical           :: silent, executed
+            do i = 1,size(PPROC_NAMES)
+                call del_file(trim(PPROC_NAMES(i)))
+            enddo
+            call del_file('pair_lp.mrc')
+            allocate(cline)
+            call cline%set('prg',      'postprocess')
+            call cline%set('projfile', 'cavg.simple')
+            call cline%set('state',    1)
+            call cline%set('nthr',     1)
+            call cline%set('mkdir',    'no')
+            call cline%set(key,        val)
+            if( present(lp) ) call cline%set('lp', lp)
+            executed = .false.
+            call exec_refine3D_commander('postprocess', cline, silent, executed)
+            call cline%kill
+            call assert_true(executed, 'postprocess dispatched for the '//name)
+            call assert_true(file_exists(string('pair_lp.mrc')), 'class-average low-pass written for the '//name)
+            do i = 1,size(PPROC_NAMES)
+                call assert_true(.not. file_exists(string(trim(PPROC_NAMES(i)))), &
+                    &'no '//trim(PPROC_NAMES(i))//' for the '//name)
+            enddo
+            call ref%new([BOX,BOX,BOX], SMPD)
+            call ref%read(string('pair.mrc'))
+            call ref%fft()
+            call ref%bp(0., lp_expected)
+            call ref%ifft()
+            expected = ref%get_rmat()
+            call ref%kill
+            call read_product('pair_lp.mrc', actual)
+            call assert_real(0., maxval(abs(actual-expected)), TOL*maxval(abs(expected)), &
+                &'the '//name//' is the plain low-pass at its limit')
+        end subroutine check_lowpass
+    end subroutine test_class_average_lowpass
 
     subroutine run_map( project, name, values, bfac, state_here, prefix, mirror, expect_nu, edge )
         class(sp_project), intent(inout)                      :: project

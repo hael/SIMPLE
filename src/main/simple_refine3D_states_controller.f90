@@ -721,7 +721,8 @@ contains
         use simple_defs_fname,      only: LP_SUFFIX, MRC_EXT
         use simple_fileio,          only: add2fbody
         use simple_refine3D_fnames, only: refine3D_state_vol_fname
-        use simple_solve3D_utils,   only: gen_ortho_reprojs4viz, write_solve3D_lowpass_snapshot
+        use simple_solve3D_utils,   only: gen_ortho_reprojs4viz
+        use simple_vol_pproc_policy, only: write_lowpass_volume
         use simple_string_utils,    only: int2str_pad
         class(refine3D_states_controller), intent(inout) :: self
         class(parameters),                 intent(in)    :: params
@@ -795,7 +796,7 @@ contains
                 if( .not. file_exists(gui_vol) ) cycle
                 gui_stage_vol = add2fbody(gui_vol, string(MRC_EXT), gui_stage_suffix)
                 gui_stage_lp  = add2fbody(gui_stage_vol, MRC_EXT, LP_SUFFIX)
-                call write_solve3D_lowpass_snapshot(gui_vol, gui_lp, gui_stage_lp, gui_smpd, box=gui_box)
+                call write_lowpass_volume(gui_vol, gui_lp, gui_stage_lp, gui_smpd, box=gui_box)
             enddo
             call gui_proj%read(params%projfile)
             call gen_ortho_reprojs4viz(params, gui_proj)

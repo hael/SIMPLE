@@ -49,7 +49,8 @@ Silent ones first: nothing reports these.
   inconsistent (operator masked, RHS not) or unregularised (until `regularize_finalized`). Solvent
   and atomic priors need `end_accum` (stop otherwise).
 - A volume and its `_support.txt` sidecar are one artifact (`copy/rename/remove_support_provenance`):
-  without it postprocess FSC-weights again; a stale one skips it.
+  without it postprocess FSC-weights again; a stale one skips it. A particle final's
+  `rec_final_stateNN` set has no sidecar: its record binds it by voxel digest (`simple_final_halfmaps`).
 - `begin_reference_set` before a state's volumes, `publish_reference_set` after all its products. Its
   list is exactly what refine3D_local stages (`stage_reference_derivatives`,
   `simple_refine3D_strategy.f90`), no more: change both together, or refine3D_local stops carrying

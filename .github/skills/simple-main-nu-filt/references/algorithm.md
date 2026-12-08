@@ -44,22 +44,24 @@ copied from the stashed pair.
 
 `postprocess` selects the cutoff field on the state's unregularized halves with a fresh density
 clamp. It applies one capped B-factor and FSC weighting to their average, then calls `nu_filter_vol`
-to apply the local Butterworth cutoffs to that single map; the cutoff field is not written. For a frozen
-PCG solve, PCG has already tapered the halves, so `_pproc_nu` preserves
-the filtered rim and sets voxels outside that support to zero.
+to apply the local Butterworth cutoffs to that single map; the cutoff field is not written. A particle
+final's NU display (`write_final_displays`) runs the same bank on the final's full-box halves capped at
+the corrected curve's crossing, with the final mask as clamp, on the average weighted by
+`sqrt(2c/(1+c))` and B from `final_bfac_fit` (no cap, no low-pass), and writes its cutoffs as
+`rec_final_stateNN_nu_locres.mrc` (`doc/policies/3D/final_delivery_policy.md`).
 
 ## Masks
 
 - The sphere of `mskdiam` is the only NU domain; callers never pass a density mask or a logical
   envelope as support.
 - All active automask modes use the lagged density envelope for iterative PCG support.
-  FSC uses the prior-free base halves directly. The NU filter writes the current pair's density
+  FSC uses the prior-free base halves directly (a particle final uses its corrected curve). The NU filter writes the current pair's density
   envelope as `automask3D_stateNN.mrc`. Under `automsk=density`, and as the `nu` fallback,
   this envelope clamps the filter background and multiplies the `_nu_filt` references.
 - `automsk=order` keeps the density clamp and derives `E` times the soft envelope of the ordered set
   (evidence margin at the guarded quantile over the observed density core, closed by the evidence
   envelope's morphology in Angstrom at the pair's sampling) from current evidence. Subtract the density
-  skirt median before applying it. The shared final PCG builds the order mask at native sampling for its solve support.
+  skirt median before applying it. A particle final builds no order mask: it solves on its own mask.
 - The order guard: the smallest fraction whose ordered voxels, less the components the envelope prunes, keep
   `NU_ORDER_KEEP` of the core's cross-half signal finer than the coarsest candidate (the composed halves minus
   that candidate's low-pass). It reads no NU label and no FSC resolution, on purpose: a micelle is as dense as
@@ -67,7 +69,8 @@ the filtered rim and sets voxels outside that support to zero.
   as resolved changes with the box. A pruned component moves the scan on; it does not turn the mask off.
 - The NU-evidence envelope (`nu_envmask3D_stateNN.mrc`, `write_nu_evidence_envmask`) is a
   diagnostic under `automsk=density`; under `automsk=nu`, when valid, it is the clamp and reference mask
-  and the `vol_msk` the final reconstruction registers (`simple_final_rec.f90`; density fallback). The shared final PCG uses the freshly built native evidence envelope as solve support. Which mask plays which role is decided in `nonuniform_filter_state`.
+  and the reference mask. A particle final registers its density mask as `vol_msk` under every
+  `automsk` and builds no evidence envelope. Which mask plays which role is decided in `nonuniform_filter_state`.
 - An envelope-constrained base pair (PCG density support) gets a Euclidean null shell
   (`set_nu_evidence_null_shell`: labels free on the density envelope, null statistics on its
   dilation ring).

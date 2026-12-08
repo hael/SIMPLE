@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Clean all *_solve3D directories in the current working directory: everything is removed
-# except the patterns in KEEP below and the project files (*.simple).
+# except the patterns in KEEP below and the project files (*.simple). The rec_final_* rows are the
+# particle final's set (doc/policies/3D/final_delivery_policy.md).
 # Dry run unless -x is given.   usage: clean_solve3D_dirs.sh [-x]
 set -euo pipefail
 shopt -s nullglob
@@ -9,7 +10,6 @@ KEEP=(
   '*.simple'
   'fsc_state*_iter*.pdf'
   'RESOLUTION_STATE*_ITER*'
-  'RESOLUTION_FINAL_STATE*'
   'orientations_distribution_state*.jpg'
   'orthogonal_reprojs_state*.jpg'
   'prob_posterior_iter*_part*.txt'
@@ -39,24 +39,17 @@ KEEP=(
   'recvol_state??_iter*_pproc_nu.mrc'
   'recvol_state??_stage??*.mrc'
   'rec_final_state??.mrc'
-  'rec_final_state??_nu_locres.mrc'
   'rec_final_state??_even.mrc'
   'rec_final_state??_odd.mrc'
-  'rec_final_state??_even_unfil.mrc'
-  'rec_final_state??_odd_unfil.mrc'
-  'rec_final_state??_fullbox_even_unfil.mrc'
-  'rec_final_state??_fullbox_odd_unfil.mrc'
-  'rec_final_state??_automsk_even_unfil.mrc'
-  'rec_final_state??_automsk_odd_unfil.mrc'
-  'rec_final_state??_fsc_density_mask.mrc'
-  'rec_final_state??_automsk_window.mrc'
+  'rec_final_state??_mask.mrc'
   'rec_final_state??_fsc.tsv'
-  'rec_final_state??_raw_lp.mrc'
+  'rec_final_state??_pproc_unmasked.mrc'
   'rec_final_state??_pproc.mrc'
+  'rec_final_state??_pproc_mirr.mrc'
+  'rec_final_state??_pproc_nu_unmasked.mrc'
   'rec_final_state??_pproc_nu.mrc'
   'rec_final_state??_pproc_nu_mirr.mrc'
-  'rec_final_state??_pproc_mirr.mrc'
-  'rec_final_state??_support.txt'
+  'rec_final_state??_nu_locres.mrc'
 )
 
 execute=0

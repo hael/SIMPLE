@@ -2,7 +2,7 @@
 
 Implemented in `56f985f9e` on 2026-12-07 and moved to `completed/` the same day with nothing open. The source findings describe the pre-change tree at `9d5586da0`. [Build and test results](#implementation-and-verification)
 
-Planned 2026-12-07, not implemented: [final_delivery_postprocessing.md](../planned/final_delivery_postprocessing.md) supersedes the three-FSC report, the separate automsk pair and the file names of this note (one phase-randomization-corrected FSC on the full-box pair, one density mask). This note describes the code until that plan lands.
+Superseded on 2026-12-08 by [final_delivery_postprocessing.md](final_delivery_postprocessing.md), implemented through its Phase 5: one phase-randomization-corrected FSC on the full-box pair, one density mask that is also the solve support, and the output set of [final_delivery_policy.md](../../policies/3D/final_delivery_policy.md). The three-FSC report, the separate automsk pair and the file names below are this note's record, not the code.
 
 ## Delivery contract
 

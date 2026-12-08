@@ -154,7 +154,8 @@ shifts, state assignments, half assignments, CTF parameters, phase shifts and
 Neither objective weights the shells by a noise spectrum (section 8).
 `mskdiam` supplies the spherical fallback support and `pgrp` is applied by
 coordinate replication. `automsk=density|nu|order` selects the conservative
-density envelope during refinement. The shared final solve selects its support at native sampling (section 3).
+density envelope during refinement. A particle final solves on its own mask
+([final_delivery_policy.md](final_delivery_policy.md)).
 
 Under `m_estimator=flex` the project's state weight set replaces the hard state
 labels (2026-10-07). The set decides which states a particle is a member of
@@ -418,13 +419,11 @@ The original-sampling final reconstructions launched by `solve3D` and
 five; a larger user-supplied `maxits_rec` remains in force. An explicit
 positive `rtol` may still stop a converged solve earlier. Ordinary refinement
 iterations keep the default budget of two iterations from a state-free start
-(the calibrated regime). For a shared final reconstruction with `automsk=nu|order`,
-the master first solves a spherical pair at native sampling with the refinement
-budget. The native NU bank derives the selected envelope, with native density
-as fallback. Both the final base solve and its optional replay use this fixed
-support. The FSC report identifies the actual base support for each state.
+(the calibrated regime). The support, curve, displays and B-factor of a
+particle final are [final_delivery_policy.md](final_delivery_policy.md); the
+rest of this subsection is the iterations' and standalone `postprocess`'s.
 
-Automatic final-map sharpening estimates its Guinier B-factor from the
+Automatic map sharpening estimates its Guinier B-factor from the
 unregularized half-pair average (`_even_unfil/_odd_unfil`) between
 `HPLIM_GUINIER` = 10 A (2026-09-26, RELION's `autob_lowres` default; was
 20 A) and the FSC=0.143 cutoff. That average is density-windowed before the
@@ -438,10 +437,8 @@ copy. Display support is applied after filtering. The shipped
 regularized map is B-sharpened and Butterworth-filtered at the cutoff with
 no second FSC weighting, since its ML prior already shrank each shell by
 about its FSC (support-provenance `solve_kind=regularized`; refine3D policy,
-final sharpening). The raw reconstruction and halves retain their estimator support. The three
-filtered displays use the active window. A frozen native solve already
-supplied its taper, so each display preserves the filtered rim at every positive
-weight and clips exterior leakage to zero. The final raw low-pass diagnostic
+final sharpening). The raw reconstruction and halves retain their estimator support. The
+filtered displays use the active window. A class-average final's raw low-pass diagnostic
 uses `_raw_lp`. The classical no-B display `_lp` is written by standalone
 `postprocess` only, never by a reconstruction.
 
@@ -954,8 +951,9 @@ everything but the estimator; gridding was removed on 2026-12-02. What it set an
   since 2026-09-26 postprocess reads the kind to skip its FSC weighting on
   ML-regularized maps);
 - `evaluate_halfmap_pair` masks nothing and applies no phase-randomization
-  correction; the support kind is logged as `>>> FSC MODE`;
-- `postprocess` clips displays to frozen support and applies independent display weights after filtering;
+  correction; the support kind is logged as `>>> FSC MODE` (a particle final's
+  curve is corrected: [final_delivery_policy.md](final_delivery_policy.md));
+- `postprocess` applies independent display weights after filtering;
 - the PCG support is a hard solve domain plus one soft window (review
   2026-09-09, finding 4.2): `set_window_sphere` (in `simple_rec_lattice`, the
   geometry and support layer shared with the FLEX PCG operator) builds the

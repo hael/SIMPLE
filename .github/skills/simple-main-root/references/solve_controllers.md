@@ -7,9 +7,10 @@ The workflow rules are in `doc/policies/3D/solve3D_policy.md` (section 3: the st
 
 - `simple_solve3D_utils.f90`: the run state (module variables), the entry helpers
   (`prep_class_command_lines`, `set_symmetry_class_vars`, the `lpinfo` set-up) and helpers used
-  outside solve3D: `gen_ortho_reprojs4viz`, `write_solve3D_lowpass_snapshot`,
-  `configure_final_rec_solve_budget`, `write_final_rec_outputs` (by `simple_final_rec`, the refine3D
-  commanders, `simple_refine3D_states_controller`, SINGLE's `autorefine3D_nano`).
+  outside solve3D: `gen_ortho_reprojs4viz`,
+  `configure_final_rec_solve_budget`, `write_final_rec_outputs` (by `calc_final_rec`,
+  `calc_final_rec_addon` and `exec_solve3D_cavgs`; at a particle final it copies nothing and only
+  removes the `rec_final_stateSS` names outside the set, `remove_stale_final_names`).
 - `simple_solve3D_controller.f90` (a submodule of the above): the ladder (`NSTAGES`, `MAXITS`,
   `NSPACE`, the stage constants) and `set_cline_refine3D`.
 - `simple_solve2D_controller.f90`: `stage_params`, the stage count, `set_cline_refine2D_stage`, the

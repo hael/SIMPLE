@@ -609,11 +609,11 @@ contains
     !! refinement: a solve at fixed iterations skips the exit iteration's preconditioner application, which
     !! only serves MRES (reported for the iteration before); the final reconstruction calls without it.
     subroutine rec3D_master_exec( params, build, cline, nu_align_lps, bench, refinement, deliver_display )
-        use simple_final_halfmaps, only: stage_final_fsc
+        use simple_final_halfmaps, only: final_measurement, build_final_mask, final_window_on_mask
         use simple_frozen_accum,         only: frozen_accum
         use simple_nu_state_filter,      only: nu_iteration_display
         use simple_postprocess_strategy, only: postprocess_volume_from_files
-        use simple_vol_pproc_policy,     only: remove_display_products
+        use simple_vol_pproc_policy,     only: remove_display_products, state_envelope_fname
         type(parameters),         target, intent(inout)   :: params
         type(builder),            intent(inout)           :: build
         class(cmdline),           intent(inout)           :: cline
@@ -628,7 +628,8 @@ contains
         logical                          :: l_want_display, l_classical, l_live_display
         type(string)                     :: display_stem
         type(halfmap_diagnostics_result) :: hm_diag
-        real,             allocatable    :: fsc(:), res0143s(:), res05s(:), cfars(:), align_lps(:)
+        type(final_measurement)          :: final_meas
+        real,             allocatable    :: fsc(:), fsc_base(:), res0143s(:), res05s(:), cfars(:), align_lps(:)
         real,             allocatable    :: realized_fractions(:), update_weights(:), chain_weights(:), current_scales(:)
         integer,          allocatable    :: nrep(:), nsmp(:), rep_rows(:), smp_rows(:), rec_rows(:)
         real,             allocatable    :: rnrep(:), rnsmp(:) !< N(s), n(s) of the population rule: applied masses
@@ -648,10 +649,10 @@ contains
         type(distributed_half_job), target :: even_job, odd_job
         type(image_msk)                  :: state_support_msk, density_mask
         logical                          :: iteration_fsc, startup_fsc, sphere_replay, certify_curve
-        logical                          :: base_matches_final_window
+        logical                          :: l_final_snapshot, l_final_prior_c
         logical                          :: l_state_support, l_base_support_constrained, l_nu_base_constrained
         logical                          :: l_has_updates, l_sample_seed, l_chain_carry, l_even_chain, l_odd_chain
-        logical                          :: l_shipped_support_constrained, l_native_support, l_final_halfmaps
+        logical                          :: l_shipped_support_constrained, l_final_halfmaps
         ! atm_prior=yes: the prior shared by both half operators, its strength and the products of the current state
         type(rec_atomic_prior), target      :: atm_prior
         type(image)                         :: atm_res
@@ -668,7 +669,6 @@ contains
         allocate(even_job%recop, odd_job%recop, even_job%result, odd_job%result)
         l_final_halfmaps = .false.
         if( cline%defined('final_halfmaps') ) l_final_halfmaps = cline%get_carg('final_halfmaps') == 'yes'
-        l_native_support = cline%defined('native_support')
         l_refinement = .false.
         if( present(refinement) ) l_refinement = refinement
         startup_fsc = .false.
@@ -863,11 +863,10 @@ contains
             chain_mass    = 0.0_dp
             chain_contrib = 0
             l_atm_resolved = .false.
-            if( startup_fsc )then
+            if( startup_fsc .or. l_final_halfmaps )then
+                ! a final's window is chosen once the full-box pair exists (solve_final_pairs); its reduction is window-free
                 l_state_support = .false.
                 state_support_kind = 'sphere'
-            else if( l_native_support )then
-                call build_native_final_support()
             else
                 if( L_BENCH_GLOB ) t_bench = tic()
                 call build_rec_state_support(params, state, state_support_msk, l_state_support, state_support_kind)
@@ -875,7 +874,8 @@ contains
             endif
             l_base_support_constrained = l_state_support
             base_support_kind = state_support_kind
-            base_matches_final_window = .true. ! the base window ships unless ML installs a new one
+            l_final_snapshot = .false.
+            l_final_prior_c  = .false.
             sphere_replay = iteration_fsc .and. l_base_support_constrained
             call reduce_solve_state_pair(state, half_even, half_odd, n_even, n_odd, 'base', &
                 &atm_even=atm_even, atm_odd=atm_odd)
@@ -911,16 +911,26 @@ contains
                 state_carried(state) = .true.
                 cycle
             endif
+            if( l_final_halfmaps ) call solve_final_pairs()
             fname_fsc = refine3D_fsc_fname(state)
             t_state_phase = tic()
             if( .not. sphere_replay ) call calculate_rec_state_diagnostics(state, 'DISTRIBUTED', half_even, &
                 &half_odd, hm_diag, base_support_kind)
+            fsc_base        = hm_diag%fsc
             fsc             = hm_diag%fsc
             res0143s(state) = hm_diag%res_fsc0143
             res05s(state)   = hm_diag%res_fsc05
             cfars(state)    = hm_diag%cfar
-            if( .not. startup_fsc .and. params%oritype == 'ptcl3D' .and. .not. l_native_support ) &
-                &call begin_reference_set(refine3D_state_vol_fname(state))
+            if( l_final_halfmaps )then
+                ! the corrected curve of the full-box pair is the final's curve; cfar stays the base pair's
+                fsc = final_meas%get_corrected()
+                call get_resolution(fsc, hm_diag%res, res05s(state), res0143s(state))
+                ! absent crossings take the half-map diagnostics' floor, as the iterations' do
+                res05s(state)   = max(res05s(state),   2. * params%smpd_crop)
+                res0143s(state) = max(res0143s(state), 2. * params%smpd_crop)
+                call final_meas%log_check(fsc_base)
+            endif
+            if( .not. startup_fsc .and. params%oritype == 'ptcl3D' ) call begin_reference_set(refine3D_state_vol_fname(state))
             call del_file(fname_fsc//'.sphere')
             call arr2file(fsc,fname_fsc)
             certify_curve = params%oritype == 'ptcl3D' .and. .not. l_final_halfmaps .and. &
@@ -933,9 +943,11 @@ contains
                 call half_odd%kill
                 cycle
             endif
-            fname_restxt = resolve_rec_fsc_txt_fname(params, cline, state)
-            call write_halfmap_diagnostics(hm_diag, fname_restxt)
-            call fname_restxt%kill
+            if( .not. l_final_halfmaps )then
+                fname_restxt = resolve_rec_fsc_txt_fname(params, cline, state)
+                call write_halfmap_diagnostics(hm_diag, fname_restxt)
+                call fname_restxt%kill
+            endif
             time_fsc_output = real(toc(t_state_phase),dp)
             if( deliver_display .and. .not. l_refinement ) call remove_display_products(display_stem,.false.)
             fname_even = refine3D_state_halfvol_fname(state, 'even')
@@ -944,7 +956,16 @@ contains
             call merged%copy(half_even)
             call merged%add(half_odd)
             call merged%mul(0.5)
-            if( params%l_ml_reg .and. .not. l_state_support .and. rec_density_support_enabled(params) )then
+            if( l_final_halfmaps )then
+                ! the working set's matching mask is M (absent without a usable one, and under automsk=no)
+                if( rec_density_support_enabled(params) .and. final_meas%has_mask() )then
+                    call final_meas%get_mask(density_mask)
+                    call density_mask%write(string(AUTOMASK_FBODY//int2str_pad(state,2)//MRC_EXT), del_if_exists=.true.)
+                    call density_mask%kill
+                else
+                    call del_file(string(AUTOMASK_FBODY//int2str_pad(state,2)//MRC_EXT))
+                endif
+            else if( params%l_ml_reg .and. .not. l_state_support .and. rec_density_support_enabled(params) )then
                 if( L_BENCH_GLOB ) t_bench = tic()
                 call build_rec_density_support(params, state, merged, state_support_msk, 'current base pair')
                 if( L_BENCH_GLOB ) bt%rt_support = bt%rt_support + toc(t_bench)
@@ -969,8 +990,15 @@ contains
             time_map_output = real(toc(t_state_phase),dp)
             if( params%l_ml_reg )then
                 ! The ordinary global-ML replay starts from the prior-free pair.
-                call reduce_solve_state_pair(state, ml_even, ml_odd, n_even, n_odd, 'ml', fsc, &
-                    &half_even, half_odd)
+                if( l_final_halfmaps )then
+                    ! decision 15: c on the window M, the base pair's own curve on the sphere
+                    l_final_prior_c = l_state_support
+                    call reduce_solve_state_pair(state, ml_even, ml_odd, n_even, n_odd, 'ml', &
+                        &merge(fsc, fsc_base, l_final_prior_c), half_even, half_odd)
+                else
+                    call reduce_solve_state_pair(state, ml_even, ml_odd, n_even, n_odd, 'ml', fsc, &
+                        &half_even, half_odd)
+                endif
                 call merged%kill
                 call merged%copy(ml_even)
                 call merged%add(ml_odd)
@@ -1000,16 +1028,14 @@ contains
             ! the sidecar follows the published map, never precedes it
             if( params%l_ml_reg )then
                 call write_support_provenance(fname_vol, l_shipped_support_constrained, 'regularized', shipped_support_kind, &
-                    &current_density=l_state_support .and. .not. l_base_support_constrained, frozen=l_native_support .and. l_base_support_constrained)
+                    &current_density=l_state_support .and. .not. l_base_support_constrained)
             else if( l_atm_resolved )then
                 call write_support_provenance(fname_vol, l_shipped_support_constrained, 'base', shipped_support_kind, &
-                    &atomic_prior=atomic_prior_provenance(), frozen=l_native_support .and. l_base_support_constrained)
+                    &atomic_prior=atomic_prior_provenance())
             else
-                call write_support_provenance(fname_vol, l_shipped_support_constrained, 'base', shipped_support_kind, &
-                    &frozen=l_native_support .and. l_base_support_constrained)
+                call write_support_provenance(fname_vol, l_shipped_support_constrained, 'base', shipped_support_kind)
             endif
             time_map_output = time_map_output + real(toc(t_state_phase),dp)
-            if( l_final_halfmaps ) call measure_final_pairs()
             display_mask_kind = trim(params%automsk)
             if( params%l_nonuniform )then
                 ! NU competition: the bank from the current base pair, the ML pair as the
@@ -1038,10 +1064,9 @@ contains
                 call nonuniform_filter_state(params, state, half_even, half_odd, &
                     &ml_even, ml_odd, nu_aux_member(params), &
                     &res0143s(state), fname_vol, eonames, align_lps(state), timings=bt%nu, &
-                    &base_support=state_support_msk, l_base_constrained=l_nu_base_constrained, use_final_support=l_native_support, &
+                    &base_support=state_support_msk, l_base_constrained=l_nu_base_constrained, &
                     &display=display, shipped=merged, support_kind=display_mask_kind)
                 if( params%automsk == 'no' ) display_mask_kind = 'no'
-                if( l_native_support ) display_mask_kind = shipped_support_kind
                 if( allocated(display) ) deallocate(display)
                 time_nu_filter = real(toc(t_state_phase),dp)
             endif
@@ -1051,14 +1076,24 @@ contains
             call hm_diag%kill
             eonames(1) = fname_even
             eonames(2) = fname_odd
+            if( l_final_halfmaps ) call remove_iteration_nu_products()
             call publish_reference_set(params, build%spproj, build%spproj_field, state, fname_vol, &
                 &eonames, fname_fsc, align_lps(state))
             if( l_classical .and. .not. l_live_display )then
-                call postprocess_volume_from_files(fname_vol,fname_fsc,params%box_crop,params%smpd_crop,params,cline, &
-                    &state,.not. l_refinement .and. .not. params%l_nonuniform,display_stem,display_mask_kind,l_refinement,write_lp=.false.)
+                if( l_final_halfmaps )then
+                    call write_final_state_displays()
+                else
+                    call postprocess_volume_from_files(fname_vol,fname_fsc,params%box_crop,params%smpd_crop,params,cline, &
+                        &state,.not. l_refinement .and. .not. params%l_nonuniform,display_stem,display_mask_kind,l_refinement,write_lp=.false.)
+                endif
             endif
             if( l_classical .and. params%l_nonuniform .and. .not. l_live_display ) write(logfhandle,'(A)') &
                 &log_item('NU DISPLAY', 'state '//int2str(state)//' skipped: no usable FSC resolution')
+            ! the record binds the products above: staged last
+            if( l_final_halfmaps )then
+                call final_meas%stage(fname_vol, merged)
+                call final_meas%kill
+            endif
             call write_output_diagnostics(state, 'distributed', time_map_output, time_fsc_output, time_nu_filter)
             if( L_BENCH_GLOB )then
                 bt%rt_map_output  = bt%rt_map_output + time_map_output
@@ -1146,27 +1181,79 @@ contains
 
     contains
 
-        subroutine measure_final_pairs()
-            type(image) :: full_even, full_odd, supported_even, supported_odd
-            integer :: ne, no, ne_auto, no_auto
-            call reduce_solve_state_pair(state,full_even,full_odd,ne,no,'fullbox')
-            if( min(ne,no) <= 0 ) THROW_HARD('incomplete full-box final pair')
-            if( .not. base_matches_final_window )then
-                call reduce_solve_state_pair(state,supported_even,supported_odd,ne_auto,no_auto,'automsk')
-                if( ne_auto /= ne .or. no_auto /= no ) THROW_HARD('final pair populations differ')
-                call stage_final_fsc(params,state,full_even,full_odd,supported_even,supported_odd,&
-                    &state_support_msk,shipped_support_kind)
-                call supported_even%kill
-                call supported_odd%kill
-            else
-                call stage_final_fsc(params,state,full_even,full_odd,half_even,half_odd,&
-                    &state_support_msk,shipped_support_kind,hm_diag)
-            endif
+        !> A particle final's displays (decisions 17 and 18) from the inputs its record binds, under the final stem;
+        !! their B goes to the record
+        subroutine write_final_state_displays()
+            use simple_vol_pproc_policy, only: write_final_displays
+            type(image)  :: e, o, m
+            type(string) :: source
+            real         :: b, fit_from, fit_to
+            call final_meas%display_inputs(e, o, m)
+            ! at nthr, not the master's count: a postprocess replay at nthr rewrites the NU display byte for byte
+            !$ call omp_set_num_threads(params%nthr)
+            call write_final_displays(string(FINAL_STATE_FBODY//int2str_pad(state,2)), e, o, m, final_meas%has_mask(), &
+                &fsc, params%mskdiam, cline%defined('bfac'), params%bfac, .not. cline%defined('mirr') .or. params%mirr /= 'no', &
+                &b, source, fit_from, fit_to)
+            !$ call omp_set_num_threads(rec_master_nthreads)
+            call final_meas%set_display(b, source, fit_from, fit_to)
+            call e%kill
+            call o%kill
+            call m%kill
+        end subroutine write_final_state_displays
+
+        !> A particle final (decision 16): the full-box pair from the base reduction's snapshot, M and the four
+        !! curves of the full-box pair, the window (M, or the sphere), then the base pair from the same snapshot
+        !! on that window. No particle is read again.
+        subroutine solve_final_pairs()
+            type(image)       :: full_even, full_odd, avg, mask
+            character(len=16) :: origin
+            integer           :: ne, no
+            call reduce_solve_state_pair(state, full_even, full_odd, ne, no, 'fullbox')
+            if( ne /= n_even .or. no /= n_odd ) THROW_HARD('full-box final pair populations differ from the reduction')
+            call avg%copy(full_even)
+            call avg%add(full_odd)
+            call avg%mul(0.5)
+            call build_final_mask(params, avg, mask, origin)
+            call avg%kill
+            call final_meas%measure(params, state, full_even, full_odd, mask, origin)
             call full_even%kill
             call full_odd%kill
+            call mask%kill
+            call state_support_msk%kill_bimg
+            if( final_window_on_mask(params%automsk, origin, final_meas%has_mask()) )then
+                call final_meas%get_mask(state_support_msk)
+                l_state_support    = .true.
+                state_support_kind = 'density'
+                if( trim(origin) == 'explicit' ) state_support_kind = 'explicit'
+            else
+                l_state_support    = .false.
+                state_support_kind = 'sphere'
+            endif
+            l_base_support_constrained = l_state_support
+            base_support_kind = state_support_kind
+            write(logfhandle,'(A)') log_item('FINAL PCG SUPPORT', 'state '//int2str(state)//', '// &
+                &trim(state_support_kind)//' window for the base and regularized pairs')
+            call reduce_solve_state_pair(state, half_even, half_odd, n_even, n_odd, 'base', &
+                &atm_even=atm_even, atm_odd=atm_odd)
             call del_file(final_raw_file(state,'even'))
             call del_file(final_raw_file(state,'odd'))
-        end subroutine measure_final_pairs
+        end subroutine solve_final_pairs
+
+        !> A final runs no NU filter: the NU references, cutoff map and envelopes the last iteration left beside
+        !! the state's maps would otherwise pass for the final's
+        subroutine remove_iteration_nu_products()
+            type(string) :: stale(6)
+            integer :: i
+            stale(1) = add2fbody(fname_vol,  MRC_EXT, NUFILT_SUFFIX)
+            stale(2) = add2fbody(fname_even, MRC_EXT, NUFILT_SUFFIX)
+            stale(3) = add2fbody(fname_odd,  MRC_EXT, NUFILT_SUFFIX)
+            stale(4) = add2fbody(fname_vol,  MRC_EXT, NULOCRES_SUFFIX)
+            stale(5) = state_envelope_fname('nu',    state)
+            stale(6) = state_envelope_fname('order', state)
+            do i = 1,size(stale)
+                if( file_exists(stale(i)) ) call del_file(stale(i))
+            enddo
+        end subroutine remove_iteration_nu_products
 
         function final_raw_file(s,half) result(fname)
             integer, intent(in) :: s
@@ -1174,45 +1261,6 @@ contains
             type(string) :: fname
             fname = refine3D_state_vol_fbody(s)//'_final_'//trim(half)//'.raw'
         end function final_raw_file
-
-        !> Derive one state's support entirely from this native accumulation. No artifact or
-        !! cutoff from the preceding refinement participates, even when its box was already native.
-        subroutine build_native_final_support()
-            type(image)                      :: seed_even, seed_odd, aux_even, aux_odd
-            type(halfmap_diagnostics_result) :: diag
-            integer(timer_int_kind) :: t_support
-            integer :: nseed_even, nseed_odd, final_budget
-            call state_support_msk%kill_bimg
-            l_state_support = .false.
-            state_support_kind = 'sphere'
-            write(logfhandle,'(A)') log_item('FINAL PCG SUPPORT', 'building '//trim(params%automsk)//&
-                &' from native spherical halves, state '//int2str(state))
-            final_budget = params%maxits_rec
-            params%maxits_rec = cline%get_iarg('native_support')
-            call reduce_solve_state_pair(state, seed_even, seed_odd, nseed_even, nseed_odd, 'support')
-            params%maxits_rec = final_budget
-            if( min(nseed_even, nseed_odd) > 0 )then
-                if( L_BENCH_GLOB ) t_support = tic()
-                call evaluate_halfmap_pair(state, seed_even, seed_odd, diag, 'sphere', with_cfar=.false.)
-                if( L_BENCH_GLOB ) bt%rt_support = bt%rt_support + toc(t_support)
-                if( nu_aux_member(params) )then
-                    call reduce_solve_state_pair(state, aux_even, aux_odd, nseed_even, nseed_odd, 'supp_ml', &
-                        &diag%fsc, seed_even, seed_odd)
-                endif
-                if( L_BENCH_GLOB ) t_support = tic()
-                if( params%oritype == 'ptcl3D' ) call begin_reference_set(refine3D_state_vol_fname(state))
-                call nonuniform_filter_state(params, state, seed_even, seed_odd, aux_even, aux_odd, &
-                    &nu_aux_member(params), diag%res_fsc0143, &
-                    &support_out=state_support_msk, support_kind=state_support_kind)
-                if( L_BENCH_GLOB ) bt%rt_support = bt%rt_support + toc(t_support)
-                l_state_support = .true.
-                write(logfhandle,'(A)') log_item('FINAL PCG SUPPORT', 'state '//int2str(state)//', native '//&
-                    &trim(state_support_kind)//' envelope constrains base and replay')
-            endif
-            call diag%kill
-            call seed_even%kill
-            call seed_odd%kill
-        end subroutine build_native_final_support
 
         !> Population-rule weights of one state's chain pair (class-average and
         !! reconstruct3D partials note, Section 4.1). The chain's represented
@@ -1791,10 +1839,6 @@ contains
                     &THROW_HARD('distributed PCG regularized pair requires both base half maps')
                 call prepare_distributed_half_job(state_here, 0, 'even', solve_kind, even_job, &
                     &fsc_prior, warm_even)
-                ! Both halves used the same base window. The even operator now has the
-                ! final ML window and the odd operator still holds the base window.
-                if( l_final_halfmaps .and. solve_kind == 'ml' ) &
-                    &base_matches_final_window = even_job%recop%same_window(odd_job%recop)
                 call prepare_distributed_half_job(state_here, 1, 'odd', solve_kind, odd_job, &
                     &fsc_prior, warm_odd)
             else
@@ -1802,9 +1846,10 @@ contains
                     &THROW_HARD('distributed PCG base solve cannot take replay warm starts')
                 call prepare_distributed_half_job(state_here, 0, 'even', solve_kind, even_job)
                 call prepare_distributed_half_job(state_here, 1, 'odd', solve_kind, odd_job)
-                if( solve_kind == 'fullbox' .or. solve_kind == 'automsk' )then
-                    call restore_final_half(even_job)
-                    call restore_final_half(odd_job)
+                if( solve_kind == 'fullbox' .or. (solve_kind == 'base' .and. l_final_snapshot) )then
+                    ! a final's pairs replay the base reduction's snapshot (solve_final_pairs)
+                    call restore_final_half(even_job, solve_kind == 'base' .and. params%l_ml_reg)
+                    call restore_final_half(odd_job,  solve_kind == 'base' .and. params%l_ml_reg)
                     if( L_BENCH_GLOB )then
                         bt%final_replay_pairs = bt%final_replay_pairs + 1
                         bt%final_pair_scratch_bytes = max(bt%final_pair_scratch_bytes,even_job%raw_bytes+odd_job%raw_bytes)
@@ -1816,6 +1861,13 @@ contains
                     if( solve_kind == 'base' .and. l_frozen_seed .and. .not. params%l_trail_rec ) &
                         &call frozen_ctx%publish_set(state_here, params%box_crop, params%smpd_crop)
                     if( solve_kind == 'base' .and. l_frozen_carry ) call carry_ctx%publish_set(state_here, params%box_crop, params%smpd_crop)
+                    if( l_final_halfmaps .and. solve_kind == 'base' )then
+                        ! a final's base reduction stops at its snapshot; its pairs are solved by solve_final_pairs
+                        l_final_snapshot = .true.
+                        n_even_here = even_job%nptcls + even_job%nfrozen
+                        n_odd_here  = odd_job%nptcls  + odd_job%nfrozen
+                        return
+                    endif
                 endif
             endif
             ! with a frozen term: the union's contributors
@@ -2031,12 +2083,9 @@ contains
                     call job%recop%add_raw_accum(fname, job%state, job%eo, part_here, params%nparts, &
                         &provenance, n_part, mass=part_mass, wset_id=part_wset_id, rt_sum=rt_sum_part)
                     if( any(part_wset_id /= wset_id) ) THROW_HARD('a raw PCG part belongs to another state weight set')
-                    ! The native support prepass leaves each part for the final base reduction.
-                    if( job%solve_kind /= 'support' )then
-                        !$omp critical(rec_raw_file_access)
-                        call del_file(fname)
-                        !$omp end critical(rec_raw_file_access)
-                    endif
+                    !$omp critical(rec_raw_file_access)
+                    call del_file(fname)
+                    !$omp end critical(rec_raw_file_access)
                     job%nptcls   = job%nptcls   + n_part
                     job%mass     = job%mass     + part_mass
                     job%time_sum = job%time_sum + rt_sum_part
@@ -2122,12 +2171,15 @@ contains
             if( l_final_halfmaps .and. job%solve_kind == 'base' )then
                 call job%recop%write_raw_accum(final_raw_file(state_here,job%half),state_here,eo_here,1,1,&
                     &job%nptcls + job%nfrozen,provenance,mass=job%mass + job%mass_frozen,wset_id=wset_id)
+                call job%recop%kill
+                return
             endif
             call finalize_cold_half(job, params%l_ml_reg)
         end subroutine close_distributed_half_job
 
-        subroutine restore_final_half(job)
+        subroutine restore_final_half(job, keep_for_ml)
             type(distributed_half_job), intent(inout) :: job
+            logical,                    intent(in)    :: keep_for_ml
             type(string) :: fname
             integer(int64) :: saved_id(2)
             integer(timer_int_kind) :: start
@@ -2146,7 +2198,7 @@ contains
                 bt%rt_sum = bt%rt_sum + job%time_sum
                 bt%rt_read = bt%rt_read + max(0._dp,job%time_reduce-job%time_sum)
             endif
-            call finalize_cold_half(job,.false.)
+            call finalize_cold_half(job,keep_for_ml)
         end subroutine restore_final_half
 
         subroutine finalize_cold_half(job,keep_for_ml)
@@ -2197,6 +2249,7 @@ contains
             if( L_BENCH_GLOB ) t_phase = tic()
             call set_rec_solve_support(job%recop, params, state_support_msk, l_state_support)
             if( L_BENCH_GLOB ) bt%rt_op_setup = bt%rt_op_setup + toc(t_phase)
+            if( l_final_halfmaps ) call check_final_prior_window(job)
             t_phase = tic()
             call job%recop%set_ml_prior(fsc_prior, params%tau, params%hp)
             job%band_shell = get_find_at_crit(fsc_prior, 0.143)
@@ -2212,6 +2265,31 @@ contains
             job%l_nonzero = .false.
             job%ready = .true.
         end subroutine prepare_regularized_half_job
+
+        !> decision 15 on the operator: the corrected curve goes only to a pair whose window is M voxel for voxel;
+        !! the curve taken is logged with the window's and M's digests
+        subroutine check_final_prior_window( job )
+            use simple_final_halfmaps, only: final_voxel_digest
+            type(distributed_half_job), intent(inout) :: job
+            real, allocatable :: window(:,:,:)
+            type(image)       :: win
+            logical           :: l_match
+            character(len=24) :: wdigest
+            window  = job%recop%get_window()
+            l_match = final_meas%window_is_mask(window)
+            if( l_final_prior_c .and. .not. l_match ) &
+                &THROW_HARD('the corrected FSC would go to a regularized pair on another window than the final mask')
+            wdigest = 'sphere'
+            if( allocated(window) )then
+                call win%new([params%box_crop,params%box_crop,params%box_crop], params%smpd_crop)
+                call win%set_rmat(window, .false.)
+                write(wdigest,'(I0)') final_voxel_digest(win)
+                call win%kill
+            endif
+            write(logfhandle,'(A)') log_item('FINAL ML PRIOR', 'state '//int2str(job%state)//' '//trim(job%half)//': '// &
+                &trim(merge('corrected curve c   ', 'base pair own curve ', l_final_prior_c))//', window digest '// &
+                &trim(wdigest)//', mask digest '//trim(final_meas%mask_digest_text()))
+        end subroutine check_final_prior_window
 
         !> bench: one raw accumulator about to be read into job's reduction, and its size
         subroutine add_raw_read_size( fname, job )

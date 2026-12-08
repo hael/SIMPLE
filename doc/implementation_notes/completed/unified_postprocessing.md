@@ -4,7 +4,7 @@ Implemented on `master` against `31d79f680`, 2026-12-06. Standalone and final de
 
 Left open, and not taken by the plan named below because it leaves iterations alone: (1) the comparison of an iteration's NU display with a fresh standalone selection is recorded for the spherical route and for one two-state refinement, not for each row of the [mask table of phase 2](#2-extend-the-verified-iteration-path-to-active-masks) (`density`, `nu` and `order` with their fallbacks), and no automated test makes it; (2) the production-sized cost measurement of [phase 4](#4-decide-the-iteration-default-from-production-sized-measurements) was not run, and the default it was to inform was set by the ruling above.
 
-Planned 2026-12-07, not implemented: [final_delivery_postprocessing.md](../planned/final_delivery_postprocessing.md) supersedes the final-delivery parts of this note (the frozen display mask, the native bank reuse, the B fit and the display sources of a particle final, and for the final the retirement of the display cutoff map). The iteration and standalone contracts stand. This note describes the code until that plan lands.
+Final-delivery parts superseded on 2026-12-08 by [final_delivery_postprocessing.md](final_delivery_postprocessing.md), implemented through its Phase 5 (the frozen display mask, the native bank reuse, the B fit and the display sources of a particle final, and for the final the retirement of the display cutoff map); the final follows [final_delivery_policy.md](../../policies/3D/final_delivery_policy.md). The iteration and standalone contracts stand.
 
 In solve3D, zero-B iterations omit the duplicate numbered `_lp`. Final particle reconstruction uses the automatic B fit. Each completed stage writes its representative volumes and preview into the solve3D execution directory. See the [solve3D output policy](../../policies/3D/solve3D_policy.md#10-outputs).
 
@@ -85,7 +85,7 @@ For standalone and final delivery, check the explicit FSC and the registered cur
 
 ## Implementation and acceptance criteria
 
-As written on 2026-12-06. The phases name the display cutoff map `_pproc_nu_locres` and the key `nu_iter_display`, both retired since, and describe the frozen-support final route that [final_delivery_postprocessing.md](../planned/final_delivery_postprocessing.md) plans to remove. The banner lists what of them is still open.
+As written on 2026-12-06. The phases name the display cutoff map `_pproc_nu_locres` and the key `nu_iter_display`, both retired since, and describe the frozen-support final route that [final_delivery_postprocessing.md](final_delivery_postprocessing.md) plans to remove. The banner lists what of them is still open.
 
 ### Phase 0. Capture baselines before unification
 

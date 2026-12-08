@@ -199,14 +199,13 @@ contains
         fname = swap_suffix(add2fbody(volname, MRC_EXT, '_support'), TXT_EXT, MRC_EXT)
     end function support_provenance_fname
 
-    subroutine write_support_provenance( volname, l_constrained, solve_kind, support_kind, atomic_prior, frozen, current_density )
+    subroutine write_support_provenance( volname, l_constrained, solve_kind, support_kind, atomic_prior, current_density )
         type(string),     intent(in)           :: volname
         logical,          intent(in)           :: l_constrained
         character(len=*), intent(in)           :: solve_kind
         character(len=*), optional, intent(in) :: support_kind
         character(len=*), optional, intent(in) :: atomic_prior  !< e.g. 'lambda_rel=0.50 natoms=23000' (atm_prior=yes)
         logical,          optional, intent(in) :: current_density
-        logical,          optional, intent(in) :: frozen       !< native envelope installed in the base solve and kept on disk
         type(string)      :: fname
         character(len=16) :: support_kind_here
         integer           :: funit
@@ -226,9 +225,6 @@ contains
         call fopen(funit, file=fname, status='replace', action='write')
         write(funit,'(A)') 'solve_support='//trim(support_kind_here)
         write(funit,'(A)') 'solve_kind='//trim(solve_kind)
-        if( present(frozen) )then
-            if( frozen ) write(funit,'(A)') 'frozen_support=yes'
-        endif
         if( present(current_density) ) write(funit,'(A,L1)') 'current_density_skirt=', current_density
         if( present(atomic_prior)  ) write(funit,'(A)') 'atomic_prior='//trim(atomic_prior)
         call fclose(funit)
@@ -236,13 +232,13 @@ contains
     end subroutine write_support_provenance
 
     subroutine read_support_provenance( volname, l_constrained, l_found, solve_kind, l_kind_found, &
-        &support_kind, frozen, current_density, atomic )
+        &support_kind, current_density, atomic )
         type(string),               intent(in)            :: volname
         logical,                    intent(out)           :: l_constrained, l_found
         character(len=*),           optional, intent(out) :: solve_kind
         logical,                    optional, intent(out) :: l_kind_found
         character(len=*),           optional, intent(out) :: support_kind
-        logical,                    optional, intent(out) :: frozen, atomic
+        logical,                    optional, intent(out) :: atomic
         integer,                    optional, intent(out) :: current_density
         type(string)      :: fname
         character(len=64) :: line
@@ -253,7 +249,6 @@ contains
         support_here  = ''
         if( present(current_density) ) current_density = -1
         if( present(atomic) ) atomic = .false.
-        if( present(frozen) ) frozen = .false.
         if( present(solve_kind) )   solve_kind   = ''
         if( present(l_kind_found) ) l_kind_found = .false.
         if( present(support_kind) ) support_kind = ''
@@ -284,8 +279,6 @@ contains
                 if( present(atomic) ) atomic = .true.
             else if( trim(line) == 'current_density_skirt=T' .or. trim(line) == 'current_density_skirt=F' )then
                 if( present(current_density) ) current_density = merge(1,0,trim(line) == 'current_density_skirt=T')
-            else if( trim(line) == 'frozen_support=yes' )then
-                if( present(frozen) ) frozen = .true.
             else if( index(line, 'solve_kind=') == 1 )then
                 if( present(solve_kind) ) solve_kind = adjustl(line(len('solve_kind=')+1:))
                 if( present(l_kind_found) ) l_kind_found = .true.
@@ -293,10 +286,6 @@ contains
         enddo
         call fclose(funit)
         call fname%kill
-        ! NU and order were only ever installed by the frozen native solve. Older density
-        ! records can also name lagged iterative support, whose on-disk mask has since advanced.
-        if( present(frozen) ) frozen = support_here == 'nu' .or. support_here == 'order' .or. &
-            &(frozen .and. support_here == 'density')
     end subroutine read_support_provenance
 
     !> The volume and its sidecar are one artifact: every copy, rename or

@@ -15,11 +15,13 @@ That includes:
 - reduction of the parts' raw PCG accumulators
 - trailing reconstruction in the accumulator domain
 - the PCG solve of the even/odd pair (base pair, ML regularization)
-- FSC, cFAR and resolution fields from the prior-free base halves
+- FSC, cFAR and resolution fields from the prior-free base halves (at a particle
+  final the FSC is the corrected curve of the full-box pair, `final_measurement`)
 - merged-volume creation
 - density envelope generation under `automsk=density|nu|order`
 - nonuniform filtering (`simple_nu_state_filter`) and the NU matching
-  low-pass handoff
+  low-pass handoff (not at a particle final: `filt_mode=none`, and
+  `remove_iteration_nu_products` deletes the last iteration's)
 
 This is deliberate. The expensive shared-memory work is centralized so
 shared-memory and distributed refine3D stay behaviorally aligned.
@@ -49,10 +51,10 @@ volumes it writes.
 - Compatibility is box plus sampling equality, not just dimensions.
 - Nonuniform filtering always uses spherical support from `mskdiam`, constructed
   internally by `setup_nu_dmats`.
-- Iterative PCG uses density support. Shared final PCG builds its selected NU or
-  order envelope at native sampling, with native density as fallback. The selected density,
-  NU or order envelope masks the matching references. Focused PCG with an
-  explicit `mskfile` requires `automsk=no`.
+- Iterative PCG uses density support; the selected density, NU or order envelope
+  masks the matching references. A particle final solves on its mask `M` (the
+  density envelope of the full-box average, or the `mskfile`; the sphere only under
+  `automsk=no` without one). Focused PCG with an explicit `mskfile` requires `automsk=no`.
 - `automsk=tight` is a real policy value (Otsu tightness) and should not be
   silently collapsed away; NU refinement rejects it.
 - The NU source halves are the restored halves kept in memory as written.
@@ -65,11 +67,16 @@ volumes it writes.
 - The distributed master runs per-state `postprocess` after assembly and
   registers state volumes and FSCs in `os_out`.
 - A `solve3D` stage keeps only its last iteration's display, `_stageNN_pproc_nu`
-  with NU or `_stageNN_pproc` without; no stage `_lp` or other stage volume is
-  written. The final `rec_final_stateSS_raw_lp` is filtered to the measured
-  state FSC resolution; the planned stage LP is only the fallback.
+  with NU or `_stageNN_pproc` without; a class-average stage (`postprocess=no`)
+  keeps `_stageNN_lp` instead. Class-average volumes are never postprocessed
+  (`final_delivery_policy.md`, section 8a). A class-average final's `rec_final_stateSS_raw_lp` is filtered to the
+  measured state FSC resolution; the planned stage LP is only the fallback.
 - No `_pproc_nu_locres` is written, standalone included: the display cutoff field
-  only filters `_pproc_nu`. The matching `_nu_locres` stays.
+  only filters `_pproc_nu`. The matching `_nu_locres` stays. A particle final's
+  display cutoffs are `rec_final_stateSS_nu_locres.mrc` (`write_final_displays`).
+- A particle final's displays come from `write_final_displays` on its E, O, M and
+  corrected curve, B from `final_bfac_fit` (RELION's auto_bfac); standalone
+  `postprocess` replays them through the record (`postprocess_final`).
 
 ## Architecture Guardrails
 

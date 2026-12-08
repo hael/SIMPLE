@@ -68,6 +68,10 @@ High-level order for each state in the PCG master:
 5. `update_project_nu_alignment_lowpass`: the finest valid handoff over the
    populated states becomes the particles' `lp` and `lp_est`.
 
+A particle final skips steps 4 and 5 (`filt_mode=none`), deletes the last
+iteration's NU products and takes the corrected FSC of its full-box pair
+(`doc/policies/3D/final_delivery_policy.md`).
+
 ## Support and Automask Policy
 
 NU support is not configurable. `setup_nu_dmats` accepts `mskdiam` in
@@ -223,4 +227,5 @@ For code changes, consider:
 - Read the cutoff field before cleanup with `get_nu_local_resolution_map`,
   or write it with `write_nu_local_resolution_map`. Assembly writes
   `_nu_locres` for the reference pair. The display map's cutoff field only
-  filters `_pproc_nu` and is never written.
+  filters `_pproc_nu` and is not written, except a particle final's
+  (`rec_final_stateNN_nu_locres.mrc`).

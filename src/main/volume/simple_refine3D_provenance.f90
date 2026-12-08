@@ -141,11 +141,10 @@ contains
     end subroutine apply_display_settings
 
     !> Resolve members of a validated reference set beside its anchor, including after state rebinding.
-    subroutine display_sources(self, state, frozen_kind, even, odd, mask, mask_kind, generation)
+    subroutine display_sources(self, state, even, odd, mask, mask_kind, generation)
         use simple_vol_pproc_policy, only: state_envelope_fname
         class(refine3D_provenance), intent(in)  :: self
         integer,                    intent(in)  :: state
-        character(len=*),           intent(in)  :: frozen_kind
         type(string),               intent(out) :: even, odd, mask
         character(len=*),           intent(out) :: mask_kind
         integer,                    intent(out) :: generation
@@ -162,12 +161,11 @@ contains
             odd = base_odd
         endif
         mask_kind = self%automsk
-        if( len_trim(frozen_kind) > 0 ) mask_kind = frozen_kind
         if( mask_kind == 'no' ) return
         select case(trim(mask_kind))
         case('density','nu','order')
             mask = get_fpath(self%anchor)//state_envelope_fname(mask_kind,state)
-            if( .not. self%contains_file(mask) .and. len_trim(frozen_kind) == 0 )then
+            if( .not. self%contains_file(mask) )then
                 mask_kind = 'density'
                 mask = get_fpath(self%anchor)//state_envelope_fname(mask_kind,state)
             endif

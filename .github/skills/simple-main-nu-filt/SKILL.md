@@ -66,7 +66,7 @@ Silent ones first: nothing reports these.
   inputs) or `simple_test_exec test=automask_modes box_crop=<stage box>` on a membrane-protein pair, at native
   sampling and at the stage box. The two fractions must agree.
 - `build/bin/simple_test_exec test=lib_reconstruction suite=postprocess` checks FSC fallback,
-  the half-pair density envelope for Guinier fitting, and frozen PCG support on both output maps.
+  the half-pair density envelope for Guinier fitting, and a particle final's RELION B fit and display recipe.
 - `simple_exec prg=nu_filt3D` on a refined half-map pair before and after: `_nu_filt`, `_nu_locres`,
   the `>>> NU` lines. In refinement: the `REC_ASSEMBLE` NU split, `NU AUX MEMBER`, `NU HANDOFF`.
 - Behaviour: `simulated_workflow_6vxx` (NU from solve3D stage 5; a robustness profile),
