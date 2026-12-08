@@ -67,7 +67,7 @@ May 21, 2026
 - This checkout requires CMake 3.25+ and GCC/GFortran 14+ in the active CMake path.
 - Required dependencies include FFTW3, TIFF/JPEG/ZLIB, libcurl; NICE work also needs the Python/Django web stack.
 - Defaults: `USE_OPENMP=ON`, `BUILD_TESTS=ON` (also the `compile_*.sh` default; `--exclude-tests` passes `OFF`), `NICE=OFF`, local install prefix under `build/`.
-- Optional paths: `NICE=ON`, `USE_OPENMP_OFFLOAD=ON`, `USE_COARRAYS`, `USE_MPI`.
+- Optional paths: `NICE=ON`, `USE_COARRAYS`, `USE_MPI`; `USE_MLX` (mlx-fortran, the GPU route) is on by default on Apple silicon and on Linux with NVIDIA's driver.
 
 ```bash
 mkdir build
@@ -81,7 +81,6 @@ cmake --install .
 
 - `compile_clean.sh`: clean release-style build.
 - `compile_debug.sh`: debug build.
-- `compile_gpu.sh`: OpenMP offload build.
 - `compile_gui.sh`: NICE-enabled build.
 - `compile_conda.sh`: conda-provisioned GCC/GFortran, FFTW, TIFF, JPEG, Python, and CMake environment.
 - `compile_csbclust.sh`: module-based HPC build.

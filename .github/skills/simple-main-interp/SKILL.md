@@ -28,8 +28,7 @@ Silent ones first: nothing reports these.
   call site, not in the kernel.
 - The fast forms are the default kernel's I0 series (coefficients for KBWINSZ=1.5, KBALPHA=2): with other
   parameters `apod_fast`/`apod_fast_device` fall back to the Bessel form, `apod_fast_value_deriv` stops
-  (`error stop`), `apod_kb15_a2` (device form; only its tester calls it) keeps the default kernel without a word, and
-  `fproject_polar_batch_opt` stops beyond 3 taps.
+  (`error stop`) and `fproject_polar_batch_opt` stops beyond 3 taps.
 - Deapodize at the period of the lattice the splat used: the reconstructor and the wave projector at the padded
   box cropped to the native one (`kb_stencil_centered_crop_inv_envelope_1d`), FLEX's model volume by the same
   padded envelope at the centred indices (`rec_lattice%dep1d`, `kb_stencil_envelope_1d`), on the real-space volume. A wrong period gives a radial amplitude error and no message. Class

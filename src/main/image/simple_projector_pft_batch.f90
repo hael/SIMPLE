@@ -11,7 +11,6 @@ private
 contains
 
     !> Fully fused oversampled projection of one state's full reference bank.
-    !> OpenMP CPU & GPU accelerated
     !> refs_state is indexed (irot, k_local, iproj) where k_local = k-kfromto(1)+1.
     subroutine fproject_polar_batch_opt( vol_pad, eulspace, nspace, pftc, refs_state, mirr_proj )
         use simple_kbinterpol,   only: apod_fast_device
@@ -86,14 +85,7 @@ contains
                 complex(sp) :: fc
                 real        :: base(3), locpd(3), wx(3), wy(3), wz(3), px, py, sx, sy, sz
                 integer     :: irot, i, j, kk, l, i0p(3), ix, iy, iz
-#ifdef USE_OPENMP_OFFLOAD
-                !$omp target teams distribute parallel do collapse(3) &
-                !$omp& map(to:cmat_exp(1:cdim(1),1:cdim(2),1:cdim(3)), &
-                !$omp& rotmats(1:2,1:3,1:nproj), hkcoords(1:2,1:pftsz,1:nk)) &
-                !$omp& map(from:refs(1:pftsz,1:nk,1:nproj)) &
-#else
                 !$omp parallel do collapse(3) proc_bind(close) default(shared) schedule(static) &
-#endif
                 !$omp& firstprivate(kb,nproj,nk,pftsz,iwinsz,wdim,clb) &
                 !$omp& private(iproj,kk,irot,px,py,locpd,i0p,base,sx,sy,sz,wx,wy,wz,fc,i,j,l,ix,iy,iz)
                 do iproj = 1, nproj
@@ -144,11 +136,7 @@ contains
                         enddo
                     enddo
                 enddo
-#ifdef USE_OPENMP_OFFLOAD
-                !$omp end target teams distribute parallel do
-#else
                 !$omp end parallel do
-#endif
             end subroutine fproject_polar_batch_opt_kernel
 
     end subroutine fproject_polar_batch_opt

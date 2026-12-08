@@ -348,7 +348,6 @@ contains
         call reg%add_int('cn_max', self%cn_max)
         call reg%add_int('cn_min', self%cn_min)
         call reg%add_int('cn_stop', self%cn_stop)
-        call reg%add_int('device', self%device)
         call reg%add_int('edge', self%edge)
         call reg%add_int('eer_fraction', self%eer_fraction)
         call reg%add_int('eer_upsampling', self%eer_upsampling)

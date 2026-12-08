@@ -25,7 +25,6 @@ type(ui_program),          target    :: lib_single
 type(ui_program),          target    :: unit_stream
 type(ui_program),          target    :: lib_stream
 type(ui_program),          target    :: lib_heterogeneity
-type(ui_program),          target    :: openmp_offload
 type(ui_program),          target    :: forked_process
 type(ui_program),          target    :: gtk
 
@@ -54,7 +53,6 @@ contains
         call new_lib_single(tsttab)
         call new_unit_stream(tsttab)
         call new_lib_stream(tsttab)
-        call new_openmp_offload(tsttab)
         call new_forked_process(tsttab)
         call new_gtk(tsttab)
     end subroutine construct_test_class_programs
@@ -341,17 +339,6 @@ contains
             &'', .false., '')
         call add_ui_program('lib_heterogeneity', lib_heterogeneity, tsttab, UI_CATEGORY)
     end subroutine new_lib_heterogeneity
-
-    subroutine new_openmp_offload( tsttab )
-        class(ui_hash), intent(inout) :: tsttab
-        call openmp_offload%new(&
-        &'openmp_offload',&
-        &'OpenMP target offload on a device',&
-        &'checks OpenMP target offload, data persistence and asynchronous execution, cuFFT against FFTW, cuBLAS and the KB device forms on device device= with nthr= host threads; needs a USE_OPENMP_OFFLOAD build and a device, platform label',&
-        &'simple_test_exec',&
-        &.false., display_name='OpenMP Offload Test')
-        call add_ui_program('openmp_offload', openmp_offload, tsttab, UI_CATEGORY)
-    end subroutine new_openmp_offload
 
     subroutine new_forked_process( tsttab )
         class(ui_hash), intent(inout) :: tsttab

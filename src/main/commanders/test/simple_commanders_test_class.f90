@@ -179,7 +179,6 @@ use simple_polarft_corr_tester,              only: run_all_polarft_corr_tests
 use simple_polar_shiftmap,                   only: run_all_polar_shiftmap_tests
 use simple_polarft_calc,                     only: run_all_polarft_shiftmap_tests, run_all_polarft_mirr_tests,&
     &run_all_polarft_shiftrows_tests
-use simple_openmp_offload_tester,            only: run_openmp_offload_tests
 use simple_stream_tester,                    only: run_all_stream_optics_tests, run_all_stream_pickrefs_tests, &
     &run_all_stream_pick_extract_tests
 use simple_stream_chain_tester,                  only: run_all_stream_chain_sieve_tests, run_all_stream_chain_movie_tests
@@ -209,7 +208,7 @@ implicit none
 ! (doc/refactoring_notes/completed/uniform_test_environment_refactoring.md, section 5.1): assertions
 ! through simple_test_utils, localhost only, no downloads or user data, one OpenMP thread.
 ! suite=<name> runs one sub-suite (suite=list names them); test=units runs every area (not the gate);
-! lib_<area> are nightly library suites (section 5.2.1); forked_process, openmp_offload and gtk are label
+! lib_<area> are nightly library suites (section 5.2.1); forked_process and gtk are label
 ! `platform`. SIMPLE_UNIT_ORDER=reverse runs a table backwards: a differing result is a state leak.
 
 
@@ -322,11 +321,6 @@ type, extends(commander_base) :: commander_test_lib_heterogeneity
   contains
     procedure :: execute      => exec_test_lib_heterogeneity
 end type commander_test_lib_heterogeneity
-
-type, extends(commander_base) :: commander_test_openmp_offload
-  contains
-    procedure :: execute      => exec_test_openmp_offload
-end type commander_test_openmp_offload
 
 type, extends(commander_base) :: commander_test_forked_process
   contains
@@ -938,16 +932,6 @@ contains
         call suites_lib_heterogeneity(s, n)
         call run_unit_suites('lib_heterogeneity', cline, s(1:n))
     end subroutine exec_test_lib_heterogeneity
-
-    !> OpenMP target offload on a device (Cyril's): setup, persistence, async, cuFFT against
-    !! FFTW, cuBLAS, the KB device forms; nthr= and device= on the command line; label `platform`,
-    !! registered with USE_OPENMP_OFFLOAD; a failed check stops through THROW_HARD
-    subroutine exec_test_openmp_offload( self, cline )
-        class(commander_test_openmp_offload), intent(inout) :: self
-        class(cmdline),                       intent(inout) :: cline
-        call run_openmp_offload_tests(cline)
-        call simple_end('**** SIMPLE_TEST_OPENMP_OFFLOAD NORMAL STOP ****')
-    end subroutine exec_test_openmp_offload
 
     subroutine exec_test_lib_reconstruction( self, cline )
         class(commander_test_lib_reconstruction), intent(inout) :: self

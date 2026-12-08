@@ -17,6 +17,7 @@ unless a section says otherwise.
 | FFTW 3 | Development headers, double-precision `fftw3`, single-precision `fftw3f`, and single-precision threading support (`fftw3f_threads` or `fftw3f_omp`) |
 | Image and network libraries | Development headers and libraries for TIFF, JPEG, zlib, and libcurl |
 | Desktop viewer | GTK 3 and pkg-config when `USE_GTK=ON` (the default) |
+| GPU route (MLX) | When `USE_MLX=ON` (the default on Apple silicon and on Linux with an NVIDIA driver): Homebrew's `mlx` and `mlx-c` on macOS; the CUDA toolkit (12.8, 12.9 or 13.0) and cuDNN 9 on Linux |
 | NICE web interface | Python 3.10–3.13 with `sqlite3` and `venv`; Python 3.12 is the build helper's first choice |
 
 Use a matching GNU C/C++/Fortran toolchain where possible. CMake selects an
@@ -308,12 +309,14 @@ cmake -S . -B build \
 | `CMAKE_BUILD_TYPE` | `Release` | Use `Debug` for runtime checks and debugging symbols |
 | `BUILD_TESTS` | `ON` | Build `simple_test_exec` and test suites |
 | `USE_GTK` | `ON` | Build the desktop viewer and bundled gtk-fortran |
+| `USE_MLX` | `ON` on Apple silicon and on Linux with an NVIDIA driver, otherwise `OFF` | Fetch and build mlx-fortran for the GPU route; `simple_exec prg=info_machine` reports the GPU |
 | `NICE` | `OFF` | Prepare the NICE web interface and its Python environment |
 | `FORTLS` | `ON` | Set up the optional Fortran language server/editor plugin |
 | `USE_ARCHOPT` | `ON` | Enable architecture-specific compiler tuning |
 
 Build helpers accept `--exclude-tests` to omit tests and the fast gate, and
-`--exclude-gtk` to omit the desktop viewer. With manual CMake, set
+`--exclude-gtk` to omit the desktop viewer and `--exclude-mlx` to build without
+mlx-fortran. With manual CMake, set
 `-DBUILD_TESTS=OFF` to omit tests and skip the fast-gate step. For an incremental
 debug build, configure `-DCMAKE_BUILD_TYPE=Debug` in the existing tree;
 `./compile_debug.sh` instead recreates `build/`.

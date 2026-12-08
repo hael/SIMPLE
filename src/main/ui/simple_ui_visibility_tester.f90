@@ -274,7 +274,6 @@ contains
         call assert_registered_test_category('single_workflow','highlevel','High-level tests', 40, 'suite')
         call assert_registered_test_category('stream_preproc', 'highlevel','High-level tests', 40)
         call assert_registered_test_category('lib_stream',     'class',    'Unit tests', 10)
-        call assert_registered_test_category('openmp_offload', 'class',    'Unit tests', 10)
         ! the utils category went with its last test program (utils review)
         program_name = 'cavg_registration'
         call get_test_prg_ptr(program_name, registered_prg)

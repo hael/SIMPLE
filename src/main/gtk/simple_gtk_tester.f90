@@ -2,7 +2,7 @@
 ! The tile takes the path of the image grid (real image -> 8-bit -> cairo surface, simple_gtk_draw) and is
 ! checked offscreen, without a display; the window (simple_gtk_utils' application run) needs one, otherwise
 ! it is skipped, and closes itself WINDOW_MS after its first draw. In a build without GTK (cmake -DUSE_GTK=OFF)
-! only the two entry points compile, and they report that the suite was skipped (as simple_openmp_offload_tester).
+! only the two entry points compile, and they report that the suite was skipped.
 module simple_gtk_tester
 #ifdef USE_GTK
 use, intrinsic :: iso_c_binding, only: c_ptr, c_int, c_int32_t, c_double, c_null_char, c_null_ptr, &

@@ -101,7 +101,7 @@ contains
     !>  Does not read images
     !>  cropped explicitly selects the box_crop pad-heap grid for the Fourier-crop
     !!  path. It is explicit rather than inferred from params, so external init_rec
-    !!  callers (flex, offload) keep full-size buffers unless they opt in.
+    !!  callers (flex) keep full-size buffers unless they opt in.
     subroutine init_rec( params, build, maxbatchsz, fplanes, cropped )
         use simple_imgarr_utils, only: alloc_imgarr
         class(parameters),              intent(in)                        :: params

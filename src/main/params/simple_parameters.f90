@@ -348,7 +348,6 @@ type :: parameters
     integer :: cn_max                = 12                  !< max std coord number for atoms in nanos
     integer :: cn_min                = 4                   !< min std coord number for atoms in nanos
     integer :: cn_stop               = 10                  !< rotational symmetry order stop index{10}
-    integer :: device                = -1                  !< Device id for OpenMP offloading
     integer :: edge                  = 6                   !< edge size for softening molecular envelope(in pixels)
     integer :: eer_fraction          = 20                  !< # of EER raw frames to sum into a movie fraction
     integer :: eer_upsampling        = 1                   !< Controls the movie desired output sampling: 1 = 4K x 4K pixels; 2 = 8K x 8K pixels

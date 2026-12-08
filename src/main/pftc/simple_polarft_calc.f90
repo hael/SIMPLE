@@ -341,8 +341,6 @@ type :: polarft_calc
     procedure          :: gen_sigma_contrib_sect
     procedure          :: gen_many_objfun_vals
     procedure          :: gen_many_euclids
-    procedure          :: gen_many_euclids_gpu
-    procedure          :: gen_many2many_euclids_cufft
     ! ===== BLOCK: simple_polarft_block.f90
     procedure          :: score_block_posterior
     procedure, private :: new_block_work, kill_block_work
@@ -1143,16 +1141,6 @@ interface
         integer,                     intent(in)            :: iptcl
         real(sp),                    intent(in)            :: shift(2)
     end subroutine gen_many_euclids
-
-    module subroutine gen_many_euclids_gpu( self, iptcl )
-        class(polarft_calc), intent(inout) :: self
-        integer,             intent(in)    :: iptcl
-    end subroutine gen_many_euclids_gpu
-
-    module subroutine gen_many2many_euclids_cufft( self, pfromto )
-        class(polarft_calc), intent(inout) :: self
-        integer,             intent(in)    :: pfromto(2)
-    end subroutine gen_many2many_euclids_cufft
 
     ! ===== BLOCK: simple_polarft_block.f90
 

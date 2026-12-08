@@ -65,33 +65,10 @@ if(USE_OPENMP)
             "Compiler is not GNU and FindOpenMP failed."
         )
     endif()
-    # OpenMP device offloading & some CUDA support
-    if( USE_OPENMP_OFFLOAD )
-        if(APPLE)
-            set(USE_OPENMP_OFFLOAD OFF)
-            message(WARNING
-                "OpenMP offload requested but not supported on Apple platforms.\n"
-                "Falling back to standard OpenMP."
-            )
-        else()
-            # REQUIRED already hard-fails when the toolkit is absent; the previous inner
-            # conditional tested CUDAToolkit_Fortran_FOUND, which FindCUDAToolkit never sets,
-            # so its FATAL_ERROR branch fired only by accident of an undefined variable.
-            find_package(CUDAToolkit REQUIRED)
-            list(APPEND SIMPLE_LIBRARIES
-                CUDA::cudart
-                CUDA::cufft
-                CUDA::cublas)
-            string(APPEND CMAKE_Fortran_FLAGS " -foffload=nvptx-none")
-            add_compile_definitions(USE_OPENMP_OFFLOAD)
-        endif()
-    endif()
-else()
-    set(USE_OPENMP_OFFLOAD OFF)
 endif()
 
 # ------------------------------------------------------------------------------
-# mlx-fortran (USE_MLX; ON by default on Apple silicon): cmake/MLXF.cmake
+# mlx-fortran (USE_MLX; ON by default on Apple silicon and with NVIDIA's driver): cmake/MLXF.cmake
 # ------------------------------------------------------------------------------
 if(USE_MLX)
     include(MLXF)

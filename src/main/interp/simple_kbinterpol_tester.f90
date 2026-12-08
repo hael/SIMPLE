@@ -6,7 +6,7 @@ module simple_kbinterpol_tester
 use simple_test_utils    ! assertions etc.
 use simple_defs          ! sp, dp, PI, KBWINSZ, KBALPHA, KB_BETA_KB15_A2
 use simple_string_utils, only: int2str
-use simple_kbinterpol,   only: kbinterpol, kb_windim, apod_device, apod_fast_device, apod_kb15_a2
+use simple_kbinterpol,   only: kbinterpol, kb_windim, apod_device, apod_fast_device
 implicit none
 private
 public :: run_all_kbinterpol_tests
@@ -187,21 +187,18 @@ contains
         type(kbinterpol) :: kb
         real             :: x
         integer          :: i
-        logical          :: same_apod, same_fast, same_kb15
+        logical          :: same_apod, same_fast
         write(*,'(A)') 'test_device_forms'
         kb = standard_kernel()
         same_apod = .true.
         same_fast = .true.
-        same_kb15 = .true.
         do i = -200,200
             x = 2.0 * real(i) / 200.
             if( apod_device(kb, x)      /= kb%apod(x)      ) same_apod = .false.
             if( apod_fast_device(kb, x) /= kb%apod_fast(x) ) same_fast = .false.
-            if( apod_kb15_a2(x)         /= kb%apod_fast(x) ) same_kb15 = .false.
         enddo
         call assert_true(same_apod, 'apod_device equals apod bit for bit')
         call assert_true(same_fast, 'apod_fast_device equals apod_fast bit for bit')
-        call assert_true(same_kb15, 'apod_kb15_a2 equals apod_fast of the standard kernel bit for bit')
     end subroutine test_device_forms
 
     !---------------- separable stencils ----------------

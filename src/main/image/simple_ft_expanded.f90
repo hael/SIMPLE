@@ -88,7 +88,7 @@ contains
         lp_nyq    = 2.*self%smpd
         self%lp   = max(lp, lp_nyq)
         self%lims = band_lims(img,self%lp)
-        ! shift the limits 2 make transfer 2 GPU painless
+        ! shift the limits to start at 1
         self%flims = 1
         do i=1,3
             self%flims(i,2)= self%lims(i,2) - self%lims(i,1) + 1

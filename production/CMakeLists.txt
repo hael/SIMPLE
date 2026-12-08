@@ -192,7 +192,7 @@ add_custom_target(audit_ui_defaults
 #   fast         runs on every compile_*.sh build under a 60 s budget
 #   library      nightly, one process per coherent part of the library
 #   highlevel    only by explicit CTest command; long simulated workflows
-#   platform     coarray/MPI/GPU/socket/child-process cases, own launcher
+#   platform     coarray/MPI/socket/child-process cases, own launcher
 # Every registration has a label, a timeout, its own working directory under
 # build/test_runs/<name>, an explicit OMP_NUM_THREADS and the environment the
 # SIMPLE runtime reads (SIMPLE_PATH, SIMPLE_QSYS, SIMPLE_EMAIL, PATH to the
@@ -444,15 +444,6 @@ if(BUILD_TESTS)
     simple_add_test(gtk platform 120 1 RUN_SERIAL
       COMMAND $<TARGET_FILE:${SIMPLE_TEST_EXE}> test=gtk)
   endif()
-  if(USE_OPENMP_OFFLOAD)
-    # OpenMP target offload, cuFFT against FFTW, cuBLAS, the KB device forms (Cyril's,
-    # simple_openmp_offload_tester since the utils review); a failed check stops
-    # through THROW_HARD, and the entry also fails on its failure messages
-    simple_add_test(openmp_offload platform 1200 8 RUN_SERIAL
-      COMMAND $<TARGET_FILE:${SIMPLE_TEST_EXE}> test=openmp_offload nthr=8 device=0)
-    set_property(TEST openmp_offload APPEND PROPERTY ENVIRONMENT "OMP_TARGET_OFFLOAD=MANDATORY")
-    set_tests_properties(openmp_offload PROPERTIES FAIL_REGULAR_EXPRESSION "Fatal error|FAIL: ")
-  endif()
   if(USE_COARRAYS AND Coarray_CAFRUN_EXECUTABLE)
     # Capability-gated launcher suite: the coarray-enabled private executable
     # starts two images and synchronizes without exercising an MPI RMA window.
@@ -464,7 +455,7 @@ if(BUILD_TESTS)
   # A CTest entry is an isolation unit, not an assertion: checks grow inside
   # existing suites, a new process needs a stated reason, and this number only
   # goes down. Raising it is an owner decision recorded in the plan. Entries
-  # that depend on a capability (gtk, coarrays, openmp_offload) are counted only
+  # that depend on a capability (gtk, coarrays) are counted only
   # when registered.
   # particle_sieving_2: a program of its own whose children are whole programs; no existing entry runs it
   # gtk: the GTK main loop and its window in a process of their own; USE_GTK only
@@ -475,9 +466,6 @@ if(BUILD_TESTS)
     math(EXPR _simple_expected "${_simple_expected} + 1")
   endif()
   if(TEST coarrays)
-    math(EXPR _simple_expected "${_simple_expected} + 1")
-  endif()
-  if(TEST openmp_offload)
     math(EXPR _simple_expected "${_simple_expected} + 1")
   endif()
   get_property(_simple_tests DIRECTORY PROPERTY TESTS)

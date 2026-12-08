@@ -98,6 +98,7 @@ https://zenodo.org/records/18789533
 -   libcurl ≥ 7 
 -   libTIFF ≥ 4 
 -   GTK 3 development files and pkg-config, for the viewer `simple_viewer` (SIMPLE downloads and builds its pinned gtk-fortran); optional: `cmake -DUSE_GTK=OFF` or `./compile_*.sh --exclude-gtk` builds without them, e.g. on an HPC cluster
+-   For the GPU route through MLX, built by default where there is one (SIMPLE downloads and builds mlx-fortran): on Apple silicon, Homebrew's `mlx` and `mlx-c`; on Linux with an NVIDIA driver, the CUDA toolkit and cuDNN 9; optional: `cmake -DUSE_MLX=OFF` or `./compile_*.sh --exclude-mlx` builds without it
 -   jbigkit ≥ 2 (optional)
 -   Python ≥ 3.10
 

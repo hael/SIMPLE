@@ -2,7 +2,7 @@
 #
 # mlx-fortran (MLX on the GPU from Fortran), built by SIMPLE's build with SIMPLE's compilers, as OpenBLAS is,
 # and linked as its installed package. Included by cmake/Dependencies.cmake when USE_MLX is ON (the default on
-# Apple silicon). Plan: doc/implementation_notes/planned/mlx_backend_polar_matching.md, decisions 9 to 12.
+# Apple silicon and on Linux with NVIDIA's driver). Plan: doc/implementation_notes/planned/mlx_backend_polar_matching.md, decisions 9 to 12.
 #
 # The source follows mlx-fortran's main; nothing is pinned while the two repositories are developed together:
 #   - by default SIMPLE keeps its own clone in <SIMPLE_MLX_CACHE_ROOT>/src and moves it to the head of main at
@@ -15,7 +15,9 @@
 #
 # mlx-c is the library's to find (mlx-fortran's cmake/Dependencies.cmake): on a Mac, Homebrew's (decision 12);
 # on Apple the library is told never to build MLX itself, so a Mac without Homebrew's mlx-c stops here with a
-# banner. On Linux, where USE_MLX is opt-in, the library builds MLX into the cache once when it finds no mlx-c.
+# banner. On Linux the library builds MLX into the cache once when it finds no mlx-c: a CUDA MLX with NVIDIA's
+# driver (it needs the CUDA toolkit and cuDNN 9), a CPU-only one without. MLXC_ROOT in the environment names an
+# mlx-c already built instead.
 
 set(SIMPLE_MLXF_REPOSITORY "https://github.com/hael/mlx-fortran.git" CACHE STRING
     "The repository whose main SIMPLE's clone of mlx-fortran follows")
@@ -23,10 +25,6 @@ set(SIMPLE_MLXF_SOURCE_DIR "" CACHE PATH
     "A local mlx-fortran checkout to build as it is, instead of SIMPLE's clone of main")
 set(SIMPLE_MLX_CACHE_ROOT "${CMAKE_SOURCE_DIR}/.deps/mlx" CACHE PATH
     "Persistent cache of SIMPLE's mlx-fortran: its clone, its builds and the MLX it may build")
-
-if(USE_OPENMP_OFFLOAD)
-    message(FATAL_ERROR "USE_MLX and USE_OPENMP_OFFLOAD cannot both be ON; configure with -DUSE_MLX=OFF")
-endif()
 
 # simple_mlxf_stop(WHAT DETAIL): the configure stops, naming how to build without MLX
 function(simple_mlxf_stop what detail)
@@ -37,8 +35,12 @@ function(simple_mlxf_stop what detail)
         "${detail}\n"
         "  On a Mac, MLX and mlx-c come from Homebrew:\n"
         "    brew install mlx mlx-c\n"
+        "  On Linux with NVIDIA's driver, a CUDA MLX is built once: it needs the CUDA toolkit\n"
+        "  (12.8, 12.9 or 13.0) and cuDNN 9 (the log above says what was not found), or an\n"
+        "  mlx-c already built, named by MLXC_ROOT in the environment.\n"
         "  Or build SIMPLE without MLX (no GPU route; everything else is unchanged):\n"
-        "    cmake -B build -DUSE_MLX=OFF\n"
+        "    ./compile_clean.sh --exclude-mlx (every compile_*.sh takes it)\n"
+        "    or: cmake -B build -DUSE_MLX=OFF\n"
         "================================================================================\n"
     )
 endfunction()

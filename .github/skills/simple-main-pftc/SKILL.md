@@ -73,8 +73,6 @@ Silent ones first: nothing reports these.
   `gen_sigma_contrib_sect` is `gen_sigma_contrib` against a supplied section. `polarft_cont_calc`
   (`build%pcont`) holds pointers to `pftc` and a `cartft_calc`: renew it with `pftc`, build its calculator on
   `pftc`'s box, and call `set_view_ref` before a solve, on the solving thread.
-- `gen_many_euclids_gpu` and `gen_many2many_euclids_cufft` compile only with `USE_OPENMP_OFFLOAD`
-  (off by default) and run only on a GPU build: say so when a change touches them.
 
 ## Where to start
 

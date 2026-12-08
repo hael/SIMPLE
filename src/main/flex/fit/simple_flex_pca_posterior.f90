@@ -134,11 +134,6 @@ contains
         end associate
     end subroutine probe_solve_plain
 
-    !> Per-particle MCFA posterior from fetched sufficient statistics (G, b, c) -- the ONE
-    !! source for the mixture E-step, shared by the plain CPU body and the fused device
-    !! body (the device computes the same G/b/c on card; only this host solve differs from
-    !! the single-Gaussian path). Updates the caller's thread-slice accumulators exactly as
-    !! the historical in-line block did.
     !> One particle's posterior solve under the MCFA mixture prior: the fit's E-step statistics of
     !! thread ithr in; the latent mean, the second moment of batch row i, the thread's mixture
     !! accumulators and the likelihood term out.

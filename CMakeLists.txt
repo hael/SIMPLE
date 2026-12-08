@@ -22,8 +22,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 # Build options
 # ------------------------------------------------------------------------------
 # OpenMP is effectively required (always ON by default)
-option(USE_OPENMP         "Use OpenMP for parallelization" ON)
-option(USE_OPENMP_OFFLOAD "Use OpenMP device offloading" OFF)
+option(USE_OPENMP "Use OpenMP for parallelization" ON)
 
 # Future / optional parallel models
 option(USE_COARRAYS "Use Fortran coarrays for parallelization (experimental)" OFF)
@@ -34,14 +33,24 @@ option(NICE         "Install NICE" OFF)
 # OFF builds SIMPLE without GTK 3 (HPC hosts): no simple_viewer, no pkg-config, GTK 3 or gtk-fortran needed
 option(USE_GTK      "Build the GTK 3 viewer simple_viewer (needs GTK 3 and pkg-config; builds the pinned gtk-fortran)" ON)
 option(FORTLS       "Install the fortls Fortran language server and its Claude Code plugin in the build tree" ON)
-# mlx-fortran (MLX on the GPU), fetched and built with SIMPLE as OpenBLAS is (cmake/MLXF.cmake): ON by default on
-# Apple silicon, where Homebrew's MLX and mlx-c are taken; opt-in elsewhere
+# The interpreter of the build's scripts and of the fast gate (scripts/run_fast_gate.sh reads
+# SIMPLE_PYTHON3), not the python3 on PATH; the floor is the newest Python those scripts need.
+find_package(Python3 3.7 REQUIRED COMPONENTS Interpreter)
+set(SIMPLE_PYTHON3 "${Python3_EXECUTABLE}" CACHE INTERNAL "Python of the build scripts and the fast gate")
+# mlx-fortran (MLX on the GPU), fetched and built with SIMPLE as OpenBLAS is (cmake/MLXF.cmake): ON by default
+# where MLX has a GPU to run on, which is Apple silicon (Homebrew's MLX and mlx-c) and Linux with NVIDIA's
+# driver as the loader finds it (a CUDA MLX, mlx-fortran's own test of the host); OFF by default elsewhere
+set(_simple_use_mlx_default OFF)
 if(APPLE AND CMAKE_SYSTEM_PROCESSOR MATCHES "arm64|aarch64")
     set(_simple_use_mlx_default ON)
-else()
-    set(_simple_use_mlx_default OFF)
+elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    execute_process(COMMAND "${Python3_EXECUTABLE}" -I -c "import ctypes; ctypes.CDLL('libcuda.so.1')"
+        RESULT_VARIABLE _simple_nvidia_driver_status OUTPUT_QUIET ERROR_QUIET)
+    if(_simple_nvidia_driver_status EQUAL 0)
+        set(_simple_use_mlx_default ON)
+    endif()
 endif()
-option(USE_MLX      "Build with mlx-fortran (MLX on the GPU); ON by default on Apple silicon" ${_simple_use_mlx_default})
+option(USE_MLX      "Build with mlx-fortran (MLX on the GPU); ON by default on Apple silicon and with NVIDIA's driver" ${_simple_use_mlx_default})
 
 # Always build static library (faster compilation while developing)
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "Build as shared or static" FORCE)
@@ -113,11 +122,6 @@ set(SIMPLELIB "SIMPLE${PROJECT_VERSION}")
 set(SIMPLE_COARRAYLIB "${SIMPLELIB}_coarray")
 set(SIMPLE_COARRAY_MODULE_DIRECTORY "${PROJECT_BINARY_DIR}/modules_coarray")
 
-# The interpreter of the build's scripts and of the fast gate (scripts/run_fast_gate.sh reads
-# SIMPLE_PYTHON3), not the python3 on PATH; the floor is the newest Python those scripts need.
-find_package(Python3 3.7 REQUIRED COMPONENTS Interpreter)
-set(SIMPLE_PYTHON3 "${Python3_EXECUTABLE}" CACHE INTERNAL "Python of the build scripts and the fast gate")
-
 # ------------------------------------------------------------------------------
 # Subdirectories
 # ------------------------------------------------------------------------------
@@ -177,7 +181,6 @@ message(STATUS "C compiler:           ${CMAKE_C_COMPILER} (${CMAKE_C_COMPILER_ID
 message(STATUS "C++ compiler:         ${CMAKE_CXX_COMPILER} (${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION})")
 message(STATUS "----------------------------------------")
 message(STATUS "OpenMP:               ${USE_OPENMP}")
-message(STATUS "OpenMP offloading:    ${USE_OPENMP_OFFLOAD}")
 message(STATUS "NICE:                 ${NICE}")
 message(STATUS "GTK (simple_viewer):  ${USE_GTK}")
 message(STATUS "MLX (mlx-fortran):    ${USE_MLX}")

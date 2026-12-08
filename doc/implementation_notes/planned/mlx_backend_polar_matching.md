@@ -115,15 +115,18 @@ memory a part holds and the tiles its budget allows (decision 29).
 - `doc/policies/blas_policy.md` forbids a second BLAS in the build ("no system BLAS, LAPACK, Accelerate, vendor
   library or second BLAS") and BLAS from a thread that is not OpenMP's; no check of what the executables' BLAS
   symbols bind to exists. `libmlx` uses Accelerate on macOS.
-- The earlier GPU code is OpenMP offload for NVIDIA (`USE_OPENMP_OFFLOAD`, forced off on Apple; the key `device`;
-  `gen_many2many_euclids_cufft`). `simple_reconstructor_openmpoffload.f90`, which the port note cites, was
-  deleted by `f2d47c6ac`.
+- The earlier GPU code, OpenMP offload for NVIDIA, is gone (2026-12-08, Hans: "we can remove the compile_gpu*
+  scripts and the old GPU code leftovers in SIMPLE"): the option `USE_OPENMP_OFFLOAD` with its CUDA toolkit
+  block, `compile_gpu.sh` and `compile_gpu_debug.sh`, `simple_gpu_utils`, the `openmp_offload` platform test,
+  the key `device`, `gen_many_euclids_gpu`, `gen_many2many_euclids_cufft` and its kernel, the offload branch of
+  `fproject_polar_batch_opt` and `apod_kb15_a2`. `simple_reconstructor_openmpoffload.f90` was deleted earlier
+  by `f2d47c6ac`. The port note's paragraphs on prior art describe that code as it was.
 - Not in SIMPLE, although the toy has them: `memoize_ref_bins` (SIMPLE's bins are made in `memoize_refs`) and a
   production helper that sets an environment variable (`put_env` is in a test module).
 
 ## 2. Contract
 
-- **Two off-states.** With `USE_MLX=OFF` (the default off Apple silicon, decision 9) nothing of the library is fetched, compiled or linked, no
+- **Two off-states.** With `USE_MLX=OFF` (the default where MLX has no GPU, decision 9) nothing of the library is fetched, compiled or linked, no
   MLX name is compiled, and the glue files compile to stubs. With `USE_MLX=ON` and the key off (the default) the
   lines of today run: no library call is made (a counter proves it) and the fill's identity files are the
   base's byte for byte at one thread.
@@ -152,7 +155,8 @@ memory a part holds and the tiles its budget allows (decision 29).
   constant chosen on unified memory (decision 29).
 - **BLAS.** Every BLAS and LAPACK call SIMPLE makes still reaches the bundled OpenBLAS (decision 13).
 - **No default route changes** before a real-data read: the key stays off. `USE_MLX` is ON by default on Apple
-  silicon (decision 9, ruled 2026-12-07), which builds and links the library and changes no route.
+  silicon and on Linux with NVIDIA's driver (decision 9, ruled 2026-12-07), which builds and links the library
+  and changes no route: without the key every program runs its CPU route, on a machine with a card too.
 
 ## 3. Decisions and rulings
 
@@ -187,16 +191,19 @@ Ruled:
 
 Recommended and open to the read, except where marked ruled:
 
-9. **The option: ON by default on Apple silicon, no script flags. Ruled** (2026-12-07, Hans, asked why the
-   library could not be pulled in at every compile as OpenBLAS is: "Yes, go ahead" to ON by default on Apple
-   silicon, opt-in elsewhere, no new flag in any `compile_*.sh`). `option(USE_MLX ...)` in `CMakeLists.txt`,
-   defaulting to ON on Apple silicon and OFF elsewhere by the platform alone, never because a library was found.
-   With it on, `add_compile_definitions(USE_MLX)` (global, as `USE_GTK` is; the compile-time policy allows no
-   per-file option). A failure to fetch or build, a Mac without Homebrew's mlx-c included, stops the configure
-   with a banner that names `brew install mlx mlx-c` and `-DUSE_MLX=OFF`. Linux turns it on with
-   `-DUSE_MLX=ON` once the build there is proven inside SIMPLE (decision 26). `USE_MLX` and
-   `USE_OPENMP_OFFLOAD` together are refused at configure until someone needs both. The recipe is
-   `cmake/MLXF.cmake`, included by `cmake/Dependencies.cmake`.
+9. **The option: ON by default where MLX has a GPU. Ruled** (2026-12-07, Hans, asked why the library could
+   not be pulled in at every compile as OpenBLAS is: "Yes, go ahead" to ON by default on Apple silicon; then,
+   wanting the Blackwell host built by "the compile_clean.sh script that I always use", "Automatic with NVIDIA",
+   kept after asking how CPU code is run there: "Yes, keep it"). `option(USE_MLX ...)` in `CMakeLists.txt`
+   defaults to ON on Apple silicon and on Linux where the loader finds NVIDIA's driver (`libcuda.so.1`,
+   mlx-fortran's own test of a host), and to OFF elsewhere. The default follows
+   the platform and its driver, never an mlx-c that was found. With it on, `add_compile_definitions(USE_MLX)`
+   (global, as `USE_GTK` is; the compile-time policy allows no per-file option). A failure to fetch or build (a
+   Mac without Homebrew's mlx-c, a Linux host with a card and no CUDA toolkit or cuDNN 9) stops the configure
+   with a banner that names what is needed and how to build without MLX. No compile script turns it on; all
+   seven take `--exclude-mlx` (`-DUSE_MLX=OFF`), as they take `--exclude-gtk`. The recipe is
+   `cmake/MLXF.cmake`, included by `cmake/Dependencies.cmake`. Building with MLX never chooses a route: that is
+   the key's (decision 15), whose default is the CPU route.
 10. **The source follows mlx-fortran's `main`; nothing is pinned. Ruled** (2026-12-06, Hans: "The important
     thing is not to pin it to any particular commit because there will be a lot of back-and-forth development
     between mlxf and SIMPLE"; then, of the two ways to follow it, "Follow main, local override"). With nothing
@@ -346,7 +353,7 @@ Recommended and open to the read, except where marked ruled:
 27. **The patch's bar** (Phase 6): kept only if the table step's elapsed time on real data is at least 1.30
     times shorter than with the screen alone (*derived* from mlx-fortran's rule for a second form; frozen now).
 28. **Release 4. Ruled** (2026-12-06, Hans: "Phase by phase, after each read"). Master takes each phase once the
-    maintainer has read and committed it. With the key off by default (and `USE_MLX` off except on Apple silicon), and both off-states gated, a release
+    maintainer has read and committed it. With the key off by default (and `USE_MLX` off where MLX has no GPU), and both off-states gated, a release
     cut at any point is a CPU release that behaves as today.
 29. **A part's device budget sizes its tiles and caps MLX's cache; SIMPLE's calculator owns the budget. Owner
     ruled** (Hans, 2026-12-07, at mlx-fortran's third
@@ -377,7 +384,7 @@ Recommended and open to the read, except where marked ruled:
     the library grows only with a demonstrated need. Not taken: a procedure in mlx-fortran that returns a
     process's share of a device. A library call the budget turns out to lack is written under "For mlx-fortran".
 
-Defaults taken without a question: the names `USE_MLX`,
+Defaults taken without a question: the names `USE_MLX`, `--exclude-mlx`,
 `SIMPLE_MLXF_SOURCE_DIR`, `.deps/mlx`, the repository's address and its branch `main`, the key's spelling `mlx`
 and its three values,
 `src/main/pftc/mlx/`, `scripts/check_mlx_seam.py`, `scripts/check_blas_binding.py`; the benchmark suite `mlx`;
@@ -563,8 +570,10 @@ records it as open).
 
 | File | What | Phases |
 | --- | --- | --- |
-| `CMakeLists.txt` | the option, the summary's line | 1 |
-| `cmake/MLXF.cmake` (new), `cmake/Dependencies.cmake` | the clone or the local source, the configure-time build, the refresh at each `make`, the package, the banners, the refusal with offload | 1 |
+| `CMakeLists.txt` | the option and its default, the summary's line | 1 |
+| `compile_*.sh` (the seven) | `--exclude-mlx` | 1 |
+| `README.md`, `docs/installation.md` | the requirement and the option (the rest of the page in 5) | 1, 5 |
+| `cmake/MLXF.cmake` (new), `cmake/Dependencies.cmake` | the clone or the local source, the configure-time build, the refresh at each `make`, the package, the banners | 1 |
 | `cmake/CompilerConfig.cmake` | the run path, if needed | 1 |
 | `src/CMakeLists.txt` | the classes' `mlx/` folders left out with the option off (not `src/main/mlx/`) | 1, 2 |
 | `production/CMakeLists.txt` | the CTest entry `mlx` and the budget (decision 23) | 2 |
@@ -633,23 +642,35 @@ records it as open).
   Core Ultra 7 366H, 1 package, 16 physical and 16 logical cores, 61.1 GiB) and "built without MLX". Linux
   reports no core types, although this processor has three kinds. Not run there: `-DUSE_MLX=ON` (decision 26).
 
+- 2026-12-07, the default on Linux (decision 9's second ruling): ON where the loader finds NVIDIA's driver,
+  `--exclude-mlx` on the nine compile scripts, the banner's Linux lines, the requirement in `README.md` and
+  `docs/installation.md`. On the M5 the configure gives ON by default and OFF with `-DUSE_MLX=OFF`. Not run on
+  Linux: the driver's test, a CUDA MLX built by SIMPLE's build.
+- 2026-12-08, the OpenMP-offload code removed (Hans; the list is under "What the code check found"): two compile
+  scripts (seven remain), the option and its CUDA toolkit block, two source files, the `openmp_offload` test
+  program, the key `device`, three routines of `simple_polarft_corr.f90`, the offload branches of the batch
+  projector and of the KB kernel, `apod_kb15_a2` (its only caller was its tester). On the M5: the build with
+  tests passes with nothing left that names them, the fast gate passes (15 of 15), `simulate_particles` runs,
+  `info_machine` is unchanged, and `test=openmp_offload` and `device=` are refused. No Linux build was run.
+  The three skill lines that named the removed routines are corrected (`simple-main-pftc`,
+  `simple-main-image`'s `fourier-and-memos.md`, `simple-main-interp`).
+
 ### The first check on a Blackwell host (not run)
 
-Part of decision 26's list, with SIMPLE as the parent: the ON build with a CUDA MLX and `info_machine` on the
+Part of decision 26's list, with SIMPLE as the parent: the build with a CUDA MLX and `info_machine` on the
 card. From a checkout of SIMPLE at the commit that holds this entry, in the shell mlx-fortran's sessions use
 there (the toolkit and cuDNN as its `scripts/cuda_session.sh` finds them):
 
-1. Configure a tree of its own; Linux is opt-in. The library's configure is the first step that can fail: its
-   banner shows the end of the log under `.deps/mlx/<key>/<source>/logs/`.
-   - Reusing the CUDA MLX that mlx-fortran's checkout built there (seconds):
-     `MLXC_ROOT=<mlx-fortran>/.deps/install-cuda cmake -S . -B build_mlx -DUSE_MLX=ON -DFORTLS=OFF`
-   - Or letting the library build its own into `.deps/mlx/deps` (about ten minutes, once):
-     `cmake -S . -B build_mlx -DUSE_MLX=ON -DFORTLS=OFF`
-2. `make -C build_mlx -j<n>`, then `scripts/run_fast_gate.sh build_mlx`.
-3. `build_mlx/production/simple_exec prg=info_machine`. Expected: GPU support yes; backend CUDA; one device
-   or more with its name and memory; usable yes, custom kernels included. The keys `max_buffer_length` and
+1. `./compile_clean.sh`. With NVIDIA's driver on the host MLX is ON by default; the summary's line
+   "MLX (mlx-fortran): ON" says so, and OFF there means the driver's test failed (record it). The library's
+   configure is the first step that can fail: its banner shows the end of the log under
+   `.deps/mlx/<key>/<source>/logs/`. It builds a CUDA MLX of its own into `.deps/mlx/deps` (about ten minutes,
+   once; later compiles reuse it). To reuse the one mlx-fortran's checkout built there instead (seconds):
+   `MLXC_ROOT=<mlx-fortran>/.deps/install-cuda ./compile_clean.sh`. The script runs the fast gate and installs.
+2. `build/bin/simple_exec prg=info_machine`. Expected: GPU support yes; backend CUDA; one device or more with
+   its name and memory; usable yes, custom kernels included. The keys `max_buffer_length` and
    `max_recommended_working_set_size` are Metal's; on CUDA they may read "unknown".
-4. To record: the configure's line of the commit built and the mlx-c taken; `info_machine`'s output; `ldd` of
+3. To record: the configure's line of the commit built and the mlx-c taken; `info_machine`'s output; `ldd` of
    `simple_exec` for `libmlx`, the toolkit's libraries and any BLAS or LAPACK that is not SIMPLE's own archive
    (decision 13); whether the fast gate passes; and, on a node without NVIDIA's driver, whether the same binary
    starts and `info_machine` says the GPU is not usable instead of stopping (decision 15).

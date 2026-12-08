@@ -81,8 +81,7 @@ pdim = [pftsz, kfrom, kto]. Rotation i = 1..pftsz at angle (i-1)*pi/pftsz; sampl
 - `interp_fcomp(loc)`: KB gather at loc in the volume's own units (`fproject`, `fproject_serial`:
   Cartesian planes). `interp_fcomp_oversamp(loc)`: loc in native units, multiplied by OSMPL_PAD_FAC,
   result times pf^3 (no production caller; a cartft test's reference). All gathers are pure.
-- `fproject_polar_batch_opt` evaluates weights inline and holds at most 3 taps (THROW_HARD);
-  it compiles for GPU offload only with `USE_OPENMP_OFFLOAD`.
+- `fproject_polar_batch_opt` evaluates weights inline and holds at most 3 taps (THROW_HARD).
 
 ## Threads
 

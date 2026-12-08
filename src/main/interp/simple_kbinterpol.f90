@@ -9,7 +9,7 @@ use simple_edges_sqwins, only: sqwin_1d
 implicit none
 
 public :: kbinterpol, kb_windim
-public :: apod_device, apod_fast_device, apod_kb15_a2
+public :: apod_device, apod_fast_device
 private
 
 type :: kbinterpol
@@ -38,10 +38,6 @@ end type kbinterpol
 interface kbinterpol
    module procedure constructor
 end interface kbinterpol
-
-#ifdef USE_OPENMP_OFFLOAD
-!$omp declare target(apod_device, apod_fast_device, apod_kb15_a2, bessi0)
-#endif
 
 contains
 
@@ -454,8 +450,7 @@ contains
     ! PUBLIC FUNCTIONS
 
     !>  \brief  is the Kaiser-Bessel apodization function
-    !>  It must be kept identical to apod! Because it uses a non polymorphic
-    !>  input it is compatible with OpenMP offload.
+    !>  It must be kept identical to apod! Its input is non-polymorphic, for fused loops (the batch projector).
     !>  It is assumed the kbinterpol object has been constructed prior to call.
     pure real elemental function apod_device( self, x )
         type(kbinterpol), intent(in) :: self
@@ -471,8 +466,7 @@ contains
     end function apod_device
 
     !>  \brief  is the Kaiser-Bessel apodization function
-    !>  It must be kept identical to apod_device! Because it uses a non polymorphic
-    !>  input it is compatible with OpenMP offload.
+    !>  It must be kept identical to apod_fast! Its input is non-polymorphic, for fused loops (the batch projector).
     !>  It is assumed the kbinterpol object has been constructed prior to call.
     pure elemental function apod_fast_device( self, x ) result( r )
         type(kbinterpol), intent(in) :: self
@@ -500,41 +494,6 @@ contains
         enddo
         r = self%oneoW * p
     end function apod_fast_device
-
-    !>  \brief  fast KB apodization for the common KBWINSZ=1.5, KBALPHA=2 kernel
-    pure elemental function apod_kb15_a2( x ) result( r )
-        real,    intent(in) :: x
-        real(sp), parameter :: twooW = 2.0_sp / 3.0_sp
-        real(sp), parameter :: oneoW = 1.0_sp / 3.0_sp
-        real(sp), parameter :: coeffs(0:14) = [&
-            1.0000000_sp, 1.0517297e1_sp, 2.7653385e1_sp, 3.2315430e1_sp, 2.1241936e1_sp,&
-            8.9363103_sp, 2.6107175_sp, 5.6036106e-1_sp, 9.2085685e-2_sp, 1.1956698e-2_sp,&
-            1.2575214e-3_sp, 1.0930353e-4_sp, 7.9831782e-6_sp, 4.9681336e-7_sp, 2.6658846e-8_sp]
-        real     :: r
-        real(sp) :: q, u
-        if( x*x > 2.25_sp )then
-            r = 0.
-            return
-        endif
-        q = twooW * x
-        u = max(0._sp, 1._sp - q*q)
-        r = coeffs(14)
-        r = r * u + coeffs(13)
-        r = r * u + coeffs(12)
-        r = r * u + coeffs(11)
-        r = r * u + coeffs(10)
-        r = r * u + coeffs(9)
-        r = r * u + coeffs(8)
-        r = r * u + coeffs(7)
-        r = r * u + coeffs(6)
-        r = r * u + coeffs(5)
-        r = r * u + coeffs(4)
-        r = r * u + coeffs(3)
-        r = r * u + coeffs(2)
-        r = r * u + coeffs(1)
-        r = r * u + coeffs(0)
-        r = r * oneoW
-    end function apod_kb15_a2
 
     ! Public utility to get the windows pixel size without instantiating the object
     pure integer function kb_windim( winsz )
