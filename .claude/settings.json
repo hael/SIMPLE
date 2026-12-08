@@ -22,9 +22,9 @@
       "Bash(build/bin/simple_test_exec:*)",
       "Bash(build/bin/simple_exec:*)",
       "Bash(build/bin/single_exec:*)",
-      "Bash(python3 scripts/check_test_registry.py:*)",
-      "Bash(python3 scripts/check_descr.py:*)",
-      "Bash(python3 scripts/plot_refine3d_bench.py:*)"
+      "Bash(python3 scripts/simple_check.py test_registry:*)",
+      "Bash(python3 scripts/simple_check.py descr:*)",
+      "Bash(python3 scripts/tools/plot_refine3d_bench.py:*)"
     ],
     "deny": [
       "Bash(git push *)",
