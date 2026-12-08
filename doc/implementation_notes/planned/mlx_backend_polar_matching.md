@@ -654,6 +654,19 @@ records it as open).
   `info_machine` is unchanged, and `test=openmp_offload` and `device=` are refused. No Linux build was run.
   The three skill lines that named the removed routines are corrected (`simple-main-pftc`,
   `simple-main-image`'s `fourier-and-memos.md`, `simple-main-interp`).
+- 2026-12-08, the first compile on the Blackwell host (Hans, plain `./compile_clean.sh` at `ce2ef0c65`): the
+  default turned MLX on, the clone and the toolkit's search passed, and the CUDA MLX's build stopped in the
+  library's configure step with "error writing to /tmp/ccaDWznq.s: No space left on device" (g++ compiling fmt
+  and MLX's `utils.cpp`): that host's `/tmp` does not hold the compilers' temporary files of an MLX build at
+  full width. mlx-fortran's own sessions there ran with `TMPDIR` outside `/tmp` (its plan's decision 25).
+  Fix in `cmake/MLXF.cmake`: off macOS the library's steps, the refresh at each `make` included, run with
+  `TMPDIR=<SIMPLE_MLX_CACHE_ROOT>/tmp` unless the shell sets `TMPDIR`, and a step whose log ends in "No space
+  left on device" stops with a banner that names the two directories. Checked on the M5 only: the two
+  functions in a scratch script with `APPLE` off (the step sees the cache's `tmp`, a shell's `TMPDIR` is kept,
+  the banner), and the Mac's configure and build unchanged. Not yet built on the host.
+  Still open there, from the same decision 25: MLX keeps the CPU kernels of compiled graphs under `TMPDIR` and
+  loads them as shared objects, which that host's `/tmp` refuses. SIMPLE's programs set no `TMPDIR`; nothing
+  of SIMPLE compiles an MLX graph on the CPU device yet (Phase 2 decides where the run's `TMPDIR` goes).
 
 ### The first check on a Blackwell host (not run)
 

@@ -18,6 +18,9 @@
 # banner. On Linux the library builds MLX into the cache once when it finds no mlx-c: a CUDA MLX with NVIDIA's
 # driver (it needs the CUDA toolkit and cuDNN 9), a CPU-only one without. MLXC_ROOT in the environment names an
 # mlx-c already built instead.
+#
+# Off macOS the library's steps run with TMPDIR=<SIMPLE_MLX_CACHE_ROOT>/tmp unless the shell sets TMPDIR: the
+# compilers' temporary files of an MLX build at full width do not fit a small /tmp.
 
 set(SIMPLE_MLXF_REPOSITORY "https://github.com/hael/mlx-fortran.git" CACHE STRING
     "The repository whose main SIMPLE's clone of mlx-fortran follows")
@@ -47,12 +50,21 @@ endfunction()
 
 # simple_mlxf_step(NAME COMMAND...): one step of the library's build, its output in ${_simple_mlxf_logs}/NAME.log
 function(simple_mlxf_step name)
-    execute_process(COMMAND ${ARGN} RESULT_VARIABLE _status
+    execute_process(COMMAND ${_simple_mlxf_env} ${ARGN} RESULT_VARIABLE _status
         OUTPUT_FILE "${_simple_mlxf_logs}/${name}.log" ERROR_FILE "${_simple_mlxf_logs}/${name}.log")
     if(NOT _status EQUAL 0)
         execute_process(COMMAND tail -n 40 "${_simple_mlxf_logs}/${name}.log" OUTPUT_VARIABLE _tail ERROR_QUIET)
-        simple_mlxf_stop("the library's ${name} step failed (${_status})"
-            "  The end of ${_simple_mlxf_logs}/${name}.log:\n${_tail}")
+        set(_what "the library's ${name} step failed (${_status})")
+        set(_full "")
+        if(_tail MATCHES "No space left on device")
+            # the log's own advice (toolkit, cuDNN) does not apply: say what filled
+            set(_what "a disk filled during the library's ${name} step")
+            string(CONCAT _full
+                "  The compilers' temporary files go to ${_simple_mlxf_tmp_shown}; the build itself to\n"
+                "  ${SIMPLE_MLX_CACHE_ROOT}. Free space there (df -h), or set TMPDIR to a directory\n"
+                "  with room, and run the compile script again (an MLX build starts over).\n")
+        endif()
+        simple_mlxf_stop("${_what}" "${_full}  The end of ${_simple_mlxf_logs}/${name}.log:\n${_tail}")
     endif()
 endfunction()
 
@@ -139,6 +151,19 @@ if(NOT _simple_mlxf_current)
     file(REMOVE_RECURSE "${_simple_mlxf_root}")
 endif()
 file(MAKE_DIRECTORY "${_simple_mlxf_logs}")
+# the steps' environment: off macOS a temporary directory in the cache, unless the shell names one
+set(_simple_mlxf_env "")
+set(_simple_mlxf_tmp_shown "TMPDIR of the shell, or /tmp")
+if(NOT APPLE)
+    if("$ENV{TMPDIR}" STREQUAL "")
+        set(_simple_mlxf_tmp "${SIMPLE_MLX_CACHE_ROOT}/tmp")
+        file(MAKE_DIRECTORY "${_simple_mlxf_tmp}")
+        set(_simple_mlxf_env "${CMAKE_COMMAND}" -E env "TMPDIR=${_simple_mlxf_tmp}")
+        set(_simple_mlxf_tmp_shown "${_simple_mlxf_tmp}")
+    else()
+        set(_simple_mlxf_tmp_shown "$ENV{TMPDIR} (TMPDIR of the shell)")
+    endif()
+endif()
 cmake_host_system_information(RESULT _simple_mlxf_jobs QUERY NUMBER_OF_LOGICAL_CORES)
 if(NOT _simple_mlxf_jobs OR _simple_mlxf_jobs LESS 1)
     set(_simple_mlxf_jobs 2)
@@ -168,7 +193,7 @@ message(STATUS "mlx-fortran: ${SIMPLE_MLXF_STATUS}")
 # build is a make of its own with its own jobs: handed the outer make's flags, make warns that it leaves the outer
 # job server.
 add_custom_target(simple_mlxf_refresh
-    COMMAND "${CMAKE_COMMAND}" -E env --unset=MAKEFLAGS --unset=MFLAGS --unset=MAKELEVEL
+    COMMAND ${_simple_mlxf_env} "${CMAKE_COMMAND}" -E env --unset=MAKEFLAGS --unset=MFLAGS --unset=MAKELEVEL
             "${CMAKE_COMMAND}" --build "${_simple_mlxf_build}" --parallel "${_simple_mlxf_jobs}"
     COMMAND "${CMAKE_COMMAND}" --install "${_simple_mlxf_build}" --component mlxf
     COMMENT "mlx-fortran: refreshing from ${_simple_mlxf_source}"
