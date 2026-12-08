@@ -26,7 +26,8 @@ def run(args, env=None):
 
 
 def directories(value):
-    return [Path(entry) for entry in value.split(os.pathsep) if entry]
+    """Use only search paths the current user can traverse."""
+    return [Path(entry) for entry in value.split(os.pathsep) if entry and os.access(entry, os.X_OK)]
 
 
 def module_names(group):
