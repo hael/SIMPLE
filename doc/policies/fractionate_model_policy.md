@@ -143,10 +143,12 @@ producer/consumer conventions in the motion-correction policy:
   and a residual Fourier phase shift. Do not add another binning or EER scale
   factor to saved working-grid displacements.
 
-Cache the corrected particle frames for the selected range. Zero each output
-particle before summing only its requested block, with equal weights. This path
-explicitly disables dose weighting. Saved frame-quality weights are loaded as
-model metadata but are not applied to these block sums.
+Zero each output particle before summing its block in frame order with equal
+weights. Add each corrected particle frame directly to the active block sum.
+For an overlapping final pair, add the same extracted pixels to both sums
+where their ranges overlap. The worker holds one block of particle sums or two
+for that final pair. Saved dose and frame-quality weights do not affect the
+block sums.
 
 After each sum, apply the existing contrast convention, background-ramp
 subtraction, and background-noise normalization. These are processed particle
@@ -502,9 +504,9 @@ step belongs to execution, outside finalization, and does not run for `ptcl2D`.
 - Detector-defect repair can draw replacement samples. Independent unseeded
   runs, or different process partitions, need not produce byte-identical images.
   This does not justify changing weighting or normalization conventions.
-- Workers hold the decoded movie and cache all requested particle frames before
-  forming the output blocks. The application does not stream one block at a
-  time through a bounded particle-frame cache.
+- Workers hold all decoded movie frames during gain and detector-defect
+  correction and Fourier cropping. They retain the prepared movie while
+  extracting the interval stacks.
 - Generic CLI keys can still reach the parameter layer even when absent from
   this program's UI. In particular, a hidden `box_crop` affects the master's
   prepared parameters but is not forwarded to the nested interval

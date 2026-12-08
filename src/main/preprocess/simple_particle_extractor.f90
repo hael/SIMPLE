@@ -61,6 +61,8 @@ type :: ptcl_extractor
     procedure          :: extract_particles_from_mic
     procedure          :: extract_all_particles_frames
     procedure          :: generate_cumulative_particles_stack
+    procedure          :: extract_interval_sums
+    procedure, private :: finish_fraction_stack
     procedure, private :: extract_ptcl
     procedure, private :: extract_single_particle_frame
     procedure, private :: post_process
@@ -519,16 +521,74 @@ contains
         !$omp end parallel do
     end subroutine extract_all_particles_frames
 
-    ! Sum the supplied inclusive frame range; output is unweighted and unfiltered, then post-processed.
+    !> Sum one interval, or two overlapping intervals, into consecutive blocks of particle images.
+    subroutine extract_interval_sums( self, coords, frame_ranges, particles, stack_stats )
+        !$ use omp_lib, only: omp_get_max_threads
+        class(ptcl_extractor), intent(inout) :: self
+        integer,               intent(in)    :: coords(:,:), frame_ranges(:,:)
+        class(image),          intent(inout) :: particles(:)
+        real,                  intent(out)   :: stack_stats(:,:)
+        type(image), allocatable :: scratch(:)
+        integer :: nptcls, nintervals, i, interval, frame, index, offset, nthr, ithr
+        if( .not.allocated(self%frames) .or. .not.allocated(self%particle) ) THROW_HARD('Movie frames or particle buffers are not initialized!')
+        nptcls = size(coords,2)
+        nintervals = size(frame_ranges,2)
+        if( size(coords,1) /= 2 .or. nptcls < 1 ) THROW_HARD('Invalid particle coordinates!')
+        if( size(frame_ranges,1) /= 2 .or. nintervals < 1 .or. nintervals > 2 ) THROW_HARD('Expected one or two frame intervals!')
+        if( any(frame_ranges(1,:) < 1) .or. any(frame_ranges(2,:) > self%nframes) .or. &
+            &any(frame_ranges(1,:) > frame_ranges(2,:)) ) THROW_HARD('Invalid frame interval!')
+        if( nintervals == 2 )then
+            if( any(frame_ranges(:,2) < frame_ranges(:,1)) .or. frame_ranges(1,2) > frame_ranges(2,1) ) &
+                &THROW_HARD('Two frame intervals must be ordered and overlap!')
+        endif
+        if( size(particles) < nptcls*nintervals .or. any(shape(stack_stats) /= [4,nintervals]) ) &
+            &THROW_HARD('Interval output arrays have inconsistent sizes!')
+        do i = 1,nptcls*nintervals
+            if( .not.particles(i)%exists() ) THROW_HARD('Particle output image is not initialized!')
+            if( any(particles(i)%get_ldim() /= [self%box,self%box,1]) ) THROW_HARD('Inconsistent particle output dimensions!')
+        enddo
+
+        nthr = 1
+        !$ nthr = omp_get_max_threads()
+        allocate(scratch(nthr))
+        !$omp parallel default(shared) private(ithr,i,interval,frame,index) proc_bind(close)
+        ithr = omp_get_thread_num() + 1
+        call scratch(ithr)%new([self%box,self%box,1], self%smpd_out, wthreads=.false.)
+        !$omp do schedule(guided)
+        do i = 1,nptcls
+            do interval = 1,nintervals
+                index = i + (interval-1)*nptcls
+                call particles(index)%zero_and_unflag_ft
+            enddo
+            do frame = frame_ranges(1,1),frame_ranges(2,nintervals)
+                ! Reuse the same shifted pixels in both sums, including randomized edge padding.
+                call self%extract_single_particle_frame(coords(:,i), scratch(ithr), frame)
+                do interval = 1,nintervals
+                    if( frame < frame_ranges(1,interval) .or. frame > frame_ranges(2,interval) ) cycle
+                    index = i + (interval-1)*nptcls
+                    call particles(index)%add(scratch(ithr))
+                enddo
+            enddo
+        enddo
+        !$omp end do
+        call scratch(ithr)%kill
+        !$omp end parallel
+
+        do interval = 1,nintervals
+            offset = (interval-1)*nptcls
+            call self%finish_fraction_stack(particles(offset+1:offset+nptcls), &
+                &stack_stats(1,interval), stack_stats(2,interval), stack_stats(3,interval), stack_stats(4,interval))
+        enddo
+    end subroutine extract_interval_sums
+
+    !> Sum the supplied inclusive range from an existing cache.
     subroutine generate_cumulative_particles_stack( self, nptcls, particles, ffromto, vmin, vmax, vmean, vsdev )
         class(ptcl_extractor), intent(inout) :: self
         integer,               intent(in)    :: nptcls
         class(image),          intent(inout) :: particles(:)
         integer,               intent(in)    :: ffromto(2)
         real,                  intent(out)   :: vmin, vmax, vmean, vsdev
-        real    :: rmin, rmax, rmean, rsdev
-        integer :: i, f, cnt
-        logical :: l_err
+        integer :: i, f
         if( .not.self%has_particle_frames(ffromto, nptcls) )then
             THROW_HARD('Requested particles or frame range are not cached!')
         endif
@@ -539,19 +599,33 @@ contains
                 THROW_HARD('Inconsistent particle output dimensions!')
             endif
         enddo
+        !$omp parallel do default(shared) private(i,f) schedule(guided)
+        do i = 1,nptcls
+            call particles(i)%zero_and_unflag_ft
+            do f = ffromto(1),ffromto(2)
+                call particles(i)%add(self%particles_frames(f,i))
+            enddo
+        enddo
+        !$omp end parallel do
+        call self%finish_fraction_stack(particles(:nptcls), vmin, vmax, vmean, vsdev)
+    end subroutine generate_cumulative_particles_stack
+
+    subroutine finish_fraction_stack( self, particles, vmin, vmax, vmean, vsdev )
+        class(ptcl_extractor), intent(in)    :: self
+        class(image),          intent(inout) :: particles(:)
+        real,                  intent(out)   :: vmin, vmax, vmean, vsdev
+        real    :: rmin, rmax, rmean, rsdev
+        integer :: i, cnt
+        logical :: l_err
         cnt    = 0
         vmin   = huge(vmin)
         vmax   = -vmin
         vmean  = 0.0
         vsdev  = 0.0
-        !$omp parallel do default(shared) private(i,f,rmin,rmax,rmean,rsdev,l_err)&
+        !$omp parallel do default(shared) private(i,rmin,rmax,rmean,rsdev,l_err)&
         !$omp schedule(guided) reduction(+:vmean,vsdev,cnt) reduction(min:vmin)&
         !$omp reduction(max:vmax)
-        do i = 1,nptcls
-            call particles(i)%zero_and_unflag_ft
-            do f = ffromto(1), ffromto(2)
-                call particles(i)%add(self%particles_frames(f,i))
-            enddo
+        do i = 1,size(particles)
             call self%post_process(particles(i))
             call particles(i)%stats(rmean, rsdev, rmax, rmin, errout=l_err)
             if( .not.l_err )then
@@ -567,7 +641,7 @@ contains
             vmean = vmean / real(cnt)
             vsdev = sqrt(vsdev / real(cnt))
         endif
-    end subroutine generate_cumulative_particles_stack
+    end subroutine finish_fraction_stack
 
     subroutine extract_single_particle_frame( self, ptcl_pos_in, ptcl_out, t)
         class(ptcl_extractor), intent(inout) :: self

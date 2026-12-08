@@ -140,9 +140,9 @@ contains
         class(parameters),                       allocatable :: params
         class(sp_project),                       allocatable :: project
         class(cmdline),                          allocatable :: cline
-        type(string) :: projfile, saved_cwd, movie, model, partfile
+        type(string) :: projfile, saved_cwd, movie, model, partfile, stack
         character(len=:), allocatable :: saved_worker_projfile
-        integer      :: i, saved_part
+        integer      :: i, saved_part, ldim(3), nimages
         logical      :: saved_is_worker
         write(*,'(A)') 'test_partition_after_mic_cleanup'
         allocate(master, worker, params, project, cline)
@@ -165,7 +165,7 @@ contains
         call cline%set('nparts', 3)
         call cline%set('fromf', 1)
         call cline%set('tof', NFRAMES)
-        call cline%set('stepf', NFRAMES)
+        call cline%set('stepf', 2)
         call project%os_mic%new(3, is_ptcl=.false.)
         call project%os_stk%new(2, is_ptcl=.false.)
         call project%os_ptcl2D%new(2, is_ptcl=.true.)
@@ -230,6 +230,19 @@ contains
             call assert_int(2, project%os_ptcl3D%get_int(1, 'stkind'), 'a skipped movie cannot shift the worker onto stack one')
         endif
         call project%kill
+        do i = 1,2
+            partfile = PTCLS_FRACTIONS_FBODY//int2str(i)//'-'//int2str(i+1)//'_part2'//METADATA_EXT
+            call project%read_segment('stk', partfile)
+            call assert_int(1, project%os_stk%get_noris(), 'the worker writes a stack record for each overlapping interval')
+            if( project%os_stk%get_noris() == 1 )then
+                stack = project%os_stk%get_str(1, 'stk')
+                call assert_true(stack%has_substr('frames_'//int2str(i)//'-'//int2str(i+1)//'/'), &
+                    &'the stack record refers to its own interval')
+                call find_ldim_nptcls(stack, ldim, nimages)
+                call assert_int(1, nimages, 'each overlapping interval stack contains the assigned particle')
+            endif
+            call project%kill
+        enddo
         call worker%cleanup(params, cline)
         CWD_GLOB = saved_cwd%to_char()
         part_glob = saved_part

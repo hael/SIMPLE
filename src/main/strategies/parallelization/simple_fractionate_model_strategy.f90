@@ -204,25 +204,32 @@ contains
         logical,    allocatable :: mov_mask(:), ptcl_mask(:), fraction_mask(:)
         integer,    allocatable :: mic2stk_inds(:), stk2mic_inds(:), boxcoords(:,:), coords(:,:)
         real    :: prev_shift(2),shift2d(2),shift3d(2),prev_shift_sc(2), translation(2)
-        real    :: prev_center_sc(2), stk_min, stk_max, stk_mean, stk_sdev
+        integer,    allocatable :: interval_ranges(:,:)
+        real    :: prev_center_sc(2), stack_stats(4,2)
         integer :: prev_pos(2), new_pos(2), ishift(2), prev_center(2), new_center(2)
         integer :: ffromto(2), i,ind, imov, iptcl, nmovs, prev_box, box_foo, cnt, nmovies_tot, stk_ind
         integer :: fromp, top, movie_range(2), nptcls2extract, nptcls, nfractioned_stacks, imov_local, nrejected
-        logical :: l_from3D
+        integer :: last_ind, interval, offset
+        logical :: l_from3D, overlap_tail
         call validate_input
         params%msk    = RADFRAC_NORM_EXTRACT * real(params%box/2)
         l_from3D      = trim(params%oritype).eq.'ptcl3D'
         ! proceed
         nfractioned_stacks = 0
-        if( params%tof > 0 )then
+        overlap_tail = .false.
+        if( nmovs > 0 .or. params%tof > 0 )then
             call validate_fraction_range(params%fromf, params%tof, params%stepf)
             nfractioned_stacks = count_fractioned_stacks(params%fromf, params%tof, params%stepf)
             write(logfhandle,'(A,I0)') '>>> Number of fractioned stacks to extract: ', nfractioned_stacks
-            allocate(fraction_projects(nfractioned_stacks))
+            allocate(fraction_projects(nfractioned_stacks), interval_ranges(2,nfractioned_stacks))
             allocate(fraction_mask(nmovs), source=.true.)
             do i = 1, nfractioned_stacks
+                interval_ranges(:,i) = fraction_frame_range(i, params%fromf, params%tof, params%stepf)
                 call fraction_projects(i)%os_stk%new(nmovs, is_ptcl=.false.)
             enddo
+            if( nfractioned_stacks > 1 )then
+                overlap_tail = interval_ranges(1,nfractioned_stacks) <= interval_ranges(2,nfractioned_stacks-1)
+            endif
         endif
         if( nmovs > 0 )then
             call build%build_general_tbox(params, cline, do3d=.false.)
@@ -309,40 +316,43 @@ contains
                         call spproj_in%os_ptcl3D%set(iptcl, 'indstk', cnt)
                         coords(:,cnt) = boxcoords(:,iptcl)
                     enddo
-                    call prepimgbatch(params, build, nptcls2extract)
+                    call prepimgbatch(params, build, nptcls2extract*merge(2,1,overlap_tail))
                     ! parse movie metatdata and frames
                     call extractor%init_model(o_mov, params)
                     call spproj_in%os_mic%set(imov, 'nptcls', nptcls2extract)
                     stack = string(EXTRACT_STK_FBODY)//get_fbody(basename(mov_name), ext)//STK_EXT
                     call spproj_in%os_stk%set(stk_ind, 'stk', simple_abspath(stack,check_exists=.false.))
-                    ! extract all frames particles
-                    call extractor%extract_all_particles_frames(coords, [params%fromf, params%tof])
-                    deallocate(coords)
-                    ! Generate stacks for individual frame blocks
-                    do ind = 1, nfractioned_stacks
-                        ffromto = fraction_frame_range(ind, params%fromf, params%tof, params%stepf)
-                        ! accumulate
-                        call extractor%generate_cumulative_particles_stack(nptcls2extract, build%imgbatch,&
-                            &ffromto, stk_min, stk_max, stk_mean, stk_sdev)
-                        ! write frame-block stack to disk
-                        frame_dir = fraction_output_dir(ffromto(1), ffromto(2))
-                        call simple_mkdir(frame_dir, verbose=.false.)
-                        range = '_'//int2str(ffromto(1))//'_'//int2str(ffromto(2))
-                        stack = string(EXTRACT_STK_FBODY)//get_fbody(basename(mov_name), ext)//range//STK_EXT
-                        stack = filepath(frame_dir, stack)
-                        call stkio_w%open(stack, params%smpd, 'write', box=params%box, wfloat16=.true.)
-                        do i = 1, nptcls2extract
-                            call stkio_w%write(i, build%imgbatch(i))
+                    ind = 1
+                    do while( ind <= nfractioned_stacks )
+                        last_ind = ind
+                        if( overlap_tail .and. ind == nfractioned_stacks-1 ) last_ind = nfractioned_stacks
+                        call extractor%extract_interval_sums(coords, interval_ranges(:,ind:last_ind), &
+                            &build%imgbatch, stack_stats(:,1:last_ind-ind+1))
+                        do interval = ind,last_ind
+                            ffromto = interval_ranges(:,interval)
+                            offset  = (interval-ind)*nptcls2extract
+                            ! write frame-block stack to disk
+                            frame_dir = fraction_output_dir(ffromto(1), ffromto(2))
+                            call simple_mkdir(frame_dir, verbose=.false.)
+                            range = '_'//int2str(ffromto(1))//'_'//int2str(ffromto(2))
+                            stack = string(EXTRACT_STK_FBODY)//get_fbody(basename(mov_name), ext)//range//STK_EXT
+                            stack = filepath(frame_dir, stack)
+                            call stkio_w%open(stack, params%smpd, 'write', box=params%box, wfloat16=.true.)
+                            do i = 1, nptcls2extract
+                                call stkio_w%write(i, build%imgbatch(offset+i))
+                            enddo
+                            call stkio_w%close
+                            call build%imgbatch(offset+1)%update_header_stats(stack, stack_stats(:,interval-ind+1))
+                            ! book-keeping
+                            call spproj_in%os_stk%set(stk_ind, 'box',        params%box)
+                            call spproj_in%os_stk%set(stk_ind, 'nptcls',     nptcls2extract)
+                            call spproj_in%os_stk%set(stk_ind, 'nptcls_stk', nptcls2extract)
+                            call spproj_in%os_stk%set(stk_ind, 'stk',        simple_abspath(stack,check_exists=.false.))
+                            call fraction_projects(interval)%os_stk%transfer_ori(imov_local, spproj_in%os_stk, stk_ind)
                         enddo
-                        call stkio_w%close
-                        call build%imgbatch(1)%update_header_stats(stack, [stk_min, stk_max, stk_mean, stk_sdev])
-                        ! book-keeping
-                        call spproj_in%os_stk%set(stk_ind, 'box',        params%box)
-                        call spproj_in%os_stk%set(stk_ind, 'nptcls',     nptcls2extract)
-                        call spproj_in%os_stk%set(stk_ind, 'nptcls_stk', nptcls2extract)
-                        call spproj_in%os_stk%set(stk_ind, 'stk',        simple_abspath(stack,check_exists=.false.))
-                        call fraction_projects(ind)%os_stk%transfer_ori(imov_local, spproj_in%os_stk, stk_ind)
+                        ind = last_ind + 1
                     enddo
+                    deallocate(coords)
                 else
                     call spproj_in%os_stk%set(stk_ind,'state',0)
                     call spproj_in%os_mic%set(imov,'state',0)
@@ -358,7 +368,7 @@ contains
         if( allocated(fraction_projects) )then
             do ind = 1, nfractioned_stacks
                 if( size(fraction_mask) > 0 ) call fraction_projects(ind)%os_stk%compress(fraction_mask)
-                ffromto = fraction_frame_range(ind, params%fromf, params%tof, params%stepf)
+                ffromto = interval_ranges(:,ind)
                 range = int2str(ffromto(1))//'-'//int2str(ffromto(2))//'_part'//int2str(params%part)
                 str   = trim(PTCLS_FRACTIONS_FBODY)//range%to_char()//METADATA_EXT
                 call fraction_projects(ind)%write(str)

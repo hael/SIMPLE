@@ -109,7 +109,9 @@ For every retained particle and every selected frame, subtract the global
 and local displacement from the padded extraction corner. Round to an
 integer extraction position, window the frame, apply the remaining
 subpixel translation as a Fourier phase shift, and clip to the output box.
-The corrected particle frames are retained for reuse across output blocks.
+Add the corrected pixels directly to the active block sum using a reusable
+scratch image. When the final two blocks overlap, both sums receive the same
+extracted pixels for each shared frame.
 
 ### Sum frame blocks
 

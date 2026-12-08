@@ -619,15 +619,16 @@ int removedir(char *path, int* len, int* count, size_t ivf_path)
 int list_dirs(char * path, int*len, char * fout, int*len_fout, int* count, size_t ivf_path)
 {
     char *cpath = F90to_cstring(path, *len);
-    char *cfout = F90to_cstring(fout, *len_fout);
     if(cpath == NULL) {
         printf("%d %s\nlist_dirs failed to open convert string (unprotected) %s\n", errno, strerror(errno), path);
         perror("Failed : simple_posix.c::list_dirs ");
         return -1;
     }
+    char *cfout = F90to_cstring(fout, *len_fout);
     if(cfout == NULL) {
         printf("%d %s\nlist_dirs failed to convert string (unprotected) %s\n", errno, strerror(errno), fout);
         perror("Failed : simple_posix.c::list_dirs ");
+        free(cpath);
         return -1;
     }
     // errno is provided by <errno.h> and system headers; do not redeclare.
@@ -638,6 +639,7 @@ int list_dirs(char * path, int*len, char * fout, int*len_fout, int* count, size_
     if(d) {
         FILE* f = fopen(cfout, "w");
         if(f) {
+            free(cfout);
             fcount = 0;
             struct dirent *dir;
             while((dir = readdir(d)) != NULL) {
@@ -660,12 +662,15 @@ int list_dirs(char * path, int*len, char * fout, int*len_fout, int* count, size_
         } else {
             printf("%d %s\nlist_dirs opendir failed to open temp file\n", errno, strerror(errno));
             perror("Failed : simple_posix.c::list_dirs ");
+            free(cfout);
+            closedir(d);
             return -1;
         }
         closedir(d);
     } else {
         printf("%d %s\nlist_dirs opendir failed to open %s\n", errno, strerror(errno), path);
         perror("Failed : simple_posix.c::list_dirs ");
+        free(cfout);
         return -1;
     }
     *count = fcount;

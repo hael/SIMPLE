@@ -466,6 +466,7 @@ contains
                 call extractor%extract_all_particles_frames(COORDS, [1,NFR])
             endif
         enddo
+        call check_direct_sums
         call extractor%init_mic(params%box, .false.)
         call assert_micrograph_state(extractor, params%box, .false.)
         call extractor%init_model(omic, params)
@@ -504,6 +505,60 @@ contains
                     &'cached particle sums match the current extractor and requested interval')
             enddo
         end subroutine check_cached_sum
+
+        subroutine check_direct_sums()
+            use simple_rnd, only: seed_rnd_fixed, get_rnd_state, put_rnd_state
+            integer, parameter :: RANGES(2,2) = reshape([1,2,2,3], [2,2])
+            integer, parameter :: EDGE_COORDS(2,NPTCLS) = reshape([0,0,24,19], [2,NPTCLS])
+            type(image), allocatable :: direct(:)
+            integer, allocatable :: saved_seed(:), pinds(:)
+            real    :: stats(4,2), cached_stats(4)
+            integer :: saved_calls, saved_nthr, interval, offset, i
+            allocate(direct(2*NPTCLS))
+            do i = 1,size(direct)
+                call direct(i)%new([params%box,params%box,1], SAMPLINGS(size(SAMPLINGS)), wthreads=.false.)
+            enddo
+            saved_nthr = nthr_glob
+            !$ nthr_glob = 3
+            call other%init_model(omic, params)
+            call get_rnd_state(saved_seed, saved_calls)
+            call seed_rnd_fixed(419)
+            call extractor%extract_all_particles_frames(EDGE_COORDS, [1,NFR])
+            call seed_rnd_fixed(419)
+            call other%extract_interval_sums(EDGE_COORDS, RANGES, direct, stats)
+            call put_rnd_state(saved_seed, saved_calls)
+            call assert_false(other%has_particle_frames([1,NFR], NPTCLS), 'direct sums leave no particle-frame cache')
+            do interval = 1,2
+                offset = (interval-1)*NPTCLS
+                call extractor%generate_cumulative_particles_stack(NPTCLS, actual, RANGES(:,interval), &
+                    &cached_stats(1), cached_stats(2), cached_stats(3), cached_stats(4))
+                do i = 1,NPTCLS
+                    call assert_real(0., maxval(abs(direct(offset+i)%get_rmat()-actual(i)%get_rmat())), PIXEL_TOL, &
+                        &'overlapping sums reuse the same randomly padded particle frame')
+                enddo
+                call assert_real(0., maxval(abs(stats(:,interval)-cached_stats)), PIXEL_TOL, &
+                    &'direct interval sums preserve stack statistics')
+            enddo
+            !$ call omp_set_num_threads(3)
+            call other%extract_interval_sums(COORDS, RANGES, direct, stats)
+            !$ call omp_set_num_threads(1)
+            pinds = [(i, i=1,NPTCLS)]
+            do interval = 1,2
+                offset = (interval-1)*NPTCLS
+                call truth_image%set_rmat(sum(movie_pixels(:,:,:,RANGES(1,interval):RANGES(2,interval)), dim=4), .false.)
+                call mic_extractor%extract_particles_from_mic(truth_image, pinds, COORDS, &
+                    &expected, vmin, vmax, vmean, vsdev)
+                do i = 1,NPTCLS
+                    call assert_real(0., maxval(abs(direct(offset+i)%get_rmat()-expected(i)%get_rmat())), PIXEL_TOL, &
+                        &'parallel direct sums match separately summed fixture pixels')
+                enddo
+            enddo
+            call other%kill
+            nthr_glob = saved_nthr
+            do i = 1,size(direct)
+                call direct(i)%kill
+            enddo
+        end subroutine check_direct_sums
     end subroutine test_particle_frame_cache
 
     subroutine assert_dose_weighting_report( extractor, applied, model_dw )
