@@ -605,7 +605,9 @@ contains
         !! resolution about their coarse optima (minimize_in_cell) in the disk (l_disk, under the map's prior at the
         !! particle's first centring, l_prior) or the window; with several active states split over the states' blocks.
         !! b_loc is the particle's slot in its block: each refinement compares with the pair's best at the stored shift
-        !! that the block kernel kept (dmins_blk), not with a scan of its own
+        !! that the block kernel kept (dmins_blk), not with a scan of its own. A particle whose row has no valid distance
+        !! (every one non-finite or at the 0.1 huge marker: its own prepared image is broken) is neither screened nor
+        !! refined: its rows stay the block's, and the assignment leaves it unassigned
         subroutine finish_particle_map( b_loc, i_loc, iptcl_loc, ithr_loc, l_disk, l_prior )
             integer, intent(in) :: b_loc, i_loc, iptcl_loc, ithr_loc
             logical, intent(in) :: l_disk, l_prior
@@ -615,6 +617,7 @@ contains
             real                                :: loss_cell, loss_pose, dist_loc, cxy(3), width_best(max(1,nper),self%nstates)
             integer                             :: imap, ri_loc, irot_loc, j_loc, k_loc, npool, nbest, nblk, si_loc, nb_loc, nrw
             logical                             :: l_cont_refined
+            if( .not. any(ieee_is_finite(rows_batch(:,i_loc)%dist) .and. rows_batch(:,i_loc)%dist < 0.1 * huge(1.)) ) return
             imap        = SHIFTMAP_WINDOW
             prior_w_map = 0.d0
             gso         => grad_shsrch_obj(ithr_loc)

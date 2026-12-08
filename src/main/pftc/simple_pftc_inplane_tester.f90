@@ -74,6 +74,7 @@ contains
         call test_strategy2D_route_flags()
         call test_disk_refinement_boundaries()
         call test_strategy2D_prob_invalid_row()
+        call test_map_path_invalid_row()
         call test_grid_fit_search()
         call test_particle_bank()
         call test_grid_ptcl_search()
@@ -1057,6 +1058,67 @@ contains
         call kill_fixture(b)
         deallocate(b, p)
     end subroutine test_strategy2D_prob_invalid_row
+
+    !> The dense 3D table's map path (shift_sigma > 0, the disk) for a particle whose row has no valid distance: with
+    !! its prepared image not a number every distance of its row is invalid, and the fill neither screens nor refines
+    !! it (no screen, no minimisation, no refined entry), where the shift screen would otherwise pool nearly the whole
+    !! bank for an assignment that discards it; the same fill of the valid particle screens and refines, so the path
+    !! is the one exercised
+    subroutine test_map_path_invalid_row()
+        use simple_eul_prob_tab, only: eul_prob_tab
+        integer,           parameter           :: NREFS_MP = 8, NPTCLS_FIELD = 6, PROJS_NS_MP = 2
+        class(builder),    allocatable, target :: b
+        class(parameters), allocatable, target :: p
+        type(eul_prob_tab)                     :: tab
+        complex(sp),       allocatable         :: pft(:,:)
+        integer                                :: i, pdim(3)
+        logical                                :: l_invalid
+        write(*,'(A)') 'test_map_path_invalid_row'
+        allocate(b, p)
+        call build_fixture(b, p, OBJ_EUCLID, LP_LOW, TRUTH_ANGLE, TRUTH_SHIFT, .false., nrefs=NREFS_MP)
+        p%l_doshift     = .true.
+        p%l_shift_prior = .false.
+        p%l_centring    = .true.
+        p%shift_sigma   = 1.5 * p%smpd
+        ! a state the table counts as populated (above its minimum population of 5); the calculator holds particle 1
+        ! only, not yet centred (the disk)
+        call b%spproj_field%new(NPTCLS_FIELD, is_ptcl=.true.)
+        do i = 1, NPTCLS_FIELD
+            call b%spproj_field%set_state(i, 1)
+            call b%spproj_field%set(i, 'shsig', -1.)
+        enddo
+        call fill_one(l_invalid)
+        call assert_false(l_invalid, 'map path: the valid particle''s row holds valid distances')
+        call assert_true(tab%fill_profile%screens > 0_int64, 'map path: the valid particle is screened')
+        call assert_true(tab%fill_profile%minimize_calls > 0_int64, 'map path: the valid particle''s screen is refined')
+        call tab%kill
+        ! the particle's prepared image not a number
+        pdim = b%pftc%get_pdim_interp()
+        allocate(pft(pdim(1),pdim(2):pdim(3)), source=cmplx(ieee_value(1._sp, ieee_quiet_nan), 0._sp, kind=sp))
+        call b%pftc%set_ptcl_pft(1, pft)
+        call b%pftc%memoize_ptcls
+        call b%pftc%memoize_sqsum_ptcl(1)
+        call fill_one(l_invalid)
+        call assert_true(l_invalid, 'map path: the broken particle''s row holds no valid distance')
+        call assert_true(tab%fill_profile%screens == 0_int64, 'map path: the broken particle is not screened')
+        call assert_true(tab%fill_profile%minimize_calls == 0_int64, 'map path: the broken particle is not refined')
+        call assert_int(0, tab%batch_nrefined(1), 'map path: the broken particle has no refined entry')
+        call tab%kill
+        deallocate(pft)
+        call kill_fixture(b)
+
+    contains
+
+        !> particle 1's fill on a new table of the iteration model PROJS_NS_MP; whether its row holds no valid distance
+        subroutine fill_one( l_inv )
+            logical, intent(out) :: l_inv
+            call tab%new_pipeline(p, b, [1])
+            call tab%set_iteration_model(PROJS_NS_MP, 0.)
+            call tab%fill_tab_range(1, 1)
+            l_inv = .not. any(ieee_is_finite(tab%batch_rows(:,1)%dist) .and. tab%batch_rows(:,1)%dist < 0.1 * huge(1.))
+        end subroutine fill_one
+
+    end subroutine test_map_path_invalid_row
 
     ! ---- quadratic shift step from the coarse grid (multi-state table) -------
 

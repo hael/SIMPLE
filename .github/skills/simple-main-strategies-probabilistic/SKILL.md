@@ -34,7 +34,7 @@ Silent ones first.
 - Complete runs still differ across thread counts (the preparations' arithmetic, summation order;
   `refine3D_policy.md` section 8): byte identity is judged at one thread.
 - Fallbacks without an error: a row without a valid distance (dense 3D, dense and sparse 2D) commits nothing and
-  the stored pose stands (counted as `nkept`, warned); a 3D
+  the stored pose stands (counted as `nkept`, warned), and the dense 3D map path neither screens nor refines it; a 3D
   particle with `istate < 1` keeps its pose; a neighbourhood particle without a candidate is re-seeded at its
   previous orientation (`seed_fallback_if_empty`), or keeps it (one warning with the count); a row without a
   temperature takes its argmin (warned). Dense 3D stops when every row is invalid or flat; sparse 2D on a particle

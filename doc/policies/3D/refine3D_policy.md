@@ -547,7 +547,8 @@ draw alike. A particle without a valid distance (its prepared image is not
 finite against any reference, which says nothing about its pose) is not
 assigned: its stored pose stands, it adds no extra pose, it stays out of the
 row-mode share and the state readout, and the log warns with the count
-(`nkept`); this layer never sets state 0. The row's
+(`nkept`); this layer never sets state 0. On the map path the fill does not
+screen or refine such a particle either: its rows stay the block's. The row's
 values are the fill's (the top set refined), so the draw is a pose sampler on
 that row. The in-plane rotation of every row
 entry is drawn by the same rule: the posterior over all grid rotations of

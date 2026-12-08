@@ -8,7 +8,8 @@ there), and updated from it on 2026-12-07 (Hans: "Yes, update it") for what chan
 now rows of shifted particles and the CPU patch was dropped (`de5630b5b`), mlx-fortran's checked construction
 exists, and the third Blackwell visit made memory per part a design input. This note is the only file that
 session wrote in SIMPLE for it.
-Base: SIMPLE `df6812bd8`; mlx-fortran `main` at `ac804e4` (the checked construction, the third visit's read; four
+Base: SIMPLE `5bc720ee1` (written as `df6812bd8`, the same commit before a rebase) with the map path's guard of a
+row without a valid distance (below; uncommitted when added on 2026-12-07); mlx-fortran `main` at `ac804e4` (the checked construction, the third visit's read; four
 commits ahead of GitHub's `main` when written, so the default clone of decision 10 has them only once they are
 pushed, and a `--mlx-source` build has them as they are). Nothing of mlx-fortran is pinned (decision 10): Phase 0
 records the commit the run builds from. Supersedes: none. It
@@ -76,7 +77,7 @@ pool; the row minima (`dmins`) on the device; layouts of 3 parts of 10 threads a
 `solve3D`; the bytes that cross between SIMPLE and the library per part per iteration (decision 1); the device
 memory a part holds and the tiles its budget allows (decision 29).
 
-## What the code check found (at `3a4dbfd95`; the lines re-read at `df6812bd8`)
+## What the code check found (at `3a4dbfd95`; the lines re-read at `5bc720ee1` with the guard)
 
 - `rg -i 'use_mlx|l_mlx|mlxf'` finds nothing under `src/`, `cmake/`, `production/` or `scripts/`.
 - There is no table program. The fill runs inside `refine3D_exec`: `pipeline_batch` calls `fill_tab_range`
@@ -96,13 +97,17 @@ memory a part holds and the tiles its budget allows (decision 29).
   (16) particles of one half, no parallel region of its own, keyed variates, the optional row minima `dmins`.
   The fill calls it from inside `!$omp parallel do` over blocks (`simple_eul_prob_tab.f90:385`); the blocks are
   cut by the team (`cut_blocks`, `:451-473`).
-- `finish_particle_map` (`simple_eul_prob_tab.f90:609-718`; at `3a4dbfd95` one `gen_shiftmap` and
+- `finish_particle_map` (`simple_eul_prob_tab.f90:611-721`; at `3a4dbfd95` one `gen_shiftmap` and
   `shiftmap_mode` a pooled reference): the pool (`screen_pool_size`, split over the states); the particle's copies
-  at every shift of the map's grid (`shiftrows_copies`, `:662`) and the pool's rows reduced to each pair's mode,
-  loss, shift and width (`shiftrows_screen`, `:663`), both in the submodule `simple_polarft_shiftrows.f90`, whose
+  at every shift of the map's grid (`shiftrows_copies`, `:665`) and the pool's rows reduced to each pair's mode,
+  loss, shift and width (`shiftrows_screen`, `:666`), both in the submodule `simple_polarft_shiftrows.f90`, whose
   set-up (`setup_shiftrows`, called at `:365-366`) is kept while no map is rebuilt; the width budget in the pool's
-  order; then `minimize_in_cell` for the best few with `origin_corr` from `dmins` (`:703-705`). The dense fill
-  makes no Fourier-Bessel map; the neighbourhood and 2D tables still do.
+  order; then `minimize_in_cell` for the best few with `origin_corr` from `dmins` (`:706-708`). The dense fill
+  makes no Fourier-Bessel map; the neighbourhood and 2D tables still do. A particle whose dense row has no valid
+  distance returns at once (`:620`): no pool, screen or refinement, the assignment unassigns it (`b66825d40`);
+  before the guard such a particle pooled 99 % to 100 % of the bank, the worst case of a part's tile budget
+  (decision 29), for a result the assignment discarded, and a prepared image that is not a number stopped the run
+  in `shiftrows_screen` (`test_map_path_invalid_row` in `simple_pftc_inplane_tester.f90`).
 - The build: OpenBLAS is fetched by `simple_fetch_pinned_archive` and built by `ExternalProject_Add`
   (`cmake/Dependencies.cmake:122-289`); gtk-fortran is the precedent of an optional dependency (`USE_GTK`,
   `--exclude-gtk`, a filter in `src/CMakeLists.txt:158-165`, a platform CTest entry). Sources are found by a
@@ -259,7 +264,13 @@ Recommended and open to the read, except where marked ruled:
     of the submodule that holds the CPU rows. Where the toy's rows differ from `simple_polarft_shiftrows.f90` in
     definition (the copies' grid, the band, the 40-nat cuts of points and rows, the running peak, the origin's
     weight, the width budget in the pool's order), SIMPLE's CPU form is the definition, and each difference is
-    listed in Phase 0 and written under "For mlx-fortran".
+    listed in Phase 0 and written under "For mlx-fortran". mlx-fortran's
+    `doc/implementation_notes/completed/mlxf_toys_vs_simple_check.md` (section 2) has the list as read on
+    2026-12-07: the same grid, band, origin weight, width budget and frame turn; the mode's order among exact ties
+    differs (SIMPLE: the lowest direction of the radius first, then the rotation), which the transcription takes
+    from SIMPLE; the device's single 40-nat cut against the pair's peak and its moments about the mode stay as
+    permitted differences (below e^-40 of the peak, and the better conditioned form in float32). Phase 0 confirms
+    the list at the base.
 19. **The fill's MLX branch is a pipeline of tiles**, beside the OpenMP loop over blocks, chosen once a call by
     `l_mlx`. A tile is a run of one half's particles of the batch whose rows fit the part's tile budget (decision
     29; the toy's constant was 1 GiB), cut by bytes and by half and never by the team. For a tile: the seeds on the
