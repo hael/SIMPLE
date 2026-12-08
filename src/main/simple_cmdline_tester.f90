@@ -132,8 +132,8 @@ contains
     ! 5. get_keys
     !-----------------------------------------
     subroutine test_get_keys()
-        type(cmdline) :: cl
         type(string), allocatable :: ks(:)
+        type(cmdline) :: cl
         write(*,'(A)') 'test_get_keys'
         call cl%kill()
         call cl%set('k1', 1.0_dp)

@@ -69,11 +69,11 @@ contains
     !> a metric and the floor it is held to; ok is the caller's verdict. upper: the floor is a
     !! ceiling (smaller is better)
     subroutine metric( self, name, val, floor, ok, upper )
-        class(test_gate), intent(inout)        :: self
-        character(len=*), intent(in)           :: name
-        real,             intent(in)           :: val, floor
-        logical,          intent(in)           :: ok
-        logical,          optional, intent(in) :: upper
+        class(test_gate),  intent(inout) :: self
+        character(len=*),  intent(in)    :: name
+        real,              intent(in)    :: val, floor
+        logical,           intent(in)    :: ok
+        logical, optional, intent(in)    :: upper
         character(len=3) :: sense
         logical          :: l_ok
         l_ok  = ok .and. ieee_is_finite(val)

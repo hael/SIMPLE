@@ -41,9 +41,9 @@ contains
 
     subroutine test_selected_score_pairs()
         class(sp_project), allocatable :: project
-        type(class_sample) :: groups(3)
-        integer, parameter :: FIRST(3)    = [1,6,9], LAST(3) = [5,8,9]
-        integer, parameter :: EXPECTED(9) = [0,1,1,0,0,1,0,1,1]
+        integer,           parameter   :: FIRST(3)    = [1,6,9], LAST(3) = [5,8,9]
+        integer,           parameter   :: EXPECTED(9) = [0,1,1,0,0,1,0,1,1]
+        type(class_sample)    :: groups(3)
         integer               :: group, particle, stack, labels(9), counts(2), status
         real                  :: scores(0:1)
         logical               :: changed
@@ -437,7 +437,7 @@ contains
     subroutine refuse_partition( self, cline )
         class(refusing_partition), intent(inout) :: self
         class(cmdline),            intent(inout) :: cline
-        type(sp_project),          allocatable   :: proj
+        type(sp_project), allocatable :: proj
         allocate(proj)
         call proj%read(string(EO_PROJ))
         select case(self%what)

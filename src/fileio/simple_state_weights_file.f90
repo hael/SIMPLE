@@ -45,22 +45,22 @@ end type state_weights_file_header
 
 !> The manifest record of one published generation
 type :: state_weights_manifest
-    integer(int64)              :: generation    = 0_int64
-    integer                     :: kind          = 0
-    character(len=64)           :: producer      = ''
-    integer                     :: nstates       = 0
-    integer                     :: nptcls        = 0
-    integer(int64)              :: layout_digest = 0_int64
+    integer(int64)    :: generation    = 0_int64
+    integer           :: kind          = 0
+    character(len=64) :: producer      = ''
+    integer           :: nstates       = 0
+    integer           :: nptcls        = 0
+    integer(int64)    :: layout_digest = 0_int64
     ! provenance: the set this one was derived from (one state of it, rows remapped); zero for none
     integer(int64)              :: parent_generation    = 0_int64
     integer(int64)              :: parent_layout_digest = 0_int64
     integer                     :: parent_state         = 0
-    type(string),   allocatable :: fnames(:)        !< state file names, relative to the manifest's directory
+    type(string), allocatable   :: fnames(:) !< state file names, relative to the manifest's directory
     integer(int64), allocatable :: nbytes(:)
     integer(int64), allocatable :: checksums(:)
-    real(real64),   allocatable :: mass(:)          !< sum of the weights
-    real(real64),   allocatable :: ess(:)           !< effective sample size, mass**2 / sum of squared weights
-    integer,        allocatable :: pop(:)           !< hard population (flagged rows)
+    real(real64), allocatable   :: mass(:)   !< sum of the weights
+    real(real64), allocatable   :: ess(:)    !< effective sample size, mass**2 / sum of squared weights
+    integer, allocatable        :: pop(:)    !< hard population (flagged rows)
 end type state_weights_manifest
 
 contains
@@ -74,7 +74,7 @@ contains
     end function state_weights_fname
 
     function state_weights_kind_name( kind ) result( name )
-        integer,          intent(in)  :: kind
+        integer, intent(in) :: kind
         character(len=:), allocatable :: name
         select case(kind)
             case(STATE_WEIGHTS_KIND_PARTITION)
@@ -128,12 +128,12 @@ contains
 
     !> Read one state file; the header must be consistent with the file's size
     subroutine state_weights_read_state_file( path, header, weights, flags, status, message )
-        class(string),                   intent(in)               :: path
-        type(state_weights_file_header), intent(out)              :: header
-        real(real32),                    allocatable, intent(out) :: weights(:)
-        integer(int8),                   allocatable, intent(out) :: flags(:)
-        integer,                         intent(out)              :: status
-        character(len=*),                intent(out)              :: message
+        class(string),                   intent(in)  :: path
+        type(state_weights_file_header), intent(out) :: header
+        real(real32), allocatable,       intent(out) :: weights(:)
+        integer(int8), allocatable,      intent(out) :: flags(:)
+        integer,                         intent(out) :: status
+        character(len=*),                intent(out) :: message
         character(len=16) :: magic
         integer(int64)    :: words(NHEADER_WORDS), fsize
         integer           :: funit

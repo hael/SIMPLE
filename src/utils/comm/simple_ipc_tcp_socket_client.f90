@@ -46,11 +46,11 @@ module simple_ipc_tcp_socket_client
 
   type :: ipc_tcp_socket_client
     private
-    integer               :: port             = -1
-    integer(kind=c_int)   :: fd               = -1
-    type(string)          :: server_ips
-    type(string)          :: server_ip
-    integer               :: retry_backoff_ms = TCP_TIMEOUT_MS  !< pause between send_recv_msg retries
+    integer             :: port             = -1
+    integer(kind=c_int) :: fd               = -1
+    type(string)        :: server_ips
+    type(string)        :: server_ip
+    integer             :: retry_backoff_ms = TCP_TIMEOUT_MS !< pause between send_recv_msg retries
   contains
     procedure :: new
     procedure :: connect
@@ -98,11 +98,11 @@ module simple_ipc_tcp_socket_client
   !> per-socket send/receive timeouts are always set on new connections.
   !> self%fd remains -1 if every IP is unreachable.
   subroutine connect( self )
-    class(ipc_tcp_socket_client),   intent(inout) :: self
-    type(tcp_sockaddr_in),          target        :: addr
-    character(kind=c_char, len=65), target        :: ip_cstr
-    integer(kind=c_int),            target        :: optval
-    type(c_timeval),                target        :: tv
+    class(ipc_tcp_socket_client), intent(inout) :: self
+    type(tcp_sockaddr_in),          target :: addr
+    character(kind=c_char, len=65), target :: ip_cstr
+    integer(kind=c_int),            target :: optval
+    type(c_timeval),                target :: tv
     integer(kind=c_socklen_t) :: addrlen, tv_sz
     integer(kind=c_int)       :: fd, rc
     character(len=512)        :: iplist
@@ -241,11 +241,11 @@ module simple_ipc_tcp_socket_client
   ! end subroutine send_recv_msg
 
   subroutine send_recv_msg( self, snd_buffer, rcv_buffer, sent, nread )
-    class(ipc_tcp_socket_client), intent(inout)                   :: self
-    character(kind=c_char),       target, intent(inout)           :: rcv_buffer(TCP_MAX_MSG)
-    character(len=:),             allocatable, target, intent(in) :: snd_buffer
-    logical,                      intent(out)                     :: sent
-    integer,                      intent(out)                     :: nread
+    class(ipc_tcp_socket_client),          intent(inout) :: self
+    character(kind=c_char), target,        intent(inout) :: rcv_buffer(TCP_MAX_MSG)
+    character(len=:), allocatable, target, intent(in)    :: snd_buffer
+    logical,                               intent(out)   :: sent
+    integer,                               intent(out)   :: nread
     integer(kind=c_int)    :: rc
     integer(kind=c_size_t) :: nr
     integer                :: itry

@@ -136,7 +136,7 @@ contains
         !! disattenuated by the same reliabilities. R is their mean, so 2*(R - Rmin) is the
         !! halfset disagreement — a per-pair noise scale for the merge decision.
         real(dp), intent(out) :: Rmin(nstates,nstates)
-        real,     allocatable :: css(:,:), cst(:), cts(:)
+        real, allocatable :: css(:,:), cst(:), cts(:)
         real(dp) :: num_a, num_b, den, ratio, ratio_a, ratio_b
         integer  :: s, t, l, nval
         allocate(css(nshell,nstates), source=0.)
@@ -185,18 +185,18 @@ contains
     subroutine two_gate_state_merge( params, env, views, states, half_prefix, label_out, nstates_out )
         class(flex_support_environment), intent(inout) :: env
         type(flex_state_set),            intent(in)    :: states
-        integer :: nptcls
-        class(parameters), intent(in)  :: params
-        real(dp),          intent(in)  :: views(:,:)
-        character(len=*),  intent(in)  :: half_prefix !< raw state half maps <half_prefix>_stateNN_{even,odd}.mrc
-        integer,           intent(out) :: label_out(:)
-        integer,           intent(out) :: nstates_out
-        type(image),       allocatable :: evols(:), ovols(:)
-        type(image) :: mskwarm
-        real(dp), allocatable :: chi2(:), neff(:), effsz(:), work(:), R(:,:), Rmin(:,:)
-        real(dp), allocatable :: mass(:), dmerge(:,:), heights(:)
-        logical,  allocatable :: view_bad(:), l_live(:)
-        integer,  allocatable :: lab(:), remap(:), medoids(:), pairs(:,:)
+        class(parameters),               intent(in)    :: params
+        real(dp),                        intent(in)    :: views(:,:)
+        character(len=*),                intent(in)    :: half_prefix !< raw state half maps <half_prefix>_stateNN_{even,odd}.mrc
+        integer,                         intent(out)   :: label_out(:)
+        integer,                         intent(out)   :: nstates_out
+        type(image), allocatable :: evols(:), ovols(:)
+        real(dp),    allocatable :: chi2(:), neff(:), effsz(:), work(:), R(:,:), Rmin(:,:)
+        real(dp),    allocatable :: mass(:), dmerge(:,:), heights(:)
+        logical,     allocatable :: view_bad(:), l_live(:)
+        integer,     allocatable :: lab(:), remap(:), medoids(:), pairs(:,:)
+        integer      :: nptcls
+        type(image)  :: mskwarm
         type(hac)    :: hc
         type(string) :: fn
         real(dp)     :: rbest, eff_med, eff_mad, eff_cut

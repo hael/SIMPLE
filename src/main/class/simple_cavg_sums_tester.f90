@@ -62,11 +62,11 @@ contains
     end function maxdiff
 
     subroutine test_cavg_sums_roundtrip()
-        type(cavg_sums) :: a, b
-        type(string)    :: fname
         real,    allocatable :: mrep(:), offsets(:,:)
         integer, allocatable :: pops(:,:)
-        integer :: status
+        type(cavg_sums) :: a, b
+        type(string)    :: fname
+        integer         :: status
         write(*,'(A)') 'test_cavg_sums_roundtrip'
         fname = 'cavg_sums_test_state.bin'
         call a%new(CAVG_SUMS_STATE, NCLS, BOX, SMPD)
@@ -104,9 +104,9 @@ contains
 
     ! Every unusable set is refused with a status that selects a full update
     subroutine test_cavg_sums_refusals()
+        character(len=1), allocatable :: bytes(:)
         type(cavg_sums) :: a, b
         type(string)    :: fname
-        character(len=1), allocatable :: bytes(:)
         integer(kind=8) :: fsize
         integer         :: status, funit, ios
         write(*,'(A)') 'test_cavg_sums_refusals'
@@ -250,7 +250,8 @@ contains
     ! agrees with the legacy per-part padding summed over parts. Padding keeps every logical
     ! Fourier component, zero-fills the new ones, and keeps M(c).
     subroutine test_cavg_sums_pad()
-        integer, parameter :: BOX_PD = 24
+        integer, parameter   :: BOX_PD = 24
+        real,    allocatable :: mrep(:)
         type(cavg_sums) :: a, b, total, padsum
         complex(sp)     :: ce(fdim(BOX),BOX,NCLS), co(fdim(BOX),BOX,NCLS)
         real            :: te(fdim(BOX),BOX,NCLS), to(fdim(BOX),BOX,NCLS)
@@ -258,9 +259,8 @@ contains
         real            :: pte(fdim(BOX_PD),BOX_PD,NCLS), pto(fdim(BOX_PD),BOX_PD,NCLS)
         complex(sp)     :: qe(fdim(BOX_PD),BOX_PD,NCLS), qo(fdim(BOX_PD),BOX_PD,NCLS)
         real            :: qte(fdim(BOX_PD),BOX_PD,NCLS), qto(fdim(BOX_PD),BOX_PD,NCLS)
-        real, allocatable :: mrep(:)
-        real    :: smpd_pd
-        integer :: nonzero
+        real            :: smpd_pd
+        integer         :: nonzero
         write(*,'(A)') 'test_cavg_sums_pad'
         smpd_pd = SMPD * real(BOX) / real(BOX_PD)
         call a%new(CAVG_SUMS_STATE, NCLS, BOX, SMPD)

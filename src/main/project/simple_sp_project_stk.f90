@@ -203,7 +203,7 @@ contains
         class(sp_project), intent(inout) :: self
         class(string),     intent(inout) :: stkfnames(:)
         class(oris),       intent(inout) :: os ! parameters associated with stktab
-        integer,           allocatable   :: nptcls_arr(:)
+        integer, allocatable :: nptcls_arr(:)
         type(ori) :: o_ptcl, o_stk
         integer   :: ldim(3), ldim_here(3), n_os_ptcl2D, n_os_ptcl3D, n_os_stk, istate
         integer   :: i, istk, fromp, top, nptcls, n_os, nstks, nptcls_tot, stk_ind, pind
@@ -329,7 +329,7 @@ contains
         class(string),     intent(inout) :: stkfnames(:)
         type(ctfparams),   intent(in)    :: ctfvars
         class(oris),       intent(inout) :: os ! parameters associated with stktab
-        integer,           allocatable   :: nptcls_arr(:)
+        integer, allocatable :: nptcls_arr(:)
         type(ori) :: o_ptcl, o_stk
         integer   :: ldim(3), ldim_here(3), n_os_ptcl2D, n_os_ptcl3D, n_os_stk, istate
         integer   :: i, istk, fromp, top, nptcls, n_os, nstks, nptcls_tot, stk_ind, pind, os_ind
@@ -486,10 +486,10 @@ contains
     
     !>  Only commits to disk when a change to the project is made
     module subroutine split_stk( self, nparts, dir )
-        class(sp_project), intent(inout)        :: self
-        integer,           intent(in)           :: nparts
-        class(string),     optional, intent(in) :: dir
-        character(len=*),  parameter            :: EXT = '.mrc'
+        class(sp_project),       intent(inout) :: self
+        integer,                 intent(in)    :: nparts
+        class(string), optional, intent(in)    :: dir
+        character(len=*), parameter :: EXT = '.mrc'
         type(image)     :: img
         type(ori)       :: orig_stk
         type(stack_io)  :: stkio_w
@@ -671,8 +671,8 @@ contains
     end subroutine write_substk_2
 
     module subroutine add_scale_tag( self, dir )
-        class(sp_project), intent(inout)        :: self
-        class(string),     optional, intent(in) :: dir
+        class(sp_project),       intent(inout) :: self
+        class(string), optional, intent(in)    :: dir
         type(string) :: newname, stkname, abs_dir, nametmp, ext
         integer      :: imic, nmics, numlen
         nmics = self%os_stk%get_noris()
@@ -772,10 +772,10 @@ contains
 
     module subroutine get_stkname_and_ind( self, oritype, iptcl, stkname, ind_in_stk )
         class(sp_project), target, intent(inout) :: self
-        character(len=*),  intent(in)            :: oritype
-        integer,           intent(in)            :: iptcl
-        class(string),     intent(out)           :: stkname
-        integer,           intent(out)           :: ind_in_stk
+        character(len=*),          intent(in)    :: oritype
+        integer,                   intent(in)    :: iptcl
+        class(string),             intent(out)   :: stkname
+        integer,                   intent(out)   :: ind_in_stk
         real    :: smpd
         integer :: stkind, ncls
         ! do the index mapping

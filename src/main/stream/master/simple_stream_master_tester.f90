@@ -68,10 +68,10 @@ contains
 
     !> a stop of one stage, a restart of another, and updates
     subroutine test_gui_commands()
-        type(stream_master_gui_commands) :: commands
         integer, allocatable :: selection(:)
-        type(string) :: fname
-        integer      :: snapshot_id, iteration
+        type(stream_master_gui_commands) :: commands
+        type(string)                     :: fname
+        integer                          :: snapshot_id, iteration
         write(*,'(A)') 'test_gui_commands'
         call assert_true(commands%parse('{"terminate":false,"terminate_pool2D":true,"restart_preprocess":true,'//&
             &'"ctfresthreshold":5.5,"mskdiam2D":180.0,"snapshot2D":{"id":3,"iteration":12,"selection":[1,4],'//&
@@ -136,8 +136,8 @@ contains
     !> a snapshot whose name is not a bare *.simple file name is dropped (p06 makes a folder of
     !! it), and the rest of the answer is applied
     subroutine test_gui_commands_snapshot_name()
-        type(stream_master_gui_commands) :: commands
         character(len=:), allocatable :: long_name
+        type(stream_master_gui_commands) :: commands
         write(*,'(A)') 'test_gui_commands_snapshot_name'
         call assert_false(snapshot_kept(commands, '../snap.simple'), 'a name with a directory is dropped')
         call assert_real(180., commands%update%get_mskdiam2D_update(), 1.e-5, 'the other updates are kept')
@@ -166,10 +166,10 @@ contains
     !! many states, of a state out of range or with an unsafe name is dropped, and the rest of the
     !! answer is applied
     subroutine test_gui_commands_snapshot3D()
-        type(stream_master_gui_commands) :: commands
         integer, allocatable :: selection(:)
-        type(string) :: fname
-        integer      :: snapshot_id
+        type(stream_master_gui_commands) :: commands
+        type(string)                     :: fname
+        integer                          :: snapshot_id
         write(*,'(A)') 'test_gui_commands_snapshot3D'
         call assert_true(snapshot3D_kept(commands, '[1,3]', 'snapshot_4.simple'), 'a 3D snapshot request is parsed')
         call commands%update%get_snapshot3D_update(snapshot_id, selection, fname)
@@ -202,13 +202,13 @@ contains
 
     !> a stage's status replaces the previous one
     subroutine test_store_status()
+        character(len=:), allocatable :: buffer
         type(stream_master_meta_store)   :: store
         type(gui_metadata_stream_pool2D) :: status
-        character(len=:), allocatable :: buffer
-        type(string) :: stage
-        integer      :: iter, nimported, naccepted, nrejected, tlast, mskdiam
-        real         :: mskscale, res
-        logical      :: l_user_input, l_assigned
+        type(string)                     :: stage
+        integer                          :: iter, nimported, naccepted, nrejected, tlast, mskdiam
+        real                             :: mskscale, res
+        logical                          :: l_user_input, l_assigned
         write(*,'(A)') 'test_store_status'
         call store%new()
         call status%new(GUI_METADATA_STREAM_POOL2D_TYPE)
@@ -260,11 +260,11 @@ contains
 
     !> a volume sent with reprojection tiles arrives without them (they are not serialised)
     subroutine test_store_volume()
+        character(len=:), allocatable :: buffer
         type(stream_master_meta_store) :: store
         type(gui_metadata_vol3D)       :: vol
         type(gui_metadata_cavg2D)      :: tiles(3)
-        character(len=:), allocatable :: buffer
-        integer :: i
+        integer                        :: i
         write(*,'(A)') 'test_store_volume'
         call store%new()
         call vol%new(GUI_METADATA_VOL3D_TYPE)
@@ -286,10 +286,10 @@ contains
 
     !> multistate 3D's snapshot report is kept, and dropped when the stage is started again
     subroutine test_store_snapshot3D()
-        type(stream_master_meta_store)     :: store
-        type(gui_metadata_stream_snapshot) :: snapshot
         character(len=:), allocatable :: buffer
         integer,          allocatable :: states(:)
+        type(stream_master_meta_store)     :: store
+        type(gui_metadata_stream_snapshot) :: snapshot
         write(*,'(A)') 'test_store_snapshot3D'
         call store%new()
         call snapshot%new(GUI_METADATA_STREAM_SOLVE3D_SNAPSHOT_TYPE)
@@ -308,9 +308,9 @@ contains
 
     !> a restarted stage's lists are dropped, and only that stage's
     subroutine test_store_clear_stage()
+        character(len=:), allocatable :: buffer
         type(stream_master_meta_store) :: store
         type(gui_metadata_vol3D)       :: vol
-        character(len=:), allocatable :: buffer
         write(*,'(A)') 'test_store_clear_stage'
         call store%new()
         call vol%new(GUI_METADATA_VOL3D_TYPE)
@@ -332,11 +332,11 @@ contains
     !! updates reach the stage, and a restart's discard empties both pipes
     subroutine test_stage_pipes()
         class(stream_master_stage), allocatable :: proc
-        type(stream_pipe) :: stage_side
-        class(cmdline), allocatable :: cline
+        class(cmdline),             allocatable :: cline
+        character(len=:),           allocatable :: buffer
+        type(stream_pipe)    :: stage_side
         type(noop_commander) :: commander
-        character(len=:), allocatable :: buffer
-        integer :: fd_write, fd_read, fd_master_read, fd_master_write
+        integer              :: fd_write, fd_read, fd_master_read, fd_master_write
         write(*,'(A)') 'test_stage_pipes'
         allocate(proc)
         allocate(cline)
@@ -454,7 +454,7 @@ contains
 
     ! a serialised pool 2D class average, item i of i_max, of class idx
     function cavg_message( i, i_max, idx ) result( buffer )
-        integer,          intent(in)  :: i, i_max, idx
+        integer, intent(in) :: i, i_max, idx
         character(len=:), allocatable :: buffer
         type(gui_metadata_cavg2D) :: cavg
         call cavg%new(GUI_METADATA_STREAM_POOL2D_CLS2D_TYPE)
@@ -474,7 +474,7 @@ contains
 
     ! the JSON array [1,2,...,n]
     function int_list( n ) result( list )
-        integer,          intent(in)  :: n
+        integer, intent(in) :: n
         character(len=:), allocatable :: list
         integer :: i
         list = '['

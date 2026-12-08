@@ -25,17 +25,17 @@ contains
     !! the calculator keeps a pointer to them until kill_graphene_subtr
     subroutine init_graphene_subtr( params )
         class(parameters), target, intent(in) :: params
-        real,              parameter          :: gdist = 1.42
-        real,              parameter          :: gx    = 0.5
-        real,              parameter          :: gy    = sin(PI/3.)
-        type(atoms) :: sheet
-        type(image) :: vol, img
+        real,    parameter   :: gdist = 1.42
+        real,    parameter   :: gx    = 0.5
+        real,    parameter   :: gy    = sin(PI/3.)
         real,    allocatable :: x(:)
         logical, allocatable :: resmask(:)
         complex, allocatable :: pft(:,:)
-        real    :: l, cen, offset,y
-        integer :: phys2d(3),phys3d(3),lims(3,2),h,k,i,j,nx,ny,cnt,natoms,imgcen,sh,nyq,box
-        real    :: smpd
+        type(atoms) :: sheet
+        type(image) :: vol, img
+        real        :: l, cen, offset,y
+        integer     :: phys2d(3),phys3d(3),lims(3,2),h,k,i,j,nx,ny,cnt,natoms,imgcen,sh,nyq,box
+        real        :: smpd
         box  = params%box
         smpd = params%smpd
         call kill_graphene_subtr
@@ -133,7 +133,7 @@ contains
     subroutine calc_peaks( img_in, ang1, ang2 )
         class(image), intent(inout) :: img_in
         real,         intent(out)   :: ang1, ang2
-        complex,      allocatable   :: pft(:,:)
+        complex, allocatable :: pft(:,:)
         real    :: corrs(nrots), ang, corr, rot, diffang
         logical :: corrs_mask(nrots)
         integer :: i,j,il,ir
@@ -247,8 +247,8 @@ contains
 
             subroutine remove_lattice(ang)
                 real, intent(in) :: ang
-                real, parameter  :: pionsix   = PI/6.
-                real, parameter  :: pionthree = PI/3.
+                real, parameter :: pionsix   = PI/6.
+                real, parameter :: pionthree = PI/3.
                 real    :: b1(2), b1b2(2), rp, r, angp, rot, rxy(2), Rm(2,2)
                 integer :: rot_ind
                 rp   = real(band_inds(2))

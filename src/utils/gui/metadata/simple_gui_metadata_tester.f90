@@ -90,8 +90,8 @@ contains
   ! Verify that kill() resets every field, also through the base class, so a reused object keeps
   ! nothing of the previous message.
   subroutine test_kill_resets_fields()
-    type(gui_metadata_micrograph) :: meta, fresh
     class(gui_metadata_base), allocatable :: poly
+    type(gui_metadata_micrograph) :: meta, fresh
     write(*,'(A)') 'test_kill_resets_fields'
     ! an unassigned object prints no JSON: mark the defaults assigned to compare them
     call fresh%new(GUI_METADATA_MICROGRAPH_TYPE)
@@ -183,10 +183,10 @@ contains
   ! Verify the micrograph JSON output via buffer length and FNV-1a hash.
   subroutine test_jsonise_micrograph()
     character(kind=CK, len=:), allocatable :: buffer
+    type(json_value),          pointer     :: json_ptr
     type(gui_metadata_micrograph) :: meta
     type(json_core)               :: json
-    type(json_value), pointer :: json_ptr
-    type(string) :: json_str, json_hash
+    type(string)                  :: json_str, json_hash
     write(*,'(A)') 'test_jsonise_micrograph'
     call json%initialize(no_whitespace=.true., compact_reals=.true.)
     call meta%new(GUI_METADATA_MICROGRAPH_TYPE)
@@ -215,11 +215,11 @@ contains
 
   ! Verify that all histogram fields round-trip through set/get.
   subroutine test_set_get_histogram()
-    type(gui_metadata_histogram) :: meta
-    type(string)                 :: name
     real,    allocatable :: labels(:)
     integer, allocatable :: data(:)
-    integer :: i
+    type(gui_metadata_histogram) :: meta
+    type(string)                 :: name
+    integer                      :: i
     write(*,'(A)') 'test_set_get_histogram'
     allocate(labels(10), data(10))
     do i=1, 10
@@ -244,11 +244,11 @@ contains
   ! Verify that the histogram serialise buffer is the expected size.
   subroutine test_serialise_histogram()
     character(len=:), allocatable :: buffer
+    real,             allocatable :: labels(:)
+    integer,          allocatable :: data(:)
     type(gui_metadata_histogram) :: meta
     type(gui_metadata_histogram) :: copy
-    real,    allocatable :: labels(:)
-    integer, allocatable :: data(:)
-    integer :: i
+    integer                      :: i
     write(*,'(A)') 'test_serialise_histogram'
     allocate(labels(10), data(10))
     do i=1, 10
@@ -274,13 +274,13 @@ contains
   ! Verify the histogram JSON output via buffer length and FNV-1a hash.
   subroutine test_jsonise_histogram()
     character(kind=CK, len=:), allocatable :: buffer
+    type(json_value),          pointer     :: json_ptr
+    real,                      allocatable :: labels(:)
+    integer,                   allocatable :: data(:)
     type(gui_metadata_histogram) :: meta
     type(json_core)              :: json
-    type(json_value), pointer :: json_ptr
-    type(string) :: json_str, json_hash
-    real,    allocatable :: labels(:)
-    integer, allocatable :: data(:)
-    integer :: i
+    type(string)                 :: json_str, json_hash
+    integer                      :: i
     write(*,'(A)') 'test_jsonise_histogram'
     allocate(labels(10), data(10))
     do i=1, 10
@@ -312,10 +312,10 @@ contains
 
   ! Verify that all timeplot fields round-trip through set/get.
   subroutine test_set_get_timeplot()
+    real, allocatable :: labels(:), data(:), data2(:)
     type(gui_metadata_timeplot) :: meta
     type(string)                :: name
-    real, allocatable :: labels(:), data(:), data2(:)
-    integer :: i
+    integer                     :: i
     write(*,'(A)') 'test_set_get_timeplot'
     allocate(labels(10), data(10), data2(10))
     do i=1, 10
@@ -342,10 +342,10 @@ contains
   ! Verify that the timeplot serialise buffer is the expected size.
   subroutine test_serialise_timeplot()
     character(len=:), allocatable :: buffer
+    real,             allocatable :: labels(:), data(:), data2(:)
     type(gui_metadata_timeplot) :: meta
     type(gui_metadata_timeplot) :: copy
-    real, allocatable :: labels(:), data(:), data2(:)
-    integer :: i
+    integer                     :: i
     write(*,'(A)') 'test_serialise_timeplot'
     allocate(labels(10), data(10), data2(10))
     do i=1, 10
@@ -372,12 +372,12 @@ contains
   ! Verify the timeplot JSON output via buffer length and FNV-1a hash.
   subroutine test_jsonise_timeplot()
     character(kind=CK, len=:), allocatable :: buffer
+    type(json_value),          pointer     :: json_ptr
+    real,                      allocatable :: labels(:), data(:), data2(:)
     type(gui_metadata_timeplot) :: meta
     type(json_core)             :: json
-    type(json_value), pointer :: json_ptr
-    type(string) :: json_str, json_hash
-    real, allocatable :: labels(:), data(:), data2(:)
-    integer :: i
+    type(string)                :: json_str, json_hash
+    integer                     :: i
     write(*,'(A)') 'test_jsonise_timeplot'
     allocate(labels(10), data(10), data2(10))
     do i=1, 10
@@ -410,9 +410,9 @@ contains
 
   ! Verify that all optics-group fields round-trip through set/get.
   subroutine test_set_get_optics_group()
-    type(gui_metadata_optics_group) :: meta
     real, allocatable :: xshifts(:), yshifts(:)
-    integer :: i, i_max, n_shifts
+    type(gui_metadata_optics_group) :: meta
+    integer                         :: i, i_max, n_shifts
     write(*,'(A)') 'test_set_get_optics_group'
     allocate(xshifts(10), yshifts(10))
     do i=1, 10
@@ -438,11 +438,11 @@ contains
 
   ! Verify that the optics-group serialise buffer is the expected size.
   subroutine test_serialise_optics_group()
-    type(gui_metadata_optics_group) :: meta
-    type(gui_metadata_optics_group) :: copy
     character(kind=CK, len=:), allocatable :: buffer
     real,                      allocatable :: xshifts(:), yshifts(:)
-    integer :: i
+    type(gui_metadata_optics_group) :: meta
+    type(gui_metadata_optics_group) :: copy
+    integer                         :: i
     write(*,'(A)') 'test_serialise_optics_group'
     allocate(xshifts(10), yshifts(10))
     do i=1, 10
@@ -468,12 +468,12 @@ contains
   ! Verify the optics-group JSON output via buffer length and FNV-1a hash.
   subroutine test_jsonise_optics_group()
     character(kind=CK, len=:), allocatable :: buffer
+    type(json_value),          pointer     :: json_ptr
+    real,                      allocatable :: xshifts(:), yshifts(:)
     type(gui_metadata_optics_group) :: meta
     type(json_core)                 :: json
-    type(json_value), pointer :: json_ptr
-    type(string) :: json_str, json_hash
-    real, allocatable :: xshifts(:), yshifts(:)
-    integer :: i
+    type(string)                    :: json_str, json_hash
+    integer                         :: i
     write(*,'(A)') 'test_jsonise_optics_group'
     allocate(xshifts(10), yshifts(10))
     do i=1, 10
@@ -560,10 +560,10 @@ contains
   ! Verify the cavg2D JSON output via buffer length and FNV-1a hash.
   subroutine test_jsonise_cavg2D()
     character(kind=CK, len=:), allocatable :: buffer
+    type(json_value),          pointer     :: json_ptr
     type(gui_metadata_cavg2D) :: meta
     type(json_core)           :: json
-    type(json_value), pointer :: json_ptr
-    type(string) :: json_str, json_hash
+    type(string)              :: json_str, json_hash
     write(*,'(A)') 'test_jsonise_cavg2D'
     call json%initialize(no_whitespace=.true., compact_reals=.true.)
     call meta%new(GUI_METADATA_CAVG2D_TYPE)
@@ -593,12 +593,12 @@ contains
   ! Verify that all vol3D fields round-trip through set/get, including optional
   ! res0143/res05/pop, the FSC curve and the orientation-distribution histogram.
   subroutine test_set_get_vol3D()
+    real, allocatable :: invres(:), corr(:)
     type(gui_metadata_vol3D) :: meta
     type(string)             :: reprojpath, volpath, pprocpath, lppath, pprocmirrpath
     integer                  :: state, box, pop, ix, iy
     real                     :: smpd, res0143, res05
-    real, allocatable :: invres(:), corr(:)
-    integer :: hist(72,36), hist2(72,36)
+    integer                  :: hist(72,36), hist2(72,36)
     write(*,'(A)') 'test_set_get_vol3D'
     call meta%new(GUI_METADATA_VOL3D_TYPE)
     call assert_true(meta%initialized(), 'type is initialised')
@@ -706,10 +706,10 @@ contains
   ! Verify the vol3D JSON output via buffer length and FNV-1a hash.
   subroutine test_jsonise_vol3D()
     character(kind=CK, len=:), allocatable :: buffer
+    type(json_value),          pointer     :: json_ptr
     type(gui_metadata_vol3D) :: meta
     type(json_core)          :: json
-    type(json_value), pointer :: json_ptr
-    type(string) :: json_str, json_hash
+    type(string)             :: json_str, json_hash
     write(*,'(A)') 'test_jsonise_vol3D'
     call json%initialize(no_whitespace=.true., compact_reals=.true.)
     call meta%new(GUI_METADATA_VOL3D_TYPE)
@@ -792,9 +792,9 @@ contains
   ! for a follow-up build since it depends on the json_module number formatter).
   subroutine test_jsonise_ptcl()
     character(kind=CK, len=:), allocatable :: buffer
+    type(json_value),          pointer     :: json_ptr
     type(gui_metadata_ptcl) :: meta
     type(json_core)         :: json
-    type(json_value), pointer :: json_ptr
     write(*,'(A)') 'test_jsonise_ptcl'
     call json%initialize(no_whitespace=.true., compact_reals=.true.)
     call meta%new(GUI_METADATA_PTCL_TYPE)
@@ -877,10 +877,10 @@ contains
   ! Verify the stream-preprocess JSON output via buffer length and FNV-1a hash.
   subroutine test_jsonise_stream_preprocess()
     character(kind=CK, len=:), allocatable :: buffer
+    type(json_value),          pointer     :: json_ptr
     type(gui_metadata_stream_preprocess) :: meta
     type(json_core)                      :: json
-    type(json_value), pointer :: json_ptr
-    type(string) :: json_str, json_hash
+    type(string)                         :: json_str, json_hash
     write(*,'(A)') 'test_jsonise_stream_preprocess'
     call json%initialize(no_whitespace=.true., compact_reals=.true.)
     call meta%new(GUI_METADATA_STREAM_PREPROCESS_TYPE)
@@ -932,9 +932,9 @@ contains
 
   ! Verify that the stream optics-assignment serialise buffer is the expected size.
   subroutine test_serialise_stream_optics_assignment()
+    character(len=:), allocatable :: buffer
     type(gui_metadata_stream_optics_assignment) :: meta
     type(gui_metadata_stream_optics_assignment) :: copy
-    character(len=:), allocatable :: buffer
     write(*,'(A)') 'test_serialise_stream_optics_assignment'
     call meta%new(GUI_METADATA_STREAM_OPTICS_ASSIGNMENT_TYPE)
     call assert_true(meta%initialized(), 'type is initialised')
@@ -955,11 +955,11 @@ contains
   ! Verify the stream optics-assignment JSON output via buffer length and FNV-1a hash.
   subroutine test_jsonise_stream_optics_assignment()
     character(kind=CK, len=:), allocatable :: buffer
+    type(json_value),          pointer     :: json_ptr
     type(gui_metadata_stream_optics_assignment) :: meta
     type(json_core)                             :: json
-    type(json_value), pointer :: json_ptr
-    type(string) :: json_str, json_hash
-    logical      :: found
+    type(string)                                :: json_str, json_hash
+    logical                                     :: found
     write(*,'(A)') 'test_jsonise_stream_optics_assignment'
     call json%initialize(no_whitespace=.true., compact_reals=.true.)
     call meta%new(GUI_METADATA_STREAM_OPTICS_ASSIGNMENT_TYPE)
@@ -989,10 +989,10 @@ contains
   ! Verify that each stream-update threshold field can be set and retrieved independently,
   ! including pickrefs_selection, pickrefs_cycle, and the snapshot2D compound field.
   subroutine test_set_get_stream_update()
-    type(gui_metadata_stream_update) :: meta
     integer, allocatable :: sel_out(:)
-    type(string) :: fname_out
-    integer      :: snap_id_out, iter_out
+    type(gui_metadata_stream_update) :: meta
+    type(string)                     :: fname_out
+    integer                          :: snap_id_out, iter_out
     write(*,'(A)') 'test_set_get_stream_update'
     call meta%new(GUI_METADATA_STREAM_UPDATE_TYPE)
     call assert_true(meta%initialized(), 'type is initialised')
@@ -1081,9 +1081,9 @@ contains
   ! empty JSON object ({}) when assigned.
   subroutine test_jsonise_stream_update()
     character(kind=CK, len=:), allocatable :: buffer
+    type(json_value),          pointer     :: json_ptr
     type(gui_metadata_stream_update) :: meta
     type(json_core)                  :: json
-    type(json_value), pointer :: json_ptr
     write(*,'(A)') 'test_jsonise_stream_update'
     call json%initialize(no_whitespace=.true., compact_reals=.true.)
     call meta%new(GUI_METADATA_STREAM_UPDATE_TYPE)
@@ -1165,11 +1165,11 @@ contains
   ! non-emptiness is checked — a stable hash comparison is not possible.
   subroutine test_jsonise_stream_initial_picking()
     character(kind=CK, len=:), allocatable :: buffer
+    type(json_value),          pointer     :: json_ptr
     type(gui_metadata_stream_picking) :: meta
     type(json_core)                   :: json
-    type(json_value), pointer :: json_ptr
-    type(string) :: json_str, json_hash
-    logical      :: found
+    type(string)                      :: json_str, json_hash
+    logical                           :: found
     write(*,'(A)') 'test_jsonise_stream_initial_picking'
     call json%initialize(no_whitespace=.true., compact_reals=.true.)
     call meta%new(GUI_METADATA_STREAM_INITIAL_PICKING_TYPE)
@@ -1258,11 +1258,11 @@ contains
   ! non-emptiness is checked — a stable hash comparison is not possible.
   subroutine test_jsonise_stream_reference_picking()
     character(kind=CK, len=:), allocatable :: buffer
+    type(json_value),          pointer     :: json_ptr
     type(gui_metadata_stream_picking) :: meta
     type(json_core)                   :: json
-    type(json_value), pointer :: json_ptr
-    type(string) :: json_str, json_hash
-    logical      :: found
+    type(string)                      :: json_str, json_hash
+    logical                           :: found
     write(*,'(A)') 'test_jsonise_stream_reference_picking'
     call json%initialize(no_whitespace=.true., compact_reals=.true.)
     call meta%new(GUI_METADATA_STREAM_REFERENCE_PICKING_TYPE)
@@ -1341,11 +1341,11 @@ contains
   ! non-emptiness is checked — a stable hash comparison is not possible.
   subroutine test_jsonise_stream_initial_analysis()
     character(kind=CK, len=:), allocatable :: buffer
+    type(json_value),          pointer     :: json_ptr
     type(gui_metadata_stream_initial_analysis) :: meta
     type(json_core)                            :: json
-    type(json_value), pointer :: json_ptr
-    type(string) :: json_str
-    logical      :: found
+    type(string)                               :: json_str
+    logical                                    :: found
     write(*,'(A)') 'test_jsonise_stream_initial_analysis'
     call json%initialize(no_whitespace=.true., compact_reals=.true.)
     call meta%new(GUI_METADATA_STREAM_INITIAL_ANALYSIS_TYPE)
@@ -1425,11 +1425,11 @@ contains
   ! field is zeroed before hashing.
   subroutine test_jsonise_stream_particle_sieving()
     character(kind=CK, len=:), allocatable :: buffer
+    type(json_value),          pointer     :: json_ptr
     type(gui_metadata_stream_particle_sieving) :: meta
     type(json_core)                            :: json
-    type(json_value), pointer :: json_ptr
-    type(string) :: json_str, json_hash
-    logical      :: found
+    type(string)                               :: json_str, json_hash
+    logical                                    :: found
     write(*,'(A)') 'test_jsonise_stream_particle_sieving'
     call json%initialize(no_whitespace=.true., compact_reals=.true.)
     call meta%new(GUI_METADATA_STREAM_PARTICLE_SIEVING_TYPE)
@@ -1520,11 +1520,11 @@ contains
   ! field is zeroed before hashing.
   subroutine test_jsonise_stream_pool2D()
     character(kind=CK, len=:), allocatable :: buffer
+    type(json_value),          pointer     :: json_ptr
     type(gui_metadata_stream_pool2D) :: meta
     type(json_core)                  :: json
-    type(json_value), pointer :: json_ptr
-    type(string) :: json_str, json_hash
-    logical      :: found
+    type(string)                     :: json_str, json_hash
+    logical                          :: found
     write(*,'(A)') 'test_jsonise_stream_pool2D'
     call json%initialize(no_whitespace=.true., compact_reals=.true.)
     call meta%new(GUI_METADATA_STREAM_POOL2D_TYPE)
@@ -1597,11 +1597,11 @@ contains
   ! field is zeroed before hashing to make the output deterministic.
   subroutine test_jsonise_stream_pool2D_snapshot()
     character(kind=CK, len=:), allocatable :: buffer
+    type(json_value),          pointer     :: json_ptr
     type(gui_metadata_stream_snapshot) :: meta
     type(json_core)                    :: json
-    type(json_value), pointer :: json_ptr
-    type(string) :: json_str, json_hash
-    logical      :: found
+    type(string)                       :: json_str, json_hash
+    logical                            :: found
     write(*,'(A)') 'test_jsonise_stream_pool2D_snapshot'
     call json%initialize(no_whitespace=.true., compact_reals=.true.)
     call meta%new(GUI_METADATA_STREAM_POOL2D_SNAPSHOT_TYPE)
@@ -1629,12 +1629,12 @@ contains
   subroutine test_stream_snapshot3D()
     character(len=:),          allocatable :: buffer
     character(kind=CK, len=:), allocatable :: json_buf
+    type(json_value),          pointer     :: json_ptr
+    integer,                   allocatable :: states(:)
     type(gui_metadata_stream_snapshot) :: meta, copy
     type(json_core)                    :: json
-    type(json_value), pointer :: json_ptr
-    type(string) :: json_str, json_hash
-    integer, allocatable :: states(:)
-    logical :: found
+    type(string)                       :: json_str, json_hash
+    logical                            :: found
     write(*,'(A)') 'test_stream_snapshot3D'
     call meta%new(GUI_METADATA_STREAM_SOLVE3D_SNAPSHOT_TYPE)
     call meta%set(id=4, snapshot_filename=string('snapshot_4.simple'), snapshot_nptcls=9000, states=[1,3])
@@ -1706,11 +1706,11 @@ contains
   ! before hashing; the per-state stats follow as 'states'.
   subroutine test_jsonise_stream_solve3D_multistate()
     character(kind=CK, len=:), allocatable :: buffer
+    type(json_value),          pointer     :: json_ptr, json_states_ptr
     type(gui_metadata_stream_solve3D_multistate) :: meta
     type(json_core)                              :: json
-    type(json_value), pointer :: json_ptr, json_states_ptr
-    type(string) :: json_str, json_hash
-    logical      :: found
+    type(string)                                 :: json_str, json_hash
+    logical                                      :: found
     write(*,'(A)') 'test_jsonise_stream_solve3D_multistate'
     call json%initialize(no_whitespace=.true., compact_reals=.true.)
     call meta%new(GUI_METADATA_STREAM_SOLVE3D_MULTISTATE_TYPE)
@@ -1744,11 +1744,11 @@ contains
 
   ! The compact JSON text of @p meta.
   function json_text( meta ) result( txt )
-    class(gui_metadata_base),  intent(in)  :: meta
+    class(gui_metadata_base), intent(in) :: meta
     character(len=:),          allocatable :: txt
     character(kind=CK, len=:), allocatable :: str
+    type(json_value),          pointer     :: json_ptr
     type(json_core) :: json
-    type(json_value), pointer :: json_ptr
     call json%initialize(no_whitespace=.true., compact_reals=.true.)
     json_ptr => meta%jsonise()
     call json%print_to_string(json_ptr, str)

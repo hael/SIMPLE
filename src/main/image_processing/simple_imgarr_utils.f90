@@ -16,10 +16,10 @@ end interface
 contains
 
     subroutine alloc_imgarr( n, ldim, smpd, imgs, wthreads )
-        integer,     intent(in)                 :: n, ldim(3)
-        real,        intent(in)                 :: smpd
+        integer,                  intent(in)    :: n, ldim(3)
+        real,                     intent(in)    :: smpd
         type(image), allocatable, intent(inout) :: imgs(:)
-        logical,     optional, intent(in)       :: wthreads
+        logical, optional,        intent(in)    :: wthreads
         integer :: i
         logical :: with_threads
         with_threads = .false.
@@ -34,9 +34,9 @@ contains
     end subroutine alloc_imgarr
 
     function pack_imgarr( imgs, mask ) result( imgs_packed )
-        class(image), intent(in)  :: imgs(:)
-        logical,      intent(in)  :: mask(:)
-        type(image),  allocatable :: imgs_packed(:)
+        class(image), intent(in) :: imgs(:)
+        logical,      intent(in) :: mask(:)
+        type(image), allocatable :: imgs_packed(:)
         integer :: n, cnt, n_pack, i
         n = size(imgs)
         if( n /= size(mask) ) THROW_HARD('Incongruent mask: '//int2str(n)//' vs '//int2str(size(mask)))
@@ -53,9 +53,9 @@ contains
     end function pack_imgarr
 
     function extract_imgarr( imgs, inds ) result( imgs_extr )
-        class(image), intent(in)  :: imgs(:)
-        integer,      intent(in)  :: inds(:)
-        type(image),  allocatable :: imgs_extr(:)
+        class(image), intent(in) :: imgs(:)
+        integer,      intent(in) :: inds(:)
+        type(image), allocatable :: imgs_extr(:)
         integer :: n, n_extr, i
         n      = size(imgs)
         n_extr = size(inds)
@@ -66,8 +66,8 @@ contains
     end function extract_imgarr
 
     function join_imgarrs( imgs1, imgs2 ) result( imgs_joined )
-        class(image), intent(in)  :: imgs1(:), imgs2(:)
-        type(image),  allocatable :: imgs_joined(:)
+        class(image), intent(in) :: imgs1(:), imgs2(:)
+        type(image), allocatable :: imgs_joined(:)
         integer :: n1, n2, n, cnt, i
         n1 = size(imgs1)
         n2 = size(imgs2)
@@ -99,9 +99,9 @@ contains
     end subroutine dealloc_imgarr
 
     function read_cavgs_into_imgarr( spproj, mask ) result( imgs )
-        class(sp_project), intent(inout)        :: spproj
-        logical,           optional, intent(in) :: mask(:)
-        type(image),       allocatable          :: imgs(:)
+        class(sp_project), intent(inout) :: spproj
+        logical, optional, intent(in)    :: mask(:)
+        type(image), allocatable :: imgs(:)
         type(string)   :: cavgsstk
         type(stack_io) :: stkio_r
         integer        :: icls, ncls, ldim_read(3), cnt, ncls_sel
@@ -134,9 +134,9 @@ contains
     end function read_cavgs_into_imgarr
 
     function read_stk_into_imgarr( stkname, mask ) result( imgs )
-        class(string), intent(in)           :: stkname
-        logical,       optional, intent(in) :: mask(:)
-        type(image),   allocatable          :: imgs(:)
+        class(string),     intent(in) :: stkname
+        logical, optional, intent(in) :: mask(:)
+        type(image), allocatable :: imgs(:)
         type(stack_io) :: stkio_r
         integer        :: icls, ncls, ldim_read(3), cnt, ncls_sel
         real           :: smpd
@@ -172,7 +172,7 @@ contains
         class(image),     intent(inout) :: imgs(n)
         integer,          intent(in)    :: labels(n)
         character(len=*), intent(in)    :: fbody, ext
-        integer,          allocatable   :: cnts(:)
+        integer, allocatable :: cnts(:)
         type(string) :: fname
         integer      :: i, maxlab, pad_len
         maxlab = maxval(labels)
@@ -237,7 +237,7 @@ contains
         class(image),     intent(inout) :: imgs(n)
         integer,          intent(in)    :: labels(n)
         character(len=*), intent(in)    :: ext
-        integer,          allocatable   :: cnt(:)
+        integer, allocatable :: cnt(:)
         type(string) :: fname
         integer      :: i, maxlab
         maxlab = maxval(labels)
@@ -265,13 +265,13 @@ contains
         class(string),    intent(in) :: stk, outstk, classdoc_fname
         real,             intent(in) :: smpd
         character(len=*), intent(in) :: flag
-        type(oris)     :: clsdoc_ranked
-        type(stack_io) :: stkio_r, stkio_w
-        type(image)    :: img
         integer, allocatable :: order(:)
         real,    allocatable :: vals(:), rstates(:)
         logical, allocatable :: mask(:)
-        integer :: ldim(3), ncls, icls, i, rank
+        type(oris)     :: clsdoc_ranked
+        type(stack_io) :: stkio_r, stkio_w
+        type(image)    :: img
+        integer        :: ldim(3), ncls, icls, i, rank
         select case(trim(flag))
             case('res','corr','pop')
                 ! supported

@@ -43,15 +43,15 @@ contains
     !> a partition script records itself and writes its exit status; a submitted part without its
     !! finished sentinel fails on a non-zero or lost status, not on a zero one or none
     subroutine test_failed_parts()
+        integer,          allocatable, target :: parts(:,:)
+        character(len=:), allocatable         :: txt
+        logical,          allocatable         :: done(:), submitted(:)
+        integer,          allocatable         :: failed(:)
         type(qsys_local) :: qsys_obj
-        integer, allocatable, target :: parts(:,:)
-        type(qsys_ctrl) :: ctrl
-        type(chash)     :: job_descr, q_descr
-        type(string)    :: cwd_saved, root
-        character(len=:), allocatable :: txt
-        logical,          allocatable :: done(:), submitted(:)
-        integer,          allocatable :: failed(:)
-        integer :: nfail0
+        type(qsys_ctrl)  :: ctrl
+        type(chash)      :: job_descr, q_descr
+        type(string)     :: cwd_saved, root
+        integer          :: nfail0
         write(*,'(A)') 'test_failed_parts'
         nfail0 = tests_failed
         call enter_fixture('qsys_failed_parts', cwd_saved, root)
@@ -87,15 +87,15 @@ contains
     !> local part scripts whose executable fails are submitted for real: the master sees both
     !! failed parts within seconds instead of waiting for their finished sentinels
     subroutine test_failed_local_parts()
-        integer, parameter :: WAIT_S = 30
+        integer,          parameter           :: WAIT_S = 30
+        integer,          allocatable, target :: parts(:,:)
+        character(len=:), allocatable         :: cwd_glob_saved
+        integer,          allocatable         :: failed(:)
         type(qsys_local) :: qsys_obj
-        integer, allocatable, target :: parts(:,:)
-        type(qsys_ctrl) :: ctrl
-        type(chash)     :: job_descr, q_descr
-        type(string)    :: cwd_saved, root
-        character(len=:), allocatable :: cwd_glob_saved
-        integer,          allocatable :: failed(:)
-        integer :: nfail0, it
+        type(qsys_ctrl)  :: ctrl
+        type(chash)      :: job_descr, q_descr
+        type(string)     :: cwd_saved, root
+        integer          :: nfail0, it
         write(*,'(A)') 'test_failed_local_parts'
         nfail0 = tests_failed
         call enter_fixture('qsys_failed_local_parts', cwd_saved, root)
@@ -222,7 +222,7 @@ contains
 
     !> writes up to three lines to @p fname
     subroutine write_lines( fname, line1, line2, line3 )
-        character(len=*), intent(in)           :: fname, line1
+        character(len=*),           intent(in) :: fname, line1
         character(len=*), optional, intent(in) :: line2, line3
         integer :: funit, ios
         open(newunit=funit, file=fname, status='replace', action='write', iostat=ios)
@@ -235,10 +235,10 @@ contains
 
     !> a local backend, the even parts table and a controller over all partitions
     subroutine make_ctrl( qsys_obj, parts, ctrl, stream )
-        type(qsys_local), intent(out), target              :: qsys_obj
-        integer,          allocatable, intent(out), target :: parts(:,:)
-        type(qsys_ctrl),  intent(out)                      :: ctrl
-        logical,          optional, intent(in)             :: stream
+        type(qsys_local),     intent(out), target :: qsys_obj
+        integer, allocatable, intent(out), target :: parts(:,:)
+        type(qsys_ctrl),      intent(out)         :: ctrl
+        logical, optional,    intent(in)          :: stream
         logical :: sstream
         sstream = .false.
         if( present(stream) ) sstream = stream
@@ -249,7 +249,7 @@ contains
 
     !> the whole text of a small file, lines joined by blanks ('' when it cannot be read)
     function file_text( fname ) result( txt )
-        character(len=*), intent(in)  :: fname
+        character(len=*), intent(in) :: fname
         character(len=:), allocatable :: txt
         character(len=4096) :: line
         integer             :: funit, ios
@@ -265,9 +265,9 @@ contains
     end function file_text
 
     subroutine test_constructor_and_kill()
-        type(qsys_local) :: qsys_obj
         integer, allocatable, target :: parts(:,:)
-        type(qsys_ctrl) :: ctrl
+        type(qsys_local) :: qsys_obj
+        type(qsys_ctrl)  :: ctrl
         write(*,'(A)') 'test_constructor_and_kill'
         call make_ctrl(qsys_obj, parts, ctrl)
         call assert_true(ctrl%exists(), 'the controller exists after new')
@@ -280,10 +280,10 @@ contains
 
     !> a fresh controller has nothing done or submitted; set/get round-trips per partition
     subroutine test_jobs_status_round_trip()
-        type(qsys_local) :: qsys_obj
         integer, allocatable, target :: parts(:,:)
-        type(qsys_ctrl) :: ctrl
-        logical, allocatable :: done(:), submitted(:)
+        logical, allocatable         :: done(:), submitted(:)
+        type(qsys_local) :: qsys_obj
+        type(qsys_ctrl)  :: ctrl
         write(*,'(A)') 'test_jobs_status_round_trip'
         call make_ctrl(qsys_obj, parts, ctrl)
         call ctrl%get_jobs_status(done, submitted)
@@ -302,9 +302,9 @@ contains
     end subroutine test_jobs_status_round_trip
 
     subroutine test_computing_units()
-        type(qsys_local) :: qsys_obj
         integer, allocatable, target :: parts(:,:)
-        type(qsys_ctrl) :: ctrl
+        type(qsys_local) :: qsys_obj
+        type(qsys_ctrl)  :: ctrl
         write(*,'(A)') 'test_computing_units'
         call make_ctrl(qsys_obj, parts, ctrl)
         call assert_int(NCUNITS, ctrl%get_ncomputing_units_avail(), 'every computing unit is free after new')
@@ -316,12 +316,12 @@ contains
 
     !> one script per partition carrying its particle range; the job description is restored
     subroutine test_prep_part_jobs()
+        integer,          allocatable, target :: parts(:,:)
+        character(len=:), allocatable         :: txt
         type(qsys_local) :: qsys_obj
-        integer, allocatable, target :: parts(:,:)
-        type(qsys_ctrl) :: ctrl
-        type(chash)     :: job_descr, q_descr
-        character(len=:), allocatable :: txt
-        integer :: ip, nmissing
+        type(qsys_ctrl)  :: ctrl
+        type(chash)      :: job_descr, q_descr
+        integer          :: ip, nmissing
         write(*,'(A)') 'test_prep_part_jobs'
         call make_ctrl(qsys_obj, parts, ctrl)
         call job_descr%new(20)
@@ -354,12 +354,12 @@ contains
 
     !> a single-job script from a chash (explicit executable) and from a cmdline
     subroutine test_single_job_scripts()
+        integer,          allocatable, target :: parts(:,:)
+        character(len=*), parameter           :: SNAME2 = 'test_single_script_2', SNAME3 = 'test_single_script_3'
         type(qsys_local) :: qsys_obj
-        integer, allocatable, target :: parts(:,:)
-        type(qsys_ctrl) :: ctrl
-        type(chash)     :: job_descr, q_descr
-        type(cmdline)   :: cline
-        character(len=*), parameter :: SNAME2 = 'test_single_script_2', SNAME3 = 'test_single_script_3'
+        type(qsys_ctrl)  :: ctrl
+        type(chash)      :: job_descr, q_descr
+        type(cmdline)    :: cline
         write(*,'(A)') 'test_single_job_scripts'
         call make_ctrl(qsys_obj, parts, ctrl)
         call job_descr%new(10)
@@ -390,14 +390,14 @@ contains
 
     !> three job descriptions packed into one sequential script
     subroutine test_multi_job_script()
+        integer,          allocatable, target :: parts(:,:)
+        type(chash),      allocatable         :: jobs(:)
+        character(len=*), parameter           :: SNAME = 'test_multi_script_4'
+        character(len=:), allocatable         :: txt
         type(qsys_local) :: qsys_obj
-        integer, allocatable, target :: parts(:,:)
-        type(qsys_ctrl) :: ctrl
-        type(chash), allocatable :: jobs(:)
-        type(chash) :: q_descr
-        character(len=*), parameter   :: SNAME = 'test_multi_script_4'
-        character(len=:), allocatable :: txt
-        integer :: ij
+        type(qsys_ctrl)  :: ctrl
+        type(chash)      :: q_descr
+        integer          :: ij
         write(*,'(A)') 'test_multi_job_script'
         call make_ctrl(qsys_obj, parts, ctrl)
         allocate(jobs(3))
@@ -434,12 +434,12 @@ contains
 
     !> the streaming job pool, exercised without scheduling
     subroutine test_streaming_stack()
+        integer,        allocatable, target :: parts(:,:)
+        class(cmdline), allocatable         :: done_stack(:), fail_stack(:)
         type(qsys_local) :: qsys_obj
-        integer, allocatable, target :: parts(:,:)
-        type(qsys_ctrl) :: ctrl
-        type(cmdline)   :: cline1, cline2, cline3
-        class(cmdline), allocatable :: done_stack(:), fail_stack(:)
-        integer :: nfail
+        type(qsys_ctrl)  :: ctrl
+        type(cmdline)    :: cline1, cline2, cline3
+        integer          :: nfail
         write(*,'(A)') 'test_streaming_stack'
         call make_ctrl(qsys_obj, parts, ctrl, stream=.true.)
         call cline1%set('prg', 'refine2D'); call cline1%set('fromp',   1.); call cline1%set('top', 25.)

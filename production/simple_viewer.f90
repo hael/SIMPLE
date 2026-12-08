@@ -15,15 +15,15 @@ use simple_ui_program,   only: ui_program
 use simple_viewer_views, only: exec_viewer_commander
 implicit none
 #include "simple_local_flags.inc"
+type(ui_program), pointer :: ptr2prg
 character(len=STDLEN)      :: xarg
 character(len=XLONGSTRLEN) :: entire_line
 type(cmdline)              :: cline
 type(string)               :: prg
-type(ui_program), pointer :: ptr2prg
-integer                 :: cmdstat, cmdlen, pos
-integer(timer_int_kind) :: t0
-real(timer_int_kind)    :: rt_exec
-logical                 :: l_silent, l_did_execute
+integer                    :: cmdstat, cmdlen, pos
+integer(timer_int_kind)    :: t0
+real(timer_int_kind)       :: rt_exec
+logical                    :: l_silent, l_did_execute
 t0 = tic()
 ! the program name, as simple_exec reads it
 call get_command_argument(1, xarg, cmdlen, cmdstat)

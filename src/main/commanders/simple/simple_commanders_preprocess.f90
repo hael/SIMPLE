@@ -38,7 +38,7 @@ contains
         use simple_parameters,          only: parameters
         class(commander_preprocess), intent(inout) :: self
         class(cmdline),              intent(inout) :: cline
-        class(preprocess_strategy),  allocatable   :: strategy
+        class(preprocess_strategy), allocatable :: strategy
         type(gui_communicator) :: gui_comm
         type(parameters)       :: params
         ! Ensure the distributed scripts see the correct program name.
@@ -64,7 +64,7 @@ contains
         use simple_parameters,              only: parameters
         class(commander_motion_correct), intent(inout) :: self
         class(cmdline),                  intent(inout) :: cline
-        class(motion_correct_strategy),  allocatable   :: strategy
+        class(motion_correct_strategy), allocatable :: strategy
         type(parameters)       :: params
         type(gui_communicator) :: gui_comm
         ! Helps distributed job script generation if it relies on 'prg'
@@ -90,7 +90,7 @@ contains
         use simple_parameters,                     only: parameters
         class(commander_gen_pspecs_and_thumbs), intent(inout) :: self
         class(cmdline),                         intent(inout) :: cline
-        class(gen_pspecs_and_thumbs_strategy),  allocatable   :: strategy
+        class(gen_pspecs_and_thumbs_strategy), allocatable :: strategy
         type(parameters) :: params
         ! Helps distributed job script generation if it relies on 'prg'
         call cline%set('prg', 'gen_pspecs_and_thumbs')
@@ -112,7 +112,7 @@ contains
         use simple_parameters,           only: parameters
         class(commander_ctf_estimate), intent(inout) :: self
         class(cmdline),                intent(inout) :: cline
-        class(ctf_estimate_strategy),  allocatable   :: strategy
+        class(ctf_estimate_strategy), allocatable :: strategy
         type(parameters)       :: params
         type(gui_communicator) :: gui_comm
         ! Helps distributed job script generation if it relies on 'prg'

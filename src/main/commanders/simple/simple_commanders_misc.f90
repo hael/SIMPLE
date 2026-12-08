@@ -43,7 +43,7 @@ contains
         use simple_class_frcs, only: class_frcs
         class(commander_print_fsc), intent(inout) :: self
         class(cmdline),             intent(inout) :: cline
-        real,                       allocatable   :: res(:), fsc(:)
+        real, allocatable :: res(:), fsc(:)
         type(parameters) :: params
         type(image)      :: img
         type(class_frcs) :: frcs
@@ -98,9 +98,9 @@ contains
     subroutine exec_print_dose_weights( self, cline )
         class(commander_print_dose_weights), intent(inout) :: self
         class(cmdline),                      intent(inout) :: cline
-        type(parameters) :: params
         real, allocatable :: weights(:,:), res(:)
-        integer :: iframe, k, filtsz
+        type(parameters) :: params
+        integer          :: iframe, k, filtsz
         call params%new(cline)
         call calc_dose_weights(params%nframes, params%box, params%smpd, params%kV, params%total_dose, weights)
         filtsz = size(weights, dim=2)
@@ -121,11 +121,11 @@ contains
     subroutine exec_kstest( self, cline )
         class(commander_kstest), intent(inout) :: self
         class(cmdline),          intent(inout) :: cline
+        real, allocatable :: dat1(:), dat2(:)
         type(parameters) :: params
         integer          :: ndat1, ndat2
         real             :: ksstat, prob, ave1, sdev1, var, ave2, sdev2
-        real, allocatable :: dat1(:), dat2(:)
-        logical :: err
+        logical          :: err
         call params%new(cline)
         call read_nrs_dat(params%infile,  dat1, ndat1)
         call read_nrs_dat(params%infile2, dat2, ndat2)
@@ -147,11 +147,11 @@ contains
     subroutine exec_pearsn( self, cline )
         class(commander_pearsn), intent(inout) :: self
         class(cmdline),          intent(inout) :: cline
+        real, allocatable :: dat1(:), dat2(:)
         type(parameters) :: params
         integer          :: ndat1, ndat2
         real             :: corr, ave1, sdev1, var, ave2, sdev2
-        real, allocatable :: dat1(:), dat2(:)
-        logical :: err
+        logical          :: err
         call params%new(cline)
         call read_nrs_dat(params%infile,  dat1, ndat1)
         call read_nrs_dat(params%infile2, dat2, ndat2)
@@ -180,11 +180,11 @@ contains
     ! utility routines
 
     subroutine read_nrs_dat( filename, arr, ndat )
-        class(string), intent(in)               :: filename
-        real,          allocatable, intent(out) :: arr(:)
-        integer,       intent(out)              :: ndat
-        integer :: ndatlines, nrecs, i, j, cnt
+        class(string),     intent(in)  :: filename
+        real, allocatable, intent(out) :: arr(:)
+        integer,           intent(out) :: ndat
         real, allocatable :: line(:)
+        integer         :: ndatlines, nrecs, i, j, cnt
         type(nrtxtfile) :: nrsfile
         call nrsfile%new(filename, 1)
         ndatlines = nrsfile%get_ndatalines()

@@ -77,9 +77,9 @@ real, parameter :: NNET_CONST = exp(1.)-1.
 contains
 
     subroutine avg_sdev_1d( vec, avg, sdev, mask )
-        real,    intent(in)           :: vec(:)
-        real,    intent(inout)        :: avg, sdev
-        logical, optional, intent(in) :: mask(:)
+        real,              intent(in)    :: vec(:)
+        real,              intent(inout) :: avg, sdev
+        logical, optional, intent(in)    :: mask(:)
         logical :: present_mask
         integer :: n
         real    :: rn
@@ -110,9 +110,9 @@ contains
     end subroutine avg_sdev_1d
 
     subroutine avg_sdev_2d( vec, avg, sdev, mask )
-        real,    intent(in)           :: vec(:,:)
-        real,    intent(inout)        :: avg, sdev
-        logical, optional, intent(in) :: mask(:,:)
+        real,              intent(in)    :: vec(:,:)
+        real,              intent(inout) :: avg, sdev
+        logical, optional, intent(in)    :: mask(:,:)
         logical :: present_mask
         integer :: n
         real    :: rn
@@ -143,9 +143,9 @@ contains
     end subroutine avg_sdev_2d
 
     subroutine avg_sdev_3d( vec, avg, sdev, mask )
-        real,    intent(in)           :: vec(:,:,:)
-        real,    intent(inout)        :: avg, sdev
-        logical, optional, intent(in) :: mask(:,:,:)
+        real,              intent(in)    :: vec(:,:,:)
+        real,              intent(inout) :: avg, sdev
+        logical, optional, intent(in)    :: mask(:,:,:)
         logical :: present_mask
         integer :: n
         real    :: rn
@@ -176,9 +176,9 @@ contains
     end subroutine avg_sdev_3d
 
     subroutine avg_sdev_1d_dp( vec, avg, sdev, mask )
-        real(dp), intent(in)           :: vec(:)
-        real(dp), intent(inout)        :: avg, sdev
-        logical,  optional, intent(in) :: mask(:)
+        real(dp),          intent(in)    :: vec(:)
+        real(dp),          intent(inout) :: avg, sdev
+        logical, optional, intent(in)    :: mask(:)
         real(dp) :: rn
         logical  :: present_mask
         integer  :: n
@@ -209,8 +209,8 @@ contains
     end subroutine avg_sdev_1d_dp
 
     function avg_frac_smallest( vec, frac ) result( avg )
-        real, intent(in)  :: vec(:)
-        real, intent(in)  :: frac
+        real, intent(in) :: vec(:)
+        real, intent(in) :: frac
         real, allocatable :: tmp(:)
         integer :: n, n_frac
         real    :: avg
@@ -474,7 +474,7 @@ contains
     end function skewness_1d
 
     real function skewness_2d( data, mask )
-        real,    intent(in)           :: data(:,:)
+        real,              intent(in) :: data(:,:)
         logical, optional, intent(in) :: mask(:,:)
         real(dp) :: mu, k2, k3, c
         real(qp) :: sq
@@ -529,7 +529,7 @@ contains
     end function kurtosis_1d
 
     real function kurtosis_2d( data, mask )
-        real,    intent(in)           :: data(:,:)
+        real,              intent(in) :: data(:,:)
         logical, optional, intent(in) :: mask(:,:)
         real(dp) :: mu, k2, k4, k4b, c1, c2
         integer  :: n
@@ -891,10 +891,10 @@ contains
 
     !>  \brief  is for calculating variable statistics
     subroutine calc_stats( arr, statvars, mask )
-        real,               intent(in)           :: arr(:)
-        type(stats_struct), intent(out)          :: statvars
-        logical,            optional, intent(in) :: mask(:)
-        real,               allocatable          :: tmparr(:)
+        real,               intent(in)  :: arr(:)
+        type(stats_struct), intent(out) :: statvars
+        logical, optional,  intent(in)  :: mask(:)
+        real, allocatable :: tmparr(:)
         real    :: var
         logical :: err
         if( present(mask) )then
@@ -941,12 +941,12 @@ contains
     end function norm_corr_8
 
     function corrs2weights( corrs, crit, p, norm_sigm ) result( weights )
-        real,                           intent(in)           :: corrs(:) !< correlation input
-        integer(kind=kind(ENUM_WCRIT)), intent(in)           :: crit
-        real,                           optional, intent(in) :: p
-        logical,                        optional, intent(in) :: norm_sigm
-        real,                           allocatable          :: weights(:), corrs_copy(:)
-        real,                           parameter            :: THRESHOLD = 1.5
+        real,                           intent(in) :: corrs(:) !< correlation input
+        integer(kind=kind(ENUM_WCRIT)), intent(in) :: crit
+        real, optional,                 intent(in) :: p
+        logical, optional,              intent(in) :: norm_sigm
+        real, allocatable :: weights(:), corrs_copy(:)
+        real, parameter   :: THRESHOLD = 1.5
         real    :: maxminratio, corrmax, corrmin, minw
         integer :: ncorrs
         logical :: nnorm_sigm
@@ -1108,8 +1108,8 @@ contains
             !< Calculate K-S significance test
             function probks( alam ) result( p )
                 real, intent(in) :: alam
-                real :: p, a2, fac, term, termbf
                 real, parameter :: EPS1=0.001, EPS2=1.e-8
+                real    :: p, a2, fac, term, termbf
                 integer :: j
                 a2  = -2.*alam**2
                 fac = 2.
@@ -1149,7 +1149,7 @@ contains
     end subroutine analyze_smat
 
     function dmat2smat( dmat ) result( smat )
-        real, intent(in)  :: dmat(:,:)
+        real, intent(in) :: dmat(:,:)
         real, allocatable :: smat(:,:)
         integer :: n1, n2
         n1 = size(dmat,1)
@@ -1160,7 +1160,7 @@ contains
     end function dmat2smat
 
     function smat2dmat( smat ) result( dmat )
-        real, intent(in)  :: smat(:,:)
+        real, intent(in) :: smat(:,:)
         real, allocatable :: dmat(:,:)
         integer :: n1, n2
         n1 = size(smat,1)
@@ -1196,7 +1196,7 @@ contains
     end subroutine dists2scores_percen
 
     function merge_smats( smat1, smat2 ) result( smat )
-        real, intent(in)  :: smat1(:,:), smat2(:,:)
+        real, intent(in) :: smat1(:,:), smat2(:,:)
         real, allocatable :: smat(:,:), tmpmat(:,:)
         integer :: sz1_1, sz1_2, sz2_1, sz2_2, n1, n2
         sz1_1 = size(smat1,1)
@@ -1214,7 +1214,7 @@ contains
     end function merge_smats
 
     function merge_dmats_pair( dmat1, dmat2 ) result( dmat )
-        real, intent(in)  :: dmat1(:,:), dmat2(:,:)
+        real, intent(in) :: dmat1(:,:), dmat2(:,:)
         real, allocatable :: dmat(:,:), tmpmat(:,:)
         integer :: sz1_1, sz1_2, sz2_1, sz2_2, n1, n2
         sz1_1 = size(dmat1,1)
@@ -1232,7 +1232,7 @@ contains
     end function merge_dmats_pair
 
     function merge_dmats_triple( dmat1, dmat2, dmat3 ) result( dmat )
-        real, intent(in)  :: dmat1(:,:), dmat2(:,:), dmat3(:,:)
+        real, intent(in) :: dmat1(:,:), dmat2(:,:), dmat3(:,:)
         real, allocatable :: dmat(:,:), tmpmat1(:,:), tmpmat2(:,:)
         integer :: sz1_1, sz1_2, sz2_1, sz2_2, sz3_1, sz3_2, n1, n2
         sz1_1 = size(dmat1,1)
@@ -1257,8 +1257,8 @@ contains
     function calc_ap_pref( smat, mode ) result( pref )
         real,             intent(inout) :: smat(:,:)
         character(len=*), intent(in)    :: mode
-        logical,          allocatable   :: smask(:,:)
-        real,             allocatable   :: tmp(:)
+        logical, allocatable :: smask(:,:)
+        real,    allocatable :: tmp(:)
         real    :: pref, tmp_min, tmp_max
         integer :: i, j, n
         n = size(smat,1)
@@ -1316,10 +1316,10 @@ contains
     end subroutine medoid_from_smat
     
     subroutine medoid_ranking_from_smat( smat, i_medoid, rank )
-        real,    intent(in)                 :: smat(:,:)
-        integer, intent(out)                :: i_medoid
+        real,                 intent(in)    :: smat(:,:)
+        integer,              intent(out)   :: i_medoid
         integer, allocatable, intent(inout) :: rank(:)
-        real,    allocatable                :: sims(:)
+        real, allocatable :: sims(:)
         integer :: i, n
         call medoid_from_smat( smat, i_medoid )
         n = size(smat,1)
@@ -1405,8 +1405,8 @@ contains
     !>   the q-th percentile (0 <= q <= 100) with linear interpolation between order statistics, as
     !!   numpy.percentile's default; arr is left unchanged
     function percentile( arr, q ) result( val )
-        real(dp), intent(in)  :: arr(:)
-        real(dp), intent(in)  :: q
+        real(dp), intent(in) :: arr(:)
+        real(dp), intent(in) :: q
         real(dp), allocatable :: copy(:)
         real(dp) :: val, h, frac, v1, v2
         integer  :: n, k
@@ -1451,8 +1451,8 @@ contains
     ! median absolute deviation
     ! calculated as the median of absolute deviations of the data points
     real function mad_sp( x, med )
-        real, intent(in)  :: x(:) ! data points
-        real, intent(in)  :: med  ! median of data points
+        real, intent(in) :: x(:) ! data points
+        real, intent(in) :: med  ! median of data points
         real, allocatable :: absdevs(:)
         allocate(absdevs(size(x)), source=abs(x - med))
         mad_sp = median_nocopy(absdevs)
@@ -1475,7 +1475,7 @@ contains
     !> log(sum(exp(x))) without overflow, max(x) + log(sum(exp(x - max(x)))); w, when present, returns the
     !! normalized weights exp(x - logsumexp) (the softmax of x). x must hold at least one finite entry
     real(dp) function logsumexp( x, w ) result( lse )
-        real(dp), intent(in)            :: x(:)
+        real(dp),           intent(in)  :: x(:)
         real(dp), optional, intent(out) :: w(:)
         real(dp) :: xmax
         xmax = maxval(x)
@@ -1491,8 +1491,8 @@ contains
     end function mad_gau
 
     function robust_sigma_thres( x, nsig ) result( t )
-        real, intent(in)  :: x(:) ! data points
-        real, intent(in)  :: nsig ! # sigmas, can be +/-
+        real, intent(in) :: x(:) ! data points
+        real, intent(in) :: nsig ! # sigmas, can be +/-
         real, allocatable :: absdevs(:)
         real :: med, mad, t
         med = median(x)
@@ -1503,9 +1503,9 @@ contains
 
     ! the Z-score calculates the number of standard deviations a data point is away from the mean
     function z_scores( x, mask ) result( zscores )
-        real,    intent(in)           :: x(:) ! data points
+        real,              intent(in) :: x(:) ! data points
         logical, optional, intent(in) :: mask(:)
-        real,    allocatable          :: zscores(:)
+        real, allocatable :: zscores(:)
         logical :: err
         allocate(zscores(size(x)), source=x)
         if( present(mask) )then
@@ -1522,7 +1522,7 @@ contains
     ! the Z-score calculates the number of standard deviations a data point is away from the mean
     ! the robust Z-score does so in the presence of outliers
     function robust_z_scores( x ) result( z_scores )
-        real, intent(in)  :: x(:) ! data points
+        real, intent(in) :: x(:) ! data points
         real, allocatable :: z_scores(:)
         real :: med
         med = median(x)
@@ -1540,7 +1540,7 @@ contains
     ! scaling of input data according to median & IQR
     subroutine robust_scaling( x )
         real, intent(inout) :: x(:)
-        real, allocatable   :: y(:)
+        real, allocatable :: y(:)
         real    :: q25, q75, med
         integer :: n
         n = size(x)
@@ -1557,12 +1557,12 @@ contains
     ! RANK STUFF
 
     subroutine conv2rank_weights( n, weights, crit, p )
-        integer,                        intent(in)           :: n
-        real,                           intent(inout)        :: weights(n)
-        integer(kind=kind(ENUM_WCRIT)), intent(in)           :: crit
-        real,                           optional, intent(in) :: p
-        real,                           allocatable          :: weights_tmp(:)
-        integer,                        allocatable          :: ranks(:)
+        integer,                        intent(in)    :: n
+        real,                           intent(inout) :: weights(n)
+        integer(kind=kind(ENUM_WCRIT)), intent(in)    :: crit
+        real, optional,                 intent(in)    :: p
+        real,    allocatable :: weights_tmp(:)
+        integer, allocatable :: ranks(:)
         logical :: mask(n)
         integer :: n_nonzero, i, cnt
         mask = weights > TINY

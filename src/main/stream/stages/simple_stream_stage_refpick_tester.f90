@@ -208,12 +208,12 @@ contains
     !! particle ranges renumbered and each particle pointing at its stack
     subroutine test_write_project()
         class(stream_stage_refpick), allocatable :: stage
+        integer,                     parameter   :: STKINDS(9) = [1,1,1,2,2,3,3,3,3]
         type(cmdline)    :: cline
         type(sp_project) :: set_proj, written
         type(string)     :: cwd_saved, root, sets(2)
-        integer, parameter :: STKINDS(9) = [1,1,1,2,2,3,3,3,3]
-        integer :: nfail0, n_imported, iptcl
-        logical :: l_ok
+        integer          :: nfail0, n_imported, iptcl
+        logical          :: l_ok
         allocate(stage)
         write(*,'(A)') 'test_write_project'
         nfail0 = tests_failed
@@ -403,14 +403,14 @@ contains
 
     subroutine test_send_status()
         class(stream_stage_refpick), allocatable :: stage
+        character(len=:),            allocatable :: buffer
         type(cmdline)                     :: cline
         type(stream_pipe)                 :: reader
         type(gui_metadata_stream_picking) :: picking
-        character(len=:), allocatable :: buffer
-        type(string)   :: cwd_saved, root, stage_name
-        integer(c_int) :: fds(2)
-        integer        :: nfail0, nimported, naccepted, nrejected, nptcls, nppm, tlast, box, meta_type
-        logical        :: l_assigned
+        type(string)                      :: cwd_saved, root, stage_name
+        integer(c_int)                    :: fds(2)
+        integer                           :: nfail0, nimported, naccepted, nrejected, nptcls, nppm, tlast, box, meta_type
+        logical                           :: l_assigned
         allocate(stage)
         write(*,'(A)') 'test_send_status'
         nfail0 = tests_failed
@@ -597,10 +597,10 @@ contains
     ! @p nptcls_mic, the particles tagged (dfx) tag_offset+1, +2, ..., and one output entry;
     ! with @p l_importind the micrographs have import indices 1, 2, ... and CTF constants
     subroutine make_extracted_set( proj, nptcls_mic, tag_offset, l_importind )
-        type(sp_project), intent(inout)        :: proj
-        integer,          intent(in)           :: nptcls_mic(:)
-        real,             intent(in)           :: tag_offset
-        logical,          optional, intent(in) :: l_importind
+        type(sp_project),  intent(inout) :: proj
+        integer,           intent(in)    :: nptcls_mic(:)
+        real,              intent(in)    :: tag_offset
+        logical, optional, intent(in)    :: l_importind
         integer :: nmics, imic, iptcl, fromp
         nmics = size(nptcls_mic)
         call proj%os_mic%new(nmics, is_ptcl=.false.)
@@ -635,7 +635,7 @@ contains
     ! 1, 2, 2, and the two groups' rows
     subroutine publish_test_optics_map( dir )
         class(string), intent(in) :: dir
-        integer,       parameter  :: OGIDS(3) = [1, 2, 2]
+        integer, parameter :: OGIDS(3) = [1, 2, 2]
         type(sp_project) :: proj
         integer          :: imic, igroup
         call proj%os_mic%new(3, is_ptcl=.false.)

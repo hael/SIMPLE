@@ -339,8 +339,8 @@ abstract interface
 end interface
 
 type :: unit_suite
-    character(len=32) :: name = ''
-    procedure(no_arg_test), pointer, nopass :: run => null()
+    character(len=32)                       :: name = ''
+    procedure(no_arg_test), pointer, nopass :: run  => null()
 end type unit_suite
 
 integer, parameter :: MAX_SUITES = 200   ! must hold every sub-suite of `units`; add_suite stops on overflow
@@ -696,8 +696,8 @@ contains
         type(unit_suite), intent(inout) :: s(:)
         integer,          intent(inout) :: n
         character(len=*), intent(in)    :: name
+        procedure(no_arg_test)          :: proc
         type(string) :: errstr
-        procedure(no_arg_test)               :: proc
         if( n >= size(s) )then
             errstr = 'too many unit sub-suites; raise MAX_SUITES: '//int2str(n)
             THROW_HARD(errstr%to_char())

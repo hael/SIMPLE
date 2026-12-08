@@ -259,7 +259,7 @@ contains
     end function get_subgrp_descr
 
     function get_all_subgrps_descr( self )result( str_descr )
-        class(sym),       intent(in)  :: self
+        class(sym), intent(in) :: self
         character(len=:), allocatable :: str_descr, str_tmp
         integer :: i, n
         n = size(self%subgrps)
@@ -464,9 +464,9 @@ contains
         class(sym),  intent(inout) :: self
         class(oris), intent(inout) :: os_ref, os_asym
         real,        intent(out)   :: distmat(:,:)
-        real,        parameter     :: TIETOL = 1.e-4 ! radians, as in sym_dists
-        real,        parameter     :: u(2)   = [0., 1.]
-        real,        allocatable   :: nrm_asym(:,:,:), x_asym(:,:,:), nrm_ref(:,:), x_ref(:,:)
+        real, parameter   :: TIETOL = 1.e-4 ! radians, as in sym_dists
+        real, parameter   :: u(2)   = [0., 1.]
+        real, allocatable :: nrm_asym(:,:,:), x_asym(:,:,:), nrm_ref(:,:), x_ref(:,:)
         type(ori) :: o, osym
         real      :: mat(2,2), euldist, inplrotdist, dist, inpldist
         integer   :: nref, nasym, i, j, isym
@@ -548,9 +548,9 @@ contains
 
     !>  \brief  whether or not an orientation falls within the asymetric unit excluding mirror
     logical function within_asymunit( self, o, incl_mirr )
-        class(sym), intent(in)           :: self
-        class(ori), intent(in)           :: o !< symmetry orientation
-        logical,    optional, intent(in) :: incl_mirr
+        class(sym),        intent(in) :: self
+        class(ori),        intent(in) :: o !< symmetry orientation
+        logical, optional, intent(in) :: incl_mirr
         real    :: e1, e2
         logical :: incl_mirr_here
         within_asymunit = .false.
@@ -619,11 +619,11 @@ contains
 
     !>  apply symmetry orientations with shift
     subroutine apply_sym_with_shift( self, os, symaxis_ori, shvec, state )
-        class(sym),  intent(inout)        :: self
-        class(oris), intent(inout)        :: os          !< output orientations
-        class(ori),  intent(in)           :: symaxis_ori !< input orientations
-        real,        intent(in)           :: shvec(3)    !< shift vector
-        integer,     optional, intent(in) :: state       !< current state
+        class(sym),        intent(inout) :: self
+        class(oris),       intent(inout) :: os          !< output orientations
+        class(ori),        intent(in)    :: symaxis_ori !< input orientations
+        real,              intent(in)    :: shvec(3)    !< shift vector
+        integer, optional, intent(in)    :: state       !< current state
         type(ori) :: o
         integer   :: i, s
         if( present(state) )then
@@ -753,10 +753,10 @@ contains
 
     !>  \brief  is for retrieving nearest symmetry neighbours in an assymetric set of projection directions
     subroutine nearest_sym_neighbors( self, asym_os, nnmat )
-        class(sym), intent(inout)              :: self
-        type(oris), intent(inout)              :: asym_os    !< C1 projection directions
-        integer,    allocatable, intent(inout) :: nnmat(:,:) !< nearest-neighbour matrix
-        real,       allocatable                :: dists(:)
+        class(sym),           intent(inout) :: self
+        type(oris),           intent(inout) :: asym_os    !< C1 projection directions
+        integer, allocatable, intent(inout) :: nnmat(:,:) !< nearest-neighbour matrix
+        real, allocatable :: dists(:)
         type(ori) :: oasym, osym, oj
         integer   :: i, j, n_os, isym, loc(1), nsym
         if( trim(self%pgrp).eq.'c1' )then
@@ -815,10 +815,10 @@ contains
     subroutine build_refspiral( self, os )
         class(sym), intent(in)    :: self
         type(oris), intent(inout) :: os
+        logical, allocatable :: avail(:)
         type(oris) :: tmp, os_nomirr
         real       :: euls(3)
         integer    :: cnt, i, n, nprojs, lim, nos, nos_nomirr
-        logical, allocatable :: avail(:)
         nos = os%get_noris()
         if(is_odd(nos))THROW_HARD('odd number of projections directions not supported; build_refspiral')
         nos_nomirr = nos/2
@@ -957,9 +957,9 @@ contains
     !>  \brief  SPIDER code for making c and d symmetries
     subroutine make_c_and_d( self )
         class(sym), intent(inout) :: self
-        double precision :: delta, degree
         double precision, dimension(3,3) :: a,b,g
-        integer :: i,j,cnt
+        double precision :: delta, degree
+        integer          :: i,j,cnt
         delta = 360.d0/dble(self%ncsym)
         cnt = 0
         do i=0,1

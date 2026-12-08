@@ -26,22 +26,22 @@ contains
     subroutine test_rebind_reference_set()
         use simple_fileio,            only: arr2file
         use simple_sigma2_state_file, only: sigma2_state_digest_file
-        character(len=32), parameter :: MASKS(3) = [character(len=32) :: AUTOMASK_FBODY, NU_ENVMASK_FBODY, &
+        character(len=32), parameter   :: MASKS(3) = [character(len=32) :: AUTOMASK_FBODY, NU_ENVMASK_FBODY, &
             &ORDER_ENVMASK_FBODY]
-        type(refine3D_provenance) :: record
         class(sp_project), allocatable :: child, merged
         class(parameters), allocatable :: params
         class(image),      allocatable :: volume
-        type(string)      :: map, halves(2), fsc, checked_fsc, name, copy, other
-        type(string)      :: chosen_even, chosen_odd, chosen_mask
-        character(len=16) :: chosen_kind
-        integer           :: generation, mode
-        character(len=8), parameter :: MODES(3) = [character(len=8):: 'density','nu','order']
-        character(len=256) :: message
-        real               :: align_lp
-        integer(int64)     :: digest
-        integer            :: i, status, producer_state
-        logical            :: valid, support_verified
+        character(len=8),  parameter   :: MODES(3) = [character(len=8):: 'density','nu','order']
+        type(refine3D_provenance) :: record
+        type(string)              :: map, halves(2), fsc, checked_fsc, name, copy, other
+        type(string)              :: chosen_even, chosen_odd, chosen_mask
+        character(len=16)         :: chosen_kind
+        integer                   :: generation, mode
+        character(len=256)        :: message
+        real                      :: align_lp
+        integer(int64)            :: digest
+        integer                   :: i, status, producer_state
+        logical                   :: valid, support_verified
         write(*,'(A)') 'test_rebind_reference_set'
         allocate(child, merged, params, volume)
         call make_rows(child,  'child',  [1, 1])
@@ -218,14 +218,14 @@ contains
     ! Small files exercise identity and interrupted publication without a refinement run.
     subroutine test_provenance()
         use simple_fileio,              only: arr2file
-        type(refine3D_provenance) :: reference_record
         class(sp_project), allocatable :: project
         class(parameters), allocatable :: params
         class(image),      allocatable :: volume
-        type(string)       :: sigma, chain, files(3), halves(2), merged, fsc, checked_fsc, record
-        character(len=256) :: message
-        integer            :: i, status, unit
-        logical            :: valid, support_verified
+        type(refine3D_provenance) :: reference_record
+        type(string)              :: sigma, chain, files(3), halves(2), merged, fsc, checked_fsc, record
+        character(len=256)        :: message
+        integer                   :: i, status, unit
+        logical                   :: valid, support_verified
         write(*,'(A)') 'test_provenance'
         allocate(project, params, volume)
         call project%projinfo%new(1, is_ptcl=.false.)

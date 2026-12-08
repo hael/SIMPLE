@@ -72,11 +72,11 @@ contains
 
     ! the tile is gray, spans 0-255 and keeps the model: the blob brightest, the ring at 1/1.5 of it
     subroutine test_tile_pixels()
-        type(c_ptr) :: tile
         integer(c_int32_t), pointer :: pix(:,:)
-        integer :: gray(TILE_BOX,TILE_BOX), loc(2), i, j
-        logical :: l_gray
-        real    :: centre
+        type(c_ptr) :: tile
+        integer     :: gray(TILE_BOX,TILE_BOX), loc(2), i, j
+        logical     :: l_gray
+        real        :: centre
         write(logfhandle,'(a)') 'test_tile_pixels'
         tile = make_tile()
         call gtkui_surface_pixels(tile, int(TILE_BOX), pix)
@@ -103,11 +103,11 @@ contains
 
     ! paint_tile on an offscreen canvas: the tile scaled to the canvas height and centred, background beside it
     subroutine test_tile_paint()
-        type(c_ptr) :: tile, canvas, cr
         integer(c_int32_t), pointer :: pix(:,:)
-        integer :: blue(PAINT_W,PAINT_H), loc(2), i, j
-        logical :: l_gray
-        real    :: scale, x0
+        type(c_ptr) :: tile, canvas, cr
+        integer     :: blue(PAINT_W,PAINT_H), loc(2), i, j
+        logical     :: l_gray
+        real        :: scale, x0
         write(logfhandle,'(a)') 'test_tile_paint'
         tile   = make_tile()
         canvas = cairo_image_surface_create(CAIRO_FORMAT_RGB24, PAINT_W, PAINT_H)
@@ -247,9 +247,9 @@ contains
 
     ! the "draw" signal: paints and records the draw; the first one starts the timer that closes the window
     function draw_area( area, cr, user_data ) bind(c) result( handled )
-        type(c_ptr), value :: area, cr, user_data
-        integer(c_int) :: handled
+        type(c_ptr),   value   :: area, cr, user_data
         type(gtk_run), pointer :: run
+        integer(c_int) :: handled
         integer(c_int) :: width, height
         call c_f_pointer(user_data, run)
         width  = gtk_widget_get_allocated_width(area)
@@ -263,9 +263,9 @@ contains
     end function draw_area
 
     function close_on_timeout( user_data ) bind(c) result( again )
-        type(c_ptr), value :: user_data
-        integer(c_int) :: again
+        type(c_ptr),   value   :: user_data
         type(gtk_run), pointer :: run
+        integer(c_int) :: again
         call c_f_pointer(user_data, run)
         run%timeout_id = 0_c_int
         if( c_associated(run%window) ) call gtk_widget_destroy(run%window)

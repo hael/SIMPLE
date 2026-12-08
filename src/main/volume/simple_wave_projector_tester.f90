@@ -86,14 +86,14 @@ contains
     ! ---- tests ----
 
     subroutine test_adjoint_and_gradient( model, kappa )
-        integer,               intent(in)  :: model, kappa
+        integer, intent(in) :: model, kappa
         class(wave_projector), allocatable :: wp
+        real,                  allocatable :: v(:,:,:), dv(:,:,:), g(:,:,:)
+        complex,               allocatable :: q(:,:,:), jdv(:,:,:), y(:,:,:)
         type(oris) :: os
         type(sym)  :: c2
-        real,    allocatable :: v(:,:,:), dv(:,:,:), g(:,:,:)
-        complex, allocatable :: q(:,:,:), jdv(:,:,:), y(:,:,:)
-        real(dp) :: lhs, rhs, fd, an
-        real     :: hstep
+        real(dp)   :: lhs, rhs, fd, an
+        real       :: hstep
         allocate(wp)
         call wp%new(BOX, SMPD, model, kappa, GAIN)
         call c2%new('c2')
@@ -147,11 +147,11 @@ contains
     subroutine test_weak_phase_identity()
         class(wave_projector), allocatable :: wp
         class(reconstructor),  allocatable :: rp
-        type(oris)  :: os
-        type(ori)   :: o
-        type(image) :: padded
-        real,    allocatable :: v0(:,:,:), dv(:,:,:), inv1d(:), dvd(:,:,:)
-        complex, allocatable :: jdv(:,:,:), plane(:,:), tr(:,:), expected(:,:), cmat(:,:,:)
+        real,                  allocatable :: v0(:,:,:), dv(:,:,:), inv1d(:), dvd(:,:,:)
+        complex,               allocatable :: jdv(:,:,:), plane(:,:), tr(:,:), expected(:,:), cmat(:,:,:)
+        type(oris)      :: os
+        type(ori)       :: o
+        type(image)     :: padded
         type(ctfparams) :: cp
         real            :: scale, err, errmax
         integer         :: i, j, k, model
@@ -208,9 +208,9 @@ contains
 
     subroutine test_model_hierarchy()
         class(wave_projector), allocatable :: wr, wpj, wb
+        real,                  allocatable :: v(:,:,:), v0(:,:,:), dv(:,:,:)
+        complex,               allocatable :: pr(:,:,:), pp(:,:,:), jr(:,:,:), jb(:,:,:)
         type(oris) :: os
-        real,    allocatable :: v(:,:,:), v0(:,:,:), dv(:,:,:)
-        complex, allocatable :: pr(:,:,:), pp(:,:,:), jr(:,:,:), jb(:,:,:)
         os = particles(NP)
         v  = blobs(3.0)
         dv = blobs(1.0)
@@ -260,12 +260,12 @@ contains
 
     subroutine test_line_losses()
         class(wave_projector), allocatable :: wp
+        real,                  allocatable :: v(:,:,:), dv(:,:,:)
+        complex,               allocatable :: y(:,:,:)
         type(oris) :: os
-        real,    allocatable :: v(:,:,:), dv(:,:,:)
-        complex, allocatable :: y(:,:,:)
-        real(dp) :: t(3), losses(3), direct
-        real     :: err
-        integer  :: j
+        real(dp)   :: t(3), losses(3), direct
+        real       :: err
+        integer    :: j
         os = particles(NP)
         v  = blobs(3.0)
         dv = blobs(1.0)
@@ -296,11 +296,11 @@ contains
     subroutine test_point_scatterer()
         integer,               parameter   :: Z0 = 4
         class(wave_projector), allocatable :: wc, wf
+        real,                  allocatable :: v(:,:,:)
+        complex,               allocatable :: pc(:,:,:), pf(:,:,:)
         type(oris) :: os, osf
-        real,    allocatable :: v(:,:,:)
-        complex, allocatable :: pc(:,:,:), pf(:,:,:)
-        real    :: err(2), dfz
-        integer :: is
+        real       :: err(2), dfz
+        integer    :: is
         allocate(v(BOX,BOX,BOX), source=0.)
         v(BOX/2+1, BOX/2+1, BOX/2+1+Z0) = 50.
         call os%new(1, .true.)
@@ -335,16 +335,16 @@ contains
     end subroutine test_point_scatterer
 
     subroutine test_thread_identity( model )
-        integer,               intent(in)  :: model
+        integer, intent(in) :: model
         integer,               parameter   :: NTHR(4) = [1, 11, 16, 24]
         class(wave_projector), allocatable :: wp
+        real,                  allocatable :: v(:,:,:), g(:,:,:), gref(:,:,:), ga(:,:,:), garef(:,:,:)
+        complex,               allocatable :: y(:,:,:), p(:,:,:), pref(:,:,:), jd(:,:,:), jdref(:,:,:)
+        real,                  allocatable :: dv(:,:,:)
         type(oris) :: os
-        real,    allocatable :: v(:,:,:), g(:,:,:), gref(:,:,:), ga(:,:,:), garef(:,:,:)
-        complex, allocatable :: y(:,:,:), p(:,:,:), pref(:,:,:), jd(:,:,:), jdref(:,:,:)
-        real,    allocatable :: dv(:,:,:)
-        real(dp) :: loss, lref, curv, cref, ll(2), llref(2), gnum(2*NP+3), gden(2*NP+3), gnref(2*NP+3), gdref(2*NP+3)
-        integer  :: it, irep, nthr0
-        logical  :: l_same
+        real(dp)   :: loss, lref, curv, cref, ll(2), llref(2), gnum(2*NP+3), gden(2*NP+3), gnref(2*NP+3), gdref(2*NP+3)
+        integer    :: it, irep, nthr0
+        logical    :: l_same
         os = particles(2*NP+3)
         v  = blobs(3.0)
         dv = blobs(1.0)
@@ -400,10 +400,10 @@ contains
         ! a reason more to keep the oversampling at 2
         real,                  parameter   :: VAMP = 3.
         class(wave_projector), allocatable :: wp
+        real,                  allocatable :: v(:,:,:), dv(:,:,:), g(:,:,:)
+        complex,               allocatable :: q(:,:,:), jdv(:,:,:)
         type(oris) :: os
-        real,    allocatable :: v(:,:,:), dv(:,:,:), g(:,:,:)
-        complex, allocatable :: q(:,:,:), jdv(:,:,:)
-        real(dp) :: lhs, rhs
+        real(dp)   :: lhs, rhs
         os = particles(NP)
         v  = blobs(VAMP)
         dv = blobs(VAMP/3.)
@@ -451,19 +451,19 @@ contains
     end subroutine test_golden
 
     subroutine golden_case( n, kv_case, centres, model, kappa, par, img, iw, err )
-        integer,               intent(in)  :: n, model, kappa, iw
-        real,                  intent(in)  :: kv_case, centres(3,5), par(10,2), img(n,n,2)
-        real,                  intent(out) :: err
+        integer, intent(in)  :: n, model, kappa, iw
+        real,    intent(in)  :: kv_case, centres(3,5), par(10,2), img(n,n,2)
+        real,    intent(out) :: err
         class(wave_projector), allocatable :: wp
+        real,                  allocatable :: v(:,:,:), ours(:,:,:)
+        complex,               allocatable :: p(:,:,:)
         type(oris)      :: os
         type(ori)       :: o
         type(ctfparams) :: cp
         type(image)     :: vol, pimg
-        real,    allocatable :: v(:,:,:), ours(:,:,:)
-        complex, allocatable :: p(:,:,:)
-        complex :: comp
-        real    :: x, y, z, r, lo, hi, t, ddf
-        integer :: i, j, k, b, h, l, m, rn, phys(3), ip
+        complex         :: comp
+        real            :: x, y, z, r, lo, hi, t, ddf
+        integer         :: i, j, k, b, h, l, m, rn, phys(3), ip
         ! the blobs, then the parity taper between 0.70 and 0.85 of the native Nyquist radius
         allocate(v(n,n,n), source=0.)
         do k = 1, n
@@ -555,10 +555,10 @@ contains
     subroutine test_rec_scale()
         class(wave_projector), allocatable :: wp
         class(reconstructor),  allocatable :: rp
+        real,                  allocatable :: v0(:,:,:), b1(:,:,:), b2(:,:,:), d(:,:,:), hd(:,:,:), inv1d(:), invenv(:,:,:)
         type(oris) :: os
-        real, allocatable :: v0(:,:,:), b1(:,:,:), b2(:,:,:), d(:,:,:), hd(:,:,:), inv1d(:), invenv(:,:,:)
-        real(dp) :: curv_wave, dhd, kappa, err
-        integer  :: i, j, k
+        real(dp)   :: curv_wave, dhd, kappa, err
+        integer    :: i, j, k
         os = particles(NP)
         ! d with a zero sum of d E^-1: no section of it has a DC term (the wave misfit leaves the origin out)
         allocate(rp)
@@ -595,12 +595,12 @@ contains
     end subroutine test_rec_scale
 
     subroutine test_multislice_weak_limit( kappa )
-        integer,               intent(in)  :: kappa
+        integer, intent(in) :: kappa
         class(wave_projector), allocatable :: wms, wfb
+        complex,               allocatable :: pms(:,:,:), pfb(:,:,:)
+        real,                  allocatable :: v(:,:,:)
         type(oris) :: os
-        complex, allocatable :: pms(:,:,:), pfb(:,:,:)
-        real,    allocatable :: v(:,:,:)
-        real :: err
+        real       :: err
         os = particles(NP)
         ! a weak, smooth potential: about 1e-3 rad through a blob
         v = blobs(0.5, 2.0)
@@ -628,13 +628,13 @@ contains
     subroutine test_multislice_orientation()
         real,                  parameter   :: SMPD_O = 0.25, KV_O = 100.
         class(wave_projector), allocatable :: wms, wfb
+        complex,               allocatable :: pms(:,:,:), pfb(:,:,:)
+        real,                  allocatable :: v(:,:,:)
         type(oris)      :: os
         type(ori)       :: o
         type(ctfparams) :: cp
-        complex, allocatable :: pms(:,:,:), pfb(:,:,:)
-        real,    allocatable :: v(:,:,:)
-        real    :: rnd(3), err_same, err_opp, d2
-        integer :: i, j, k, kappa
+        real            :: rnd(3), err_same, err_opp, d2
+        integer         :: i, j, k, kappa
         call os%new(NP, .true.)
         do i = 1, NP
             call random_number(rnd)
@@ -740,9 +740,9 @@ contains
     !> five Gaussian blobs of the given peak (volts) and standard deviation (voxels, 1 by default) at random
     !! places within the central half
     function blobs( peak, sdev ) result( v )
-        real, intent(in)           :: peak
+        real,           intent(in) :: peak
         real, optional, intent(in) :: sdev
-        real, allocatable          :: v(:,:,:)
+        real, allocatable :: v(:,:,:)
         real    :: c(3,5), d2, s2
         integer :: i, j, k, b
         s2 = 1.
@@ -763,7 +763,7 @@ contains
     end function blobs
 
     function random_planes( n ) result( q )
-        integer, intent(in)  :: n
+        integer, intent(in) :: n
         complex, allocatable :: q(:,:,:)
         real,    allocatable :: re(:,:,:), im(:,:,:)
         integer :: h, k

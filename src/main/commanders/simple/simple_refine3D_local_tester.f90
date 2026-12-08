@@ -31,13 +31,13 @@ contains
 
     ! Fatal checks run in isolated children; the parent checks exit, reason and source preservation.
     subroutine run_all_refine3D_local_tests()
+        type(string), allocatable :: dirs(:)
         type(test_dispatcher) :: dispatcher
         type(test_execution)  :: execution
         type(file_snapshot)   :: before(4), after
         type(string)          :: saved, root, case_dir, name
-        type(string), allocatable :: dirs(:)
-        integer :: icase, i, nfail0
-        logical :: interrupted
+        integer               :: icase, i, nfail0
+        logical               :: interrupted
 #if !defined(__linux__)
         write(*,'(A)') 'SKIP: local startup rejection tests require the Linux test dispatcher'
         return
@@ -98,9 +98,9 @@ contains
 
     ! The real public commander must reject before params%new, not a test-only copy of its checks.
     subroutine rejection_route( which, cline )
-        character(len=*),                intent(in)    :: which
-        class(cmdline),                  intent(inout) :: cline
-        class(commander_refine3D_local), allocatable   :: command
+        character(len=*), intent(in)    :: which
+        class(cmdline),   intent(inout) :: cline
+        class(commander_refine3D_local), allocatable :: command
         allocate(command)
         call cline%delete('test')
         call cline%set('prg', 'refine3D_local')
@@ -131,7 +131,7 @@ contains
         use simple_parameters, only: parameters
         use simple_refine3D_provenance, only: begin_reference_set, publish_reference_set
         use simple_fileio, only: arr2file
-        character(len=*),  intent(in)  :: which
+        character(len=*), intent(in) :: which
         class(sp_project), allocatable :: project
         class(image),      allocatable :: volume
         class(parameters), allocatable :: params

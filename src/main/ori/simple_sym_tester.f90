@@ -176,11 +176,11 @@ contains
 
             subroutine check_group( pgrp )
                 character(len=*), intent(in) :: pgrp
-                type(sym) :: se
                 real, allocatable :: ops(:,:,:)
-                real    :: identity(3,3), prod(3,3)
-                integer :: n, i, j
-                logical :: orthonormal, distinct, closed
+                type(sym) :: se
+                real      :: identity(3,3), prod(3,3)
+                integer   :: n, i, j
+                logical   :: orthonormal, distinct, closed
                 identity = 0.0
                 do i = 1,3
                     identity(i,i) = 1.0

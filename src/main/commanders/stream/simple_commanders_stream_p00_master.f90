@@ -91,7 +91,8 @@ contains
     subroutine exec_stream_p00_master( self, cline )
         class(commander_stream_p00_master), intent(inout) :: self
         class(cmdline),                     intent(inout) :: cline
-        type(master_shared),                target        :: shared
+        type(master_shared), target      :: shared
+        character(len=:),    allocatable :: update_buffer
         type(parameters)                 :: params
         type(cmdline)                    :: clines(NSTAGES)
         type(http_post)                  :: post
@@ -102,12 +103,11 @@ contains
         type(c_pthread_t)                :: listener
         type(c_ptr)                      :: thread_ret
         type(string)                     :: request, cwd
-        character(len=:), allocatable :: update_buffer
-        logical :: l_existing_pickrefs, l_existing_box, l_existing_preprocess, l_updates, l_linked
-        logical :: l_stop, l_stopping, l_last_loop
-        logical :: l_restart_seen(NSTAGES) ! a restart request in the last answer, acted on once
-        integer :: id, nmics_stop, loop_counter, rc, max_frame_bytes
-        integer :: stop_times(NSTAGES)     ! when each stage was asked to stop (0: not yet)
+        logical                          :: l_existing_pickrefs, l_existing_box, l_existing_preprocess, l_updates, l_linked
+        logical                          :: l_stop, l_stopping, l_last_loop
+        logical                          :: l_restart_seen(NSTAGES) ! a restart request in the last answer, acted on once
+        integer                          :: id, nmics_stop, loop_counter, rc, max_frame_bytes
+        integer                          :: stop_times(NSTAGES)     ! when each stage was asked to stop (0: not yet)
         ! the command line
         l_existing_pickrefs = cline%defined('pickrefs')
         l_existing_box      = cline%defined('box_extract')
@@ -298,7 +298,7 @@ contains
         ! leave when they lose it, with it.
         subroutine abort_startup( msg )
             character(len=*), intent(in) :: msg
-            integer,          parameter  :: POLL_US = 200000
+            integer, parameter :: POLL_US = 200000
             integer :: jd, ipoll, rc_wait
             logical :: l_any
             write(logfhandle,'(A)') '>>> START-UP FAILED: '//msg//'; STOPPING THE STAGES'
@@ -410,7 +410,7 @@ contains
         subroutine wait_for_stop( stage, timeout_s )
             type(stream_master_stage), intent(inout) :: stage
             integer,                   intent(in)    :: timeout_s
-            integer,                   parameter     :: POLL_US = 200000
+            integer, parameter :: POLL_US = 200000
             integer :: ipoll, rc_wait
             do ipoll = 1,(timeout_s * 1000000) / POLL_US
                 if( .not. stage%is_running() ) return
@@ -589,7 +589,7 @@ contains
         use simple_commanders_stream_p05_sieve_cavgs,        only: commander_stream_p05_sieve_cavgs
         use simple_commanders_stream_p06_pool2D,             only: commander_stream_p06_pool2D
         use simple_commanders_stream_p07_solve3D_multistate, only: commander_stream_p07_solve3D_multistate
-        integer,               intent(in)  :: id
+        integer, intent(in) :: id
         class(commander_base), allocatable :: commander
         select case(id)
             case(STAGE_PREPROCESS);        allocate(commander_stream_p01_preprocess            :: commander)
@@ -606,9 +606,9 @@ contains
     ! The listener thread: moves every message the stages have sent into the store, under the
     ! metadata lock, until the main loop asks it to stop.
     subroutine metadata_listener( arg ) bind(c)
-        type(c_ptr),         value, intent(in) :: arg
-        type(master_shared), pointer           :: shared
-        character(len=:),    allocatable       :: buffer
+        type(c_ptr), value, intent(in) :: arg
+        type(master_shared), pointer     :: shared
+        character(len=:),    allocatable :: buffer
         logical :: l_continue
         integer :: id, rc
         call c_f_pointer(arg, shared)

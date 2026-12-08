@@ -43,8 +43,8 @@ contains
 
     !> deterministic atom positions (3-D additive recurrence, no RNG) inside ATOM_RAD, ATOM_DMIN apart
     subroutine build_atoms( pos )
-        real,     allocatable, intent(out) :: pos(:,:)
-        real(dp), parameter                :: G = 1.2207440846057595_dp ! the root of x**4 = x + 1
+        real, allocatable, intent(out) :: pos(:,:)
+        real(dp), parameter :: G = 1.2207440846057595_dp ! the root of x**4 = x + 1
         real(dp) :: a(3), u(3)
         real     :: p(3), acc(3,NATOMS)
         integer  :: n, na
@@ -67,7 +67,7 @@ contains
 
     !> Gaussian atoms sampled at the voxel centres, origin at voxel BOX/2+1
     subroutine build_truth( pos, vol )
-        real, intent(in)               :: pos(:,:)
+        real,              intent(in)  :: pos(:,:)
         real, allocatable, intent(out) :: vol(:,:,:)
         real    :: x(3), c
         integer :: i, j, k, ia
@@ -139,12 +139,12 @@ contains
 
     !> the production PCG path: raw accumulation, sphere support, kernel operator, MAXITS fixed iterations from zero
     subroutine reconstruct_rec( os, images, vol, niters )
-        type(oris),           intent(inout)            :: os
-        real,                 intent(in)               :: images(:,:,:)
-        real,                 allocatable, intent(out) :: vol(:,:,:)
-        integer,              intent(out)              :: niters
-        class(reconstructor), allocatable              :: recop
-        complex,              allocatable              :: planes(:,:,:)
+        type(oris),        intent(inout) :: os
+        real,              intent(in)    :: images(:,:,:)
+        real, allocatable, intent(out)   :: vol(:,:,:)
+        integer,           intent(out)   :: niters
+        class(reconstructor), allocatable :: recop
+        complex,              allocatable :: planes(:,:,:)
         type(image) :: proj
         integer     :: i, n, lims2(2,2)
         n = os%get_noris()
@@ -175,7 +175,7 @@ contains
 
     !> correlation inside the CORR_RAD sphere about voxel BOX/2+1
     real(dp) function corr_sphere( a, b )
-        real,    intent(in)  :: a(:,:,:), b(:,:,:)
+        real, intent(in) :: a(:,:,:), b(:,:,:)
         logical, allocatable :: inside(:,:,:)
         real(dp) :: am, bm, n, sab, saa, sbb
         real     :: c
@@ -201,10 +201,10 @@ contains
     !> fraction of the Fourier power beyond the Nyquist sphere, where no view has data
     real(dp) function beyond_nyquist_fraction( vol )
         real, intent(in) :: vol(:,:,:)
-        type(image) :: img
         complex, allocatable :: cmat(:,:,:)
-        real(dp) :: w, p, total, beyond
-        integer  :: cdim(3), logi(3), i, j, k, nyq
+        type(image) :: img
+        real(dp)    :: w, p, total, beyond
+        integer     :: cdim(3), logi(3), i, j, k, nyq
         nyq = BOX / 2
         call img%new([BOX,BOX,BOX], SMPD, wthreads=.false.)
         call img%set_rmat(vol, .false.)
@@ -258,10 +258,10 @@ contains
     !> one view set through PCG, which must keep the Nyquist sphere clean
     subroutine test_view_set( kind, label )
         character(len=*), intent(in) :: kind, label
-        type(oris) :: os
         real, allocatable :: pos(:,:), truth(:,:,:), images(:,:,:), vrec(:,:,:)
-        real(dp) :: corr_rec, beyond_rec
-        integer  :: i, n, niters
+        type(oris) :: os
+        real(dp)   :: corr_rec, beyond_rec
+        integer    :: i, n, niters
         write(*,'(A)') 'test_view_set: '//trim(label)
         call build_atoms(pos)
         call build_truth(pos, truth)

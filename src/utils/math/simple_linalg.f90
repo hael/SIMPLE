@@ -105,9 +105,9 @@ interface
     ! sum_i conj(x_i) y_i by the BLAS's C entry: a subroutine, so no complex function result crosses the call
     subroutine cdotc_sub(n, x, incx, y, incy, dotc) bind(C, name='cblas_cdotc_sub')
         use, intrinsic :: iso_c_binding, only: c_int, c_float_complex
-        integer(c_int),           value       :: n, incx, incy
         complex(c_float_complex), intent(in)  :: x(*), y(*)
         complex(c_float_complex), intent(out) :: dotc
+        integer(c_int), value :: n, incx, incy
     end subroutine cdotc_sub
 
     function dnrm2(n, x, incx) result(res)
@@ -329,8 +329,8 @@ subroutine jacobi_sp(a, n, np, d, v, nrot)
     integer,      intent(in)    :: n, np
     real(kind=4), intent(inout) :: a(np,np), v(np,np), d(np)
     integer,      intent(inout) :: nrot
-    integer :: info, lwork
     real(kind=4), allocatable :: work(:), amat(:,:)
+    integer      :: info, lwork
     real(kind=4) :: work_query(1)
     allocate(amat(n,n))
     amat = a(1:n,1:n)
@@ -351,8 +351,8 @@ subroutine jacobi_dp(a, n, np, d, v, nrot)
     integer,      intent(in)    :: n, np
     real(kind=8), intent(inout) :: a(np,np), v(np,np), d(np)
     integer,      intent(inout) :: nrot
-    integer :: info, lwork
     real(kind=8), allocatable :: work(:), amat(:,:)
+    integer      :: info, lwork
     real(kind=8) :: work_query(1)
     allocate(amat(n,n))
     amat = a(1:n,1:n)
@@ -374,9 +374,9 @@ subroutine matinv_sp(matrix, inverse, n, errflg)
     real(kind=4), intent(in)  :: matrix(n,n)
     real(kind=4), intent(out) :: inverse(n,n)
     integer,      intent(out) :: errflg
-    integer :: info, lwork
     integer,      allocatable :: ipiv(:)
     real(kind=4), allocatable :: work(:)
+    integer      :: info, lwork
     real(kind=4) :: work_query(1)
     errflg = 0
     inverse = matrix
@@ -403,9 +403,9 @@ subroutine matinv_dp(matrix, inverse, n, errflg)
     real(kind=8), intent(in)  :: matrix(n,n)
     real(kind=8), intent(out) :: inverse(n,n)
     integer,      intent(out) :: errflg
-    integer :: info, lwork
     integer,      allocatable :: ipiv(:)
     real(kind=8), allocatable :: work(:)
+    integer      :: info, lwork
     real(kind=8) :: work_query(1)
     errflg = 0
     inverse = matrix
@@ -508,8 +508,8 @@ end subroutine svbksb_dp
 subroutine svdcmp_sp(a, w, v)
     real(kind=4), intent(inout) :: a(:,:)
     real(kind=4), intent(out)   :: w(:), v(:,:)
-    integer :: m, n, minmn, info, lwork
     real(kind=4), allocatable :: acopy(:,:), u(:,:), vt(:,:), work(:)
+    integer      :: m, n, minmn, info, lwork
     real(kind=4) :: work_query(1)
     m = size(a, 1)
     n = size(a, 2)
@@ -533,8 +533,8 @@ end subroutine svdcmp_sp
 subroutine svdcmp_dp(a, w, v)
     real(kind=8), intent(inout) :: a(:,:)
     real(kind=8), intent(out)   :: w(:), v(:,:)
-    integer :: m, n, minmn, info, lwork
     real(kind=8), allocatable :: acopy(:,:), u(:,:), vt(:,:), work(:)
+    integer      :: m, n, minmn, info, lwork
     real(kind=8) :: work_query(1)
     m = size(a, 1)
     n = size(a, 2)
@@ -565,9 +565,9 @@ subroutine svdfit_sp(x, y, sig, a, v, w, chisq, funcs)
             real(kind=4) :: funcs(n)
         end function funcs
     end interface
+    real(kind=4), parameter :: tol = 1.0e-5_sp
     integer      :: i, ma, n
     real(kind=4) :: b(size(x)), sigi(size(x)), u(size(x),size(a)), usav(size(x),size(a))
-    real(kind=4), parameter :: tol = 1.0e-5_sp
     n = assert_eq(size(x), size(y), size(sig), 'svdfit_sp: n')
     ma = assert_eq(size(a), size(v,1), size(v,2), size(w), 'svdfit_sp: ma')
     sigi = 1.0_sp / sig
@@ -593,9 +593,9 @@ subroutine svdfit_dp(x, y, sig, a, v, w, chisq, funcs)
             real(kind=8) :: funcs(n)
         end function funcs
     end interface
+    real(kind=8), parameter :: tol = 1.0e-14_dp
     integer      :: i, ma, n
     real(kind=8) :: b(size(x)), sigi(size(x)), u(size(x),size(a)), usav(size(x),size(a))
-    real(kind=8), parameter :: tol = 1.0e-14_dp
     n = assert_eq(size(x), size(y), size(sig), 'svdfit_dp: n')
     ma = assert_eq(size(a), size(v,1), size(v,2), size(w), 'svdfit_dp: ma')
     sigi = 1.0_dp / sig
@@ -621,10 +621,10 @@ subroutine svd_multifit_sp(x, y, sig, a, v, w, chisq, funcs)
             real(kind=4) :: funcs(n)
         end function funcs
     end interface
+    real(kind=4), parameter :: tol = 1.0e-5_sp
     integer      :: i, ma, n
     real(kind=4) :: b(size(sig)), sigi(size(sig)), u(size(x,dim=2),size(a))
     real(kind=4) :: usav(size(x,dim=2),size(a))
-    real(kind=4), parameter :: tol = 1.0e-5_sp
     n = assert_eq(size(x, dim=2), size(y), size(sig), 'svd_multifit_sp: n')
     ma = assert_eq(size(a), size(v,1), size(v,2), size(w), 'svd_multifit_sp: ma')
     sigi = 1.0_sp / sig
@@ -650,10 +650,10 @@ subroutine svd_multifit_dp(x, y, sig, a, v, w, chisq, funcs)
             real(kind=8) :: funcs(n)
         end function funcs
     end interface
+    real(kind=8), parameter :: tol = 1.0e-14_dp
     integer      :: i, ma, n
     real(kind=8) :: b(size(sig)), sigi(size(sig)), u(size(x,dim=2),size(a))
     real(kind=8) :: usav(size(x,dim=2),size(a))
-    real(kind=8), parameter :: tol = 1.0e-14_dp
     n = assert_eq(size(x, dim=2), size(y), size(sig), 'svd_multifit_dp: n')
     ma = assert_eq(size(a), size(v,1), size(v,2), size(w), 'svd_multifit_dp: ma')
     sigi = 1.0_dp / sig
@@ -801,12 +801,12 @@ function pythag_dp(a, b)
 end function pythag_dp
 
 subroutine eigh_sp(n, mat, neigs, eigvals, eigvecs, smallest)
-    integer,      intent(in)           :: n, neigs
-    real(kind=4), intent(inout)        :: mat(n,n)
-    real(kind=4), intent(out)          :: eigvals(neigs), eigvecs(n,neigs)
-    logical,      optional, intent(in) :: smallest
-    integer,      allocatable          :: iwork(:), isuppz(:)
-    real(kind=4), allocatable          :: work(:)
+    integer,           intent(in)    :: n, neigs
+    real(kind=4),      intent(inout) :: mat(n,n)
+    real(kind=4),      intent(out)   :: eigvals(neigs), eigvecs(n,neigs)
+    logical, optional, intent(in)    :: smallest
+    integer,      allocatable :: iwork(:), isuppz(:)
+    real(kind=4), allocatable :: work(:)
     integer      :: info, il, iu, m, lwork, liwork
     real(kind=4) :: vl, vu
     logical      :: l_smallest
@@ -834,9 +834,9 @@ subroutine qr_solve(m, n, a, b, x)
     real(kind=8),    intent(in)  :: a(m,n), b(m)
     real(kind=8),    intent(out) :: x(n)
     integer(kind=4), allocatable :: jpvt(:)
+    real(kind=8),    allocatable :: a_qr(:,:), rhs(:,:), work(:)
     integer(kind=4) :: info, lda, ldb, lwork, nrhs, rank
-    real(kind=8), allocatable :: a_qr(:,:), rhs(:,:), work(:)
-    real(kind=8) :: rcond, work_query(1)
+    real(kind=8)    :: rcond, work_query(1)
     if(m <= 0 .or. n <= 0) call lapack_stop('QR_SOLVE', 'DGELSY', -1)
     lda = max(1, m)
     ldb = max(1, m, n)
@@ -909,11 +909,11 @@ end subroutine solve_real_spd_complex
 !> Cholesky factor A = L L' of a real symmetric positive-definite matrix, from its lower triangle.
 !! ok=.false. (L partial) when a pivot is at or below tol (default 0).
 pure subroutine cholesky( A, L, n, ok, tol )
-    integer,  intent(in)           :: n
-    real(dp), intent(in)           :: A(n,n)
-    real(dp), intent(out)          :: L(n,n)
-    logical,  intent(out)          :: ok
-    real(dp), optional, intent(in) :: tol
+    integer,            intent(in)  :: n
+    real(dp),           intent(in)  :: A(n,n)
+    real(dp),           intent(out) :: L(n,n)
+    logical,            intent(out) :: ok
+    real(dp), optional, intent(in)  :: tol
     real(dp) :: s, piv_tol
     integer  :: i, j, k
     piv_tol = 0.d0

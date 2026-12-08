@@ -24,7 +24,7 @@ contains
 
     !> the per-half sums file of partition ipart
     function pspec_part_sums_fname( ipart ) result( fname )
-        integer,          intent(in)  :: ipart
+        integer, intent(in) :: ipart
         character(len=:), allocatable :: fname
         fname = 'init_pspec_part'//int2str(ipart)//'.dat'
     end function pspec_part_sums_fname
@@ -51,12 +51,12 @@ contains
     !! or oversized file, one summed over another number of shells, or an image count outside the range.
     !! Shell count and file size are checked before anything is allocated.
     subroutine read_pspec_part_sums( fname, nshell_expected, fromp, top, nimgs, sums, status, message )
-        character(len=*), intent(in)               :: fname
-        integer,          intent(in)               :: nshell_expected
-        integer,          intent(out)              :: fromp, top, nimgs
-        real(real64),     allocatable, intent(out) :: sums(:,:)
-        integer,          intent(out)              :: status
-        character(len=*), intent(out)              :: message
+        character(len=*),          intent(in)  :: fname
+        integer,                   intent(in)  :: nshell_expected
+        integer,                   intent(out) :: fromp, top, nimgs
+        real(real64), allocatable, intent(out) :: sums(:,:)
+        integer,                   intent(out) :: status
+        character(len=*),          intent(out) :: message
         character(len=16) :: magic
         integer(int64)    :: file_bytes, expected_bytes
         integer           :: funit, nshell

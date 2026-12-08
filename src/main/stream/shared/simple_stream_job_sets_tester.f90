@@ -118,13 +118,13 @@ contains
     !> restart: numbering continues after the highest completed set; each set's origin comes back
     !! ('' when none was recorded); the unfinished sets are dropped, and the job folder is ready
     subroutine test_restore()
+        type(string), allocatable :: completed(:), sources(:)
         type(stream_job_sets) :: sets, restarted
         type(sp_project)      :: set_proj
         type(cmdline)         :: cline_worker
-        type(string), allocatable :: completed(:), sources(:)
-        type(string) :: cwd_saved, root, job_dir, done
-        integer      :: nfail0, i
-        logical      :: l_found
+        type(string)          :: cwd_saved, root, job_dir, done
+        integer               :: nfail0, i
+        logical               :: l_found
         write(*,'(A)') 'test_restore'
         nfail0 = tests_failed
         call enter_fixture('job_sets_restore', cwd_saved, root)
@@ -168,12 +168,12 @@ contains
 
     !> restart: numbering continues past an unfinished set numbered above the highest completed one
     subroutine test_restore_past_unfinished()
+        type(string), allocatable :: completed(:)
         type(stream_job_sets) :: sets, restarted
         type(sp_project)      :: set_proj
         type(cmdline)         :: cline_worker
-        type(string), allocatable :: completed(:)
-        type(string) :: cwd_saved, root, job_dir, done
-        integer      :: nfail0, i
+        type(string)          :: cwd_saved, root, job_dir, done
+        integer               :: nfail0, i
         write(*,'(A)') 'test_restore_past_unfinished'
         nfail0 = tests_failed
         call enter_fixture('job_sets_restore_unfinished', cwd_saved, root)

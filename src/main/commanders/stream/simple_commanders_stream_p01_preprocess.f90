@@ -101,8 +101,8 @@ contains
     ! movies and are resolved by the stage.
     subroutine set_flipgain( cline )
         class(cmdline), intent(inout) :: cline
-        type(string) :: flipgain
         character(len=:), allocatable :: error_message
+        type(string) :: flipgain
         if( .not. cline%defined('flipgain') ) return
         flipgain = cline%get_carg('flipgain')
         select case( flipgain%to_char() )

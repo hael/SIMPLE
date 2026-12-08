@@ -69,12 +69,12 @@ contains
     end function medoids
 
     subroutine test_three_clusters()
-        real, parameter :: PREFS(2) = [-1., -30.]
+        real,             parameter   :: PREFS(2) = [-1., -30.]
+        integer,          allocatable :: centers(:), labels(:)
+        character(len=:), allocatable :: tag
         type(aff_prop) :: ap
         real           :: simmat(NTOT,NTOT), simmat_in(NTOT,NTOT), simsum, simsum_ref
         integer        :: truth(NTOT), meds(3), i, j, ip, nerr
-        integer,          allocatable :: centers(:), labels(:)
-        character(len=:), allocatable :: tag
         write(*,'(A)') 'test_three_clusters'
         call make_data(simmat, truth)
         simmat_in = simmat
@@ -110,10 +110,10 @@ contains
     ! a preference at the largest similarity (0) makes every point its own exemplar; one far below
     ! every similarity leaves a single cluster
     subroutine test_preference_limits()
+        integer, allocatable :: centers(:), labels(:)
         type(aff_prop) :: ap
         real           :: simmat(NTOT,NTOT), simsum
         integer        :: truth(NTOT), i
-        integer, allocatable :: centers(:), labels(:)
         write(*,'(A)') 'test_preference_limits'
         call make_data(simmat, truth)
         call ap%new(NTOT, simmat, pref=0., lam=0.7, maxits=1000)
@@ -133,11 +133,11 @@ contains
 
     ! AP restarts must be deterministic (volcluster, cluster_cavgs)
     subroutine test_determinism()
+        integer, allocatable :: centers(:), labels(:), centers2(:), labels2(:)
         type(aff_prop) :: ap
         real           :: simmat(NTOT,NTOT), simsum, simsum2
         integer        :: truth(NTOT), rep
-        integer, allocatable :: centers(:), labels(:), centers2(:), labels2(:)
-        logical :: same
+        logical        :: same
         write(*,'(A)') 'test_determinism'
         call make_data(simmat, truth)
         call ap%new(NTOT, simmat, pref=-1., lam=0.7, maxits=1000)

@@ -361,14 +361,14 @@ contains
     !> one status message per call, counting accepted micrographs and optics groups
     subroutine test_send_status()
         class(stream_stage_optics), allocatable :: stage
+        character(len=:),           allocatable :: buffer
         type(cmdline)                               :: cline
         type(stream_pipe)                           :: reader
         type(gui_metadata_stream_optics_assignment) :: status
-        character(len=:), allocatable :: buffer
-        type(string)   :: cwd_saved, root, stage_name
-        integer(c_int) :: fds(2)
-        integer        :: nfail0, imic, meta_type, nassigned, ngroups, nimported, tlast
-        logical        :: l_assigned
+        type(string)                                :: cwd_saved, root, stage_name
+        integer(c_int)                              :: fds(2)
+        integer                                     :: nfail0, imic, meta_type, nassigned, ngroups, nimported, tlast
+        logical                                     :: l_assigned
         allocate(stage)
         write(*,'(A)') 'test_send_status'
         nfail0 = tests_failed
@@ -407,15 +407,15 @@ contains
     !> one message per optics group, each with the shifts of that group's micrographs
     subroutine test_send_group_shifts()
         class(stream_stage_optics), allocatable :: stage
+        character(len=:),           allocatable :: buffer
+        real,                       allocatable :: xs(:), ys(:)
         type(cmdline)                   :: cline
         type(stream_pipe)               :: reader
         type(gui_metadata_optics_group) :: group
-        character(len=:), allocatable :: buffer
-        real,             allocatable :: xs(:), ys(:)
-        type(string)   :: cwd_saved, root
-        integer(c_int) :: fds(2)
-        integer        :: nfail0, nimported, iframe, meta_type, i, i_max, n_shifts, npoints(2)
-        logical        :: l_assigned
+        type(string)                    :: cwd_saved, root
+        integer(c_int)                  :: fds(2)
+        integer                         :: nfail0, nimported, iframe, meta_type, i, i_max, n_shifts, npoints(2)
+        logical                         :: l_assigned
         allocate(stage)
         write(*,'(A)') 'test_send_group_shifts'
         nfail0 = tests_failed
@@ -482,8 +482,8 @@ contains
     ! the stage's command line, as its commander normalises it, under a program name outside
     ! every UI table, so params%new neither requires a project nor makes an output directory
     subroutine set_test_cline( cline, nmics )
-        type(cmdline), intent(inout)        :: cline
-        integer,       optional, intent(in) :: nmics
+        type(cmdline),     intent(inout) :: cline
+        integer, optional, intent(in)    :: nmics
         call cline%set('prg',        'stream_optics_stage_tester')
         call cline%set('mkdir',      'no')
         call cline%set('projfile',   TEST_PROJFILE)
@@ -520,17 +520,17 @@ contains
 
     ! completed preprocessing project number @p id, as preprocessing moves it into spprojs_completed
     subroutine write_completed_project( id, states, shiftx, shifty )
-        integer, intent(in)           :: id, states(STREAM_NMOVS_SET)
-        real,    optional, intent(in) :: shiftx(STREAM_NMOVS_SET), shifty(STREAM_NMOVS_SET)
+        integer,        intent(in) :: id, states(STREAM_NMOVS_SET)
+        real, optional, intent(in) :: shiftx(STREAM_NMOVS_SET), shifty(STREAM_NMOVS_SET)
         call write_mic_project(string(UPSTREAM//'/'//DIR_STREAM_COMPLETED//int2str_pad(id, 5)//METADATA_EXT), id, states,&
             &shiftx, shifty)
     end subroutine write_completed_project
 
     ! a project of five preprocessed micrographs, by default in the two shift clusters
     subroutine write_mic_project( fname, id, states, shiftx, shifty )
-        class(string), intent(in)           :: fname
-        integer,       intent(in)           :: id, states(STREAM_NMOVS_SET)
-        real,          optional, intent(in) :: shiftx(STREAM_NMOVS_SET), shifty(STREAM_NMOVS_SET)
+        class(string),  intent(in) :: fname
+        integer,        intent(in) :: id, states(STREAM_NMOVS_SET)
+        real, optional, intent(in) :: shiftx(STREAM_NMOVS_SET), shifty(STREAM_NMOVS_SET)
         type(sp_project) :: proj
         type(string)     :: cwd, stem
         real             :: xs(STREAM_NMOVS_SET), ys(STREAM_NMOVS_SET)

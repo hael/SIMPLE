@@ -95,11 +95,11 @@ contains
     ! of the notch between shell centres errs by 2e-4 at most, max |T''| ds**2 / 8); T = 1 is the plain Gaussian exactly
     ! and T = 0 leaves nothing of the atom
     subroutine test_transfer_kernels()
-        real, parameter :: BS(3) = [20., 28., 40.]
-        type(transfer_kernels) :: tk
+        real, parameter   :: BS(3) = [20., 28., 40.]
         real, allocatable :: t(:), prof(:), dprof(:)
-        real    :: r2, err, errd, peak, peakd, rch, bh, dref
-        integer :: ib, i
+        type(transfer_kernels) :: tk
+        real                   :: r2, err, errd, peak, peakd, rch, bh, dref
+        integer                :: ib, i
         write(*,'(A)') 'test_transfer_kernels'
         t = notch_table(DS_FINE)
         call tk%new(SMPD, DS_FINE, t)
@@ -210,12 +210,12 @@ contains
 
     ! the per-atom fit returns I and B of a noise-free atom, and in noise is unbiased with the spread it reports
     subroutine test_fit_atom()
-        integer, parameter :: NREP = 200
-        real,    parameter :: I0   = 1., B0 = 28., SIG = 0.02
+        integer, parameter   :: NREP = 200
+        real,    parameter   :: I0   = 1., B0 = 28., SIG = 0.02
+        real,    allocatable :: y(:), r2(:), g(:)
         type(transfer_kernels) :: tk
-        real, allocatable :: y(:), r2(:), g(:)
-        real    :: fint, fb, vi, vb, ints(NREP), mi, sdi, sdpred
-        integer :: i, j, k, m, irep
+        real                   :: fint, fb, vi, vb, ints(NREP), mi, sdi, sdpred
+        integer                :: i, j, k, m, irep
         write(*,'(A)') 'test_fit_atom'
         call tk%new(SMPD, DS_FINE, notch_table(DS_FINE))
         allocate(r2(729))
@@ -255,11 +255,11 @@ contains
     ! the regression returns slope and intercept within four standard errors, the interior spread within 25%,
     ! bins of at least 20 atoms from the interior down
     subroutine test_regress_profile()
-        integer, parameter :: M = 632
-        real,    parameter :: SLOPE0 = 0.05, ICEPT0 = 0.2, TAU_IN = 0.04, TAU_OUT = 0.1
-        integer :: cn(M), i, cvals(5) = [5, 7, 8, 9, 12], nper(5) = [100, 200, 100, 12, 220]
+        integer, parameter   :: M = 632
+        real,    parameter   :: SLOPE0 = 0.05, ICEPT0 = 0.2, TAU_IN = 0.04, TAU_OUT = 0.1
         integer, allocatable :: bin_lo(:)
         real,    allocatable :: tau_bin(:)
+        integer :: cn(M), i, cvals(5) = [5, 7, 8, 9, 12], nper(5) = [100, 200, 100, 12, 220]
         real    :: y(M), v(M), w(M), x(M), slope, icept, tau_all, tau, xw, se_slope, se_icept
         integer :: k, j
         write(*,'(A)') 'test_regress_profile'
@@ -522,12 +522,12 @@ contains
     ! the check of that
     ! scale_tol, with the transfer measured: ln S and ln B_p within it of the truth in the transfer's gauge (ruling 5)
     subroutine check_profiles( dens, tag, beta0, gamma0, beta_tol, scale_tol )
-        class(nano_density), intent(in)           :: dens
-        character(len=*),    intent(in)           :: tag
-        real,                intent(in)           :: beta0, gamma0, beta_tol
-        real,                optional, intent(in) :: scale_tol
-        integer,             allocatable          :: bin_lo(:)
-        real,                allocatable          :: tau_i(:)
+        class(nano_density), intent(in) :: dens
+        character(len=*),    intent(in) :: tag
+        real,                intent(in) :: beta0, gamma0, beta_tol
+        real, optional,      intent(in) :: scale_tol
+        integer, allocatable :: bin_lo(:)
+        real,    allocatable :: tau_i(:)
         real :: ln_s, beta, ln_bp, gamma, tau_b
         call dens%get_intensity_profile(ln_s, beta, bin_lo, tau_i)
         call dens%get_width_profile(ln_bp, gamma, tau_b)
@@ -563,11 +563,11 @@ contains
     ! the limit of rounds is a safety limit, reaching it is reported, not an error (seventh ruling); the round kept is
     ! the last one unless its residual is above the best round's by more than 1e-3 of it
     subroutine report_rounds( dens, tag, xyz, ints, bfacs )
-        class(nano_density), intent(in)  :: dens
-        character(len=*),    intent(in)  :: tag
-        real,                intent(in)  :: xyz(:,:), ints(:), bfacs(:)
-        real,                allocatable :: fields(:,:), curves(:,:), t_ref(:)
-        logical,             allocatable :: have(:)
+        class(nano_density), intent(in) :: dens
+        character(len=*),    intent(in) :: tag
+        real,                intent(in) :: xyz(:,:), ints(:), bfacs(:)
+        real,    allocatable :: fields(:,:), curves(:,:), t_ref(:)
+        logical, allocatable :: have(:)
         real    :: err
         integer :: kept, k, ir, nr
         logical :: capped
@@ -600,11 +600,11 @@ contains
     ! per shell is the notch averaged over the shell with the true atoms' power as weights, which is what a perfect
     ! measurement returns; within T_TOL
     subroutine check_transfer( dens, tag, xyz, ints, bfacs )
-        class(nano_density), intent(in)  :: dens
-        character(len=*),    intent(in)  :: tag
-        real,                intent(in)  :: xyz(:,:), ints(:), bfacs(:)
-        real,                allocatable :: t_meas(:), t_sm(:), pow(:), t_ref(:), t_rep(:)
-        logical,             allocatable :: rel(:), have(:)
+        class(nano_density), intent(in) :: dens
+        character(len=*),    intent(in) :: tag
+        real,                intent(in) :: xyz(:,:), ints(:), bfacs(:)
+        real,    allocatable :: t_meas(:), t_sm(:), pow(:), t_ref(:), t_rep(:)
+        logical, allocatable :: rel(:), have(:)
         real    :: ds, t_change, err
         integer :: n_held, k, nchk
         call dens%get_transfer(ds, t_meas, t_sm, pow, rel, t_rep, n_held, t_change)
@@ -626,7 +626,7 @@ contains
 
     ! the notch 1 - HAMP exp(-HBFAC s**2/4) at the centres of shells of width ds out to the corner of the box
     function notch_table( ds ) result( t )
-        real, intent(in)  :: ds
+        real, intent(in) :: ds
         real, allocatable :: t(:)
         integer :: k, nsh
         nsh = int(sqrt(3.) * 0.5 / SMPD / ds) + 1
@@ -691,14 +691,14 @@ contains
     ! ln B = ln B_p + gamma (12 - c) + N(0, 0.02), plus white or correlated noise; xyz the truth, xyz0 the start
     ! (truth plus 0.1 A per axis), cn from the geometry, region the noise region, envelope the particle's sphere
     subroutine make_particle( beta0, gamma0, l_corr, seed, map, xyz, xyz0, cn, ints, bfacs, region, envelope, sig )
-        real,    intent(in)               :: beta0, gamma0
-        logical, intent(in)               :: l_corr
-        integer, intent(in)               :: seed
-        real,    allocatable, intent(out) :: map(:,:,:), xyz(:,:), xyz0(:,:), ints(:), bfacs(:)
+        real,                 intent(in)  :: beta0, gamma0
+        logical,              intent(in)  :: l_corr
+        integer,              intent(in)  :: seed
+        real, allocatable,    intent(out) :: map(:,:,:), xyz(:,:), xyz0(:,:), ints(:), bfacs(:)
         integer, allocatable, intent(out) :: cn(:)
         logical, allocatable, intent(out) :: region(:,:,:), envelope(:,:,:)
-        real,    intent(out)              :: sig
-        real,    allocatable              :: noise(:,:,:), sm(:,:,:)
+        real,                 intent(out) :: sig
+        real, allocatable :: noise(:,:,:), sm(:,:,:)
         real    :: tmp(3,1000), cen(3), step, r, peak, tau, m, rv
         integer :: i, j, k, l, n, cnt(CN_FULL), lo(3), hi(3)
         step = DNN / sqrt(2.)

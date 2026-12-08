@@ -25,18 +25,18 @@ contains
     !! (flex_pca_umap.txt), opt-in through umap=yes. Dead axes (near-zero latent variance) are
     !! excluded, since whitening explodes them into pure noise.
     subroutine deliver_latent_readouts( readout, sel, model, latent, l_umap, tag, labels )
-        type(flex_selection),      intent(in)           :: sel
-        type(flex_fit_model),      intent(in)           :: model
-        type(flex_latent),         intent(in)           :: latent
-        type(flex_latent_readout), intent(inout)        :: readout
-        logical,                   intent(in)           :: l_umap
-        character(len=*),          optional, intent(in) :: tag       !< suffix on the output names (e.g. '_deconv')
-        integer,                   optional, intent(in) :: labels(:) !< per-row labels (e.g. the deconvolution's mixture component) for the figure
-        real,                      allocatable          :: pz1(:), pz2(:)
-        integer,                   allocatable          :: plab(:)
-        character(len=:),          allocatable          :: sfx
-        integer,                   allocatable          :: hcols(:), uinds(:)
-        real,                      allocatable          :: Xu(:,:), Yu(:,:)
+        type(flex_selection),       intent(in)    :: sel
+        type(flex_fit_model),       intent(in)    :: model
+        type(flex_latent),          intent(in)    :: latent
+        type(flex_latent_readout),  intent(inout) :: readout
+        logical,                    intent(in)    :: l_umap
+        character(len=*), optional, intent(in)    :: tag       !< suffix on the output names (e.g. '_deconv')
+        integer, optional,          intent(in)    :: labels(:) !< per-row labels (e.g. the deconvolution's mixture component) for the figure
+        real,             allocatable :: pz1(:), pz2(:)
+        integer,          allocatable :: plab(:)
+        character(len=:), allocatable :: sfx
+        integer,          allocatable :: hcols(:), uinds(:)
+        real,             allocatable :: Xu(:,:), Yu(:,:)
         real(dp) :: colvar(model%ncomp), vmax, mu_c
         integer  :: vumap, nhc, q, i, u, nsub
         sfx = ''
@@ -104,12 +104,12 @@ contains
     !! as flex_pca_umap_states.jpg next to the state tables. Needs the coordinates kept by the last
     !! deliver_latent_readouts of this process; a states-only worker that never ran it writes nothing.
     subroutine write_states_umap_figure( readout, pinds, z, weights )
-        type(flex_latent_readout), intent(in)  :: readout
-        integer,                   intent(in)  :: pinds(:)
-        real(dp),                  intent(in)  :: z(:,:)
-        real,                      intent(in)  :: weights(:,:)
-        integer,                   allocatable :: lut(:), lab(:)
-        real,                      allocatable :: pz1(:), pz2(:)
+        type(flex_latent_readout), intent(in) :: readout
+        integer,                   intent(in) :: pinds(:)
+        real(dp),                  intent(in) :: z(:,:)
+        real,                      intent(in) :: weights(:,:)
+        integer, allocatable :: lut(:), lab(:)
+        real,    allocatable :: pz1(:), pz2(:)
         integer :: i, row, nsub, pmax, s, sbest
         real    :: wbest
         if( .not. allocated(readout%umap_pind) ) return
@@ -197,8 +197,8 @@ contains
     end subroutine write_covariance_tables
 
     subroutine write_covariance_eigenvolumes( eigvals, ncomp )
-        real(dp),         intent(in)  :: eigvals(ncomp)
-        integer,          intent(in)  :: ncomp
+        real(dp), intent(in) :: eigvals(ncomp)
+        integer,  intent(in) :: ncomp
         character(len=:), allocatable :: fn
         integer :: q, u
         fn = 'flex_pca_eigenvalues.txt'

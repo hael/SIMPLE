@@ -68,13 +68,13 @@ contains
         class(stream_stage_solve3D), allocatable :: stage
         class(cmdline),              allocatable :: cline
         class(sp_project),           allocatable :: res
+        real,                        parameter   :: TRIPOD(3,3) = reshape([12., 0., 0.,  -12., 4., 0.,  0., -6., 10.], [3,3])
+        real,                        parameter   :: TRIPOD_AMPS(3)  = [1.0, 0.6, 0.8], TRIPOD_SIGS(3) = [4.0, 2.5, 3.0]
+        real,                        parameter   :: CHAIN(3,4)  = reshape([-18., 0., 0.,  -6., 0., 0.,  6., 0., 0.,  18., 0., 0.], [3,4])
+        real,                        parameter   :: CHAIN_AMPS(4)   = 1., CHAIN_SIGS(4) = 3.
         type(string) :: cwd_saved, root
-        real, parameter :: TRIPOD(3,3) = reshape([12., 0., 0.,  -12., 4., 0.,  0., -6., 10.], [3,3])
-        real, parameter :: TRIPOD_AMPS(3)  = [1.0, 0.6, 0.8], TRIPOD_SIGS(3) = [4.0, 2.5, 3.0]
-        real, parameter :: CHAIN(3,4)  = reshape([-18., 0., 0.,  -6., 0., 0.,  6., 0., 0.,  18., 0., 0.], [3,4])
-        real, parameter :: CHAIN_AMPS(4)   = 1., CHAIN_SIGS(4) = 3.
-        real    :: tripod_copy(3,3)
-        integer :: nfail0, i
+        real         :: tripod_copy(3,3)
+        integer      :: nfail0, i
         allocate(cline, res)
         allocate(stage)
         write(*,'(A)') 'test_reference_docking'
@@ -129,10 +129,10 @@ contains
         subroutine write_blob_volume( fname, centres, amps, sigs )
             class(string), intent(in) :: fname
             real,          intent(in) :: centres(:,:), amps(:), sigs(:)
-            type(image) :: vol
             real, allocatable :: rmat(:,:,:)
-            real    :: r(3)
-            integer :: x, y, z, k
+            type(image) :: vol
+            real        :: r(3)
+            integer     :: x, y, z, k
             allocate(rmat(DOCK_BOX,DOCK_BOX,DOCK_BOX), source=0.)
             do z = 1,DOCK_BOX
                 do y = 1,DOCK_BOX
@@ -320,13 +320,13 @@ contains
     !! stage's earlier ones, whose state volume stays; a publication without FRCs cannot be used
     subroutine test_take_cavgs()
         class(stream_stage_solve3D), allocatable :: stage
+        integer,                     parameter   :: NCLS_PUB = 4, NCLS_OLD = 2, BOX = 8
         type(cmdline)    :: cline
         type(sp_project) :: set
         type(image)      :: img
         type(string)     :: cwd_saved, root, stk, frcs, problem
         real             :: smpd, mskdiam
         integer          :: nfail0, ncls
-        integer, parameter :: NCLS_PUB = 4, NCLS_OLD = 2, BOX = 8
         allocate(stage)
         write(*,'(A)') 'test_take_cavgs'
         nfail0 = tests_failed
@@ -755,16 +755,16 @@ contains
     !! from 1 (an empty state left out), with the refined poses; a result of other rows is not taken
     subroutine test_local_refinement()
         class(stream_stage_solve3D), allocatable :: stage
+        real,                        allocatable :: fsc(:)
+        integer,                     allocatable :: eo_rows(:)
+        integer,                     parameter   :: STATES(5) = [1, 1, 3, 3, 0], JOB_STATES(5) = [1, 1, 2, 2, 0]
         type(cmdline)    :: cline
         type(sp_project) :: set, res
         type(ori)        :: o
         type(image)      :: vol
         type(string)     :: cwd_saved, root, volfile, fscfile
-        real,    allocatable :: fsc(:)
-        integer, allocatable :: eo_rows(:)
-        integer, parameter   :: STATES(5) = [1, 1, 3, 3, 0], JOB_STATES(5) = [1, 1, 2, 2, 0]
-        integer :: nfail0, i, k
-        logical :: l_valid
+        integer          :: nfail0, i, k
+        logical          :: l_valid
         allocate(stage)
         write(*,'(A)') 'test_local_refinement'
         nfail0 = tests_failed
@@ -874,8 +874,8 @@ contains
 
     !> a publication flagged pool_final=yes in its out segment is the pool's final one
     subroutine check_final_publication()
-        type(sp_project) :: set
         class(stream_stage_solve3D), allocatable :: stage
+        type(sp_project) :: set
         allocate(stage)
         call add_cavgs_entry(set, 150.)
         call assert_false(stage%is_final_publication(set), 'a publication without the flag is not final')
@@ -887,15 +887,15 @@ contains
     !> one status message per call, with the stage name, the phase and the particle count
     subroutine test_send_status()
         class(stream_stage_solve3D), allocatable :: stage
+        character(len=:),            allocatable :: buffer
         type(cmdline)                                :: cline
         type(stream_pipe)                            :: reader
         type(gui_metadata_stream_solve3D_multistate) :: status
-        character(len=:), allocatable :: buffer
-        type(string)   :: cwd_saved, root, stage_name
-        integer(c_int) :: fds(2)
-        integer        :: nfail0, meta_type, solve3D_stage, refine_it, nstates_got, nimported, nlast, tlast
-        logical        :: l_assigned
-        real           :: res
+        type(string)                                 :: cwd_saved, root, stage_name
+        integer(c_int)                               :: fds(2)
+        integer                                      :: nfail0, meta_type, solve3D_stage, refine_it, nstates_got, nimported, nlast, tlast
+        logical                                      :: l_assigned
+        real                                         :: res
         allocate(stage)
         write(*,'(A)') 'test_send_status'
         nfail0 = tests_failed
@@ -931,19 +931,19 @@ contains
     !! curve is sent without one (not with the previous state's)
     subroutine test_send_volumes()
         class(stream_stage_solve3D), allocatable :: stage
+        type(json_value),            pointer     :: json_ptr
+        character(len=:),            allocatable :: buffer
+        real,                        allocatable :: res(:), fsc(:), invres_got(:), fsc_got(:)
         type(cmdline)                                :: cline
         type(stream_pipe)                            :: reader
         type(image)                                  :: vol
         type(gui_metadata_vol3D)                     :: meta_vol
         type(gui_metadata_stream_solve3D_multistate) :: status
         type(json_core)                              :: json
-        type(json_value), pointer     :: json_ptr
-        character(len=:), allocatable :: buffer
-        real,             allocatable :: res(:), fsc(:), invres_got(:), fsc_got(:)
-        type(string)   :: cwd_saved, root, volfile, fscfile
-        integer(c_int) :: fds(2)
-        integer        :: nfail0, meta_type, nvols, ntiles, iptcl, k, pop_got
-        logical        :: l_fsc_state(2), l_found
+        type(string)                                 :: cwd_saved, root, volfile, fscfile
+        integer(c_int)                               :: fds(2)
+        integer                                      :: nfail0, meta_type, nvols, ntiles, iptcl, k, pop_got
+        logical                                      :: l_fsc_state(2), l_found
         allocate(stage)
         write(*,'(A)') 'test_send_volumes'
         nfail0 = tests_failed
@@ -1031,16 +1031,16 @@ contains
     !! orientations, with the reprojections copied beside them
     subroutine test_send_refs()
         class(stream_stage_solve3D), allocatable :: stage
+        character(len=:),            allocatable :: buffer
+        real,                        allocatable :: invres_got(:), fsc_got(:)
         type(cmdline)            :: cline
         type(sp_project)         :: res
         type(stream_pipe)        :: reader
         type(gui_metadata_vol3D) :: meta_vol
-        character(len=:), allocatable :: buffer
-        real,             allocatable :: invres_got(:), fsc_got(:)
-        type(string)   :: cwd_saved, root
-        integer(c_int) :: fds(2)
-        integer        :: nfail0, meta_type, nvols, ntiles
-        logical        :: l_sent(3), l_fsc
+        type(string)             :: cwd_saved, root
+        integer(c_int)           :: fds(2)
+        integer                  :: nfail0, meta_type, nvols, ntiles
+        logical                  :: l_sent(3), l_fsc
         allocate(stage)
         write(*,'(A)') 'test_send_refs'
         nfail0 = tests_failed
@@ -1089,18 +1089,18 @@ contains
     !! request is written once
     subroutine test_snapshot3D()
         class(stream_stage_solve3D), allocatable :: stage
+        character(len=:),            allocatable :: buffer
+        integer,                     allocatable :: states(:)
+        integer,                     parameter   :: PTCL_STATES(6) = [1, 1, 2, 2, 3, 0]
         type(cmdline)                      :: cline
         type(stream_pipe)                  :: writer, reader
         type(gui_metadata_stream_update)   :: update
         type(gui_metadata_stream_snapshot) :: report
         type(sp_project)                   :: proj
         type(image)                        :: vol
-        character(len=:), allocatable :: buffer
-        integer,          allocatable :: states(:)
-        type(string)   :: cwd_saved, root, fname, volfile
-        integer(c_int) :: upd(2), gui(2)
-        integer        :: nfail0, id, nptcls, tstamp, istate, iptcl
-        integer, parameter :: PTCL_STATES(6) = [1, 1, 2, 2, 3, 0]
+        type(string)                       :: cwd_saved, root, fname, volfile
+        integer(c_int)                     :: upd(2), gui(2)
+        integer                            :: nfail0, id, nptcls, tstamp, istate, iptcl
         allocate(stage)
         write(*,'(A)') 'test_snapshot3D'
         nfail0 = tests_failed
@@ -1282,10 +1282,10 @@ contains
     end subroutine write_export
 
     subroutine make_set( set, stks, nptcls_stk, ncls, nrejected, icls )
-        type(sp_project), intent(inout)        :: set
-        character(len=1), intent(in)           :: stks(:)
-        integer,          intent(in)           :: nptcls_stk(:), ncls
-        integer,          optional, intent(in) :: nrejected, icls
+        type(sp_project),  intent(inout) :: set
+        character(len=1),  intent(in)    :: stks(:)
+        integer,           intent(in)    :: nptcls_stk(:), ncls
+        integer, optional, intent(in)    :: nrejected, icls
         integer :: istk, iptcl, fromp, nptcls
         nptcls = sum(nptcls_stk)
         call set%os_mic%new(size(stks), is_ptcl=.false.)
@@ -1333,15 +1333,15 @@ contains
     ! state 3. Each state's volume is a wave along its own axis (the fast tests compare no states:
     ! no docking).
     subroutine make_cavgs3D_result( res, angdist, overlap, angdist_median )
-        type(sp_project), intent(inout)        :: res
-        real,             intent(in)           :: angdist, overlap
-        real,             optional, intent(in) :: angdist_median
-        integer,          parameter            :: CLS_STATES(4) = [3, 0, 1, 3]
-        real,             parameter            :: TWOPI         = 6.2831853
+        type(sp_project), intent(inout) :: res
+        real,             intent(in)    :: angdist, overlap
+        real, optional,   intent(in)    :: angdist_median
+        integer, parameter   :: CLS_STATES(4) = [3, 0, 1, 3]
+        real,    parameter   :: TWOPI         = 6.2831853
+        real,    allocatable :: rmat(:,:,:)
         type(image)  :: vol
         type(string) :: volfile
-        real, allocatable :: rmat(:,:,:)
-        integer :: s, i, x, y, z, r(3)
+        integer      :: s, i, x, y, z, r(3)
         allocate(rmat(VOL_BOX,VOL_BOX,VOL_BOX))
         call res%kill
         call res%os_cls3D%new(size(CLS_STATES), is_ptcl=.false.)

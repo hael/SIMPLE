@@ -8,15 +8,15 @@ private
 !>  window function stuct and operations
 type :: winfuns
     private
-    character(len=STDLEN) :: wfun_str=''                  !< wfun string descriptor
+    character(len=STDLEN)            :: wfun_str  = ''      !< wfun string descriptor
     procedure(wfun), pointer, nopass :: apod_fun  => null() !< apodization function
     procedure(ifun), pointer, nopass :: instr_fun => null() !< instrument function
-    real :: Whalf = 0.                                    !< window halfwidth
-    real :: alpha = 0.                                    !< oversampling (padding) factor
-    real :: W     = 0.                                    !< window fullwidth
-    real :: beta  = 0.                                    !< KB shape factor
-    real :: betasq, twooW, twoW, oneoW, piW, pioW
-    real :: bmanc1, bmanc2, bmanc3, bmanc4, bmanc5, bmanc6, bmanc7
+    real                             :: Whalf     = 0.      !< window halfwidth
+    real                             :: alpha     = 0.      !< oversampling (padding) factor
+    real                             :: W         = 0.      !< window fullwidth
+    real                             :: beta      = 0.      !< KB shape factor
+    real                             :: betasq, twooW, twoW, oneoW, piW, pioW
+    real                             :: bmanc1, bmanc2, bmanc3, bmanc4, bmanc5, bmanc6, bmanc7
   contains
     procedure          :: which
     procedure          :: get_Whalf

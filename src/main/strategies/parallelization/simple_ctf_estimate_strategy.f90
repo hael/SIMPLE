@@ -92,8 +92,8 @@ abstract interface
 
     function endmsg_interface(self) result(msg)
         import :: ctf_estimate_strategy
-        class(ctf_estimate_strategy), intent(in)  :: self
-        character(len=:),             allocatable :: msg
+        class(ctf_estimate_strategy), intent(in) :: self
+        character(len=:), allocatable :: msg
     end function endmsg_interface
 end interface
 
@@ -104,7 +104,7 @@ contains
     ! --------------------------------------------------------------------
 
     function create_ctf_estimate_strategy(cline) result(strategy)
-        class(cmdline),               intent(in)  :: cline
+        class(cmdline), intent(in) :: cline
         class(ctf_estimate_strategy), allocatable :: strategy
         logical :: is_master
         ! Master heuristic: nparts defined, but no explicit worker range/part.
@@ -243,8 +243,8 @@ contains
     end subroutine inmem_cleanup
 
     function inmem_end_message(self) result(msg)
-        class(ctf_estimate_inmem_strategy), intent(in)  :: self
-        character(len=:),                   allocatable :: msg
+        class(ctf_estimate_inmem_strategy), intent(in) :: self
+        character(len=:), allocatable :: msg
         msg = '**** SIMPLE_CTF_ESTIMATE NORMAL STOP ****'
     end function inmem_end_message
 
@@ -314,8 +314,8 @@ contains
     end subroutine distr_cleanup
 
     function distr_end_message(self) result(msg)
-        class(ctf_estimate_distr_strategy), intent(in)  :: self
-        character(len=:),                   allocatable :: msg
+        class(ctf_estimate_distr_strategy), intent(in) :: self
+        character(len=:), allocatable :: msg
         msg = '**** SIMPLE_DISTR_CTF_ESTIMATE NORMAL STOP ****'
     end function distr_end_message
 

@@ -106,8 +106,8 @@ contains
     !===========================
 
     module subroutine ran( self, b )
-        class(image), intent(inout)        :: self
-        real,         optional, intent(in) :: b ! support upper bound, defaults to 1
+        class(image),   intent(inout) :: self
+        real, optional, intent(in)    :: b ! support upper bound, defaults to 1
         integer :: i, j, k
         do k=1,self%ldim(3)
             do j=1,self%ldim(2)
@@ -185,8 +185,8 @@ contains
         real,             intent(in)    :: freq
         class(image),     intent(inout) :: backgr
         character(len=*), intent(in)    :: mode
-        real,             parameter     :: PADDING = sqrt(2.)
-        integer,          parameter     :: CS_DIM  = 1024
+        real,    parameter :: PADDING = sqrt(2.)
+        integer, parameter :: CS_DIM  = 1024
         type(image) :: img_pad, msk
         real        :: smpd_bin
         integer     :: ldim_pd(3), ldim_bin(3), ldim_cs(3), bin_dim
@@ -292,7 +292,7 @@ contains
     module subroutine subtr_backgr_ramp( self, lmsk )
         class(image), intent(inout) :: self
         logical,      intent(in)    :: lmsk(self%ldim(1),self%ldim(2),self%ldim(3))
-        real,         allocatable   :: xyz(:,:)
+        real, allocatable :: xyz(:,:)
         real    :: A,B,C,D
         integer :: cen(2),i,j,npix
         logical :: err
@@ -322,10 +322,10 @@ contains
 
     !>  Subtracts background, for micrographs
     module subroutine subtract_background( self, freq, mode )
-        class(image),     intent(inout)        :: self
-        real,             intent(in)           :: freq
-        character(len=*), optional, intent(in) :: mode
-        integer,          parameter            :: CS_DIM = 1024
+        class(image),               intent(inout) :: self
+        real,                       intent(in)    :: freq
+        character(len=*), optional, intent(in)    :: mode
+        integer, parameter :: CS_DIM = 1024
         type(image)           :: tmpimg
         character(len=STDLEN) :: cmode
         if( self%ft )      THROW_HARD('Real space only!, subtract_background')
@@ -495,9 +495,9 @@ contains
     ! modifies pixels along the edges of the box, which ought to be safe as we are masking
     module subroutine zero_background( self )
         class(image), intent(inout) :: self
+        real, allocatable :: edge_x(:), edge_y(:), edge_z(:)
         integer :: k, kx, ky, kz, i
         real    :: med, edge_sum
-        real, allocatable :: edge_x(:), edge_y(:), edge_z(:)
         integer :: x_face(4), y_face(4), z_face(4), y_edge(4), z_edge(4)
         if( self%ft ) THROW_HARD('Real space only!, zero_background')
         if( any(self%ldim <= 0) ) THROW_HARD('Invalid image dimensions; zero_background')
@@ -586,10 +586,10 @@ contains
 
     ! substracts median of background defined by an envelope mask (eg 0< <1)
     module subroutine zero_env_background( self, volmsk, usable )
-        class(image), intent(inout)         :: self
-        class(image), intent(in)            :: volmsk
-        logical,      optional, intent(out) :: usable
-        real,         allocatable           :: vals(:)
+        class(image),      intent(inout) :: self
+        class(image),      intent(in)    :: volmsk
+        logical, optional, intent(out)   :: usable
+        real, allocatable :: vals(:)
         real    :: med
         integer :: cnt, npix, npix_env, i,j,k
         logical :: env_mask(1:self%ldim(1),1:self%ldim(2),1:self%ldim(3))
@@ -637,9 +637,9 @@ contains
     !========================================
 
     subroutine init_gridcorr_mats( self_W, self_Wprev, rho )
-        class(image),                  intent(inout) :: self_W, self_Wprev
-        real(kind=c_float),            intent(in)    :: rho(self_W%array_shape(1),self_W%array_shape(2),self_W%array_shape(3))
-        complex(kind=c_float_complex), parameter     :: one = cmplx(1.,0.,kind=c_float_complex)
+        class(image),       intent(inout) :: self_W, self_Wprev
+        real(kind=c_float), intent(in)    :: rho(self_W%array_shape(1),self_W%array_shape(2),self_W%array_shape(3))
+        complex(kind=c_float_complex), parameter :: one = cmplx(1.,0.,kind=c_float_complex)
         !$omp parallel workshare proc_bind(close)
         self_Wprev%cmat = one
         self_W%cmat     = cmplx(rho, 0., kind=c_float_complex)
@@ -690,12 +690,12 @@ contains
         real,             intent(in)    :: total_dose ! in e-/A2
         real,             intent(in)    :: voltage    ! in kV
         character(len=*), intent(in)    :: mode
-        real(dp),         parameter     :: A                 = 0.245d0
-        real(dp),         parameter     :: B                 = -1.665d0
-        real(dp),         parameter     :: C                 = 2.81d0
-        real(dp),         parameter     :: halfB             = 0.5d0 * B
-        real(dp),         parameter     :: CRITICAL_SCALE    = 0.67586d0
-        real(dp),         parameter     :: CRITICAL_EXPONENT = -1.31489d0
+        real(dp), parameter :: A                 = 0.245d0
+        real(dp), parameter :: B                 = -1.665d0
+        real(dp), parameter :: C                 = 2.81d0
+        real(dp), parameter :: halfB             = 0.5d0 * B
+        real(dp), parameter :: CRITICAL_SCALE    = 0.67586d0
+        real(dp), parameter :: CRITICAL_EXPONENT = -1.31489d0
         real(dp) :: s, sksq, twoNe, alpha, r, r2, q, sumsq, term
         real(dp) :: freq, critical_exposure, dose_per_frame_cs, weight_sum
         real(dp) :: limhsq_cs, limksq_cs

@@ -125,13 +125,13 @@ contains
         use simple_string_utils, only: list_of_ints2arr, int2str
         class(commander_sieve_ptcls2), intent(inout) :: self
         class(cmdline),                intent(inout) :: cline
-        class(ptcl_sieve2),            allocatable   :: sieve
+        class(ptcl_sieve2), allocatable :: sieve
+        integer,            allocatable :: rounds(:)
         type(sieve2_settings) :: settings
         type(parameters)      :: params
         type(string)          :: retrain
-        integer, allocatable :: rounds(:)
-        real    :: mskdiam, rretrain
-        logical :: l_parts
+        real                  :: mskdiam, rretrain
+        logical               :: l_parts
         if( .not. cline%defined('mkdir') ) call cline%set('mkdir', 'yes')
         if( .not. cline%defined('nmics') ) call cline%set('nmics', SIEVE2_NMICS)
         if( .not. cline%defined('ncls')  ) call cline%set('ncls',  SIEVE2_NCLS)

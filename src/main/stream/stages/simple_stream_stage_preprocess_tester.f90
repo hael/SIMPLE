@@ -104,10 +104,10 @@ contains
     !! micrographs the STAR file is written on every import
     subroutine test_process_imports()
         class(stream_stage_preprocess), allocatable :: stage
+        real,                           parameter   :: CTFRES(5) = [4., 15., 4., 4., 4.]
         type(cmdline) :: cline
         type(string)  :: cwd_saved, root
-        real, parameter :: CTFRES(5) = [4., 15., 4., 4., 4.]
-        integer :: nfail0, imic
+        integer       :: nfail0, imic
         allocate(stage)
         write(*,'(A)') 'test_process_imports'
         nfail0 = tests_failed
@@ -279,13 +279,13 @@ contains
     !! the worker command line; a field left at 0 (unset) changes nothing
     subroutine test_apply_gui_updates()
         class(stream_stage_preprocess), allocatable :: stage
+        character(len=:),               allocatable :: buffer
         type(cmdline)                    :: cline
         type(stream_pipe)                :: writer
         type(gui_metadata_stream_update) :: update
-        character(len=:), allocatable :: buffer
-        type(string)   :: cwd_saved, root
-        integer(c_int) :: fds(2)
-        integer        :: nfail0
+        type(string)                     :: cwd_saved, root
+        integer(c_int)                   :: fds(2)
+        integer                          :: nfail0
         allocate(stage)
         write(*,'(A)') 'test_apply_gui_updates'
         nfail0 = tests_failed
@@ -321,12 +321,12 @@ contains
     !> one status message per call, of the preprocessing status type
     subroutine test_send_status()
         class(stream_stage_preprocess), allocatable :: stage
+        character(len=:),               allocatable :: buffer
         type(cmdline)     :: cline
         type(stream_pipe) :: reader
-        character(len=:), allocatable :: buffer
-        type(string)   :: cwd_saved, root
-        integer(c_int) :: fds(2)
-        integer        :: nfail0, imic, meta_type
+        type(string)      :: cwd_saved, root
+        integer(c_int)    :: fds(2)
+        integer           :: nfail0, imic, meta_type
         allocate(stage)
         write(*,'(A)') 'test_send_status'
         nfail0 = tests_failed
@@ -423,11 +423,11 @@ contains
 
     ! a project of micrographs with the given states and ctfres; movies are <prefix><i>.mrcs
     subroutine write_mic_project( fname, states, ctfres, prefix, importind0 )
-        class(string),    intent(in)           :: fname
-        integer,          intent(in)           :: states(:)
-        real,             intent(in)           :: ctfres(:)
-        character(len=*), intent(in)           :: prefix
-        integer,          optional, intent(in) :: importind0 ! the first micrograph's import index
+        class(string),     intent(in) :: fname
+        integer,           intent(in) :: states(:)
+        real,              intent(in) :: ctfres(:)
+        character(len=*),  intent(in) :: prefix
+        integer, optional, intent(in) :: importind0 ! the first micrograph's import index
         type(sp_project) :: proj
         integer          :: imic
         call proj%os_mic%new(size(states), is_ptcl=.false.)

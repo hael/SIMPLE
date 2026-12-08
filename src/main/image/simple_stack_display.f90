@@ -22,16 +22,16 @@ real(dp), parameter :: PI_DP              = acos(-1._dp)
 
 type :: stack_display
     private
-    real,            allocatable :: pix(:,:,:)        ! nx x ny x ncls raw intensities
-    integer(kind=8), allocatable :: counts(:)         ! histogram of the finite pixels of every class
-    integer  :: nx = 0, ny = 0, ncls = 0
-    integer  :: revision = 0                          ! changes with every display setting
-    real(dp) :: range_lo = 0._dp, range_hi = 1._dp    ! manual bounds and histogram domain
-    real(dp) :: auto_lo  = 0._dp, auto_hi  = 1._dp    ! automatic window
-    real(dp) :: brightness = 0._dp, contrast = 1._dp
-    real(dp) :: wmin = 0._dp, wmax = 1._dp            ! current window
-    logical  :: usable   = .false.                    ! the stack has finite pixels
-    logical  :: l_exists = .false.
+    real, allocatable            :: pix(:,:,:)                         ! nx x ny x ncls raw intensities
+    integer(kind=8), allocatable :: counts(:)                          ! histogram of the finite pixels of every class
+    integer                      :: nx = 0, ny = 0, ncls = 0
+    integer                      :: revision = 0                       ! changes with every display setting
+    real(dp)                     :: range_lo = 0._dp, range_hi = 1._dp ! manual bounds and histogram domain
+    real(dp)                     :: auto_lo  = 0._dp, auto_hi  = 1._dp ! automatic window
+    real(dp)                     :: brightness = 0._dp, contrast = 1._dp
+    real(dp)                     :: wmin = 0._dp, wmax = 1._dp         ! current window
+    logical                      :: usable   = .false.                 ! the stack has finite pixels
+    logical                      :: l_exists = .false.
   contains
     procedure :: new
     procedure :: kill
@@ -56,11 +56,11 @@ contains
 
     ! the raw images; visible marks the images a view shows (they set the automatic window)
     subroutine new( self, imgs, visible, auto_percentiles )
-        class(stack_display), intent(inout)        :: self
-        class(image),         intent(in)           :: imgs(:)
-        logical,              intent(in)           :: visible(:)
-        real(dp),             optional, intent(in) :: auto_percentiles(2)
-        real,                 allocatable          :: rmat(:,:,:)
+        class(stack_display), intent(inout) :: self
+        class(image),         intent(in)    :: imgs(:)
+        logical,              intent(in)    :: visible(:)
+        real(dp), optional,   intent(in)    :: auto_percentiles(2)
+        real, allocatable :: rmat(:,:,:)
         integer :: icls, ldim(3)
         call self%kill
         self%ncls = size(imgs)
@@ -224,7 +224,7 @@ contains
         class(stack_display), intent(in)  :: self
         integer,              intent(in)  :: icls
         integer,              intent(out) :: gray(:,:)
-        real(dp),             allocatable :: win(:,:), out(:,:)
+        real(dp), allocatable :: win(:,:), out(:,:)
         real(dp) :: mid, span, shift, v
         integer  :: i, j, ow, oh
         logical  :: l_lanczos
@@ -294,10 +294,10 @@ contains
 
     ! medians, taken separately, of the visible images' low and high percentiles of their finite pixels
     subroutine auto_window( self, visible, auto_percentiles )
-        type(stack_display), intent(inout)        :: self
-        logical,             intent(in)           :: visible(:)
-        real(dp),            optional, intent(in) :: auto_percentiles(2)
-        real(dp),            allocatable          :: vals(:), lows(:), highs(:)
+        type(stack_display), intent(inout) :: self
+        logical,             intent(in)    :: visible(:)
+        real(dp), optional,  intent(in)    :: auto_percentiles(2)
+        real(dp), allocatable :: vals(:), lows(:), highs(:)
         real(dp) :: lo, hi, pct(2)
         integer  :: icls, n, nlim
         allocate(lows(self%ncls), highs(self%ncls), vals(self%nx * self%ny))
@@ -362,12 +362,12 @@ contains
 
     ! separable resampling of img to ow x oh as Pillow's ImagingResample: horizontal, then vertical
     subroutine resample( img, ow, oh, l_lanczos, out )
-        real(dp), intent(in)               :: img(:,:)
-        integer,  intent(in)               :: ow, oh
-        logical,  intent(in)               :: l_lanczos
+        real(dp),              intent(in)  :: img(:,:)
+        integer,               intent(in)  :: ow, oh
+        logical,               intent(in)  :: l_lanczos
         real(dp), allocatable, intent(out) :: out(:,:)
-        real(dp), allocatable              :: tmp(:,:), wx(:,:), wy(:,:)
-        integer,  allocatable              :: x0(:), nxk(:), y0(:), nyk(:)
+        real(dp), allocatable :: tmp(:,:), wx(:,:), wy(:,:)
+        integer,  allocatable :: x0(:), nxk(:), y0(:), nyk(:)
         integer :: nx, ny, i, j, k
         nx = size(img,1)
         ny = size(img,2)
@@ -391,9 +391,9 @@ contains
 
     ! Pillow's precompute_coeffs: output pixel i reads inputs x0(i)+1 .. x0(i)+n(i) with weights w(:,i)
     subroutine resample_coeffs( insize, outsize, l_lanczos, x0, n, w )
-        integer,  intent(in)               :: insize, outsize
-        logical,  intent(in)               :: l_lanczos
-        integer,  allocatable, intent(out) :: x0(:), n(:)
+        integer,               intent(in)  :: insize, outsize
+        logical,               intent(in)  :: l_lanczos
+        integer, allocatable,  intent(out) :: x0(:), n(:)
         real(dp), allocatable, intent(out) :: w(:,:)
         real(dp) :: scale, filterscale, support, center, ss, ww
         integer  :: ksize, i, k, xmin, xmax

@@ -22,13 +22,13 @@ character(len=*), parameter :: TMP_ROT  = 'stage1_starts_tmp_rot'
 
 type :: solve3D_starts
     private
-    integer                    :: n    = 0        !< number of starts
-    integer                    :: iref = 0        !< the start whose state continues
-    real,          allocatable :: agree(:,:)      !< pair agreement, the better hand
-    logical,       allocatable :: l_mirr(:,:)     !< the better hand of the pair is the mirrored one
-    real,          allocatable :: signal(:)       !< a start's signal fraction, from the pair agreements
-    real,          allocatable :: weights(:)      !< normalized weights of the average
-    type(cmdline), allocatable :: clines(:)       !< the stage command line: 0 before stage 1, k after start k
+    integer                    :: n        = 0 !< number of starts
+    integer                    :: iref     = 0 !< the start whose state continues
+    real, allocatable          :: agree(:,:)   !< pair agreement, the better hand
+    logical, allocatable       :: l_mirr(:,:)  !< the better hand of the pair is the mirrored one
+    real, allocatable          :: signal(:)    !< a start's signal fraction, from the pair agreements
+    real, allocatable          :: weights(:)   !< normalized weights of the average
+    type(cmdline), allocatable :: clines(:)    !< the stage command line: 0 before stage 1, k after start k
     logical                    :: l_scored = .false.
 contains
     procedure :: new
@@ -70,9 +70,9 @@ contains
 
     !> copy every regular file of the run directory to stash k
     subroutine stash( self, k )
-        class(solve3D_starts), intent(in)  :: self
-        integer,               intent(in)  :: k
-        type(string),          allocatable :: files(:)
+        class(solve3D_starts), intent(in) :: self
+        integer,               intent(in) :: k
+        type(string), allocatable :: files(:)
         type(string) :: dir
         integer      :: i
         if( k < 0 .or. k > self%n ) THROW_HARD('stash index out of range; stash')
@@ -89,9 +89,9 @@ contains
     !> make the regular files of the run directory those of stash k: files the stash lacks are removed, files that
     !! differ are copied back
     subroutine restore( self, k )
-        class(solve3D_starts), intent(in)  :: self
-        integer,               intent(in)  :: k
-        type(string),          allocatable :: files(:)
+        class(solve3D_starts), intent(in) :: self
+        integer,               intent(in) :: k
+        type(string), allocatable :: files(:)
         type(string) :: dir, fname
         integer      :: i
         if( k < 0 .or. k > self%n ) THROW_HARD('stash index out of range; restore')
@@ -203,9 +203,9 @@ contains
 
     !> mean FSC of two maps in one frame over the shells from STARTS_AGREE_HP to lp (A)
     real function band_agreement( fname1, fname2, lp, mskdiam ) result( a )
-        class(string), intent(in)  :: fname1, fname2
-        real,          intent(in)  :: lp, mskdiam
-        real,          allocatable :: fsc(:), res(:)
+        class(string), intent(in) :: fname1, fname2
+        real,          intent(in) :: lp, mskdiam
+        real, allocatable :: fsc(:), res(:)
         real    :: corr
         integer :: k, nk
         logical :: ok

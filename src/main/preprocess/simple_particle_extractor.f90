@@ -19,34 +19,34 @@ logical, parameter :: DEBUG_HERE = .false.
 
 type :: ptcl_extractor
     private
-    type(image),      allocatable :: frames(:)
-    type(image),      allocatable :: particle(:), frame_particle(:)
-    type(image),      allocatable :: particles_frames(:,:)
-    type(motion_model)            :: mmodel
-    real,             allocatable :: weights(:), isoshifts(:,:)
-    real(dp),         allocatable :: frac_c(:), frac_b(:) !< (nframes) contrast and B-factor of the measured dose curve
-    integer,          allocatable :: hotpix_coords(:,:)
-    logical,          allocatable :: particle_mask(:,:,:)
-    type(string)                  :: gainrefname, moviename, docname
-    type(image)                   :: gain
-    type(eer_decoder)             :: eer
-    real(dp)                      :: polyx(POLYDIM), polyy(POLYDIM)
-    real                          :: smpd_physical   = 0. ! original input sampling, before any EER upsampling or Fourier cropping
-    real                          :: smpd_out
-    real                          :: scale
-    real                          :: total_dose, doseperframe, kv
-    integer                       :: ldim(3), ldim_sc(3), box, box_pd
-    integer                       :: nframes, nhotpix, align_frame
-    integer                       :: eer_fraction, eer_upsampling=1
-    logical                       :: l_dose_weighted = .false.
-    logical                       :: l_scale         = .false.
-    logical                       :: l_gain          = .false.
-    logical                       :: l_eer           = .false.
-    logical                       :: l_poly          = .false.
-    logical                       :: l_neg           = .true.
-    logical                       :: l_mov           = .true.
-    logical                       :: l_model         = .false.
-    logical                       :: exists          = .false.
+    type(image), allocatable :: frames(:)
+    type(image), allocatable :: particle(:), frame_particle(:)
+    type(image), allocatable :: particles_frames(:,:)
+    type(motion_model)       :: mmodel
+    real, allocatable        :: weights(:), isoshifts(:,:)
+    real(dp), allocatable    :: frac_c(:), frac_b(:) !< (nframes) contrast and B-factor of the measured dose curve
+    integer, allocatable     :: hotpix_coords(:,:)
+    logical, allocatable     :: particle_mask(:,:,:)
+    type(string)             :: gainrefname, moviename, docname
+    type(image)              :: gain
+    type(eer_decoder)        :: eer
+    real(dp)                 :: polyx(POLYDIM), polyy(POLYDIM)
+    real                     :: smpd_physical   = 0. ! original input sampling, before any EER upsampling or Fourier cropping
+    real                     :: smpd_out
+    real                     :: scale
+    real                     :: total_dose, doseperframe, kv
+    integer                  :: ldim(3), ldim_sc(3), box, box_pd
+    integer                  :: nframes, nhotpix, align_frame
+    integer                  :: eer_fraction, eer_upsampling=1
+    logical                  :: l_dose_weighted = .false.
+    logical                  :: l_scale         = .false.
+    logical                  :: l_gain          = .false.
+    logical                  :: l_eer           = .false.
+    logical                  :: l_poly          = .false.
+    logical                  :: l_neg           = .true.
+    logical                  :: l_mov           = .true.
+    logical                  :: l_model         = .false.
+    logical                  :: exists          = .false.
   contains
     procedure          :: init_model
     procedure          :: init_mov
@@ -96,9 +96,9 @@ contains
     subroutine init_model( self, omov, params )
         use simple_ori,        only: ori
         use simple_parameters, only: parameters
-        class(ptcl_extractor), intent(inout)      :: self
-        class(ori),            intent(in)         :: omov
-        class(parameters),     target, intent(in) :: params
+        class(ptcl_extractor),     intent(inout) :: self
+        class(ori),                intent(in)    :: omov
+        class(parameters), target, intent(in)    :: params
         call self%kill
         if( .not. omov%isthere('mcmodel') ) THROW_HARD('Motion model entry is absent!')
         call omov%getter('mcmodel',self%docname)
@@ -130,10 +130,10 @@ contains
     subroutine init_mov( self, omic, params, curve )
         use simple_ori,        only: ori
         use simple_parameters, only: parameters
-        class(ptcl_extractor), intent(inout)        :: self
-        class(ori),            intent(in)           :: omic
-        class(parameters),     target, intent(in)   :: params
-        class(dose_curve),     optional, intent(in) :: curve
+        class(ptcl_extractor),       intent(inout) :: self
+        class(ori),                  intent(in)    :: omic
+        class(parameters), target,   intent(in)    :: params
+        class(dose_curve), optional, intent(in)    :: curve
         type(string) :: mcconvention
         call self%kill
         self%l_mov = .false.
@@ -205,8 +205,8 @@ contains
 
     subroutine load_model_metadata( self, params )
         use simple_parameters, only: parameters
-        class(ptcl_extractor), intent(inout)      :: self
-        class(parameters),     target, intent(in) :: params
+        class(ptcl_extractor),     intent(inout) :: self
+        class(parameters), target, intent(in)    :: params
         call self%mmodel%read(self%docname, params)
         if( self%mmodel%nframes < 1 ) THROW_HARD('Motion model contains no movie frames!')
         if( self%mmodel%binning <= 0. ) THROW_HARD('Invalid motion model binning!')
@@ -408,11 +408,11 @@ contains
     end subroutine display
 
     subroutine extract_particles( self, pinds, coords, particles, vmin, vmax, vmean, vsdev )
-        class(ptcl_extractor), intent(inout)              :: self
-        integer,               allocatable, intent(in)    :: pinds(:)
-        integer,               intent(in)                 :: coords(:,:)
-        type(image),           allocatable, intent(inout) :: particles(:)
-        real,                  intent(out)                :: vmin, vmax, vmean, vsdev
+        class(ptcl_extractor),    intent(inout) :: self
+        integer, allocatable,     intent(in)    :: pinds(:)
+        integer,                  intent(in)    :: coords(:,:)
+        type(image), allocatable, intent(inout) :: particles(:)
+        real,                     intent(out)   :: vmin, vmax, vmean, vsdev
         real    :: rmin, rmax, rmean, rsdev
         integer :: i,j,n,cnt
         logical :: l_err
@@ -447,12 +447,12 @@ contains
     end subroutine extract_particles
 
     subroutine extract_particles_from_mic( self, mic, pinds, coords, particles, vmin, vmax, vmean, vsdev )
-        class(ptcl_extractor), intent(inout)           :: self
-        class(image),          intent(in)              :: mic
-        integer,               allocatable, intent(in) :: pinds(:)
-        integer,               intent(in)              :: coords(:,:)
-        type(image),           intent(inout)           :: particles(:)
-        real,                  intent(out)             :: vmin, vmax, vmean, vsdev
+        class(ptcl_extractor), intent(inout) :: self
+        class(image),          intent(in)    :: mic
+        integer, allocatable,  intent(in)    :: pinds(:)
+        integer,               intent(in)    :: coords(:,:)
+        type(image),           intent(inout) :: particles(:)
+        real,                  intent(out)   :: vmin, vmax, vmean, vsdev
         real    :: rmin, rmax, rmean, rsdev, sdev_noise
         integer :: i,j,n,cnt,noutside
         logical :: l_err
@@ -528,7 +528,7 @@ contains
         integer,               intent(in)    :: coords(:,:), frame_ranges(:,:)
         class(image),          intent(inout) :: particles(:)
         real,                  intent(out)   :: stack_stats(:,:)
-        type(image),           allocatable   :: scratch(:)
+        type(image), allocatable :: scratch(:)
         integer :: nptcls, nintervals, i, interval, frame, index, offset, nthr, ithr
         if( .not.allocated(self%frames) .or. .not.allocated(self%particle) ) THROW_HARD('Movie frames or particle buffers are not initialized!')
         nptcls = size(coords,2)
@@ -686,7 +686,7 @@ contains
         class(ptcl_extractor), intent(inout) :: self
         integer,               intent(in)    :: ptcl_pos_in(2) ! top left corner, scaled
         class(image),          intent(inout) :: ptcl_out
-        logical,               parameter     :: local_polynomial = .false.
+        logical, parameter :: local_polynomial = .false.
         real(dp) :: cx,cy, polyx(POLYDIM), polyy(POLYDIM)
         real     :: shift(2), aniso_shift(2), center(2), rpos(2)
         integer  :: pos(2), foo, t, ithr
@@ -762,8 +762,8 @@ contains
     !> Identify statistical outliers and cure them together with EER gain defects.
     subroutine cure_outliers( self )
         class(ptcl_extractor), intent(inout) :: self
-        real,                  allocatable   :: rsum(:,:)
-        integer,               allocatable   :: outlier_coords(:,:)
+        real,    allocatable :: rsum(:,:)
+        integer, allocatable :: outlier_coords(:,:)
         real    :: ave, sdev, var, lthresh, uthresh
         integer :: iframe, noutliers, noutliers_detected, i, j, k
         logical :: outliers(self%ldim(1),self%ldim(2)), err
@@ -814,7 +814,7 @@ contains
     !> Add zero-valued EER gain pixels to the known detector outlier coordinates.
     subroutine add_eer_gain_defects( self )
         class(ptcl_extractor), intent(inout) :: self
-        logical,               allocatable   :: outliers(:,:)
+        logical, allocatable :: outliers(:,:)
         integer :: i, j, k, nmodel_outliers, noutliers
         if( .not.self%gain%exists() ) THROW_HARD('EER gain image is absent!')
         allocate(outliers(self%ldim(1),self%ldim(2)), source=.false.)
@@ -858,7 +858,7 @@ contains
     subroutine cure_outliers_from_coords( self, outlier_coords )
         class(ptcl_extractor), intent(inout) :: self
         integer,               intent(in)    :: outlier_coords(:,:)
-        real,                  allocatable   :: rsum(:,:)
+        real, allocatable :: rsum(:,:)
         real    :: ave, sdev, var
         integer :: iframe, noutliers
         logical :: err
@@ -888,9 +888,9 @@ contains
         class(ptcl_extractor), intent(inout) :: self
         integer,               intent(in)    :: outlier_coords(:,:)
         real,                  intent(in)    :: sum_ave, sum_sdev
-        integer,               parameter     :: HWINSZ = 5
-        integer,               parameter     :: NVALS  = (2 * HWINSZ + 1)**2
-        real,                  allocatable   :: new_vals(:,:)
+        integer, parameter   :: HWINSZ = 5
+        integer, parameter   :: NVALS  = (2 * HWINSZ + 1)**2
+        real,    allocatable :: new_vals(:,:)
         real    :: vals(NVALS), ave, sdev, lthresh, uthresh, l, u, localave
         integer :: iframe, noutliers, i, j, k, ii, jj, n
         logical :: outliers(self%ldim(1),self%ldim(2))
@@ -1005,8 +1005,8 @@ contains
     end function does_exist
 
     pure subroutine get_particle_mask(self, mask)
-        class(ptcl_extractor), intent(in)               :: self
-        logical,               allocatable, intent(out) :: mask(:,:,:)
+        class(ptcl_extractor), intent(in)  :: self
+        logical, allocatable,  intent(out) :: mask(:,:,:)
         if( allocated(self%particle_mask) ) mask = self%particle_mask
     end subroutine get_particle_mask
 

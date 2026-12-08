@@ -157,11 +157,11 @@ contains
     end subroutine test_born_is_rytov_linearised
 
     subroutine test_exit_wave()
-        type(wave_imaging) :: wp, wm
         complex, allocatable :: psi(:,:), dpsi(:,:), adj(:,:)
-        complex  :: s(-R:R,-R:R), ihat(-R:R,-R:R), ihat_m(-R:R,-R:R), q(-R:R,-R:R), dihat(-R:R,-R:R)
-        real     :: re(NAT*OSF,NAT*OSF), im(NAT*OSF,NAT*OSF)
-        real(dp) :: lhs, rhs
+        type(wave_imaging) :: wp, wm
+        complex            :: s(-R:R,-R:R), ihat(-R:R,-R:R), ihat_m(-R:R,-R:R), q(-R:R,-R:R), dihat(-R:R,-R:R)
+        real               :: re(NAT*OSF,NAT*OSF), im(NAT*OSF,NAT*OSF)
+        real(dp)           :: lhs, rhs
         call wp%new(NAT, OSF, WAVE_PROJECTION)
         call wm%new(NAT, OSF, WAVE_MSLICE)
         call wp%set_optics(optics(), BFAC, 0.)
@@ -187,9 +187,9 @@ contains
     end subroutine test_exit_wave
 
     subroutine test_detector()
-        type(image) :: img
         real, allocatable :: rmat(:,:,:), intensity(:,:,:)
         real, parameter   :: DOSE = 20.
+        type(image) :: img
         call img%new([NAT,NAT,1], 1.5)
         allocate(rmat(NAT,NAT,1), source=0.9)
         call img%set_rmat(rmat, .false.)

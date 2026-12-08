@@ -106,17 +106,17 @@ module simple_ptcl_sieve
     private
     type(string)               :: projfile
     type(string)               :: folder
-    type(cmdline), allocatable :: cline                   ! the chunk's 2D job command line (generate_chunk_*_cline)
-    type(qsys_async_job)       :: job                     ! the chunk's 2D job, while this process runs it
-    integer                    :: id                  = 0
-    integer                    :: nptcls              = 0
-    integer                    :: nptcls_selected     = 0
-    integer                    :: nattempts           = 0 ! submissions of the 2D job: a failed first is retried once
-    logical                    :: solve2D_running     = .false.
-    logical                    :: solve2D_complete    = .false.
-    logical                    :: rejection_complete  = .false.
-    logical                    :: complete            = .false.
-    logical                    :: failed              = .false.
+    type(cmdline), allocatable :: cline                  ! the chunk's 2D job command line (generate_chunk_*_cline)
+    type(qsys_async_job)       :: job                    ! the chunk's 2D job, while this process runs it
+    integer                    :: id                 = 0
+    integer                    :: nptcls             = 0
+    integer                    :: nptcls_selected    = 0
+    integer                    :: nattempts          = 0 ! submissions of the 2D job: a failed first is retried once
+    logical                    :: solve2D_running    = .false.
+    logical                    :: solve2D_complete   = .false.
+    logical                    :: rejection_complete = .false.
+    logical                    :: complete           = .false.
+    logical                    :: failed             = .false.
   end type chunk2D_state
 
   ! What the sieve reads, filled by the stage that drives it (stream fix plan, decision 12): the
@@ -166,45 +166,45 @@ module simple_ptcl_sieve
 
   type :: ptcl_sieve
     private
-    type(chunk2D_state), allocatable  :: chunks_coarse(:)
-    type(chunk2D_state), allocatable  :: chunks_fine(:)
-    integer,             allocatable  :: latest_jpeg_inds(:)
-    integer,             allocatable  :: latest_jpeg_pops(:)
-    integer,             allocatable  :: latest_jpeg_selection(:)
-    real,                allocatable  :: latest_jpeg_res(:)
-    type(class_compatibility)         :: coarse_compatibility_model
-    type(class_compatibility)         :: fine_compatibility_model
-    type(chunk2D_coarse_defaults)     :: coarse_defaults
-    type(chunk2D_fine_defaults)       :: fine_defaults
-    type(qsys_env),      allocatable  :: qenv                        ! new..kill (compile-time policy)
-    type(string)                      :: outdir_chunks_coarse
-    type(string)                      :: outdir_chunks_fine
-    type(string)                      :: completedir
-    type(string)                      :: optics_dir                  ! optics maps for the handed-off chunks; empty: none
-    type(string)                      :: partition                   ! queue partition of the chunk jobs; empty: the environment's
-    type(string)                      :: latest_jpeg
-    type(string)                      :: latest_stkname
-    logical                           :: coarse_only             = .false.
-    logical                           :: pre_chunked             = .false.
-    logical                           :: final_ingestion         = .false.
-    logical                           :: model_rejection_enabled = .true.
-    integer                           :: nparallel               = 1
-    integer                           :: nthr                    = 1
-    integer                           :: nparts                  = 1
-    integer                           :: n_coarse_accepted_ptcls = 0
-    integer                           :: n_coarse_rejected_ptcls = 0
-    integer                           :: n_fine_accepted_ptcls   = 0
-    integer                           :: n_fine_rejected_ptcls   = 0
-    integer                           :: n_accepted_ptcls        = 0
-    integer                           :: n_accepted_mics         = 0
-    integer                           :: n_rejected_ptcls        = 0
-    integer                           :: n_failed_chunks         = 0 ! chunks dropped after a failed retry
-    integer                           :: n_failed_ptcls          = 0 ! their particles, never handed on
-    integer                           :: latest_jpeg_xtiles      = 0
-    integer                           :: latest_jpeg_ytiles      = 0
-    integer                           :: last_id_coarse          = 0 ! the highest chunk id on disk or made
-    integer                           :: last_id_fine            = 0
-    real                              :: mskdiam                 = 0.0
+    type(chunk2D_state), allocatable :: chunks_coarse(:)
+    type(chunk2D_state), allocatable :: chunks_fine(:)
+    integer, allocatable             :: latest_jpeg_inds(:)
+    integer, allocatable             :: latest_jpeg_pops(:)
+    integer, allocatable             :: latest_jpeg_selection(:)
+    real, allocatable                :: latest_jpeg_res(:)
+    type(class_compatibility)        :: coarse_compatibility_model
+    type(class_compatibility)        :: fine_compatibility_model
+    type(chunk2D_coarse_defaults)    :: coarse_defaults
+    type(chunk2D_fine_defaults)      :: fine_defaults
+    type(qsys_env), allocatable      :: qenv                        ! new..kill (compile-time policy)
+    type(string)                     :: outdir_chunks_coarse
+    type(string)                     :: outdir_chunks_fine
+    type(string)                     :: completedir
+    type(string)                     :: optics_dir                  ! optics maps for the handed-off chunks; empty: none
+    type(string)                     :: partition                   ! queue partition of the chunk jobs; empty: the environment's
+    type(string)                     :: latest_jpeg
+    type(string)                     :: latest_stkname
+    logical                          :: coarse_only             = .false.
+    logical                          :: pre_chunked             = .false.
+    logical                          :: final_ingestion         = .false.
+    logical                          :: model_rejection_enabled = .true.
+    integer                          :: nparallel               = 1
+    integer                          :: nthr                    = 1
+    integer                          :: nparts                  = 1
+    integer                          :: n_coarse_accepted_ptcls = 0
+    integer                          :: n_coarse_rejected_ptcls = 0
+    integer                          :: n_fine_accepted_ptcls   = 0
+    integer                          :: n_fine_rejected_ptcls   = 0
+    integer                          :: n_accepted_ptcls        = 0
+    integer                          :: n_accepted_mics         = 0
+    integer                          :: n_rejected_ptcls        = 0
+    integer                          :: n_failed_chunks         = 0 ! chunks dropped after a failed retry
+    integer                          :: n_failed_ptcls          = 0 ! their particles, never handed on
+    integer                          :: latest_jpeg_xtiles      = 0
+    integer                          :: latest_jpeg_ytiles      = 0
+    integer                          :: last_id_coarse          = 0 ! the highest chunk id on disk or made
+    integer                          :: last_id_fine            = 0
+    real                             :: mskdiam                 = 0.0
   contains
     procedure          :: new
     procedure          :: kill
@@ -265,12 +265,12 @@ contains
   ! directories under the CWD; starts the queue environment and pretrains the compatibility
   ! models when settings%refs exists.
   subroutine new( self, params, settings, completedir, pre_chunked, optics_dir )
-    class(ptcl_sieve),         intent(inout)        :: self
-    type(parameters),          intent(in)           :: params
-    type(ptcl_sieve_settings), intent(in)           :: settings
-    type(string),              intent(in)           :: completedir
-    logical,                   optional, intent(in) :: pre_chunked
-    class(string),             optional, intent(in) :: optics_dir
+    class(ptcl_sieve),         intent(inout) :: self
+    type(parameters),          intent(in)    :: params
+    type(ptcl_sieve_settings), intent(in)    :: settings
+    type(string),              intent(in)    :: completedir
+    logical, optional,         intent(in)    :: pre_chunked
+    class(string), optional,   intent(in)    :: optics_dir
     type(string)            :: cwd
     integer(timer_int_kind) :: t0
     t0 = timer_start()
@@ -420,10 +420,10 @@ contains
   ! a folder without its project (a chunk whose making was cut short) is skipped, never reused.
   subroutine import_existing_chunks_coarse( self )
     class(ptcl_sieve), intent(inout) :: self
-    type(sp_project)    :: chunk_project
-    type(chunk2D_state) :: new_chunk
-    type(string)        :: chunk_folder
     integer, allocatable :: ids(:)
+    type(sp_project)        :: chunk_project
+    type(chunk2D_state)     :: new_chunk
+    type(string)            :: chunk_folder
     integer(timer_int_kind) :: t0
     integer                 :: chunk_id, iid
     logical                 :: l_staged
@@ -473,10 +473,10 @@ contains
   ! chunk whose job may still run is made afresh first (renew_unfinished_chunk).
   subroutine import_existing_chunks_fine( self )
     class(ptcl_sieve), intent(inout) :: self
-    type(sp_project)    :: chunk_project
-    type(chunk2D_state) :: new_chunk
-    type(string)        :: chunk_folder
     integer, allocatable :: ids(:)
+    type(sp_project)        :: chunk_project
+    type(chunk2D_state)     :: new_chunk
+    type(string)            :: chunk_folder
     integer(timer_int_kind) :: t0
     integer                 :: chunk_id, iid
     t0  = timer_start()
@@ -520,7 +520,7 @@ contains
   ! their COMPLETE markers; otherwise they would be merged again.
   subroutine reconcile_consumed_coarse( self )
     class(ptcl_sieve), intent(inout) :: self
-    integer,           allocatable   :: consumed(:)
+    integer, allocatable :: consumed(:)
     integer :: i, j, k
     do i = 1, self%get_n_chunks_fine()
       call read_consumed_coarse(self%chunks_fine(i)%folder//'/'//CONSUMED_COARSE, consumed)
@@ -741,11 +741,11 @@ contains
   end function get_n_failed_ptcls
 
   logical function get_latest( self, jpeg_inds, jpeg_pops, jpeg_res, jpeg, stk, xtiles, ytiles, selection )
-    class(ptcl_sieve), intent(in)                 :: self
-    integer,           allocatable, intent(inout) :: jpeg_inds(:), jpeg_pops(:), selection(:) ! class indices and populations in the JPEG tile order
-    real,              allocatable, intent(inout) :: jpeg_res(:)                              ! resolution (Angstrom) per class, same order
-    type(string),      intent(out)                :: jpeg, stk                                ! paths to the JPEG contact sheet and MRC reference stack
-    integer,           intent(out)                :: xtiles, ytiles                           ! tile grid dimensions of the JPEG contact sheet
+    class(ptcl_sieve),    intent(in)    :: self
+    integer, allocatable, intent(inout) :: jpeg_inds(:), jpeg_pops(:), selection(:) ! class indices and populations in the JPEG tile order
+    real, allocatable,    intent(inout) :: jpeg_res(:)                              ! resolution (Angstrom) per class, same order
+    type(string),         intent(out)   :: jpeg, stk                                ! paths to the JPEG contact sheet and MRC reference stack
+    integer,              intent(out)   :: xtiles, ytiles                           ! tile grid dimensions of the JPEG contact sheet
     ! release any prior allocations so the caller gets a clean result on .false. return
     if( allocated(jpeg_inds)  ) deallocate(jpeg_inds)
     if( allocated(jpeg_pops)  ) deallocate(jpeg_pops)
@@ -806,7 +806,7 @@ contains
   subroutine append_chunk_coarse( self, new_chunk )
     class(ptcl_sieve),   intent(inout) :: self
     type(chunk2D_state), intent(in)    :: new_chunk
-    type(chunk2D_state), allocatable   :: tmp(:)
+    type(chunk2D_state), allocatable :: tmp(:)
     integer :: i, n
     n = self%get_n_chunks_coarse()
     allocate(tmp(n + 1))
@@ -821,7 +821,7 @@ contains
   subroutine append_chunk_fine( self, new_chunk )
     class(ptcl_sieve),   intent(inout) :: self
     type(chunk2D_state), intent(in)    :: new_chunk
-    type(chunk2D_state), allocatable   :: tmp(:)
+    type(chunk2D_state), allocatable :: tmp(:)
     integer :: i, n
     n = self%get_n_chunks_fine()
     allocate(tmp(n + 1))
@@ -846,10 +846,10 @@ contains
   subroutine generate_chunks_coarse( self, project_list )
     class(ptcl_sieve), intent(inout) :: self
     type(rec_list),    intent(inout) :: project_list
-    type(string),      allocatable   :: projfiles(:), projfiles_all(:)
-    type(string),      allocatable   :: unique_projfiles(:)
-    logical,           allocatable   :: included(:)
-    integer,           allocatable   :: ids(:), nptcls(:)
+    type(string), allocatable :: projfiles(:), projfiles_all(:)
+    type(string), allocatable :: unique_projfiles(:)
+    logical,      allocatable :: included(:)
+    integer,      allocatable :: ids(:), nptcls(:)
     type(chunk2D_state)     :: new_chunk
     type(sp_project)        :: chunk_project
     type(rec_list)          :: chunk_project_list
@@ -1015,8 +1015,8 @@ contains
   ! each accumulating up to fine_defaults%pop_threshold selected particles.
   subroutine generate_chunks_fine( self )
     class(ptcl_sieve), intent(inout) :: self
-    type(string),      allocatable   :: projfiles(:)
-    integer,           allocatable   :: consumed(:)
+    type(string), allocatable :: projfiles(:)
+    integer,      allocatable :: consumed(:)
     type(chunk2D_state)     :: new_chunk
     type(sp_project)        :: chunk_project
     type(string)            :: chunk_folder
@@ -1276,7 +1276,7 @@ contains
     class(ptcl_sieve), intent(inout)        :: self
     type(string),      intent(in)           :: combined_projfile
     logical,           intent(in), optional :: with_sigma2
-    type(string),      allocatable          :: projfiles(:)
+    type(string), allocatable :: projfiles(:)
     type(sp_project)        :: combined_project
     integer(timer_int_kind) :: t0
     integer                 :: i, nptcls_tot, nptcls_sel_tot, n_complete, n_chunks
@@ -1442,7 +1442,7 @@ contains
   ! to complete and immediately runs class-average rejection.
   subroutine collect_and_reject( self )
     class(ptcl_sieve), intent(inout) :: self
-    logical,           allocatable   :: cls_msk(:)
+    logical, allocatable :: cls_msk(:)
     type(sp_project)        :: spproj
     integer(timer_int_kind) :: t0
     integer                 :: i, non_zero, ncls
@@ -1583,19 +1583,19 @@ contains
     class(ptcl_sieve),   intent(inout) :: self
     type(chunk2D_state), intent(inout) :: chunk
     type(string),        intent(in)    :: label
-    type(image),         allocatable   :: cavg_imgs(:), out_imgs(:)
-    integer,             allocatable   :: states(:)
+    type(image), allocatable :: cavg_imgs(:), out_imgs(:)
+    integer,     allocatable :: states(:)
     type(support_model_metrics) :: compat_metrics
     ! allocatable: a plain local is set from gfortran's default-initialiser copy, whose array
     ! descriptors -Wuninitialized reports at -O3 as read before set
     type(cavg_quality_result), allocatable :: quality
+    type(string),              allocatable :: overlay_reasons(:)
     type(cavg_quality_model) :: model
     type(sp_project)         :: spproj
     type(string)             :: stkname, jpgname, stk_score
     integer(timer_int_kind)  :: t0
     integer                  :: iimg, nout, non_zero_ptcls, n_total_ptcls, ncls_score
     real                     :: smpd_score
-    type(string), allocatable :: overlay_reasons(:)
 
     if( .not. chunk%solve2D_complete ) return
     if( chunk%failed )                    return
@@ -1789,7 +1789,7 @@ contains
     type(chunk2D_state), intent(inout) :: chunk
     type(string),        intent(in)    :: label
     type(string),        intent(in)    :: cavgs_stk
-    type(string),        allocatable   :: files(:)
+    type(string), allocatable :: files(:)
     type(string)            :: fname_keep, fname_keep_cavgs, fname_keep_last_iter_jpeg, fname_keep_last_iter_stk
     type(string)            :: fname_keep_last_iter_even_stk, fname_keep_last_iter_odd_stk
     type(string)            :: fname_keep_sigma_final, fname_keep_sigma_iter_1, fname_keep_sigma_iter_2, fname
@@ -1912,7 +1912,7 @@ contains
     ! '*_iterNNN.jpg' or '*_iterNNN.jpeg' naming convention.
     ! Returns -1 when the file is not an iteration JPEG.
     pure integer function iter_jpeg_index( fname )
-      type(string),     intent(in)  :: fname
+      type(string), intent(in) :: fname
       character(len=:), allocatable :: s
       integer :: n, p_iter, i, ch
 
@@ -1942,7 +1942,7 @@ contains
     ! '*_iterNNN.mrc' or '*_iterNNN.mrcs' naming convention.
     ! Returns -1 when the file is not an iteration stack.
     pure integer function iter_stack_index( fname )
-      type(string),     intent(in)  :: fname
+      type(string), intent(in) :: fname
       character(len=:), allocatable :: s
       integer :: n, p_iter, i, ch
 
@@ -1974,7 +1974,7 @@ contains
     ! 1000000: sigma .star without an iteration suffix
     ! 2000000: sigma .star explicitly marked as final/combined
     pure integer function sigma_file_rank( fname )
-      type(string),     intent(in)  :: fname
+      type(string), intent(in) :: fname
       character(len=:), allocatable :: s
       integer :: n, p_iter, i, ch, iter_val, ndigits
 
@@ -2036,13 +2036,13 @@ contains
     integer,                   intent(in)    :: states(:)
     type(cavg_quality_result), intent(in)    :: quality
     type(string),              intent(in)    :: rejection_reasons(:)
+    real, allocatable :: rgb_map(:,:,:)
     type(image)  :: tile_img, work_img
     type(string) :: jpgname, keyname
-    real, allocatable :: rgb_map(:,:,:)
-    integer :: ncls, xtiles, ytiles
-    integer :: icls, ix, iy, ldim(3), borderw, g8
-    integer :: x_start, x_end, y_start, y_end, iu
-    integer :: reason_code
+    integer      :: ncls, xtiles, ytiles
+    integer      :: icls, ix, iy, ldim(3), borderw, g8
+    integer      :: x_start, x_end, y_start, y_end, iu
+    integer      :: reason_code
 
     ncls = size(cavg_imgs)
     if( ncls == 0 ) return
@@ -2202,15 +2202,15 @@ contains
       real,        intent(inout) :: rmap(:,:,:)
       type(image), intent(inout) :: src_img
       integer,     intent(in)    :: x_start, y_start
-      type(image)     :: local_img, mask_img
-      type(image_bin) :: mask_bin, cc_img
       real,    allocatable :: mask_vals(:,:,:)
       real,    allocatable :: weight_vals(:,:,:)
       integer, allocatable :: cc_sizes(:)
-      integer :: ldim_local(3), i, j, imorph
-      integer :: nx, ny
-      real    :: cx, cy, r2, r2max, radial_w
-      logical :: boundary
+      type(image)     :: local_img, mask_img
+      type(image_bin) :: mask_bin, cc_img
+      integer         :: ldim_local(3), i, j, imorph
+      integer         :: nx, ny
+      real            :: cx, cy, r2, r2max, radial_w
+      logical         :: boundary
 
       ldim_local = src_img%get_ldim()
       call local_img%copy(src_img)
@@ -2282,8 +2282,8 @@ contains
     end subroutine paint_mask_outline
 
     pure subroutine draw_reason_key_swatches(rmap)
-      real,    intent(inout) :: rmap(:,:,:)
-      integer, parameter     :: ncolors = 7, box = 12, gap = 4, margin = 6
+      real, intent(inout) :: rmap(:,:,:)
+      integer, parameter :: ncolors = 7, box = 12, gap = 4, margin = 6
       integer :: i, x0, y0, x1, y1, c
       integer :: codes(ncolors)
       codes = [ -1, 100, CAVG_REJECT_REASON_POP, CAVG_REJECT_REASON_BAD_PIXELS, &
@@ -2336,7 +2336,7 @@ contains
   ! the order of first occurrence.
   function remove_duplicates( arr ) result( unique )
     type(string), allocatable, intent(in) :: arr(:)
-    type(string), allocatable             :: unique(:)
+    type(string), allocatable :: unique(:)
     integer :: i, j, n, new_size
     logical :: is_duplicate
     n        = size(arr)
@@ -2405,7 +2405,7 @@ contains
   subroutine hand_off_final_set( self, project_list )
     class(ptcl_sieve), intent(inout) :: self
     type(rec_list),    intent(in)    :: project_list
-    logical,           allocatable   :: included(:)
+    logical, allocatable :: included(:)
     type(sp_project) :: final_set
     type(string)     :: dst
     if( project_list%size() > 0 ) then
@@ -2482,11 +2482,11 @@ contains
   ! so a crash between a chunk's project and CHUNKED_MICS neither imports its micrographs again nor
   ! loses them. Left as it is when a chunk that exists has no list.
   subroutine rebuild_chunked_mics()
-    character(len=4096) :: line
     integer, allocatable :: ids(:)
-    type(string) :: dir, folder, projfile
-    integer      :: i, funit_out, funit_in, ios
-    logical      :: l_chunk
+    character(len=4096) :: line
+    type(string)        :: dir, folder, projfile
+    integer             :: i, funit_out, funit_in, ios
+    logical             :: l_chunk
     dir = string('chunks_coarse')
     if( .not. dir_exists(dir) ) return
     ids = chunk_folder_ids(dir, COARSE_PREFIX)
@@ -2549,8 +2549,8 @@ contains
 
   ! The coarse chunk ids in @p fname (a CONSUMED_COARSE); none when it is missing.
   subroutine read_consumed_coarse( fname, ids )
-    class(string), intent(in)               :: fname
-    integer,       allocatable, intent(out) :: ids(:)
+    class(string),        intent(in)  :: fname
+    integer, allocatable, intent(out) :: ids(:)
     integer :: funit, ios, id, n
     allocate(ids(0))
     if( .not. file_exists(fname) ) return
@@ -2575,13 +2575,13 @@ contains
   ! The ids of the chunk folders <dir>/<prefix><id> on disk, ascending; a folder set aside
   ! (<prefix><id>_unfinished<k>, <prefix><id>_attempt1) is not a chunk's.
   function chunk_folder_ids( dir, prefix ) result( ids )
-    class(string),    intent(in)  :: dir
-    character(len=*), intent(in)  :: prefix
+    class(string),    intent(in) :: dir
+    character(len=*), intent(in) :: prefix
     integer,          allocatable :: ids(:)
     type(string),     allocatable :: dirs(:)
-    type(string) :: bname
     character(len=:), allocatable :: name
-    integer :: i, j, id, ios, n
+    type(string) :: bname
+    integer      :: i, j, id, ios, n
     allocate(ids(0))
     if( .not. dir_exists(dir) ) return
     dirs = simple_list_dirs(dir)
@@ -2669,8 +2669,8 @@ contains
 
   !> stops unless the records marked included are a prefix of @p project_list (the rule of policy section 6.1)
   subroutine check_included_prefix( project_list )
-    type(rec_list), intent(in)  :: project_list
-    logical,        allocatable :: included(:)
+    type(rec_list), intent(in) :: project_list
+    logical, allocatable :: included(:)
     type(string) :: msg
     integer      :: n_inc
     included = project_list%get_included_flags()
@@ -2685,9 +2685,9 @@ contains
   ! files and micrograph indices, in the order they were chunked. Unallocated when the file is
   ! missing.
   subroutine read_chunked_mics( fname, projnames, micinds )
-    class(string), intent(in)                 :: fname
-    type(string),  allocatable, intent(inout) :: projnames(:)
-    integer,       allocatable, intent(inout) :: micinds(:)
+    class(string),             intent(in)    :: fname
+    type(string), allocatable, intent(inout) :: projnames(:)
+    integer, allocatable,      intent(inout) :: micinds(:)
     character(len=4096) :: line
     integer             :: funit, ios, n, i, isep
     if( allocated(projnames) ) deallocate(projnames)

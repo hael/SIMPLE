@@ -96,9 +96,9 @@ contains
   ! the object has not yet been assigned.
   function jsonise_override( self ) result( json_ptr )
     class(gui_metadata_stream_particle_sieving), intent(in) :: self
-    type(json_core) :: json
     type(json_value), pointer :: json_ptr, json_ref_selection_ptr => null()
-    integer :: i_ref
+    type(json_core) :: json
+    integer         :: i_ref
     if( .not. self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
     if( self%l_assigned ) then
       call json%create_object(json_ptr, '')

@@ -58,10 +58,10 @@ contains
     !! class-mode counts; a particle without a temperature takes its argmin too; at T = 2 on distances
     !! in [0, 4] some particles leave the mode; the same seed gives the same assignment and another seed another
     subroutine test_dense_posterior_assignment()
-        integer, parameter :: NP = 150, NC = 20
-        type(eul_prob_tab2D) :: tab
+        integer, parameter   :: NP = 150, NC = 20
         real,    allocatable :: dists(:,:)
         integer, allocatable :: pinds_t(:), icls_a(:), icls_b(:)
+        type(eul_prob_tab2D)              :: tab
         integer                           :: i, icls, nwrong, loc(1), ncls_prev, npeaks_prev, nmode
         logical                           :: l_unique(NP)
         character(len=len(params%refine)) :: refine_prev
@@ -640,11 +640,11 @@ contains
     !! its one entry, the counters add the batch's rows, entries (a collapsed row counts one) and collapsed rows and
     !! persist over batches while begin_batch clears the slots
     subroutine test_inpl_insert_channel()
-        type(prob_insert_inpl) :: ins
         integer, pointer :: nent(:)
         real,    pointer :: e3(:,:), w(:,:)
-        integer(int64) :: nrows, npose, nsingle
-        real(dp)       :: neff_sum
+        type(prob_insert_inpl) :: ins
+        integer(int64)         :: nrows, npose, nsingle
+        real(dp)               :: neff_sum
         write(*,'(A)') 'test_inpl_insert_channel'
         call ins%new(4, 5)
         call ins%begin_batch

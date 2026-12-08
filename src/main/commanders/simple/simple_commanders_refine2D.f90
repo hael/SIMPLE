@@ -33,7 +33,7 @@ contains
         use simple_sigma2_anchor,      only: sigma2_stage_weight
         class(commander_refine2D), intent(inout) :: self
         class(cmdline),            intent(inout) :: cline
-        class(refine2D_strategy),  allocatable   :: strategy
+        class(refine2D_strategy), allocatable :: strategy
         type(parameters) :: params
         type(builder)    :: build
         logical          :: converged, l_anneal

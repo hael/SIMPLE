@@ -79,11 +79,11 @@ end type conv_layer
 !! imaginary part is never used), the scale, and their Adam moments
 type :: readout_layer
     integer               :: cout  = 0, kread = 0
-    integer,  allocatable :: kb0(:), kb1(:)        !< (kread) the ring bands' first and last ring of the last block
+    integer, allocatable  :: kb0(:), kb1(:) !< (kread) the ring bands' first and last ring of the last block
     real(sp), allocatable :: wread(:,:), mwread(:,:), vwread(:,:)
     real(sp), allocatable :: tmpl(:), mtmpl(:), vtmpl(:)
-    real(sp), allocatable :: rotb(:,:)             !< (nrots, CNN_NQ) the rotation basis: S(r) = rotb(r,:) . the class's coefficients
-    real(sp), allocatable :: rotbt(:,:)            !< (CNN_NQ, nrots) its transpose (the log-sum-exp readout's backward)
+    real(sp), allocatable :: rotb(:,:)      !< (nrots, CNN_NQ) the rotation basis: S(r) = rotb(r,:) . the class's coefficients
+    real(sp), allocatable :: rotbt(:,:)     !< (CNN_NQ, nrots) its transpose (the log-sum-exp readout's backward)
     real(sp)              :: scale = 1., mscale = 0., vscale = 0.
 end type readout_layer
 
@@ -106,8 +106,8 @@ type :: cnn_work
     real(sp), allocatable :: fhat(:,:,:,:)                           !< (2, CNN_NREAD, kread, 0:CNN_MREAD) its full-ring angular spectrum (Re, Im)
     real(sp), allocatable :: dfmap(:,:,:,:), dfhat(:,:,:,:)          !< their gradients
     real(sp), allocatable :: smax(:), logits(:), prob(:), dlogits(:) !< (nclasses) the maximised scores, the logits, the posterior
-    integer,  allocatable :: rbest(:)                                !< (nclasses) the maximising rotation of each class, 1..nrots
-    logical,  allocatable :: refl(:)                                 !< (nclasses) whether the reflected map scored it
+    integer, allocatable  :: rbest(:)                                !< (nclasses) the maximising rotation of each class, 1..nrots
+    logical, allocatable  :: refl(:)                                 !< (nclasses) whether the reflected map scored it
     real(sp), allocatable :: g(:)                                    !< (nk) the ring-averaged CTF squared of the sample (the shell weights are in the tensor)
     real(sp), allocatable :: wnorm(:)                                !< (cout1) the first block's filter norms
     real(sp), allocatable :: nscale(:,:)                             !< (cout1, nk) the first block's normalisation per channel and ring, wnorm / dnorm
@@ -141,7 +141,7 @@ end type dw_set
 type :: hhcnn_profile
     integer(int64) :: nsteps  = 0, nsamples_train = 0, nsamples_eval = 0
     integer(int64) :: nchunks = 0, nslots = 0
-    integer        :: nthr    = 0           !< the team of the last step
+    integer        :: nthr = 0 !< the team of the last step
     real(dp)       :: rt_grad = 0.d0, rt_step = 0.d0, rt_eval = 0.d0
 end type hhcnn_profile
 
@@ -151,7 +151,7 @@ type :: cnn_grad
     real(sp), allocatable :: dwread(:,:)
     real(sp)              :: dscale = 0.
     real(dp)              :: loss   = 0.d0
-    integer               :: nmode  = 0     !< samples whose predicted mode is the target's
+    integer               :: nmode  = 0 !< samples whose predicted mode is the target's
 end type cnn_grad
 
 type :: hhcnn
@@ -165,9 +165,9 @@ type :: hhcnn
     type(readout_layer)         :: rd
     type(cnn_work), allocatable :: work(:)
     type(cnn_grad), allocatable :: gchunk(:)
-    real(sp),       allocatable :: xsb(:,:,:,:)        !< (CNN_LT, 4, batch, 0:CNN_MREAD) the batch's spectrum columns, by sample
-    real(sp),       allocatable :: gqb(:,:,:,:)        !< (4, batch, nclasses, 0:CNN_MREAD) the batch's products' gradients, by sample
-    real(sp),       allocatable :: gtmpl(:)            !< (ntmpl) the templates' gradient summed over the batch
+    real(sp), allocatable       :: xsb(:,:,:,:)        !< (CNN_LT, 4, batch, 0:CNN_MREAD) the batch's spectrum columns, by sample
+    real(sp), allocatable       :: gqb(:,:,:,:)        !< (4, batch, nclasses, 0:CNN_MREAD) the batch's products' gradients, by sample
+    real(sp), allocatable       :: gtmpl(:)            !< (ntmpl) the templates' gradient summed over the batch
     type(hhcnn_profile)         :: prof
     logical                     :: exists    = .false.
   contains
@@ -330,7 +330,7 @@ contains
     !> the next uniform variate in (0,1) of a Lehmer generator (modulus 2^31 - 1, no overflow in int64)
     real(dp) function lehmer_uniform( state )
         integer(int64), intent(inout) :: state
-        integer(int64), parameter     :: M = 2147483647_int64, A = 48271_int64
+        integer(int64), parameter :: M = 2147483647_int64, A = 48271_int64
         state = modulo(state * A, M)
         if( state == 0_int64 ) state = 1_int64
         lehmer_uniform = real(state,dp) / real(M,dp)
@@ -575,9 +575,9 @@ contains
         integer,  intent(in)    :: m, n, k, lda, ldb, ldc
         real(sp), intent(in)    :: a(lda,*), b(ldb,*)
         real(sp), intent(inout) :: c(ldc,*)
-        real(sp) :: at(CNN_LOOP_ROWS, k)
         real(sp), allocatable :: atw(:,:)
-        integer :: i0, nr, i, j, l
+        real(sp) :: at(CNN_LOOP_ROWS, k)
+        integer  :: i0, nr, i, j, l
         if( L_BLAS_TEAM_SAFE )then
             call sgemm('T', 'N', m, n, k, 1.0, a, lda, b, ldb, 0.0, c, ldc)
         else if( m < CNN_MATMUL_ROWS )then
@@ -1032,13 +1032,13 @@ contains
     !! for the templates' gradient (template_grads); it flows through each class's maximising rotation, or with the
     !! log-sum-exp readout through every rotation, with the rotation targets tq of classes tqc (loss_rot their loss)
     subroutine readout_backward( self, wk, gr, isample, loss_rot, tq, tqc )
-        class(hhcnn),   intent(inout)        :: self
-        type(cnn_work), intent(inout)        :: wk
-        type(cnn_grad), intent(inout)        :: gr
-        integer,        intent(in)           :: isample
-        real(dp),       intent(out)          :: loss_rot
-        real(sp),       optional, intent(in) :: tq(:,:)
-        integer,        optional, intent(in) :: tqc(:)
+        class(hhcnn),       intent(inout) :: self
+        type(cnn_work),     intent(inout) :: wk
+        type(cnn_grad),     intent(inout) :: gr
+        integer,            intent(in)    :: isample
+        real(dp),           intent(out)   :: loss_rot
+        real(sp), optional, intent(in)    :: tq(:,:)
+        integer, optional,  intent(in)    :: tqc(:)
         integer  :: cout, kb, part, p, n, kk, c, m, ic, r, nb, j, k, nl, ldt, jc, side
         real(sp) :: ds, inv_n, fr, fi
         real(dp) :: acc, dsc
@@ -1195,8 +1195,8 @@ contains
     subroutine init_templates( self, xrefs, g )
         class(hhcnn), intent(inout) :: self
         real(sp),     intent(in)    :: xrefs(self%pftsz, self%nk, 2, self%nclasses), g(self%nk)
-        real(sp),     allocatable   :: tmpl(:)
-        real(dp),     allocatable   :: sselfs(:)
+        real(sp), allocatable :: tmpl(:)
+        real(dp), allocatable :: sselfs(:)
         integer  :: ic, m, kb, n, ithr, nthr
         real(dp) :: sself, ssum
         nthr = 1
@@ -1282,14 +1282,14 @@ contains
     !! the rotation targets tq of classes tqc): the gradients accumulated into gr; the loss (the cross-entropy against t,
     !! plus the rotation targets' against the rotations' posteriors) returned
     subroutine backward_sample( self, wk, t, gr, loss, isample, tq, tqc )
-        class(hhcnn),   intent(inout)        :: self
-        type(cnn_work), intent(inout)        :: wk
-        real(sp),       intent(in)           :: t(self%nclasses)
-        type(cnn_grad), intent(inout)        :: gr
-        real(dp),       intent(out)          :: loss
-        integer,        intent(in)           :: isample
-        real(sp),       optional, intent(in) :: tq(:,:)
-        integer,        optional, intent(in) :: tqc(:)
+        class(hhcnn),       intent(inout) :: self
+        type(cnn_work),     intent(inout) :: wk
+        real(sp),           intent(in)    :: t(self%nclasses)
+        type(cnn_grad),     intent(inout) :: gr
+        real(dp),           intent(out)   :: loss
+        integer,            intent(in)    :: isample
+        real(sp), optional, intent(in)    :: tq(:,:)
+        integer, optional,  intent(in)    :: tqc(:)
         real(sp) :: s_norm(self%conv(1)%cout, self%nk), ysum(self%conv(1)%cout), wsum, gterm, gbar(-1:1)
         real(dp) :: loss_rot
         integer  :: b, cin, cout, nkin, nkout, npos, c, k, p, kk, ik, ia, r, q0, q1, pp0, kk0, pa0
@@ -1389,11 +1389,11 @@ contains
     !> the gradients of samples i0..i1 of the batch into chunk buffer ic, on thread ithr's workspace (with the rotation
     !! targets when given)
     subroutine grad_chunk( self, ic, ithr, i0, i1, x, g, side, t, tq, tqc )
-        class(hhcnn), intent(inout)        :: self
-        integer,      intent(in)           :: ic, ithr, i0, i1
-        real(sp),     intent(in)           :: x(self%pftsz, self%nk, 2, *), g(self%nk, *), side(*), t(self%nclasses, *)
-        real(sp),     optional, intent(in) :: tq(:,:,:)
-        integer,      optional, intent(in) :: tqc(:,:)
+        class(hhcnn),       intent(inout) :: self
+        integer,            intent(in)    :: ic, ithr, i0, i1
+        real(sp),           intent(in)    :: x(self%pftsz, self%nk, 2, *), g(self%nk, *), side(*), t(self%nclasses, *)
+        real(sp), optional, intent(in)    :: tq(:,:,:)
+        integer, optional,  intent(in)    :: tqc(:,:)
         real(dp) :: loss
         integer  :: i
         call self%zero_grad(self%gchunk(ic))
@@ -1413,13 +1413,13 @@ contains
     !! classes tqc(kq, n), 0 for none): chunks of chunk_size(n) computed in parallel into their own buffers, reduced in
     !! chunk order and one Adam step at rate lr with decoupled weight decay wd; the mean loss and the mode agreement
     subroutine train_batch( self, n, x, g, side, t, lr, wd, loss_mean, frac_mode, tq, tqc )
-        class(hhcnn), intent(inout)        :: self
-        integer,      intent(in)           :: n
-        real(sp),     intent(in)           :: x(self%pftsz, self%nk, 2, n), g(self%nk, n), side(n), t(self%nclasses, n)
-        real(sp),     intent(in)           :: lr, wd
-        real(sp),     intent(out)          :: loss_mean, frac_mode
-        real(sp),     optional, intent(in) :: tq(:,:,:)
-        integer,      optional, intent(in) :: tqc(:,:)
+        class(hhcnn),       intent(inout) :: self
+        integer,            intent(in)    :: n
+        real(sp),           intent(in)    :: x(self%pftsz, self%nk, 2, n), g(self%nk, n), side(n), t(self%nclasses, n)
+        real(sp),           intent(in)    :: lr, wd
+        real(sp),           intent(out)   :: loss_mean, frac_mode
+        real(sp), optional, intent(in)    :: tq(:,:,:)
+        integer, optional,  intent(in)    :: tqc(:,:)
         integer                 :: nchunks, ic, ithr, i0, i1, nthr, csz
         integer(timer_int_kind) :: t0
         if( present(tq) )then
@@ -1465,11 +1465,11 @@ contains
         integer,      intent(in)    :: nchunks, n
         real(sp),     intent(in)    :: lr, wd
         real(sp),     intent(out)   :: loss_mean, frac_mode
-        type(dw_set) :: acc(CNN_NBLK)
         real(dp), allocatable :: dwread(:,:)
-        real(dp) :: loss, scl, bc1, bc2, dscale
-        real(sp) :: scale1, mscale1, vscale1
-        integer  :: ic, b, nmode, j, is, i0, i1, nslice
+        type(dw_set) :: acc(CNN_NBLK)
+        real(dp)     :: loss, scl, bc1, bc2, dscale
+        real(sp)     :: scale1, mscale1, vscale1
+        integer      :: ic, b, nmode, j, is, i0, i1, nslice
         scl = 1.d0 / real(n,dp)
         self%adam_step = self%adam_step + 1
         bc1 = 1.d0 - real(ADAM_BETA1,dp)**self%adam_step

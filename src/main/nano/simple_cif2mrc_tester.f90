@@ -30,10 +30,10 @@ character(len=2), parameter :: ELEMENTS(NELEMENTS) = [character(len=2) :: &
 contains
 
     subroutine run_all_cif2mrc_tests
-        type(atoms) :: molecule
-        type(image) :: volume
         real,     pointer     :: rmat(:,:,:), density(:,:,:)
         real(dp), allocatable :: reference(:,:,:), error(:,:,:)
+        type(atoms)        :: molecule
+        type(image)        :: volume
         real(dp)           :: max_abs_error, rms_error, rel_sum_error, local_error
         real               :: smpd_out
         integer            :: ldim(3), nptcls, z, peak_actual(3), peak_reference(3), center(3), lo(3), hi(3)
@@ -141,11 +141,11 @@ contains
     end function expected_position
 
     subroutine build_analytical_reference( ldim, reference )
-        integer,  intent(in)               :: ldim(3)
+        integer,               intent(in)  :: ldim(3)
         real(dp), allocatable, intent(out) :: reference(:,:,:)
-        real(dp), parameter                :: C        = 2132.79_dp
-        real(dp), parameter                :: FOURPISQ = 4._dp * acos(-1._dp)**2
-        real(dp), parameter                :: BFAC     = 64._dp, CUTOFFSQ = 64._dp
+        real(dp), parameter :: C        = 2132.79_dp
+        real(dp), parameter :: FOURPISQ = 4._dp * acos(-1._dp)**2
+        real(dp), parameter :: BFAC     = 64._dp, CUTOFFSQ = 64._dp
         real(dp) :: a(5), b(5), aterm(5), xyz(3), r2
         integer  :: z, i, j, k
         allocate(reference(ldim(1), ldim(2), ldim(3)), source=0._dp)

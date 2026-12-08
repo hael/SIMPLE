@@ -26,8 +26,8 @@ contains
     !> n1 points around c1 and n2 around c2 with standard deviations sd(1:2) per axis, in that order
     subroutine two_blobs( X, n1, c1, n2, c2, sd )
         real(dp), allocatable, intent(out) :: X(:,:)
-        integer,  intent(in)               :: n1, n2
-        real(dp), intent(in)               :: c1(2), c2(2), sd(2)
+        integer,               intent(in)  :: n1, n2
+        real(dp),              intent(in)  :: c1(2), c2(2), sd(2)
         integer :: i
         allocate(X(n1+n2,2))
         do i = 1, n1 + n2

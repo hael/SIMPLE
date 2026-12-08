@@ -23,12 +23,12 @@ contains
         type(flex_lattice_volume), intent(inout) :: mean_vol
         type(fplane_type),         intent(in)    :: fpl1
         integer,                   intent(in)    :: nthr
+        real, allocatable :: rmatp_es(:,:,:), nrmp_es(:,:)
         type(oris) :: dirs_es
         type(ori)  :: o_es
-        real, allocatable :: rmatp_es(:,:,:), nrmp_es(:,:)
-        real     :: ca1, sa1
-        real(dp) :: t_bank0, t_bank1
-        integer  :: i, q, r, ir, id_es, ithr, jx_es, kx_es
+        real       :: ca1, sa1
+        real(dp)   :: t_bank0, t_bank1
+        integer    :: i, q, r, ir, id_es, ithr, jx_es, kx_es
         if( .not. fit%estep%l_pol_grid )then
             ! grid geometry from the first prepped plane: the identical derivation
             ! embed_accumulate_polar uses, so polar embed and polar E-step share
@@ -424,11 +424,11 @@ contains
         type(flex_probe_fit),    intent(inout) :: fits(nfits)
         type(flex_mean_ref),     intent(in)    :: means(nfits)
         integer,                 intent(in)    :: it_eff, nthr
-        type(fplane_type),       allocatable   :: fpls(:)
-        type(ori),               allocatable   :: orientations(:)
-        integer,                 allocatable   :: eo(:)
-        integer,                 allocatable   :: mrg_pinds(:), mrg_owner(:), mrg_row(:)
-        character(len=:),        allocatable   :: pfx, btag, ftag
+        type(fplane_type), allocatable :: fpls(:)
+        type(ori),         allocatable :: orientations(:)
+        integer,           allocatable :: eo(:)
+        integer,           allocatable :: mrg_pinds(:), mrg_owner(:), mrg_row(:)
+        character(len=:),  allocatable :: pfx, btag, ftag
         integer                 :: f, i, ithr, nmrg, ibatch, batchlims(2), batchsz, row, head(nfits), fmin
         real(timer_int_kind)    :: sec_read, sec_prep, sec_estep, sec_ins
         logical                 :: l_pcache

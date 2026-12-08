@@ -71,15 +71,15 @@ end type ctfparams
 
 ! type for CTF parameters
 type ctfvars
-    real    :: smpd    = 0.
-    real    :: kv      = 0.
-    real    :: cs      = 0.
-    real    :: wl      = 0.
-    real    :: amp_contr_const
-    real    :: dfx     = 0.
-    real    :: dfy     = 0.
-    real    :: angast  = 0.
-    real    :: phshift = 0. !< canonical additive CTF phase shift in [0,2pi), radians
+    real :: smpd    = 0.
+    real :: kv      = 0.
+    real :: cs      = 0.
+    real :: wl      = 0.
+    real :: amp_contr_const
+    real :: dfx     = 0.
+    real :: dfy     = 0.
+    real :: angast  = 0.
+    real :: phshift = 0. !< canonical additive CTF phase shift in [0,2pi), radians
 end type ctfvars
 
 type stats_struct
@@ -94,7 +94,7 @@ end type stats_struct
 !! (h*OSMPL_PAD_FAC, k*OSMPL_PAD_FAC); frlims are the padded limits the samples were taken from.
 type fplane_type
     complex, allocatable :: cmplx_plane(:,:)    !< Reconstruction numerator or whitened observation
-    real,    allocatable :: ctfsq_plane(:,:)    !< CTF normalization or squared forward transfer
+    real, allocatable    :: ctfsq_plane(:,:)    !< CTF normalization or squared forward transfer
     complex, allocatable :: transfer_plane(:,:) !< Optional forward transfer applied to model projections
     integer              :: frlims(3,2) = 0     !< Redundant (padded) Fourier limits
     real                 :: shconst(3)  = 0.    !< memoized constants for origin shifting
@@ -136,7 +136,7 @@ end type ptcl_ref
 
 type lp_crop_inf
     real    :: lp          = 0., smpd_crop=0., scale=1., trslim=0., frc_crit=0.
-    integer :: box_crop    = 0
+    integer :: box_crop = 0
     logical :: l_autoscale = .false., l_lpset=.false.
 end type lp_crop_inf
 
@@ -146,7 +146,7 @@ end type lp_crop_inf
 type class_sample
     integer              :: clsind = 0, pop = 0, nsample = 0, group = 0
     integer, allocatable :: pinds(:)
-    real,    allocatable :: ccs(:)
+    real, allocatable    :: ccs(:)
 end type class_sample
 
 type :: sigma_array

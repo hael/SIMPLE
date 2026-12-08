@@ -339,13 +339,13 @@ contains
     !! their name (10 after 2), with the final set last, whatever order the folder lists them in
     subroutine test_sets_taken_in_order()
         class(stream_stage_pool2D), allocatable :: stage
+        character(len=*),           parameter   :: EXPECTED(4) = [character(len=24) :: '00002.simple', '00003.simple',&
+            &'00010.simple', 'sieve_final_c3_f3.simple']
         type(cmdline)      :: cline
         type(string)       :: cwd_saved, root, cwd, set_any, names(4)
         type(rec_iterator) :: it
         type(chunk_rec)    :: crec
-        character(len=*), parameter :: EXPECTED(4) = [character(len=24) :: '00002.simple', '00003.simple',&
-            &'00010.simple', 'sieve_final_c3_f3.simple']
-        integer :: nfail0, i
+        integer            :: nfail0, i
         allocate(stage)
         write(*,'(A)') 'test_sets_taken_in_order'
         nfail0 = tests_failed
@@ -684,15 +684,15 @@ contains
     !> one status message per call, with the stage name, the particles imported and the mask
     subroutine test_send_status()
         class(stream_stage_pool2D), allocatable :: stage
+        character(len=:),           allocatable :: buffer
         type(cmdline)                    :: cline
         type(stream_pipe)                :: reader
         type(gui_metadata_stream_pool2D) :: status
-        character(len=:), allocatable :: buffer
-        type(string)   :: cwd_saved, root, stage_name
-        integer(c_int) :: fds(2)
-        integer        :: nfail0, meta_type, iter, nimported, naccepted, nrejected, tlast, mskdiam
-        real           :: mskscale, res
-        logical        :: l_assigned, l_user_input
+        type(string)                     :: cwd_saved, root, stage_name
+        integer(c_int)                   :: fds(2)
+        integer                          :: nfail0, meta_type, iter, nimported, naccepted, nrejected, tlast, mskdiam
+        real                             :: mskscale, res
+        logical                          :: l_assigned, l_user_input
         allocate(stage)
         write(*,'(A)') 'test_send_status'
         nfail0 = tests_failed
@@ -731,14 +731,14 @@ contains
     !! file and no tiles
     subroutine test_send_snapshot()
         class(stream_stage_pool2D), allocatable :: stage
+        character(len=:),           allocatable :: buffer
         type(cmdline)                      :: cline
         type(stream_pipe)                  :: reader
         type(gui_metadata_stream_snapshot) :: snapshot
-        character(len=:), allocatable :: buffer
-        type(string)   :: cwd_saved, root, fname
-        integer(c_int) :: fds(2)
-        integer        :: nfail0, meta_type, id, nptcls, stime, ncavgs
-        logical        :: l_assigned
+        type(string)                       :: cwd_saved, root, fname
+        integer(c_int)                     :: fds(2)
+        integer                            :: nfail0, meta_type, id, nptcls, stime, ncavgs
+        logical                            :: l_assigned
         allocate(stage)
         write(*,'(A)') 'test_send_snapshot'
         nfail0 = tests_failed
@@ -886,7 +886,7 @@ contains
     ! averages' entry with the sieve's mask diameter (and sieve_final=yes when @p l_final); returns
     ! its absolute path
     function write_sieved_set( id, nptcls_mic, nrejected, l_final ) result( fname )
-        integer, intent(in)           :: id, nptcls_mic(:)
+        integer,           intent(in) :: id, nptcls_mic(:)
         integer, optional, intent(in) :: nrejected
         logical, optional, intent(in) :: l_final
         type(string)     :: fname

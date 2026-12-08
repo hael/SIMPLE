@@ -35,29 +35,29 @@ private
 
 ! Convenience type to handle real/reciprocal domain individual slice/cavg pointers
 type :: matrix_ptrs
-    real(kind=c_float),            pointer :: r(:,:) => null()
+    real(kind=c_float), pointer            :: r(:,:) => null()
     complex(kind=c_float_complex), pointer :: c(:,:) => null()
     logical                                :: ft     = .false.
 end type matrix_ptrs
 
 ! To handle sets of cavgs Fourier images & CTF^2
 type :: stack
-    type(c_ptr)                                :: p           = c_null_ptr ! allocation pointer
-    type(c_ptr)                                :: plan_fwd    = c_null_ptr ! forward plan
-    type(c_ptr)                                :: plan_bwd    = c_null_ptr ! backward plan
-    type(ftiter)                               :: fit                      ! convenience fourier iterator
-    type(kbinterpol)                           :: kbwin                    ! shared 2D KB interpolation kernel
-    real(kind=c_float),            pointer     :: rmat(:,:,:) => null()    ! pointer to real cavgs array
-    complex(kind=c_float_complex), pointer     :: cmat(:,:,:) => null()    ! pointer to complex cavgs array
-    type(matrix_ptrs),             allocatable :: slices(:)                ! pointers to individual slices/cavgs
-    real,                          allocatable :: ctfsq(:,:,:)             ! CTF^2 array
-    real,                          allocatable :: soft_mask(:,:)           ! convenience soft mask
-    logical,                       allocatable :: nyq_mask(:,:)            ! convenience resolution mask
-    integer                                    :: ldim(2)     = 0          ! slice dimension
-    integer                                    :: rshape(2)   = 0          ! slice real space physical dimensions
-    integer                                    :: cshape(2)   = 0          ! slice complex physical dimensions
-    integer                                    :: flims(3,2)  = 0          ! slice non-redundant Fourier limits
-    integer                                    :: nslices     = 0          ! # of slices/cavgs
+    type(c_ptr)                            :: p           = c_null_ptr ! allocation pointer
+    type(c_ptr)                            :: plan_fwd    = c_null_ptr ! forward plan
+    type(c_ptr)                            :: plan_bwd    = c_null_ptr ! backward plan
+    type(ftiter)                           :: fit                      ! convenience fourier iterator
+    type(kbinterpol)                       :: kbwin                    ! shared 2D KB interpolation kernel
+    real(kind=c_float), pointer            :: rmat(:,:,:) => null()    ! pointer to real cavgs array
+    complex(kind=c_float_complex), pointer :: cmat(:,:,:) => null()    ! pointer to complex cavgs array
+    type(matrix_ptrs), allocatable         :: slices(:)                ! pointers to individual slices/cavgs
+    real, allocatable                      :: ctfsq(:,:,:)             ! CTF^2 array
+    real, allocatable                      :: soft_mask(:,:)           ! convenience soft mask
+    logical, allocatable                   :: nyq_mask(:,:)            ! convenience resolution mask
+    integer                                :: ldim(2)     = 0          ! slice dimension
+    integer                                :: rshape(2)   = 0          ! slice real space physical dimensions
+    integer                                :: cshape(2)   = 0          ! slice complex physical dimensions
+    integer                                :: flims(3,2)  = 0          ! slice non-redundant Fourier limits
+    integer                                :: nslices     = 0          ! # of slices/cavgs
   contains
     procedure          :: new_stack
     procedure          :: zero, zero_slice
@@ -79,11 +79,11 @@ end type stack
 
 ! To handle even, odd & merged cavgs
 type cavgs_set
-    type(stack)        :: even               !< even cavgs
-    type(stack)        :: odd                !< odd cavgs
-    type(stack)        :: merged             !< merged cavgs
-    integer            :: ldim(2)    = 0     !< real dimensions
-    integer            :: ncls       = 0     !< # of cavgs
+    type(stack) :: even        !< even cavgs
+    type(stack) :: odd         !< odd cavgs
+    type(stack) :: merged      !< merged cavgs
+    integer     :: ldim(2) = 0 !< real dimensions
+    integer     :: ncls    = 0 !< # of cavgs
   contains
     procedure          :: new_set
     procedure          :: zero_set
@@ -93,14 +93,14 @@ end type cavgs_set
 
 ! To hande particle metadata
 type ptcl_record
-    type(ctf)          :: tfun               !< transfer function
-    type(ctfparams)    :: ctfparams          !< CTF parameters
-    real               :: e3         = 0.0   !< in-plane rotations
-    real               :: shift(2)   = 0.0   !< rotational origin shift
-    integer            :: pind       = 0     !< particle index
-    integer            :: eo         = -1    !< even is 0, odd is 1, default is -1
-    integer            :: class      = 0     !< class assignment
-    integer            :: ind_in_stk = 0     !< index in stack
+    type(ctf)       :: tfun             !< transfer function
+    type(ctfparams) :: ctfparams        !< CTF parameters
+    real            :: e3         = 0.0 !< in-plane rotations
+    real            :: shift(2)   = 0.0 !< rotational origin shift
+    integer         :: pind       = 0   !< particle index
+    integer         :: eo         = -1  !< even is 0, odd is 1, default is -1
+    integer         :: class      = 0   !< class assignment
+    integer         :: ind_in_stk = 0   !< index in stack
 end type ptcl_record
 
 ! Module constantsvariables
@@ -145,9 +145,9 @@ interface
     !
 
     module subroutine new_stack( self, ldim, nslices, alloc_ctfsq )
-        class(stack), intent(inout)        :: self
-        integer,      intent(in)           :: ldim(2), nslices
-        logical,      optional, intent(in) :: alloc_ctfsq
+        class(stack),      intent(inout) :: self
+        integer,           intent(in)    :: ldim(2), nslices
+        logical, optional, intent(in)    :: alloc_ctfsq
     end subroutine new_stack
 
     module subroutine zero( self, ft )
@@ -246,11 +246,11 @@ interface
     end subroutine add_invnoisepower2rho
 
     module subroutine stack_accumulate_fplane( self, e3, fpl, islice, weight )
-        class(stack),      intent(inout)        :: self
-        real,              intent(in)           :: e3
-        type(fplane_type), intent(in)           :: fpl
-        integer,           intent(in)           :: islice
-        real,              optional, intent(in) :: weight
+        class(stack),      intent(inout) :: self
+        real,              intent(in)    :: e3
+        type(fplane_type), intent(in)    :: fpl
+        integer,           intent(in)    :: islice
+        real, optional,    intent(in)    :: weight
     end subroutine stack_accumulate_fplane
 
     module subroutine kill_stack( self )
@@ -263,15 +263,15 @@ interface
 
     module subroutine cavger_new( params, build )
         class(parameters), target, intent(inout) :: params
-        class(builder),    target, intent(inout) :: build
+        class(builder), target,    intent(inout) :: build
     end subroutine cavger_new
 
     ! Book-keeping & metadata
 
     module subroutine cavger_transf_oridat( nptcls, pinds, updated_only )
         use simple_sp_project, only: sp_project
-        integer, intent(in)           :: nptcls
-        integer, intent(in)           :: pinds(nptcls)
+        integer,           intent(in) :: nptcls
+        integer,           intent(in) :: pinds(nptcls)
         logical, optional, intent(in) :: updated_only
     end subroutine cavger_transf_oridat
 
@@ -284,7 +284,7 @@ interface
     ! Restoration
 
     module subroutine cavger_init_online( maxbatchsz, cropped_ptcls )
-        integer, intent(in)           :: maxbatchsz
+        integer,           intent(in) :: maxbatchsz
         logical, optional, intent(in) :: cropped_ptcls
     end subroutine cavger_init_online
 
@@ -292,12 +292,12 @@ interface
     end subroutine cavger_dealloc_online
 
     module subroutine cavger_update_sums( nptcls, ptcl_imgs, ts_sum, wall_region, ent_n, ent_e3, ent_w )
-        integer,      intent(in)              :: nptcls
-        class(image), intent(inout)           :: ptcl_imgs(nptcls)
-        real(dp),     optional, intent(inout) :: ts_sum, wall_region
-        integer,      optional, intent(in)    :: ent_n(:)    !< per batch particle the in-plane entries it is summed at (0: its committed pose)
-        real,         optional, intent(in)    :: ent_e3(:,:) !< (entry, batch particle) the entries' angles, degrees
-        real,         optional, intent(in)    :: ent_w(:,:)  !< (entry, batch particle) their weights, summing to 1 per particle
+        integer,            intent(in)    :: nptcls
+        class(image),       intent(inout) :: ptcl_imgs(nptcls)
+        real(dp), optional, intent(inout) :: ts_sum, wall_region
+        integer, optional,  intent(in)    :: ent_n(:)    !< per batch particle the in-plane entries it is summed at (0: its committed pose)
+        real, optional,     intent(in)    :: ent_e3(:,:) !< (entry, batch particle) the entries' angles, degrees
+        real, optional,     intent(in)    :: ent_w(:,:)  !< (entry, batch particle) their weights, summing to 1 per particle
     end subroutine cavger_update_sums
 
     module subroutine run_all_cavger_insert_tests()
@@ -366,19 +366,19 @@ interface
         &keep_ft, gridcorr)
         use simple_sp_project,          only: sp_project
         use simple_memoize_ft_maps
-        class(parameters), target, intent(in)                   :: params
-        class(builder),    target, intent(inout)                :: build
-        class(sp_project), intent(inout)                        :: spproj
-        character(len=*),  intent(in)                           :: oritype
-        integer,           intent(in)                           :: icls
-        type(image),       allocatable, intent(inout)           :: timgs(:)
-        integer,           allocatable, intent(inout)           :: pinds(:)
-        logical,           optional, intent(in)                 :: phflip
-        type(image),       optional, intent(inout)              :: cavg
-        type(image),       optional, allocatable, intent(inout) :: imgs_ori(:)
-        integer,           optional, intent(in)                 :: pinds_in(:)
-        logical,           optional, intent(in)                 :: keep_ft
-        type(image),       optional, intent(inout)              :: gridcorr
+        class(parameters), target,          intent(in)    :: params
+        class(builder), target,             intent(inout) :: build
+        class(sp_project),                  intent(inout) :: spproj
+        character(len=*),                   intent(in)    :: oritype
+        integer,                            intent(in)    :: icls
+        type(image), allocatable,           intent(inout) :: timgs(:)
+        integer, allocatable,               intent(inout) :: pinds(:)
+        logical, optional,                  intent(in)    :: phflip
+        type(image), optional,              intent(inout) :: cavg
+        type(image), optional, allocatable, intent(inout) :: imgs_ori(:)
+        integer, optional,                  intent(in)    :: pinds_in(:)
+        logical, optional,                  intent(in)    :: keep_ft
+        type(image), optional,              intent(inout) :: gridcorr
     end subroutine transform_ptcls
 
 end interface

@@ -16,12 +16,12 @@ type :: stream_http_communicator
     type(string)              :: checksum
     type(string)              :: tmp_recv
     type(string)              :: tmp_send
-    integer                   :: id        = 0
-    integer                   :: bg_pid    = 0
+    integer                   :: id     = 0
+    integer                   :: bg_pid = 0
     integer                   :: bg_pipe(2)
-    logical                   :: active    = .false.
-    logical                   :: exit      = .false.
-    logical                   :: stop      = .false.
+    logical                   :: active = .false.
+    logical                   :: exit   = .false.
+    logical                   :: stop   = .false.
     type(json_core)           :: json
     type(json_value), pointer :: job_json, heartbeat_json, update_arguments
  contains
@@ -56,10 +56,10 @@ contains
     ! LIFECYCLE
 
     subroutine create(self, jobid, url, name)
-        class(stream_http_communicator), intent(inout)        :: self
-        character(*),                    intent(in)           :: url
-        character(*),                    optional, intent(in) :: name
-        integer,                         intent(in)           :: jobid
+        class(stream_http_communicator), intent(inout) :: self
+        character(*),                    intent(in)    :: url
+        character(*), optional,          intent(in)    :: name
+        integer,                         intent(in)    :: jobid
         character(len=STDLEN) :: l_name
         ! initialize dynamicstrings
         self%url       = ""
@@ -84,7 +84,7 @@ contains
 
     subroutine term(self)
         class(stream_http_communicator), intent(inout) :: self
-        type(json_value),                pointer       :: jobstats_json
+        type(json_value), pointer :: jobstats_json
         integer :: file_unit, stat
         if( .not.self%active ) return
         call self%json%add(self%job_json, "terminate", .true.)
@@ -110,8 +110,8 @@ contains
 
     subroutine send_heartbeat(self)
         class(stream_http_communicator), intent(inout) :: self
-        type(json_value),                pointer       :: heartbeat_json
-        character(kind=CK,len=:),        allocatable   :: heartbeat_json_str
+        type(json_value),         pointer     :: heartbeat_json
+        character(kind=CK,len=:), allocatable :: heartbeat_json_str
         if(self%active) then
             call self%json%create_object(heartbeat_json,'')
             call self%json%add(heartbeat_json, "jobid",     self%id)
@@ -123,7 +123,7 @@ contains
 
     subroutine send_jobstats(self)
         class(stream_http_communicator), intent(inout) :: self
-        type(json_value),                pointer       :: jobstats_json
+        type(json_value), pointer :: jobstats_json
         integer :: file_unit, stat
         if(self%active) then
             call self%json%create_object(jobstats_json,'')
@@ -149,7 +149,7 @@ contains
 
     subroutine background_heartbeat(self)
         class(stream_http_communicator), intent(inout) :: self
-        character,                       target        :: rcv, snd
+        character, target :: rcv, snd
         integer :: rc, i
         if(.not. self%active) return ! this process isn't communicating with nice
         ! create pipe
@@ -198,7 +198,7 @@ contains
 
     subroutine join_background_heartbeat(self)
         class(stream_http_communicator), intent(inout) :: self
-        character,                       target        :: rcv, snd
+        character, target :: rcv, snd
         integer :: pid, rc
         if(.not. self%active) return ! this process isn't communicating with nice
         snd = 'T'
@@ -220,9 +220,9 @@ contains
     end subroutine join_background_heartbeat
 
     subroutine curl_request(self, data)
-        class(stream_http_communicator), intent(inout)        :: self
-        character(*),                    optional, intent(in) :: data
-        type(json_value),                pointer              :: response_json => null()
+        class(stream_http_communicator), intent(inout) :: self
+        character(*), optional,          intent(in)    :: data
+        type(json_value), pointer :: response_json => null()
         type(string) :: cmd, buf
         integer      :: file_unit, stat
         logical      :: found, terminate, valid_json
@@ -283,10 +283,10 @@ contains
 
     function evaluate_checksum(self)
         class(stream_http_communicator), intent(inout) :: self
-        character(len=512) :: buf
         character(len=:), allocatable :: cmd
-        integer :: file_unit, stat
-        logical :: evaluate_checksum
+        character(len=512) :: buf
+        integer            :: file_unit, stat
+        logical            :: evaluate_checksum
         cmd = 'md5sum ' // self%tmp_send%to_char() // ' >> ' // self%tmp_recv%to_char()
         call execute_command_line(cmd, exitstat=stat)
         if (stat /= 0) then
@@ -397,8 +397,8 @@ contains
     end subroutine add_to_json_char
 
     subroutine add_to_json_jval( self, jval )
-        class(stream_http_communicator), intent(inout)       :: self
-        type(json_value),                pointer, intent(in) :: jval
+        class(stream_http_communicator), intent(inout) :: self
+        type(json_value), pointer,       intent(in)    :: jval
         call self%json%add(self%job_json, jval)
     end subroutine add_to_json_jval
 
@@ -434,10 +434,10 @@ contains
     end subroutine get_json_arg_dp
 
     subroutine get_json_arg_char( self, key, str, found )
-        class(stream_http_communicator), intent(inout)              :: self
-        character(len=*),                intent(in)                 :: key
-        character(kind=CK,len=:),        allocatable, intent(inout) :: str
-        logical,                         intent(out)                :: found
+        class(stream_http_communicator),       intent(inout) :: self
+        character(len=*),                      intent(in)    :: key
+        character(kind=CK,len=:), allocatable, intent(inout) :: str
+        logical,                               intent(out)   :: found
         call self%json%get(self%update_arguments, trim(key), str, found)
     end subroutine get_json_arg_char
 
@@ -450,10 +450,10 @@ contains
     end subroutine get_json_arg_logical
 
     subroutine get_json_arg_int_arr( self, key, iarr, found )
-        class(stream_http_communicator), intent(inout)              :: self
-        character(len=*),                intent(in)                 :: key
-        integer,                         allocatable, intent(inout) :: iarr(:)
-        logical,                         intent(out)                :: found
+        class(stream_http_communicator), intent(inout) :: self
+        character(len=*),                intent(in)    :: key
+        integer, allocatable,            intent(inout) :: iarr(:)
+        logical,                         intent(out)   :: found
         if( allocated(iarr) ) deallocate(iarr)
         call self%json%get(self%update_arguments, trim(key), iarr, found)
     end subroutine get_json_arg_int_arr

@@ -21,21 +21,21 @@ public :: wave_multislice
 type :: wave_multislice
     private
     integer              :: nat = 0, R = 0, rl = 0, n = 0, osf = 0, kappa = 0, kseg = 0, nseg = 0
-    complex              :: c   = cmplx(0.,0.)
-    type(wave_imaging)   :: wimg                   !< the lens and detector of the exit wave
-    type(wave_field)     :: fpsi                   !< the wave
-    type(wave_field)     :: fw                     !< work field (transmissions, tangents, cotangents)
-    complex, allocatable :: prop(:,:)              !< one-section propagator on the fine grid, FFT order
-    complex, allocatable :: pmid(:,:)              !< exit to midplane
-    complex, allocatable :: ck(:,:,:)              !< the wave entering each segment
-    complex, allocatable :: segp(:,:,:)            !< a segment's waves after each transmission
-    complex, allocatable :: segt(:,:,:)            !< a segment's transmissions
+    complex              :: c = cmplx(0.,0.)
+    type(wave_imaging)   :: wimg        !< the lens and detector of the exit wave
+    type(wave_field)     :: fpsi        !< the wave
+    type(wave_field)     :: fw          !< work field (transmissions, tangents, cotangents)
+    complex, allocatable :: prop(:,:)   !< one-section propagator on the fine grid, FFT order
+    complex, allocatable :: pmid(:,:)   !< exit to midplane
+    complex, allocatable :: ck(:,:,:)   !< the wave entering each segment
+    complex, allocatable :: segp(:,:,:) !< a segment's waves after each transmission
+    complex, allocatable :: segt(:,:,:) !< a segment's transmissions
     complex, allocatable :: dpsi(:,:), tt(:,:), sj(:,:)
-    integer, allocatable :: order(:)               !< the sections in the beam's order
+    integer, allocatable :: order(:)    !< the sections in the beam's order
     ! the sections' spectra along l and z: zs(1:nat,-R:R,-R:R), transformed along the first dimension
     type(c_ptr)                                   :: zs_ptr    = c_null_ptr, zd_ptr = c_null_ptr, plan_bwd = c_null_ptr, plan_fwd = c_null_ptr
-    complex(c_float_complex), pointer, contiguous :: zs(:,:,:) => null()   !< of the point forward stored
-    complex(c_float_complex), pointer, contiguous :: zd(:,:,:) => null()   !< of a direction or of the cotangents
+    complex(c_float_complex), pointer, contiguous :: zs(:,:,:) => null() !< of the point forward stored
+    complex(c_float_complex), pointer, contiguous :: zd(:,:,:) => null() !< of a direction or of the cotangents
     logical                                       :: l_optics  = .false., l_point = .false.
   contains
     procedure          :: new
@@ -57,9 +57,9 @@ contains
 
     !> nat the native box (even), osf the oversampling of the fine grid
     subroutine new( self, nat, osf )
-        class(wave_multislice),   intent(inout) :: self
-        integer,                  intent(in)    :: nat, osf
-        complex(c_float_complex), pointer       :: zin(:), zout(:)
+        class(wave_multislice), intent(inout) :: self
+        integer,                intent(in)    :: nat, osf
+        complex(c_float_complex), pointer :: zin(:), zout(:)
         integer(c_size_t) :: nz
         integer(c_int)    :: dims(1), emb(1)
         call self%kill
@@ -151,7 +151,7 @@ contains
         class(wave_multislice), intent(inout) :: self
         complex,                intent(in)    :: cube(-self%R:self%R,-self%R:self%R,-self%rl:self%rl)
         complex,                intent(out)   :: ihat(-self%R:self%R,-self%R:self%R)
-        complex,                pointer       :: psi(:,:), w(:,:)
+        complex, pointer :: psi(:,:), w(:,:)
         integer :: js
         if( .not. self%l_optics ) THROW_HARD('set_optics has not been called; wave_multislice%forward')
         psi => self%fpsi%ptr()
@@ -174,7 +174,7 @@ contains
         class(wave_multislice), intent(inout) :: self
         complex,                intent(in)    :: dcube(-self%R:self%R,-self%R:self%R,-self%rl:self%rl)
         complex,                intent(out)   :: dihat(-self%R:self%R,-self%R:self%R)
-        complex,                pointer       :: psi(:,:), w(:,:)
+        complex, pointer :: psi(:,:), w(:,:)
         integer :: js
         if( .not. self%l_point ) THROW_HARD('forward has not been called; wave_multislice%linearize')
         psi => self%fpsi%ptr()
@@ -207,7 +207,7 @@ contains
         class(wave_multislice), intent(inout) :: self
         complex,                intent(in)    :: q(-self%R:self%R,-self%R:self%R)
         complex,                intent(out)   :: dcube_adj(-self%R:self%R,-self%R:self%R,-self%rl:self%rl)
-        complex,                pointer       :: psi(:,:), w(:,:)
+        complex, pointer :: psi(:,:), w(:,:)
         integer :: sg, ja, jb, js, ii
         if( .not. self%l_point ) THROW_HARD('forward has not been called; wave_multislice%adjoint')
         psi => self%fpsi%ptr()
@@ -255,9 +255,9 @@ contains
     !! (ZS_POINT) or zd (ZS_DIR): the l axis stored at index mod(l,nat)+1 with the factor (-1)^l of the shift by
     !! nat/2, transformed backward
     subroutine cube_to_sections( self, cube, which )
-        class(wave_multislice),   intent(inout)       :: self
-        complex,                  intent(in)          :: cube(-self%R:self%R,-self%R:self%R,-self%rl:self%rl)
-        integer,                  intent(in)          :: which
+        class(wave_multislice), intent(inout) :: self
+        complex,                intent(in)    :: cube(-self%R:self%R,-self%R:self%R,-self%rl:self%rl)
+        integer,                intent(in)    :: which
         complex(c_float_complex), pointer, contiguous :: z(:,:,:)
         integer :: h, k, l
         if( which == ZS_POINT )then
@@ -313,7 +313,7 @@ contains
         class(wave_field), intent(inout) :: field
         complex,           intent(in)    :: p(:,:)
         logical,           intent(in)    :: l_conj
-        complex,           pointer       :: f(:,:)
+        complex, pointer :: f(:,:)
         f => field%ptr()
         call field%fwd
         if( l_conj )then

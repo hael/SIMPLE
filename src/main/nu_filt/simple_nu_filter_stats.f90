@@ -7,8 +7,8 @@ implicit none
 contains
 
     module subroutine pack_filtmap_lowpass_limits( lowpass_vals, mask )
-        real,    allocatable, intent(inout) :: lowpass_vals(:)
-        logical, optional, intent(in)       :: mask(:,:,:)
+        real, allocatable, intent(inout) :: lowpass_vals(:)
+        logical, optional, intent(in)    :: mask(:,:,:)
         integer :: i, j, k, imask, nvals, ival
         if( .not.allocated(filtmap) ) THROW_HARD('filtmap not allocated; run optimize_nu_cutoff_finds before pack_filtmap_lowpass_limits')
         call require_valid_stats_mask(mask, 'pack_filtmap_lowpass_limits')
@@ -38,10 +38,10 @@ contains
     end subroutine pack_filtmap_lowpass_limits
 
     module subroutine calc_filtmap_lowpass_stats( statvars, mask )
-        type(stats_struct), intent(out)          :: statvars
-        logical,            optional, intent(in) :: mask(:,:,:)
-        integer,            allocatable          :: counts(:)
-        real,               allocatable          :: percentages(:)
+        type(stats_struct), intent(out) :: statvars
+        logical, optional,  intent(in)  :: mask(:,:,:)
+        integer, allocatable :: counts(:)
+        real,    allocatable :: percentages(:)
         integer  :: icut, nselected, pos1, pos2
         real(dp) :: lp_dp, nr_dp, sum_dp, sumsq_dp, var_dp
         if( .not.allocated(filtmap) ) THROW_HARD('filtmap not allocated; run optimize_nu_cutoff_finds before calc_filtmap_lowpass_stats')
@@ -73,9 +73,9 @@ contains
     end subroutine calc_filtmap_lowpass_stats
 
     module subroutine calc_filtmap_lowpass_histogram( counts, percentages, mask )
-        integer, intent(out)          :: counts(:)
-        real,    intent(out)          :: percentages(:)
-        logical, optional, intent(in) :: mask(:,:,:)
+        integer,           intent(out) :: counts(:)
+        real,              intent(out) :: percentages(:)
+        logical, optional, intent(in)  :: mask(:,:,:)
         integer :: i, j, k, imask, icut, nselected
         if( .not.allocated(filtmap)                 ) THROW_HARD('filtmap not allocated; run optimize_nu_cutoff_finds before calc_filtmap_lowpass_histogram')
         if( .not.allocated(cutoff_finds)            ) THROW_HARD('cutoff_finds not allocated; run setup_nu_dmats before calc_filtmap_lowpass_histogram')
@@ -123,13 +123,13 @@ contains
     !! min_signal_pct of the signal voxels (assigned minus the background clamp, returned in n_signal).
     module real function get_nu_filtmap_finest_selected_lp( mask, min_assigned_pct, min_signal_pct, n_signal )
         logical, optional, intent(in)  :: mask(:,:,:)
-        real,    optional, intent(in)  :: min_assigned_pct
-        real,    optional, intent(in)  :: min_signal_pct
+        real, optional,    intent(in)  :: min_assigned_pct
+        real, optional,    intent(in)  :: min_signal_pct
         integer, optional, intent(out) :: n_signal
-        real :: min_pct
         integer, allocatable :: counts(:)
         real,    allocatable :: percentages(:), label_lps(:)
         logical, allocatable :: visited(:)
+        real    :: min_pct
         integer :: ilabel, pick, n_assigned, needed, cum, n_sig
         if( .not.allocated(filtmap) )then
             THROW_HARD('filtmap not allocated; run optimize_nu_cutoff_finds before get_nu_filtmap_finest_selected_lp')
@@ -184,11 +184,11 @@ contains
 
     module subroutine print_filtmap_lowpass_histogram( mask )
         logical, optional, intent(in) :: mask(:,:,:)
-        integer, allocatable          :: counts(:)
-        real,    allocatable          :: percentages(:)
+        integer,          allocatable :: counts(:)
+        real,             allocatable :: percentages(:)
+        character(len=:), allocatable :: lps, pcts
         integer          :: icut
         character(len=7) :: cell
-        character(len=:), allocatable :: lps, pcts
         if( .not.allocated(cutoff_finds) ) THROW_HARD('cutoff_finds not allocated; run setup_nu_dmats before print_filtmap_lowpass_histogram')
         if( .not.nu_l_report ) return
         allocate(counts(size(cutoff_finds)), percentages(size(cutoff_finds)))
@@ -231,12 +231,12 @@ contains
 
     module subroutine analyze_filtmap_neighbor_continuity( mask )
         logical, optional, intent(in) :: mask(:,:,:)
+        integer, allocatable :: stepdiff_counts(:)
         integer :: i, j, k, di, dj, dk, ni, nj, nk
         integer :: lp_i, lp_j, step_diff, n_penalized_neighbors
         integer :: n_total_neighbor_pairs, n_transition_pairs, n_voxels_with_penalized_jump, nx, ny, nz, ii
         integer :: thresh, n_analyzed, n_identical_pairs, n_one_step_pairs, n_penalized_jump_pairs
         integer :: max_step_diff
-        integer, allocatable :: stepdiff_counts(:)
         real    :: coord_i, coord_j, pct, pct_vox, pct_transitions, pct_penalized
         logical :: l_count_pair
         if( .not.allocated(filtmap)      ) THROW_HARD('filtmap not allocated; run optimize_nu_cutoff_finds before analyze_filtmap_neighbor_continuity')
@@ -379,7 +379,7 @@ contains
     module subroutine fill_nu_local_resolution_map( resmap, labels )
         class(image),                intent(inout) :: resmap
         integer(kind=NU_LABEL_KIND), intent(in)    :: labels(:,:,:)
-        real(kind=c_float),          pointer       :: rmat(:,:,:)
+        real(kind=c_float), pointer :: rmat(:,:,:)
         real    :: lp_angstrom
         integer :: i, j, k, imask, ilabel
         if( .not.allocated(cutoff_finds) ) &
@@ -404,9 +404,9 @@ contains
     end subroutine fill_nu_local_resolution_map
 
     module subroutine write_nu_local_resolution_map( fname, mask )
-        class(string),      intent(in)           :: fname
-        logical,            optional, intent(in) :: mask(:,:,:)
-        real(kind=c_float), pointer              :: rmat(:,:,:)
+        class(string),     intent(in) :: fname
+        logical, optional, intent(in) :: mask(:,:,:)
+        real(kind=c_float), pointer :: rmat(:,:,:)
         type(image) :: resmap
         real        :: lp_angstrom
         integer     :: i, j, k, ilabel, n_written
@@ -449,8 +449,8 @@ contains
     end subroutine write_nu_local_resolution_map
 
     subroutine require_valid_stats_mask( mask, caller )
-        logical,          optional, intent(in) :: mask(:,:,:)
-        character(len=*), intent(in)           :: caller
+        logical, optional, intent(in) :: mask(:,:,:)
+        character(len=*),  intent(in) :: caller
         if( present(mask) )then
             if( .not.allocated(filtmap) ) THROW_HARD('filtmap not allocated; '//caller)
             if( any(shape(mask) /= shape(filtmap)) ) THROW_HARD('mask shape mismatch in '//caller)
@@ -463,7 +463,7 @@ contains
 
     logical function active_nu_mask_at( mask, i, j, k )
         logical, optional, intent(in) :: mask(:,:,:)
-        integer, intent(in)           :: i, j, k
+        integer,           intent(in) :: i, j, k
         if( present(mask) )then
             active_nu_mask_at = mask(i,j,k)
             if( allocated(nu_lmask) ) active_nu_mask_at = active_nu_mask_at .and. nu_lmask(i,j,k)

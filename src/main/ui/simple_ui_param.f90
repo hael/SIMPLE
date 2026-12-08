@@ -38,11 +38,11 @@ end type ui_param
 contains
 
     subroutine set_param_1( self, key, keytype, label, help, placeholder, required, default_value, choices )
-        class(ui_param),  intent(inout)        :: self
-        character(len=*), intent(in)           :: key, keytype, label, help, placeholder
-        logical,          intent(in)           :: required
-        real,             intent(in)           :: default_value
-        type(ui_choice),  optional, intent(in) :: choices(:)
+        class(ui_param),           intent(inout) :: self
+        character(len=*),          intent(in)    :: key, keytype, label, help, placeholder
+        logical,                   intent(in)    :: required
+        real,                      intent(in)    :: default_value
+        type(ui_choice), optional, intent(in)    :: choices(:)
         self%key         = trim(key)
         self%keytype     = trim(keytype)
         self%label       = trim(label)
@@ -55,11 +55,11 @@ contains
     end subroutine set_param_1
 
     subroutine set_param_2( self, key, keytype, label, help, placeholder, required, default_value, choices )
-        class(ui_param),  intent(inout)        :: self
-        character(len=*), intent(in)           :: key, keytype, label, help, placeholder
-        logical,          intent(in)           :: required
-        character(len=*), intent(in)           :: default_value
-        type(ui_choice),  optional, intent(in) :: choices(:)
+        class(ui_param),           intent(inout) :: self
+        character(len=*),          intent(in)    :: key, keytype, label, help, placeholder
+        logical,                   intent(in)    :: required
+        character(len=*),          intent(in)    :: default_value
+        type(ui_choice), optional, intent(in)    :: choices(:)
         self%key         = trim(key)
         self%keytype     = trim(keytype)
         self%label       = trim(label)
@@ -78,8 +78,8 @@ contains
     end subroutine set_param_2
 
     subroutine set_choices( self, choices )
-        class(ui_param), intent(inout)        :: self
-        type(ui_choice), optional, intent(in) :: choices(:)
+        class(ui_param),           intent(inout) :: self
+        type(ui_choice), optional, intent(in)    :: choices(:)
         if( allocated(self%choices) ) deallocate(self%choices)
         if( present(choices) )then
             allocate(self%choices(size(choices)))
@@ -95,7 +95,7 @@ contains
     subroutine set_placeholder( self, placeholder, example_value )
         class(ui_param),  intent(inout) :: self
         character(len=*), intent(in)    :: placeholder, example_value
-        character(len=:), allocatable   :: keytype
+        character(len=:), allocatable :: keytype
         character(len=UI_PLACEHOLDER_MAX_LEN) :: standard_placeholder
         keytype = trim(self%keytype%to_char())
         self%units = infer_units(keytype, self%label%to_char(), self%help%to_char(), placeholder)
@@ -334,8 +334,8 @@ contains
 
     pure function infer_units( keytype, label, help, placeholder ) result( units )
         character(len=*), intent(in) :: keytype, label, help, placeholder
-        character(len=16) :: units
         character(len=:), allocatable :: text
+        character(len=16) :: units
         units = ''
         select case( trim(keytype) )
             case('num', 'int', 'float')

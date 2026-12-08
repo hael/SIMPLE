@@ -18,7 +18,7 @@ integer, parameter :: SLAB_OK = 0, SLAB_OVER_BUDGET = 1, SLAB_NO_MEMORY = 2
 
 type :: image_slab
     private
-    real(c_float), allocatable :: pix(:,:,:)   !< box x box x n decoded pixels
+    real(c_float), allocatable :: pix(:,:,:) !< box x box x n decoded pixels
     integer                    :: box      = 0, n = 0
     logical                    :: l_sealed = .false.
 contains
@@ -63,7 +63,7 @@ contains
         class(image_slab), intent(inout) :: self
         integer,           intent(in)    :: k
         class(image),      intent(inout) :: img
-        real(c_float),     pointer       :: rmat(:,:,:)
+        real(c_float), pointer :: rmat(:,:,:)
         integer :: ldim(3)
         if( self%l_sealed ) THROW_HARD('the slab is sealed; put')
         if( k < 1 .or. k > self%n ) THROW_HARD('slot out of range; put')
@@ -117,7 +117,7 @@ contains
         class(image_slab), intent(in)    :: self
         integer,           intent(in)    :: k
         class(image),      intent(inout) :: img
-        real(c_float),     pointer       :: rmat(:,:,:)
+        real(c_float), pointer :: rmat(:,:,:)
         call img%get_rmat_ptr_padded(rmat)
         rmat(1:self%box,1:self%box,1) = self%pix(:,:,k)
         rmat(self%box+1:,:,1) = 0.

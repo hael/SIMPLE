@@ -46,12 +46,12 @@ contains
     !! STUDENT_HOLDOUT_EVERY-th of them in order of stkind (group_of the stack), otherwise every STUDENT_HOLDOUT_EVERY-th particle
     !! (group_of the particle); msg says why a cohort would be empty (too few particles), empty otherwise
     subroutine student_holdout_split( n, stkinds, held, group_of, l_by_stack, msg )
-        integer,          intent(in)               :: n, stkinds(n)
-        logical,          intent(out)              :: held(n)
-        integer,          intent(out)              :: group_of(n)
-        logical,          intent(out)              :: l_by_stack
+        integer,                       intent(in)  :: n, stkinds(n)
+        logical,                       intent(out) :: held(n)
+        integer,                       intent(out) :: group_of(n)
+        logical,                       intent(out) :: l_by_stack
         character(len=:), allocatable, intent(out) :: msg
-        integer,          allocatable              :: rank(:)
+        integer, allocatable :: rank(:)
         integer :: i, ng, smax
         held       = .false.
         group_of   = 0
@@ -123,11 +123,11 @@ contains
     !! (group_held, numbered here in order of appearance) the mean difference of the rows' recovery, resampled by
     !! micrograph from seed; the STUDENT_DESIGN_QUANTILE of the resampled means (student_boot_quantile)
     real function student_resampled_gain( nheld, group_held, recov_new, recov_old, seed ) result( q )
-        integer,        intent(in)  :: nheld, group_held(nheld)
-        logical,        intent(in)  :: recov_new(nheld), recov_old(nheld)
-        integer(int64), intent(in)  :: seed
-        integer,        allocatable :: groups(:), gfirst(:), gsize(:)
-        real,           allocatable :: gain(:)
+        integer,        intent(in) :: nheld, group_held(nheld)
+        logical,        intent(in) :: recov_new(nheld), recov_old(nheld)
+        integer(int64), intent(in) :: seed
+        integer, allocatable :: groups(:), gfirst(:), gsize(:)
+        real,    allocatable :: gain(:)
         integer :: jj, gg, ig, ngroups
         allocate(groups(max(1,nheld)), gfirst(max(1,nheld)), source=0)
         ngroups = 0
@@ -166,11 +166,11 @@ contains
     !! each design recovers, iw_best the kept one, gain_q and rt_boot each comparison's quantile and cost
     subroutine choose_student_design( label, widths, ntry, nheld, group_held, seed, try_design, keep_design, recov, &
         &iw_best, ntried, gain_q, rt_boot )
-        character(len=*), intent(in) :: label
-        integer,          intent(in) :: widths(:), ntry, nheld, group_held(nheld)
-        integer(int64),   intent(in) :: seed
-        procedure(student_design_trial)               :: try_design
-        procedure(student_design_keep)                :: keep_design
+        character(len=*),     intent(in)    :: label
+        integer,              intent(in)    :: widths(:), ntry, nheld, group_held(nheld)
+        integer(int64),       intent(in)    :: seed
+        procedure(student_design_trial)     :: try_design
+        procedure(student_design_keep)      :: keep_design
         logical,              intent(inout) :: recov(:,:)
         integer,              intent(out)   :: iw_best, ntried
         real,                 intent(inout) :: gain_q(:)
@@ -253,9 +253,9 @@ contains
     !! the sampling within STUDENT_SMPD_TOL and the mask within STUDENT_MSKDIAM_TOL (the header's decimals); else what differs
     function student_geometry_mismatch( pftsz_m, box_m, box_crop_m, smpd_m, mskdiam_m, ctf_m, pftsz, box, box_crop, &
         &smpd, mskdiam, ctf ) result( msg )
-        integer,          intent(in)  :: pftsz_m, box_m, box_crop_m, pftsz, box, box_crop
-        real,             intent(in)  :: smpd_m, mskdiam_m, smpd, mskdiam
-        logical,          intent(in)  :: ctf_m, ctf
+        integer, intent(in) :: pftsz_m, box_m, box_crop_m, pftsz, box, box_crop
+        real,    intent(in) :: smpd_m, mskdiam_m, smpd, mskdiam
+        logical, intent(in) :: ctf_m, ctf
         character(len=:), allocatable :: msg
         msg = ''
         if( pftsz_m /= pftsz )then
@@ -276,8 +276,8 @@ contains
     !> the selected particles pinds_sel of part part of nparts within its range fromp..top of a field of nptcls
     !! particles (possibly none); msg says why the part or its range is refused, empty otherwise
     subroutine student_part_pinds( pinds_sel, part, nparts, fromp, top, nptcls, pinds, msg )
-        integer,          intent(in)               :: pinds_sel(:), part, nparts, fromp, top, nptcls
-        integer,          allocatable, intent(out) :: pinds(:)
+        integer,                       intent(in)  :: pinds_sel(:), part, nparts, fromp, top, nptcls
+        integer, allocatable,          intent(out) :: pinds(:)
         character(len=:), allocatable, intent(out) :: msg
         msg = ''
         if( nparts < 1 .or. part < 1 .or. part > nparts )then
@@ -306,15 +306,15 @@ contains
         use simple_defs_fname, only: ALGN_FBODY
         use simple_syslib,     only: del_file
         use simple_string_utils, only: int2str
-        class(parameters), intent(inout)            :: params
-        class(builder),    intent(inout)            :: build
-        class(cmdline),    intent(inout)            :: cline
-        class(string),     intent(in)               :: base
-        type(string),      allocatable, intent(out) :: part_bases(:)
+        class(parameters),         intent(inout) :: params
+        class(builder),            intent(inout) :: build
+        class(cmdline),            intent(inout) :: cline
+        class(string),             intent(in)    :: base
+        type(string), allocatable, intent(out)   :: part_bases(:)
+        type(string), allocatable :: tables(:)
         type(qsys_env) :: qenv
         type(chash)    :: job_descr
-        type(string), allocatable :: tables(:)
-        integer :: ipart
+        integer        :: ipart
         write(logfhandle,'(A,I0,A)') '>>> STUDENT PREDICTION: ', params%nparts, ' parts'
         call qenv%new(params, params%nparts, l_active=build%spproj_field%included())
         call cline%gen_job_descr(job_descr)
@@ -359,7 +359,7 @@ contains
     !> the text tables part_fnames joined into fname_out byte for byte: the first whole, the others without their
     !! header line
     subroutine concat_part_tables( fname_out, part_fnames )
-        class(string),    intent(in)  :: fname_out, part_fnames(:)
+        class(string), intent(in) :: fname_out, part_fnames(:)
         character(len=:), allocatable :: buf
         integer(int64) :: nbytes
         integer        :: ipart, uin, uout, ios, i0
@@ -462,7 +462,7 @@ contains
     end subroutine report_mapping_audit
 
     function file_hash( fname ) result( h )
-        class(string),  intent(in)  :: fname
+        class(string), intent(in) :: fname
         integer(int32), allocatable :: words(:)
         integer(int64) :: h, nbytes
         integer        :: funit, io_stat, nwords
@@ -481,9 +481,9 @@ contains
     !> fname without a trailing .txt
     function fname_base( fname ) result( base )
         class(string), intent(in) :: fname
-        type(string) :: base
         character(len=:), allocatable :: s
-        integer :: n
+        type(string) :: base
+        integer      :: n
         s = fname%to_char()
         n = len_trim(s)
         if( n > 4 )then

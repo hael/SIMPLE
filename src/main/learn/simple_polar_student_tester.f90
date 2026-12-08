@@ -19,10 +19,10 @@ contains
 
     !> a core of the tiny geometry with random positive shell weights and random templates
     subroutine make_core( core, seed, lse )
-        type(polar_student), intent(inout)        :: core
-        integer(int64),      intent(in)           :: seed
-        logical,             optional, intent(in) :: lse
-        real(sp),            allocatable          :: wk(:,:), xtmpl(:,:,:,:)
+        type(polar_student), intent(inout) :: core
+        integer(int64),      intent(in)    :: seed
+        logical, optional,   intent(in)    :: lse
+        real(sp), allocatable :: wk(:,:), xtmpl(:,:,:,:)
         integer :: k, i
         allocate(wk(KFROMTO(1):KFROMTO(2),2))
         do k = KFROMTO(1),KFROMTO(2)
@@ -79,11 +79,11 @@ contains
     !> A weights name resolves in the header's directory; a name with a directory, or none, is refused; a network
     !! of another seed, width or weight count than the header's is refused
     subroutine test_weights_helpers()
+        character(len=:), allocatable :: msg
         type(polar_student) :: core
         type(hhcnn)         :: net
         type(string)        :: cwd_saved, fixture_root, wfile
-        character(len=:), allocatable :: msg
-        integer :: nfail0
+        integer             :: nfail0
         write(*,'(A)') 'test_weights_helpers'
         nfail0 = tests_failed
         call enter_fixture('polar_student_weights', cwd_saved, fixture_root)
@@ -114,12 +114,12 @@ contains
     !! rebuilt from the header and loaded predicts bit for bit as the written one; the log-sum-exp readout is recorded,
     !! the maximum (the pose student's) writes no readout key, so its model files are the base's
     subroutine test_header_roundtrip()
+        real(sp), allocatable :: x(:,:,:)
         type(polar_student)        :: core, back, core_max
         type(polar_student_header) :: hdr, hdr_max
         type(string)               :: cwd_saved, fixture_root
-        real(sp), allocatable :: x(:,:,:)
-        real(sp) :: ctf2(NK), p0(NCLASS), p1(NCLASS), t, cf, hs, hr
-        integer  :: nfail0
+        real(sp)                   :: ctf2(NK), p0(NCLASS), p1(NCLASS), t, cf, hs, hr
+        integer                    :: nfail0
         write(*,'(A)') 'test_header_roundtrip'
         nfail0 = tests_failed
         call enter_fixture('polar_student_header', cwd_saved, fixture_root)

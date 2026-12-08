@@ -20,12 +20,12 @@ contains
 module subroutine exec_test_nightly( self, cline )
     class(commander_test_nightly), intent(inout) :: self
     class(cmdline),                intent(inout) :: cline
-    type(test_entry),              allocatable   :: entries(:)
+    type(test_entry), allocatable :: entries(:)
+    character(len=:), allocatable :: root, simple_path
     type(test_dispatcher) :: dispatcher
     type(test_execution)  :: exec
-    character(len=:), allocatable :: root, simple_path
-    integer :: i
-    logical :: interrupted, all_ok
+    integer               :: i
+    logical               :: interrupted, all_ok
     call set_test_environment(simple_path)
     root    = output_root(cline, 'nightly')
     entries = get_test_registry()
@@ -62,7 +62,7 @@ end subroutine exec_test_nightly
 module subroutine exec_test_profile( self, cline )
     class(commander_test_profile), intent(inout) :: self
     class(cmdline),                intent(inout) :: cline
-    type(test_entry),              allocatable   :: entries(:)
+    type(test_entry), allocatable :: entries(:)
     type(test_dispatcher) :: dispatcher
     type(test_execution)  :: exec
     character(len=:), allocatable :: root, simple_path, target, suite
@@ -182,7 +182,7 @@ module subroutine exec_test_profile( self, cline )
     !> the profile tables of two profile directories, compared where both have one
     subroutine compare_profile_dirs( dir1, dir2 )
         use simple_fileio, only: basename
-        type(string),      intent(in)  :: dir1, dir2
+        type(string), intent(in) :: dir1, dir2
         type(string),      allocatable :: list(:)
         type(metric_dist), allocatable :: a(:), b(:)
         type(string) :: bname
@@ -211,7 +211,7 @@ module subroutine exec_test_identity( self, cline )
     use simple_test_identity, only: compare_run_dirs
     class(commander_test_identity), intent(inout) :: self
     class(cmdline),                 intent(inout) :: cline
-    type(test_entry),               allocatable   :: entries(:)
+    type(test_entry), allocatable :: entries(:)
     type(string) :: dir1, dir2, target
     integer      :: ient, nsame, ndiff
     if( .not. (cline%defined('target') .and. cline%defined('dir1') .and. cline%defined('dir2')) )&
@@ -255,11 +255,11 @@ subroutine write_report( dispatcher, fname, all_ok )
     class(test_dispatcher), intent(in)  :: dispatcher
     character(len=*),       intent(in)  :: fname
     logical,                intent(out) :: all_ok
-    character(len=1),       parameter   :: T = achar(9)
+    character(len=1), parameter   :: T = achar(9)
+    type(gate_row),   allocatable :: rows(:)
     type(test_execution) :: exec
-    type(gate_row), allocatable :: rows(:)
-    character(len=512) :: head
-    integer            :: funit, i, j
+    character(len=512)   :: head
+    integer              :: funit, i, j
     all_ok = .true.
     open(newunit=funit, file=fname, action='write', status='replace')
     write(funit,'(a)') 'execution'//T//'outcome'//T//'exit_code'//T//'wall_s'//T//'peak_cpu'//T//'reserved_cpu'//T//&
@@ -285,8 +285,8 @@ end subroutine write_report
 
 !> x with ndec decimals and its leading zero
 function fixed( x, ndec ) result( str )
-    real,             intent(in)  :: x
-    integer,          intent(in)  :: ndec
+    real,    intent(in) :: x
+    integer, intent(in) :: ndec
     character(len=:), allocatable :: str
     character(len=32) :: buf
     character(len=16) :: fmt
@@ -297,8 +297,8 @@ end function fixed
 
 !> the directory of a run: dir=, or <kind>_<date>_<time> in the working directory
 function output_root( cline, kind ) result( root )
-    class(cmdline),   intent(in)  :: cline
-    character(len=*), intent(in)  :: kind
+    class(cmdline),   intent(in) :: cline
+    character(len=*), intent(in) :: kind
     character(len=:), allocatable :: root
     character(len=8)  :: date
     character(len=10) :: time
@@ -326,9 +326,9 @@ end function core_budget
 !> nthr=<n[,n...]>, or the entry's own thread count
 function thread_list( cline, nthr_entry ) result( nthrs )
     use simple_string_utils, only: parsestr
-    class(cmdline), intent(in)  :: cline
-    integer,        intent(in)  :: nthr_entry
-    integer,        allocatable :: nthrs(:)
+    class(cmdline), intent(in) :: cline
+    integer,        intent(in) :: nthr_entry
+    integer, allocatable :: nthrs(:)
     character(len=256) :: list
     character(len=16)  :: items(32)
     type(string)       :: val
@@ -353,9 +353,9 @@ end function thread_list
 !> the registry entries target names: all, or a comma-separated list of entry names
 function selected_entries( entries, target ) result( selected )
     use simple_string_utils, only: parsestr
-    type(test_entry), intent(in)  :: entries(:)
-    character(len=*), intent(in)  :: target
-    logical,          allocatable :: selected(:)
+    type(test_entry), intent(in) :: entries(:)
+    character(len=*), intent(in) :: target
+    logical, allocatable :: selected(:)
     character(len=1024) :: list
     character(len=64)   :: names(64)
     integer             :: n, i, ient

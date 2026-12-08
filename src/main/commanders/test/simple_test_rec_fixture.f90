@@ -30,8 +30,8 @@ contains
     subroutine compare_raw( op, other, b_relerr, d_relerr )
         class(reconstructor), intent(in)  :: op, other
         real,                 intent(out) :: b_relerr, d_relerr
-        complex,              allocatable :: b(:,:,:), b_other(:,:,:)
-        real,                 allocatable :: d(:,:,:), d_other(:,:,:)
+        complex, allocatable :: b(:,:,:), b_other(:,:,:)
+        real,    allocatable :: d(:,:,:), d_other(:,:,:)
         real(dp) :: bnum, bden, dnum, dden
         integer  :: hlo
         call op%get_raw_accum(b, d)
@@ -52,9 +52,9 @@ contains
     !> a deterministic phantom, origin at voxel box/2+1: 'blobs', two Gaussian blobs (scaled with the box from
     !! 2.5 and 2.0 px at box 32), or 'atoms', Gaussian atoms on a jittered grid within ATOM_RADFRAC of the box
     subroutine rec_bench_phantom( kind, box, vol )
-        character(len=*), intent(in)               :: kind
-        integer,          intent(in)               :: box
-        real,             allocatable, intent(out) :: vol(:,:,:)
+        character(len=*),  intent(in)  :: kind
+        integer,           intent(in)  :: box
+        real, allocatable, intent(out) :: vol(:,:,:)
         real(dp) :: a(3), u(3)
         real     :: c, s, radius, p(3), x(3)
         integer  :: i, j, k, n, m, ic(3), lo(3), hi(3)
@@ -194,18 +194,18 @@ contains
         use simple_rnd,               only: gasdev
         use simple_cartesian_fourier, only: center_embed_real3d
         use simple_gridding,          only: kb_stencil_centered_crop_inv_envelope_1d
-        class(reconstructor), intent(inout)            :: op
-        real,                 intent(in)               :: vol(:,:,:)
-        class(oris),          intent(inout)            :: os
-        real,                 intent(in)               :: snr
-        complex,              allocatable, intent(out) :: planes(:,:,:)
-        type(image) :: padded
-        type(ori)   :: e
+        class(reconstructor), intent(inout) :: op
+        real,                 intent(in)    :: vol(:,:,:)
+        class(oris),          intent(inout) :: os
+        real,                 intent(in)    :: snr
+        complex, allocatable, intent(out)   :: planes(:,:,:)
         complex, allocatable :: cmat(:,:,:)
         real,    allocatable :: inv1d(:), xdiv(:,:,:)
-        real(dp) :: power
-        real     :: sdev, nre, nim
-        integer  :: lims2(2,2), box, i, j, k, h, n, ndisk
+        type(image) :: padded
+        type(ori)   :: e
+        real(dp)    :: power
+        real        :: sdev, nre, nim
+        integer     :: lims2(2,2), box, i, j, k, h, n, ndisk
         box   = size(vol,1)
         lims2 = op%get_lims2()
         n     = os%get_noris()

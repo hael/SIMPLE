@@ -29,12 +29,12 @@ contains
 
     subroutine run_all_fsc_tests()
         class(image), allocatable :: even, odd, mask
+        real,         allocatable :: before_even(:,:,:), before_odd(:,:,:), before_mask(:,:,:)
+        real,         pointer     :: pixels(:,:,:)
         type(fsc_curves) :: serial_reference
         type(string)     :: cwd_saved, fixture_root
         integer          :: previous_threads, nfail_before
         logical          :: previous_dynamic
-        real, allocatable :: before_even(:,:,:), before_odd(:,:,:), before_mask(:,:,:)
-        real, pointer     :: pixels(:,:,:)
         write(*,'(A)') '**** running all FSC tests ****'
         write(*,'(A,1X,I0)') 'FSC_TEST_SEED',FIXED_SEED
         previous_threads=1
@@ -160,7 +160,7 @@ contains
     subroutine test_input_isolation(even,odd,mask,before_even,before_odd,before_mask)
         class(image), intent(in) :: even,odd,mask
         real,         intent(in) :: before_even(:,:,:),before_odd(:,:,:),before_mask(:,:,:)
-        real,         pointer    :: pixels(:,:,:)
+        real, pointer :: pixels(:,:,:)
         write(*,'(A)') 'test_input_isolation'
         call even%get_rmat_ptr(pixels)
         call assert_real(0.,maxval(abs(pixels-before_even)),0.,'even input remains unchanged')
@@ -185,7 +185,7 @@ contains
 
     ! a mask without a voxel above 0.5 is no mask: the unmasked curve, nothing masked
     subroutine test_no_mask(even,odd)
-        class(image), intent(in)  :: even,odd
+        class(image), intent(in) :: even,odd
         class(image), allocatable :: weak
         type(fsc_curves) :: a
         write(*,'(A)') 'test_no_mask'
@@ -203,7 +203,7 @@ contains
     ! a mask over a tenth of the particle, on its smooth flank, cuts its fine features: the unmasked curve crosses
     ! 0.143 beyond the corrected one and is taken instead
     subroutine test_unmasked_finer(even,odd)
-        class(image), intent(in)  :: even,odd
+        class(image), intent(in) :: even,odd
         class(image), allocatable :: small
         type(fsc_curves) :: a
         real             :: res(NSH),u05,u0143
@@ -311,7 +311,7 @@ contains
     end subroutine report_seed_spread
 
     integer function crossing(curve)
-        real, intent(in)  :: curve(:)
+        real, intent(in) :: curve(:)
         real, allocatable :: shells(:)
         real    :: s05,s0143
         integer :: k
@@ -322,7 +322,7 @@ contains
 
     subroutine make_fixture(even,odd,mask)
         class(image), intent(inout) :: even,odd,mask
-        real,         pointer       :: ep(:,:,:),op(:,:,:)
+        real, pointer :: ep(:,:,:),op(:,:,:)
         real    :: x,y,z,signal
         integer :: i,j,k
         call even%new([BOX,BOX,BOX],1.,wthreads=.false.)
@@ -349,7 +349,7 @@ contains
     subroutine soft_sphere(img,centre,r,w)
         class(image), intent(inout) :: img
         real,         intent(in)    :: centre(3),r,w
-        real,         pointer       :: mp(:,:,:)
+        real, pointer :: mp(:,:,:)
         real    :: d
         integer :: i,j,k
         call img%new([BOX,BOX,BOX],1.,wthreads=.false.)
@@ -409,8 +409,8 @@ contains
         function shell_sum_fsc(e_in,o_in,l_mask) result(fsc)
             class(image), intent(in) :: e_in,o_in
             logical,      intent(in) :: l_mask
-            real :: fsc(NSH)
             class(image), allocatable :: e,o
+            real        :: fsc(NSH)
             real(dp)    :: sums(3,NSH)
             complex(dp) :: x,y
             integer     :: h,k,l,j,py,pz

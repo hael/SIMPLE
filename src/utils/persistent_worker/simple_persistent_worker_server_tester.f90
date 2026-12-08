@@ -167,8 +167,8 @@ contains
   end subroutine test_new_is_idempotent_while_running
 
   subroutine test_mark_worker_slots_launch_pending_sets_flags()
-    type(persistent_worker_server) :: server
     integer, allocatable :: worker_ids(:)
+    type(persistent_worker_server) :: server
     write(*,'(A)') 'test_mark_worker_slots_launch_pending_sets_flags'
     call server%new(TEST_NWORKERS, TEST_NTHR_WORKERS, string('127.0.0.1:34567'))
     call assert_true(associated(server%worker_data), 'client_only new() should allocate worker_data')
@@ -182,9 +182,9 @@ contains
   end subroutine test_mark_worker_slots_launch_pending_sets_flags
 
   subroutine test_claim_warmup_marks_launch_pending_and_clears_requests()
-    type(persistent_worker_server) :: server
     integer, allocatable :: claimed_ids(:)
-    integer :: n_claimed
+    type(persistent_worker_server) :: server
+    integer                        :: n_claimed
     write(*,'(A)') 'test_claim_warmup_marks_launch_pending_and_clears_requests'
     call server%new(TEST_NWORKERS, TEST_NTHR_WORKERS, string('127.0.0.1:34567'))
     call assert_true(associated(server%worker_data), 'client_only new() should allocate worker_data')
@@ -201,11 +201,11 @@ contains
   end subroutine test_claim_warmup_marks_launch_pending_and_clears_requests
 
   subroutine test_startup_pending_prevents_duplicate_warmup_claim()
+    integer, allocatable :: startup_ids(:), claimed_ids(:)
     type(persistent_worker_server)            :: server
     type(qsys_persistent_worker_message_task) :: task
-    integer, allocatable :: startup_ids(:), claimed_ids(:)
-    integer :: n_claimed
-    logical :: queued
+    integer                                   :: n_claimed
+    logical                                   :: queued
     write(*,'(A)') 'test_startup_pending_prevents_duplicate_warmup_claim'
     call server%new(TEST_NWORKERS, TEST_NTHR_WORKERS, enable_warmup_cooldown=.true.)
     call assert_true(server%is_running(), 'server must be running for startup pending warmup regression test')

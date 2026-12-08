@@ -105,7 +105,7 @@ contains
     subroutine enable_splflags(sporis, flags)
         class(oris),     intent(inout) :: sporis
         type(star_flag), intent(inout) :: flags(:)
-        type(string),    allocatable   :: keys(:)
+        type(string), allocatable :: keys(:)
         type(ori) :: testori
         integer   :: iori, ikey, testcount
         do iori = 1, size(flags)
@@ -134,11 +134,11 @@ contains
     end subroutine enable_splflags
 
     subroutine split_dataline(line, splitline, fieldmask)
-        class(string),    intent(in)           :: line
-        class(string),    intent(inout)        :: splitline(:)
-        logical,          optional, intent(in) :: fieldmask(:)
-        character(len=2), parameter            :: DELIMITERS = ' '//achar(9)
-        character(len=:), allocatable          :: linechar
+        class(string),     intent(in)    :: line
+        class(string),     intent(inout) :: splitline(:)
+        logical, optional, intent(in)    :: fieldmask(:)
+        character(len=2), parameter   :: DELIMITERS = ' '//achar(9)
+        character(len=:), allocatable :: linechar
         integer :: istart, flagid, lineend, delimiter
         logical :: copyfield
         flagid = 1
@@ -163,13 +163,13 @@ contains
     ! distance threshold based yerarchical clustering
     ! Source https://www.mathworks.com/help/stats/hierarchical-clustering.html#bq_679x-10
     subroutine h_clust(data_in, thresh,labels, centroids, populations)
-        real,    intent(in)               :: data_in(:,:)   ! input data, point coords
-        real,    intent(in)               :: thresh         ! threshold for class merging
-        integer, intent(out)              :: labels(:)      ! labels of the elements in vec
-        real,    allocatable, intent(out) :: centroids(:,:) ! centroids of the classes
+        real,                 intent(in)  :: data_in(:,:)   ! input data, point coords
+        real,                 intent(in)  :: thresh         ! threshold for class merging
+        integer,              intent(out) :: labels(:)      ! labels of the elements in vec
+        real, allocatable,    intent(out) :: centroids(:,:) ! centroids of the classes
         integer, allocatable, intent(out) :: populations(:) ! number of elements belonging to each class
-        real,    allocatable              :: mat(:,:)       ! pariwise distances matrix
-        logical, allocatable              :: mask(:), outliers(:)
+        real,    allocatable :: mat(:,:) ! pariwise distances matrix
+        logical, allocatable :: mask(:), outliers(:)
         integer :: N, i, j, cnt, ncls
         integer :: index(1), loc1(1), loc2(1)
         real    :: d
@@ -268,8 +268,8 @@ contains
     end subroutine h_clust
     
     subroutine find_separators(seppos, path)
-        integer,       allocatable, intent(inout) :: seppos(:)
-        class(string), intent(in)                 :: path
+        integer, allocatable, intent(inout) :: seppos(:)
+        class(string),        intent(in)    :: path
         integer :: i
         do i=1, path%strlen()
             if(path%to_char([i,i]) == "/") seppos = [seppos, i]
@@ -279,9 +279,9 @@ contains
     subroutine resolve_stack_path(path, exists)
         class(string), intent(inout) :: path
         logical,       intent(out)   :: exists
-        type(string) :: candidate
         integer, allocatable :: seppos(:)
-        integer :: sepstart, sepend
+        type(string) :: candidate
+        integer      :: sepstart, sepend
         exists = file_exists(path)
         if( exists ) return
         allocate(seppos(0))

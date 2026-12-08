@@ -134,11 +134,11 @@ contains
     !> the two global spectra (shells, half): per half, the mean of the records summed; an empty half or
     !! a non-finite mean is refused, and the skipped invalid records are reported in one warning
     subroutine form_global(sums, counts, ninvalid, global, status, message)
-        real(real64),     intent(in)               :: sums(:,:)
-        integer(int64),   intent(in)               :: counts(2), ninvalid
-        real(real32),     allocatable, intent(out) :: global(:,:)
-        integer,          intent(out)              :: status
-        character(len=*), intent(out)              :: message
+        real(real64),              intent(in)  :: sums(:,:)
+        integer(int64),            intent(in)  :: counts(2), ninvalid
+        real(real32), allocatable, intent(out) :: global(:,:)
+        integer,                   intent(out) :: status
+        character(len=*),          intent(out) :: message
         integer :: half
         status  = 0
         message = ''
@@ -191,13 +191,13 @@ contains
         integer,          intent(in)  :: eo(:)
         integer,          intent(out) :: status
         character(len=*), intent(out) :: message
-        type(sigma2_state_header) :: committed, header
         real(real32), allocatable :: block(:,:), global(:,:)
         real(real64), allocatable :: sums(:,:)
         integer,      allocatable :: owner(:), range_first(:)
-        integer(int64) :: counts(2), ninvalid, generation, layout_digest
-        integer        :: nrows, nshell, i, first_row, last_row, kfrom, kto, row, seg_last, src, nblock
-        integer        :: src_unit, range_unit, dst_unit, open_range, first_row_r, last_row_r
+        type(sigma2_state_header) :: committed, header
+        integer(int64)            :: counts(2), ninvalid, generation, layout_digest
+        integer                   :: nrows, nshell, i, first_row, last_row, kfrom, kto, row, seg_last, src, nblock
+        integer                   :: src_unit, range_unit, dst_unit, open_range, first_row_r, last_row_r
         src_unit   = -1
         range_unit = -1
         dst_unit   = -1
@@ -333,11 +333,11 @@ contains
         integer,                   intent(in)    :: eo(:)
         integer,                   intent(out)   :: status
         character(len=*),          intent(out)   :: message
-        type(sigma2_state_header) :: source
         real(real32), allocatable :: block(:,:), global(:,:)
         real(real64), allocatable :: sums(:,:)
-        integer(int64) :: counts(2), ninvalid
-        integer        :: isrc, offset, first_row, nblock, nshell, src_unit, dst_unit
+        type(sigma2_state_header) :: source
+        integer(int64)            :: counts(2), ninvalid
+        integer                   :: isrc, offset, first_row, nblock, nshell, src_unit, dst_unit
         src_unit = -1
         if( size(active) /= header%nptcls .or. size(eo) /= header%nptcls )then
             status = 1; message = 'sigma2 even/odd metadata has the wrong size'; return
@@ -404,13 +404,13 @@ contains
 
     subroutine sigma2_state_validate_identity(path, box, smpd, kfrom, kto, nptcls, layout_digest, &
         &status, message, expected_state)
-        character(len=*), intent(in)           :: path
-        integer,          intent(in)           :: box, kfrom, kto, nptcls
-        real,             intent(in)           :: smpd
-        integer(int64),   intent(in)           :: layout_digest
-        integer,          intent(out)          :: status
-        character(len=*), intent(out)          :: message
-        integer(int32),   optional, intent(in) :: expected_state
+        character(len=*),         intent(in)  :: path
+        integer,                  intent(in)  :: box, kfrom, kto, nptcls
+        real,                     intent(in)  :: smpd
+        integer(int64),           intent(in)  :: layout_digest
+        integer,                  intent(out) :: status
+        character(len=*),         intent(out) :: message
+        integer(int32), optional, intent(in)  :: expected_state
         type(sigma2_state_header) :: header
         call sigma2_state_validate_file(path, status, message)
         if( status /= 0 ) return
@@ -441,11 +441,11 @@ contains
         integer,                   intent(in)    :: eo(:)
         integer,                   intent(out)   :: status
         character(len=*),          intent(out)   :: message
-        type(sigma2_state_header) :: frozen
         real(real32), allocatable :: block(:,:), fblock(:,:), fglobal(:,:), global(:,:)
         real(real64), allocatable :: sums(:,:)
-        integer(int64) :: counts(2), ninvalid
-        integer        :: nrows, nfrozen, nshell, first_row, last_row, nblock, i, row, flast, src_unit, dst_unit
+        type(sigma2_state_header) :: frozen
+        integer(int64)            :: counts(2), ninvalid
+        integer                   :: nrows, nfrozen, nshell, first_row, last_row, nblock, i, row, flast, src_unit, dst_unit
         src_unit = -1
         dst_unit = -1
         call sigma2_state_validate_file(frozen_path, status, message)
@@ -547,8 +547,8 @@ contains
         integer,          intent(in)  :: eo(:)
         integer,          intent(out) :: status
         character(len=*), intent(out) :: message
-        type(string),     allocatable :: no_ranges(:)
-        logical,          allocatable :: scheduled(:)
+        type(string), allocatable :: no_ranges(:)
+        logical,      allocatable :: scheduled(:)
         type(string)   :: candidate
         integer(int64) :: generation
         call sigma2_state_next_generation(committed_path, generation, status, message)

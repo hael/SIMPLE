@@ -253,9 +253,9 @@ contains
     end subroutine test_float16_header_and_roundtrip
 
     subroutine test_float16_chunked_roundtrip()
-        type(stack_io) :: writer, reader
-        type(image)    :: source, actual
         real(kind=c_float), pointer :: pixels(:,:,:) => null()
+        type(stack_io)     :: writer, reader
+        type(image)        :: source, actual
         real(kind=c_float) :: expected(CHUNK_BOX,CHUNK_BOX)
         integer            :: iimg, ldim(3)
         write(*,'(A)') 'test_float16_chunked_roundtrip'
@@ -288,11 +288,11 @@ contains
 
     !> values that float16 cannot hold are rounded half to even; the bits on disk are the IEEE half encodings
     subroutine test_float16_rounding_and_payload()
-        integer, parameter :: NTEST_IMGS = 5
+        integer,            parameter :: NTEST_IMGS = 5
+        real(kind=c_float), pointer   :: actual_rmat(:,:,:) => null(), expected_rmat(:,:,:) => null()
         type(stack_io) :: writer, reader
         type(image)    :: source, actual, expected_img
-        real(kind=c_float), pointer :: actual_rmat(:,:,:) => null(), expected_rmat(:,:,:) => null()
-        integer :: iimg
+        integer        :: iimg
         write(*,'(A)') 'test_float16_rounding_and_payload'
         call source%new([BOX,BOX,1],SMPD,wthreads=.false.)
         call actual%new([BOX,BOX,1],SMPD,wthreads=.false.)
@@ -323,10 +323,10 @@ contains
 
     !> the image layer: float16 on the first write, inherited by the next, kept by a header-statistics update
     subroutine test_float16_image_roundtrip()
-        type(image) :: source, actual, expected_img
         real(kind=c_float), pointer :: actual_rmat(:,:,:) => null(), expected_rmat(:,:,:) => null()
-        real    :: stats(4)
-        integer :: iimg
+        type(image) :: source, actual, expected_img
+        real        :: stats(4)
+        integer     :: iimg
         write(*,'(A)') 'test_float16_image_roundtrip'
         call source%new([BOX,BOX,1],SMPD,wthreads=.false.)
         call actual%new([BOX,BOX,1],SMPD,wthreads=.false.)
@@ -359,10 +359,10 @@ contains
 
     !> subnormals are exact, half the smallest subnormal rounds to a signed zero, 3/2 of it to twice it
     subroutine test_float16_encoder_boundaries()
-        integer(int32), parameter :: EXPECTED_BITS(8) = [1_int32,32769_int32,256_int32,33024_int32, &
+        integer(int32),     parameter :: EXPECTED_BITS(8) = [1_int32,32769_int32,256_int32,33024_int32, &
             &0_int32,32768_int32,2_int32,32770_int32]
-        type(image) :: source, actual
-        real(kind=c_float), pointer :: pixels(:,:,:) => null(), actual_pixels(:,:,:) => null()
+        real(kind=c_float), pointer   :: pixels(:,:,:) => null(), actual_pixels(:,:,:) => null()
+        type(image)    :: source, actual
         integer(int32) :: bits(8)
         write(*,'(A)') 'test_float16_encoder_boundaries'
         call source%new([BOX,BOX,1],SMPD,wthreads=.false.)
@@ -398,10 +398,10 @@ contains
 
     !> float32 stacks, three open and read concurrently through dstack_io
     subroutine test_dstack_parallel_read_float32()
+        real(kind=c_float), pointer :: rmat(:,:,:) => null()
         type(string) :: stknames(DSTK_NSTKS)
         type(image)  :: img
-        real(kind=c_float), pointer :: rmat(:,:,:) => null()
-        integer :: istk, iimg
+        integer      :: istk, iimg
         write(*,'(A)') 'test_dstack_parallel_read_float32'
         call img%new([BOX,BOX,1], SMPD, wthreads=.false.)
         do istk = 1,DSTK_NSTKS
@@ -433,10 +433,10 @@ contains
     subroutine read_stacks_concurrently( stknames, label )
         type(string),     intent(inout) :: stknames(DSTK_NSTKS)
         character(len=*), intent(in)    :: label
+        real(kind=c_float), pointer :: rmat(:,:,:) => null()
         type(dstack_io) :: dstkios(DSTK_WINDOW)
         type(image)     :: read_imgs(DSTK_NSTKS,DSTK_NIMGS)
-        real(kind=c_float), pointer :: rmat(:,:,:) => null()
-        integer :: istk, iimg, stk_from, stk_to, iopen, nopen, nwrong
+        integer         :: istk, iimg, stk_from, stk_to, iopen, nopen, nwrong
         do stk_from = 1,DSTK_NSTKS,DSTK_WINDOW
             stk_to = min(stk_from + DSTK_WINDOW - 1, DSTK_NSTKS)
             nopen  = stk_to - stk_from + 1
@@ -479,9 +479,9 @@ contains
     !! of four so that stacks are split across batch boundaries
     subroutine test_session_bitexact( mode )
         integer, intent(in) :: mode
+        integer, allocatable :: istk(:), inds(:)
         type(string)     :: stks(3)
         character(len=8) :: tag
-        integer, allocatable :: istk(:), inds(:)
         tag = 'mode '//int2str(mode)
         write(*,'(A)') 'test_session_bitexact '//trim(tag)
         call write_session_stacks(stks, mode)
@@ -562,8 +562,8 @@ contains
     !> Spans: adjacent and near images share a request; the over-read of a span never exceeds the
     !! bytes it needs, so distant images stay separate requests
     subroutine test_session_spans()
-        type(string) :: stks(3)
         integer(kind=8), parameter :: IMG_BYTES = int(BOX*BOX*4,8)
+        type(string) :: stks(3)
         write(*,'(A)') 'test_session_spans'
         call write_session_stacks(stks, 2)
         ! one gap of one image inside a run of four: one request over five images
@@ -641,8 +641,8 @@ contains
 
     !> A stack whose last image lies beyond 4 GiB (sparse file): 64-bit offsets on both paths
     subroutine test_posix_offsets_beyond_4GiB()
-        type(string) :: stks(1)
         integer, parameter :: NBIG = 4300000 ! 1 KiB images: image NBIG starts beyond 4 GiB
+        type(string) :: stks(1)
         write(*,'(A)') 'test_posix_offsets_beyond_4GiB'
         stks(1) = BIG_STACK
         call write_raw_float_stack(stks(1), 2, NBIG, 0, [NBIG-1, NBIG])
@@ -747,13 +747,13 @@ contains
     !! into junk-filled images, as often as asked (one copy per state of a weighted reconstruction), and
     !! changing a copy leaves the slab unchanged
     subroutine test_slab_roundtrip_reuse_and_immutable()
+        real(kind=c_float), pointer :: a(:,:,:) => null(), b(:,:,:) => null()
         type(stack_read_session) :: sess
         type(image_slab)         :: slab
         type(dstack_io)          :: single
         type(string)             :: stks(3)
         type(image)              :: imgs(6), ref, got
-        real(kind=c_float), pointer :: a(:,:,:) => null(), b(:,:,:) => null()
-        integer :: inds(6), i, status, nwrong, irep
+        integer                  :: inds(6), i, status, nwrong, irep
         write(*,'(A)') 'test_slab_roundtrip_reuse_and_immutable'
         call write_session_stacks(stks, MRC_MODE_FLOAT16)
         inds = [200, 1, 77, 2, 150, 3]
@@ -799,11 +799,11 @@ contains
     !> the parallel copy of many slots (the batches served from the particle buffer): at one thread and 20 times at
     !! every processor, every image bit for bit its slot, padding zeroed, real space, whatever the images held
     subroutine test_slab_get_many_threads()
-        integer, parameter :: NSLOTS   = 97, NGET = 61, SBOX = 40
+        integer,            parameter :: NSLOTS   = 97, NGET = 61, SBOX = 40
+        real(kind=c_float), pointer   :: a(:,:,:) => null(), b(:,:,:) => null()
         type(image_slab) :: slab
         type(image)      :: put_img, ref(NGET), got(NGET)
-        real(kind=c_float), pointer :: a(:,:,:) => null(), b(:,:,:) => null()
-        integer :: slots(NGET), i, k, irep, status, nwrong, nthr_prev, nthr_full
+        integer          :: slots(NGET), i, k, irep, status, nwrong, nthr_prev, nthr_full
         write(*,'(A)') 'test_slab_get_many_threads'
         nthr_prev = 1
         nthr_full = 1
@@ -862,14 +862,14 @@ contains
 
     !> float32 pixels, a signalling NaN with a payload among them, pass the read and the slab bit for bit
     subroutine test_slab_float32_nan_payload()
-        integer(int32), parameter :: NAN_BITS = int(z'7FA00001', int32)
+        integer(int32),     parameter :: NAN_BITS = int(z'7FA00001', int32)
+        real(kind=c_float), pointer   :: a(:,:,:) => null(), b(:,:,:) => null()
         type(stack_read_session) :: sess
         type(image_slab)         :: slab
         type(dstack_io)          :: single
         type(string)             :: stks(1)
         type(image)              :: imgs(3), ref, got
-        real(kind=c_float), pointer :: a(:,:,:) => null(), b(:,:,:) => null()
-        integer :: i, status, funit, nwrong
+        integer                  :: i, status, funit, nwrong
         write(*,'(A)') 'test_slab_float32_nan_payload'
         stks(1) = 'tmp_slab_nan.mrc'
         call write_raw_float_stack(stks(1), 2, 3, 0, [1,2,3])
@@ -1024,20 +1024,20 @@ contains
     !! storage padding included, bit for bit with a single read of the same image
     !! ahead=1: each batch is followed by the prefetch of the next; ahead=2: by the prefetch of a wrong guess
     subroutine check_session_against_single_reads( stks, istk, inds, label, nopens, prefetched, used, ahead )
-        type(string),     intent(in)            :: stks(:)
-        integer,          intent(in)            :: istk(:), inds(:)
-        character(len=*), intent(in)            :: label
-        integer,          optional, intent(out) :: nopens
-        integer(kind=8),  optional, intent(out) :: prefetched, used
-        integer,          optional, intent(in)  :: ahead
+        type(string),              intent(in)  :: stks(:)
+        integer,                   intent(in)  :: istk(:), inds(:)
+        character(len=*),          intent(in)  :: label
+        integer, optional,         intent(out) :: nopens
+        integer(kind=8), optional, intent(out) :: prefetched, used
+        integer, optional,         intent(in)  :: ahead
+        type(image),        allocatable :: imgs(:)
+        type(string),       allocatable :: names(:)
+        real(kind=c_float), pointer     :: a(:,:,:) => null(), b(:,:,:) => null()
         type(stack_read_session) :: sess
         type(stack_read_counts)  :: c
         type(dstack_io)          :: single
-        type(image), allocatable :: imgs(:)
-        type(image) :: ref
-        type(string),       allocatable :: names(:)
-        real(kind=c_float), pointer     :: a(:,:,:) => null(), b(:,:,:) => null()
-        integer :: n, i, ib, ie, nwrong
+        type(image)              :: ref
+        integer                  :: n, i, ib, ie, nwrong
         n = size(inds)
         allocate(imgs(n), names(n))
         do i = 1, n
@@ -1079,8 +1079,8 @@ contains
     !> padding and pixels set to a value no read gives, the image flagged as a Fourier transform: a read
     !! must leave neither behind
     subroutine fill_with_junk( img )
-        type(image),        intent(inout) :: img
-        real(kind=c_float), pointer       :: a(:,:,:) => null()
+        type(image), intent(inout) :: img
+        real(kind=c_float), pointer :: a(:,:,:) => null()
         call img%get_rmat_ptr_padded(a)
         a = -12345.
         call img%set_ft(.true.)
@@ -1098,10 +1098,10 @@ contains
         integer,          intent(in) :: inds(:), nreq
         integer(kind=8),  intent(in) :: bytes_read, bytes_req
         character(len=*), intent(in) :: label
+        type(image), allocatable :: imgs(:)
         type(stack_read_session) :: sess
         type(stack_read_counts)  :: c
-        type(image), allocatable :: imgs(:)
-        integer :: i
+        integer                  :: i
         allocate(imgs(size(inds)))
         do i = 1, size(inds)
             call imgs(i)%new([BOX,BOX,1], SMPD, wthreads=.false.)
@@ -1125,10 +1125,10 @@ contains
     subroutine write_session_stacks( stks, mode )
         type(string), intent(out) :: stks(3)
         integer,      intent(in)  :: mode
+        real(kind=c_float), pointer :: pixels(:,:,:) => null()
         type(stack_io) :: writer
         type(image)    :: img
-        real(kind=c_float), pointer :: pixels(:,:,:) => null()
-        integer :: istk, iimg, i, j
+        integer        :: istk, iimg, i, j
         do istk = 1, 3
             stks(istk) = session_stack_name(istk, mode)
             select case(mode)
@@ -1192,7 +1192,7 @@ contains
     end subroutine write_raw_integer_stack
 
     function session_stack_name( istk, mode ) result( fname )
-        integer,          intent(in)  :: istk, mode
+        integer, intent(in) :: istk, mode
         character(len=:), allocatable :: fname
         fname = 'tmp_session_m'//int2str(mode)//'_'//int2str(SESS_NIMGS(istk))//'.mrc'
     end function session_stack_name
@@ -1252,18 +1252,18 @@ contains
     end subroutine verify_stack
 
     subroutine set_pattern(img,iimg)
-        type(image),        intent(inout) :: img
-        integer,            intent(in)    :: iimg
-        real(kind=c_float), pointer       :: pixels(:,:,:) => null()
+        type(image), intent(inout) :: img
+        integer,     intent(in)    :: iimg
+        real(kind=c_float), pointer :: pixels(:,:,:) => null()
         call img%get_rmat_ptr(pixels)
         call fill_pattern(pixels(1:BOX,1:BOX,1),iimg)
     end subroutine set_pattern
 
     subroutine assert_pattern(img,iimg,label)
-        type(image),        intent(inout) :: img
-        integer,            intent(in)    :: iimg
-        character(len=*),   intent(in)    :: label
-        real(kind=c_float), pointer       :: pixels(:,:,:) => null()
+        type(image),      intent(inout) :: img
+        integer,          intent(in)    :: iimg
+        character(len=*), intent(in)    :: label
+        real(kind=c_float), pointer :: pixels(:,:,:) => null()
         real(kind=c_float) :: expected(BOX,BOX)
         call fill_pattern(expected,iimg)
         call img%get_rmat_ptr(pixels)
@@ -1303,10 +1303,10 @@ contains
     end subroutine fill_chunk_pattern
 
     subroutine assert_mrc_header(fname, mode, bytes_per_pixel, label, ldim)
-        class(string),    intent(in)           :: fname
-        integer,          intent(in)           :: mode, bytes_per_pixel
-        character(len=*), intent(in)           :: label
-        integer,          optional, intent(in) :: ldim(3)
+        class(string),     intent(in) :: fname
+        integer,           intent(in) :: mode, bytes_per_pixel
+        character(len=*),  intent(in) :: label
+        integer, optional, intent(in) :: ldim(3)
         type(MrcImgHead) :: header
         integer          :: funit, io_stat, dims(3), expected_dims(3)
         integer(kind=8)  :: file_nbytes
@@ -1335,10 +1335,10 @@ contains
     !! 9 and 10 values float16 cannot hold: 1 + 2^-11 lies halfway and rounds to even (1), 1.0006 rounds to
     !! 1 + 2^-10; quantized=.true. gives what must be read back
     subroutine set_f16_rounding_pattern(img,iimg,quantized)
-        type(image),        intent(inout) :: img
-        integer,            intent(in)    :: iimg
-        logical,            intent(in)    :: quantized
-        real(kind=c_float), pointer       :: pixels(:,:,:) => null()
+        type(image), intent(inout) :: img
+        integer,     intent(in)    :: iimg
+        logical,     intent(in)    :: quantized
+        real(kind=c_float), pointer :: pixels(:,:,:) => null()
         call img%get_rmat_ptr(pixels)
         pixels = real(iimg,kind=c_float)
         pixels(1,1,1)  = 2.0_c_float
@@ -1364,7 +1364,7 @@ contains
     subroutine assert_f16_payload(fname, label)
         class(string),    intent(in) :: fname
         character(len=*), intent(in) :: label
-        integer(int32),   parameter  :: EXPECTED_BITS(12) = [16384_int32,49152_int32,15360_int32,48128_int32, &
+        integer(int32), parameter :: EXPECTED_BITS(12) = [16384_int32,49152_int32,15360_int32,48128_int32, &
             &14336_int32,13653_int32,1024_int32,31743_int32,15360_int32,15361_int32,0_int32,32768_int32]
         integer(int32) :: bits(12)
         call read_f16_first_row(fname, bits)

@@ -88,7 +88,7 @@ contains
 
     !> the distributed master when nparts > 1 is given without part, else this process (a worker part included)
     function create_rec3D_strategy(cline) result(strategy)
-        class(cmdline),        intent(in)  :: cline
+        class(cmdline), intent(in) :: cline
         class(rec3D_strategy), allocatable :: strategy
         logical :: l_distr
         l_distr = cline%defined('nparts') .and. .not. cline%defined('part')
@@ -224,11 +224,11 @@ contains
     !! state > 0 (and updatecnt > 0 once any was updated); a row filter, so a part's range of the master's
     !! rows equals the part's own sampling
     subroutine sample_rows(params, build, fromto, pinds)
-        type(parameters), intent(in)                 :: params
-        type(builder),    intent(inout)              :: build
-        integer,          intent(in)                 :: fromto(2)
-        integer,          allocatable, intent(inout) :: pinds(:)
-        integer,          allocatable                :: labels(:)
+        type(parameters),     intent(in)    :: params
+        type(builder),        intent(inout) :: build
+        integer,              intent(in)    :: fromto(2)
+        integer, allocatable, intent(inout) :: pinds(:)
+        integer, allocatable :: labels(:)
         integer :: nptcls2update, i
         if( params%l_update_frac .and. build%spproj_field%has_been_sampled() )then
             call build%spproj_field%sample4update_reprod(fromto, nptcls2update, pinds)
@@ -248,8 +248,8 @@ contains
 
     !> reconstruct3D on its own parameters and builder, built from cline by the strategy it selects
     subroutine run_rec3D( cline )
-        class(cmdline),        intent(inout) :: cline
-        class(rec3D_strategy), allocatable   :: strategy
+        class(cmdline), intent(inout) :: cline
+        class(rec3D_strategy), allocatable :: strategy
         type(parameters) :: params
         type(builder)    :: build
         if( .not. cline%defined('mkdir')       ) call cline%set('mkdir', 'yes')

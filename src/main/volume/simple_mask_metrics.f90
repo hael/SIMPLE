@@ -35,7 +35,7 @@ contains
         class(image),       intent(in)  :: even, odd, mask
         real,               intent(in)  :: mskrad
         type(mask_metrics), intent(out) :: metrics
-        real(kind=c_float), pointer     :: e(:,:,:), o(:,:,:), m(:,:,:)
+        real(kind=c_float), pointer :: e(:,:,:), o(:,:,:), m(:,:,:)
         real(dp) :: mean_e, mean_o, cross_eo, cross_all, cross_in, msum, w
         real(dp) :: mom_in(6), mom_out(6)
         real     :: cen(3), r2, rad2
@@ -118,8 +118,8 @@ contains
 
     !> Dice coefficient of the voxels of mask1 and mask2 at or above one half; zero when both are empty
     real function mask_dice( mask1, mask2 )
-        class(image),       intent(in) :: mask1, mask2
-        real(kind=c_float), pointer    :: m1(:,:,:), m2(:,:,:)
+        class(image), intent(in) :: mask1, mask2
+        real(kind=c_float), pointer :: m1(:,:,:), m2(:,:,:)
         integer :: n1, n2, n12
         if( any(mask1%get_ldim() /= mask2%get_ldim()) ) THROW_HARD('mask_dice: the masks differ in shape')
         call mask1%get_rmat_ptr(m1)

@@ -42,7 +42,7 @@ contains
     !! central slice is a reprojection (doc/implementation_notes/completed/drop_legacy_box_division.md S0).
     subroutine expand_cmat( self )
         class(projector), intent(inout) :: self
-        integer,          allocatable   :: cyck(:), cycm(:), cych(:)
+        integer, allocatable :: cyck(:), cycm(:), cych(:)
         integer :: h, k, m, phys(3), logi(3), lims(2,3), ldim(3)
         call self%kill_expanded
         ldim = self%get_ldim()
@@ -194,8 +194,8 @@ contains
     pure function interp_fcomp_oversamp( self, loc ) result( comp )
         class(projector), intent(in) :: self
         real,             intent(in) :: loc(3) ! ORIGINAL logical Fourier coords
-        integer,          parameter  :: PAD_FAC         = OSMPL_PAD_FAC
-        real,             parameter  :: PAD_FAC_SCALING = real(PAD_FAC**3)
+        integer, parameter :: PAD_FAC         = OSMPL_PAD_FAC
+        real,    parameter :: PAD_FAC_SCALING = real(PAD_FAC**3)
         complex :: comp
         real    :: locpd(3)
         real    :: w(1:self%wdim,1:self%wdim,1:self%wdim)

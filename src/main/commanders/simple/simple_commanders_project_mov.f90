@@ -22,6 +22,7 @@ contains
     subroutine exec_import_movies( self, cline )
         class(commander_import_movies), intent(inout) :: self
         class(cmdline),                 intent(inout) :: cline
+        type(string), allocatable :: boxfnames(:), movfnames(:)
         type(gui_communicator) :: gui_comm
         type(parameters)       :: params
         type(sp_project)       :: spproj
@@ -29,9 +30,8 @@ contains
         type(ctfparams)        :: ctfvars, prev_ctfvars
         type(stream_watcher)   :: movie_buff
         type(string)           :: boxfname
-        type(string), allocatable :: boxfnames(:), movfnames(:)
-        logical :: inputted_boxtab, inputted_deftab, inputted_dir_movies, inputted_filetab, first_import
-        integer :: nmovf, nboxf, i, nprev_movies, nprev_intgs
+        logical                :: inputted_boxtab, inputted_deftab, inputted_dir_movies, inputted_filetab, first_import
+        integer                :: nmovf, nboxf, i, nprev_movies, nprev_intgs
         ! set defaults
         if( .not. cline%defined('mkdir') ) call cline%set('mkdir', 'yes')
         if( .not. cline%defined('ctf')   ) call cline%set('ctf',   'yes')
@@ -149,8 +149,8 @@ contains
     subroutine exec_write_mic_filetab( self, cline )
         class(commander_write_mic_filetab), intent(inout) :: self
         class(cmdline),                     intent(inout) :: cline
-        type(string),                       allocatable   :: micstab(:)
-        integer,                            allocatable   :: orimap(:)
+        type(string), allocatable :: micstab(:)
+        integer,      allocatable :: orimap(:)
         type(parameters) :: params
         type(sp_project) :: spproj
         if( .not.cline%defined('mkdir') ) call cline%set('mkdir', 'no')

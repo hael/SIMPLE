@@ -130,11 +130,11 @@ contains
     pure elemental function apod_fast( self, x ) result( r )
         class(kbinterpol), intent(in) :: self
         real,              intent(in) :: x
-        real :: r
         real(sp), parameter :: coeffs(0:14) = [&
             1.0000000_sp, 1.0517297e1_sp, 2.7653385e1_sp, 3.2315430e1_sp, 2.1241936e1_sp,&
             8.9363103_sp, 2.6107175_sp, 5.6036106e-1_sp, 9.2085685e-2_sp, 1.1956698e-2_sp,&
             1.2575214e-3_sp, 1.0930353e-4_sp, 7.9831782e-6_sp, 4.9681336e-7_sp, 2.6658846e-8_sp]
+        real     :: r
         real(sp) :: p, q, u
         integer  :: i
         if( abs(x) > self%Whalf )then
@@ -166,7 +166,7 @@ contains
         class(kbinterpol), intent(in)  :: self
         real(sp),          intent(in)  :: x
         real(sp),          intent(out) :: value, dvalue_dx
-        real(sp),          parameter   :: coeffs(0:14) = [&
+        real(sp), parameter :: coeffs(0:14) = [&
             1.0000000_sp, 1.0517297e1_sp, 2.7653385e1_sp, 3.2315430e1_sp, 2.1241936e1_sp,&
             8.9363103_sp, 2.6107175_sp, 5.6036106e-1_sp, 9.2085685e-2_sp, 1.1956698e-2_sp,&
             1.2575214e-3_sp, 1.0930353e-4_sp, 7.9831782e-6_sp, 4.9681336e-7_sp, 2.6658846e-8_sp]
@@ -429,7 +429,7 @@ contains
     elemental pure function sinhc(xin) result (y)
         !! The coefficients are #2029 from Hart & Cheney. (20.36D)
         real(sp), intent(in) :: xin
-        real(dp), parameter  :: P0 = -0.6307673640497716991184787251d+6,&
+        real(dp), parameter :: P0 = -0.6307673640497716991184787251d+6,&
             P1 = -0.8991272022039509355398013511d+05, &
             P2 = -0.2894211355989563807284660366d+04, &
             P3 = -0.2630563213397497062819489000d+02, &
@@ -471,11 +471,11 @@ contains
     pure elemental function apod_fast_device( self, x ) result( r )
         type(kbinterpol), intent(in) :: self
         real,             intent(in) :: x
-        real :: r
         real(sp), parameter :: coeffs(0:14) = [&
             1.0000000_sp, 1.0517297e1_sp, 2.7653385e1_sp, 3.2315430e1_sp, 2.1241936e1_sp,&
             8.9363103_sp, 2.6107175_sp, 5.6036106e-1_sp, 9.2085685e-2_sp, 1.1956698e-2_sp,&
             1.2575214e-3_sp, 1.0930353e-4_sp, 7.9831782e-6_sp, 4.9681336e-7_sp, 2.6658846e-8_sp]
+        real     :: r
         real(sp) :: p, q, u
         integer  :: i
         if( abs(x) > self%Whalf )then

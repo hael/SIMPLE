@@ -23,20 +23,20 @@ character(len=*), parameter :: SELECTION_DIR_SUFFIX = 'selection'   ! the progra
 
 type :: cls2D_selection
     private
-    type(string)          :: projfile                 ! the input project, never written
-    type(string)          :: rootdir                  ! the workspace root, where the selection folder is made
-    type(string)          :: saved_projfile           ! the project the saves write (empty before the first)
-    type(chash)           :: job_descr                ! recorded in the saved project's jobproc
+    type(string)          :: projfile       ! the input project, never written
+    type(string)          :: rootdir        ! the workspace root, where the selection folder is made
+    type(string)          :: saved_projfile ! the project the saves write (empty before the first)
+    type(chash)           :: job_descr      ! recorded in the saved project's jobproc
     real(dp), allocatable :: pop(:), res(:)
-    logical,  allocatable :: l_pop(:), l_res(:), visible(:), selected(:)
-    integer,  allocatable :: order(:)                 ! the visible classes in display order
-    integer :: ncls     = 0
-    integer :: nvis     = 0
-    integer :: anchor   = 0                           ! the last clicked class (0: none)
-    integer :: sort_key = SEL_SORT_RES
-    logical :: dirty    = .false.
-    logical :: l_saved  = .false.
-    logical :: l_exists = .false.
+    logical, allocatable  :: l_pop(:), l_res(:), visible(:), selected(:)
+    integer, allocatable  :: order(:)       ! the visible classes in display order
+    integer               :: ncls     = 0
+    integer               :: nvis     = 0
+    integer               :: anchor   = 0   ! the last clicked class (0: none)
+    integer               :: sort_key = SEL_SORT_RES
+    logical               :: dirty    = .false.
+    logical               :: l_saved  = .false.
+    logical               :: l_exists = .false.
   contains
     procedure :: new
     procedure :: kill
@@ -302,9 +302,9 @@ contains
         use simple_syslib,       only: find_next_int_dir_prefix, simple_mkdir
         use simple_fileio,       only: filepath, basename
         class(cls2D_selection), intent(inout) :: self
+        integer, allocatable :: states(:)
         type(sp_project) :: proj
         type(string)     :: dir
-        integer, allocatable :: states(:)
         if( .not. self%l_exists ) THROW_HARD('no selection session; cls2D_selection%save')
         allocate(states(self%ncls), source=0)
         where( self%selected ) states = 1

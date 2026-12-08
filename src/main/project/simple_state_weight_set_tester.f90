@@ -30,7 +30,7 @@ contains
     !> rows 1..NP-2 selected; PARTITION responsibilities, label the argmax
     subroutine partition_table( pinds, weights, labels )
         integer, allocatable, intent(out) :: pinds(:), labels(:)
-        real,    allocatable, intent(out) :: weights(:,:)
+        real, allocatable,    intent(out) :: weights(:,:)
         integer :: i, nsel
         nsel = NP - 2
         allocate(pinds(nsel), weights(nsel,NSTATES), labels(nsel))
@@ -44,15 +44,15 @@ contains
 
     subroutine test_round_trip_partition()
         class(sp_project), allocatable :: project
+        integer,           allocatable :: pinds(:), labels(:), labels_read(:)
+        real,              allocatable :: weights(:,:)
+        real(real32),      allocatable :: column(:)
+        logical,           allocatable :: selected(:)
         type(state_weight_set) :: wset, wread
-        integer,      allocatable :: pinds(:), labels(:), labels_read(:)
-        real,         allocatable :: weights(:,:)
-        real(real32), allocatable :: column(:)
-        logical,      allocatable :: selected(:)
-        real(real64)       :: mass
-        integer            :: s, i, status
-        logical            :: l_exact
-        character(len=256) :: message
+        real(real64)           :: mass
+        integer                :: s, i, status
+        logical                :: l_exact
+        character(len=256)     :: message
         write(*,'(A)') 'test_round_trip_partition'
         allocate(project)
         call make_project(project, 'swset_particles')
@@ -100,11 +100,11 @@ contains
 
     subroutine test_round_trip_kernel()
         class(sp_project), allocatable :: project
+        integer,           allocatable :: pinds(:), labels(:)
+        real,              allocatable :: weights(:,:)
         type(state_weight_set) :: wset
-        integer, allocatable :: pinds(:), labels(:)
-        real,    allocatable :: weights(:,:)
-        integer            :: status
-        character(len=256) :: message
+        integer                :: status
+        character(len=256)     :: message
         write(*,'(A)') 'test_round_trip_kernel'
         allocate(project)
         call make_project(project, 'swset_particles')
@@ -122,14 +122,14 @@ contains
 
     subroutine test_refusals()
         class(sp_project), allocatable :: project, other
+        integer,           allocatable :: pinds(:), labels(:)
+        real,              allocatable :: weights(:,:)
         type(state_weight_set) :: wset
         type(string)           :: manifest, fname
-        integer, allocatable :: pinds(:), labels(:)
-        real,    allocatable :: weights(:,:)
-        integer(int8)      :: byte
-        integer            :: status, funit
-        logical            :: found
-        character(len=256) :: message
+        integer(int8)          :: byte
+        integer                :: status, funit
+        logical                :: found
+        character(len=256)     :: message
         write(*,'(A)') 'test_refusals'
         allocate(project, other)
         call make_project(project, 'swset_particles')
@@ -177,15 +177,15 @@ contains
     !> files of a new generation published without their manifest leave the previous generation selected
     subroutine test_crash_between_files_and_manifest()
         class(sp_project), allocatable :: project
+        integer,           allocatable :: pinds(:), labels(:)
+        real,              allocatable :: weights(:,:)
+        real(real32),      allocatable :: column(:)
+        integer(int8),     allocatable :: flags(:)
         type(state_weight_set)          :: wset
         type(state_weights_file_header) :: header
-        integer,       allocatable :: pinds(:), labels(:)
-        real,          allocatable :: weights(:,:)
-        real(real32),  allocatable :: column(:)
-        integer(int8), allocatable :: flags(:)
-        integer(int64)     :: gen
-        integer            :: status, s
-        character(len=256) :: message
+        integer(int64)                  :: gen
+        integer                         :: status, s
+        character(len=256)              :: message
         write(*,'(A)') 'test_crash_between_files_and_manifest'
         allocate(project)
         call make_project(project, 'swset_particles')
@@ -224,13 +224,13 @@ contains
     !> a withdrawn set leaves the project (in memory and on disk) and its manifest and state files are deleted
     subroutine test_discard()
         class(sp_project), allocatable :: project
+        integer,           allocatable :: pinds(:), labels(:)
+        real,              allocatable :: weights(:,:)
         type(state_weight_set) :: wset
         type(string)           :: manifest
-        integer, allocatable :: pinds(:), labels(:)
-        real,    allocatable :: weights(:,:)
-        integer(int64) :: generation
-        logical        :: found, l_files_gone
-        integer        :: s
+        integer(int64)         :: generation
+        logical                :: found, l_files_gone
+        integer                :: s
         write(*,'(A)') 'test_discard'
         allocate(project)
         call make_project(project, 'discard_particles')
@@ -305,14 +305,14 @@ contains
             &.true.,  .true.,  .false., &
             &.true.,  .false., .false.], [NST,NROWS])
         class(sp_project), allocatable :: project
+        real,              allocatable :: weights(:,:), wmem(:)
+        real(real32),      allocatable :: column(:)
+        integer,           allocatable :: pinds(:), labels(:), members(:)
+        logical,           allocatable :: selected(:)
         type(state_weight_set) :: wset
-        real,         allocatable :: weights(:,:), wmem(:)
-        real(real32), allocatable :: column(:)
-        integer,      allocatable :: pinds(:), labels(:), members(:)
-        logical,      allocatable :: selected(:)
-        real(real64) :: mass, sumsq
-        integer      :: i, s
-        logical      :: l_ok
+        real(real64)           :: mass, sumsq
+        integer                :: i, s
+        logical                :: l_ok
         write(*,'(A)') 'test_membership'
         allocate(project, weights(NROWS,NST), labels(NROWS))
         call make_project(project, 'swset_particles')
@@ -360,14 +360,14 @@ contains
     subroutine test_work_state()
         integer,           parameter   :: STATE = 2
         class(sp_project), allocatable :: parent, work
+        integer,           allocatable :: pinds(:), labels(:), labels_read(:), parent_rows(:)
+        real,              allocatable :: weights(:,:)
+        real(real32),      allocatable :: column(:)
         type(state_weight_set) :: pset, wset, wread
         type(string)           :: root
-        integer,      allocatable :: pinds(:), labels(:), labels_read(:), parent_rows(:)
-        real,         allocatable :: weights(:,:)
-        real(real32), allocatable :: column(:)
-        integer(int64)     :: pgen, pdigest
-        integer            :: i, status, nwork
-        character(len=256) :: message
+        integer(int64)         :: pgen, pdigest
+        integer                :: i, status, nwork
+        character(len=256)     :: message
         write(*,'(A)') 'test_work_state'
         allocate(parent, work)
         call make_project(parent, 'swset_particles')
@@ -415,9 +415,9 @@ contains
 
     !> an in-memory project of n particle rows over one stack, written to PROJ (whose name is the lineage)
     subroutine make_project( project, stkname, n )
-        class(sp_project), intent(inout)        :: project
-        character(len=*),  intent(in)           :: stkname
-        integer,           optional, intent(in) :: n
+        class(sp_project), intent(inout) :: project
+        character(len=*),  intent(in)    :: stkname
+        integer, optional, intent(in)    :: n
         type(string) :: cwd
         integer      :: i, np_here
         np_here = NP

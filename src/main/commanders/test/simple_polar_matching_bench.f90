@@ -90,13 +90,13 @@ character(len=*), parameter :: PMB_DIFF_NAMES(PMB_NDIFF) = [character(len=10) ::
 !! in 3D, the class in 2D); huge, zero or false where a row holds no entry (the sparse routes' candidate lists)
 type :: pmb_fill_result
     real(sp), allocatable :: dists(:,:)                            !< (nrefs, nptcls) the rows' distances
-    integer,  allocatable :: inpls(:,:)                            !< (nrefs, nptcls) the drawn in-plane indices
+    integer, allocatable  :: inpls(:,:)                            !< (nrefs, nptcls) the drawn in-plane indices
     real(sp), allocatable :: shifts(:,:,:)                         !< (2, nrefs, nptcls) the refined entries' shifts
     real(sp), allocatable :: temps(:)                              !< (nptcls) the particle temperatures, which no draw enters
     real(sp), allocatable :: seed_shifts(:,:)                      !< (2, nptcls) the seeded shifts
-    logical,  allocatable :: seed_has_sh(:)                        !< (nptcls) their flags
-    integer,  allocatable :: assign_ref(:)                         !< (nptcls) the assigned reference
-    integer,  allocatable :: assign_inpl(:)                        !< (nptcls) its in-plane index
+    logical, allocatable  :: seed_has_sh(:)                        !< (nptcls) their flags
+    integer, allocatable  :: assign_ref(:)                         !< (nptcls) the assigned reference
+    integer, allocatable  :: assign_inpl(:)                        !< (nptcls) its in-plane index
     real(sp), allocatable :: assign_vals(:,:)                      !< (4, nptcls) its distance, shift and posterior shift width
     real(sp), allocatable :: extras(:,:,:)                         !< (5, topk, nptcls) the weighted insertion's extras: reference, in-plane, shift, weight (3D)
     integer               :: nptcls   = 0, nrefs = 0, nentries = 0 !< entries of the rows (dense: references x particles; sparse: the candidates)
@@ -105,46 +105,46 @@ end type pmb_fill_result
 
 !> one thread's FFT buffers and draw work arrays
 type :: pmb_buf
-    type(c_ptr)                           :: p_vec        = c_null_ptr, p_bat = c_null_ptr, p_bins = c_null_ptr, p_out = c_null_ptr, p_ct = c_null_ptr
-    complex(c_float_complex), pointer     :: cvec(:)      => null() !< (pftsz+1), in place with rvec
-    real(c_float),            pointer     :: rvec(:)      => null() !< (nrots+2)
-    complex(c_float_complex), pointer     :: cbat(:,:)    => null() !< (pftsz+1, nstates), in place with rbat
-    real(c_float),            pointer     :: rbat(:,:)    => null() !< (nrots+2, nstates)
-    complex(c_float_complex), pointer     :: cbins(:,:,:) => null() !< (R, B, pftsz+1) cgemm output
-    real(c_float),            pointer     :: rout(:,:)    => null() !< (nrots, R*B)
-    complex(c_float_complex), pointer     :: ct(:,:)      => null() !< (pftsz+1, R*B) transposed products
-    complex(sp),              allocatable :: q(:,:,:)               !< (2nk, B, pftsz+1) weighted particle block
-    real(sp),                 allocatable :: dists(:), w(:)         !< one row over the rotations, the draw's weights
-    real(dp)                              :: t_parts(3)   = 0._dp   !< thread seconds: sums, inverse FFTs, distances and draw
+    type(c_ptr)                       :: p_vec        = c_null_ptr, p_bat = c_null_ptr, p_bins = c_null_ptr, p_out = c_null_ptr, p_ct = c_null_ptr
+    complex(c_float_complex), pointer :: cvec(:)      => null() !< (pftsz+1), in place with rvec
+    real(c_float), pointer            :: rvec(:)      => null() !< (nrots+2)
+    complex(c_float_complex), pointer :: cbat(:,:)    => null() !< (pftsz+1, nstates), in place with rbat
+    real(c_float), pointer            :: rbat(:,:)    => null() !< (nrots+2, nstates)
+    complex(c_float_complex), pointer :: cbins(:,:,:) => null() !< (R, B, pftsz+1) cgemm output
+    real(c_float), pointer            :: rout(:,:)    => null() !< (nrots, R*B)
+    complex(c_float_complex), pointer :: ct(:,:)      => null() !< (pftsz+1, R*B) transposed products
+    complex(sp), allocatable          :: q(:,:,:)               !< (2nk, B, pftsz+1) weighted particle block
+    real(sp), allocatable             :: dists(:), w(:)         !< one row over the rotations, the draw's weights
+    real(dp)                          :: t_parts(3)   = 0._dp   !< thread seconds: sums, inverse FFTs, distances and draw
 end type pmb_buf
 
 type :: polar_matching_bench
     private
-    class(parameters),   allocatable :: params
+    class(parameters), allocatable   :: params
     class(polarft_calc), allocatable :: pftc
-    real,                allocatable :: sigma2(:,:)          !< noise power (shell, half), pointed at by pftc
-    real(sp),            allocatable :: dists(:,:)           !< table rows (nrefs, nptcls): the drawn distance
-    integer,             allocatable :: irots(:,:)           !< and its in-plane rotation
+    real, allocatable                :: sigma2(:,:) !< noise power (shell, half), pointed at by pftc
+    real(sp), allocatable            :: dists(:,:)  !< table rows (nrefs, nptcls): the drawn distance
+    integer, allocatable             :: irots(:,:)  !< and its in-plane rotation
     ! the benchmark memo: production's arrays rebuilt (first index the angular bin, shells kfromto(1):kfromto(2))
-    complex(sp),         allocatable :: ft_ref(:,:,:,:), ft_ref2(:,:,:,:)   !< (pftsz+1, k, nrefs, half)
-    complex(sp),         allocatable :: ft_ptcl_ctf(:,:,:), ft_ctf2(:,:,:)  !< (pftsz+1, k, nptcls)
-    complex(sp),         allocatable :: gmat(:,:,:,:)                       !< layout 4 bin-major (2nk, nrefs, pftsz+1, half)
-    real(dp),            allocatable :: wk8(:,:)                            !< k/sigma2 (shell, half)
-    real(dp),            allocatable :: norms(:)                            !< wsqsum * 2 nrots per particle
-    real(sp),            allocatable :: temps(:)                            !< the temperature of every draw (ptcl_posterior_temp)
-    logical,             allocatable :: iseven(:)
+    complex(sp), allocatable :: ft_ref(:,:,:,:), ft_ref2(:,:,:,:)  !< (pftsz+1, k, nrefs, half)
+    complex(sp), allocatable :: ft_ptcl_ctf(:,:,:), ft_ctf2(:,:,:) !< (pftsz+1, k, nptcls)
+    complex(sp), allocatable :: gmat(:,:,:,:)                      !< layout 4 bin-major (2nk, nrefs, pftsz+1, half)
+    real(dp), allocatable    :: wk8(:,:)                           !< k/sigma2 (shell, half)
+    real(dp), allocatable    :: norms(:)                           !< wsqsum * 2 nrots per particle
+    real(sp), allocatable    :: temps(:)                           !< the temperature of every draw (ptcl_posterior_temp)
+    logical, allocatable     :: iseven(:)
     ! check records of particles 1..nkeep: the full rows over the rotations (the distances; the correlations with cc)
-    real(sp),            allocatable :: vecs(:,:,:)                  !< (nrots, nrefs, nkeep)
-    type(c_ptr)                      :: plan_c2r           = c_null_ptr, plan_bat = c_null_ptr, plan_bins = c_null_ptr
-    integer                          :: plan_bins_shape(3) = 0       !< R, B and layout the plan was made for
-    integer                          :: nspace             = 0, nstates = 0, nrefs = 0, nptcls = 0, nthr_max = 0, nkeep = 0
-    integer                          :: pftsz              = 0, nrots = 0, kfromto(2) = 0, nk = 0, interpklim = 0
-    real(dp)                         :: t_gmat             = 0._dp   !< seconds spent building gmat
-    real(dp)                         :: t_parts(3)         = 0._dp   !< last score's thread seconds per part (replica, matrix)
-    logical                          :: with_prod_refs     = .false., with_memo = .false., with_gmat = .false., l_cc = .false.
-    logical                          :: exists             = .false.
-    class(builder),      allocatable :: build                        !< the fill harness's toolbox (fill_route > 0): the same references and particles in build%pftc, the particle field of previous poses, the direction space
-    integer                          :: fill_route         = 0       !< the harness's route (PMB_ROUTE_*; 0: no harness)
+    real(sp), allocatable       :: vecs(:,:,:)                !< (nrots, nrefs, nkeep)
+    type(c_ptr)                 :: plan_c2r           = c_null_ptr, plan_bat = c_null_ptr, plan_bins = c_null_ptr
+    integer                     :: plan_bins_shape(3) = 0     !< R, B and layout the plan was made for
+    integer                     :: nspace             = 0, nstates = 0, nrefs = 0, nptcls = 0, nthr_max = 0, nkeep = 0
+    integer                     :: pftsz              = 0, nrots = 0, kfromto(2) = 0, nk = 0, interpklim = 0
+    real(dp)                    :: t_gmat             = 0._dp !< seconds spent building gmat
+    real(dp)                    :: t_parts(3)         = 0._dp !< last score's thread seconds per part (replica, matrix)
+    logical                     :: with_prod_refs     = .false., with_memo = .false., with_gmat = .false., l_cc = .false.
+    logical                     :: exists             = .false.
+    class(builder), allocatable :: build                      !< the fill harness's toolbox (fill_route > 0): the same references and particles in build%pftc, the particle field of previous poses, the direction space
+    integer                     :: fill_route         = 0     !< the harness's route (PMB_ROUTE_*; 0: no harness)
     ! the shift maps (score_maps): the dense fill's screen and window maps on the production calculator
     real(dp), allocatable :: map_temps(:)         !< the maps' tempered temperature per particle (the fill's temp_s)
     real(dp), allocatable :: map_res(:,:,:)       !< last score_maps (5, ncand, nptcls_use): loss, width, rotation, radius, direction
@@ -154,12 +154,12 @@ type :: polar_matching_bench
     logical               :: with_maps    = .false.
     real(dp), allocatable :: sh_res(:,:,:)        !< last shift searches (PMB_SHSRCH_NREC, PMB_SHSRCH_NCAND, nptcls_use)
     ! the screen by maps and by rows (suite rows): every particle's pool at the stored shift, the last screen's records
-    integer,  allocatable :: scr_pools(:,:)       !< (npool, nptcls) the pools of make_pools, in production's order
+    integer, allocatable  :: scr_pools(:,:)       !< (npool, nptcls) the pools of make_pools, in production's order
     real(dp), allocatable :: scr_res(:,:,:)       !< last score_screen (PMB_SCREEN_NREC, npool, nptcls_use)
-    real(dp)              :: scr_parts(4)  = 0._dp !< last score_screen's thread seconds by stage (maps: construction,
+    real(dp)              :: scr_parts(4) = 0._dp !< last score_screen's thread seconds by stage (maps: construction,
                                                    !! selection, reduction; rows: copies, products, transforms, reductions)
-    integer               :: scr_npool     = 0
-    logical               :: with_rows     = .false.
+    integer :: scr_npool = 0
+    logical :: with_rows = .false.
 contains
     procedure          :: new
     procedure          :: run_fill
@@ -195,7 +195,7 @@ end type polar_matching_bench
 !! and their cost
 type :: pnb_pass
     real(sp), allocatable :: dists(:)
-    integer,  allocatable :: irots(:)
+    integer, allocatable  :: irots(:)
     real(dp)              :: wall    = 0._dp, tsec = 0._dp !< the region's wall time; the threads' time in the scoring, summed
     integer(int64)        :: nscored = 0_int64             !< pairs scored (the path's needed pairs and its wasted ones)
     integer(int64)        :: nwasted = 0_int64             !< pairs scored outside the particle's cone (path c)
@@ -216,23 +216,23 @@ end type pnb_pass
 !! direction's reference, in-plane rotated, under its CTF and noise, so that the peaks lie about that direction
 type :: polar_neigh_bench
     private
-    class(parameters),   allocatable :: params
+    class(parameters), allocatable   :: params
     class(polarft_calc), allocatable :: pftc
     type(oris)                       :: eulspace                  !< the direction space (the point group's spiral)
     type(sym)                        :: pgrpsyms
-    real,                allocatable :: sigma2(:,:)
-    real(sp),            allocatable :: temps(:)                  !< the particles' posterior temperatures
-    logical,             allocatable :: iseven(:)
-    integer,             allocatable :: prev_proj(:)              !< the particles' previous directions
-    integer,             allocatable :: sub_inds(:), full2sub(:)  !< the representatives' directions; every direction's cell
-    integer,             allocatable :: cell_off(:), cell_proj(:) !< the cells' member directions, ascending (CSR over cells)
-    real,                allocatable :: cell_radius(:)            !< geom's cell radii (degrees)
-    integer,             allocatable :: rep_refs(:)               !< (a) every state's representatives, state-major in subspace order
-    integer,             allocatable :: npooled(:), pooled(:,:)   !< state mode: the particles' pooled cells (ncap, nptcls)
-    integer,             allocatable :: mem_off(:), mem_ref(:)    !< (b) the members each particle scores (CSR, production's order)
-    integer,             allocatable :: mem_cell(:,:,:)           !< (b) where a pooled cell's members of a state start (ncap, nstates, nptcls)
-    logical,             allocatable :: reach(:,:)                !< geom: the cells each particle's cone reaches (nsubs, nptcls)
-    integer,             allocatable :: cone_off(:), cone_ref(:)  !< (c) the references inside each particle's cone (CSR, ascending)
+    real, allocatable                :: sigma2(:,:)
+    real(sp), allocatable            :: temps(:)                  !< the particles' posterior temperatures
+    logical, allocatable             :: iseven(:)
+    integer, allocatable             :: prev_proj(:)              !< the particles' previous directions
+    integer, allocatable             :: sub_inds(:), full2sub(:)  !< the representatives' directions; every direction's cell
+    integer, allocatable             :: cell_off(:), cell_proj(:) !< the cells' member directions, ascending (CSR over cells)
+    real, allocatable                :: cell_radius(:)            !< geom's cell radii (degrees)
+    integer, allocatable             :: rep_refs(:)               !< (a) every state's representatives, state-major in subspace order
+    integer, allocatable             :: npooled(:), pooled(:,:)   !< state mode: the particles' pooled cells (ncap, nptcls)
+    integer, allocatable             :: mem_off(:), mem_ref(:)    !< (b) the members each particle scores (CSR, production's order)
+    integer, allocatable             :: mem_cell(:,:,:)           !< (b) where a pooled cell's members of a state start (ncap, nstates, nptcls)
+    logical, allocatable             :: reach(:,:)                !< geom: the cells each particle's cone reaches (nsubs, nptcls)
+    integer, allocatable             :: cone_off(:), cone_ref(:)  !< (c) the references inside each particle's cone (CSR, ascending)
     integer                          :: nspace = 0, nstates = 0, nrefs = 0, nptcls = 0, nsubs = 0, npeak = 0, ncap = 0, nthr_max = 0
     integer                          :: pftsz  = 0, nrots = 0, kfromto(2) = 0, maxcell = 0
     real                             :: cone   = 0.
@@ -263,17 +263,17 @@ contains
             &fftwf_execute_dft, fftwf_execute_dft_r2c, fftwf_destroy_plan, FFTW_FORWARD, FFTW_ESTIMATE
         use, intrinsic :: iso_c_binding, only: c_f_pointer, c_int, c_size_t
         class(polar_matching_bench), target, intent(inout) :: self
-        integer,                     intent(in)            :: nspace, nstates, nptcls, nthr_max, nkeep
-        logical,                     intent(in)            :: prod_refs, memo, gmat
-        character(len=*),            optional, intent(in)  :: objfun
-        integer,                     optional, intent(in)  :: fills_route
-        logical,                     optional, intent(in)  :: fftw_measure
-        class(cmdline),              allocatable           :: cline
-        class(sp_project),           allocatable           :: spproj
-        complex(sp),                 allocatable           :: pft(:,:)
-        real,                        allocatable           :: dfxs(:), dfys(:), angasts(:)
-        complex(c_float_complex),    pointer               :: cmat(:,:), cmat_out(:,:), crc(:,:)
-        real(c_float),               pointer               :: crr(:,:)
+        integer,                             intent(in)    :: nspace, nstates, nptcls, nthr_max, nkeep
+        logical,                             intent(in)    :: prod_refs, memo, gmat
+        character(len=*), optional,          intent(in)    :: objfun
+        integer, optional,                   intent(in)    :: fills_route
+        logical, optional,                   intent(in)    :: fftw_measure
+        class(cmdline),           allocatable :: cline
+        class(sp_project),        allocatable :: spproj
+        complex(sp),              allocatable :: pft(:,:)
+        real,                     allocatable :: dfxs(:), dfys(:), angasts(:)
+        complex(c_float_complex), pointer     :: cmat(:,:), cmat_out(:,:), crc(:,:)
+        real(c_float),            pointer     :: crr(:,:)
         type(c_ptr) :: p_cmat, p_crmat, plan_fwd, plan_r2c
         real(dp)    :: t0
         integer     :: pdim(3), iref, ieo, i, k
@@ -526,11 +526,11 @@ contains
         ! benchmark's plan) and FT(CTF2) from create_polar_absctfmats' CTF matrices, recomputed here
         subroutine memoize_ptcls_here
             use simple_ctf, only: ctf
-            type(ctf) :: tfun
             real(sp),    allocatable :: px(:,:), py(:,:), spafreqsq(:,:), angs(:,:), ctfmat(:,:), ctf_ptcl(:,:)
             complex(sp), allocatable :: pft_ptcl(:,:)
-            real    :: hinv, kinv
-            integer :: irot, kh, kk, k0, ip
+            type(ctf) :: tfun
+            real      :: hinv, kinv
+            integer   :: irot, kh, kk, k0, ip
             k0 = self%kfromto(1)
             allocate(self%ft_ptcl_ctf(self%pftsz+1,self%kfromto(1):self%kfromto(2),nptcls),&
                     &self%ft_ctf2(self%pftsz+1,self%kfromto(1):self%kfromto(2),nptcls))
@@ -612,9 +612,9 @@ contains
         ! the subspace map of the state and geom routes, as the builder makes it for them
         subroutine build_fill_subspaces
             use simple_srchspace_map, only: srchspace_map
+            real, allocatable :: sub_distmat(:,:)
             type(oris)          :: eulspace_sub
             type(srchspace_map) :: sub_mapper
-            real, allocatable :: sub_distmat(:,:)
             call eulspace_sub%new(self%params%nspace_sub, is_ptcl=.false.)
             call self%build%pgrpsyms%build_refspiral(eulspace_sub)
             allocate(sub_distmat(self%params%nspace_sub, self%params%nspace))
@@ -684,9 +684,9 @@ contains
     function score( self, layout, nthr, nptcls_use, bsz, rsz ) result( wall )
         class(polar_matching_bench), intent(inout) :: self
         integer,                     intent(in)    :: layout, nthr, nptcls_use, bsz, rsz
-        real(dp) :: wall
         type(pmb_buf), allocatable :: bufs(:)
-        integer :: nteam, it
+        real(dp) :: wall
+        integer  :: nteam, it
         if( .not. self%exists ) THROW_HARD('polar_matching_bench: score before new')
         if( nthr < 1 .or. nthr > self%nthr_max ) THROW_HARD('polar_matching_bench: team larger than the calculator')
         if( nptcls_use < 1 .or. nptcls_use > self%nptcls ) THROW_HARD('polar_matching_bench: invalid particle count')
@@ -747,9 +747,9 @@ contains
         use simple_fftw3, only: fftwf_alloc_complex, fftwf_plan_dft_c2r_1d, fftwf_plan_many_dft_c2r,&
             &fftwf_destroy_plan, FFTW_ESTIMATE
         use, intrinsic :: iso_c_binding, only: c_f_pointer, c_int, c_size_t
-        class(polar_matching_bench), intent(inout)              :: self
-        integer,                     intent(in)                 :: layout, nteam, bsz, rsz
-        type(pmb_buf),               allocatable, intent(inout) :: bufs(:)
+        class(polar_matching_bench), intent(inout) :: self
+        integer,                     intent(in)    :: layout, nteam, bsz, rsz
+        type(pmb_buf), allocatable,  intent(inout) :: bufs(:)
         integer :: ithr, n1, nst
         allocate(bufs(nteam))
         n1  = self%pftsz + 1
@@ -826,8 +826,8 @@ contains
     function score_per_pair( self, nptcls_use ) result( wall )
         class(polar_matching_bench), intent(inout) :: self
         integer,                     intent(in)    :: nptcls_use
-        real(dp) :: wall
         real(sp), allocatable :: row(:,:)
+        real(dp) :: wall
         real(sp) :: dist
         integer  :: nteam, i, ithr, iref, irot
         nteam = 1
@@ -897,9 +897,9 @@ contains
         class(polar_matching_bench), intent(inout) :: self
         integer,                     intent(in)    :: nptcls_use, bsz, rsz
         type(pmb_buf),               intent(inout) :: bufs(:)
-        real(dp) :: wall
         integer, allocatable :: porder(:), blocks(:,:)
-        integer :: ib, ithr, r0, iref, jj, i
+        real(dp) :: wall
+        integer  :: ib, ithr, r0, iref, jj, i
         call make_blocks(self, nptcls_use, bsz, porder, blocks)
         wall = 0._dp
         !$ wall = omp_get_wtime()
@@ -960,9 +960,9 @@ contains
         integer,                     intent(in)    :: nptcls_use, bsz, rsz
         type(pmb_buf),               intent(inout) :: bufs(:)
         logical,                     intent(in)    :: l_transpose
-        real(dp) :: wall
         complex(sp), parameter   :: ONE = cmplx(1.,0.,kind=sp), ZERO = cmplx(0.,0.,kind=sp)
         integer,     allocatable :: porder(:), blocks(:,:)
+        real(dp) :: wall
         integer  :: ib, ithr, r0, nr, nb, j, ih, b, ir, i, kk, kh, n2k
         real(sp) :: wk
         real(dp) :: t0, t1, t2, t3
@@ -1037,10 +1037,10 @@ contains
     function score_block_prod( self, nptcls_use, bsz, nteam ) result( wall )
         class(polar_matching_bench), intent(inout) :: self
         integer,                     intent(in)    :: nptcls_use, bsz, nteam
-        real(dp) :: wall
         integer,  allocatable :: porder(:), blocks(:,:), irefs(:), irots_t(:,:)
         real(sp), allocatable :: temps_po(:), dists_t(:,:)
-        integer :: ib, ithr, nb, b, ir, i, j0, j
+        real(dp) :: wall
+        integer  :: ib, ithr, nb, b, ir, i, j0, j
         call make_blocks(self, nptcls_use, bsz, porder, blocks)
         irefs    = [(j, j=1,self%nrefs)]
         temps_po = self%temps(porder)
@@ -1070,9 +1070,9 @@ contains
 
     !> particles 1..nptcls_use ordered even half first, cut into blocks of at most bsz that never mix halves
     subroutine make_blocks( self, nptcls_use, bsz, porder, blocks )
-        class(polar_matching_bench), intent(in)                 :: self
-        integer,                     intent(in)                 :: nptcls_use, bsz
-        integer,                     allocatable, intent(inout) :: porder(:), blocks(:,:)
+        class(polar_matching_bench), intent(in)    :: self
+        integer,                     intent(in)    :: nptcls_use, bsz
+        integer, allocatable,        intent(inout) :: porder(:), blocks(:,:)
         integer :: i, n, neven, nblk, j0
         allocate(porder(nptcls_use))
         n = 0
@@ -1197,8 +1197,8 @@ contains
     !> the last score_maps' result of every candidate and particle: loss, physical width, the mode's rotation,
     !! radius and direction (5, ncand, nptcls_use; integers held exactly)
     subroutine get_map_results( self, res )
-        class(polar_matching_bench), intent(in)                 :: self
-        real(dp),                    allocatable, intent(inout) :: res(:,:,:)
+        class(polar_matching_bench), intent(in)    :: self
+        real(dp), allocatable,       intent(inout) :: res(:,:,:)
         if( .not. allocated(self%map_res) ) THROW_HARD('polar_matching_bench: no shift-map results; score_maps first')
         res = self%map_res
     end subroutine get_map_results
@@ -1222,7 +1222,7 @@ contains
         use simple_srch_sort_loc, only: minnloc
         class(polar_matching_bench), intent(inout) :: self
         integer,                     intent(in)    :: npool
-        integer,                     allocatable   :: loc(:)
+        integer, allocatable :: loc(:)
         integer :: i, si, nblk, n
         if( npool < 1 .or. npool > self%nrefs ) THROW_HARD('polar_matching_bench: invalid pool size')
         n = npool
@@ -1252,11 +1252,11 @@ contains
     function score_screen( self, imap, form, nthr, nptcls_use ) result( wall )
         class(polar_matching_bench), intent(inout) :: self
         integer,                     intent(in)    :: imap, form, nthr, nptcls_use
-        real(dp)       :: wall, prior_w, beta, times0(6), times1(6), rtimes0(4), rtimes1(4)
-        integer(int64) :: counts(8), rcounts(3)
         real(sp), allocatable :: wbest(:,:,:), xy_t(:,:,:), loss_t(:,:), sdev_t(:,:)
         integer,  allocatable :: irot_t(:,:)
-        integer :: i, ithr, npool, nper
+        real(dp)       :: wall, prior_w, beta, times0(6), times1(6), rtimes0(4), rtimes1(4)
+        integer(int64) :: counts(8), rcounts(3)
+        integer        :: i, ithr, npool, nper
         if( .not. self%with_rows ) THROW_HARD('polar_matching_bench: score_screen before setup_rows')
         if( nthr < 1 .or. nthr > self%nthr_max ) THROW_HARD('polar_matching_bench: team larger than the calculator')
         if( nptcls_use < 1 .or. nptcls_use > self%nptcls ) THROW_HARD('polar_matching_bench: invalid particle count')
@@ -1344,8 +1344,8 @@ contains
 
     !> the last score_screen's records of every pooled pair and particle (PMB_SCREEN_NREC, npool, nptcls_use)
     subroutine get_screen_results( self, res )
-        class(polar_matching_bench), intent(in)                 :: self
-        real(dp),                    allocatable, intent(inout) :: res(:,:,:)
+        class(polar_matching_bench), intent(in)    :: self
+        real(dp), allocatable,       intent(inout) :: res(:,:,:)
         if( .not. allocated(self%scr_res) ) THROW_HARD('polar_matching_bench: no screen results; score_screen first')
         res = self%scr_res
     end subroutine get_screen_results
@@ -1395,16 +1395,16 @@ contains
         use simple_pftc_shsrch_grad,   only: pftc_shsrch_grad
         use simple_rnd,                only: rnd_scope_key, RND_PROG_REFINE3D, RND_PASS_ALIGN
         use simple_type_defs,          only: OBJFUN_EUCLID
-        class(polar_matching_bench), target, intent(inout)      :: self
-        integer,                     intent(in)                 :: imap, form, nthr, nptcls_use, npool
-        real(sp),                    allocatable, intent(inout) :: entries(:,:)
-        logical,                     allocatable, intent(inout) :: refined(:,:)
-        real(dp),                    allocatable, intent(inout) :: temps_phys(:)
-        type(pftc_shsrch_grad),      allocatable                :: srch(:)
-        integer,                     allocatable                :: porder(:), blocks(:,:), irefs(:), irots_t(:,:), pools(:,:), irot_t(:,:)
-        integer,                     allocatable                :: loc1(:), locs(:,:)
-        real(sp),                    allocatable                :: dists(:,:), dmins(:,:), dists_t(:,:), dmins_t(:,:), temps_po(:)
-        real(sp),                    allocatable                :: wbest(:,:,:), xy_t(:,:,:), loss_t(:,:), sdev_t(:,:)
+        class(polar_matching_bench), target, intent(inout) :: self
+        integer,                             intent(in)    :: imap, form, nthr, nptcls_use, npool
+        real(sp), allocatable,               intent(inout) :: entries(:,:)
+        logical, allocatable,                intent(inout) :: refined(:,:)
+        real(dp), allocatable,               intent(inout) :: temps_phys(:)
+        type(pftc_shsrch_grad), allocatable :: srch(:)
+        integer,                allocatable :: porder(:), blocks(:,:), irefs(:), irots_t(:,:), pools(:,:), irot_t(:,:)
+        integer,                allocatable :: loc1(:), locs(:,:)
+        real(sp),               allocatable :: dists(:,:), dmins(:,:), dists_t(:,:), dmins_t(:,:), temps_po(:)
+        real(sp),               allocatable :: wbest(:,:,:), xy_t(:,:,:), loss_t(:,:), sdev_t(:,:)
         real(dp) :: sigma_px, radius_disk, prior_w, prior_map, beta, step, sh2(2), sh1(2), temp_s
         real     :: lims(2,2), lims_init(2,2), cxy(3), dist_loc
         integer  :: kscreen, ithr, ib, nb, b, ir, i, j0, k, nbest, nper, irot, n, si, nblk, nb_blk
@@ -1548,8 +1548,8 @@ contains
         use, intrinsic :: iso_fortran_env, only: int64
         use simple_pftc_shsrch_grad,      only: pftc_shsrch_grad
         class(polar_matching_bench), target, intent(inout) :: self
-        integer,                     intent(in)            :: nptcls_use, nteam
-        type(pftc_shsrch_grad),      allocatable           :: srch(:)
+        integer,                             intent(in)    :: nptcls_use, nteam
+        type(pftc_shsrch_grad), allocatable :: srch(:)
         real(dp)       :: wall
         real           :: lims(2,2), lims_init(2,2), cxy(3), dist
         integer(int64) :: obj0, fg0, alt0, grid0, calls0, obj1, fg1, alt1, grid1, calls1
@@ -1596,8 +1596,8 @@ contains
     !> the last shift searches' records: cost, shift, rotation, cost-and-gradient evaluations and alternations of every
     !! candidate and particle (PMB_SHSRCH_NREC, PMB_SHSRCH_NCAND, nptcls_use; integers held exactly)
     subroutine get_shsrch_results( self, res )
-        class(polar_matching_bench), intent(in)                 :: self
-        real(dp),                    allocatable, intent(inout) :: res(:,:,:)
+        class(polar_matching_bench), intent(in)    :: self
+        real(dp), allocatable,       intent(inout) :: res(:,:,:)
         if( .not. allocated(self%sh_res) ) THROW_HARD('polar_matching_bench: no shift-search results; score them first')
         res = self%sh_res
     end subroutine get_shsrch_results
@@ -1670,11 +1670,11 @@ contains
     !! gen_euclid_dists_bank give the losses the posterior draws run over, gen_objfun_vals_bank exp(-loss). cc:
     !! gen_objfun_vals and gen_objfun_vals_bank give the correlations (kinds 1-3; kind 4 stays zero).
     subroutine prod_kernels( self, nthr, nptcls_use, vecs, best_d, best_i )
-        class(polar_matching_bench), intent(inout)              :: self
-        integer,                     intent(in)                 :: nthr, nptcls_use
-        real(sp),                    allocatable, intent(inout) :: vecs(:,:,:,:), best_d(:,:)
-        integer,                     allocatable, intent(inout) :: best_i(:,:)
-        complex(sp),                 allocatable                :: bank(:,:,:)
+        class(polar_matching_bench), intent(inout) :: self
+        integer,                     intent(in)    :: nthr, nptcls_use
+        real(sp), allocatable,       intent(inout) :: vecs(:,:,:,:), best_d(:,:)
+        integer, allocatable,        intent(inout) :: best_i(:,:)
+        complex(sp), allocatable :: bank(:,:,:)
         integer :: nteam, i, ithr, iref
         if( .not. self%with_prod_refs ) THROW_HARD('polar_matching_bench: prod_kernels needs production references')
         if( nthr < 1 .or. nthr > self%nthr_max ) THROW_HARD('polar_matching_bench: team larger than the calculator')
@@ -1725,25 +1725,25 @@ contains
 
     !> the rows of the kept particles from the last score
     subroutine get_vecs( self, vecs )
-        class(polar_matching_bench), intent(in)                 :: self
-        real(sp),                    allocatable, intent(inout) :: vecs(:,:,:)
+        class(polar_matching_bench), intent(in)    :: self
+        real(sp), allocatable,       intent(inout) :: vecs(:,:,:)
         if( .not. allocated(self%vecs) ) THROW_HARD('polar_matching_bench: no kept particles')
         vecs = self%vecs
     end subroutine get_vecs
 
     !> the table entries of the last score: the drawn distance and in-plane index of every reference and particle
     subroutine get_entries( self, dists, irots )
-        class(polar_matching_bench), intent(in)                 :: self
-        real(sp),                    allocatable, intent(inout) :: dists(:,:)
-        integer,                     allocatable, intent(inout) :: irots(:,:)
+        class(polar_matching_bench), intent(in)    :: self
+        real(sp), allocatable,       intent(inout) :: dists(:,:)
+        integer, allocatable,        intent(inout) :: irots(:,:)
         dists = self%dists
         irots = self%irots
     end subroutine get_entries
 
     !> the temperatures of the posterior draws (ptcl_posterior_temp, times the last scale_temps factor)
     function get_temps( self ) result( temps )
-        class(polar_matching_bench), intent(in)  :: self
-        real(sp),                    allocatable :: temps(:)
+        class(polar_matching_bench), intent(in) :: self
+        real(sp), allocatable :: temps(:)
         temps = self%temps
     end function get_temps
 
@@ -1806,18 +1806,18 @@ contains
         use simple_test_utils,         only: set_fixed_seed
         use simple_oris,               only: oris
         class(polar_matching_bench), target, intent(inout) :: self
-        integer,                     intent(in)            :: nthr, batchsz, nparts
-        type(pmb_fill_result),       intent(inout)         :: res
-        logical,                     optional, intent(in)  :: l_perturb
-        type(eul_prob_tab),          allocatable           :: tab3D
-        type(eul_prob_tab_neigh),    allocatable           :: tabnb
-        type(eul_prob_tab2D),        allocatable           :: tab2D
+        integer,                             intent(in)    :: nthr, batchsz, nparts
+        type(pmb_fill_result),               intent(inout) :: res
+        logical, optional,                   intent(in)    :: l_perturb
+        type(eul_prob_tab),       allocatable :: tab3D
+        type(eul_prob_tab_neigh), allocatable :: tabnb
+        type(eul_prob_tab2D),     allocatable :: tab2D
+        integer,                  allocatable :: parts(:,:), pinds(:)
         type(prob_insert_cone) :: cone
         type(oris)             :: field_saved
-        integer, allocatable :: parts(:,:), pinds(:)
-        integer :: ipart, nloc, first, last, i, ioff, projs_ns_model
-        real    :: sigma2_model
-        logical :: l_pert
+        integer                :: ipart, nloc, first, last, i, ioff, projs_ns_model
+        real                   :: sigma2_model
+        logical                :: l_pert
         l_pert = .false.
         if( present(l_perturb) ) l_pert = l_perturb
         if( self%fill_route < 1 ) THROW_HARD('polar_matching_bench: no fill harness (new with fills_route)')
@@ -2087,7 +2087,7 @@ contains
     end subroutine compare_fill_results
 
     function pmb_route_name( route ) result( name )
-        integer,          intent(in)  :: route
+        integer, intent(in) :: route
         character(len=:), allocatable :: name
         select case(route)
             case(PMB_ROUTE_3D_DENSE)
@@ -2129,17 +2129,17 @@ contains
         class(polar_neigh_bench), intent(inout) :: self
         integer,                  intent(in)    :: nspace, nstates, nsubs, nptcls, nthr_max
         character(len=*),         intent(in)    :: pgrp
-        class(cmdline),           allocatable   :: cline
-        class(sp_project),        allocatable   :: spproj
+        class(cmdline),    allocatable :: cline
+        class(sp_project), allocatable :: spproj
+        complex(sp),       allocatable :: anchors(:,:,:,:), band(:,:,:), refb(:,:), ptclb(:,:), ring(:)
+        real,              allocatable :: sub_distmat(:,:), ctfmat(:,:)
+        logical,           allocatable :: cone_in(:,:)
+        integer,           allocatable :: nfill(:)
         type(oris)          :: eulspace_sub
         type(srchspace_map) :: sub_mapper
         type(pnb_pass)      :: reps
-        complex(sp), allocatable :: anchors(:,:,:,:), band(:,:,:), refb(:,:), ptclb(:,:), ring(:)
-        real,        allocatable :: sub_distmat(:,:), ctfmat(:,:)
-        logical,     allocatable :: cone_in(:,:)
-        integer,     allocatable :: nfill(:)
-        real    :: sigma_deg, euls(3), dfx
-        integer :: pdim(3), interpklim, i, k, p, s, c, a, ithr, nteam, istate, irot0, q, n, isub
+        real                :: sigma_deg, euls(3), dfx
+        integer             :: pdim(3), interpklim, i, k, p, s, c, a, ithr, nteam, istate, irot0, q, n, isub
         call self%kill
         if( nspace < 1 .or. nstates < 1 .or. nsubs < 1 .or. nsubs > nspace .or. nptcls < 1 .or. nthr_max < 1 )&
             &THROW_HARD('invalid neighbourhood case')
@@ -2486,9 +2486,9 @@ contains
     !> the particles whose pool differs when it is formed from the given entries of the representatives (path a's
     !! layout) instead of the per-pair routine's
     integer function pooled_changes( self, rep_dists )
-        class(polar_neigh_bench), intent(in)  :: self
-        real(sp),                 intent(in)  :: rep_dists(:)
-        integer,                  allocatable :: npooled(:), pooled(:,:)
+        class(polar_neigh_bench), intent(in) :: self
+        real(sp),                 intent(in) :: rep_dists(:)
+        integer, allocatable :: npooled(:), pooled(:,:)
         integer :: i
         allocate(npooled(self%nptcls), pooled(self%ncap,self%nptcls))
         call pool_particles(self, rep_dists, npooled, pooled)
@@ -2578,10 +2578,10 @@ contains
     !> decision 18's order (by half, even first, then by the cell of the previous direction, then by index) cut into
     !! decision 3's blocks per half, B = min(PFTC_BLOCK_NB, max(4, n_half / (2 nteam)))
     subroutine neigh_blocks( self, nteam, porder, blocks, bsz )
-        class(polar_neigh_bench), intent(in)                 :: self
-        integer,                  intent(in)                 :: nteam
-        integer,                  allocatable, intent(inout) :: porder(:), blocks(:,:)
-        integer,                  intent(out)                :: bsz(2)
+        class(polar_neigh_bench), intent(in)    :: self
+        integer,                  intent(in)    :: nteam
+        integer, allocatable,     intent(inout) :: porder(:), blocks(:,:)
+        integer,                  intent(out)   :: bsz(2)
         integer :: nhalf(2), ih, c, i, n, nblk, j0, jstart
         allocate(porder(self%nptcls))
         n = 0
@@ -2618,16 +2618,16 @@ contains
     !! With l_cellorder the per-pair routine takes the blocks of decision 18's order instead of single particles, as a
     !! fill in blocks would score a path left on it (reported, not judged)
     subroutine score_path( self, path, l_block, nthr, tscale, res, l_cellorder )
-        class(polar_neigh_bench), intent(inout)        :: self
-        integer,                  intent(in)           :: path, nthr
-        logical,                  intent(in)           :: l_block
-        real,                     intent(in)           :: tscale
-        type(pnb_pass),           intent(out)          :: res
-        logical,                  optional, intent(in) :: l_cellorder
-        integer,                  allocatable          :: porder(:), blocks(:,:), wlist(:,:), wsub(:,:), wslot(:,:), wirot(:,:)
-        real(sp),                 allocatable          :: temps(:), wdist(:,:), wtemp(:,:)
-        real(dp),                 allocatable          :: tthr(:)
-        integer(int64),           allocatable          :: cnt(:,:)
+        class(polar_neigh_bench), intent(inout) :: self
+        integer,                  intent(in)    :: path, nthr
+        logical,                  intent(in)    :: l_block
+        real,                     intent(in)    :: tscale
+        type(pnb_pass),           intent(out)   :: res
+        logical, optional,        intent(in)    :: l_cellorder
+        integer,        allocatable :: porder(:), blocks(:,:), wlist(:,:), wsub(:,:), wslot(:,:), wirot(:,:)
+        real(sp),       allocatable :: temps(:), wdist(:,:), wtemp(:,:)
+        real(dp),       allocatable :: tthr(:)
+        integer(int64), allocatable :: cnt(:,:)
         real(dp) :: t0
         integer  :: nteam, ib, i, ithr, nwork, j
         logical  :: l_order

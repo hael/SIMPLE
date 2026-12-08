@@ -36,7 +36,7 @@ integer,  parameter :: CART_POSE_BLOCK = 64, CART_POSE_CHUNK = 256
 !! side, written by write).
 type :: cartft_ref
     complex, allocatable :: cmat(:,:,:)
-    real,    allocatable :: vol(:,:,:)
+    real, allocatable    :: vol(:,:,:)
 end type cartft_ref
 
 !> One prepared particle for one objective: the observation X and the shift-free transfer
@@ -44,12 +44,12 @@ end type cartft_ref
 !! unweighted under OBJFUN_CC.
 type :: cartft_ptcl
     complex, allocatable :: observed(:,:)
-    real,    allocatable :: transfer(:,:)
+    real, allocatable    :: transfer(:,:)
     ! the pixel table of a slot: its band's half-plane pixels without DC, in the kernel's order (k outer, h inner),
     ! with the observation and transfer in that order (the single-precision kernels read them contiguously)
-    integer              :: tab_n = 0
+    integer              :: tab_n      = 0
     integer, allocatable :: tab_h(:), tab_k(:), tab_shell(:)
-    real,    allocatable :: tab_fh(:), tab_fk(:), tab_transfer(:)
+    real, allocatable    :: tab_fh(:), tab_fk(:), tab_transfer(:)
     complex, allocatable :: tab_observed(:)
     real(dp)             :: power      = 0._dp   !< sum |X|^2 (whitened under OBJFUN_EUCLID)
     integer              :: kfromto(2) = 0
@@ -71,16 +71,16 @@ type :: cartft_calc
     integer                        :: lims2(2,2) = 0    !< full-disk 2D Fourier limits
     real                           :: padsc      = 1.   !< padf**3, the native Fourier scale folded into the references
     type(kbinterpol)               :: kbwin             !< KB window of the polar branch (particle taper, ref_weight)
-    real,              allocatable :: ref_weight(:)     !< (boxpd) per-axis weight of the padded reference (set_ref)
-    integer,           allocatable :: wrap(:)           !< periodic wrap table of the padded grid
-    type(cartft_ref),  allocatable :: refs(:,:)         !< (2,nstates): 1 even, 2 odd
+    real, allocatable              :: ref_weight(:)     !< (boxpd) per-axis weight of the padded reference (set_ref)
+    integer, allocatable           :: wrap(:)           !< periodic wrap table of the padded grid
+    type(cartft_ref), allocatable  :: refs(:,:)         !< (2,nstates): 1 even, 2 odd
     type(cartft_ptcl), allocatable :: ptcls(:)          !< (nptcls) prepared particles
-    integer,           allocatable :: slots(:)          !< particle index -> slot of the current batch (0 when absent)
-    integer,           allocatable :: shells(:,:)       !< (lims2) shell nint(sqrt(h*h+k*k)) of a pixel inside the Nyquist disk, -1 outside
-    integer,           allocatable :: shell_npix(:)     !< (0:box/2) pixels of each shell in the full disk
-    real,              allocatable :: sigma2(:,:)       !< (shell, half) the two global spectra (OBJFUN_EUCLID)
-    real,              allocatable :: rsqrt_sigma2(:,:) !< 1/sqrt(sigma2) where valid
-    logical,           allocatable :: sigma2_ok(:,:)    !< finite and positive
+    integer, allocatable           :: slots(:)          !< particle index -> slot of the current batch (0 when absent)
+    integer, allocatable           :: shells(:,:)       !< (lims2) shell nint(sqrt(h*h+k*k)) of a pixel inside the Nyquist disk, -1 outside
+    integer, allocatable           :: shell_npix(:)     !< (0:box/2) pixels of each shell in the full disk
+    real, allocatable              :: sigma2(:,:)       !< (shell, half) the two global spectra (OBJFUN_EUCLID)
+    real, allocatable              :: rsqrt_sigma2(:,:) !< 1/sqrt(sigma2) where valid
+    logical, allocatable           :: sigma2_ok(:,:)    !< finite and positive
     logical                        :: exists     = .false.
 contains
     ! lifecycle
@@ -148,7 +148,7 @@ contains
     subroutine new( self, nstates, box, nptcls )
         class(cartft_calc), intent(inout) :: self
         integer,            intent(in)    :: nstates, box, nptcls
-        real,               allocatable   :: kb_env(:), bspline_env(:)
+        real, allocatable :: kb_env(:), bspline_env(:)
         integer :: h, k
         call self%kill
         if( nstates < 1 ) THROW_HARD('cartft_calc requires at least one state')
@@ -222,9 +222,9 @@ contains
         integer,            intent(in)    :: state
         logical,            intent(in)    :: iseven
         real,               intent(in)    :: volume(:,:,:)
-        type(image) :: padded_image
         real, allocatable :: padded(:,:,:)
-        integer :: lims3(3,2), wlims(2), lo, hi, i, j, k, ihalf
+        type(image) :: padded_image
+        integer     :: lims3(3,2), wlims(2), lo, hi, i, j, k, ihalf
         if( .not. self%exists ) THROW_HARD('cartft_calc reference set before new')
         if( state < 1 .or. state > self%nstates ) THROW_HARD('cartft_calc reference state out of range')
         if( any(shape(volume) /= self%box) ) THROW_HARD('cartft_calc reference volume does not match the box')
@@ -333,11 +333,11 @@ contains
         integer,            intent(in)    :: nstates, box, nptcls
         real,               intent(in)    :: smpd
         integer,            intent(out)   :: kfromto(2)
-        character(len=32) :: field
         real, allocatable :: volume(:,:,:)
-        integer :: header_even(CART_REFVOLS_NHEADER), header_odd(CART_REFVOLS_NHEADER)
-        integer :: funit_even, funit_odd, io_stat, state
-        real    :: smpd_even, smpd_odd
+        character(len=32) :: field
+        integer           :: header_even(CART_REFVOLS_NHEADER), header_odd(CART_REFVOLS_NHEADER)
+        integer           :: funit_even, funit_odd, io_stat, state
+        real              :: smpd_even, smpd_odd
         call self%new(nstates, box, nptcls)
         if( .not. file_exists(fname_even) ) THROW_HARD('missing Cartesian reference volumes: '//fname_even%to_char())
         if( .not. file_exists(fname_odd)  ) THROW_HARD('missing Cartesian reference volumes: '//fname_odd%to_char())
@@ -564,8 +564,8 @@ contains
     !! at period padf*box cropped to the box. The reference carries the same taper through
     !! the gather, so the observation is multiplied by it before its transform.
     function get_ptcl_taper( self ) result( taper )
-        class(cartft_calc), intent(in)  :: self
-        real,               allocatable :: taper(:), padded_env(:)
+        class(cartft_calc), intent(in) :: self
+        real, allocatable :: taper(:), padded_env(:)
         integer :: offset
         if( .not. self%exists ) THROW_HARD('cartft_calc taper requested before new')
         call kb_stencil_envelope_1d(self%kbwin, self%boxpd, padded_env)
@@ -766,12 +766,12 @@ contains
     !! the optimizer's joint stage; with shell_residual the whitened |r|^2 per shell of a euclid slot (zero for cc),
     !! for sigma_from_shell_residual. Both objectives run on single-precision terms at the block CART_POSE_BLOCK
     subroutine pose_normal_terms( self, state, iseven, iptcl, rotmat, shift, objective, gradient, hessian, shell_residual )
-        class(cartft_calc), intent(in)            :: self
-        integer,            intent(in)            :: state, iptcl
-        logical,            intent(in)            :: iseven
-        real(dp),           intent(in)            :: rotmat(3,3), shift(2)
-        real(dp),           intent(out)           :: objective, gradient(5), hessian(5,5)
-        real(dp),           optional, intent(out) :: shell_residual(self%ptcls(iptcl)%kfromto(1):self%ptcls(iptcl)%kfromto(2))
+        class(cartft_calc), intent(in)  :: self
+        integer,            intent(in)  :: state, iptcl
+        logical,            intent(in)  :: iseven
+        real(dp),           intent(in)  :: rotmat(3,3), shift(2)
+        real(dp),           intent(out) :: objective, gradient(5), hessian(5,5)
+        real(dp), optional, intent(out) :: shell_residual(self%ptcls(iptcl)%kfromto(1):self%ptcls(iptcl)%kfromto(2))
         call self%check_eval_args(state, iseven, iptcl)
         if( self%ptcls(iptcl)%objfun == OBJFUN_EUCLID )then
             call self%pose_normal_terms_sp(state, iseven, iptcl, rotmat, shift, CART_POSE_BLOCK, objective, gradient,&
@@ -787,12 +787,12 @@ contains
     !! between Friedel mates): the reference of pose_normal_terms_sp and pose_normal_terms_cc_sp. NaN objective
     !! when a correlation is undefined
     subroutine pose_normal_terms_dp( self, state, iseven, iptcl, rotmat, shift, objective, gradient, hessian, shell_residual )
-        class(cartft_calc), intent(in)            :: self
-        integer,            intent(in)            :: state, iptcl
-        logical,            intent(in)            :: iseven
-        real(dp),           intent(in)            :: rotmat(3,3), shift(2)
-        real(dp),           intent(out)           :: objective, gradient(5), hessian(5,5)
-        real(dp),           optional, intent(out) :: shell_residual(self%ptcls(iptcl)%kfromto(1):self%ptcls(iptcl)%kfromto(2))
+        class(cartft_calc), intent(in)  :: self
+        integer,            intent(in)  :: state, iptcl
+        logical,            intent(in)  :: iseven
+        real(dp),           intent(in)  :: rotmat(3,3), shift(2)
+        real(dp),           intent(out) :: objective, gradient(5), hessian(5,5)
+        real(dp), optional, intent(out) :: shell_residual(self%ptcls(iptcl)%kfromto(1):self%ptcls(iptcl)%kfromto(2))
         complex(dp) :: eh(0:self%ptcls(iptcl)%kfromto(2)), ek(-self%ptcls(iptcl)%kfromto(2):self%ptcls(iptcl)%kfromto(2))
         complex     :: val, dval(3)
         complex(dp) :: wp, model, particle, residual, xm, jacobian(3)
@@ -915,12 +915,12 @@ contains
     !! partials added in double per block of nblock pixels; the DC pixel, symmetry and the finaliser in double
     subroutine pose_normal_terms_sp( self, state, iseven, iptcl, rotmat, shift, nblock, objective, gradient, hessian,&
             &shell_residual )
-        class(cartft_calc), intent(in)            :: self
-        integer,            intent(in)            :: state, iptcl, nblock
-        logical,            intent(in)            :: iseven
-        real(dp),           intent(in)            :: rotmat(3,3), shift(2)
-        real(dp),           intent(out)           :: objective, gradient(5), hessian(5,5)
-        real(dp),           optional, intent(out) :: shell_residual(self%ptcls(iptcl)%kfromto(1):self%ptcls(iptcl)%kfromto(2))
+        class(cartft_calc), intent(in)  :: self
+        integer,            intent(in)  :: state, iptcl, nblock
+        logical,            intent(in)  :: iseven
+        real(dp),           intent(in)  :: rotmat(3,3), shift(2)
+        real(dp),           intent(out) :: objective, gradient(5), hessian(5,5)
+        real(dp), optional, intent(out) :: shell_residual(self%ptcls(iptcl)%kfromto(1):self%ptcls(iptcl)%kfromto(2))
         complex(dp) :: eh(0:self%ptcls(iptcl)%kfromto(2)), ek(-self%ptcls(iptcl)%kfromto(2):self%ptcls(iptcl)%kfromto(2))
         complex     :: val(CART_POSE_CHUNK), dv1(CART_POSE_CHUNK), dv2(CART_POSE_CHUNK), dv3(CART_POSE_CHUNK)
         complex     :: wp(CART_POSE_CHUNK)
@@ -1521,22 +1521,22 @@ contains
     !! unallocated arrays. THROW_HARD for an OBJFUN_CC slot: a correlation pass writes no
     !! sigma2 (C5).
     subroutine sigma_contribution( self, state, iseven, iptcl, rotmat, shift, sigma_contrib, ref_pow, ptcl_pow, v )
-        class(cartft_calc), intent(in)                         :: self
-        integer,            intent(in)                         :: state, iptcl
-        logical,            intent(in)                         :: iseven
-        real(dp),           intent(in)                         :: rotmat(3,3), shift(2)
-        real,               allocatable, intent(out)           :: sigma_contrib(:)
-        real,               allocatable, optional, intent(out) :: ref_pow(:), ptcl_pow(:)
-        real,               optional, intent(out)              :: v
-        complex(dp),        allocatable                        :: eh(:), ek(:)
+        class(cartft_calc),          intent(in)  :: self
+        integer,                     intent(in)  :: state, iptcl
+        logical,                     intent(in)  :: iseven
+        real(dp),                    intent(in)  :: rotmat(3,3), shift(2)
+        real, allocatable,           intent(out) :: sigma_contrib(:)
+        real, allocatable, optional, intent(out) :: ref_pow(:), ptcl_pow(:)
+        real, optional,              intent(out) :: v
+        complex(dp), allocatable :: eh(:), ek(:)
+        real(dp),    allocatable :: sigma_sum(:), ref_sum(:), ptcl_sum(:), root_sigma2(:)
+        integer,     allocatable :: counts(:)
         complex     :: val, dval(3)
         complex(dp) :: model, raw_observed, residual
-        real(dp), allocatable :: sigma_sum(:), ref_sum(:), ptcl_sum(:), root_sigma2(:)
-        real(dp) :: row1(3), row2(3), root_sigma, vnum, vden, weight
-        real(sp) :: loc(3)
-        integer, allocatable :: counts(:)
-        integer :: h, k, shell, lower_shell, upper_shell, ihalf, multiplicity
-        logical :: inside, l_diag
+        real(dp)    :: row1(3), row2(3), root_sigma, vnum, vden, weight
+        real(sp)    :: loc(3)
+        integer     :: h, k, shell, lower_shell, upper_shell, ihalf, multiplicity
+        logical     :: inside, l_diag
         if( .not. self%ref_exists(state, iseven) ) THROW_HARD('cartft_calc sigma contribution from an absent reference')
         if( iptcl < 1 .or. iptcl > self%nptcls )   THROW_HARD('cartft_calc particle slot out of range')
         l_diag = present(ref_pow) .or. present(ptcl_pow) .or. present(v)
@@ -1611,10 +1611,10 @@ contains
     !! evaluation (pose_normal_terms): residual power over two per sample, unwhitened by the half's
     !! spectrum, as sigma_contribution sums it at that pose without a pass of its own.
     subroutine sigma_from_shell_residual( self, iptcl, shell_residual, sigma_contrib )
-        class(cartft_calc), intent(in)               :: self
-        integer,            intent(in)               :: iptcl
-        real(dp),           intent(in)               :: shell_residual(:)
-        real,               allocatable, intent(out) :: sigma_contrib(:)
+        class(cartft_calc), intent(in)  :: self
+        integer,            intent(in)  :: iptcl
+        real(dp),           intent(in)  :: shell_residual(:)
+        real, allocatable,  intent(out) :: sigma_contrib(:)
         integer :: shell, lower_shell, upper_shell
         if( iptcl < 1 .or. iptcl > self%nptcls ) THROW_HARD('cartft_calc particle slot out of range')
         if( .not. self%ptcls(iptcl)%valid ) THROW_HARD('cartft_calc sigma contribution requires a valid particle slot')
@@ -1654,11 +1654,11 @@ contains
     !! present exactly for OBJFUN_EUCLID (set_ptcl_euclid): its spectrum whitens observation and
     !! transfer.
     subroutine fill_ptcl( self, iptcl, objfun, observed, ctfparms, lower_shell, upper_shell, half )
-        class(cartft_calc), intent(inout)        :: self
-        integer,            intent(in)           :: iptcl, objfun, lower_shell, upper_shell
-        complex,            intent(in)           :: observed(self%lims2(1,1):self%lims2(1,2),self%lims2(2,1):self%lims2(2,2))
-        type(ctfparams),    intent(in)           :: ctfparms
-        integer,            optional, intent(in) :: half
+        class(cartft_calc), intent(inout) :: self
+        integer,            intent(in)    :: iptcl, objfun, lower_shell, upper_shell
+        complex,            intent(in)    :: observed(self%lims2(1,1):self%lims2(1,2),self%lims2(2,1):self%lims2(2,2))
+        type(ctfparams),    intent(in)    :: ctfparms
+        integer, optional,  intent(in)    :: half
         type(ctf)     :: tfun
         type(ctfvars) :: ctfvals
         real          :: cval, weight
@@ -1816,12 +1816,12 @@ contains
     !> The DC pixel of a band from shell 0, its own Friedel mate: no Jacobian, its objective and
     !! power terms once
     subroutine add_dc_pixel( self, p, cmat, l_euclid, objective, prediction_power, cross_real, dc_residual )
-        class(cartft_calc), intent(in)            :: self
-        type(cartft_ptcl),  intent(in)            :: p
-        complex,            intent(in)            :: cmat(:,:,:)
-        logical,            intent(in)            :: l_euclid
-        real(dp),           intent(inout)         :: objective, prediction_power, cross_real
-        real(dp),           optional, intent(out) :: dc_residual
+        class(cartft_calc), intent(in)    :: self
+        type(cartft_ptcl),  intent(in)    :: p
+        complex,            intent(in)    :: cmat(:,:,:)
+        logical,            intent(in)    :: l_euclid
+        real(dp),           intent(inout) :: objective, prediction_power, cross_real
+        real(dp), optional, intent(out)   :: dc_residual
         complex     :: val, dval(3)
         complex(dp) :: model, particle, residual
         logical     :: inside

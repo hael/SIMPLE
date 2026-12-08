@@ -171,16 +171,16 @@ contains
     !       four-row loop and a one-row list; names, comment, string, doubles
     !       (%12.6f, or %12.6e beyond 1e5) and absent labels all read back
     subroutine test_table_wrappers_roundtrip()
-        real(dp), parameter :: LATE(4)      = [0.12345678901234567890_dp, 456._dp, 789._dp, 101112345678._dp]
-        real(dp), parameter :: LATE_READ(4) = [0.123457_dp,               456._dp, 789._dp, 1.011123e11_dp]
-        type(starfile_table_type) :: tbl
-        type(string)              :: path
+        real(dp),         parameter   :: LATE(4)      = [0.12345678901234567890_dp, 456._dp, 789._dp, 101112345678._dp]
+        real(dp),         parameter   :: LATE_READ(4) = [0.123457_dp,               456._dp, 789._dp, 1.011123e11_dp]
         type(string),     allocatable :: names(:)
         character(len=:), allocatable :: str
-        real(dp)        :: dv
-        integer(C_long) :: obj, nobj
-        integer         :: irow
-        logical         :: ok
+        type(starfile_table_type) :: tbl
+        type(string)              :: path
+        real(dp)                  :: dv
+        integer(C_long)           :: obj, nobj
+        integer                   :: irow
+        logical                   :: ok
         write(*,'(A)') 'test_table_wrappers_roundtrip'
         path = tmp('wrappers.star')
         call starfile_table__new(tbl)
@@ -620,12 +620,12 @@ contains
 
     ! 4.5 — micrograph name written when mics_oris present and size matches
     subroutine test_write_ptcl2D_table_with_mics()
+        character(len=:), allocatable :: sv
         type(starfile)            :: sf
         type(oris)                :: ptcl, stk, mics
         type(string)              :: fname
         type(starfile_table_type) :: tbl
-        character(len=:), allocatable :: sv
-        logical :: ok
+        logical                   :: ok
         write(*,'(A)') 'test_write_ptcl2D_table_with_mics'
         fname = tmp('ptcl2D_with_mics.star')
         call sf%init(fname)
@@ -698,10 +698,10 @@ contains
 
     ! 5.3 — verify exact row count for a larger dataset
     subroutine test_write_ptcl2D_parallel_count()
+        integer, parameter :: NPTCLS = 200
         type(starfile) :: sf
         type(oris)     :: ptcl, stk
         type(string)   :: fname
-        integer, parameter :: NPTCLS = 200
         write(*,'(A)') 'test_write_ptcl2D_parallel_count'
         fname = tmp('ptcl2D_parallel_count.star')
         call omp_set_num_threads(4)
@@ -720,11 +720,11 @@ contains
 
     ! 5.4 — parallel output must match serial output row-for-row
     subroutine test_write_ptcl2D_parallel_vs_serial()
+        integer, parameter :: N = 50
         type(starfile) :: sf_ser, sf_par
         type(oris)     :: ptcl, stk
         type(string)   :: fname_ser, fname_par
-        integer, parameter :: N = 50
-        integer :: nser, npar
+        integer        :: nser, npar
         write(*,'(A)') 'test_write_ptcl2D_parallel_vs_serial'
         fname_ser = tmp('ptcl2D_pvs_serial.star')
         fname_par = tmp('ptcl2D_pvs_parallel.star')

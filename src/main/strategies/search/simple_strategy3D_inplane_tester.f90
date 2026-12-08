@@ -99,8 +99,8 @@ contains
     !! through get_half: a used particle with eo=-1 stops; a rejected one (state 0) is not looked at
     subroutine test_rec_state_half_stops_on_eo()
         class(builder), allocatable, target :: build
+        integer,        allocatable         :: selected(:)
         type(halfless_selection) :: child
-        integer, allocatable :: selected(:)
         write(*,'(A)') 'test_rec_state_half_stops_on_eo'
         allocate(build)
         call make_half_field(build, 0)
@@ -116,9 +116,9 @@ contains
     !> four particles, eo [0,1,-1,0]; particle 3 has state @p state3, the others state 1
     subroutine make_half_field( build, state3 )
         class(builder), target, intent(inout) :: build
-        integer,        intent(in)            :: state3
-        integer :: i
+        integer,                intent(in)    :: state3
         integer, parameter :: EOS(4) = [0, 1, -1, 0]
+        integer :: i
         call build%spproj%os_ptcl3D%new(4, is_ptcl=.true.)
         do i = 1, 4
             call build%spproj%os_ptcl3D%set_state(i, 1)
@@ -129,10 +129,10 @@ contains
     end subroutine make_half_field
 
     subroutine select_halfless( self, cline )
-        class(halfless_selection), intent(inout)       :: self
-        class(cmdline),            intent(inout)       :: cline
-        class(builder),            allocatable, target :: build
-        integer,                   allocatable         :: selected(:)
+        class(halfless_selection), intent(inout) :: self
+        class(cmdline),            intent(inout) :: cline
+        class(builder), allocatable, target :: build
+        integer,        allocatable         :: selected(:)
         allocate(build)
         call make_half_field(build, 1)
         call rec_state_half(build, 1, 0, [1,2,3,4], selected)
@@ -298,8 +298,8 @@ contains
     !> refine-only policy: the joint solve only refines the committed pose; a finite
     !! no-improvement result stores the selected seed and is not continuous-valid
     subroutine test_discrete_seed_storage_and_invalid_predicate()
-        type(strategy3D_srch) :: srch
         real, parameter :: SEED_SHIFT(2) = [1.25, -0.75]
+        type(strategy3D_srch) :: srch
         write(*,'(A)') 'test_discrete_seed_storage_and_invalid_predicate'
         srch%continuous_active = .true.
         call assert_false(srch%joint_evaluation_invalid(.true.), 'a valid joint no-improvement result is not invalid')
@@ -430,12 +430,12 @@ contains
 
     !> a search control of the named UI program; with expected_default, one with that default
     logical function has_search_input( program_name, key, expected_default ) result( found )
-        character(len=*), intent(in)           :: program_name, key
+        character(len=*),           intent(in) :: program_name, key
         character(len=*), optional, intent(in) :: expected_default
-        type(ui_program), pointer              :: program => null()
+        type(ui_program), pointer     :: program => null()
+        class(*),         allocatable :: value
         type(list_iterator) :: iterator
         type(string)        :: name
-        class(*), allocatable :: value
         found = .false.
         name  = program_name
         call get_prg_ptr(name, program)
@@ -559,29 +559,29 @@ contains
             use simple_ori,                 only: ori
             use simple_projector_pft_batch, only: fproject_polar_batch_opt
             use simple_polarft_calc,        only: vol_pad2ref_pfts_opt
-            character(len=*),  intent(in)          :: mode
-            real(dp),          intent(out)         :: view_error, total_error
-            integer(int64),    intent(out)         :: counts(3)
-            real(dp),          intent(out)         :: dir_deg
+            character(len=*), intent(in)  :: mode
+            real(dp),         intent(out) :: view_error, total_error
+            integer(int64),   intent(out) :: counts(3)
+            real(dp),         intent(out) :: dir_deg
             class(builder),    allocatable, target :: b
             class(parameters), allocatable, target :: p
+            complex(sp),       allocatable         :: sections(:,:,:), pft(:,:), sect(:,:), resid(:,:), rot(:,:)
+            real(sp),          allocatable         :: hc(:,:), kc(:,:)
+            real,              allocatable         :: rmat(:,:,:)
+            real(sp),          allocatable         :: contrib(:)
+            real(sp),          allocatable         :: wk(:,:)
             type(cmdline)         :: cline
             type(strategy3D_srch) :: srch
             type(strategy3D_spec) :: spec
             type(oris)            :: os_true
             type(ori)             :: o_tmp
-            complex(sp), allocatable :: sections(:,:,:), pft(:,:), sect(:,:), resid(:,:), rot(:,:)
-            complex(sp) :: gq(3)
-            real(sp)    :: frame_sp(3,3), loc(3)
-            real(sp), allocatable :: hc(:,:), kc(:,:)
-            real,     allocatable :: rmat(:,:,:)
-            real(sp), allocatable :: contrib(:)
-            real(dp) :: rcell(3,3), rtrue(3,3), rcomm(3,3), omega(2), x(5), recomp, cosang, xg(5), floss, gloss(5), wsum
-            real(sp), allocatable :: wk(:,:)
-            real             :: euls(3), corr, sh(2), inpl_coord
-            integer          :: pftsz, kfromto(2), pdim(3), irot, inpl, k, idir
-            logical          :: inpl_valid, evaluated
-            type(view_solve) :: vs
+            complex(sp)           :: gq(3)
+            real(sp)              :: frame_sp(3,3), loc(3)
+            real(dp)              :: rcell(3,3), rtrue(3,3), rcomm(3,3), omega(2), x(5), recomp, cosang, xg(5), floss, gloss(5), wsum
+            real                  :: euls(3), corr, sh(2), inpl_coord
+            integer               :: pftsz, kfromto(2), pdim(3), irot, inpl, k, idir
+            logical               :: inpl_valid, evaluated
+            type(view_solve)      :: vs
             allocate(b, p)
             call write_view_phantom()
             call cline%set('vol1',      VIEW_PHANTOM)
@@ -775,13 +775,13 @@ contains
 
     !> the 4-blob phantom of simple_pftc_inplane_tester (box 64 at 1.3 A, unmasked)
     subroutine write_view_phantom()
-        integer, parameter :: NB         = 4
-        real,    parameter :: CTRS(3,NB) = reshape([-9.,-5.,3., 7.,8.,-5., 0.,-10.,-8., 5.,-3.,10.], [3,NB])
-        real,    parameter :: SIGS(NB)   = [3.5, 4.0, 3.0, 3.8], AMPS(NB) = [1.0, 0.8, 0.6, 0.5]
+        integer, parameter   :: NB         = 4
+        real,    parameter   :: CTRS(3,NB) = reshape([-9.,-5.,3., 7.,8.,-5., 0.,-10.,-8., 5.,-3.,10.], [3,NB])
+        real,    parameter   :: SIGS(NB)   = [3.5, 4.0, 3.0, 3.8], AMPS(NB) = [1.0, 0.8, 0.6, 0.5]
+        real,    allocatable :: rmat(:,:,:)
         type(image) :: vol
-        real, allocatable :: rmat(:,:,:)
-        real    :: ctr, d(3)
-        integer :: i, j, k, ib
+        real        :: ctr, d(3)
+        integer     :: i, j, k, ib
         allocate(rmat(VIEW_BOX,VIEW_BOX,VIEW_BOX), source=0.)
         ctr = real(VIEW_BOX)/2. + 1.
         do k = 1, VIEW_BOX
@@ -803,21 +803,21 @@ contains
     !> a one-particle strategy3D toolbox on a small phantom (two directions), the particle at a stored shift, the
     !! search object prepared for the probabilistic route; trs a shift search's window (none by default)
     subroutine one_particle_fixture( phantom, stored_shift, b, p, cline, srch, spec, trs, objfun, box_crop, mskdiam )
-        character(len=*),      intent(in)            :: phantom
-        real,                  intent(in)            :: stored_shift(2)
-        type(builder),         target, intent(inout) :: b
-        type(parameters),      target, intent(inout) :: p
-        type(cmdline),         intent(inout)         :: cline
-        type(strategy3D_srch), intent(inout)         :: srch
-        type(strategy3D_spec), intent(inout)         :: spec
-        real,                  optional, intent(in)  :: trs
-        character(len=*),      optional, intent(in)  :: objfun
-        integer,               optional, intent(in)  :: box_crop
-        real,                  optional, intent(in)  :: mskdiam
-        integer,               parameter             :: BOX = 32
+        character(len=*),           intent(in)    :: phantom
+        real,                       intent(in)    :: stored_shift(2)
+        type(builder), target,      intent(inout) :: b
+        type(parameters), target,   intent(inout) :: p
+        type(cmdline),              intent(inout) :: cline
+        type(strategy3D_srch),      intent(inout) :: srch
+        type(strategy3D_spec),      intent(inout) :: spec
+        real, optional,             intent(in)    :: trs
+        character(len=*), optional, intent(in)    :: objfun
+        integer, optional,          intent(in)    :: box_crop
+        real, optional,             intent(in)    :: mskdiam
+        integer, parameter   :: BOX = 32
+        real,    allocatable :: rmat(:,:,:)
         type(image) :: vol
-        real, allocatable :: rmat(:,:,:)
-        integer :: i, j, k
+        integer     :: i, j, k
         allocate(rmat(BOX,BOX,BOX))
         do k = 1, BOX
             do j = 1, BOX
@@ -873,17 +873,17 @@ contains
     !! was found at; the map path writes the drawn cell rotated the same way; the consumer adds the increment to the
     !! stored shift unconverted
     subroutine test_table_increment_axes()
-        character(len=*), parameter :: PHANTOM = 'tmp_strategy3D_inplane_tester_phantom.mrc'
-        real,             parameter :: STORED_SHIFT(2) = [1.25, -0.75], S_TRUE(2) = [1.5, -2.0], TRS = 5.
-        type(builder),    target    :: b
-        type(parameters), target    :: p
+        character(len=*), parameter   :: PHANTOM = 'tmp_strategy3D_inplane_tester_phantom.mrc'
+        real,             parameter   :: STORED_SHIFT(2) = [1.25, -0.75], S_TRUE(2) = [1.5, -2.0], TRS = 5.
+        type(builder),    target      :: b
+        type(parameters), target      :: p
+        complex(sp),      allocatable :: ref(:,:), ptcl(:,:)
         type(cmdline)          :: cline
         type(strategy3D_srch)  :: srch
         type(strategy3D_spec)  :: spec
         type(pftc_shsrch_grad) :: grad_native, grad_ref
-        complex(sp), allocatable :: ref(:,:), ptcl(:,:)
-        real    :: lims(2,2), cxy_native(3), cxy_ref(3), euler(3), shvec(2), u(2)
-        integer :: irot_n, irot_r, nrots, inpl, nchecked, pdim(3), kfromto(2), pftsz, k, pp
+        real                   :: lims(2,2), cxy_native(3), cxy_ref(3), euler(3), shvec(2), u(2)
+        integer                :: irot_n, irot_r, nrots, inpl, nchecked, pdim(3), kfromto(2), pftsz, k, pp
         write(*,'(A)') 'test_table_increment_axes'
         call set_fixed_seed(20261031)
         call one_particle_fixture(PHANTOM, STORED_SHIFT, b, p, cline, srch, spec)
@@ -943,21 +943,21 @@ contains
     !! one map step about it, minimize_in_cell) reaches the lattice-initialised search's optimum on the
     !! white-reference fixture, at the same rotation; the calls of the fills (shiftmap_srch), under euclid
     subroutine test_map_initialised_refinement()
-        character(len=*), parameter :: PHANTOM = 'tmp_strategy3D_inplane_tester_phantom.mrc'
-        real,             parameter :: STORED_SHIFT(2) = [0., 0.], S_TRUE(2) = [1.5, -2.0], TRS = 5.
-        real(dp),         parameter :: TEMP    = 1.d-3 ! cold: the mode is the data's peak on a noise-free particle
-        type(builder),    target    :: b
-        type(parameters), target    :: p
+        character(len=*), parameter           :: PHANTOM = 'tmp_strategy3D_inplane_tester_phantom.mrc'
+        real,             parameter           :: STORED_SHIFT(2) = [0., 0.], S_TRUE(2) = [1.5, -2.0], TRS = 5.
+        real(dp),         parameter           :: TEMP    = 1.d-3 ! cold: the mode is the data's peak on a noise-free particle
+        type(builder),    target              :: b
+        type(parameters), target              :: p
+        complex(sp),      allocatable         :: ref(:,:), ptcl(:,:)
+        real,             allocatable, target :: sigma2(:,:)
         type(cmdline)          :: cline
         type(strategy3D_srch)  :: srch
         type(strategy3D_spec)  :: spec
         type(pftc_shsrch_grad) :: grad_lattice, grad_map
-        complex(sp), allocatable         :: ref(:,:), ptcl(:,:)
-        real,        allocatable, target :: sigma2(:,:)
-        real     :: lims(2,2), cxy_l(3), cxy_m(3), xy_cell(2), step, loss
-        real(dp) :: prior_w
-        integer  :: irot_l, irot_m, nrots, inpl, nchecked, pdim(3), kfromto(2), pftsz, k, pp, kscreen, irho, ialpha
-        logical  :: l_cont_refined
+        real                   :: lims(2,2), cxy_l(3), cxy_m(3), xy_cell(2), step, loss
+        real(dp)               :: prior_w
+        integer                :: irot_l, irot_m, nrots, inpl, nchecked, pdim(3), kfromto(2), pftsz, k, pp, kscreen, irho, ialpha
+        logical                :: l_cont_refined
         write(*,'(A)') 'test_map_initialised_refinement'
         call set_fixed_seed(20261101)
         call one_particle_fixture(PHANTOM, STORED_SHIFT, b, p, cline, srch, spec, objfun='euclid')
@@ -1021,18 +1021,18 @@ contains
     !! the window (the white-reference fixture shifted by S_TRUE, refined within +-8 px) goes through the committed
     !! pose's continuous route under trs = 2: it comes back unclipped and scored no worse than itself
     subroutine test_continuous_seed_beyond_window()
-        character(len=*), parameter :: PHANTOM = 'tmp_strategy3D_inplane_tester_phantom.mrc'
-        real,             parameter :: STORED_SHIFT(2) = [0., 0.], S_TRUE(2) = [4.0, -3.5], RDISK = 8.
-        type(builder),    target    :: b
-        type(parameters), target    :: p
+        character(len=*), parameter   :: PHANTOM = 'tmp_strategy3D_inplane_tester_phantom.mrc'
+        real,             parameter   :: STORED_SHIFT(2) = [0., 0.], S_TRUE(2) = [4.0, -3.5], RDISK = 8.
+        type(builder),    target      :: b
+        type(parameters), target      :: p
+        complex(sp),      allocatable :: ref(:,:), ptcl(:,:)
         type(cmdline)          :: cline
         type(strategy3D_srch)  :: srch
         type(strategy3D_spec)  :: spec
         type(pftc_shsrch_grad) :: grad_disk
-        complex(sp), allocatable :: ref(:,:), ptcl(:,:)
-        real    :: lims(2,2), cxy(3), sh(2), corr, inpl_coord
-        integer :: irot, inpl, nrots, pdim(3), kfromto(2), pftsz, k, pp, nchecked
-        logical :: inpl_valid
+        real                   :: lims(2,2), cxy(3), sh(2), corr, inpl_coord
+        integer                :: irot, inpl, nrots, pdim(3), kfromto(2), pftsz, k, pp, nchecked
+        logical                :: inpl_valid
         write(*,'(A)') 'test_continuous_seed_beyond_window'
         call set_fixed_seed(20261103)
         call one_particle_fixture(PHANTOM, STORED_SHIFT, b, p, cline, srch, spec, trs=2.)
@@ -1092,13 +1092,13 @@ contains
         class(parameters),      allocatable, target :: p
         class(cmdline),         allocatable         :: cline
         class(strategy3D_srch), allocatable         :: srch
+        complex(sp),            allocatable         :: ref(:,:), ptcl(:,:)
+        real,                   allocatable, target :: sigma2(:,:)
+        real,                   allocatable         :: scores(:)
         type(strategy3D_spec) :: spec
-        complex(sp), allocatable         :: ref(:,:), ptcl(:,:)
-        real,        allocatable, target :: sigma2(:,:)
-        real,        allocatable         :: scores(:)
-        real    :: seed_sh(2), sh(2), corr, inpl_coord, seed_corr, euler(3), total_shift(2)
-        integer :: pftsz, kfromto(2), pdim(3), k, pp, inpl, irot, mode, nrejects
-        logical :: inpl_valid, attempted, improved, no_improvement, invalid
+        real                  :: seed_sh(2), sh(2), corr, inpl_coord, seed_corr, euler(3), total_shift(2)
+        integer               :: pftsz, kfromto(2), pdim(3), k, pp, inpl, irot, mode, nrejects
+        logical               :: inpl_valid, attempted, improved, no_improvement, invalid
         write(*,'(A)') 'test_continuous_disk_boundary'
         allocate(b, p, cline, srch)
         call one_particle_fixture(PHANTOM, STORED_SHIFT, b, p, cline, srch, spec, trs=RADIUS, objfun='euclid')
@@ -1181,22 +1181,22 @@ contains
     !! minimum within one bin of the solved angle, its value at that bin the shifted-reference kernel at
     !! shift_ptcl2ref(sh, rot), and the increment beating the negated and rotated frames there
     subroutine test_solved_row_frame()
-        character(len=*), parameter :: PHANTOM    = 'tmp_strategy3D_inplane_tester_phantom.mrc'
-        real,             parameter :: STORED_SHIFT(2) = [1.25, -0.75], S_TRUE(2) = [2.5, -2.0], TRS = 5.
-        real,             parameter :: TOL_KERNEL = 1.e-6 ! measured 7.6e-8 (Release), single-precision sums
-        type(builder),    target    :: b
-        type(parameters), target    :: p
+        character(len=*), parameter           :: PHANTOM    = 'tmp_strategy3D_inplane_tester_phantom.mrc'
+        real,             parameter           :: STORED_SHIFT(2) = [1.25, -0.75], S_TRUE(2) = [2.5, -2.0], TRS = 5.
+        real,             parameter           :: TOL_KERNEL = 1.e-6 ! measured 7.6e-8 (Release), single-precision sums
+        type(builder),    target              :: b
+        type(parameters), target              :: p
+        complex(sp),      allocatable         :: ref(:,:), ptcl(:,:), bank(:,:)
+        real,             allocatable, target :: sigma2(:,:)
+        real,             allocatable         :: row(:), rowref(:), rowx(:)
         type(cmdline)          :: cline
         type(strategy3D_srch)  :: srch
         type(strategy3D_spec)  :: spec
         type(pftc_shsrch_grad) :: grad
         type(view_solve)       :: vs
-        complex(sp), allocatable         :: ref(:,:), ptcl(:,:), bank(:,:)
-        real,        allocatable, target :: sigma2(:,:)
-        real,        allocatable         :: row(:), rowref(:), rowx(:)
-        real    :: lims(2,2), cxy(3), sh(2), corr, inpl_coord, rot, worst_kernel, alt(2,3)
-        integer :: irot, inpl, nrots, pdim(3), kfromto(2), pftsz, k, pp, nchecked, iroute, ialt, imin, dbin
-        logical :: inpl_valid, l_beats
+        real                   :: lims(2,2), cxy(3), sh(2), corr, inpl_coord, rot, worst_kernel, alt(2,3)
+        integer                :: irot, inpl, nrots, pdim(3), kfromto(2), pftsz, k, pp, nchecked, iroute, ialt, imin, dbin
+        logical                :: inpl_valid, l_beats
         write(*,'(A)') 'test_solved_row_frame'
         call set_fixed_seed(20261114)
         call one_particle_fixture(PHANTOM, STORED_SHIFT, b, p, cline, srch, spec, trs=TRS, objfun='euclid')
@@ -1283,16 +1283,16 @@ contains
     !! prep_rec_observation_ptcl, which the ordinary mask would not give (an off-centred Gaussian on a structured
     !! background, as the review's probe); a particle in its window notes the ordinary mask
     subroutine test_rec_observation_mask()
-        character(len=*), parameter :: PHANTOM = 'tmp_strategy3D_inplane_tester_phantom.mrc'
-        type(builder),    target    :: b
-        type(parameters), target    :: p
+        character(len=*), parameter   :: PHANTOM = 'tmp_strategy3D_inplane_tester_phantom.mrc'
+        type(builder),    target      :: b
+        type(parameters), target      :: p
+        real,             allocatable :: rmat(:,:,:), a(:,:,:), c(:,:,:)
         type(cmdline)         :: cline
         type(strategy3D_srch) :: srch
         type(strategy3D_spec) :: spec
         type(image)           :: raw, work, out, out_pd, rec, obs, obs_l
-        real, allocatable :: rmat(:,:,:), a(:,:,:), c(:,:,:)
-        real    :: d_box, d_lmsk, scale
-        integer :: i, j
+        real                  :: d_box, d_lmsk, scale
+        integer               :: i, j
         write(*,'(A)') 'test_rec_observation_mask'
         call one_particle_fixture(PHANTOM, [0., 0.], b, p, cline, srch, spec, trs=3., objfun='euclid', box_crop=28, mskdiam=18.)
         call assert_true(allocated(b%lmsk_box), 'the key builds the box''s mask')

@@ -66,34 +66,34 @@ contains
     !!  the class averager for the strategy to restore. l_frac: whether this iteration blends carried class sums
     subroutine refine2D_exec( params, build, cline, which_iter, l_frac )
         use simple_decay_funs,  only: extremal_decay2D
-        class(parameters),         target, intent(inout) :: params
-        class(builder),            target, intent(inout) :: build
-        class(cmdline),            intent(inout)         :: cline
-        integer,                   intent(in)            :: which_iter
-        logical,                   intent(out)           :: l_frac
-        type(strategy2D_per_ptcl), allocatable           :: strategy2Dsrch(:)
-        real,                      allocatable           :: incr_shifts(:,:)
-        integer,                   allocatable           :: pinds(:), batches(:,:)
-        type(eul_prob_tab2D),      target                :: eulprob_obj_part
-        type(prob_insert_inpl),    target                :: inpl_ins
-        type(refine2D_ctrl)   :: ctrl
-        type(ori)             :: orientation
-        type(strategy2D_spec) :: strategy2Dspec
-        logical               :: attempted, improved, no_improvement, invalid
-        real                  :: frac_srch_space, neigh_frac
-        logical               :: l_map_classic
-        integer               :: iptcl, fnr, iptcl_map, iptcl_batch, ibatch, nptcls2update, inpl_mmax
-        integer, allocatable :: pinds_glob(:)
-        integer :: neff_nglob, neff_rank0
-        integer :: batchsz_max, batchsz, nbatches, batch_start, batch_end, ithr, nthr_team
-        real(dp), allocatable :: ts_thr(:)
+        class(parameters), target, intent(inout) :: params
+        class(builder), target,    intent(inout) :: build
+        class(cmdline),            intent(inout) :: cline
+        integer,                   intent(in)    :: which_iter
+        logical,                   intent(out)   :: l_frac
+        type(strategy2D_per_ptcl), allocatable :: strategy2Dsrch(:)
+        real,                      allocatable :: incr_shifts(:,:)
+        integer,                   allocatable :: pinds(:), batches(:,:)
+        type(eul_prob_tab2D),      target      :: eulprob_obj_part
+        type(prob_insert_inpl),    target      :: inpl_ins
+        integer,                   allocatable :: pinds_glob(:)
+        real(dp),                  allocatable :: ts_thr(:)
+        type(image),               allocatable :: ptcl_imgs(:), ptcl_match_imgs(:), ptcl_match_imgs_pad(:)
+        class(builder),            pointer     :: b_ptr
+        class(parameters),         pointer     :: p_ptr
+        type(refine2D_ctrl)     :: ctrl
+        type(ori)               :: orientation
+        type(strategy2D_spec)   :: strategy2Dspec
+        logical                 :: attempted, improved, no_improvement, invalid
+        real                    :: frac_srch_space, neigh_frac
+        logical                 :: l_map_classic
+        integer                 :: iptcl, fnr, iptcl_map, iptcl_batch, ibatch, nptcls2update, inpl_mmax
+        integer                 :: neff_nglob, neff_rank0
+        integer                 :: batchsz_max, batchsz, nbatches, batch_start, batch_end, ithr, nthr_team
         real(dp)                :: t_region, t_ptcl
         type(ptcl_read_counts)  :: reads0, reads_srch
         type(ptcl_read_session) :: reads
         integer(int64)          :: pipeline_bytes, pipeline_budget, fixed_bytes, particle_bytes
-        type(image),       allocatable :: ptcl_imgs(:), ptcl_match_imgs(:), ptcl_match_imgs_pad(:)
-        class(builder),    pointer     :: b_ptr
-        class(parameters), pointer     :: p_ptr
         real(timer_int_kind)    :: rt_startup, rt_alloc_ptcl_imgs2D, rt_prep_pftc_refs2D
         real(timer_int_kind)    :: rt_build_batch_particles2D, rt_align, rt_cavg, rt_tot
         real(timer_int_kind)    :: rt_cavg_interp_splat, rt_sigma2_write, rt_fill_tab, rt_assign
@@ -525,9 +525,9 @@ contains
         end subroutine report_inpl_counts
 
         subroutine restore_class_averages_for_batch()
-            integer(timer_int_kind) :: t_update
             integer, pointer :: ent_n(:)
             real,    pointer :: ent_e3(:,:), ent_w(:,:)
+            integer(timer_int_kind) :: t_update
             call cavger_transf_oridat(batchsz, pinds(batch_start:batch_end), updated_only=.true.)
             if( ctrl%do_bench ) t_update = tic()
             if( ctrl%l_pipeline )then
@@ -541,9 +541,9 @@ contains
 
         subroutine cleanup_search_state(strategy2Dsrch, pinds, batches, eulprob_obj_part, orientation)
             type(strategy2D_per_ptcl), allocatable, intent(inout) :: strategy2Dsrch(:)
-            integer,                   allocatable, intent(inout) :: pinds(:), batches(:,:)
-            type(eul_prob_tab2D),      intent(inout)              :: eulprob_obj_part
-            type(ori),                 intent(inout)              :: orientation
+            integer, allocatable,                   intent(inout) :: pinds(:), batches(:,:)
+            type(eul_prob_tab2D),                   intent(inout) :: eulprob_obj_part
+            type(ori),                              intent(inout) :: orientation
             call clean_strategy2D
             call orientation%kill
             call clean_batch_particles2D(b_ptr, ptcl_imgs, ptcl_match_imgs, ptcl_match_imgs_pad)

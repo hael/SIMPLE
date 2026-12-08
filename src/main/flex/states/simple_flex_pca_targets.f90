@@ -29,15 +29,15 @@ contains
         integer,  parameter   :: NDIFF     = 2     ! non-trivial diffusion coordinates retained
         integer,  parameter   :: NPOW      = 300   ! orthogonal-iteration sweeps
         real(dp), parameter   :: RHO_FLOOR = 0.1d0
-        type(kd_tree)   :: tree
-        type(knn_table) :: knntab
         real,     allocatable :: feats(:,:)
         integer,  allocatable :: nodes(:), er(:), ec(:), sel(:), cell(:), ccnt(:)
         real(dp), allocatable :: ev(:), sig(:), qdeg(:), ddeg(:), V(:,:), W(:,:), lam(:)
         real(dp), allocatable :: psi(:,:), rw(:), zbar(:), sdv(:)
-        type(kcenter) :: kc
-        real(dp)      :: d2, s, nrm, wk1
-        integer       :: nnode, i, j, q, e, nedge, it, m, c, ni
+        type(kd_tree)   :: tree
+        type(knn_table) :: knntab
+        type(kcenter)   :: kc
+        real(dp)        :: d2, s, nrm, wk1
+        integer         :: nnode, i, j, q, e, nedge, it, m, c, ni
         ok = .false.
         if( nstates < 2 .or. nptcls < 100 ) return
         nnode = min(nptcls, NNODE_MAX)
@@ -181,9 +181,9 @@ contains
         integer,  intent(in)  :: nptcls, ncomp, nstates
         real(dp), intent(in)  :: z(nptcls,ncomp), wcomp(ncomp)
         real(dp), intent(out) :: centroids(ncomp,nstates)
-        integer,  parameter   :: MAXIT = 50
-        type(kmeans) :: km
+        integer, parameter   :: MAXIT = 50
         integer, allocatable :: labels(:)
+        type(kmeans) :: km
         allocate(labels(nptcls))
         call km%new(z, nstates, wdim=wcomp, maxits=MAXIT)
         call km%cluster(labels, centroids)

@@ -1,64 +1,75 @@
 ---
 name: simple-fortran-style
-description: Use when writing or editing SIMPLE Fortran (.f90) and before handing it off, and when asked to tidy, format or align code. Covers the declaration-block layout rule of procedures (type, attribute and `::` columns, `=` and trailing-comment alignment) and the scripts/align_fortran_decls.py tool that applies and checks it library-wide.
+description: Use when writing or editing SIMPLE Fortran (.f90) and before handing it off, and when asked to tidy, format or align code. Covers the declaration-block layout rule of procedures and derived types (dummy, attributed-local and plain-local tables, the intent column, `=` and trailing-comment alignment, declaration order) and the scripts/align_fortran_decls.py tool that applies and checks it library-wide.
 ---
 
 # Fortran layout in SIMPLE
 
 Layout is mechanical: a tool applies it, never hand-align. Run it on what you touched before
-handing off; it changes whitespace only and is idempotent.
+handing off; it changes whitespace and the order of declaration lines only, and is idempotent.
 
 ```
 python3 scripts/align_fortran_decls.py <file.f90> ...     # rewrite
 python3 scripts/align_fortran_decls.py --check            # whole library: list files that differ, exit 1
 ```
 
-No file argument means every tracked `.f90` outside `src/extlibs/`. The tool refuses a rewrite that
-changes anything but whitespace. Standard library only, so the Python floor of `CLAUDE.md` holds.
+No file argument means every tracked `.f90` outside `src/extlibs/`. The tool refuses a rewrite
+that changes any other text. Standard library only, so the Python floor of `CLAUDE.md` holds.
 
-## The rule
+## The rule: procedures, programs, interface bodies
 
-In a procedure, program or interface body, each **run** of adjacent declaration lines at one indent
-is a table. A run ends at a blank line, a comment, a preprocessor line, any other statement, an
-indent change, or a line of the other kind below.
+A **section** is a run of adjacent declaration lines at one indent; a blank line, a comment, a
+preprocessor line or any other statement ends it. Its lines are ordered **dummies, attributed
+locals, plain locals**, each group in its original order, and each group is a table whose columns
+pad to the widest cell:
 
-- **Attributed run** (every line has an attribute: `intent`, `allocatable`, `parameter`, `optional`,
-  `pointer`, ...): `type,` | attributes | `::`, each column padded to its widest cell. Dummies,
-  parameters and allocatable locals that sit together are one table.
-- **Plain run** (no attribute): `type` | `::`, padded to the widest type.
-- After `::`: single-entity initializers align their `=` / `=>` within the run (one space each
-  side); a trailing comment goes one space after the widest code line that has one.
-- A continued declaration (`&`) joins the run through its first line; its continuation lines stay.
+- **Dummies** (an `intent(...)`): `type[, other attributes],` | `intent(...)` | `::`. `optional`,
+  `allocatable`, `pointer` stay with the type, so the `intent` column lines up. A `procedure(...)`
+  dummy sits in the table with no intent cell.
+- **Attributed locals** (`allocatable`, `pointer`, `parameter`, ...): `type,` | attributes | `::`.
+  Always their own table, never folded into the plain one.
+- **Plain locals**: `type` | `::`.
+- After `::`, single-entity initializers align their `=` / `=>` within the table; a trailing
+  comment goes one space after the widest code line that has one.
+- A continued declaration (`&`) moves and aligns by its first line and keeps its continuation
+  lines. The tool leaves a section in its order when moving a line would put a name before the
+  declaration it uses.
 
 ```fortran
-        type(string), intent(in)  :: dir
-        integer,      intent(in)  :: state, box
-        real,         parameter   :: TOL = 2.e-6
-        class(image), allocatable :: e, o, m
-        type(string)      :: fe, fo
-        character(len=64) :: onset_text
-        integer           :: onset, k
+        class(cmdline),    intent(inout) :: cline_here
+        integer,           intent(in)    :: iter_here
+        logical, optional, intent(in)    :: l_carry
+        type(sp_project), allocatable :: spproj !< read after every switch
+        type(string),     allocatable :: seed_vols(:)
+        type(cmdline) :: cline_rec, cline_sigma
+        real          :: smpd
 ```
 
-Not touched, align them by the neighbouring code: derived-type components, module-level
-variables, type-bound `procedure`/`generic`/`final` lines, procedure-pointer declarations,
-`use` lines (alignment of `only:` is in `simple-modern-fortran`).
+## Derived types
+
+Components (before `contains`) are one table per run of adjacent lines: `type[, attributes]` |
+`::`, with `=` and comments aligned as above. Components are never reordered: their order is
+the layout.
+
+## Not touched
+
+Module-level variables, type-bound `procedure`/`generic`/`final` lines, `use` lines (align
+`only:` as `simple-modern-fortran` says) and anything in a file under `src/extlibs/`.
 
 ## Writing code that stays tidy
 
-- Group declarations so a run means something: dummies, then parameters, then locals. Put
-  attribute-less locals together in one plain run rather than interleaving them with allocatables.
-- Do not insert a comment or blank line inside a declaration block to separate one name; that
-  splits the table.
-- Do not mix tabs into indents or put two statements on a line (`;`): the tool skips such lines.
-- After a generated or bulk edit, rerun `--check` and fix by running the tool, not by hand.
-- A library-wide pass is its own commit (style only), built and run through the fast gate in
-  normal and reverse order, as the 2026-11-24 pass was.
+- Write dummies first, then locals; the tool sorts the rest, but a comment or blank line inside
+  a block splits the section and the tables, so keep a procedure's declarations contiguous.
+- No tabs in indents and no `;` between statements: the tool skips such lines.
+- After a generated or bulk edit, rerun `--check` and fix by running the tool, not by hand; the
+  fast gate fails on a file the tool would change.
+- A library-wide pass is its own commit (style only), built and run through the fast gate, as the
+  2026-11-24 pass was.
 
 ## Extending the tool
 
-The rule lives in `scripts/align_fortran_decls.py` (module docstring and `format_run`). A rule
-change means changing the tool, rerunning it over the library and updating this file together;
-never leave the tool and the code disagreeing. Not in the fast gate yet: adding
-`"$PY" "$ROOT/scripts/align_fortran_decls.py" --check` to `scripts/run_fast_gate.sh` is the way
-to enforce it.
+The rule lives in `scripts/align_fortran_decls.py` (module docstring, `Decl`, `format_table`,
+`reorder`), on the shared helpers of `scripts/fsrc.py`. The fast gate runs it as the `decl_layout`
+check (`python3 scripts/simple_check.py decl_layout`), which lists the files the tool would change.
+A rule change means changing the tool, rerunning it over the library and updating this file
+together; never leave the tool and the code disagreeing.

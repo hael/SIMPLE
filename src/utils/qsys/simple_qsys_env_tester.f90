@@ -217,14 +217,14 @@ contains
 
     ! qsys_env%new hands the mask to the partitioning, so the job ranges are the balanced ones
     subroutine test_active_balanced_qsys_parts()
+        logical, allocatable :: l_active(:)
+        integer, allocatable :: expected(:,:)
         type(cmdline)    :: cline
         type(parameters) :: params
         type(qsys_env)   :: qenv
         type(sp_project) :: project
         type(string)     :: projfile, local_simple_path
-        logical, allocatable :: l_active(:)
-        integer, allocatable :: expected(:,:)
-        integer :: iostat
+        integer          :: iostat
         write(*,'(A)') 'test_active_balanced_qsys_parts'
         local_simple_path = simple_getenv('SIMPLE_PATH', iostat)
         call assert_int(0, iostat, 'SIMPLE_PATH is set in the test environment')
@@ -263,8 +263,8 @@ contains
     end subroutine test_active_balanced_qsys_parts
 
     function active_counts( l_active, parts ) result( counts )
-        logical, intent(in)  :: l_active(:)
-        integer, intent(in)  :: parts(:,:)
+        logical, intent(in) :: l_active(:)
+        integer, intent(in) :: parts(:,:)
         integer, allocatable :: counts(:)
         integer :: ipart
         allocate(counts(size(parts,1)))

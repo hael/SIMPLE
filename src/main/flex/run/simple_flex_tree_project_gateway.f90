@@ -16,10 +16,10 @@ contains
 
     ! Read a frozen node project; selection retains the original row namespace.
     subroutine load_node( node, project, selected, states )
-        type(flex_tree_node), intent(in)               :: node
-        type(sp_project),     intent(inout)            :: project
-        logical,              allocatable, intent(out) :: selected(:)
-        integer,              allocatable, intent(out) :: states(:)
+        type(flex_tree_node), intent(in)    :: node
+        type(sp_project),     intent(inout) :: project
+        logical, allocatable, intent(out)   :: selected(:)
+        integer, allocatable, intent(out)   :: states(:)
         integer :: i, label, n, populations(MAXS)
         call project%read(node%project_file)
         n = project%os_ptcl3D%get_noris()
@@ -80,14 +80,14 @@ contains
     subroutine prepare_tree_flex( node, destination, mean, ready, l_write )
         use simple_flex_pca_stages, only: flex_pca_half_of, FLEX_FIT_A, FLEX_FIT_B
         use simple_syslib,          only: file_exists, simple_abspath
-        type(flex_tree_node), intent(in)           :: node
-        type(string),         intent(in)           :: destination
-        type(string),         intent(out)          :: mean
-        logical,              intent(out)          :: ready
-        logical,              optional, intent(in) :: l_write
-        type(sp_project),     allocatable          :: project
-        logical,              allocatable          :: selected(:)
-        integer,              allocatable          :: states(:)
+        type(flex_tree_node), intent(in)  :: node
+        type(string),         intent(in)  :: destination
+        type(string),         intent(out) :: mean
+        logical,              intent(out) :: ready
+        logical, optional,    intent(in)  :: l_write
+        type(sp_project), allocatable :: project
+        logical,          allocatable :: selected(:)
+        integer,          allocatable :: states(:)
         integer :: i, counts(2), box
         real    :: smpd
         allocate(project)
@@ -119,14 +119,14 @@ contains
     ! Compact occupied labels for refine3D, returning corresponding map references in that order.
     subroutine prepare_tree_refine( node, destination, volumes, l_write )
         use simple_syslib, only: file_exists
-        type(flex_tree_node), intent(in)               :: node
-        type(string),         intent(in)               :: destination
-        type(string),         allocatable, intent(out) :: volumes(:)
-        logical,              optional, intent(in)     :: l_write
-        type(sp_project),     allocatable              :: project
-        logical,              allocatable              :: selected(:)
-        integer,              allocatable              :: states(:), boxes(:)
-        real,                 allocatable              :: smpds(:)
+        type(flex_tree_node),      intent(in)  :: node
+        type(string),              intent(in)  :: destination
+        type(string), allocatable, intent(out) :: volumes(:)
+        logical, optional,         intent(in)  :: l_write
+        type(sp_project), allocatable :: project
+        logical,          allocatable :: selected(:)
+        integer,          allocatable :: states(:), boxes(:)
+        real,             allocatable :: smpds(:)
         integer :: i
         allocate(project)
         call load_node(node, project, selected, states)
@@ -153,7 +153,7 @@ contains
         use simple_syslib, only: file_exists
         type(flex_tree_node), intent(inout) :: node
         type(string),         intent(in)    :: mean, directory
-        type(sp_project),     allocatable   :: project
+        type(sp_project), allocatable :: project
         type(flex_tree_model) :: model
         type(string)          :: kind, path
         integer               :: i
@@ -188,14 +188,14 @@ contains
         use simple_fileio,           only: get_fpath
         use simple_refine3D_fnames, only: refine3D_state_halfvol_fname
         use simple_variance_mask,    only: write_variance_mask
-        type(string),     intent(in)           :: project_file, fname
-        real,             intent(in)           :: mskdiam
-        integer,          intent(out)          :: nmaps
-        logical,          optional, intent(in) :: rows(:)
-        type(sp_project), allocatable          :: project
-        type(string),     allocatable          :: evens(:), odds(:)
-        integer,          allocatable          :: labels(:)
-        real(dp),         allocatable          :: w(:)
+        type(string),      intent(in)  :: project_file, fname
+        real,              intent(in)  :: mskdiam
+        integer,           intent(out) :: nmaps
+        logical, optional, intent(in)  :: rows(:)
+        type(sp_project), allocatable :: project
+        type(string),     allocatable :: evens(:), odds(:)
+        integer,          allocatable :: labels(:)
+        real(dp),         allocatable :: w(:)
         type(string) :: directory, even, odd
         integer      :: i, state
         allocate(project)
@@ -219,10 +219,10 @@ contains
     end subroutine write_tree_mask
 
     function tree_node_rows( node ) result( rows )
-        type(flex_tree_node), intent(in)  :: node
-        logical,              allocatable :: rows(:)
-        type(sp_project),     allocatable :: project
-        integer,              allocatable :: states(:)
+        type(flex_tree_node), intent(in) :: node
+        logical,          allocatable :: rows(:)
+        type(sp_project), allocatable :: project
+        integer,          allocatable :: states(:)
         allocate(project)
         call load_node(node, project, rows, states)
         call project%kill
@@ -231,8 +231,8 @@ contains
     subroutine write_tree_groups( fit_dir, fit_project, destination, ngroups )
         use simple_defs,          only: PI
         use simple_variance_mask, only: variance_mask_groups
-        type(string),     intent(in)  :: fit_dir, fit_project, destination
-        integer,          intent(out) :: ngroups
+        type(string), intent(in)  :: fit_dir, fit_project, destination
+        integer,      intent(out) :: ngroups
         type(sp_project), allocatable :: project
         real,             allocatable :: z(:,:), dirs(:,:)
         integer,          allocatable :: pinds(:), labels(:), child(:), groups(:)
@@ -263,9 +263,9 @@ contains
     ! A fit's flex_pca_coordinates.txt: per particle its project row and its latent coordinates z1..zq.
     subroutine read_flex_coords( fname, pinds, z )
         use simple_fileio, only: fopen, fclose, fileiochk
-        character(len=*), intent(in)               :: fname
-        integer,          allocatable, intent(out) :: pinds(:)
-        real,             allocatable, intent(out) :: z(:,:)
+        character(len=*),     intent(in)  :: fname
+        integer, allocatable, intent(out) :: pinds(:)
+        real, allocatable,    intent(out) :: z(:,:)
         character(len=8192) :: line
         real                :: u(2)
         integer             :: funit, ios, n, q, k, ieo, ilab
@@ -306,13 +306,13 @@ contains
 
     ! A stage project carrying one label per project row (0 = out of the stage); the node's rows, or those of rows, are eligible.
     subroutine write_tree_labels( node, labels, destination, rows )
-        type(flex_tree_node), intent(in)           :: node
-        integer,              intent(in)           :: labels(:)
-        type(string),         intent(in)           :: destination
-        logical,              optional, intent(in) :: rows(:)
-        type(sp_project),     allocatable          :: project
-        logical,              allocatable          :: selected(:)
-        integer,              allocatable          :: states(:)
+        type(flex_tree_node), intent(in) :: node
+        integer,              intent(in) :: labels(:)
+        type(string),         intent(in) :: destination
+        logical, optional,    intent(in) :: rows(:)
+        type(sp_project), allocatable :: project
+        logical,          allocatable :: selected(:)
+        integer,          allocatable :: states(:)
         integer :: i, g
         allocate(project)
         call load_node(node, project, selected, states)
@@ -332,8 +332,8 @@ contains
         use simple_syslib,          only: file_exists
         use simple_imghead,         only: find_img_smpd
         use simple_refine3D_fnames, only: refine3D_state_vol_fname
-        type(string),     intent(in)  :: project_file
-        integer,          intent(in)  :: nstates
+        type(string), intent(in) :: project_file
+        integer,      intent(in) :: nstates
         type(sp_project), allocatable :: project
         type(string) :: vol
         integer      :: s
@@ -350,12 +350,12 @@ contains
     ! Each occupied positive state becomes one child; empty labels never create children.
     subroutine split_tree_states( node, decision, children )
         use simple_string_utils, only: int2str
-        type(flex_tree_node),     intent(inout)            :: node
-        type(flex_tree_decision), intent(out)              :: decision
-        type(flex_tree_node),     allocatable, intent(out) :: children(:)
-        type(sp_project),         allocatable              :: project
-        logical,                  allocatable              :: selected(:)
-        integer,                  allocatable              :: states(:)
+        type(flex_tree_node),              intent(inout) :: node
+        type(flex_tree_decision),          intent(out)   :: decision
+        type(flex_tree_node), allocatable, intent(out)   :: children(:)
+        type(sp_project), allocatable :: project
+        logical,          allocatable :: selected(:)
+        integer,          allocatable :: states(:)
         integer :: i, nstates
         allocate(project)
         call load_node(node, project, selected, states)
@@ -418,9 +418,9 @@ contains
         type(string),         intent(in) :: fname
         type(string),         intent(in) :: head(:), tags(:)
         type(flex_tree_node), intent(in) :: nodes(:)
+        character(len=:), allocatable :: t, st
         type(string) :: tmp
         integer      :: funit, ios, i, j
-        character(len=:), allocatable :: t, st
         tmp = fname%to_char()//'.tmp'
         call fopen(funit, tmp, status='replace', action='write', iostat=ios)
         call fileiochk('write_tree_record: cannot write '//tmp%to_char(), ios)
@@ -472,7 +472,7 @@ contains
 
     subroutine read_tree_record( fname, lines )
         use simple_fileio, only: fopen, fclose, fileiochk
-        type(string), intent(in)               :: fname
+        type(string),              intent(in)  :: fname
         type(string), allocatable, intent(out) :: lines(:)
         character(len=8192) :: buf
         integer             :: funit, ios, i, n
@@ -497,9 +497,9 @@ contains
     function tree_value( lines, tag, key ) result( val )
         type(string),     intent(in) :: lines(:)
         character(len=*), intent(in) :: tag, key
-        type(string) :: val
         character(len=:), allocatable :: line, prefix
-        integer :: i
+        type(string) :: val
+        integer      :: i
         val    = ''
         prefix = tag//' '//key//' '
         do i = 1, size(lines)

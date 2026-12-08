@@ -71,13 +71,13 @@ contains
     !> a completed eligible solve3D run of nstates over spproj, built the way
     !! exec_solve3D builds it; its artifacts are those spproj registers
     subroutine make_manifest( man, spproj, nstates, vol1, bundle, nu_stage, gold_std_stage )
-        type(solve3D_manifest), intent(inout)        :: man
-        type(sp_project),       intent(inout)        :: spproj
-        integer,                intent(in)           :: nstates
-        character(len=*),       optional, intent(in) :: vol1     !< the starting-volume input (a path)
-        character(len=*),       optional, intent(in) :: bundle   !< an add-on's carried bundle manifest
-        integer,                optional, intent(in) :: nu_stage !< the nu_stage given on the run's command line
-        integer,                optional, intent(in) :: gold_std_stage
+        type(solve3D_manifest),     intent(inout) :: man
+        type(sp_project),           intent(inout) :: spproj
+        integer,                    intent(in)    :: nstates
+        character(len=*), optional, intent(in)    :: vol1     !< the starting-volume input (a path)
+        character(len=*), optional, intent(in)    :: bundle   !< an add-on's carried bundle manifest
+        integer, optional,          intent(in)    :: nu_stage !< the nu_stage given on the run's command line
+        integer, optional,          intent(in)    :: gold_std_stage
         type(cmdline) :: cl
         call man%new(RUN_ID, 'solve3D', .true., spproj)
         call man%set_solution(nstates, 'c3', 128, 1.3, 180.)
@@ -148,9 +148,9 @@ contains
     !> A small committed sigma2 state. Its header layout identity belongs to
     !! spproj; its global spectra and particle section are independently mutable.
     subroutine write_sigma_state( fname, spproj, generation )
-        character(len=*), intent(in)           :: fname
-        type(sp_project), intent(inout)        :: spproj
-        integer(int64),   optional, intent(in) :: generation
+        character(len=*),         intent(in)    :: fname
+        type(sp_project),         intent(inout) :: spproj
+        integer(int64), optional, intent(in)    :: generation
         type(sigma2_state_header) :: header
         type(string)              :: candidate
         real(real32)              :: spectra(3,NPTCLS), globals(3,2)

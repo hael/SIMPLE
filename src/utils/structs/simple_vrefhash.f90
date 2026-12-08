@@ -38,7 +38,7 @@ public :: vrefhash
 !-------------------------
 type :: vrefhash_node
     type(string)                 :: key
-    class(*),            pointer :: p    => null()  ! <--- reference to external TARGET
+    class(*), pointer            :: p    => null() ! <--- reference to external TARGET
     type(vrefhash_node), pointer :: next => null()
 contains
     final :: finalize_node
@@ -123,9 +123,9 @@ contains
     end function bucket_index
 
     subroutine find_node(self, b, k, prev, cur)
-        class(vrefhash),     intent(in)           :: self
-        integer,             intent(in)           :: b
-        character(len=*),    intent(in)           :: k
+        class(vrefhash),              intent(in)  :: self
+        integer,                      intent(in)  :: b
+        character(len=*),             intent(in)  :: k
         type(vrefhash_node), pointer, intent(out) :: prev
         type(vrefhash_node), pointer, intent(out) :: cur
         prev => null()
@@ -142,8 +142,8 @@ contains
     !=====================
 
     subroutine init(self, nbuckets)
-        class(vrefhash), intent(inout)        :: self
-        integer,         optional, intent(in) :: nbuckets
+        class(vrefhash),   intent(inout) :: self
+        integer, optional, intent(in)    :: nbuckets
         integer :: nloc, i
         call self%destroy()
         if (present(nbuckets)) then
@@ -162,8 +162,8 @@ contains
 
     subroutine clear(self)
         class(vrefhash), intent(inout) :: self
-        integer :: i
         type(vrefhash_node), pointer :: p, q
+        integer :: i
         if (.not. self%exists) return
         do i = 1, self%nbuckets
             p => self%buckets(i)%head
@@ -198,8 +198,8 @@ contains
     end function count
 
     logical function has_key_char(self, key) result(tf)
-        class(vrefhash),     intent(in)  :: self
-        character(len=*),    intent(in)  :: key
+        class(vrefhash),  intent(in) :: self
+        character(len=*), intent(in) :: key
         type(vrefhash_node), pointer     :: prev, cur
         character(len=:),    allocatable :: k
         integer :: b
@@ -213,8 +213,8 @@ contains
     end function has_key_char
 
     logical function has_key_str(self, key) result(tf)
-        class(vrefhash),     intent(in)  :: self
-        class(string),       intent(in)  :: key
+        class(vrefhash), intent(in) :: self
+        class(string),   intent(in) :: key
         character(len=:),    allocatable :: k
         type(vrefhash_node), pointer     :: prev, cur
         integer :: b
@@ -232,12 +232,12 @@ contains
     !=====================
 
     subroutine set_ref_char(self, key, val)
-        class(vrefhash),  intent(inout)         :: self
-        character(len=*), intent(in)            :: key
-        class(*),         target, intent(inout) :: val
-        character(len=:), allocatable           :: k
+        class(vrefhash),  intent(inout) :: self
+        character(len=*), intent(in)    :: key
+        class(*), target, intent(inout) :: val
+        character(len=:),    allocatable :: k
+        type(vrefhash_node), pointer     :: prev, cur, pnew
         integer :: b
-        type(vrefhash_node), pointer :: prev, cur, pnew
         if (.not. self%exists) call self%init()
         k = trim(adjustl(key))
         b = bucket_index(self, k)
@@ -257,12 +257,12 @@ contains
     end subroutine set_ref_char
 
     subroutine set_ref_str(self, key, val)
-        class(vrefhash),  intent(inout)         :: self
-        class(string),    intent(in)            :: key
-        class(*),         target, intent(inout) :: val
-        character(len=:), allocatable           :: k
+        class(vrefhash),  intent(inout) :: self
+        class(string),    intent(in)    :: key
+        class(*), target, intent(inout) :: val
+        character(len=:),    allocatable :: k
+        type(vrefhash_node), pointer     :: prev, cur, pnew
         integer :: b
-        type(vrefhash_node), pointer :: prev, cur, pnew
         if (.not. self%exists) call self%init()
         k = adjustl(key%to_char())
         b = bucket_index(self, k)
@@ -284,13 +284,13 @@ contains
     !=====================
 
     subroutine get_ref_char(self, key, p, found)
-        class(vrefhash),  intent(in)            :: self
-        character(len=*), intent(in)            :: key
-        class(*),         pointer, intent(out)  :: p
-        logical,          optional, intent(out) :: found
-        character(len=:), allocatable           :: k
+        class(vrefhash),   intent(in)  :: self
+        character(len=*),  intent(in)  :: key
+        class(*), pointer, intent(out) :: p
+        logical, optional, intent(out) :: found
+        character(len=:),    allocatable :: k
+        type(vrefhash_node), pointer     :: prev, cur
         integer :: b
-        type(vrefhash_node), pointer :: prev, cur
         nullify(p)
         if (present(found)) found = .false.
         if (.not. self%exists) return
@@ -304,13 +304,13 @@ contains
     end subroutine get_ref_char
 
     subroutine get_ref_str(self, key, p, found)
-        class(vrefhash),  intent(in)            :: self
-        class(string),    intent(in)            :: key
-        class(*),         pointer, intent(out)  :: p
-        logical,          optional, intent(out) :: found
-        character(len=:), allocatable           :: k
+        class(vrefhash),   intent(in)  :: self
+        class(string),     intent(in)  :: key
+        class(*), pointer, intent(out) :: p
+        logical, optional, intent(out) :: found
+        character(len=:),    allocatable :: k
+        type(vrefhash_node), pointer     :: prev, cur
         integer :: b
-        type(vrefhash_node), pointer :: prev, cur
         nullify(p)
         if (present(found)) found = .false.
         if (.not. self%exists) return
@@ -330,9 +330,9 @@ contains
     subroutine del_char(self, key)
         class(vrefhash),  intent(inout) :: self
         character(len=*), intent(in)    :: key
-        character(len=:), allocatable   :: k
+        character(len=:),    allocatable :: k
+        type(vrefhash_node), pointer     :: prev, cur
         integer :: b
-        type(vrefhash_node), pointer :: prev, cur
         if (.not. self%exists) return
         k = trim(adjustl(key))
         b = bucket_index(self, k)
@@ -349,11 +349,11 @@ contains
     end subroutine del_char
 
     subroutine del_str(self, key)
-        class(vrefhash),  intent(inout) :: self
-        class(string),    intent(in)    :: key
-        character(len=:), allocatable   :: k
+        class(vrefhash), intent(inout) :: self
+        class(string),   intent(in)    :: key
+        character(len=:),    allocatable :: k
+        type(vrefhash_node), pointer     :: prev, cur
         integer :: b
-        type(vrefhash_node), pointer :: prev, cur
         if (.not. self%exists) return
         k = adjustl(key%to_char())
         b = bucket_index(self, k)
@@ -374,7 +374,7 @@ contains
     !=====================
 
     function keys(self) result(karr)
-        class(vrefhash),     intent(in)  :: self
+        class(vrefhash), intent(in) :: self
         type(string),        allocatable :: karr(:)
         type(vrefhash_node), pointer     :: p
         integer :: i, idx
@@ -400,8 +400,8 @@ contains
 
     function keys_sorted(self) result(karr)
         use simple_string_utils, only: lex_sort
-        class(vrefhash), intent(in)  :: self
-        type(string),    allocatable :: karr(:)
+        class(vrefhash), intent(in) :: self
+        type(string), allocatable :: karr(:)
         karr = self%keys()
         if (size(karr) > 1) then
             call lex_sort(karr)

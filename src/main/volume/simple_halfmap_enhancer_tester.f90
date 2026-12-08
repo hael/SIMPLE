@@ -117,11 +117,11 @@ contains
     end subroutine test_correlated_background_pair
 
     subroutine run_enhancer( even_r, odd_r, enhanced_r, confidence_r, locres_r, envelope_r )
-        real, intent(in)               :: even_r(:,:,:), odd_r(:,:,:)
+        real,              intent(in)  :: even_r(:,:,:), odd_r(:,:,:)
         real, allocatable, intent(out) :: enhanced_r(:,:,:), confidence_r(:,:,:)
         real, allocatable, intent(out) :: locres_r(:,:,:), envelope_r(:,:,:)
-        type(image) :: even, odd, enhanced, confidence, locres, envelope
         class(halfmap_enhancer), allocatable :: enhancer
+        type(image) :: even, odd, enhanced, confidence, locres, envelope
         allocate(enhancer)
         call even%new([BOX,BOX,BOX], SMPD, wthreads=.false.)
         call odd%new([BOX,BOX,BOX], SMPD, wthreads=.false.)

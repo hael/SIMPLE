@@ -60,8 +60,8 @@ contains
 
     subroutine test_viewport()
         class(manual_picker), allocatable :: p
+        real(dp),             parameter   :: tol = 1.e-10_dp
         real(dp) :: screen(2), xy(2), anchor(2)
-        real(dp), parameter :: tol = 1.e-10_dp
         write(logfhandle,'(a)') 'test_viewport'
         allocate(p)
         call p%new([100,60],10)
@@ -123,11 +123,11 @@ contains
     end subroutine test_box_output
 
     subroutine test_display_percentiles()
-        type(image) :: imgs(1)
         class(stack_display), allocatable :: disp
-        real     :: ramp(10,10,1)
-        real(dp) :: bounds(2)
-        integer  :: i
+        type(image) :: imgs(1)
+        real        :: ramp(10,10,1)
+        real(dp)    :: bounds(2)
+        integer     :: i
         write(logfhandle,'(a)') 'test_display_percentiles'
         allocate(disp)
         ramp = reshape([(real(i),i=0,99)],[10,10,1])

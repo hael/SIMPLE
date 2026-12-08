@@ -33,15 +33,15 @@ private
 
 type :: gtkui_display_panel
     private
-    type(stack_display), pointer :: disp => null()
-    type(c_ptr) :: root = c_null_ptr, hist = c_null_ptr, adj_bright = c_null_ptr, adj_contrast = c_null_ptr
-    type(c_ptr) :: notify = c_null_ptr, font = c_null_ptr, cursor_ew = c_null_ptr
-    real(dp) :: hb(4)    = 0._dp         ! histogram plot: left, top, right, bottom
-    logical  :: hist_ok  = .false.
-    logical  :: syncing  = .false.       ! adjustments set from the model, not by the user
-    integer  :: drag     = 0             ! dragged limit: 1 Min, 2 Max, 0 none
-    integer  :: active   = 1             ! the limit the arrow keys move
-    real(dp) :: drag_off = 0._dp
+    type(stack_display), pointer :: disp     => null()
+    type(c_ptr)                  :: root = c_null_ptr, hist = c_null_ptr, adj_bright = c_null_ptr, adj_contrast = c_null_ptr
+    type(c_ptr)                  :: notify = c_null_ptr, font = c_null_ptr, cursor_ew = c_null_ptr
+    real(dp)                     :: hb(4)    = 0._dp   ! histogram plot: left, top, right, bottom
+    logical                      :: hist_ok  = .false.
+    logical                      :: syncing  = .false. ! adjustments set from the model, not by the user
+    integer                      :: drag     = 0       ! dragged limit: 1 Min, 2 Max, 0 none
+    integer                      :: active   = 1       ! the limit the arrow keys move
+    real(dp)                     :: drag_off = 0._dp
   contains
     procedure :: new
     procedure :: get_widget
@@ -55,8 +55,8 @@ contains
     ! the widgets live (their handlers keep it)
     subroutine new( self, disp, notify )
         class(gtkui_display_panel), target, intent(inout) :: self
-        type(stack_display),        target, intent(inout) :: disp
-        type(c_ptr),                intent(in)            :: notify
+        type(stack_display), target,        intent(inout) :: disp
+        type(c_ptr),                        intent(in)    :: notify
         type(c_ptr) :: data, label, scale, spin, unit, button, adj
         integer     :: k
         call self%kill
@@ -216,7 +216,7 @@ contains
     subroutine draw_markers( p, cr, layout )
         type(gtkui_display_panel), intent(inout) :: p
         type(c_ptr),               intent(in)    :: cr, layout
-        real(c_double),            target        :: dashes(2)
+        real(c_double), target :: dashes(2)
         real(dp) :: win(2), x, y, dir, rgb(3), top, bottom
         logical  :: l_focus, l_active
         integer  :: k
@@ -297,9 +297,9 @@ contains
     end subroutine on_reset
 
     function on_hist_draw( widget, cr, data ) bind(c) result( ret )
-        type(c_ptr), value :: widget, cr, data
-        integer(c_int) :: ret
+        type(c_ptr),               value   :: widget, cr, data
         type(gtkui_display_panel), pointer :: p
+        integer(c_int)  :: ret
         type(c_ptr)     :: layout
         integer(kind=8) :: counts(GTKUI_HIST_NBINS), cmax
         real(dp)        :: width, height, left, top, right, bottom, x0, x1, lims(2), black, white
@@ -366,11 +366,11 @@ contains
     end function on_hist_draw
 
     function on_hist_press( widget, event, data ) bind(c) result( handled )
-        type(c_ptr), value :: widget, event, data
-        integer(c_int) :: handled
+        type(c_ptr),               value   :: widget, event, data
         type(gtkui_display_panel), pointer :: p
-        real(dp) :: x, y, win(2)
-        integer  :: k
+        integer(c_int) :: handled
+        real(dp)       :: x, y, win(2)
+        integer        :: k
         call c_f_pointer(data, p)
         handled = FALSE
         call gtk_widget_grab_focus(widget)
@@ -386,10 +386,10 @@ contains
     end function on_hist_press
 
     function on_hist_motion( widget, event, data ) bind(c) result( handled )
-        type(c_ptr), value :: widget, event, data
-        integer(c_int) :: handled
+        type(c_ptr),               value   :: widget, event, data
         type(gtkui_display_panel), pointer :: p
-        real(dp) :: x, y
+        integer(c_int) :: handled
+        real(dp)       :: x, y
         call c_f_pointer(data, p)
         handled = FALSE
         if( .not. gtkui_event_xy(event, x, y) ) return
@@ -408,10 +408,10 @@ contains
     end function on_hist_motion
 
     function on_hist_release( widget, event, data ) bind(c) result( handled )
-        type(c_ptr), value :: widget, event, data
-        integer(c_int) :: handled
+        type(c_ptr),               value   :: widget, event, data
         type(gtkui_display_panel), pointer :: p
-        real(dp) :: x, y
+        integer(c_int) :: handled
+        real(dp)       :: x, y
         call c_f_pointer(data, p)
         handled = FALSE
         if( p%drag == 0 ) return
@@ -422,9 +422,9 @@ contains
 
     ! Up/Down choose Min/Max, Left/Right move it by a thousandth of the range
     function on_hist_key( widget, event, data ) bind(c) result( handled )
-        type(c_ptr), value :: widget, event, data
-        integer(c_int) :: handled
+        type(c_ptr),               value   :: widget, event, data
         type(gtkui_display_panel), pointer :: p
+        integer(c_int) :: handled
         integer(c_int) :: keyval
         real(dp)       :: lims(2), win(2), step
         call c_f_pointer(data, p)

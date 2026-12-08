@@ -84,9 +84,9 @@ contains
 
     !> deterministic, non-overlapping even and odd orientation sets from one spiral
     subroutine build_disjoint_halves( nhalf, even_oris, odd_oris, even_ids, odd_ids )
-        integer,    intent(in)               :: nhalf
-        type(oris), intent(inout)            :: even_oris, odd_oris
-        integer,    allocatable, intent(out) :: even_ids(:), odd_ids(:)
+        integer,              intent(in)    :: nhalf
+        type(oris),           intent(inout) :: even_oris, odd_oris
+        integer, allocatable, intent(out)   :: even_ids(:), odd_ids(:)
         type(ori)  :: o
         type(oris) :: all_oris
         integer    :: i
@@ -112,19 +112,19 @@ contains
     !! clip) and seeded white noise at the requested SNR; planes are native PCG observations
     subroutine build_observations( sampler, orientations, seed, snr, planes, clean_planes, &
                                   &clean_images, noisy_images, noise, realized_snr )
-        class(reconstructor), intent(in)               :: sampler
-        type(oris),           intent(inout)            :: orientations
-        integer,              intent(in)               :: seed
-        real,                 intent(in)               :: snr
-        complex,              allocatable, intent(out) :: planes(:,:,:), clean_planes(:,:,:)
-        real,                 allocatable, intent(out) :: clean_images(:,:,:), noisy_images(:,:,:), noise(:,:,:)
-        real(dp),             intent(out)              :: realized_snr
+        class(reconstructor), intent(in)    :: sampler
+        type(oris),           intent(inout) :: orientations
+        integer,              intent(in)    :: seed
+        real,                 intent(in)    :: snr
+        complex, allocatable, intent(out)   :: planes(:,:,:), clean_planes(:,:,:)
+        real, allocatable,    intent(out)   :: clean_images(:,:,:), noisy_images(:,:,:), noise(:,:,:)
+        real(dp),             intent(out)   :: realized_snr
+        real, allocatable :: clean(:,:,:), noisy(:,:,:), phantom(:,:,:)
         type(image)     :: source_volume, padded_projection, projection
         type(ori)       :: o
         type(projector) :: truth_projector
-        real, allocatable :: clean(:,:,:), noisy(:,:,:), phantom(:,:,:)
-        integer  :: i, lims2(2,2), nprojs
-        real(dp) :: clean_mean, noise_mean, noise_power, signal_power
+        integer         :: i, lims2(2,2), nprojs
+        real(dp)        :: clean_mean, noise_mean, noise_power, signal_power
         nprojs = orientations%get_noris()
         lims2  = sampler%get_lims2()
         allocate(planes(lims2(1,1):lims2(1,2),lims2(2,1):lims2(2,2),nprojs))
@@ -183,12 +183,12 @@ contains
     !> one half with the matrix-free PCG operator: fixed lambda, optional support,
     !! exactly maxits iterations (rtol=0 restarts at zero and never stops early)
     subroutine reconstruct_half( orientations, planes, lambda, maxits, mskrad, reconstruction, niters )
-        type(oris), intent(inout)            :: orientations
-        complex,    intent(in)               :: planes(-BOX/2:,-BOX/2:,:)
-        real,       intent(in)               :: lambda, mskrad
-        integer,    intent(in)               :: maxits
-        real,       allocatable, intent(out) :: reconstruction(:,:,:)
-        integer,    intent(out)              :: niters
+        type(oris),        intent(inout) :: orientations
+        complex,           intent(in)    :: planes(-BOX/2:,-BOX/2:,:)
+        real,              intent(in)    :: lambda, mskrad
+        integer,           intent(in)    :: maxits
+        real, allocatable, intent(out)   :: reconstruction(:,:,:)
+        integer,           intent(out)   :: niters
         type(reconstructor) :: recop
         call recop%new(BOX, SMPD, lambda)
         if( mskrad > 0. ) call recop%set_window_sphere(mskrad)
@@ -211,13 +211,13 @@ contains
     !> matched clean and noisy solves of one half with one operator and residuals ||Ax-y||/||y||
     subroutine reconstruct_half_pair( orientations, clean_planes, noisy_planes, lambda, maxits, &
                                      &clean_rec, noisy_rec, niters, residuals )
-        type(oris), intent(inout)            :: orientations
-        complex,    intent(in)               :: clean_planes(-BOX/2:,-BOX/2:,:), noisy_planes(-BOX/2:,-BOX/2:,:)
-        real,       intent(in)               :: lambda
-        integer,    intent(in)               :: maxits
-        real,       allocatable, intent(out) :: clean_rec(:,:,:), noisy_rec(:,:,:)
-        integer,    intent(out)              :: niters(2)
-        real(dp),   intent(out)              :: residuals(2)
+        type(oris),        intent(inout) :: orientations
+        complex,           intent(in)    :: clean_planes(-BOX/2:,-BOX/2:,:), noisy_planes(-BOX/2:,-BOX/2:,:)
+        real,              intent(in)    :: lambda
+        integer,           intent(in)    :: maxits
+        real, allocatable, intent(out)   :: clean_rec(:,:,:), noisy_rec(:,:,:)
+        integer,           intent(out)   :: niters(2)
+        real(dp),          intent(out)   :: residuals(2)
         type(reconstructor) :: recop
         call recop%new(BOX, SMPD, lambda)
         call recop%set_window_sphere(MSKRAD)
@@ -241,11 +241,11 @@ contains
         complex,              intent(in)    :: planes(-BOX/2:,-BOX/2:,:)
         real,                 intent(in)    :: volume(BOX,BOX,BOX)
         real(dp),             intent(out)   :: rel_resid
+        complex, allocatable :: predicted(:,:), cmat(:,:,:)
         type(ori)   :: o
         type(image) :: padded
-        complex, allocatable :: predicted(:,:), cmat(:,:,:)
-        real(dp) :: num, den
-        integer  :: h, i, k
+        real(dp)    :: num, den
+        integer     :: h, i, k
         allocate(predicted(-BOX/2:BOX/2,-BOX/2:BOX/2))
         call o%new(.false.)
         call padded%new([recop%boxpd,recop%boxpd,recop%boxpd], SMPD, wthreads=.false.)
@@ -272,12 +272,12 @@ contains
 
     !> solutions of one operator at several fixed iteration counts
     subroutine reconstruct_half_trajectory( orientations, planes, its, mskrad, recs, niters )
-        type(oris), intent(inout)            :: orientations
-        complex,    intent(in)               :: planes(-BOX/2:,-BOX/2:,:)
-        integer,    intent(in)               :: its(:)
-        real,       intent(in)               :: mskrad
-        real,       allocatable, intent(out) :: recs(:,:,:,:)
-        integer,    allocatable, intent(out) :: niters(:)
+        type(oris),           intent(inout) :: orientations
+        complex,              intent(in)    :: planes(-BOX/2:,-BOX/2:,:)
+        integer,              intent(in)    :: its(:)
+        real,                 intent(in)    :: mskrad
+        real, allocatable,    intent(out)   :: recs(:,:,:,:)
+        integer, allocatable, intent(out)   :: niters(:)
         type(reconstructor) :: recop
         integer             :: i
         call recop%new(BOX, SMPD, LAMBDA)
@@ -306,7 +306,7 @@ contains
     end subroutine apply_support
 
     subroutine calc_fsc( even_volume, odd_volume, fsc )
-        real, intent(in)               :: even_volume(:,:,:), odd_volume(:,:,:)
+        real,              intent(in)  :: even_volume(:,:,:), odd_volume(:,:,:)
         real, allocatable, intent(out) :: fsc(:)
         type(image) :: even_img, odd_img
         call even_img%new([BOX,BOX,BOX], SMPD, wthreads=.false.)
@@ -384,14 +384,14 @@ contains
     !> the observation builder realises the requested SNR, draws independent noise per half
     !! and leaves the other half's data untouched
     subroutine test_independent_observations()
-        type(oris)          :: even_oris, odd_oris
-        type(reconstructor) :: sampler
         complex, allocatable :: even_planes(:,:,:), even_clean(:,:,:), even_snapshot(:,:,:)
         complex, allocatable :: odd_planes(:,:,:), odd_clean(:,:,:)
         real,    allocatable :: ec_img(:,:,:), en_img(:,:,:), oc_img(:,:,:), on_img(:,:,:)
         real,    allocatable :: even_noise(:,:,:), odd_noise(:,:,:)
         integer, allocatable :: even_ids(:), odd_ids(:)
-        real(dp) :: even_snr, odd_snr
+        type(oris)          :: even_oris, odd_oris
+        type(reconstructor) :: sampler
+        real(dp)            :: even_snr, odd_snr
         write(*,'(A)') 'test_independent_observations'
         call build_disjoint_halves(24, even_oris, odd_oris, even_ids, odd_ids)
         call sampler%new(BOX, SMPD, LAMBDA)
@@ -412,19 +412,19 @@ contains
     !> 96 views per half, a well-determined system: the PCG halves, the FSC contract, noiseless recovery
     !! (24 views left the solve under-determined: 0.82)
     subroutine test_halfset_fsc_96()
-        integer, parameter :: NHALF       = 96
-        integer, parameter :: TRAJ_ITS(6) = [1, 2, 4, 8, 16, 40]
-        type(oris)          :: even_oris, odd_oris
-        type(reconstructor) :: sampler
+        integer, parameter   :: NHALF       = 96
+        integer, parameter   :: TRAJ_ITS(6) = [1, 2, 4, 8, 16, 40]
         complex, allocatable :: even_planes(:,:,:), even_clean(:,:,:), odd_planes(:,:,:), odd_clean(:,:,:)
         real,    allocatable :: ec_img(:,:,:), en_img(:,:,:), oc_img(:,:,:), on_img(:,:,:)
         real,    allocatable :: even_noise(:,:,:), odd_noise(:,:,:), truth(:,:,:), fsc(:)
         real,    allocatable :: even_clean_vol(:,:,:), odd_clean_vol(:,:,:), even_vol(:,:,:), odd_vol(:,:,:)
         real,    allocatable :: traj_even(:,:,:,:), traj_odd(:,:,:,:)
         integer, allocatable :: even_ids(:), odd_ids(:), traj_even_niters(:), traj_odd_niters(:)
-        real(dp) :: even_snr, odd_snr, low, high
-        real(dp) :: traj_corr(2,6)
-        integer  :: ec_n, oc_n, e_n, o_n, i
+        type(oris)          :: even_oris, odd_oris
+        type(reconstructor) :: sampler
+        real(dp)            :: even_snr, odd_snr, low, high
+        real(dp)            :: traj_corr(2,6)
+        integer             :: ec_n, oc_n, e_n, o_n, i
         write(*,'(A)') 'test_halfset_fsc_96'
         call build_disjoint_halves(NHALF, even_oris, odd_oris, even_ids, odd_ids)
         call sampler%new(BOX, SMPD, LAMBDA)
@@ -482,10 +482,8 @@ contains
         integer, parameter :: TRAJ_ITS(6) = [1, 2, 4, 8, 16, 40]
         integer, parameter :: OPEN_ITS(3) = [4, 8, 40]
         ! six values around the noisy raw-L2 optimum, enough to bracket it at a small solver cost
-        integer, parameter :: NLAMBDA          = 6
-        real,    parameter :: LAMBDAS(NLAMBDA) = [0.1, 1., 3., 10., 30., 100.]
-        type(oris)          :: even_oris, odd_oris
-        type(reconstructor) :: sampler
+        integer, parameter   :: NLAMBDA          = 6
+        real,    parameter   :: LAMBDAS(NLAMBDA) = [0.1, 1., 3., 10., 30., 100.]
         complex, allocatable :: even_planes(:,:,:), even_clean(:,:,:), odd_planes(:,:,:), odd_clean(:,:,:)
         real,    allocatable :: ec_img(:,:,:), en_img(:,:,:), oc_img(:,:,:), on_img(:,:,:)
         real,    allocatable :: even_noise(:,:,:), odd_noise(:,:,:), truth(:,:,:), fsc(:)
@@ -493,11 +491,13 @@ contains
         real,    allocatable :: oce(:,:,:,:), oco(:,:,:,:), one(:,:,:,:), ono(:,:,:,:)
         real,    allocatable :: ce(:,:,:), co(:,:,:), ne(:,:,:), no(:,:,:)
         integer, allocatable :: even_ids(:), odd_ids(:), n1(:), n2(:), n3(:), n4(:), m1(:), m2(:), m3(:), m4(:)
-        real(dp) :: even_snr, odd_snr, noise_corr, traj_corr(4,6), open_corr(4,3), traj_fsc(2,6), open_fsc(2,3)
-        real(dp) :: lambda_corr(4,NLAMBDA), lambda_resid(4,NLAMBDA), lambda_err(4,NLAMBDA), lambda_fsc(2,NLAMBDA)
-        real(dp) :: e_res(2), o_res(2)
-        integer  :: i, e_n(2), o_n(2), best(2)
-        logical  :: its_ok
+        type(oris)          :: even_oris, odd_oris
+        type(reconstructor) :: sampler
+        real(dp)            :: even_snr, odd_snr, noise_corr, traj_corr(4,6), open_corr(4,3), traj_fsc(2,6), open_fsc(2,3)
+        real(dp)            :: lambda_corr(4,NLAMBDA), lambda_resid(4,NLAMBDA), lambda_err(4,NLAMBDA), lambda_fsc(2,NLAMBDA)
+        real(dp)            :: e_res(2), o_res(2)
+        integer             :: i, e_n(2), o_n(2), best(2)
+        logical             :: its_ok
         write(*,'(A)') 'test_halfset_matrix_48'
         call build_disjoint_halves(NHALF, even_oris, odd_oris, even_ids, odd_ids)
         call sampler%new(BOX, SMPD, LAMBDA)
@@ -585,18 +585,18 @@ contains
     subroutine test_half_spectrum_weights()
         integer, parameter :: NP = 6
         ! not derived (global_sigma2_only.md)
-        real(dp), parameter :: RELTOL = 1.e-4_dp
+        real(dp), parameter   :: RELTOL = 1.e-4_dp
+        integer,  allocatable :: even_ids(:), odd_ids(:)
+        complex,  allocatable :: planes(:,:,:), clean_planes(:,:,:), b(:,:,:), bi(:,:,:), bsum(:,:,:)
+        real,     allocatable :: clean_images(:,:,:), noisy_images(:,:,:), noise(:,:,:)
+        real,     allocatable :: d(:,:,:), di(:,:,:), dsum(:,:,:), sig2(:)
         type(reconstructor) :: recop, single
         type(oris)          :: even_oris, odd_oris, one
         type(ori)           :: o
         type(ctfparams)     :: ctfp
-        integer, allocatable :: even_ids(:), odd_ids(:)
-        complex, allocatable :: planes(:,:,:), clean_planes(:,:,:), b(:,:,:), bi(:,:,:), bsum(:,:,:)
-        real,    allocatable :: clean_images(:,:,:), noisy_images(:,:,:), noise(:,:,:)
-        real,    allocatable :: d(:,:,:), di(:,:,:), dsum(:,:,:), sig2(:)
-        real     :: w(NP)
-        real(dp) :: realized_snr
-        integer  :: i, R, lims2(2,2)
+        real                :: w(NP)
+        real(dp)            :: realized_snr
+        integer             :: i, R, lims2(2,2)
         write(*,'(A)') 'test_half_spectrum_weights'
         call build_disjoint_halves(NP, even_oris, odd_oris, even_ids, odd_ids)
         ! the CTF path whitens (the no-CTF path ignores the noise model); without a CTF to model

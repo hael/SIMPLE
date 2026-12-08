@@ -103,12 +103,12 @@ contains
 
     ! a linear ramp from lpstart to lpstop with no floor; an optional delayed start holds its prefix at lpstart
     subroutine test_lpstages_setlims()
-        type(lp_crop_inf) :: info(8)
         integer, parameter :: BOXCROP(5)         = [88, 108, 128, 150, 168]
         integer, parameter :: BOXCROP_DELAYED(8) = [88, 88, 88, 88, 108, 128, 150, 168]
         real,    parameter :: LPS(5)             = [15., 12.5, 10., 7.5, 5.]
         real,    parameter :: LPS_DELAYED(8)     = [15., 15., 15., 15., 12.5, 10., 7.5, 5.]
-        integer :: i, nlines
+        type(lp_crop_inf) :: info(8)
+        integer           :: i, nlines
         write(*,'(A)') 'test_lpstages_setlims'
         call lpstages_setlims(BOX, 5, SMPD, 15., 5., info(1:5), verbose=.false.)
         do i = 1,5
@@ -139,8 +139,8 @@ contains
         contains
 
             subroutine count_setlims_diagnostics( nlines, first_stage )
-                integer, intent(out)          :: nlines
-                integer, optional, intent(in) :: first_stage
+                integer,           intent(out) :: nlines
+                integer, optional, intent(in)  :: first_stage
                 integer            :: saved_log, scratch_log, io_stat
                 character(len=256) :: line
                 type(lp_crop_inf)  :: diagnostic_info(8)
@@ -292,10 +292,10 @@ contains
     ! Fourier shells (filtsz = 16; numpy count over [-16,15]^3). postprocess relies on this to keep
     ! exp(-B s^2/4) out of the cube corners.
     subroutine test_filter_nyquist_support()
-        integer, parameter :: N             = 32
-        real,    parameter :: KEPT_FRAC_NYQ = 18706. / 32768.
+        integer, parameter   :: N             = 32
+        real,    parameter   :: KEPT_FRAC_NYQ = 18706. / 32768.
+        real,    allocatable :: ones(:)
         type(image) :: img
-        real, allocatable :: ones(:)
         write(*,'(A)') 'test_filter_nyquist_support'
         call img%new([N,N,N], 1.)
         call img%set_rmat_at(N/2+1, N/2+1, N/2+1, 1.)

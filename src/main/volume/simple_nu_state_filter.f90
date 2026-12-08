@@ -25,20 +25,20 @@ private
 ! Display request for this scored bank and its prior-free half pair.
 type nu_iteration_display
     real, allocatable :: fsc(:)
-    type(string) :: stem
-    logical :: explicit_bfac = .false., mirror = .false., current_density = .false.
-    logical :: classical = .true. !< also write the classical display when the NU display is eligible
+    type(string)      :: stem
+    logical           :: explicit_bfac = .false., mirror = .false., current_density = .false.
+    logical           :: classical = .true. !< also write the classical display when the NU display is eligible
 end type nu_iteration_display
 
 type nu_state_filter_timings
-    real(timer_int_kind) :: envmask   = 0.
-    real(timer_int_kind) :: filter    = 0.
+    real(timer_int_kind) :: envmask = 0.
+    real(timer_int_kind) :: filter  = 0.
     ! the filter's own split (simple_nu_filter, get_nu_filter_timings)
     real(timer_int_kind) :: filtering  = 0.
     real(timer_int_kind) :: objective  = 0.
     real(timer_int_kind) :: optimise   = 0.
-    real(timer_int_kind) :: opt_levels = 0.  !< of optimise: the level smoothings and comparisons
-    real(timer_int_kind) :: opt_potts  = 0.  !< of optimise: the ordered-label Potts sweeps
+    real(timer_int_kind) :: opt_levels = 0. !< of optimise: the level smoothings and comparisons
+    real(timer_int_kind) :: opt_potts  = 0. !< of optimise: the ordered-label Potts sweeps
     real(timer_int_kind) :: compose    = 0.
 end type nu_state_filter_timings
 
@@ -59,22 +59,22 @@ contains
         &base_support, l_base_constrained, support_kind, display, shipped )
         use simple_vol_pproc_policy, only: display_needs_envelope, nu_display_bfac, weight_nu_average, &
             &write_nu_display, write_classical_display, remove_display_products
-        class(parameters),             intent(in)              :: params
-        integer,                       intent(in)              :: state
-        type(image),                   intent(inout)           :: vol_base_even, vol_base_odd
-        type(image),                   intent(inout)           :: vol_aux_even, vol_aux_odd
-        logical,                       intent(in)              :: l_use_aux
-        real,                          intent(in)              :: res0143
-        class(string),                 intent(in)              :: volname, eonames(2)
-        real,                          intent(out)             :: align_lp
+        class(parameters),                       intent(in)    :: params
+        integer,                                 intent(in)    :: state
+        type(image),                             intent(inout) :: vol_base_even, vol_base_odd
+        type(image),                             intent(inout) :: vol_aux_even, vol_aux_odd
+        logical,                                 intent(in)    :: l_use_aux
+        real,                                    intent(in)    :: res0143
+        class(string),                           intent(in)    :: volname, eonames(2)
+        real,                                    intent(out)   :: align_lp
         type(nu_state_filter_timings), optional, intent(inout) :: timings
-        class(image),                  optional, intent(in)    :: base_support       !< the support that constrained the base pair (PCG)
-        logical,                       optional, intent(in)    :: l_base_constrained !< the base pair was solved on base_support, not the sphere
-        character(len=*),              optional, intent(out)   :: support_kind
-        type(nu_iteration_display),    optional, intent(in)    :: display
-        class(image),                  optional, intent(in)    :: shipped
-        type(nu_display_field) :: display_field
+        class(image), optional,                  intent(in)    :: base_support       !< the support that constrained the base pair (PCG)
+        logical, optional,                       intent(in)    :: l_base_constrained !< the base pair was solved on base_support, not the sphere
+        character(len=*), optional,              intent(out)   :: support_kind
+        type(nu_iteration_display), optional,    intent(in)    :: display
+        class(image), optional,                  intent(in)    :: shipped
         type(image), allocatable :: nu_aux_even(:), nu_aux_odd(:)
+        type(nu_display_field)  :: display_field
         type(image)             :: vol_even_nu, vol_odd_nu, vol_base_avg, envelope_core, envelope_dilated, order_mask
         type(image_msk)         :: density_envelope, active_envelope, fit_envelope
         type(string)            :: nu_envmask_file, order_mask_file, bfac_source
@@ -309,9 +309,9 @@ contains
         end subroutine write_nonuniform_outputs
 
         subroutine record_nu_alignment_lowpass_limit()
+            character(len=:), allocatable :: label
             real    :: raw_lp, populated_lp
             integer :: n_signal
-            character(len=:), allocatable :: label
             ! handoff = finest bank member, independent of which labels won voxels; the population statistics
             ! are diagnostics (doc/policies/NU/nonuniform_filtering_policy.md section 12)
             align_lp     = get_nu_filter_bank_finest_lp()

@@ -234,8 +234,8 @@ contains
 
     ! one ANISOU record per atom, U in units of 1e-4 A**2 in columns 29-70 (PDB format)
     subroutine test_anisou()
-        type(atoms) :: a
         real, allocatable :: aniso(:,:,:)
+        type(atoms)        :: a
         character(len=6)   :: tag
         character(len=128) :: line
         integer            :: i, funit, ios, natom, naniso, u(6)
@@ -388,12 +388,12 @@ contains
     ! one pseudo-atom of integrated intensity Q and width B: peak Q (4 pi / B)**1.5 at the atom, voxel sum
     ! Q / smpd**3 within 1% at a cutoff of 4 sigma; two atoms add linearly; lp does not blur a pseudo-atom
     subroutine test_pseudo_density()
-        integer, parameter :: BX = 48
-        real,    parameter :: SMPD = 0.358, B1 = 13.9, Q1 = 2.0, B2 = 20.0, Q2 = 0.5
+        integer, parameter   :: BX = 48
+        real,    parameter   :: SMPD = 0.358, B1 = 13.9, Q1 = 2.0, B2 = 20.0, Q2 = 0.5
+        real,    allocatable :: r(:,:,:), r1(:,:,:), r2(:,:,:)
         type(atoms) :: a, a1, a2
         type(image) :: vol, vol1, vol2
-        real, allocatable :: r(:,:,:), r1(:,:,:), r2(:,:,:)
-        real :: sigma, cutoff, peak
+        real        :: sigma, cutoff, peak
         write(*,'(A)') 'test_pseudo_density'
         sigma  = sqrt(B1 / (8. * PI**2))
         cutoff = 4. * sigma
@@ -551,12 +551,12 @@ contains
     ! pseudo-atom symbols, a selector inside a list and a list of fewer than two symbols are rejected, without stopping
     subroutine test_parse_element_list()
         character(len=2), allocatable :: syms(:)
+        character(len=*), parameter   :: REJECTED(7) = [character(len=9) :: 'Pt,Pt', 'Pt,', ',Pt', 'Pt,Xx', 'Pt,X1',&
+            &'CdSeW,Pt', 'Pt,Pt2']
         character(len=5) :: selector
         type(string)     :: errmsg
         logical          :: ok
         integer          :: i
-        character(len=*), parameter :: REJECTED(7) = [character(len=9) :: 'Pt,Pt', 'Pt,', ',Pt', 'Pt,Xx', 'Pt,X1',&
-            &'CdSeW,Pt', 'Pt,Pt2']
         write(*,'(A)') 'test_parse_element_list'
         ok = parse_element_list('Pt,Ni', syms, selector, errmsg)
         call assert_true(ok, 'Pt,Ni is accepted')

@@ -62,13 +62,13 @@ contains
     !! under class, the class-average group under cavg. l_drop_inactive3D leaves out rows inactive in
     !! ptcl3D (a workflow whose ptcl3D states are its own). The cavg clustering runs on nthr threads.
     subroutine make_class_samples( params, spproj, balance, nthr, l_drop_inactive3D, clssmp )
-        class(parameters),  intent(in)                 :: params
-        class(sp_project),  intent(inout)              :: spproj
-        character(len=*),   intent(in)                 :: balance
-        integer,            intent(in)                 :: nthr
-        logical,            intent(in)                 :: l_drop_inactive3D
+        class(parameters),               intent(in)    :: params
+        class(sp_project),               intent(inout) :: spproj
+        character(len=*),                intent(in)    :: balance
+        integer,                         intent(in)    :: nthr
+        logical,                         intent(in)    :: l_drop_inactive3D
         type(class_sample), allocatable, intent(inout) :: clssmp(:)
-        integer,            allocatable                :: clsinds(:), labels(:)
+        integer, allocatable :: clsinds(:), labels(:)
         integer :: i
         select case(trim(balance))
             case('class', 'cavg')
@@ -92,13 +92,13 @@ contains
 
     !> class-average group of every selected class (clsinds order); pops are the particles of every class
     subroutine cluster_selected_cavgs( params, spproj, nthr, clsinds, pops, labels )
-        class(parameters), intent(in)                 :: params
-        class(sp_project), intent(inout)              :: spproj
-        integer,           intent(in)                 :: nthr
-        integer,           intent(in)                 :: clsinds(:)
-        real,              intent(in)                 :: pops(:)
-        integer,           allocatable, intent(inout) :: labels(:)
-        logical,           allocatable                :: l_sel(:)
+        class(parameters),    intent(in)    :: params
+        class(sp_project),    intent(inout) :: spproj
+        integer,              intent(in)    :: nthr
+        integer,              intent(in)    :: clsinds(:)
+        real,                 intent(in)    :: pops(:)
+        integer, allocatable, intent(inout) :: labels(:)
+        logical, allocatable :: l_sel(:)
         integer :: i
         if( params%nclust < 1 ) THROW_HARD('balance=cavg needs nclust >= 1')
         if( .not. has_selected_cavgs(spproj) ) THROW_HARD('balance=cavg needs selected class averages')
@@ -114,18 +114,18 @@ contains
     !! weight keeps merging into its nearest group, so fewer than nclust may result. Writes the group stacks
     !! <fbody>NN_cavgs and the table <fbody>.txt; runs on nthr threads, then restores the team.
     subroutine cluster_cavgs_into_groups( params, spproj, nthr, l_sel, nclust, fbody, labels, weights, min_frac )
-        class(parameters), intent(in)                 :: params
-        class(sp_project), intent(inout)              :: spproj
-        integer,           intent(in)                 :: nthr, nclust
-        logical,           intent(in)                 :: l_sel(:)
-        character(len=*),  intent(in)                 :: fbody
-        integer,           allocatable, intent(inout) :: labels(:)
-        real,              optional, intent(in)       :: weights(:), min_frac
-        type(cmdline)    :: cline_clust
-        type(parameters) :: params_clust
+        class(parameters),    intent(in)    :: params
+        class(sp_project),    intent(inout) :: spproj
+        integer,              intent(in)    :: nthr, nclust
+        logical,              intent(in)    :: l_sel(:)
+        character(len=*),     intent(in)    :: fbody
+        integer, allocatable, intent(inout) :: labels(:)
+        real, optional,       intent(in)    :: weights(:), min_frac
         type(image), allocatable :: cavg_imgs(:)
         real,        allocatable :: mm(:,:), dmat(:,:)
         integer,     allocatable :: clspops(:), clsinds(:), clsinds_clust(:), i_medoids(:)
+        type(cmdline)           :: cline_clust
+        type(parameters)        :: params_clust
         integer(timer_int_kind) :: t_start
         integer                 :: nsel, ngroups, ldim(3), nthr_prev, nteam_prev, i
         real                    :: min_weight
@@ -222,8 +222,8 @@ contains
     subroutine drop_inactive_rows( spproj, clssmp )
         class(sp_project),  intent(inout) :: spproj
         type(class_sample), intent(inout) :: clssmp(:)
-        integer,            allocatable   :: states(:)
-        logical,            allocatable   :: l_keep(:)
+        integer, allocatable :: states(:)
+        logical, allocatable :: l_keep(:)
         integer :: i
         if( spproj%os_ptcl3D%get_noris() /= spproj%os_ptcl2D%get_noris() ) return
         states = spproj%os_ptcl3D%get_all_asint('state')
@@ -241,11 +241,11 @@ contains
     !! blocks under sticky sampling), the draws one sweep needs, the view imbalance corrected, and a warning on
     !! short coverage (the only condition the user can act on: more draws or a larger sample)
     subroutine report_class_sample_coverage( clssmp, balance, ntarget, nplanned, draw_label )
-        type(class_sample), intent(in)  :: clssmp(:)
-        character(len=*),   intent(in)  :: balance, draw_label
-        integer,            intent(in)  :: ntarget, nplanned
-        real,               allocatable :: quotas(:), visits(:), keys(:)
-        integer,            allocatable :: order(:)
+        type(class_sample), intent(in) :: clssmp(:)
+        character(len=*),   intent(in) :: balance, draw_label
+        integer,            intent(in) :: ntarget, nplanned
+        real,    allocatable :: quotas(:), visits(:), keys(:)
+        integer, allocatable :: order(:)
         character(len=256) :: msg
         integer            :: nunits, ngroups, nactive, sweep, nfull, i, k
         real               :: target, vmin, vmax

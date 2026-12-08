@@ -196,7 +196,7 @@ contains
         integer,             intent(in)    :: iptcl
         real(sp),            intent(in)    :: shift(2)
         complex(sp),         intent(out)   :: bank(:,:)
-        complex(sp),         pointer       :: shmat(:,:)
+        complex(sp), pointer :: shmat(:,:)
         real(sp) :: b(self%nk)
         integer  :: ithr, i, k, kk, k0, p
         logical  :: l_euclid
@@ -243,11 +243,11 @@ contains
 
     module subroutine memoize_refs(self, eulspace)
         use simple_ori_utils, only: canonical_mirror_frame_angle
-        class(polarft_calc), intent(inout)        :: self
-        class(oris),         optional, intent(in) :: eulspace
-        integer :: ithr, iref, mref, bank, iproj, offset, nhalf, nspace
+        class(polarft_calc),   intent(inout) :: self
+        class(oris), optional, intent(in)    :: eulspace
         integer, allocatable :: partners(:)
         real,    allocatable :: frame_angles(:)
+        integer  :: ithr, iref, mref, bank, iproj, offset, nhalf, nspace
         real(dp) :: psi
         logical  :: l_mirr_proj, half_turn
         if( OMP_IN_PARALLEL() ) THROW_HARD('No memoization inside OpenMP regions')
@@ -372,9 +372,9 @@ contains
 
     module subroutine allocate_memo_workspace(self, nmany_refs)
         use simple_rnd, only: has_global_seed
-        class(polarft_calc),           intent(inout)        :: self
-        integer,                       optional, intent(in) :: nmany_refs
-        character(kind=c_char, len=:), allocatable          :: fft_wisdoms_fname ! FFTW wisdoms (per part or suffer I/O lag)
+        class(polarft_calc), intent(inout) :: self
+        integer, optional,   intent(in)    :: nmany_refs
+        character(kind=c_char, len=:), allocatable :: fft_wisdoms_fname ! FFTW wisdoms (per part or suffer I/O lag)
         integer(kind=c_int) :: wsdm_ret, rank, howmany, n(1),  inembed(1), onembed(1), istride, ostride, idist, odist
         integer             :: ithr, nthr_team
         integer(c_int)      :: plan_flags

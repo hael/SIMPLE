@@ -53,13 +53,13 @@ end type fractionate_model_inmem_strategy
 
 ! Distributed-master strategy
 type, extends(fractionate_model_strategy) :: fractionate_model_distr_strategy
-    type(sp_project)                 :: spproj
-    type(qsys_env)                   :: qenv
-    type(chash)                      :: job_descr
-    type(chash), allocatable         :: part_params(:)
-    integer,     allocatable         :: parts(:,:)
-    integer                          :: nmovies   = 0
-    logical                          :: skip_run  = .false.
+    type(sp_project)         :: spproj
+    type(qsys_env)           :: qenv
+    type(chash)              :: job_descr
+    type(chash), allocatable :: part_params(:)
+    integer, allocatable     :: parts(:,:)
+    integer                  :: nmovies  = 0
+    logical                  :: skip_run = .false.
 contains
     procedure :: initialize     => distr_initialize
     procedure :: execute        => distr_execute
@@ -99,8 +99,8 @@ abstract interface
 
     function endmsg_interface(self) result(msg)
         import :: fractionate_model_strategy
-        class(fractionate_model_strategy), intent(in)  :: self
-        character(len=:),                  allocatable :: msg
+        class(fractionate_model_strategy), intent(in) :: self
+        character(len=:), allocatable :: msg
     end function endmsg_interface
 end interface
 
@@ -118,7 +118,7 @@ contains
     ! Factory
     ! --------------------------------------------------------------------
     function create_fractionate_model_strategy(cline) result(strategy)
-        class(cmdline),                    intent(in)  :: cline
+        class(cmdline), intent(in) :: cline
         class(fractionate_model_strategy), allocatable :: strategy
         logical :: is_master
         ! master if nparts defined but no explicit worker range/part.
@@ -193,7 +193,10 @@ contains
         class(fractionate_model_inmem_strategy), intent(inout) :: self
         type(parameters),                        intent(inout) :: params
         class(cmdline),                          intent(inout) :: cline
-        type(sp_project),                        allocatable   :: fraction_projects(:)
+        type(sp_project), allocatable :: fraction_projects(:)
+        logical,          allocatable :: mov_mask(:), ptcl_mask(:), fraction_mask(:)
+        integer,          allocatable :: mic2stk_inds(:), stk2mic_inds(:), boxcoords(:,:), coords(:,:)
+        integer,          allocatable :: interval_ranges(:,:)
         type(sp_project)     :: spproj, spproj_in
         type(builder)        :: build
         type(ori)            :: o_mov, o_stk
@@ -201,16 +204,13 @@ contains
         type(ptcl_extractor) :: extractor
         type(motion_model)   :: mcmodel
         type(string)         :: mov_name, ext, stack, range, str, frame_dir
-        logical, allocatable :: mov_mask(:), ptcl_mask(:), fraction_mask(:)
-        integer, allocatable :: mic2stk_inds(:), stk2mic_inds(:), boxcoords(:,:), coords(:,:)
-        real :: prev_shift(2),shift2d(2),shift3d(2),prev_shift_sc(2), translation(2)
-        integer, allocatable :: interval_ranges(:,:)
-        real    :: prev_center_sc(2), stack_stats(4,2)
-        integer :: prev_pos(2), new_pos(2), ishift(2), prev_center(2), new_center(2)
-        integer :: ffromto(2), i,ind, imov, iptcl, nmovs, prev_box, box_foo, cnt, nmovies_tot, stk_ind
-        integer :: fromp, top, movie_range(2), nptcls2extract, nptcls, nfractioned_stacks, imov_local, nrejected
-        integer :: last_ind, interval, offset
-        logical :: l_from3D, overlap_tail
+        real                 :: prev_shift(2),shift2d(2),shift3d(2),prev_shift_sc(2), translation(2)
+        real                 :: prev_center_sc(2), stack_stats(4,2)
+        integer              :: prev_pos(2), new_pos(2), ishift(2), prev_center(2), new_center(2)
+        integer              :: ffromto(2), i,ind, imov, iptcl, nmovs, prev_box, box_foo, cnt, nmovies_tot, stk_ind
+        integer              :: fromp, top, movie_range(2), nptcls2extract, nptcls, nfractioned_stacks, imov_local, nrejected
+        integer              :: last_ind, interval, offset
+        logical              :: l_from3D, overlap_tail
         call validate_input
         params%msk    = RADFRAC_NORM_EXTRACT * real(params%box/2)
         l_from3D      = trim(params%oritype).eq.'ptcl3D'
@@ -477,8 +477,8 @@ contains
     end subroutine inmem_cleanup
 
     function inmem_end_message(self) result(msg)
-        class(fractionate_model_inmem_strategy), intent(in)  :: self
-        character(len=:),                        allocatable :: msg
+        class(fractionate_model_inmem_strategy), intent(in) :: self
+        character(len=:), allocatable :: msg
         msg = '**** SIMPLE_FRACTIONATE_MODEL NORMAL STOP ****'
     end function inmem_end_message
 
@@ -570,8 +570,8 @@ contains
         class(fractionate_model_distr_strategy), intent(inout) :: self
         type(parameters),                        intent(inout) :: params
         class(cmdline),                          intent(inout) :: cline
-        type(string),                            allocatable   :: frame_projects(:)
-        integer,                                 allocatable   :: frame_ranges(:,:)
+        type(string), allocatable :: frame_projects(:)
+        integer,      allocatable :: frame_ranges(:,:)
         type(string) :: frame_dir
         integer      :: ffromto(2), ind, nfractioned_stacks
         if( self%skip_run ) return
@@ -602,12 +602,12 @@ contains
     !> Read extraction part projects; write interval projects and remove consumed stack-table parts.
     subroutine assemble_motion_fractions(self, params, frame_projects, frame_ranges)
         use simple_oris, only: oris
-        class(fractionate_model_distr_strategy), intent(inout)            :: self
-        type(parameters),                        intent(in)               :: params
-        type(string),                            allocatable, intent(out) :: frame_projects(:)
-        integer,                                 allocatable, intent(out) :: frame_ranges(:,:)
-        type(sp_project),                        allocatable              :: spproj_parts(:)
-        type(string),                            allocatable              :: stktab(:)
+        class(fractionate_model_distr_strategy), intent(inout) :: self
+        type(parameters),                        intent(in)    :: params
+        type(string), allocatable,               intent(out)   :: frame_projects(:)
+        integer, allocatable,                    intent(out)   :: frame_ranges(:,:)
+        type(sp_project), allocatable :: spproj_parts(:)
+        type(string),     allocatable :: stktab(:)
         type(oris)   :: os_stk
         type(string) :: ptcl_project, mic_project, frame_project, stk_project, range, frame_dir
         integer      :: numlen, ffromto(2), ipart, imic, istk, ind, nfractioned_stacks
@@ -794,6 +794,11 @@ contains
         type(string),     intent(in)    :: frame_projects(:)
         integer,          intent(in)    :: frame_ranges(:,:)
         integer,          intent(in)    :: nstates
+        type(string), allocatable :: rec_dirs(:)
+        integer,      allocatable :: state1_rows(:), state1_halves(:), current_state1_rows(:), current_state1_halves(:)
+        integer,      allocatable :: pinds(:), selected(:), halves(:), current_halves(:), state_pops(:)
+        real,         allocatable :: fsc_matrix(:,:,:), fsc_curve(:), resolution(:)
+        real(dp),     allocatable :: reciprocal_frequency(:)
         type(sp_project)               :: spproj
         type(cmdline)                  :: cline_rec, cline_cfar
         type(commander_rec3D)          :: xrec3D
@@ -801,14 +806,9 @@ contains
         type(dose_series_manifest)     :: dose_manifest
         type(string)                   :: cwd_saved, rec_dir, rec_project, volname, fscname
         type(string)                   :: manifest_fname, manifest_message, cfar_dir
-        type(string), allocatable :: rec_dirs(:)
-        integer,      allocatable :: state1_rows(:), state1_halves(:), current_state1_rows(:), current_state1_halves(:)
-        integer,      allocatable :: pinds(:), selected(:), halves(:), current_halves(:), state_pops(:)
-        real,         allocatable :: fsc_matrix(:,:,:), fsc_curve(:), resolution(:)
-        real(dp),     allocatable :: reciprocal_frequency(:)
-        integer :: i, j, state, nselected, nptcls, old_out_states, nregistered
-        integer :: saved_threads, saved_nthr_glob
-        logical :: l_manifest
+        integer                        :: i, j, state, nselected, nptcls, old_out_states, nregistered
+        integer                        :: saved_threads, saved_nthr_glob
+        logical                        :: l_manifest
         if( size(frame_ranges,1) /= 2 ) THROW_HARD('Fraction ranges must have two endpoints')
         if( size(frame_ranges,2) /= size(frame_projects) ) THROW_HARD('Fraction project/range count mismatch')
         if( size(frame_projects) == 0 ) return
@@ -978,19 +978,19 @@ contains
     logical function prepare_fraction_dose_manifest(params, spproj, pinds, frame_ranges, manifest, rows, halves, message) result(ok)
         use simple_dose_series_manifest,   only: dose_series_manifest
         use simple_refine3D_fnames,        only: refine3D_state_halfvol_fname
-        class(parameters),           target, intent(in)       :: params
-        class(sp_project),           intent(inout)            :: spproj
-        integer,                     intent(in)               :: pinds(:), frame_ranges(:,:)
-        class(dose_series_manifest), intent(inout)            :: manifest
-        integer,                     allocatable, intent(out) :: rows(:), halves(:)
-        type(string),                intent(out)              :: message
-        type(motion_model) :: model
-        type(string)       :: model_name, digest_text, digest, rec_dir, even_name, odd_name
+        class(parameters), target,   intent(in)    :: params
+        class(sp_project),           intent(inout) :: spproj
+        integer,                     intent(in)    :: pinds(:), frame_ranges(:,:)
+        class(dose_series_manifest), intent(inout) :: manifest
+        integer, allocatable,        intent(out)   :: rows(:), halves(:)
+        type(string),                intent(out)   :: message
         integer,          allocatable :: mic2stk(:), stk2mic(:)
         logical,          allocatable :: contributing(:)
         character(len=:), allocatable :: partition_rows
-        real(dp) :: dose, voltage, current_dose, current_voltage, dose_lo, dose_hi
-        integer  :: nmics, nstks, imic, istk, i, neven, nodd, last_fraction, nwithptcls
+        type(motion_model) :: model
+        type(string)       :: model_name, digest_text, digest, rec_dir, even_name, odd_name
+        real(dp)           :: dose, voltage, current_dose, current_voltage, dose_lo, dose_hi
+        integer            :: nmics, nstks, imic, istk, i, neven, nodd, last_fraction, nwithptcls
         ok = .false.
         message = ''
         call manifest%kill
@@ -1099,10 +1099,10 @@ contains
 
     !> Select the actual state-1 reconstruction rows and their existing even/odd labels.
     subroutine fraction_state1_rows(spproj, pinds, rows, halves)
-        class(sp_project), intent(in)               :: spproj
-        integer,           intent(in)               :: pinds(:)
-        integer,           allocatable, intent(out) :: rows(:), halves(:)
-        logical,           allocatable              :: selected(:)
+        class(sp_project),    intent(in)  :: spproj
+        integer,              intent(in)  :: pinds(:)
+        integer, allocatable, intent(out) :: rows(:), halves(:)
+        logical, allocatable :: selected(:)
         integer :: i
         allocate(selected(size(pinds)))
         do i = 1, size(pinds)
@@ -1126,17 +1126,17 @@ contains
             &FRACTIONATE_MASK_BINWIDTH, FRACTIONATE_MASK_EDGE, FRACTIONATE_DISTANCE_FBODY
         use simple_refine3D_fnames,           only: refine3D_state_halfvol_fname, refine3D_state_vol_suffix_fname, &
             &refine3D_fsc_fname, refine3D_fsc_fbody
-        type(parameters), intent(in)  :: params
-        type(string),     intent(in)  :: rec_dirs(:)
-        logical,          intent(in)  :: populated(:,:)
+        type(parameters), intent(in) :: params
+        type(string),     intent(in) :: rec_dirs(:)
+        logical,          intent(in) :: populated(:,:)
         character,        parameter   :: TAB = achar(9)
         class(image),     allocatable :: even, odd, work, merged
         class(image_msk), allocatable :: envelope
+        real,             allocatable :: fsc(:), resolution(:), lowpass(:)
+        real,             pointer     :: pixels(:,:,:)
         type(string) :: total_dir, fname, halfname
-        real, allocatable :: fsc(:), resolution(:), lowpass(:)
-        real, pointer     :: pixels(:,:,:)
-        real    :: radius, fsc05, fsc0143
-        integer :: state, i, half, k, cutoff, unit, ios
+        real         :: radius, fsc05, fsc0143
+        integer      :: state, i, half, k, cutoff, unit, ios
         if( .not. any(populated) ) return
         total_dir = string(FRACTIONATE_TOTAL_DIR)
         if( dir_exists(total_dir) ) THROW_HARD('Accumulated reconstruction directory already exists')
@@ -1266,18 +1266,18 @@ contains
     subroutine export_cross_fraction_fsc(params, rec_dirs, frame_ranges, resolution, reciprocal_frequency, nstates)
         use simple_image,           only: image
         use simple_refine3D_fnames, only: refine3D_state_vol_fname
-        type(parameters), intent(in)  :: params
-        type(string),     intent(in)  :: rec_dirs(:)
-        integer,          intent(in)  :: frame_ranges(:,:), nstates
-        real,             intent(in)  :: resolution(:)
-        real(dp),         intent(in)  :: reciprocal_frequency(:)
-        class(image),     allocatable :: reference, other
-        type(string),     allocatable :: maps(:)
+        type(parameters), intent(in) :: params
+        type(string),     intent(in) :: rec_dirs(:)
+        integer,          intent(in) :: frame_ranges(:,:), nstates
+        real,             intent(in) :: resolution(:)
+        real(dp),         intent(in) :: reciprocal_frequency(:)
+        class(image), allocatable :: reference, other
+        type(string), allocatable :: maps(:)
+        real,         allocatable :: pair_fsc(:,:,:)
+        integer,      allocatable :: targets(:)
+        logical,      allocatable :: available(:)
         type(string) :: prefix
-        real,    allocatable :: pair_fsc(:,:,:)
-        integer, allocatable :: targets(:)
-        logical, allocatable :: available(:)
-        integer :: state, i, j, nintervals
+        integer      :: state, i, j, nintervals
         nintervals = size(rec_dirs)
         allocate(reference, other, maps(nintervals), available(nintervals))
         call reference%new([params%box,params%box,params%box], params%smpd)
@@ -1326,7 +1326,7 @@ contains
         real(dp),      intent(in) :: reciprocal_frequency(:)
         real,          intent(in) :: fsc_matrix(:,:)
         integer,       intent(in) :: frame_ranges(:,:)
-        character,     parameter  :: TAB = achar(9)
+        character, parameter :: TAB = achar(9)
         integer :: funit, i, j, io_stat
         call fopen(funit, file=fname, status='replace', action='write', form='formatted')
         write(funit,'(A)',advance='no',iostat=io_stat) 'shell'//TAB//'resolution_A'//TAB//'reciprocal_frequency_A^-1'
@@ -1349,11 +1349,11 @@ contains
 
     !> Render raw interval FSC curves and their surface with native gnuplot.
     subroutine plot_fraction_fsc(prefix, resolution, reciprocal_frequency, frame_ranges, fsc_matrix, title)
-        class(string),    intent(in)  :: prefix
-        real,             intent(in)  :: resolution(:), fsc_matrix(:,:)
-        real(dp),         intent(in)  :: reciprocal_frequency(:)
-        integer,          intent(in)  :: frame_ranges(:,:)
-        character(len=*), intent(in)  :: title
+        class(string),    intent(in) :: prefix
+        real,             intent(in) :: resolution(:), fsc_matrix(:,:)
+        real(dp),         intent(in) :: reciprocal_frequency(:)
+        integer,          intent(in) :: frame_ranges(:,:)
+        character(len=*), intent(in) :: title
         character,        parameter   :: TAB = achar(9)
         character(len=:), allocatable :: base, gridfile, gpfile, plotlog, line, interval
         real(dp) :: midpoint, xlo, xhi, ylo, yhi, flo, fhi
@@ -1510,7 +1510,7 @@ contains
     end function number
 
     function gnu_quote(value) result(text)
-        character(len=*), intent(in)  :: value
+        character(len=*), intent(in) :: value
         character(len=:), allocatable :: text
         integer :: n
         text='"'
@@ -1559,8 +1559,8 @@ contains
     end subroutine distr_cleanup
 
     function distr_end_message(self) result(msg)
-        class(fractionate_model_distr_strategy), intent(in)  :: self
-        character(len=:),                        allocatable :: msg
+        class(fractionate_model_distr_strategy), intent(in) :: self
+        character(len=:), allocatable :: msg
         msg = '**** SIMPLE_FRACTIONATE_MODEL_DISTR NORMAL STOP ****'
     end function distr_end_message
 

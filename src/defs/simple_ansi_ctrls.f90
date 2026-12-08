@@ -31,8 +31,8 @@ character(len=*), parameter :: C_CLEAR          = C_START // '0' // C_END
 contains
 
     function format_str( str, code ) result( out )
-        character(len=*), intent(in)  :: str
-        character(len=*), intent(in)  :: code
+        character(len=*), intent(in) :: str
+        character(len=*), intent(in) :: code
         character(len=:), allocatable :: out
         out = C_START // CODE // C_END // str // C_CLEAR
     end function format_str

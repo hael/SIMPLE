@@ -17,16 +17,16 @@ module simple_gui_metadata_stream_preprocess
   type, extends(gui_metadata_base) :: gui_metadata_stream_preprocess
     private
     character(len=STDLEN) :: stage               = 'unknown'
-    integer               :: movies_imported     = 0    ! total movies received from the file watcher
-    integer               :: movies_processed    = 0    ! movies that completed motion-correction and CTF
-    integer               :: movies_rejected     = 0    ! movies failing quality cutoffs
-    integer               :: movies_rate         = 0    ! movie detection rate (movies per hour)
-    real                  :: average_ctf_res     = 0.0  ! mean CTF resolution estimate (Å)
-    real                  :: average_ice_score   = 0.0  ! mean ice-contamination score
-    real                  :: average_astigmatism = 0.0  ! mean astigmatism magnitude (Å)
-    real                  :: cutoff_ctf_res      = 0.0  ! rejection threshold: CTF resolution (Å)
-    real                  :: cutoff_ice_score    = 0.0  ! rejection threshold: ice score
-    real                  :: cutoff_astigmatism  = 0.0  ! rejection threshold: astigmatism (Å)
+    integer               :: movies_imported     = 0   ! total movies received from the file watcher
+    integer               :: movies_processed    = 0   ! movies that completed motion-correction and CTF
+    integer               :: movies_rejected     = 0   ! movies failing quality cutoffs
+    integer               :: movies_rate         = 0   ! movie detection rate (movies per hour)
+    real                  :: average_ctf_res     = 0.0 ! mean CTF resolution estimate (Å)
+    real                  :: average_ice_score   = 0.0 ! mean ice-contamination score
+    real                  :: average_astigmatism = 0.0 ! mean astigmatism magnitude (Å)
+    real                  :: cutoff_ctf_res      = 0.0 ! rejection threshold: CTF resolution (Å)
+    real                  :: cutoff_ice_score    = 0.0 ! rejection threshold: ice score
+    real                  :: cutoff_astigmatism  = 0.0 ! rejection threshold: astigmatism (Å)
   contains
     procedure :: kill    => kill_override
     procedure :: set
@@ -93,8 +93,8 @@ contains
   ! precision for JSON fidelity. Returns a null pointer when unassigned.
   function jsonise_override( self ) result( json_ptr )
     class(gui_metadata_stream_preprocess), intent(in) :: self
-    type(json_core) :: json
     type(json_value), pointer :: json_ptr
+    type(json_core) :: json
     if( .not. self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
     if( self%l_assigned ) then
       call json%create_object(json_ptr, '')

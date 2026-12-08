@@ -57,7 +57,7 @@ logical, parameter :: L_BLAS_TEAM_SAFE = .false.
 type whitened_latents
     integer               :: k  = 0
     logical               :: ok = .false.
-    real(dp), allocatable :: zeta(:,:)   !< (m,k)
+    real(dp), allocatable :: zeta(:,:) !< (m,k)
 end type whitened_latents
 
 contains
@@ -80,9 +80,9 @@ contains
         real(dp),    intent(out) :: ess(:)
         real(dp),    intent(out) :: choice(:,:) !< (3,n) rank, tau, h per frame
         integer,     intent(out) :: kband
-        real(sp),    allocatable :: s2(:), w(:)
-        logical,     allocatable :: fitmask(:), seta(:), setb(:)
-        integer,     allocatable :: times(:)
+        real(sp), allocatable :: s2(:), w(:)
+        logical,  allocatable :: fitmask(:), seta(:), setb(:)
+        integer,  allocatable :: times(:)
         integer(timer_int_kind) :: t0
         integer                 :: n, ncoeff, nsh, b, nb, nblock, c0, c1, ctr, lo, hi, t
         n      = size(ym,2)
@@ -137,11 +137,11 @@ contains
     !> per shell, the median over consecutive frame pairs of |y_t - y_t+1|^2 / 2 averaged over the shell's
     !! coefficients: model-free and robust to events; it includes the signal change between consecutive frames
     subroutine flex_traj_noise_spectrum( y, shell, nsh, s2 )
-        complex(sp), intent(in)               :: y(:,:)
-        integer,     intent(in)               :: shell(:), nsh
-        real(sp),    allocatable, intent(out) :: s2(:)
-        real(dp),    allocatable              :: pw(:,:)
-        integer,     allocatable              :: cnt(:)
+        complex(sp),           intent(in)  :: y(:,:)
+        integer,               intent(in)  :: shell(:), nsh
+        real(sp), allocatable, intent(out) :: s2(:)
+        real(dp), allocatable :: pw(:,:)
+        integer,  allocatable :: cnt(:)
         integer :: n, t, j, sh
         n = size(y,2)
         allocate(s2(nsh), source=1.)
@@ -211,12 +211,12 @@ contains
         complex(sp), intent(out) :: yden(:,:)
         real(dp),    intent(out) :: ess(:)
         real(dp),    intent(out) :: choice(:,:)
-        type(flex_cls_model)   :: moda, modb
-        type(whitened_latents) :: lata, latb
         real(sp),    allocatable :: cm(:,:), wm(:,:)
         complex(sp), allocatable :: nuis(:,:)
         complex(dp), allocatable :: mu(:)
         logical,     allocatable :: even(:)
+        type(flex_cls_model)    :: moda, modb
+        type(whitened_latents)  :: lata, latb
         real(dp)                :: cv_best, cv_mean, zscore, tau, h
         integer(timer_int_kind) :: t0
         integer                 :: m, ncoeff, kset, r, i
@@ -297,9 +297,9 @@ contains
         complex(sp),            intent(in)    :: y(:,:)
         real(sp),               intent(in)    :: w(:), wq(:)
         type(whitened_latents), intent(inout) :: lat
-        real(dp),               allocatable   :: A(:,:), S(:,:), bvec(:,:), z(:,:), l(:,:), linv(:,:), u(:,:), scat(:,:), v(:,:), d(:)
-        real(dp),               allocatable   :: e(:), ubar(:)
-        complex(dp),            allocatable   :: col(:,:)
+        real(dp),    allocatable :: A(:,:), S(:,:), bvec(:,:), z(:,:), l(:,:), linv(:,:), u(:,:), scat(:,:), v(:,:), d(:)
+        real(dp),    allocatable :: e(:), ubar(:)
+        complex(dp), allocatable :: col(:,:)
         real(dp) :: wc, ridge_abs
         integer  :: m, nk, nn, nt, jj, j, q, r, i, nrot
         logical  :: ok
@@ -387,8 +387,8 @@ contains
         type(whitened_latents), intent(in)  :: lata, latb
         integer,                intent(out) :: r
         real(dp),               intent(out) :: tau, h, cv_best, cv_mean, zscore
-        real(dp),               allocatable :: ea(:,:,:,:), eb(:,:,:,:), e(:), eref(:), ebest(:), cvh(:), cvr(:)
-        integer,                allocatable :: vinds(:)
+        real(dp), allocatable :: ea(:,:,:,:), eb(:,:,:,:), e(:), eref(:), ebest(:), cvh(:), cvr(:)
+        integer,  allocatable :: vinds(:)
         real(dp) :: wnorm, cvv, gmean, gsd
         integer  :: m, nv, nr, nt, nh, ir, it, ih, rmax, irb, itb, ihb, i
         m  = size(y,2)
@@ -473,8 +473,8 @@ contains
         logical,     intent(in)    :: valset(:), even(:)
         integer,     intent(in)    :: times(:), vinds(:), nr
         real(dp),    intent(inout) :: err(:,:,:,:)
-        real(sp),    allocatable   :: rmt(:,:)
-        integer,     allocatable   :: qidx(:)
+        real(sp), allocatable :: rmt(:,:)
+        integer,  allocatable :: qidx(:)
         real(dp) :: sc
         integer  :: m, nv, nq, nt, nh, j, q, nthr, nvb, nblk, ib, v0
         m  = size(y,2)
@@ -516,8 +516,8 @@ contains
 
         !> validation frames v0+1..v0+nb through the whole grid; l_par: their kernels and errors in parallel
         subroutine cv_block( v0, nb, l_par )
-            integer,  intent(in)  :: v0, nb
-            logical,  intent(in)  :: l_par
+            integer, intent(in) :: v0, nb
+            logical, intent(in) :: l_par
             real(sp), allocatable :: kloc(:,:), ploc(:,:)
             real(dp), allocatable :: d2(:,:), ksum(:)
             real(dp) :: tau
@@ -608,9 +608,9 @@ contains
         real(dp),               intent(in)  :: tau, h
         complex(sp),            intent(out) :: yden(:,:)
         real(dp),               intent(out) :: ess(:)
-        real(sp),               allocatable :: ka(:,:), kb(:,:), ko(:,:)
-        real(dp),               allocatable :: wa(:), wb(:)
-        integer,                allocatable :: ia(:), ib(:), io(:)
+        real(sp), allocatable :: ka(:,:), kb(:,:), ko(:,:)
+        real(dp), allocatable :: wa(:), wb(:)
+        integer,  allocatable :: ia(:), ib(:), io(:)
         integer :: m, nt, ncoeff, ti, q
         logical :: l_use
         m      = size(y,2)
@@ -640,9 +640,9 @@ contains
 
         !> one target's normalised weights over the frames, from the latents lat
         subroutine kernel_row( lat, i, wk )
-            type(whitened_latents), intent(in)               :: lat
-            integer,                intent(in)               :: i
-            real(dp),               allocatable, intent(out) :: wk(:)
+            type(whitened_latents), intent(in)  :: lat
+            integer,                intent(in)  :: i
+            real(dp), allocatable,  intent(out) :: wk(:)
             real(dp) :: lw(m), lwmax, wsum
             integer  :: j
             allocate(wk(m), source=0.d0)
@@ -673,10 +673,10 @@ contains
     !! coefficients: with a serial BLAS one or more chunks per thread, each its own product; with a threaded BLAS
     !! wider chunks one after the other, the products from the serial region (probe_blas)
     subroutine kernel_means( y, kmat, idx, yden )
-        complex(sp), intent(in)             :: y(:,:)
-        real(sp),    contiguous, intent(in) :: kmat(:,:)
-        integer,     intent(in)             :: idx(:)
-        complex(sp), intent(inout)          :: yden(:,:)
+        complex(sp),          intent(in)    :: y(:,:)
+        real(sp), contiguous, intent(in)    :: kmat(:,:)
+        integer,              intent(in)    :: idx(:)
+        complex(sp),          intent(inout) :: yden(:,:)
         integer :: m, nt, nthr, nchunk, csz, ic, c0
         if( size(idx) == 0 ) return
         m    = size(y,2)
@@ -704,8 +704,8 @@ contains
 
         !> the coefficients idx(c0:c1); l_par: their gather and scatter in parallel
         subroutine mean_chunk( c0, c1, l_par )
-            integer,  intent(in)  :: c0, c1
-            logical,  intent(in)  :: l_par
+            integer, intent(in) :: c0, c1
+            logical, intent(in) :: l_par
             real(sp), allocatable :: ycht(:,:), outt(:,:)
             integer :: nc, j, t
             nc = c1 - c0 + 1
@@ -799,8 +799,8 @@ contains
     !> the held-out coefficients cv_direction uses of a set (at most NQMAX, evenly strided)
     function pick( set ) result( mask )
         logical, intent(in) :: set(:)
-        logical :: mask(size(set))
         integer, allocatable :: idx(:)
+        logical :: mask(size(set))
         integer :: q
         idx = pack([(q, q=1,size(set))], set)
         if( size(idx) > NQMAX ) idx = idx(1:size(idx):(size(idx) + NQMAX - 1) / NQMAX)

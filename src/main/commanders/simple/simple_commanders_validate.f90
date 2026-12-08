@@ -29,10 +29,10 @@ contains
     subroutine exec_mini_stream( self, cline )
         class(commander_mini_stream), intent(inout) :: self
         class(cmdline),               intent(inout) :: cline
-        character(len=*),             parameter     :: PROJFILE_MINI_STREAM = 'mini_stream.simple'
-        integer,                      parameter     :: NCLS_MIN             = 10, NCLS_MAX = 100
-        real,                         parameter     :: LPSTOP               = 8.
-        type(string),                 allocatable   :: micnames(:)
+        character(len=*), parameter   :: PROJFILE_MINI_STREAM = 'mini_stream.simple'
+        integer,          parameter   :: NCLS_MIN             = 10, NCLS_MAX = 100
+        real,             parameter   :: LPSTOP               = 8.
+        type(string),     allocatable :: micnames(:)
         type(string)                     :: output_dir
         type(parameters)                 :: params
         type(sp_project)                 :: spproj
@@ -131,11 +131,11 @@ contains
     subroutine exec_check_refpick( self, cline )
         class(commander_check_refpick), intent(inout) :: self
         class(cmdline),                 intent(inout) :: cline
-        character(len=*),               parameter     :: DIR_THUMBS             = 'thumbnails/'
-        character(len=*),               parameter     :: PROJFILE_CHECK_REFPICK = 'check_refpick.simple'
-        integer,                        parameter     :: NCLS_MIN               = 10, NCLS_MAX = 100
-        real,                           parameter     :: LPSTOP                 = 8.
-        type(string),                   allocatable   :: micnames(:), fnames(:)
+        character(len=*), parameter   :: DIR_THUMBS             = 'thumbnails/'
+        character(len=*), parameter   :: PROJFILE_CHECK_REFPICK = 'check_refpick.simple'
+        integer,          parameter   :: NCLS_MIN               = 10, NCLS_MAX = 100
+        real,             parameter   :: LPSTOP                 = 8.
+        type(string),     allocatable :: micnames(:), fnames(:)
         type(string)                     :: output_dir
         type(parameters)                 :: params
         type(sp_project)                 :: spproj

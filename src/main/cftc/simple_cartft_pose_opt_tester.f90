@@ -123,13 +123,13 @@ contains
 
     !> The stage reports the penalized objective, while the transaction reports data loss.
     subroutine test_prior_transactions()
+        real, allocatable :: volume(:,:,:)
         type(cartft_calc)     :: calc
         type(cartft_pose_opt) :: opt
         type(fixture_record)  :: fix
-        real, allocatable :: volume(:,:,:)
-        real(dp) :: rotation(3,3), shift(2), seed(2), before, after
-        real(dp) :: rstep, sstep, stage_before, stage_after, expected_penalty
-        integer  :: status, niter, nattempted, naccepted, nbound_hits, mode
+        real(dp)              :: rotation(3,3), shift(2), seed(2), before, after
+        real(dp)              :: rstep, sstep, stage_before, stage_after, expected_penalty
+        integer               :: status, niter, nattempted, naccepted, nbound_hits, mode
         call build_test_volume(volume)
         call new_fixture(calc, volume, [2, TEST_BOX/2], 1., OBJFUN_EUCLID, fix)
         do mode = 1, 2
@@ -185,12 +185,12 @@ contains
 
     !> Configuring and clearing a prior must retain the same prior-off transaction bit for bit.
     subroutine test_prior_off_reuse()
+        real, allocatable :: volume(:,:,:)
         type(cartft_calc)     :: calc
         type(cartft_pose_opt) :: first, second
         type(fixture_record)  :: fix
-        real, allocatable :: volume(:,:,:)
-        real(dp) :: rot_a(3,3), rot_b(3,3), shift_a(2), shift_b(2)
-        real(dp) :: before_a, after_a, before_b, after_b, rm_a, sm_a, rm_b, sm_b
+        real(dp)              :: rot_a(3,3), rot_b(3,3), shift_a(2), shift_b(2)
+        real(dp)              :: before_a, after_a, before_b, after_b, rm_a, sm_a, rm_b, sm_b
         call build_test_volume(volume)
         call new_fixture(calc, volume, [2, TEST_BOX/2], 1., OBJFUN_EUCLID, fix)
         call first%new(TEST_BOX, TEST_BOX, 5., 15., maxits=20)
@@ -219,11 +219,11 @@ contains
     !> A tighter prior should limit shift pose update; an exact seed must remain unchanged.
     subroutine test_prior_widths_and_rollback()
         use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
+        real, allocatable :: volume(:,:,:)
         type(cartft_calc)     :: calc
         type(cartft_pose_opt) :: opt
         type(fixture_record)  :: fix
-        real, allocatable :: volume(:,:,:)
-        real(dp) :: rotation(3,3), shift(2), seed(2), tight_update, loose_update, before, after
+        real(dp)              :: rotation(3,3), shift(2), seed(2), tight_update, loose_update, before, after
         call build_test_volume(volume)
         call new_fixture(calc, volume, [2, TEST_BOX/2], 1., OBJFUN_EUCLID, fix)
         call opt%new(TEST_BOX, TEST_BOX, 5., 15., maxits=40)
@@ -307,9 +307,9 @@ contains
     !> Four Gaussian blobs in a TEST_BOX cube (the refiner tester's volume).
     subroutine build_test_volume( volume )
         real, allocatable, intent(out) :: volume(:,:,:)
-        real, parameter                :: centres(3,4)  = reshape([-5., -3., 2., 4., 5., -3., 0., -6., -5., 3., -2., 6.], [3,4])
-        real, parameter                :: sigmas(4)     = [2., 2.5, 1.8, 2.2]
-        real, parameter                :: amplitudes(4) = [1., 0.8, 0.6, 0.5]
+        real, parameter :: centres(3,4)  = reshape([-5., -3., 2., 4., 5., -3., 0., -6., -5., 3., -2., 6.], [3,4])
+        real, parameter :: sigmas(4)     = [2., 2.5, 1.8, 2.2]
+        real, parameter :: amplitudes(4) = [1., 0.8, 0.6, 0.5]
         real    :: centre, dx, dy, dz
         integer :: blob, i, j, k
         allocate(volume(TEST_BOX,TEST_BOX,TEST_BOX), source=0.)
@@ -353,10 +353,10 @@ contains
         real,                 intent(in)    :: gain
         integer,              intent(in)    :: objfun
         type(fixture_record), intent(out)   :: fix
-        type(ctfparams) :: no_ctf
         complex, allocatable :: observed(:,:)
         real,    allocatable :: sigma2(:)
-        integer :: box
+        type(ctfparams) :: no_ctf
+        integer         :: box
         box = size(volume,1)
         call calc%new(1, box, 1)
         call calc%set_ref(1, .true.,  volume)
@@ -385,10 +385,10 @@ contains
         type(fixture_record), intent(in)    :: fix
         real(dp),             intent(in)    :: seed_shift(2)
         integer,              intent(in)    :: kfromto(2), objfun
-        type(ctfparams) :: no_ctf
         complex, allocatable :: observed(:,:)
         real,    allocatable :: sigma2(:)
-        integer :: box
+        type(ctfparams) :: no_ctf
+        integer         :: box
         box = calc%get_box()
         allocate(observed(-box/2:box/2,-box/2:box/2))
         call calc%predict(1, .true., fix%truth_rotation, fix%truth_shift - seed_shift, observed)
@@ -466,13 +466,13 @@ contains
 
     ! E12 (shift-only stage)
     subroutine test_shift_solver()
+        real, allocatable :: volume(:,:,:)
         type(cartft_calc)     :: calc
         type(cartft_pose_opt) :: opt
         type(fixture_record)  :: fix
-        real, allocatable :: volume(:,:,:)
-        real(dp) :: shift(2), max_rotation_step, max_shift_step, objective_before, objective_after
-        real(dp) :: gradient_exact(5)
-        integer  :: status, niter, nattempted, naccepted, nbound_hits
+        real(dp)              :: shift(2), max_rotation_step, max_shift_step, objective_before, objective_after
+        real(dp)              :: gradient_exact(5)
+        integer               :: status, niter, nattempted, naccepted, nbound_hits
         call build_test_volume(volume)
         call new_fixture(calc, volume, [2, TEST_BOX/2], 1., OBJFUN_EUCLID, fix)
         call opt%new(TEST_BOX, TEST_BOX, 5., 15., maxits=20, shift_step_bound=1._dp)
@@ -501,14 +501,14 @@ contains
 
     ! E12 (joint stage): recovery, exact pose, masks, cumulative guard
     subroutine test_joint_solver()
+        real, allocatable :: volume(:,:,:)
         type(cartft_calc)     :: calc
         type(cartft_pose_opt) :: opt
         type(fixture_record)  :: fix
-        real, allocatable :: volume(:,:,:)
-        real(dp) :: rotation(3,3), frozen_rotation(3,3), shift(2), frozen_shift(2)
-        real(dp) :: objective_before, objective_after, gradient(5)
-        real(dp) :: max_rotation_step, max_shift_step, stage_before, stage_after
-        integer  :: status, niter, nattempted, naccepted, nbound_hits
+        real(dp)              :: rotation(3,3), frozen_rotation(3,3), shift(2), frozen_shift(2)
+        real(dp)              :: objective_before, objective_after, gradient(5)
+        real(dp)              :: max_rotation_step, max_shift_step, stage_before, stage_after
+        integer               :: status, niter, nattempted, naccepted, nbound_hits
         call build_test_volume(volume)
         call new_fixture(calc, volume, [2, TEST_BOX/2], 1., OBJFUN_EUCLID, fix)
         call opt%new(TEST_BOX, TEST_BOX, 5., 15., maxits=20, rotation_scale=0.10_dp, shift_step_bound=1._dp)
@@ -581,15 +581,15 @@ contains
     ! evaluation at the pose it returns, bit for bit: an accepted joint solve and a rejected one (a
     ! converged seed)
     subroutine test_committed_shell_residual()
+        real,     allocatable :: volume(:,:,:)
+        real(dp), allocatable :: kept(:)
+        integer,  parameter   :: KFROMTO(2) = [2, TEST_BOX/2]
         type(cartft_calc)     :: calc
         type(cartft_pose_opt) :: opt
         type(fixture_record)  :: fix
-        real,     allocatable :: volume(:,:,:)
-        real(dp), allocatable :: kept(:)
-        real(dp) :: rotation(3,3), shift(2), objective, gradient(5), hessian(5,5)
-        real(dp) :: fresh(2:TEST_BOX/2)
-        integer  :: icase
-        integer, parameter :: KFROMTO(2) = [2, TEST_BOX/2]
+        real(dp)              :: rotation(3,3), shift(2), objective, gradient(5), hessian(5,5)
+        real(dp)              :: fresh(2:TEST_BOX/2)
+        integer               :: icase
         call build_test_volume(volume)
         call new_fixture(calc, volume, KFROMTO, 2., OBJFUN_EUCLID, fix)
         do icase = 1, 2
@@ -611,14 +611,14 @@ contains
     end subroutine test_committed_shell_residual
 
     subroutine test_tiny_accepted_reduction_stop()
+        real, allocatable :: volume(:,:,:)
         type(cartft_calc)     :: calc
         type(cartft_pose_opt) :: opt
         type(fixture_record)  :: fix
-        real, allocatable :: volume(:,:,:)
-        real(dp) :: rotation(3,3), frozen_rotation(3,3), shift(2), initial_shift(2)
-        real(dp) :: objective_before, objective_after, relative_reduction, gradient(5)
-        real(dp) :: max_rotation_step, max_shift_step, stage_before, stage_after
-        integer  :: status, niter, nattempted, naccepted, nbound_hits
+        real(dp)              :: rotation(3,3), frozen_rotation(3,3), shift(2), initial_shift(2)
+        real(dp)              :: objective_before, objective_after, relative_reduction, gradient(5)
+        real(dp)              :: max_rotation_step, max_shift_step, stage_before, stage_after
+        integer               :: status, niter, nattempted, naccepted, nbound_hits
         call build_test_volume(volume)
         call new_fixture(calc, volume, [2, TEST_BOX/2], 1., OBJFUN_EUCLID, fix)
         rotation        = fix%seed_rotation
@@ -642,11 +642,11 @@ contains
 
     ! E15
     subroutine test_ncc_solver()
+        real, allocatable :: volume(:,:,:)
         type(cartft_calc)     :: calc
         type(cartft_pose_opt) :: opt
         type(fixture_record)  :: fix
-        real, allocatable :: volume(:,:,:)
-        real(dp) :: rotation(3,3), shift(2), objective_before, objective_after, gradient(5)
+        real(dp)              :: rotation(3,3), shift(2), objective_before, objective_after, gradient(5)
         call build_test_volume(volume)
         call new_fixture(calc, volume, [2, TEST_BOX/2], 2., OBJFUN_CC, fix)
         call opt%new(TEST_BOX, TEST_BOX, 5., 15., maxits=20, rotation_scale=0.10_dp, shift_step_bound=1._dp)
@@ -703,13 +703,13 @@ contains
     ! E16: the transaction runs the joint stage alone from the seed and commits an improving pose;
     ! the shift-only stage record stays unattempted
     subroutine test_route_transaction_contracts()
+        real, allocatable :: volume(:,:,:)
         type(cartft_calc)     :: calc
         type(cartft_pose_opt) :: opt
         type(fixture_record)  :: fix
-        real, allocatable :: volume(:,:,:)
-        real(dp) :: rotation(3,3), shift(2), objective_before, objective_after, rot_update, shift_update
-        real(dp) :: sh_rot_step, sh_shift_step, sh_before, sh_after, jt_rot_step, jt_shift_step, jt_before, jt_after
-        integer  :: sh_status, sh_niter, sh_att, sh_acc, sh_hits, jt_status, jt_niter, jt_att, jt_acc, jt_hits
+        real(dp)              :: rotation(3,3), shift(2), objective_before, objective_after, rot_update, shift_update
+        real(dp)              :: sh_rot_step, sh_shift_step, sh_before, sh_after, jt_rot_step, jt_shift_step, jt_before, jt_after
+        integer               :: sh_status, sh_niter, sh_att, sh_acc, sh_hits, jt_status, jt_niter, jt_att, jt_acc, jt_hits
         call build_small_volume(volume)
         call new_fixture(calc, volume, [2, SMALL_BOX/2 - 1], 1., OBJFUN_CC, fix)
         call assert_true(calc%ptcl_is_valid(1) .and. all(calc%get_ptcl_kfromto(1) == [2, SMALL_BOX/2 - 1]), &
@@ -737,12 +737,12 @@ contains
 
     ! E17: bound rejection, finite no-improvement and invalid preparation return the seed bit for bit
     subroutine test_rollback_transaction_contracts()
+        real, allocatable :: volume(:,:,:)
         type(cartft_calc)     :: calc
         type(cartft_pose_opt) :: opt
         type(fixture_record)  :: fix
-        real, allocatable :: volume(:,:,:)
-        real(dp) :: rotation(3,3), shift(2), max_rotation_step, max_shift_step, stage_before, stage_after
-        integer  :: status, niter, nattempted, naccepted, sh_hits, jt_hits
+        real(dp)              :: rotation(3,3), shift(2), max_rotation_step, max_shift_step, stage_before, stage_after
+        integer               :: status, niter, nattempted, naccepted, sh_hits, jt_hits
         call build_small_volume(volume)
         call new_fixture(calc, volume, [2, SMALL_BOX/2 - 1], 1., OBJFUN_CC, fix)
         call opt%new(SMALL_BOX, SMALL_BOX, 1.e-30, 15.)
@@ -780,15 +780,15 @@ contains
     ! truth expressed in native pixels; only Euler angles and shift change; a rejected solve
     ! leaves the record bit-identical.
     subroutine test_ori_round_trip()
-        integer, parameter :: NATIVE_BOX = 2*SMALL_BOX
+        integer, parameter   :: NATIVE_BOX = 2*SMALL_BOX
+        real,    allocatable :: volume(:,:,:)
         type(cartft_calc)     :: calc
         type(cartft_pose_opt) :: opt
         type(fixture_record)  :: fix
         type(ori)             :: o
-        real, allocatable :: volume(:,:,:)
-        real    :: prec_before(N_PTCL_ORIPARAMS), prec_after(N_PTCL_ORIPARAMS), native_scale
-        logical :: pose_slot(N_PTCL_ORIPARAMS)
-        integer :: eo
+        real                  :: prec_before(N_PTCL_ORIPARAMS), prec_after(N_PTCL_ORIPARAMS), native_scale
+        logical               :: pose_slot(N_PTCL_ORIPARAMS)
+        integer               :: eo
         call build_small_volume(volume)
         call new_fixture(calc, volume, [2, SMALL_BOX/2 - 1], 1., OBJFUN_CC, fix)
         native_scale = real(NATIVE_BOX)/real(SMALL_BOX)
@@ -830,16 +830,16 @@ contains
     ! stored shift, the solve from a zero increment committing stored shift plus increment.
     ! Expected value: the injected (truth) pose in native pixels.
     subroutine test_objective_recovery()
-        integer, parameter :: NATIVE_BOX = 2*TEST_BOX
-        integer, parameter :: objfuns(2) = [OBJFUN_CC, OBJFUN_EUCLID]
+        integer, parameter   :: NATIVE_BOX = 2*TEST_BOX
+        integer, parameter   :: objfuns(2) = [OBJFUN_CC, OBJFUN_EUCLID]
+        real,    allocatable :: volume(:,:,:)
         type(cartft_calc)     :: calc
         type(cartft_pose_opt) :: opt
         type(fixture_record)  :: fix
         type(ori)             :: o
-        real, allocatable :: volume(:,:,:)
-        real(dp) :: objective_before, objective_after
-        real     :: native_scale
-        integer  :: iobj
+        real(dp)              :: objective_before, objective_after
+        real                  :: native_scale
+        integer               :: iobj
         call build_test_volume(volume)
         native_scale = real(NATIVE_BOX)/real(TEST_BOX)
         do iobj = 1, size(objfuns)
@@ -868,14 +868,14 @@ contains
     ! accepted pose update within the rotation bound; the 1.8 degree seed error rejected under a
     ! 0.5 degree bound only if no improving pose exists inside it.
     subroutine test_parameter_bounds()
-        integer, parameter :: NATIVE_BOX = 2*SMALL_BOX
+        integer, parameter   :: NATIVE_BOX = 2*SMALL_BOX
+        real,    allocatable :: volume(:,:,:)
         type(cartft_calc)     :: calc
         type(cartft_pose_opt) :: opt
         type(fixture_record)  :: fix
         type(ori)             :: o
-        real, allocatable :: volume(:,:,:)
-        real(dp) :: rotation(3,3), shift(2), rot_update, shift_update
-        real     :: seed_native(2), native_scale
+        real(dp)              :: rotation(3,3), shift(2), rot_update, shift_update
+        real                  :: seed_native(2), native_scale
         call build_small_volume(volume)
         call new_fixture(calc, volume, [2, SMALL_BOX/2 - 1], 1., OBJFUN_CC, fix)
         native_scale = real(NATIVE_BOX)/real(SMALL_BOX)

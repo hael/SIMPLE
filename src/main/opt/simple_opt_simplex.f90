@@ -43,7 +43,7 @@ contains
         class(opt_spec),    intent(inout) :: spec        !< specification
         class(*),           intent(inout) :: fun_self    !< self-pointer for cost function
         real,               intent(out)   :: lowest_cost !< lowest cost
-        real,               allocatable   :: lims_dyn(:,:)
+        real, allocatable :: lims_dyn(:,:)
         integer :: i, avgniter
         integer :: niters(spec%nrestarts)
         if( .not. associated(spec%costfun) )then

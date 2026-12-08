@@ -104,8 +104,8 @@ contains
     !> Sends @p buffer as one frame; a no-op without a write end, with an empty buffer or on a
     !! broken channel.
     subroutine send( self, buffer )
-        class(stream_pipe),     intent(inout)       :: self
-        character(len=*),       intent(in)          :: buffer
+        class(stream_pipe), intent(inout) :: self
+        character(len=*),   intent(in)    :: buffer
         character(kind=c_char), allocatable, target :: frame(:)
         character(len=:),       allocatable         :: warning
         integer(c_int)    :: msg_len
@@ -159,7 +159,7 @@ contains
     subroutine send_meta( self, meta )
         class(stream_pipe),       intent(inout) :: self
         class(gui_metadata_base), intent(in)    :: meta
-        character(len=:),         allocatable   :: buffer
+        character(len=:), allocatable :: buffer
         if( .not. meta%assigned() ) return
         call meta%serialise(buffer)
         call self%send(buffer)
@@ -167,11 +167,11 @@ contains
 
     !> Returns .true. with the next complete frame in @p buffer; reads what the pipe holds when none is buffered.
     function receive( self, buffer ) result( got )
-        class(stream_pipe), intent(inout)              :: self
-        character(len=:),   allocatable, intent(inout) :: buffer
-        logical :: got
+        class(stream_pipe),            intent(inout) :: self
+        character(len=:), allocatable, intent(inout) :: buffer
         character(kind=c_char), allocatable, target :: raw(:)
         character(len=:),       allocatable         :: chunk
+        logical           :: got
         integer(c_size_t) :: nread
         integer           :: n
         got = .false.
@@ -198,7 +198,7 @@ contains
 
     !> Drops the bytes buffered and those waiting in the pipe, and any partial frame.
     subroutine discard( self )
-        class(stream_pipe),     intent(inout)       :: self
+        class(stream_pipe), intent(inout) :: self
         character(kind=c_char), allocatable, target :: raw(:)
         integer(c_size_t) :: nread
         self%expected_len = -1
@@ -235,10 +235,10 @@ contains
 
     ! Moves the next complete frame from the pending bytes into buffer.
     function extract_frame( self, buffer ) result( got )
-        class(stream_pipe), intent(inout)              :: self
-        character(len=:),   allocatable, intent(inout) :: buffer
-        logical :: got
+        class(stream_pipe),            intent(inout) :: self
+        character(len=:), allocatable, intent(inout) :: buffer
         character(len=:), allocatable :: error_message
+        logical        :: got
         integer(c_int) :: msg_len
         integer        :: header_bytes
         got = .false.

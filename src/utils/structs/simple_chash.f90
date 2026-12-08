@@ -86,7 +86,7 @@ contains
 
     !>  \brief  is a constructor
     function constructor_by_sz( sz, buffsz ) result( self )
-        integer, intent(in)           :: sz     !< initial size
+        integer,           intent(in) :: sz     !< initial size
         integer, optional, intent(in) :: buffsz !< size of subsequent allocation increments
         type(chash) :: self
         call self%new_by_sz(sz, buffsz)
@@ -103,9 +103,9 @@ contains
 
     !>  \brief  is a constructor
     subroutine new_by_sz( self, sz, buffsz )
-        class(chash), intent(inout)        :: self   !< instance
-        integer,      intent(in)           :: sz     !< initial size
-        integer,      optional, intent(in) :: buffsz !< size of subsequent allocation increments
+        class(chash),      intent(inout) :: self   !< instance
+        integer,           intent(in)    :: sz     !< initial size
+        integer, optional, intent(in)    :: buffsz !< size of subsequent allocation increments
         call self%kill
         if( present(buffsz) )then
             self%buffsz = buffsz
@@ -127,7 +127,7 @@ contains
     !>  \brief  re-allocates keys and values without touching buffsz and chash_index and preserving previous key-value pairs
     subroutine realloc_chash( self )
         class(chash), intent(inout) :: self
-        type(string), allocatable   :: keys_copy(:), values_copy(:)
+        type(string), allocatable :: keys_copy(:), values_copy(:)
         integer :: newsz, oldsz, i
         if( self%exists )then
             ! old/new size
@@ -469,9 +469,9 @@ contains
     !>  \brief  concatenates the chash into a string
     function chash2str( self ) result( str_out )
         class(chash), intent(in) :: self
-        type(string) :: str_out
         character(len=:), allocatable :: str
-        integer :: i, len
+        type(string) :: str_out
+        integer      :: i, len
         if( self%chash_index > 0 )then
             if (self%chash_index == 1) then
                 str_out = self%keys(1)%to_char()//'='//self%values(1)%to_char()
@@ -520,8 +520,8 @@ contains
 
     !>  \brief  sort chash lexographically based on the keys
     subroutine sort( self )
-        class(chash),          intent(inout) :: self
-        character(len=STDLEN), allocatable   :: keys_sorted(:)
+        class(chash), intent(inout) :: self
+        character(len=STDLEN), allocatable :: keys_sorted(:)
         type(string) :: val
         type(chash)  :: tmp
         integer      :: ikey
@@ -548,12 +548,12 @@ contains
 
     !>  \brief  pretty printing of a key-value pair
     subroutine print_key_val_pair_by_key( self, key, maxlen, fhandle, ansi_flag )
-        class(chash),     intent(in)           :: self
-        character(len=*), intent(in)           :: key
-        integer,          intent(in)           :: maxlen
-        integer,          intent(in)           :: fhandle
+        class(chash),               intent(in) :: self
+        character(len=*),           intent(in) :: key
+        integer,                    intent(in) :: maxlen
+        integer,                    intent(in) :: fhandle
         character(len=*), optional, intent(in) :: ansi_flag
-        character(len=:), allocatable          :: aansi_flag, str2print
+        character(len=:), allocatable :: aansi_flag, str2print
         character(len=maxlen) :: key_padded
         integer               :: which
         if( present(ansi_flag) )then
@@ -577,13 +577,13 @@ contains
 
     !>  \brief  pretty printing of a key-value pair
     subroutine print_key_val_pair_by_ind( self, ikey, maxlen, fhandle, ansi_flag )
-        class(chash),     intent(in)           :: self
-        integer,          intent(in)           :: ikey
-        integer,          intent(in)           :: maxlen
-        integer,          intent(in)           :: fhandle
+        class(chash),               intent(in) :: self
+        integer,                    intent(in) :: ikey
+        integer,                    intent(in) :: maxlen
+        integer,                    intent(in) :: fhandle
         character(len=*), optional, intent(in) :: ansi_flag
-        character(len=maxlen) :: key_padded
         character(len=:), allocatable :: aansi_flag, str2print
+        character(len=maxlen) :: key_padded
         if( present(ansi_flag) )then
             allocate(aansi_flag, source=trim(ansi_flag))
         else
@@ -599,11 +599,11 @@ contains
 
     !>  \brief  pretty printing of all key-value  pairs
     subroutine print_key_val_pairs( self, fhandle, keys2print, mask )
-        class(chash),     intent(in)           :: self
-        integer,          intent(in)           :: fhandle
+        class(chash),               intent(in) :: self
+        integer,                    intent(in) :: fhandle
         character(len=*), optional, intent(in) :: keys2print(:)
-        logical,          optional, intent(in) :: mask(:) ! mask true -> C_BOLD
-        logical,          allocatable          :: mmask(:)
+        logical, optional,          intent(in) :: mask(:) ! mask true -> C_BOLD
+        logical, allocatable :: mmask(:)
         logical :: present_mask
         integer :: maxlen, ikey, sz, keylen
         maxlen  = 0

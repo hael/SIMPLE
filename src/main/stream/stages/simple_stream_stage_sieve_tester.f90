@@ -321,14 +321,14 @@ contains
     !> one status message per call, with the particle count and the classes the sieve selected
     subroutine test_send_status()
         class(stream_stage_sieve), allocatable :: stage
+        character(len=:),          allocatable :: buffer
         type(cmdline)                              :: cline
         type(stream_pipe)                          :: reader
         type(gui_metadata_stream_particle_sieving) :: status
-        character(len=:), allocatable :: buffer
-        type(string)   :: cwd_saved, root, stage_name
-        integer(c_int) :: fds(2)
-        integer        :: nfail0, meta_type, nimported, naccepted, nrejected, tlast
-        logical        :: l_assigned
+        type(string)                               :: cwd_saved, root, stage_name
+        integer(c_int)                             :: fds(2)
+        integer                                    :: nfail0, meta_type, nimported, naccepted, nrejected, tlast
+        logical                                    :: l_assigned
         allocate(stage)
         write(*,'(A)') 'test_send_status'
         nfail0 = tests_failed

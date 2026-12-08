@@ -36,21 +36,21 @@ integer(kind=8), parameter :: EER_SYMBOL_MASK8         = int(15,kind=8)
 
 type eer_decoder
     private
-    type(c_ptr)                   :: fhandle       = c_null_ptr    !< File handle
-    type(string)                  :: fname                         !< File name
-    integer(kind=1),  allocatable :: raw_bytes(:)                  !< parsed raw bytes
-    integer(kind=8),  allocatable :: frames_start(:), frames_sz(:) !< temporal dimensions
-    real                          :: smpd          = 0.            !< physical pixel size
-    real                          :: osmpd         = 0.            !< output pixel size
-    integer(kind=8)               :: filesz        = 0             !< file size, upper bound to # of electrons
-    integer                       :: nx, ny        = 0             !< base dimensions
-    integer                       :: onx, ony      = 0             !< physical output dimensions
-    integer                       :: upsampling    = 1             !< desired sampling: 1=4K, 2=8K
-    integer                       :: nframes       = 0             !< # of frames
-    integer(kind=8)               :: nmax_el       = 0             !< max # of electrons
-    logical                       :: l_hasbeenread = .false.       !< whether file has been parsed
-    logical                       :: l_7bit        = .false.       !< compression
-    logical                       :: l_exists      = .false.       !< whether object exists
+    type(c_ptr)                  :: fhandle       = c_null_ptr    !< File handle
+    type(string)                 :: fname                         !< File name
+    integer(kind=1), allocatable :: raw_bytes(:)                  !< parsed raw bytes
+    integer(kind=8), allocatable :: frames_start(:), frames_sz(:) !< temporal dimensions
+    real                         :: smpd          = 0.            !< physical pixel size
+    real                         :: osmpd         = 0.            !< output pixel size
+    integer(kind=8)              :: filesz        = 0             !< file size, upper bound to # of electrons
+    integer                      :: nx, ny        = 0             !< base dimensions
+    integer                      :: onx, ony      = 0             !< physical output dimensions
+    integer                      :: upsampling    = 1             !< desired sampling: 1=4K, 2=8K
+    integer                      :: nframes       = 0             !< # of frames
+    integer(kind=8)              :: nmax_el       = 0             !< max # of electrons
+    logical                      :: l_hasbeenread = .false.       !< whether file has been parsed
+    logical                      :: l_7bit        = .false.       !< compression
+    logical                      :: l_exists      = .false.       !< whether object exists
 contains
     ! Constructor
     procedure          :: new
@@ -117,8 +117,8 @@ contains
     !>  Parse & store raw bytes
     subroutine read( self )
         class(eer_decoder), intent(inout) :: self
-        type(c_ptr) :: stripbuffer_ptr
         integer(kind=1), pointer :: byte_array8(:)
+        type(c_ptr)     :: stripbuffer_ptr
         integer(kind=8) :: pos, stripsz8
         integer         :: iframe, iostat, nstrips, istrip, stripsz, nbytes
         stripbuffer_ptr = TIFFAllocateStripBuffer(self%fhandle)
@@ -172,10 +172,10 @@ contains
     end subroutine set_dims
 
     subroutine decode( self, imgs, fraction, frames_range )
-        class(eer_decoder), intent(in)           :: self
-        class(image),       intent(inout)        :: imgs(:)
-        integer,            intent(in)           :: fraction
-        integer,            optional, intent(in) :: frames_range(2)
+        class(eer_decoder), intent(in)    :: self
+        class(image),       intent(inout) :: imgs(:)
+        integer,            intent(in)    :: fraction
+        integer, optional,  intent(in)    :: frames_range(2)
         integer :: i,nimgs, from, to
         if( .not.self%l_exists ) THROW_HARD('EER decoder object has not been instantiated! decode')
         nimgs  = size(imgs)

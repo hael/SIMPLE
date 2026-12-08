@@ -21,8 +21,8 @@ contains
         character(len=*),  intent(in)    :: pcontrast
         class(string),     intent(in)    :: outdir
         real,              intent(in)    :: moldiam_max
-        real,              parameter     :: SMPD_SHRINK1  = 4.0,  SIGMA_CRIT = 2., SIGMA_CRIT_MSK = 2.5
-        integer,           parameter     :: BOXFAC        = 3, NQ_DIAMS = 10
+        real,    parameter :: SMPD_SHRINK1  = 4.0,  SIGMA_CRIT = 2., SIGMA_CRIT_MSK = 2.5
+        integer, parameter :: BOXFAC        = 3, NQ_DIAMS = 10
         type(picksegdiam) :: picker
         type(image)       :: mic_raw, mic_shrink
         type(string)      :: mic_name, mic_den_name, mic_topo_name, mic_bin_name, mic_diam_name
@@ -81,13 +81,13 @@ contains
         real,              intent(in)    :: moldiam_max
         integer,           intent(out)   :: box_in_pix
         real,              intent(out)   :: mskdiam ! estimated mask diameter
-        logical,           parameter     :: DEBUG = .true.
-        real,              parameter     :: SMPD_SHRINK1  = 4.0,  SIGMA_CRIT = 2., SIGMA_CRIT_MSK = 2.5
-        integer,           parameter     :: BOXFAC        = 3, NQ_DIAMS = 10
-        type(string),      allocatable   :: micnames(:), mic_den_names(:), mic_topo_names(:), mic_bin_names(:)
-        integer,           allocatable   :: diam_labels(:), orimap(:)
-        real,              allocatable   :: diams_arr(:), diams_arr_ts(:), tmp(:)
-        real,              allocatable   :: diam_means(:), abs_z_scores(:)
+        logical,      parameter   :: DEBUG = .true.
+        real,         parameter   :: SMPD_SHRINK1  = 4.0,  SIGMA_CRIT = 2., SIGMA_CRIT_MSK = 2.5
+        integer,      parameter   :: BOXFAC        = 3, NQ_DIAMS = 10
+        type(string), allocatable :: micnames(:), mic_den_names(:), mic_topo_names(:), mic_bin_names(:)
+        integer,      allocatable :: diam_labels(:), orimap(:)
+        real,         allocatable :: diams_arr(:), diams_arr_ts(:), tmp(:)
+        real,         allocatable :: diam_means(:), abs_z_scores(:)
         type(string)       :: boxfile, fbody_here, ext, fname_thumb_den, str_intg
         type(picksegdiam)  :: picker
         type(image)        :: mic_raw, mic_shrink, mic_den

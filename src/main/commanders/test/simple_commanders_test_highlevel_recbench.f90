@@ -32,9 +32,9 @@ module subroutine exec_test_rec3D_accum_bench( self, cline )
     !$ use omp_lib, only: omp_get_max_threads, omp_set_num_threads
     class(commander_test_rec3D_accum_bench), intent(inout) :: self
     class(cmdline),                          intent(inout) :: cline
-    character(len=7),                        allocatable   :: fixtures(:)
-    character(len=8),                        allocatable   :: pgrps(:)
-    integer,                                 allocatable   :: boxes(:)
+    character(len=7), allocatable :: fixtures(:)
+    character(len=8), allocatable :: pgrps(:)
+    integer,          allocatable :: boxes(:)
     integer :: nplanes, nthr, nrounds, nthr0, nprocs, ifix, jfix, ibox, ipg
     logical :: l_list
     call read_bench_keys(cline, 'rec3D_accum_bench', fixtures, boxes, pgrps, nplanes, nthr, nrounds, nprocs, l_list)
@@ -59,13 +59,13 @@ end subroutine exec_test_rec3D_accum_bench
 !! l_list when the caller is only to list the fixtures
 subroutine read_bench_keys( cline, prg, fixtures, boxes, pgrps, nplanes, nthr, nrounds, nprocs, l_list )
     !$ use omp_lib, only: omp_get_num_procs
-    class(cmdline),   intent(inout)            :: cline
-    character(len=*), intent(in)               :: prg
-    character(len=7), allocatable, intent(out) :: fixtures(:)
-    integer,          allocatable, intent(out) :: boxes(:)
-    character(len=8), allocatable, intent(out) :: pgrps(:)
-    integer,          intent(out)              :: nplanes, nthr, nrounds, nprocs
-    logical,          intent(out)              :: l_list
+    class(cmdline),                intent(inout) :: cline
+    character(len=*),              intent(in)    :: prg
+    character(len=7), allocatable, intent(out)   :: fixtures(:)
+    integer, allocatable,          intent(out)   :: boxes(:)
+    character(len=8), allocatable, intent(out)   :: pgrps(:)
+    integer,                       intent(out)   :: nplanes, nthr, nrounds, nprocs
+    logical,                       intent(out)   :: l_list
     type(string) :: str
     l_list   = .false.
     fixtures = RECBENCH_FIXTURES
@@ -105,8 +105,8 @@ end subroutine read_bench_keys
 !! the walk's one-thread reference, then a warm round and nrounds timed rounds at the team; a row to the TSV
 subroutine rec_bench_case( fixture, ifixture, box, pgrp, nplanes, nthr, nrounds, nprocs )
     !$ use omp_lib, only: omp_set_num_threads
-    character(len=*),     intent(in)  :: fixture, pgrp
-    integer,              intent(in)  :: ifixture, box, nplanes, nthr, nrounds, nprocs
+    character(len=*), intent(in) :: fixture, pgrp
+    integer,          intent(in) :: ifixture, box, nplanes, nthr, nrounds, nprocs
     class(reconstructor), allocatable :: op
     type(ori),            allocatable :: poses(:)
     complex,              allocatable :: y(:,:,:), ref_b(:,:,:), b(:,:,:)
@@ -173,10 +173,10 @@ end subroutine rec_bench_case
 !> One arm of rec3D_accum_bench into zeroed accumulators (begin_accum, outside the time); returns the seconds of the
 !! batch alone and the walk's ranges and lattice index of its first chunk
 function run_rec_arm( arm, op, y, nranges, lindex ) result( secs )
-    integer,              intent(in)             :: arm
-    class(reconstructor), intent(inout)          :: op
-    complex,              contiguous, intent(in) :: y(:,:,:)
-    integer,              intent(out)            :: nranges, lindex
+    integer,              intent(in)    :: arm
+    class(reconstructor), intent(inout) :: op
+    complex, contiguous,  intent(in)    :: y(:,:,:)
+    integer,              intent(out)   :: nranges, lindex
     real(dp)                :: secs
     integer(timer_int_kind) :: t0
     call op%begin_accum
@@ -193,10 +193,10 @@ end function run_rec_arm
 !> PCG planes on the operator's limits (the full both-sign-h disk's square): random complex values, one weight per
 !! plane in [0.5, 1.5) and an inverse noise spectrum over the native shells
 subroutine make_rec_planes( lims2, nplanes, y, w, inv_sig2 )
-    integer, intent(in)               :: lims2(2,2), nplanes
+    integer,              intent(in)  :: lims2(2,2), nplanes
     complex, allocatable, intent(out) :: y(:,:,:)
-    real,    allocatable, intent(out) :: w(:), inv_sig2(:)
-    real,    allocatable              :: re(:,:), im(:,:)
+    real, allocatable,    intent(out) :: w(:), inv_sig2(:)
+    real, allocatable :: re(:,:), im(:,:)
     integer :: i, r
     allocate(y(lims2(1,1):lims2(1,2),lims2(2,1):lims2(2,2),nplanes), w(nplanes), inv_sig2(0:lims2(1,2)))
     allocate(re(lims2(1,1):lims2(1,2),lims2(2,1):lims2(2,2)), im(lims2(1,1):lims2(1,2),lims2(2,1):lims2(2,2)))
@@ -216,9 +216,9 @@ end subroutine make_rec_planes
 !> The poses of a fixture; a plane's normal is the third row of its rotation matrix (sin e2 cos e1,
 !! sin e2 sin e1, cos e2), which is checked against the drawn one
 subroutine make_poses( fixture, nplanes, poses )
-    character(len=*), intent(in)               :: fixture
-    integer,          intent(in)               :: nplanes
-    type(ori),        allocatable, intent(out) :: poses(:)
+    character(len=*),       intent(in)  :: fixture
+    integer,                intent(in)  :: nplanes
+    type(ori), allocatable, intent(out) :: poses(:)
     real    :: r(3), n(3), e(3), rmat(3,3), cone_cos, cone_sin, t
     integer :: i
     cone_cos = cos(deg2rad(RECBENCH_CONE))
@@ -302,7 +302,7 @@ subroutine write_row( tsv, fixture, box, nplanes, pgrp, nsym, nthr, nprocs, arm,
     real(dp),         intent(in) :: times(:)
     integer(int64),   intent(in) :: ndiff(2)
     real,             intent(in) :: load1
-    character(len=1), parameter  :: TAB = achar(9)
+    character(len=1), parameter :: TAB = achar(9)
     integer :: funit
     logical :: l_new
     inquire(file=tsv, exist=l_new)

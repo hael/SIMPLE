@@ -80,11 +80,11 @@ contains
     !! (= run directory) for any other queue system, when cache_dir is not given, or in shared
     !! memory.
     function flex_pca_local_part_dir( params, nparts ) result( dir )
-        class(parameters), intent(in)  :: params
-        integer,           intent(in)  :: nparts
-        character(len=:),  allocatable :: dir
-        type(string) :: cwd
+        class(parameters), intent(in) :: params
+        integer,           intent(in) :: nparts
+        character(len=:), allocatable :: dir
         character(len=:), allocatable :: cwdc
+        type(string)    :: cwd
         integer(kind=8) :: h
         integer         :: i
         dir = ''

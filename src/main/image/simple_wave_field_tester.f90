@@ -38,12 +38,12 @@ contains
 
     subroutine test_dft_and_round_trip()
         integer, parameter :: N = 12
+        complex, pointer   :: p(:,:)
         type(wave_field) :: f
-        complex, pointer :: p(:,:)
-        complex     :: x(N,N)
-        complex(dp) :: ref
-        real(dp)    :: err, scale
-        integer     :: i, j, u, v
+        complex          :: x(N,N)
+        complex(dp)      :: ref
+        real(dp)         :: err, scale
+        integer          :: i, j, u, v
         call f%new(N)
         x = random_field(N)
         p => f%ptr()
@@ -73,10 +73,10 @@ contains
 
     !> Re<F x, y> = Re<x, n^2 F^-1 y>
     subroutine test_transform_adjoints()
-        type(wave_field) :: f
         complex, pointer :: p(:,:)
-        complex  :: x(NFINE,NFINE), y(NFINE,NFINE), fx(NFINE,NFINE), fhy(NFINE,NFINE)
-        real(dp) :: lhs, rhs
+        type(wave_field) :: f
+        complex          :: x(NFINE,NFINE), y(NFINE,NFINE), fx(NFINE,NFINE), fhy(NFINE,NFINE)
+        real(dp)         :: lhs, rhs
         call f%new(NFINE)
         p => f%ptr()
         x = random_field(NFINE)
@@ -96,11 +96,11 @@ contains
 
     !> Re<embed S, u> = Re<S, embed_t u>, Re<crop u, S> = Re<u, crop_t S>, crop(embed(S)) = S
     subroutine test_disk_transposes()
-        type(wave_field) :: f
         complex, pointer :: p(:,:)
-        complex  :: s(-RNAT:RNAT,-RNAT:RNAT), t(-RNAT:RNAT,-RNAT:RNAT)
-        complex  :: u(NFINE,NFINE), es(NFINE,NFINE)
-        real(dp) :: lhs, rhs
+        type(wave_field) :: f
+        complex          :: s(-RNAT:RNAT,-RNAT:RNAT), t(-RNAT:RNAT,-RNAT:RNAT)
+        complex          :: u(NFINE,NFINE), es(NFINE,NFINE)
+        real(dp)         :: lhs, rhs
         call f%new(NFINE)
         p => f%ptr()
         s = random_disk()
@@ -129,12 +129,12 @@ contains
     !! pair of the disk folding onto one native bin
     subroutine test_embedded_amplitude()
         integer, parameter :: NAT = 2*RNAT
+        complex, pointer   :: p(:,:)
         type(wave_field) :: f
-        complex, pointer :: p(:,:)
-        complex     :: s(-RNAT:RNAT,-RNAT:RNAT)
-        complex(dp) :: ref
-        real(dp)    :: err, scale
-        integer     :: i, j, h, k
+        complex          :: s(-RNAT:RNAT,-RNAT:RNAT)
+        complex(dp)      :: ref
+        real(dp)         :: err, scale
+        integer          :: i, j, h, k
         call f%new(NFINE)
         p => f%ptr()
         s = random_disk()
@@ -164,10 +164,10 @@ contains
     !! embed_t gives the bin to both, and the pairs stay transposes
     subroutine test_native_grid()
         integer, parameter :: N = 2*RNAT
+        complex, pointer   :: p(:,:)
         type(wave_field) :: f
-        complex, pointer :: p(:,:)
-        complex  :: s(-RNAT:RNAT,-RNAT:RNAT), t(-RNAT:RNAT,-RNAT:RNAT), u(N,N), es(N,N)
-        real(dp) :: lhs, rhs
+        complex          :: s(-RNAT:RNAT,-RNAT:RNAT), t(-RNAT:RNAT,-RNAT:RNAT), u(N,N), es(N,N)
+        real(dp)         :: lhs, rhs
         call f%new(N)
         p => f%ptr()
         s = random_disk()
@@ -191,11 +191,11 @@ contains
     !! points (n = 2 RNAT: the native grid, the disk's Nyquist pairs sharing a bin)
     subroutine test_real_transforms( n )
         integer, intent(in) :: n
-        type(wave_field) :: f
         complex, pointer :: p(:,:)
         real,    pointer :: r(:,:)
-        complex :: s(-RNAT:RNAT,-RNAT:RNAT), t1(-RNAT:RNAT,-RNAT:RNAT), t2(-RNAT:RNAT,-RNAT:RNAT), u(n,n)
-        real    :: rref(n,n)
+        type(wave_field) :: f
+        complex          :: s(-RNAT:RNAT,-RNAT:RNAT), t1(-RNAT:RNAT,-RNAT:RNAT), t2(-RNAT:RNAT,-RNAT:RNAT), u(n,n)
+        real             :: rref(n,n)
         call f%new(n, with_real=.true.)
         p => f%ptr()
         r => f%rptr()

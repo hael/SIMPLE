@@ -16,9 +16,9 @@ contains
     !> Center a cubic real array in a larger cubic array. The size difference
     !! must be even so that the centered offset is an integer.
     function center_embed_real3d( native, padded_box ) result( padded )
-        real,    intent(in)  :: native(:,:,:)
-        integer, intent(in)  :: padded_box
-        real,    allocatable :: padded(:,:,:)
+        real,    intent(in) :: native(:,:,:)
+        integer, intent(in) :: padded_box
+        real, allocatable :: padded(:,:,:)
         integer :: native_box, offset
         native_box = size(native,1)
         if( size(native,2) /= native_box .or. size(native,3) /= native_box ) &
@@ -33,9 +33,9 @@ contains
 
     !> Return the centered native cube from a larger cubic real array.
     function center_crop_real3d( padded, native_box ) result( native )
-        real,    intent(in)  :: padded(:,:,:)
-        integer, intent(in)  :: native_box
-        real,    allocatable :: native(:,:,:)
+        real,    intent(in) :: padded(:,:,:)
+        integer, intent(in) :: native_box
+        real, allocatable :: native(:,:,:)
         integer :: padded_box, offset
         padded_box = size(padded,1)
         if( size(padded,2) /= padded_box .or. size(padded,3) /= padded_box ) &
@@ -256,8 +256,8 @@ contains
     !> Real-space response along one axis of a box of n of the quadratic B-spline stencil at
     !! on-grid samples, weights 1/8, 3/4, 1/8: 3/4 + cos(2 pi (x-c)/n)/4, centre c = n/2+1.
     subroutine bspline3_stencil_envelope_1d( n, env1d )
-        integer, intent(in)               :: n
-        real,    allocatable, intent(out) :: env1d(:)
+        integer,           intent(in)  :: n
+        real, allocatable, intent(out) :: env1d(:)
         integer :: x
         allocate(env1d(n))
         do x = 1, n

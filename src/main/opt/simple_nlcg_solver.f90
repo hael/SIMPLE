@@ -25,12 +25,12 @@ type, abstract :: nlcg_objective
 end type nlcg_objective
 
 type :: nlcg_solver_options
-    integer           :: maxits         = 4       !< iterations (each one full gradient pass)
-    real              :: gtol           = 0.0     !< stop when |Pg|/|Pg_0| falls below; 0 runs maxits
-    logical           :: refine_step    = .true.  !< refine the Gauss-Newton step by a parabola on the subset
-    real              :: tmin_frac      = 0.1     !< the refined step stays within [tmin_frac, tmax_frac] t0
+    integer           :: maxits         = 4      !< iterations (each one full gradient pass)
+    real              :: gtol           = 0.0    !< stop when |Pg|/|Pg_0| falls below; 0 runs maxits
+    logical           :: refine_step    = .true. !< refine the Gauss-Newton step by a parabola on the subset
+    real              :: tmin_frac      = 0.1    !< the refined step stays within [tmin_frac, tmax_frac] t0
     real              :: tmax_frac      = 3.0
-    integer           :: max_backtracks = 3       !< halvings of a step that raised the loss
+    integer           :: max_backtracks = 3      !< halvings of a step that raised the loss
     integer           :: verbose        = 0
     character(len=96) :: tag            = 'NLCG'
 end type nlcg_solver_options
@@ -38,14 +38,14 @@ end type nlcg_solver_options
 type :: nlcg_solver_outcome
     character(len=24)     :: stop_reason     = 'not_started'
     integer               :: iteration_count = 0
-    integer               :: restarts        = 0  !< steepest-descent restarts (direction not downhill, or no descent along it)
+    integer               :: restarts        = 0 !< steepest-descent restarts (direction not downhill, or no descent along it)
     integer               :: backtracks      = 0
     real(dp)              :: initial_loss    = 0.0_dp
     real(dp)              :: final_loss      = 0.0_dp
-    real(dp), allocatable :: loss_history(:)      !< L after each iteration
-    real(dp), allocatable :: step_history(:)      !< the step taken
-    real(dp), allocatable :: gn_step_history(:)   !< the Gauss-Newton step t0
-    real(dp), allocatable :: grad_history(:)      !< |Pg|/|Pg_0| after each iteration
+    real(dp), allocatable :: loss_history(:)     !< L after each iteration
+    real(dp), allocatable :: step_history(:)     !< the step taken
+    real(dp), allocatable :: gn_step_history(:)  !< the Gauss-Newton step t0
+    real(dp), allocatable :: grad_history(:)     !< |Pg|/|Pg_0| after each iteration
   contains
     procedure :: kill => nlcg_solver_outcome_kill
 end type nlcg_solver_outcome
@@ -58,43 +58,43 @@ abstract interface
 
     subroutine nlcg_eval_i( self, x, loss, g )
         import :: dp, nlcg_objective
-        class(nlcg_objective), intent(inout)                   :: self
-        real,                  contiguous, target, intent(in)  :: x(:)
-        real(dp),              intent(out)                     :: loss
-        real,                  contiguous, target, intent(out) :: g(:)
+        class(nlcg_objective),    intent(inout) :: self
+        real, contiguous, target, intent(in)    :: x(:)
+        real(dp),                 intent(out)   :: loss
+        real, contiguous, target, intent(out)   :: g(:)
     end subroutine nlcg_eval_i
 
     real(dp) function nlcg_curvature_i( self, x, d ) result( curv )
         import :: dp, nlcg_objective
-        class(nlcg_objective), intent(inout)                  :: self
-        real,                  contiguous, target, intent(in) :: x(:), d(:)
+        class(nlcg_objective),    intent(inout) :: self
+        real, contiguous, target, intent(in)    :: x(:), d(:)
     end function nlcg_curvature_i
 
     subroutine nlcg_line_losses_i( self, x, d, t, losses )
         import :: dp, nlcg_objective
-        class(nlcg_objective), intent(inout)                  :: self
-        real,                  contiguous, target, intent(in) :: x(:), d(:)
-        real(dp),              intent(in)                     :: t(:)
-        real(dp),              intent(out)                    :: losses(:)
+        class(nlcg_objective),    intent(inout) :: self
+        real, contiguous, target, intent(in)    :: x(:), d(:)
+        real(dp),                 intent(in)    :: t(:)
+        real(dp),                 intent(out)   :: losses(:)
     end subroutine nlcg_line_losses_i
 
     subroutine nlcg_precond_i( self, r, z )
         import :: nlcg_objective
-        class(nlcg_objective), intent(inout)                   :: self
-        real,                  contiguous, target, intent(in)  :: r(:)
-        real,                  contiguous, target, intent(out) :: z(:)
+        class(nlcg_objective),    intent(inout) :: self
+        real, contiguous, target, intent(in)    :: r(:)
+        real, contiguous, target, intent(out)   :: z(:)
     end subroutine nlcg_precond_i
 
     real(dp) function nlcg_dot_i( self, a, b ) result( value )
         import :: dp, nlcg_objective
-        class(nlcg_objective), intent(in)                     :: self
-        real,                  contiguous, target, intent(in) :: a(:), b(:)
+        class(nlcg_objective),    intent(in) :: self
+        real, contiguous, target, intent(in) :: a(:), b(:)
     end function nlcg_dot_i
 
     subroutine nlcg_project_i( self, v )
         import :: nlcg_objective
-        class(nlcg_objective), intent(inout)                     :: self
-        real,                  contiguous, target, intent(inout) :: v(:)
+        class(nlcg_objective),    intent(inout) :: self
+        real, contiguous, target, intent(inout) :: v(:)
     end subroutine nlcg_project_i
 end interface
 
@@ -104,12 +104,12 @@ contains
     !! -<g,d> / curvature(d), optionally refined by a parabola, halving steps that raise the loss and
     !! restarting from steepest descent (the algorithm: wave_model_policy.md, section 6.1)
     subroutine nlcg_solve( obj, x, options, outcome )
-        class(nlcg_objective),     intent(inout)             :: obj
-        real,                      contiguous, intent(inout) :: x(:)
-        type(nlcg_solver_options), intent(in)                :: options
-        type(nlcg_solver_outcome), intent(out)               :: outcome
-        real,                      allocatable               :: g(:), gnew(:), r(:), rnew(:), z(:), znew(:), d(:), x_old(:)
-        real(dp),                  allocatable               :: lhist(:), thist(:), t0hist(:), ghist(:)
+        class(nlcg_objective),     intent(inout) :: obj
+        real, contiguous,          intent(inout) :: x(:)
+        type(nlcg_solver_options), intent(in)    :: options
+        type(nlcg_solver_outcome), intent(out)   :: outcome
+        real,     allocatable :: g(:), gnew(:), r(:), rnew(:), z(:), znew(:), d(:), x_old(:)
+        real(dp), allocatable :: lhist(:), thist(:), t0hist(:), ghist(:)
         real(dp) :: loss, loss_new, slope, curv, t0, t, rz, rznew, rold_znew, beta, g0norm
         real(dp) :: phis(3), den
         integer  :: n, iter, nb
@@ -245,7 +245,7 @@ contains
         end function rises
 
         real(dp) function projected_norm( v )
-            real, intent(in)  :: v(:)
+            real, intent(in) :: v(:)
             real, allocatable :: pv(:)
             pv = v
             call obj%project(pv)

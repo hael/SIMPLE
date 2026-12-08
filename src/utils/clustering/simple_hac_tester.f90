@@ -31,10 +31,10 @@ contains
 
     !> clusters the points x on a line into nclust groups
     subroutine run_line( x, linkage, nclust, i_medoids, labels )
-        real,             intent(in)                 :: x(:)
-        character(len=*), intent(in)                 :: linkage
-        integer,          intent(in)                 :: nclust
-        integer,          allocatable, intent(inout) :: i_medoids(:), labels(:)
+        real,                 intent(in)    :: x(:)
+        character(len=*),     intent(in)    :: linkage
+        integer,              intent(in)    :: nclust
+        integer, allocatable, intent(inout) :: i_medoids(:), labels(:)
         type(hac) :: hc
         call hc%new(size(x), line_dmat(x), linkage, nclust=nclust)
         call hc%cluster(i_medoids, labels)
@@ -43,7 +43,7 @@ contains
 
     !> |x_i - x_j| for points on a line
     function line_dmat( x ) result( dmat )
-        real,     intent(in)  :: x(:)
+        real, intent(in) :: x(:)
         real(dp), allocatable :: dmat(:,:)
         integer :: i, j
         allocate(dmat(size(x),size(x)))
@@ -71,8 +71,8 @@ contains
     !! clusters all fall inside the dense group (mean distances <= 11 against >= 989), so it is one
     !! cluster; its medoid is the first median item (x = 5)
     subroutine test_hac_dense_group_stays_whole()
-        real :: x(16)
         integer, allocatable :: i_medoids(:), labels(:)
+        real    :: x(16)
         integer :: i
         write(*,'(A)') 'test_hac_dense_group_stays_whole'
         x(1:12)  = [(real(i), i=0,11)]

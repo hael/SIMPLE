@@ -16,7 +16,7 @@ private
 type kcenter
     private
     integer               :: n      = 0, d = 0, k = 0
-    real(dp), allocatable :: X(:,:)          !< (n,d) points
+    real(dp), allocatable :: X(:,:) !< (n,d) points
     logical               :: exists = .false.
   contains
     procedure :: new
@@ -46,8 +46,8 @@ contains
         class(kcenter), intent(inout) :: self
         integer,        intent(out)   :: centers(:) !< (k) point index of every center, by label
         integer,        intent(out)   :: labels(:)  !< (n) cluster labels, 1 the most populated
-        real(dp),       allocatable   :: xbar(:)
-        integer,        allocatable   :: seeds(:), memb(:), cnt(:), first_member(:), order(:), newlab(:)
+        real(dp), allocatable :: xbar(:)
+        integer,  allocatable :: seeds(:), memb(:), cnt(:), first_member(:), order(:), newlab(:)
         real(dp) :: d2, best
         integer  :: i, q, c, ibest, j, tmp
         if( .not. self%exists ) THROW_HARD('object does not exist; cluster')

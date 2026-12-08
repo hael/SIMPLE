@@ -12,7 +12,7 @@ type :: knn_table
     integer              :: n = 0
     integer              :: k = 0
     integer, allocatable :: neighbor(:,:)
-    real,    allocatable :: distance2(:,:)
+    real, allocatable    :: distance2(:,:)
 contains
     procedure :: kill => kill_knn_table
 end type knn_table
@@ -28,7 +28,7 @@ type :: kd_tree
     integer, allocatable :: left(:), right(:)
     integer, allocatable :: first(:), count(:)
     integer, allocatable :: split_dim(:)
-    real,    allocatable :: split_value(:)
+    real, allocatable    :: split_value(:)
 contains
     procedure :: build       => build_kd_tree
     procedure :: query       => query_kd_tree
@@ -49,9 +49,9 @@ contains
     end subroutine kill_knn_table
 
     subroutine build_kd_tree( self, features, leaf_size )
-        class(kd_tree), intent(inout)        :: self
-        real,           intent(in)           :: features(:,:)
-        integer,        optional, intent(in) :: leaf_size
+        class(kd_tree),    intent(inout) :: self
+        real,              intent(in)    :: features(:,:)
+        integer, optional, intent(in)    :: leaf_size
         integer :: i, initial_capacity
         call self%kill()
         self%ndim    = size(features,1)
@@ -180,14 +180,14 @@ contains
     end function point_less
 
     subroutine query_kd_tree( self, features, query, k, neighbors, distances2, exclude )
-        class(kd_tree), intent(in)               :: self
-        real,           intent(in)               :: features(:,:),query(:)
-        integer,        intent(in)               :: k
-        integer,        allocatable, intent(out) :: neighbors(:)
-        real,           allocatable, intent(out) :: distances2(:)
-        integer,        optional, intent(in)     :: exclude
-        integer,        allocatable              :: heap_ids(:)
-        real(dp),       allocatable              :: heap_d2(:)
+        class(kd_tree),       intent(in)  :: self
+        real,                 intent(in)  :: features(:,:),query(:)
+        integer,              intent(in)  :: k
+        integer, allocatable, intent(out) :: neighbors(:)
+        real, allocatable,    intent(out) :: distances2(:)
+        integer, optional,    intent(in)  :: exclude
+        integer,  allocatable :: heap_ids(:)
+        real(dp), allocatable :: heap_d2(:)
         integer :: exclude_here,heap_size,visited
         call validate_query(self,features,query,k)
         exclude_here = 0
@@ -206,13 +206,13 @@ contains
     end subroutine query_kd_tree
 
     subroutine query_all_kd_tree( self, features, k, table, mean_nodes_visited )
-        class(kd_tree),  intent(in)            :: self
-        real,            intent(in)            :: features(:,:)
-        integer,         intent(in)            :: k
-        type(knn_table), intent(inout)         :: table
-        real,            optional, intent(out) :: mean_nodes_visited
-        integer,         allocatable           :: heap_ids(:)
-        real(dp),        allocatable           :: heap_d2(:)
+        class(kd_tree),  intent(in)    :: self
+        real,            intent(in)    :: features(:,:)
+        integer,         intent(in)    :: k
+        type(knn_table), intent(inout) :: table
+        real, optional,  intent(out)   :: mean_nodes_visited
+        integer,  allocatable :: heap_ids(:)
+        real(dp), allocatable :: heap_d2(:)
         integer         :: i,heap_size,visited
         integer(kind=8) :: total_visited
         if( any(shape(features)/=[self%ndim,self%npoints]) ) THROW_HARD('kd_tree query feature shape mismatch')
@@ -401,8 +401,8 @@ contains
 
     subroutine grow_nodes( self )
         class(kd_tree), intent(inout) :: self
-        integer,        allocatable   :: left(:),right(:),first(:),count(:),split_dim(:)
-        real,           allocatable   :: split_value(:)
+        integer, allocatable :: left(:),right(:),first(:),count(:),split_dim(:)
+        real,    allocatable :: split_value(:)
         integer :: old_capacity,new_capacity
         old_capacity = size(self%left)
         new_capacity = max(old_capacity+1,2*old_capacity)

@@ -67,9 +67,9 @@ contains
     subroutine simple_end( str, print_simple, verbose_exit, verbose_exit_fname )
         use simple_syslib, only: simple_touch
         use simple_string
-        character(len=*), intent(in)           :: str
-        type(string),     optional, intent(in) :: verbose_exit_fname
-        logical,          optional, intent(in) :: print_simple, verbose_exit
+        character(len=*),       intent(in) :: str
+        type(string), optional, intent(in) :: verbose_exit_fname
+        logical, optional,      intent(in) :: print_simple, verbose_exit
         type(string) :: exit_fname
         logical      :: pprint_simple
         ! pretty ending
@@ -166,7 +166,7 @@ contains
 
     subroutine swap_rv(a,b)
         real, dimension(:), intent(inout) :: a,b
-        real, dimension(size(a))          :: dum
+        real, dimension(size(a)) :: dum
         dum=a
         a=b
         b=dum
@@ -182,14 +182,14 @@ contains
 
     subroutine swap_cv(a,b)
         complex, dimension(:), intent(inout) :: a,b
-        complex, dimension(size(a))          :: dum
+        complex, dimension(size(a)) :: dum
         dum=a
         a=b
         b=dum
     end subroutine swap_cv
 
     subroutine swap_cm(a,b)
-        complex, dimension(:,:), intent(inout)  :: a,b
+        complex, dimension(:,:), intent(inout) :: a,b
         complex, dimension(size(a,1),size(a,2)) :: dum
         dum=a
         a=b
@@ -208,9 +208,9 @@ contains
     end subroutine masked_swap_rs
 
     subroutine masked_swap_rv(a,b,mask)
-        real,         dimension(:), intent(inout) :: a,b
+        real, dimension(:),         intent(inout) :: a,b
         logical(lgt), dimension(:), intent(in)    :: mask
-        real,         dimension(size(a))          :: swp
+        real, dimension(size(a)) :: swp
         where (mask)
             swp=a
             a=b
@@ -219,9 +219,9 @@ contains
     end subroutine masked_swap_rv
 
     subroutine masked_swap_rm(a,b,mask)
-        real,         dimension(:,:), intent(inout)  :: a,b
-        logical(lgt), dimension(:,:), intent(in)     :: mask
-        real,         dimension(size(a,1),size(a,2)) :: swp
+        real, dimension(:,:),         intent(inout) :: a,b
+        logical(lgt), dimension(:,:), intent(in)    :: mask
+        real, dimension(size(a,1),size(a,2)) :: swp
         where (mask)
             swp=a
             a=b

@@ -62,14 +62,14 @@ contains
     !! mate to lims3(1,2)), the margin rows below h = 0 to themselves and the rest to the sink; its fold lays the same
     !! values as the full accumulator's, word for word; the control (the mate row left out) differs
     subroutine test_half_accum()
-        type(image) :: wimg
         class(rec_lattice), allocatable :: lat
         complex,            allocatable :: full(:,:,:), half(:,:,:)
         real,               allocatable :: zf(:,:,:), zh(:,:,:), re(:,:,:), im(:,:,:)
         integer,            parameter   :: NTHR(4) = [1, 11, 16, 24]
         integer,            allocatable :: hrow_plant(:)
-        integer :: hm, it, irep, nthr0
-        logical :: l_same
+        type(image) :: wimg
+        integer     :: hm, it, irep, nthr0
+        logical     :: l_same
         allocate(lat)
         call lat%new_lattice(BOX, SMPD)
         hm = lat%lims3(1,2)
@@ -381,10 +381,10 @@ contains
 
     !> the packed transform of a random real volume on the padded lattice
     function random_lattice( lat ) result( cmat )
-        class(rec_lattice), intent(in)  :: lat
-        complex,            allocatable :: cmat(:,:,:)
+        class(rec_lattice), intent(in) :: lat
+        complex, allocatable :: cmat(:,:,:)
+        real,    allocatable :: r(:,:,:)
         type(image) :: vol
-        real, allocatable :: r(:,:,:)
         allocate(r(lat%boxpd,lat%boxpd,lat%boxpd))
         call random_number(r)
         call vol%new([lat%boxpd,lat%boxpd,lat%boxpd], SMPD)
@@ -396,12 +396,12 @@ contains
 
     !> the packed transform of a unit point at voxel offset off from the padded lattice's centre
     function point_lattice( lat, off ) result( cmat )
-        class(rec_lattice), intent(in)  :: lat
-        integer,            intent(in)  :: off(3)
-        complex,            allocatable :: cmat(:,:,:)
+        class(rec_lattice), intent(in) :: lat
+        integer,            intent(in) :: off(3)
+        complex, allocatable :: cmat(:,:,:)
+        real,    allocatable :: r(:,:,:)
         type(image) :: vol
-        real, allocatable :: r(:,:,:)
-        integer :: c
+        integer     :: c
         allocate(r(lat%boxpd,lat%boxpd,lat%boxpd), source=0.)
         c = lat%boxpd/2 + 1
         r(c+off(1), c+off(2), c+off(3)) = 1.
@@ -413,9 +413,9 @@ contains
     end function point_lattice
 
     function random_plane( lat ) result( q )
-        class(rec_lattice), intent(in)  :: lat
-        complex,            allocatable :: q(:,:)
-        real,               allocatable :: re(:,:), im(:,:)
+        class(rec_lattice), intent(in) :: lat
+        complex, allocatable :: q(:,:)
+        real,    allocatable :: re(:,:), im(:,:)
         integer :: h, k
         allocate(re(lat%lims2(1,1):lat%lims2(1,2), lat%lims2(2,1):lat%lims2(2,2)))
         allocate(im, mold=re)

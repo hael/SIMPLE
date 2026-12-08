@@ -99,11 +99,11 @@ contains
     !! except one pixel at 4 and one at 0, so the global mean is (62*2 + 4)/64 = 2 exactly, the gain 1
     !! on the plain pixels, 0.5 on the bright one and 0 on the dead one
     subroutine test_normalized_inverse_average_intensity()
-        integer, parameter :: NFRAMES = 4
+        integer, parameter   :: NFRAMES = 4
+        real,    allocatable :: gain(:,:,:)
         type(image) :: sum_img, gain_img
-        real, allocatable :: gain(:,:,:)
-        real    :: rmat(8,8,1), avg_value
-        logical :: plain(8,8)
+        real        :: rmat(8,8,1), avg_value
+        logical     :: plain(8,8)
         write(*,'(A)') 'test_normalized_inverse_average_intensity'
         rmat = 2. * real(NFRAMES)
         rmat(1,1,1) = 4. * real(NFRAMES)
@@ -195,10 +195,10 @@ contains
         character(len=2), parameter   :: MODES(5) = ['no', 'x ', 'y ', 'xy', 'yx']
         type(image),      allocatable :: frames(:)
         class(image),     allocatable :: gain
+        real,             allocatable :: actual(:,:,:)
         type(string) :: fname
         real         :: source_gain(NX,NY,1), source_frame(NX,NY,1), expected_gain(NX,NY,1)
-        real, allocatable :: actual(:,:,:)
-        integer :: i, j, iframe, imode, ix, iy, saved_log, scratch_log
+        integer      :: i, j, iframe, imode, ix, iy, saved_log, scratch_log
         write(*,'(A)') 'test_correct_gain_flipping'
         allocate(frames(NFRAMES_TEST), gain)
         fname = 'tmp_motion_gain_flip_input.mrc'
@@ -266,9 +266,9 @@ contains
         integer,      intent(in) :: ldim(3)
         real,         intent(in) :: smpd
         real,         intent(in) :: frame_values(:)
-        type(image) :: frame
         real, allocatable :: rmat(:,:,:)
-        integer :: iframe
+        type(image) :: frame
+        integer     :: iframe
 
         call frame%new(ldim, smpd, wthreads=.false.)
         allocate(rmat(ldim(1),ldim(2),1))
@@ -287,9 +287,9 @@ contains
         type(string), intent(in) :: fname
         integer,      intent(in) :: ldim(3)
         real,         intent(in) :: smpd
-        type(image) :: img
         real, allocatable :: rmat(:,:,:)
-        integer :: i, j
+        type(image) :: img
+        integer     :: i, j
 
         call img%new(ldim, smpd, wthreads=.false.)
         allocate(rmat(ldim(1),ldim(2),1))
@@ -309,7 +309,7 @@ contains
         type(image), intent(inout) :: img
         integer,     intent(in)    :: ldim(3)
         real,        intent(in)    :: smpd, val
-        real,        allocatable   :: rmat(:,:,:)
+        real, allocatable :: rmat(:,:,:)
 
         call img%new(ldim, smpd, wthreads=.false.)
         allocate(rmat(ldim(1),ldim(2),1))

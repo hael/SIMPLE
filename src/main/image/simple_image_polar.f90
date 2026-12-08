@@ -22,10 +22,10 @@ contains
     module subroutine memoize4polarize( self, pdim )
         class(image), intent(in) :: self    !< instance
         integer,      intent(in) :: pdim(3) !< pftsz,kfrom,kto
-        type(kbinterpol) :: kbwin !< KB kernel object
         real, allocatable :: wx(:), wy(:), sinang(:), negcosang(:)
-        real    :: x, y, dang
-        integer :: win_lo(2), lims(2,3), i, k, l, m, ind, wdim, iwinsz
+        type(kbinterpol) :: kbwin !< KB kernel object
+        real             :: x, y, dang
+        integer          :: win_lo(2), lims(2,3), i, k, l, m, ind, wdim, iwinsz
         if( polar_memo_valid(self, pdim, POLMEM_NORMAL) ) return
         if( OMP_IN_PARALLEL() ) THROW_HARD('no polarizer memo inside an OpenMP region; memoize4polarize')
         call clear_polar_memo
@@ -82,10 +82,10 @@ contains
     module subroutine memoize4polarize_oversamp( self, pdim )
         class(image), intent(in) :: self
         integer,      intent(in) :: pdim(3)
-        type(kbinterpol) :: kbwin
         real, allocatable :: wx(:), wy(:), sinang(:), negcosang(:)
-        real    :: xpd, ypd, dang
-        integer :: win_lo(2), lims(2,3), i, k, l, m, ind, pf, wdim, iwinsz
+        type(kbinterpol) :: kbwin
+        real             :: xpd, ypd, dang
+        integer          :: win_lo(2), lims(2,3), i, k, l, m, ind, pf, wdim, iwinsz
         if( polar_memo_valid(self, pdim, POLMEM_OVERSAMP) ) return
         if( OMP_IN_PARALLEL() ) THROW_HARD('no polarizer memo inside an OpenMP region; memoize4polarize_oversamp')
         call clear_polar_memo

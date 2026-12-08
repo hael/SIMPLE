@@ -93,8 +93,8 @@ abstract interface
 
     function endmsg_interface(self) result(msg)
         import :: gen_pspecs_and_thumbs_strategy
-        class(gen_pspecs_and_thumbs_strategy), intent(in)  :: self
-        character(len=:),                      allocatable :: msg
+        class(gen_pspecs_and_thumbs_strategy), intent(in) :: self
+        character(len=:), allocatable :: msg
     end function endmsg_interface
 end interface
 
@@ -105,7 +105,7 @@ contains
     ! --------------------------------------------------------------------
 
     function create_gen_pspecs_and_thumbs_strategy(cline) result(strategy)
-        class(cmdline),                        intent(in)  :: cline
+        class(cmdline), intent(in) :: cline
         class(gen_pspecs_and_thumbs_strategy), allocatable :: strategy
         logical :: is_master
         ! Master heuristic: nparts defined, but no explicit worker range/part.
@@ -207,8 +207,8 @@ contains
     end subroutine inmem_cleanup
 
     function inmem_end_message(self) result(msg)
-        class(gen_pspecs_and_thumbs_inmem_strategy), intent(in)  :: self
-        character(len=:),                            allocatable :: msg
+        class(gen_pspecs_and_thumbs_inmem_strategy), intent(in) :: self
+        character(len=:), allocatable :: msg
         msg = '**** SIMPLE_GEN_PSPECS_AND_THUMBS NORMAL STOP ****'
     end function inmem_end_message
 
@@ -278,8 +278,8 @@ contains
     end subroutine distr_cleanup
 
     function distr_end_message(self) result(msg)
-        class(gen_pspecs_and_thumbs_distr_strategy), intent(in)  :: self
-        character(len=:),                            allocatable :: msg
+        class(gen_pspecs_and_thumbs_distr_strategy), intent(in) :: self
+        character(len=:), allocatable :: msg
         msg = '**** SIMPLE_DISTR_GEN_PSPECS_AND_THUMBS NORMAL STOP ****'
     end function distr_end_message
 

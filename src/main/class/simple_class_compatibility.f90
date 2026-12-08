@@ -44,8 +44,8 @@ real,    parameter :: QHIGH_GRID(NQ)             = [0.85, 0.90, 0.95]           
 
 type :: support_model_training_set
     ! Per-training-batch Feret bounds extracted from selected class averages.
-    real,    allocatable :: min_dim(:)
-    real,    allocatable :: max_dim(:)
+    real, allocatable :: min_dim(:)
+    real, allocatable :: max_dim(:)
 end type support_model_training_set
 
 type :: support_model_metrics
@@ -81,7 +81,7 @@ end type support_model
 
 type :: class_compatibility
     private
-    type(support_model) :: support_model        ! Internal support model used by infer() via apply_support_model().
+    type(support_model) :: support_model ! Internal support model used by infer() via apply_support_model().
 
 contains
     procedure, public  :: new
@@ -182,8 +182,8 @@ contains
     subroutine train_1( self, spproj )
         class(class_compatibility), intent(inout) :: self
         type(sp_project),           intent(inout) :: spproj
-        type(image),                allocatable   :: imgs(:)
-        integer,                    allocatable   :: states(:)
+        type(image), allocatable :: imgs(:)
+        integer,     allocatable :: states(:)
         imgs   = read_cavgs_into_imgarr(spproj)
         states = spproj%os_cls2D%get_all_asint('state')
         call self%new_support_training_set(imgs, states)
@@ -195,8 +195,8 @@ contains
     subroutine train_2( self, refs )
         class(class_compatibility), intent(inout) :: self
         type(string),               intent(in)    :: refs
-        type(image),                allocatable   :: imgs(:)
-        integer,                    allocatable   :: states(:)
+        type(image), allocatable :: imgs(:)
+        integer,     allocatable :: states(:)
         imgs = read_stk_into_imgarr(refs)
         allocate(states(size(imgs)), source=1)
         call self%new_support_training_set(imgs, states)
@@ -212,8 +212,8 @@ contains
     subroutine infer( self, spproj )
         class(class_compatibility), intent(inout) :: self
         type(sp_project),           intent(inout) :: spproj
-        type(image),                allocatable   :: imgs(:)
-        integer,                    allocatable   :: states(:)
+        type(image), allocatable :: imgs(:)
+        integer,     allocatable :: states(:)
         integer :: iimg
         real    :: min_dim, max_dim
         imgs   = read_cavgs_into_imgarr(spproj)
@@ -238,9 +238,9 @@ contains
         class(class_compatibility), intent(inout) :: self
         type(image),                intent(in)    :: imgs(:)
         integer,                    intent(in)    :: states(:)
-        type(support_model_training_set) :: new_set
         type(support_model_training_set), allocatable :: tmp(:)
-        integer :: nset, iimg, idx
+        type(support_model_training_set) :: new_set
+        integer                          :: nset, iimg, idx
         if( size(imgs) /= size(states) ) THROW_HARD('class_compatibility: training set size mismatch')
         nset = count(states > 0)
         if( nset < 3 ) then
@@ -271,8 +271,8 @@ contains
         class(class_compatibility), intent(inout) :: self
         type(image),                intent(in)    :: img
         real,                       intent(out)   :: min_dim, max_dim
-        integer,                    allocatable   :: cc_sizes(:)
-        real,                       allocatable   :: weight_vals(:,:,:)
+        integer, allocatable :: cc_sizes(:)
+        real,    allocatable :: weight_vals(:,:,:)
         type(image)     :: img_loc
         type(image_bin) :: mask_loc, cc_img
         integer         :: imorph, nx, ny, i, j
@@ -378,9 +378,9 @@ contains
     ! Fit latent support-model axes (c <= b <= a) from cached training batches.
     subroutine update_support_model( self )
         class(class_compatibility), intent(inout) :: self
-        integer,                    allocatable   :: batch_id(:), batch_counts(:)
-        real,                       allocatable   :: mins(:), maxs(:), cands(:), mins_sup(:), maxs_sup(:), w_sup(:), sample_weights(:)
-        logical,                    allocatable   :: tmp_support(:), support_cur(:)
+        integer, allocatable :: batch_id(:), batch_counts(:)
+        real,    allocatable :: mins(:), maxs(:), cands(:), mins_sup(:), maxs_sup(:), w_sup(:), sample_weights(:)
+        logical, allocatable :: tmp_support(:), support_cur(:)
         integer :: nn, i, j, k, best_count
         integer :: ir, iq, jq, final_count, best_final_count
         integer :: nset, ntot, idx, nbatches
@@ -635,8 +635,8 @@ contains
 
         ! Return the nearest-rank percentile of a real-valued vector.
         real function percentile_real(arr, q) result(pval)
-            real, intent(in)  :: arr(:)
-            real, intent(in)  :: q
+            real, intent(in) :: arr(:)
+            real, intent(in) :: q
             real, allocatable :: sorted(:)
             integer :: nvals, idx_local
 
@@ -658,9 +658,9 @@ contains
 
         ! Return the weighted nearest-rank percentile of a real-valued vector.
         real function percentile_weighted_real(arr, warr, q) result(pval)
-            real, intent(in)  :: arr(:)
-            real, intent(in)  :: warr(:)
-            real, intent(in)  :: q
+            real, intent(in) :: arr(:)
+            real, intent(in) :: warr(:)
+            real, intent(in) :: q
             real, allocatable :: sorted(:), wsorted(:)
             real    :: wtot, wacc, qtarget, wtmp
             integer :: nvals, ia, ib, kk

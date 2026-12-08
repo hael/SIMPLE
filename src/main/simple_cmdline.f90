@@ -66,9 +66,9 @@ contains
     !> \brief for parsing the command line arguments passed as key=val
     subroutine parse( self )
         class(cmdline), intent(inout) :: self
-        type(string),   allocatable   :: keys_required(:), defined_keys(:)
-        type(args) :: allowed_args
-        type(ui_program), pointer :: ptr2prg => null()
+        type(string),     allocatable :: keys_required(:), defined_keys(:)
+        type(ui_program), pointer     :: ptr2prg => null()
+        type(args)                 :: allowed_args
         type(string)               :: prgname, exec_cmd_ui, executable
         character(len=XLONGSTRLEN) :: arg
         integer                    :: i, cmdstat, cmdlen, ikey, pos, nargs_required, sz_keys_req
@@ -205,12 +205,12 @@ contains
     !> \brief for parsing the command line arguments passed as key=val
     subroutine parse_private( self )
         class(cmdline), intent(inout) :: self
-        type(string),   allocatable   :: keys_required(:), defined_keys(:)
+        type(string),     allocatable :: keys_required(:), defined_keys(:)
+        type(ui_program), pointer     :: ptr2prg => null()
         type(args)                 :: allowed_args
         character(len=XLONGSTRLEN) :: arg
-        type(ui_program), pointer :: ptr2prg => null()
-        integer :: i, ikey, pos, cmdstat, cmdlen, sz_keys_req, nargs_required
-        logical :: skip_required_keys
+        integer                    :: i, ikey, pos, cmdstat, cmdlen, sz_keys_req, nargs_required
+        logical                    :: skip_required_keys
         ! parse command line
         self%argcnt = command_argument_count()
         call get_command(self%entire_line)
@@ -308,12 +308,12 @@ contains
     subroutine parse_private_line( self, line )
         class(cmdline),   intent(inout) :: self
         character(len=*), intent(in)    :: line
-        type(string),     allocatable   :: keys_required(:), defined_keys(:)
+        type(string),     allocatable :: keys_required(:), defined_keys(:)
+        type(ui_program), pointer     :: ptr2prg => null()
         type(args)                 :: allowed_args
         character(len=XLONGSTRLEN) :: arg(MAX_CMDARGS)
-        type(ui_program), pointer :: ptr2prg => null()
-        integer :: i, ikey, pos, sz_keys_req, nargs_required
-        logical :: skip_required_keys
+        integer                    :: i, ikey, pos, sz_keys_req, nargs_required
+        logical                    :: skip_required_keys
         call self%kill
         self%entire_line = adjustl(trim(line))
         cmdline_glob     = trim(self%entire_line)
@@ -398,7 +398,7 @@ contains
         integer,          intent(in)    :: i
         character(len=*), intent(in)    :: arg
         class(args),      intent(in)    :: allowed_args
-        character(len=:), allocatable   :: form
+        character(len=:), allocatable :: form
         real(kind=dp) :: rval
         integer       :: pos1, io_stat, ival
         pos1 = index(arg, '=') ! position of '='
@@ -568,7 +568,7 @@ contains
     subroutine set_from_text( self, key, val )
         class(cmdline),   intent(inout) :: self
         character(len=*), intent(in)    :: key, val
-        character(len=:), allocatable   :: form
+        character(len=:), allocatable :: form
         real(kind=dp) :: rval
         integer       :: ival, io_stat
         call str2format(val, form, rval, ival)
@@ -631,7 +631,7 @@ contains
     !> \brief  for checking that the passed array of keys are present in the struct
     subroutine check( self )
         class(cmdline), intent(inout) :: self
-        logical,        allocatable   :: cmderr(:)
+        logical, allocatable :: cmderr(:)
         integer               :: i, nstates
         character(len=STDLEN) :: str
         logical               :: vol_defined
@@ -747,8 +747,8 @@ contains
     end function  get_argcnt
     !> \brief for getting the keys
     function get_keys( self ) result( keys )
-        class(cmdline), intent(in)  :: self
-        type(string),   allocatable :: keys(:)
+        class(cmdline), intent(in) :: self
+        type(string), allocatable :: keys(:)
         integer :: i
         if( self%argcnt > 0 )then
             allocate(keys(self%argcnt))
@@ -809,9 +809,9 @@ contains
 
     !> \brief for generating a job description (prg overrides prg in cline)
     subroutine gen_job_descr( self, hash, prg )
-        class(cmdline), intent(in)           :: self
-        class(chash),   intent(inout)        :: hash
-        class(string),  optional, intent(in) :: prg
+        class(cmdline),          intent(in)    :: self
+        class(chash),            intent(inout) :: hash
+        class(string), optional, intent(in)    :: prg
         integer :: i
         call hash%new(MAX_CMDARGS)
         do i=1,self%argcnt

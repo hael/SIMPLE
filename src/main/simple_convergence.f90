@@ -53,11 +53,11 @@ type convergence
     real, allocatable  :: res143_hist_s(:,:)          !< (2, nstates) per state FSC=0.143
     ! the state readout of the probabilistic assignment's joint draw over states and directions (set_state_readout),
     ! written to STATS_FILE by the next check_conv3D and cleared there
-    logical           :: l_state_readout        = .false.
-    real              :: state_neff_draw        = 0. !< mean effective number of states at the draw's factor
-    real              :: state_neff_phys        = 0. !< the same at factor 1
-    real              :: state_mode_frac        = 0. !< fraction of the draws in the row mode's state
-    real, allocatable :: state_mass_unref(:)         !< per state its block's tempered mass share on unrefined entries (< 0: none)
+    logical           :: l_state_readout = .false.
+    real              :: state_neff_draw = 0. !< mean effective number of states at the draw's factor
+    real              :: state_neff_phys = 0. !< the same at factor 1
+    real              :: state_mode_frac = 0. !< fraction of the draws in the row mode's state
+    real, allocatable :: state_mass_unref(:)  !< per state its block's tempered mass share on unrefined entries (< 0: none)
   contains
     procedure          :: check_conv2D
     procedure, nopass  :: print_verdict
@@ -106,10 +106,10 @@ contains
         class(oris),        intent(inout) :: os
         integer,            intent(in)    :: ncls
         real,               intent(in)    :: msk
-        type(oris)   :: ostats
-        type(string) :: s_ratio, cont_ratio, numstr
         real,    allocatable :: updatecnts(:), states(:), scores(:), sampled(:)
         logical, allocatable :: mask(:)
+        type(oris)        :: ostats
+        type(string)      :: s_ratio, cont_ratio, numstr
         character(len=96) :: beta_str
         integer           :: n, nptcls, nsampled, nactive
         real              :: overlap_lim, fracsrch_lim, realized_update_frac
@@ -331,13 +331,13 @@ contains
         class(cmdline),     intent(inout) :: cline
         class(oris),        intent(inout) :: os
         real,               intent(in)    :: msk
-        type(oris)         :: ostats
-        type(string)       :: s_ratio, cont_ratio
-        type(stats_struct) :: res_state, res05_state
         real,    allocatable :: state_mi_joint(:), statepops(:), updatecnts(:), states(:), scores(:), sampled(:)
         real,    allocatable :: res_state_avg(:), res05_state_avg(:), state_update_fracs(:)
         logical, allocatable :: mask(:), state_mask(:)
         integer, allocatable :: state_samples(:)
+        type(oris)                                                           :: ostats
+        type(string)                                                         :: s_ratio, cont_ratio
+        type(stats_struct)                                                   :: res_state, res05_state
         real                                                                 :: min_state_mi_joint, overlap_lim, fracsrch_lim, trail_rec_ufrac
         real                                                                 :: percen_sampled, percen_updated, percen_avg, sampled_lb
         type(string)                                                         :: numstr
@@ -951,7 +951,7 @@ contains
         real,               intent(in)  :: res05_states(:), res143_states(:)
         logical,            intent(in)  :: l_margin
         logical,            intent(out) :: l_checked
-        real,               allocatable :: prev05(:), prev143(:)
+        real, allocatable :: prev05(:), prev143(:)
         real    :: prev05_2, prev143_2
         integer :: s
         logical :: l_flat
@@ -1042,8 +1042,8 @@ contains
         class(oris),        intent(inout) :: os
         logical,            intent(in)    :: mask(:)
         real,               intent(in)    :: states(:), sampled(:)
-        real,               allocatable   :: status(:), dist(:), dist_inpl(:), shincarg(:)
-        logical,            allocatable   :: stable(:)
+        real,    allocatable :: status(:), dist(:), dist_inpl(:), shincarg(:)
+        logical, allocatable :: stable(:)
         real    :: frac, frac_min, coverage
         integer :: i, istate, n, nstate, nactive, generation
         logical :: l_pass
@@ -1109,7 +1109,7 @@ contains
         class(oris),        intent(inout) :: os
         logical,            intent(in)    :: mask(:)
         logical,            intent(out)   :: available
-        real,               allocatable   :: attempted(:), improved(:)
+        real, allocatable :: attempted(:), improved(:)
         integer :: nimproved
 
         self%cont_inpl_improved_pct = 0.
@@ -1156,7 +1156,7 @@ contains
         class(oris),        intent(inout) :: os
         logical,            intent(in)    :: mask(:)
         logical,            intent(out)   :: available
-        real,               allocatable   :: improved(:)
+        real, allocatable :: improved(:)
         self%pose_cont_improved_pct = 0.
         self%pose_cont_attempts     = count(mask)
         available                  = .true.
@@ -1172,11 +1172,11 @@ contains
         class(convergence), intent(in) :: self
         class(parameters),  intent(in) :: params
         class(oris),        intent(in) :: ostats
-        type(oris)   :: os_prev, os
-        type(string) :: fname
         real, allocatable :: iter(:), inpl_dist(:), proj_dist(:)
         real, allocatable :: score(:), proj_overlap(:)
-        integer :: i,nl
+        type(oris)   :: os_prev, os
+        type(string) :: fname
+        integer      :: i,nl
         if( trim(params%iterstats).ne.'yes' ) return
         fname = ITERSTATS_FILE
         if( file_exists(fname) )then
@@ -1215,20 +1215,20 @@ contains
     subroutine plot_projdirs( self, params, os_in, ptcl_mask )
         use CPlot2D_wrapper_module
         use simple_parameters, only: parameters
-        class(convergence), intent(in)              :: self
-        class(parameters),  intent(in)              :: params
-        class(oris),        intent(inout)           :: os_in
-        logical,            allocatable, intent(in) :: ptcl_mask(:)
+        class(convergence),   intent(in)    :: self
+        class(parameters),    intent(in)    :: params
+        class(oris),          intent(inout) :: os_in
+        logical, allocatable, intent(in)    :: ptcl_mask(:)
+        real,    allocatable :: phi(:), psi(:), logpops(:)
+        integer, allocatable :: pops(:), projs(:), inds(:)
         type(string)          :: title
         type(CPlot2D_type)    :: figure
         type(CDataSet_type)   :: center, axis
         type(CDataPoint_type) :: p
         type(oris)            :: os
         type(string)          :: fname_eps, fname_pdf, ps2pdf_cmd
-        real,    allocatable :: phi(:), psi(:), logpops(:)
-        integer, allocatable :: pops(:), projs(:), inds(:)
-        real(dp) :: color, x,y, sz
-        integer  :: iptcl, nptcls, nprojs, proj, l, iostat, ind
+        real(dp)              :: color, x,y, sz
+        integer               :: iptcl, nptcls, nprojs, proj, l, iostat, ind
         if( trim(params%iterstats).ne.'yes' ) return
         nptcls = size(ptcl_mask)
         projs  = nint(os_in%get_all('proj'))

@@ -395,7 +395,7 @@ end subroutine test_stencil_switch
 pure subroutine ideal_kb_reference(x, value, derivative)
     real(dp), intent(in)  :: x
     real(dp), intent(out) :: value, derivative
-    integer,  parameter   :: REFERENCE_DEGREE = 40
+    integer, parameter :: REFERENCE_DEGREE = 40
     real(dp) :: coeff(0:REFERENCE_DEGREE), dpdu, p, scale, u, width
     integer  :: k
 
@@ -454,9 +454,9 @@ end subroutine run_neutral_extract
 
 !> Verify exact centered indices and the embed/crop adjoint pair.
 subroutine test_centered_embed_crop()
-    real :: native(BOX, BOX, BOX), arbitrary_padded(BOXPD, BOXPD, BOXPD)
     real, allocatable :: legacy_crop(:, :, :), legacy_embed(:, :, :)
     real, allocatable :: neutral_crop(:, :, :), neutral_embed(:, :, :)
+    real    :: native(BOX, BOX, BOX), arbitrary_padded(BOXPD, BOXPD, BOXPD)
     integer :: i, j, k
 
     do k = 1, BOX
@@ -492,13 +492,13 @@ end subroutine test_centered_embed_crop
 !> Verify padded-period native factors and the PCG 3-D envelope (build_env's: the lattice's
 !! deposition envelope normalised at the centre, its inverse the product of the inverse factors).
 subroutine test_centered_crop_envelope()
-    type(kbinterpol) :: kbwin
     class(rec_lattice), allocatable :: lat
     real,               allocatable :: env_padded(:), inv1d(:), legacy_inv1d(:)
     real,               allocatable :: legacy_env3(:, :, :), legacy_invenv3(:, :, :)
     real,               allocatable :: rec_env(:, :, :), rec_invenv(:, :, :)
-    real    :: center_value, max_env_error, max_factor_error, max_invenv_error
-    integer :: i, j, k, offset
+    type(kbinterpol) :: kbwin
+    real             :: center_value, max_env_error, max_factor_error, max_invenv_error
+    integer          :: i, j, k, offset
 
     kbwin = kbinterpol(KBWINSZ, KBALPHA)
     call kb_stencil_envelope_1d(kbwin, BOXPD, env_padded)
@@ -604,10 +604,10 @@ end subroutine test_packed_gathers
 
 !> Verify the neutral extraction against old code.
 subroutine test_native_plane_extraction()
+    complex, allocatable :: legacy_plane(:, :), neutral_plane(:, :)
     type(image) :: img2d
     real        :: pixels(BOX, BOX, 1)
-    complex, allocatable :: legacy_plane(:, :), neutral_plane(:, :)
-    integer :: i, j, lims2(2, 2), sqlp
+    integer     :: i, j, lims2(2, 2), sqlp
 
     do j = 1, BOX
         do i = 1, BOX
@@ -632,9 +632,9 @@ end subroutine test_native_plane_extraction
 
 !> Pre-extraction centered embedding retained as a direct comparison oracle.
 function legacy_center_embed(native, padded_box) result(padded)
-    real,    intent(in)  :: native(:, :, :)
-    integer, intent(in)  :: padded_box
-    real,    allocatable :: padded(:, :, :)
+    real,    intent(in) :: native(:, :, :)
+    integer, intent(in) :: padded_box
+    real, allocatable :: padded(:, :, :)
     integer :: native_box, offset
     native_box = size(native, 1)
     offset = (padded_box - native_box)/2
@@ -645,9 +645,9 @@ end function legacy_center_embed
 
 !> Pre-extraction centered crop retained as a direct comparison oracle.
 function legacy_center_crop(padded, native_box) result(native)
-    real,    intent(in)  :: padded(:, :, :)
-    integer, intent(in)  :: native_box
-    real,    allocatable :: native(:, :, :)
+    real,    intent(in) :: padded(:, :, :)
+    integer, intent(in) :: native_box
+    real, allocatable :: native(:, :, :)
     integer :: offset
     offset = (size(padded, 1) - native_box)/2
     allocate (native(native_box, native_box, native_box), &

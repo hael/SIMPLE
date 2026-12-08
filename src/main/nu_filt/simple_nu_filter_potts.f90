@@ -9,11 +9,11 @@ contains
         real,                        intent(in)    :: beta
         integer(kind=NU_LABEL_KIND), intent(inout) :: candmap(:,:,:)
         integer,                     intent(in)    :: n_candidates
+        integer(kind=NU_LABEL_KIND), allocatable :: cap(:,:,:)
+        integer,                     allocatable :: color_vox(:), color_offsets(:)
         integer :: iter, color, i, j, k, imask, icand, cur_icand, best_icand, n_full(3,NU_LABEL_SMOOTH_NNEIGH), nsz
         integer :: nchanged, n_base, ivox
         real    :: e, best_e, site_energy
-        integer(kind=NU_LABEL_KIND), allocatable :: cap(:,:,:)
-        integer,                     allocatable :: color_vox(:), color_offsets(:)
         if( n_candidates < 2 ) return
         if( .not. allocated(candidate_coords) ) THROW_HARD('candidate_coords not allocated; refine_nu_candidate_map_ordered_labels')
         if( size(candidate_coords) < n_candidates ) &

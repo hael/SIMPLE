@@ -60,37 +60,37 @@ private
 
 type :: stream_master_meta_store
     ! preprocessing
-    type(gui_metadata_stream_preprocess)            :: preprocess
-    type(gui_metadata_micrograph),      allocatable :: preprocess_micrographs(:)
-    type(gui_metadata_histogram),       allocatable :: preprocess_histograms(:) ! astigmatism, CTF resolution, ice fraction
-    type(gui_metadata_timeplot),        allocatable :: preprocess_timeplots(:)  ! astigmatism, CTF resolution, defocus, rate
+    type(gui_metadata_stream_preprocess)       :: preprocess
+    type(gui_metadata_micrograph), allocatable :: preprocess_micrographs(:)
+    type(gui_metadata_histogram), allocatable  :: preprocess_histograms(:) ! astigmatism, CTF resolution, ice fraction
+    type(gui_metadata_timeplot), allocatable   :: preprocess_timeplots(:)  ! astigmatism, CTF resolution, defocus, rate
     ! optics assignment
-    type(gui_metadata_stream_optics_assignment)     :: optics_assignment
-    type(gui_metadata_optics_group),    allocatable :: optics_groups(:)
+    type(gui_metadata_stream_optics_assignment)  :: optics_assignment
+    type(gui_metadata_optics_group), allocatable :: optics_groups(:)
     ! initial analysis: picking and initial analysis
-    type(gui_metadata_stream_picking)                      :: initial_picking
-    type(gui_metadata_micrograph),      allocatable        :: initial_picking_micrographs(:)
-    type(gui_metadata_stream_initial_analysis)             :: initial_analysis
-    type(gui_metadata_cavg2D),          allocatable        :: initial_analysis_cavgs(:), initial_analysis_final_cavgs(:)
-    type(gui_metadata_vol3D)                               :: initial_analysis_vol3D
+    type(gui_metadata_stream_picking)          :: initial_picking
+    type(gui_metadata_micrograph), allocatable :: initial_picking_micrographs(:)
+    type(gui_metadata_stream_initial_analysis) :: initial_analysis
+    type(gui_metadata_cavg2D), allocatable     :: initial_analysis_cavgs(:), initial_analysis_final_cavgs(:)
+    type(gui_metadata_vol3D)                   :: initial_analysis_vol3D
     ! reference picking
-    type(gui_metadata_stream_picking)               :: reference_picking
-    type(gui_metadata_micrograph),      allocatable :: reference_picking_micrographs(:)
-    type(gui_metadata_cavg2D),          allocatable :: reference_picking_cavgs(:)
+    type(gui_metadata_stream_picking)          :: reference_picking
+    type(gui_metadata_micrograph), allocatable :: reference_picking_micrographs(:)
+    type(gui_metadata_cavg2D), allocatable     :: reference_picking_cavgs(:)
     ! particle sieving; no stage sends reference class averages, which the assembler takes
-    type(gui_metadata_stream_particle_sieving)      :: particle_sieving
-    type(gui_metadata_cavg2D),          allocatable :: particle_sieving_cavgs(:), particle_sieving_ref_cavgs(:)
+    type(gui_metadata_stream_particle_sieving) :: particle_sieving
+    type(gui_metadata_cavg2D), allocatable     :: particle_sieving_cavgs(:), particle_sieving_ref_cavgs(:)
     ! pool 2D
-    type(gui_metadata_stream_pool2D)                :: pool2D
-    type(gui_metadata_cavg2D),          allocatable :: pool2D_cavgs(:)
-    type(gui_metadata_stream_snapshot)              :: pool2D_snapshot
-    type(gui_metadata_cavg2D),          allocatable :: pool2D_snapshot_cavgs(:)
+    type(gui_metadata_stream_pool2D)       :: pool2D
+    type(gui_metadata_cavg2D), allocatable :: pool2D_cavgs(:)
+    type(gui_metadata_stream_snapshot)     :: pool2D_snapshot
+    type(gui_metadata_cavg2D), allocatable :: pool2D_snapshot_cavgs(:)
     ! multistate 3D
-    type(gui_metadata_stream_solve3D_multistate)    :: solve3D
-    type(gui_metadata_vol3D),           allocatable :: solve3D_vols(:)
-    type(gui_metadata_cavg2D),          allocatable :: solve3D_reprojtiles(:)
-    type(gui_metadata_stream_snapshot)              :: solve3D_snapshot
-    logical                                         :: l_exists = .false.
+    type(gui_metadata_stream_solve3D_multistate) :: solve3D
+    type(gui_metadata_vol3D), allocatable        :: solve3D_vols(:)
+    type(gui_metadata_cavg2D), allocatable       :: solve3D_reprojtiles(:)
+    type(gui_metadata_stream_snapshot)           :: solve3D_snapshot
+    logical                                      :: l_exists = .false.
 contains
     procedure :: new
     procedure :: store
@@ -322,8 +322,8 @@ contains
 
     subroutine place_micrograph( arr, buffer, meta_type )
         type(gui_metadata_micrograph), allocatable, intent(inout) :: arr(:)
-        character(len=*),              intent(in)                 :: buffer
-        integer,                       intent(in)                 :: meta_type
+        character(len=*),                           intent(in)    :: buffer
+        integer,                                    intent(in)    :: meta_type
         type(gui_metadata_micrograph) :: item
         integer                       :: i
         if( .not. frame_fits(buffer, sizeof(item), meta_type) ) return
@@ -343,8 +343,8 @@ contains
 
     subroutine place_optics_group( arr, buffer, meta_type )
         type(gui_metadata_optics_group), allocatable, intent(inout) :: arr(:)
-        character(len=*),                intent(in)                 :: buffer
-        integer,                         intent(in)                 :: meta_type
+        character(len=*),                             intent(in)    :: buffer
+        integer,                                      intent(in)    :: meta_type
         type(gui_metadata_optics_group) :: item
         integer                         :: i
         if( .not. frame_fits(buffer, sizeof(item), meta_type) ) return
@@ -364,8 +364,8 @@ contains
 
     subroutine place_cavg2D( arr, buffer, meta_type )
         type(gui_metadata_cavg2D), allocatable, intent(inout) :: arr(:)
-        character(len=*),          intent(in)                 :: buffer
-        integer,                   intent(in)                 :: meta_type
+        character(len=*),                       intent(in)    :: buffer
+        integer,                                intent(in)    :: meta_type
         type(gui_metadata_cavg2D) :: item
         integer                   :: i
         if( .not. frame_fits(buffer, sizeof(item), meta_type) ) return
@@ -387,8 +387,8 @@ contains
     ! so the allocatable component arrives unallocated.
     subroutine place_vol3D( arr, buffer, meta_type )
         type(gui_metadata_vol3D), allocatable, intent(inout) :: arr(:)
-        character(len=*),         intent(in)                 :: buffer
-        integer,                  intent(in)                 :: meta_type
+        character(len=*),                      intent(in)    :: buffer
+        integer,                               intent(in)    :: meta_type
         type(gui_metadata_vol3D) :: item
         integer                  :: i
         if( .not. frame_fits(buffer, sizeof(item), meta_type) ) return
@@ -417,10 +417,10 @@ contains
     ! wrong length into a type with an allocatable component would leave it undefined.
     logical function frame_fits( buffer, nbytes, meta_type )
         use, intrinsic :: iso_c_binding, only: c_size_t
-        character(len=*),  intent(in)  :: buffer
-        integer(c_size_t), intent(in)  :: nbytes
-        integer,           intent(in)  :: meta_type
-        character(len=:),  allocatable :: warning
+        character(len=*),  intent(in) :: buffer
+        integer(c_size_t), intent(in) :: nbytes
+        integer,           intent(in) :: meta_type
+        character(len=:), allocatable :: warning
         frame_fits = int(len(buffer), c_size_t) == nbytes
         if( frame_fits ) return
         warning = 'a GUI message of type '//int2str(meta_type)//' with '//int2str(len(buffer))//&

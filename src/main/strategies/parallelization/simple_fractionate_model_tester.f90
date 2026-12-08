@@ -19,13 +19,13 @@ contains
         class(parameters),           allocatable :: params
         class(sp_project),           allocatable :: project
         class(dose_series_manifest), allocatable :: manifest
+        integer,                     allocatable :: rows(:), halves(:), pinds(:)
         type(string) :: cwd, root, model1, model2, message, even, odd
-        integer, allocatable :: rows(:), halves(:), pinds(:)
-        integer  :: nfail0, i, a, b, nselected
-        integer  :: ranges(2,2)
-        real(dp) :: dlo, dhi, smpd, kv
-        integer  :: box
-        logical  :: ok
+        integer      :: nfail0, i, a, b, nselected
+        integer      :: ranges(2,2)
+        real(dp)     :: dlo, dhi, smpd, kv
+        integer      :: box
+        logical      :: ok
         nfail0 = tests_failed
         call enter_fixture('fraction_dose_metadata', cwd, root)
         allocate(params, project, manifest)
@@ -133,17 +133,17 @@ contains
     end subroutine run_all_fractionate_model_tests
 
     subroutine test_partition_after_mic_cleanup( root )
-        type(string),                            intent(in)  :: root
+        type(string), intent(in) :: root
         integer,                                 parameter   :: BOX = 32, NFRAMES = 3
         class(fractionate_model_distr_strategy), allocatable :: master
         class(fractionate_model_inmem_strategy), allocatable :: worker
         class(parameters),                       allocatable :: params
         class(sp_project),                       allocatable :: project
         class(cmdline),                          allocatable :: cline
+        character(len=:),                        allocatable :: saved_worker_projfile
         type(string) :: projfile, saved_cwd, movie, model, partfile, stack
-        character(len=:), allocatable :: saved_worker_projfile
-        integer :: i, saved_part, ldim(3), nimages
-        logical :: saved_is_worker
+        integer      :: i, saved_part, ldim(3), nimages
+        logical      :: saved_is_worker
         write(*,'(A)') 'test_partition_after_mic_cleanup'
         allocate(master, worker, params, project, cline)
         saved_cwd = CWD_GLOB
@@ -252,8 +252,8 @@ contains
     end subroutine test_partition_after_mic_cleanup
 
     subroutine write_partition_movie( movie, model_file, nframes )
-        type(string),        intent(in)  :: movie, model_file
-        integer,             intent(in)  :: nframes
+        type(string), intent(in) :: movie, model_file
+        integer,      intent(in) :: nframes
         integer,             parameter   :: SIDE = 48
         class(parameters),   allocatable :: params
         class(motion_model), allocatable :: model
@@ -331,7 +331,7 @@ contains
     subroutine check_manifest_partition(manifest, root)
         class(dose_series_manifest), intent(inout) :: manifest
         type(string),                intent(in)    :: root
-        class(image),                allocatable   :: volume
+        class(image), allocatable :: volume
         type(string)       :: even, odd, message, fname
         real(dp)           :: dlo, dhi
         integer            :: a, b, i, funit, ios, count_value

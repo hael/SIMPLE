@@ -162,10 +162,10 @@ contains
 
     !> without a body the request carries none and the server answers 200 with its document
     subroutine test_request_no_body()
-        type(ipc_tcp_socket_server) :: server
         type(listener_args), target :: largs
-        type(http_post)     :: post
-        type(http_response) :: response
+        type(ipc_tcp_socket_server) :: server
+        type(http_post)             :: post
+        type(http_response)         :: response
         write(*,'(A)') 'test_request_no_body'
         call init_listener_args(largs)
         call server%new(c_funloc(http_listener), c_loc(largs))
@@ -182,10 +182,10 @@ contains
 
     !> the body reaches the server verbatim and comes back with 201
     subroutine test_request_with_body()
-        type(ipc_tcp_socket_server) :: server
         type(listener_args), target :: largs
-        type(http_post)     :: post
-        type(http_response) :: response
+        type(ipc_tcp_socket_server) :: server
+        type(http_post)             :: post
+        type(http_response)         :: response
         write(*,'(A)') 'test_request_with_body'
         call init_listener_args(largs)
         call server%new(c_funloc(http_listener), c_loc(largs))
@@ -202,10 +202,10 @@ contains
 
     !> the response is reset between requests on the same object
     subroutine test_response_reset()
-        type(ipc_tcp_socket_server) :: server
         type(listener_args), target :: largs
-        type(http_post)     :: post
-        type(http_response) :: response
+        type(ipc_tcp_socket_server) :: server
+        type(http_post)             :: post
+        type(http_response)         :: response
         write(*,'(A)') 'test_response_reset'
         call init_listener_args(largs)
         call server%new(c_funloc(http_listener), c_loc(largs))

@@ -17,8 +17,8 @@ integer, parameter :: NHEAD = 4 !< per record: clsind, pop, nsample, group, then
 contains
     
     function serialize_class_sample( cs_entry ) result( rarr )
-        type(class_sample), intent(in)  :: cs_entry
-        real,               allocatable :: rarr(:)
+        type(class_sample), intent(in) :: cs_entry
+        real, allocatable :: rarr(:)
         integer :: sz_pinds, sz_rarr, cnt, i
         sz_pinds = 0
         if( allocated(cs_entry%pinds) ) sz_pinds = size(cs_entry%pinds)
@@ -38,9 +38,9 @@ contains
     end function serialize_class_sample
 
     subroutine write_class_samples( csarr, fname )
-        type(class_sample), intent(in)  :: csarr(:)
-        class(string),      intent(in)  :: fname
-        real,               allocatable :: rarr(:), rmat(:,:)
+        type(class_sample), intent(in) :: csarr(:)
+        class(string),      intent(in) :: fname
+        real, allocatable :: rarr(:), rmat(:,:)
         integer :: i, nx, ny, sz_rarr
         ! turn data into 2D matrix
         ny = size(csarr)
@@ -62,8 +62,8 @@ contains
 
     subroutine read_class_samples( csarr, fname ) 
         type(class_sample), allocatable, intent(inout) :: csarr(:)
-        class(string),      intent(in)                 :: fname
-        real,               allocatable                :: rmat(:,:)
+        class(string),                   intent(in)    :: fname
+        real, allocatable :: rmat(:,:)
         integer :: i, j, nx, ny, cnt
         ! read matrix
         call file2rmat(fname, rmat)

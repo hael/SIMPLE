@@ -39,8 +39,8 @@ real,    parameter :: BOXFAC_DECAY_PX  = 400.                                ! t
 type :: segdiam_bin_picker
     private
     logical :: accepted_bins(NBINS) = .false.
-    integer :: box                  = 0       ! box size (px) written to the box files
-    real    :: mskdiam              = 0.      ! mask diameter (A) for that box; 0 when the box was supplied
+    integer :: box                  = 0  ! box size (px) written to the box files
+    real    :: mskdiam              = 0. ! mask diameter (A) for that box; 0 when the box was supplied
     logical :: l_bins_set           = .false.
 contains
     procedure :: new
@@ -57,9 +57,9 @@ contains
     !> Without arguments the first pick() decides the accepted bins and the box size; with
     !! @p accepted_bins (one per bin of MOLDIAMS_PICK) and @p box every pick() uses those.
     subroutine new( self, accepted_bins, box )
-        class(segdiam_bin_picker), intent(inout)        :: self
-        logical,                   optional, intent(in) :: accepted_bins(:)
-        integer,                   optional, intent(in) :: box
+        class(segdiam_bin_picker), intent(inout) :: self
+        logical, optional,         intent(in)    :: accepted_bins(:)
+        integer, optional,         intent(in)    :: box
         call self%kill()
         if( present(accepted_bins) .neqv. present(box) ) THROW_HARD('accepted_bins and box are supplied together; new')
         if( .not. present(accepted_bins) ) return
@@ -76,10 +76,10 @@ contains
         class(sp_project),         intent(inout) :: spproj
         character(len=*),          intent(in)    :: pcontrast
         integer,                   intent(in)    :: mic_to
-        type(string),              allocatable   :: micnames(:), mic_den_names(:), mic_topo_names(:), mic_bin_names(:), mic_diam_names(:)
-        integer,                   allocatable   :: orimap(:), bin_pops(:), cluster_for_bin(:)
-        real,                      allocatable   :: diams_arr(:), tmp(:), line_data(:), abs_z_scores(:)
-        real,                      allocatable   :: bin_means(:), bin_dsum(:), bin_dmin(:), bin_dmax(:)
+        type(string), allocatable :: micnames(:), mic_den_names(:), mic_topo_names(:), mic_bin_names(:), mic_diam_names(:)
+        integer,      allocatable :: orimap(:), bin_pops(:), cluster_for_bin(:)
+        real,         allocatable :: diams_arr(:), tmp(:), line_data(:), abs_z_scores(:)
+        real,         allocatable :: bin_means(:), bin_dsum(:), bin_dmin(:), bin_dmax(:)
         type(string)       :: fbody_here, ext, fname_thumb_den, str_intg, mic_diam_name_here, boxfile
         type(picksegdiam)  :: picker
         type(image)        :: mic_den
@@ -362,10 +362,10 @@ contains
 
     ! geometric growth of the diameter buffer
     subroutine ensure_real_capacity( arr, cap, used, needed )
-        real,    allocatable, intent(inout) :: arr(:)
-        integer, intent(inout)              :: cap
-        integer, intent(in)                 :: used, needed
-        real,    allocatable                :: grown(:)
+        real, allocatable, intent(inout) :: arr(:)
+        integer,           intent(inout) :: cap
+        integer,           intent(in)    :: used, needed
+        real, allocatable :: grown(:)
         integer :: new_cap
         if( cap >= needed ) return
         new_cap = max(needed, max(1024, 2 * max(1, cap)))
@@ -380,9 +380,9 @@ contains
     end subroutine ensure_real_capacity
 
     subroutine print_diam_stats( label, avgv, minv, maxv, med, sde )
-        character(len=*), intent(in)           :: label
-        real,             intent(in)           :: avgv, minv, maxv
-        real,             optional, intent(in) :: med, sde
+        character(len=*), intent(in) :: label
+        real,             intent(in) :: avgv, minv, maxv
+        real, optional,   intent(in) :: med, sde
         print *, label
         print *, 'avg diam: ', avgv
         if( present(med) ) print *, 'med diam: ', med

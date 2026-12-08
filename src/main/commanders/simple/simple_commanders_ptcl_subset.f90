@@ -25,10 +25,10 @@ contains
         use simple_jiffys,      only: simple_end
         class(commander_select_particles), intent(inout) :: self
         class(cmdline),                    intent(inout) :: cline
-        class(parameters),                 allocatable   :: params
-        class(sp_project),                 allocatable   :: project
-        type(string) :: stkout, oritab, argument
-        logical, allocatable :: selected(:)
+        class(parameters), allocatable :: params
+        class(sp_project), allocatable :: project
+        logical,           allocatable :: selected(:)
+        type(string)       :: stkout, oritab, argument
         character(len=512) :: message
         integer            :: status, original_count, nspace
         if( cline%defined('mkdir') )then

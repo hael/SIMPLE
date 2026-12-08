@@ -30,11 +30,11 @@ contains
         character(len=*), intent(in)  :: dir1, dir2, patterns, report
         integer,          intent(out) :: nsame, ndiff
         type(string),     allocatable :: list1(:), list2(:)
+        character(len=:), allocatable :: rel
         character(len=512)           :: pats(64)
         character(len=len(patterns)) :: patcopy
-        character(len=:), allocatable :: rel
-        integer :: funit, npat, ipat, i
-        logical :: l_same
+        integer                      :: funit, npat, ipat, i
+        logical                      :: l_same
         nsame = 0
         ndiff = 0
         open(newunit=funit, file=report, action='write', status='replace')
@@ -77,7 +77,7 @@ contains
         end subroutine record
 
         function relative( path, dir ) result( rel )
-            character(len=*), intent(in)  :: path, dir
+            character(len=*), intent(in) :: path, dir
             character(len=:), allocatable :: rel
             rel = path(len_trim(dir)+2:)
         end function relative
@@ -125,10 +125,10 @@ contains
 
     !> byte identity, bytes skip(1) to skip(2) (1-based) excepted
     logical function same_bytes( f1, f2, skip )
-        character(len=*), intent(in)           :: f1, f2
-        integer,          optional, intent(in) :: skip(2)
-        integer,          parameter            :: CHUNK = 1048576
-        integer(int8),    allocatable          :: b1(:), b2(:)
+        character(len=*),  intent(in) :: f1, f2
+        integer, optional, intent(in) :: skip(2)
+        integer,       parameter   :: CHUNK = 1048576
+        integer(int8), allocatable :: b1(:), b2(:)
         integer(int64) :: sz1, sz2, pos, nread, k
         integer        :: u1, u2, ios1, ios2
         same_bytes = .false.
@@ -241,7 +241,7 @@ contains
     logical function same_project_records( f1, f2, dir1, dir2 )
         use simple_sp_project, only: sp_project
         use simple_oris,       only: oris
-        character(len=*),  intent(in)  :: f1, f2, dir1, dir2
+        character(len=*), intent(in) :: f1, f2, dir1, dir2
         integer,           parameter   :: NSEGS = 11
         class(sp_project), allocatable :: p1, p2
         type(string) :: pre1, pre2

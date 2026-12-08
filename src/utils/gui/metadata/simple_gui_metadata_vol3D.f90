@@ -50,14 +50,14 @@ type, extends( gui_metadata_base ) :: gui_metadata_vol3D
   integer                                :: i                                         = 1   ! index of this entry within the current batch (IPC routing)
   integer                                :: i_max                                     = 1   ! total entries in the current batch (IPC routing)
   ! per-kind MRC header min/max (dmin/dmax); recorded only for kinds present on disk
-  real                      :: volpath_min            = 0.0, volpath_max = 0.0
-  real                      :: pprocpath_min          = 0.0, pprocpath_max = 0.0
-  real                      :: lppath_min             = 0.0, lppath_max = 0.0
-  real                      :: pprocmirrpath_min      = 0.0, pprocmirrpath_max = 0.0
-  logical                   :: l_volpath_minmax       = .false.
-  logical                   :: l_pprocpath_minmax     = .false.
-  logical                   :: l_lppath_minmax        = .false.
-  logical                   :: l_pprocmirrpath_minmax = .false.
+  real    :: volpath_min            = 0.0, volpath_max = 0.0
+  real    :: pprocpath_min          = 0.0, pprocpath_max = 0.0
+  real    :: lppath_min             = 0.0, lppath_max = 0.0
+  real    :: pprocmirrpath_min      = 0.0, pprocmirrpath_max = 0.0
+  logical :: l_volpath_minmax       = .false.
+  logical :: l_pprocpath_minmax     = .false.
+  logical :: l_lppath_minmax        = .false.
+  logical :: l_pprocmirrpath_minmax = .false.
 contains
   procedure :: kill      => kill_override
   procedure :: set
@@ -85,8 +85,8 @@ contains
   ! is sent never holds them. Tiles travel as their own messages, and the
   ! in-process reprojtiles are jsonised, not serialised.
   subroutine serialise_override( self, buffer )
-    class(gui_metadata_vol3D), intent(in)                 :: self
-    character(len=:),          allocatable, intent(inout) :: buffer
+    class(gui_metadata_vol3D),     intent(in)    :: self
+    character(len=:), allocatable, intent(inout) :: buffer
     type(gui_metadata_vol3D) :: sent
     if( .not.self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
     select type( self )
@@ -108,14 +108,14 @@ contains
   ! An omitted oridistpath keeps its previous value.
   ! i and i_max are required IPC routing fields (batch index / batch size).
   subroutine set( self, reprojpath, volpath, pprocpath, lppath, pprocmirrpath, state, box, smpd, i, i_max, res0143, res05, cfar, pop, oridistpath )
-    class(gui_metadata_vol3D), intent(inout)        :: self
-    type(string),              intent(in)           :: reprojpath, volpath, pprocpath, lppath, pprocmirrpath
-    integer,                   intent(in)           :: state, box
-    real,                      intent(in)           :: smpd
-    integer,                   intent(in)           :: i, i_max
-    real,                      optional, intent(in) :: res0143, res05, cfar
-    integer,                   optional, intent(in) :: pop
-    type(string),              optional, intent(in) :: oridistpath
+    class(gui_metadata_vol3D), intent(inout) :: self
+    type(string),              intent(in)    :: reprojpath, volpath, pprocpath, lppath, pprocmirrpath
+    integer,                   intent(in)    :: state, box
+    real,                      intent(in)    :: smpd
+    integer,                   intent(in)    :: i, i_max
+    real, optional,            intent(in)    :: res0143, res05, cfar
+    integer, optional,         intent(in)    :: pop
+    type(string), optional,    intent(in)    :: oridistpath
     if( .not.self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
     self%l_assigned    = .true.
     self%reprojpath    = reprojpath%to_char()
@@ -205,13 +205,13 @@ contains
   ! res0143, res05, pop and oridistpath are set only when the corresponding
   ! optional was supplied to set() (oridistpath returns '' otherwise), cfar only when positive.
   function get( self, reprojpath, volpath, pprocpath, lppath, pprocmirrpath, state, box, smpd, res0143, res05, cfar, pop, oridistpath ) result( l_assigned )
-    class(gui_metadata_vol3D), intent(in)            :: self
-    type(string),              intent(out)           :: reprojpath, volpath, pprocpath, lppath, pprocmirrpath
-    integer,                   intent(out)           :: state, box
-    real,                      intent(out)           :: smpd
-    real,                      optional, intent(out) :: res0143, res05, cfar
-    integer,                   optional, intent(out) :: pop
-    type(string),              optional, intent(out) :: oridistpath
+    class(gui_metadata_vol3D), intent(in)  :: self
+    type(string),              intent(out) :: reprojpath, volpath, pprocpath, lppath, pprocmirrpath
+    integer,                   intent(out) :: state, box
+    real,                      intent(out) :: smpd
+    real, optional,            intent(out) :: res0143, res05, cfar
+    integer, optional,         intent(out) :: pop
+    type(string), optional,    intent(out) :: oridistpath
     logical :: l_assigned
     if( .not.self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
     l_assigned    = self%l_assigned
@@ -232,8 +232,8 @@ contains
 
   ! Return the FSC curve; result is .true. if a curve has been set.
   function get_fsc( self, invres, corr ) result( l_set )
-    class(gui_metadata_vol3D), intent(in)               :: self
-    real,                      allocatable, intent(out) :: invres(:), corr(:)
+    class(gui_metadata_vol3D), intent(in)  :: self
+    real, allocatable,         intent(out) :: invres(:), corr(:)
     logical :: l_set
     if( .not.self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
     l_set = self%n_fsc > 0
@@ -279,10 +279,10 @@ contains
   ! Returns a null pointer when the object has not been assigned.
   function jsonise_override( self ) result( json_ptr )
     class(gui_metadata_vol3D), intent(in) :: self
-    type(json_core) :: json
     type(json_value), pointer :: json_ptr, json_invres_ptr, json_corr_ptr
     type(json_value), pointer :: json_oridist_ptr, json_row_ptr, json_tiles_ptr
-    integer :: i_fsc, ix, iy, i_tile
+    type(json_core) :: json
+    integer         :: i_fsc, ix, iy, i_tile
     if( .not.self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
     if( .not.self%l_assigned ) then
       nullify(json_ptr)

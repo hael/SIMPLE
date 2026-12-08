@@ -78,10 +78,10 @@ contains
   ! logfhandle if a logfile is given, call self%execute(), then exit. In the
   ! parent, record timestamps.
   subroutine start( self, name, logfile, cline, new_session )
-    class(forked_process), intent(inout)        :: self
-    type(string),          optional, intent(in) :: name, logfile
-    type(cmdline),         optional, intent(in) :: cline
-    logical,               optional, intent(in) :: new_session
+    class(forked_process),   intent(inout) :: self
+    type(string), optional,  intent(in)    :: name, logfile
+    type(cmdline), optional, intent(in)    :: cline
+    logical, optional,       intent(in)    :: new_session
     integer(kind=c_int) :: ios
     type(c_funptr)      :: prev_handler
     if( present(logfile) ) self%logfile = logfile
@@ -295,10 +295,10 @@ contains
     interface
       function c_waitid( idtype, id, info, options ) bind(c, name='waitid') result( rc )
         import :: c_int, c_pid_t
-        integer(c_int),   value         :: idtype
-        integer(c_pid_t), value         :: id
-        integer(c_int),   intent(inout) :: info(32) ! siginfo_t, 128 bytes
-        integer(c_int),   value         :: options
+        integer(c_int), intent(inout) :: info(32) ! siginfo_t, 128 bytes
+        integer(c_int),   value :: idtype
+        integer(c_pid_t), value :: id
+        integer(c_int),   value :: options
         integer(c_int) :: rc
       end function c_waitid
     end interface

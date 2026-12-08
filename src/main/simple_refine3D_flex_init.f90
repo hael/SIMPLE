@@ -12,12 +12,12 @@ public :: refine3D_flex_init_policy, run_refine3D_flex_init, refine3D_flex_init_
 
 !> the flex_pca settings that differ between the callers
 type :: refine3D_flex_init_policy
-    integer               :: min_neff           = 0          !< minimum effective state size; 0 keeps flex's default
-    logical               :: l_native_box       = .false.    !< flex works at the native box
-    logical               :: l_lp_lpstart       = .false.    !< flex's covariance band is params%lpstart
-    logical               :: l_shmem            = .false.    !< flex runs in shared memory
-    logical               :: l_pop_floor        = .true.     !< population floor: exactly nstates hard-labelled states
-    logical               :: l_keep_weights     = .false.    !< the state weight set stays registered (m_estimator=flex)
+    integer :: min_neff       = 0       !< minimum effective state size; 0 keeps flex's default
+    logical :: l_native_box   = .false. !< flex works at the native box
+    logical :: l_lp_lpstart   = .false. !< flex's covariance band is params%lpstart
+    logical :: l_shmem        = .false. !< flex runs in shared memory
+    logical :: l_pop_floor    = .true.  !< population floor: exactly nstates hard-labelled states
+    logical :: l_keep_weights = .false. !< the state weight set stays registered (m_estimator=flex)
 end type refine3D_flex_init_policy
 
 contains
@@ -45,13 +45,13 @@ contains
         use simple_syslib,              only: file_exists, simple_abspath
         use simple_defs,                only: logfhandle
         use simple_error,               only: simple_exception
-        type(refine3D_flex_init_policy), intent(in)               :: policy
-        character(len=*),                intent(in)               :: label
-        class(parameters),               intent(in)               :: params
-        class(cmdline),                  intent(in)               :: cline
-        integer,                         intent(in)               :: nstates
-        type(string),                    allocatable, intent(out) :: state_vols(:)
-        class(string),                   optional, intent(in)     :: flex_mean
+        type(refine3D_flex_init_policy), intent(in)  :: policy
+        character(len=*),                intent(in)  :: label
+        class(parameters),               intent(in)  :: params
+        class(cmdline),                  intent(in)  :: cline
+        integer,                         intent(in)  :: nstates
+        type(string), allocatable,       intent(out) :: state_vols(:)
+        class(string), optional,         intent(in)  :: flex_mean
         type(commander_flex_pca) :: xflex
         type(cmdline)            :: cline_flex
         type(sp_project)         :: flex_proj

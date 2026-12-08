@@ -48,9 +48,9 @@ module simple_ipc_tcp_socket_server
   ! POD struct passed by pointer to the listener pthread.
   type, bind(c) :: listener_args
     integer(kind=c_int)     :: fd       = -1
-    integer(kind=c_int)     :: ready    = 0           ! set to 1 once listen() succeeds
+    integer(kind=c_int)     :: ready    = 0          ! set to 1 once listen() succeeds
     type(c_pthread_mutex_t) :: mutex
-    type(c_ptr)             :: data_ptr = c_null_ptr  ! optional opaque payload for listener
+    type(c_ptr)             :: data_ptr = c_null_ptr ! optional opaque payload for listener
   end type listener_args
 
   type :: ipc_tcp_socket_server
@@ -78,9 +78,9 @@ module simple_ipc_tcp_socket_server
 
   !> Reinitialise server object and start a fresh listener thread.
   subroutine new( self, thread_funloc, thread_args_ptr )
-    class(ipc_tcp_socket_server), intent(inout)     :: self
-    type(c_funptr),               value, intent(in) :: thread_funloc
-    type(c_ptr),                  value, intent(in) :: thread_args_ptr
+    class(ipc_tcp_socket_server), intent(inout) :: self
+    type(c_funptr), value,        intent(in)    :: thread_funloc
+    type(c_ptr), value,           intent(in)    :: thread_args_ptr
     call self%kill()
     call self%find_server_ips()
     call self%start_listener(thread_funloc, thread_args_ptr)
@@ -89,10 +89,10 @@ module simple_ipc_tcp_socket_server
   !> Stop listener thread and release socket/IP state.
   subroutine kill(self)
     class(ipc_tcp_socket_server), intent(inout) :: self
-    type(tcp_sockaddr_in),        target        :: addr
+    type(tcp_sockaddr_in), target :: addr
+    integer,               target :: kill_msg
     integer(kind=c_socklen_t) :: addrlen
     integer(kind=c_int)       :: fd, rc
-    integer, target :: kill_msg
     if( self%port < 0 ) return
     ! unblock the listener's accept() by connecting and sending the KILL sentinel
     fd = c_socket(AF_INET, SOCK_STREAM, 0_c_int)
@@ -130,15 +130,15 @@ module simple_ipc_tcp_socket_server
 
   !> Bind an available port, call listen(), and launch the listener pthread.
   subroutine start_listener( self, thread_funloc, thread_args_ptr )
-    class(ipc_tcp_socket_server), intent(inout)     :: self
-    type(c_funptr),               value, intent(in) :: thread_funloc
-    type(c_ptr),                  value, intent(in) :: thread_args_ptr
-    type(listener_args),          pointer           :: args
-    type(tcp_sockaddr_in),        target            :: addr
+    class(ipc_tcp_socket_server), intent(inout) :: self
+    type(c_funptr), value,        intent(in)    :: thread_funloc
+    type(c_ptr), value,           intent(in)    :: thread_args_ptr
+    type(listener_args),   pointer :: args
+    type(tcp_sockaddr_in), target  :: addr
+    integer(kind=c_int),   target  :: optval
     integer(kind=c_socklen_t) :: addrlen
     integer(kind=c_int)       :: rc
-    integer(kind=c_int), target :: optval
-    integer :: i, iport
+    integer                   :: i, iport
     if( .not. c_associated(thread_args_ptr) ) return
     if( .not. c_associated(thread_funloc)   ) return
 #if defined(_WIN32)
@@ -301,7 +301,7 @@ module simple_ipc_tcp_socket_server
     integer(kind=c_int),           intent(inout)         :: conn_fd
     integer,                       intent(out)           :: nread
     logical,                       intent(out)           :: ok
-    logical,                       optional, intent(in)  :: close_after_read
+    logical, optional,             intent(in)            :: close_after_read
     integer(kind=c_int)    :: rc
     integer(kind=c_size_t) :: nr
     logical                :: l_close_conn
@@ -325,7 +325,7 @@ module simple_ipc_tcp_socket_server
     character(kind=c_char, len=*), intent(inout), target :: buf
     integer,                       intent(out)           :: nread
     logical,                       intent(out)           :: ok
-    logical,                       optional, intent(in)  :: close_after_write
+    logical, optional,             intent(in)            :: close_after_write
     integer(kind=c_int) :: rc
     logical             :: l_close_conn
     l_close_conn = .true.

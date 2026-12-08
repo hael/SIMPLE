@@ -30,14 +30,14 @@ contains
     ! - reference atoms: atoms2
     ! - reg_atom = out_scale * (out_mat * atoms1 + out_trans)
     subroutine atoms_register( atoms1, atoms2, reg_atom, maxits, out_mat, out_trans, out_scale)
-        real,    intent(in)            :: atoms1(:,:)
-        real,    intent(in)            :: atoms2(:,:)
-        real,    intent(inout)         :: reg_atom(:,:)
-        integer, optional, intent(in)  :: maxits
-        real,    optional, intent(out) :: out_mat(3,3), out_trans(3), out_scale
-        integer, allocatable           :: perm(:,:), inds(:)
-        real,    allocatable           :: costs(:), large_pos(:,:), small_pos(:,:)
-        logical, allocatable           :: taken(:,:)
+        real,              intent(in)    :: atoms1(:,:)
+        real,              intent(in)    :: atoms2(:,:)
+        real,              intent(inout) :: reg_atom(:,:)
+        integer, optional, intent(in)    :: maxits
+        real, optional,    intent(out)   :: out_mat(3,3), out_trans(3), out_scale
+        integer, allocatable :: perm(:,:), inds(:)
+        real,    allocatable :: costs(:), large_pos(:,:), small_pos(:,:)
+        logical, allocatable :: taken(:,:)
         real    :: rec_mat(3,3), rec_trans(3), rec_scale, tmp_atom2(3), cur_cost, inv_mat(3,3), min_cost, glob_cost
         integer :: N1, N2, tmp, i, j, k, a1, a2, min_a2, counter, errflg, ref_inds(3), ithr, min_ref(3), min_perm(3), iter, cnt, stoch_iters
         logical :: l_flip, l_exist
@@ -135,12 +135,12 @@ contains
     end subroutine atoms_register
 
     subroutine Kabsch_algo( pos1, pos2, ret_mat, ret_trans, ret_scale )
-        real,    intent(in)    :: pos1(:,:), pos2(:,:)
-        real,    intent(inout) :: ret_mat(3,3)
-        real,    intent(inout) :: ret_trans(3)
-        real,    intent(inout) :: ret_scale
-        integer, allocatable   :: inds(:)
-        integer, parameter     :: N = 3 ! hard-coded 3 positions to avoid allocations
+        real, intent(in)    :: pos1(:,:), pos2(:,:)
+        real, intent(inout) :: ret_mat(3,3)
+        real, intent(inout) :: ret_trans(3)
+        real, intent(inout) :: ret_scale
+        integer, allocatable :: inds(:)
+        integer, parameter   :: N = 3 ! hard-coded 3 positions to avoid allocations
         real    :: mean1(1,N), mean2(1,N), mat(3,3), eig_vals(3), eig_vecs(3,3), eye(3,3), var1(3,N), var2(3,N)
         integer :: i
         mean1(1,:) = sum(pos1, dim=2) / real(N)
@@ -225,9 +225,9 @@ contains
         integer,      intent(in)    :: ncls
         real,         intent(inout) :: ts(ncls)
         ! type(image) :: binimg
-        integer :: MAXITS = 10
         real,    allocatable :: vec_pos(:), means(:)
         integer, allocatable :: labels(:)
+        integer :: MAXITS = 10
         integer :: icls
         real    :: t1
         vec_pos = img%serialize(0.)           ! only positive pixels
@@ -273,11 +273,11 @@ contains
     ! cutoff plus an error term; detection measures its own cutoff from the map (contact_cutoff)
     function find_rMax( element ) result( rMax )
         character(len=*), intent(in) :: element
+        real, parameter :: FRAC_ERR = 0.15 ! error term for expanding rMax (fraction of atomic radius)
         character(len=5)  :: el_ucase
         character(len=10) :: crystal_system
-        real, parameter :: FRAC_ERR = 0.15 ! error term for expanding rMax (fraction of atomic radius)
-        real    :: a_0(3), rMax, r, err
-        integer :: Z
+        real              :: a_0(3), rMax, r, err
+        integer           :: Z
         el_ucase = uppercase(trim(adjustl(element)))
         call get_lattice_params(el_ucase, crystal_system, a_0)
         call get_element_Z_and_radius(uppercase(el_symbol(element)), Z, r)
@@ -340,7 +340,7 @@ contains
         character(len=*), intent(in)    :: element
         real,             intent(inout) :: model(:,:)
         real,             intent(inout) :: a(3) ! fitted lattice parameter
-        real(kind=8),     allocatable   :: A_matrix(:,:), x2(:),x2_ref(:)
+        real(kind=8), allocatable :: A_matrix(:,:), x2(:),x2_ref(:)
         real(kind=8)      :: p0(3,size(model,dim=2))
         real(kind=8)      :: b(3), uvw(3,3)
         real              :: cMin(3), cMax(3), cMid(3), centerAtomCoords(3), origin0(3), origin(3)
@@ -484,14 +484,14 @@ contains
 
             ! Computes nearest neighbor bond length along the <111> <110> <100> lattice directions of the crystal
             subroutine nnbdl_lat()
-                real    :: bondl, cendist, dvect(3), angle, dist, d111(3), d100(3), d110(3), d(3), a, latensor(3, 3)
-                integer :: natoms, iatom, jatom, ios, funit
-                real, parameter :: threshold = 10.
-                logical            :: ifound
-                character(len=256) :: io_msg
+                real,             parameter :: threshold     = 10.
                 character(len=3), parameter :: ldir(3)       = ["100", "110", "111"]
                 character(len=*), parameter :: NNBDL_FILE(3) = ['nnbondl_100.csv','nnbondl_110.csv','nnbondl_111.csv']
                 character(len=*), parameter :: NNBDL_HEAD    = 'ATOM'//CSV_DELIM//'CENDIST'//CSV_DELIM//'NN_BONDL'//CSV_DELIM//'ANGLE'
+                real               :: bondl, cendist, dvect(3), angle, dist, d111(3), d100(3), d110(3), d(3), a, latensor(3, 3)
+                integer            :: natoms, iatom, jatom, ios, funit
+                logical            :: ifound
+                character(len=256) :: io_msg
                 natoms = size(model, dim=2)
                 ! compute <111> <100> <110> lattice direction vectors
                 d100 = uN; d110 = uN + vN; d111 = uN + vN + wN
@@ -529,10 +529,10 @@ contains
             ! solves a linear system A*x = b in the least squares sense.
             ! It uses LAPACK-backed QR least-squares helpers.
             subroutine qr( a, b, x2 )
+                real(kind=8), allocatable :: x2(:)
                 real(kind=8) :: a(:,:)
                 real(kind=8) :: b(:)
-                real(kind=8), allocatable :: x2(:)
-                integer :: m, n
+                integer      :: m, n
                 m = size(a,1)
                 n = size(a,2)
                 if( allocated(x2) ) deallocate(x2)
@@ -547,9 +547,9 @@ contains
     ! the contact score of each atom: its neighbours within contact_cutoff(d_nn), d_nn the measured nearest-neighbour
     ! distance; coordinates and d_nn in ANGSTROMS
     subroutine calc_contact_scores( model, contact_scores, d_nn )
-        real,    allocatable, intent(in) :: model(:,:)
-        integer, intent(inout)           :: contact_scores(size(model,2))
-        real,    intent(in)              :: d_nn
+        real, allocatable, intent(in)    :: model(:,:)
+        integer,           intent(inout) :: contact_scores(size(model,2))
+        real,              intent(in)    :: d_nn
         integer :: natoms, iatom, jatom, cnt
         real    :: dist, rMax
         ! init
@@ -573,11 +573,11 @@ contains
     ! This function calculates the coordination number for each atom
     ! ATTENTION: input coords of model have to be in ANGSTROMS.
     subroutine run_cn_analysis( element, model, a, coord_nums_std, coord_nums_gen )
-        character(len=*), intent(in)              :: element
-        real,             allocatable, intent(in) :: model(:,:)
-        real,             intent(in)              :: a(3) ! lattice parameters
-        integer,          intent(inout)           :: coord_nums_std(size(model,2))
-        real,             intent(inout)           :: coord_nums_gen(size(model,2))
+        character(len=*),  intent(in)    :: element
+        real, allocatable, intent(in)    :: model(:,:)
+        real,              intent(in)    :: a(3) ! lattice parameters
+        integer,           intent(inout) :: coord_nums_std(size(model,2))
+        real,              intent(inout) :: coord_nums_gen(size(model,2))
         character(len=5)  :: el_ucase
         character(len=10) :: crystal_system
         integer           :: natoms, iatom, jatom, cnt, cn_max(size(model,2))
@@ -633,16 +633,16 @@ contains
     subroutine strain_analysis( element, model, a, strain_array)
         character(len=*), intent(in)    :: element
         real,             intent(in)    :: model(:,:)
-        real,             intent(inout) :: a(3)       ! fitted lattice parameter
+        real,             intent(inout) :: a(3) ! fitted lattice parameter
         real,             intent(inout) :: strain_array(:,:)
-        real,             parameter     :: H     = 2. ! for weighted KDE differentiation
-        integer,          parameter     :: NITER = 30
-        integer,          allocatable   :: modelCstart(:)
-        real,             allocatable   :: abc(:,:), modelFromABC(:,:), modelC(:,:), modelCS(:,:), modelU(:,:), modelU_spherical(:,:)
-        real,             allocatable   :: eXX(:), eYY(:), eZZ(:), eXY(:), eYZ(:), eXZ(:), list_displacement(:,:)
-        real,             allocatable   :: list_eXX(:,:), list_eYY(:,:), list_eZZ(:,:), list_eXY(:,:), list_eYZ(:,:), list_eXZ(:,:)
-        real,             allocatable   :: list_eRR(:,:), list_Ux(:,:), list_Uy(:,:), list_Uz(:,:)
-        real,             allocatable   :: r_CS(:), r_C(:), theta_CS(:), theta_C(:), phi_CS(:), phi_C(:), eRR(:)
+        real,    parameter   :: H     = 2. ! for weighted KDE differentiation
+        integer, parameter   :: NITER = 30
+        integer, allocatable :: modelCstart(:)
+        real,    allocatable :: abc(:,:), modelFromABC(:,:), modelC(:,:), modelCS(:,:), modelU(:,:), modelU_spherical(:,:)
+        real,    allocatable :: eXX(:), eYY(:), eZZ(:), eXY(:), eYZ(:), eXZ(:), list_displacement(:,:)
+        real,    allocatable :: list_eXX(:,:), list_eYY(:,:), list_eZZ(:,:), list_eXY(:,:), list_eYZ(:,:), list_eXZ(:,:)
+        real,    allocatable :: list_eRR(:,:), list_Ux(:,:), list_Uy(:,:), list_Uz(:,:)
+        real,    allocatable :: r_CS(:), r_C(:), theta_CS(:), theta_C(:), phi_CS(:), phi_C(:), eRR(:)
         real              :: cMin(3), cMax(3), cMid(3), centerAtomCoords(3),origin0(3), origin(3)
         real              :: dist, dist_temp, avgNNRR, avgD, subK, k, rMax, rMin
         real              :: u0(3), v0(3), w0(3), u(3), v(3), w(3)
@@ -1169,8 +1169,8 @@ contains
     ! NANOPARTICLE PDB UTILS
 
     subroutine read_pdb2matrix( pdbfile, matrix )
-        class(string), intent(in)                 :: pdbfile
-        real,          allocatable, intent(inout) :: matrix(:,:)
+        class(string),     intent(in)    :: pdbfile
+        real, allocatable, intent(inout) :: matrix(:,:)
         integer     :: n, i
         type(atoms) :: a
         ! check that the file extension is .pdb
@@ -1186,10 +1186,10 @@ contains
     end subroutine read_pdb2matrix
 
     subroutine write_matrix2pdb( element, matrix, pdbfile, betas )
-        character(len=*), intent(in)           :: element
-        real,             intent(in)           :: matrix(:,:)
-        class(string),    intent(in)           :: pdbfile
-        real,             optional, intent(in) :: betas(size(matrix, dim=2))
+        character(len=*), intent(in) :: element
+        real,             intent(in) :: matrix(:,:)
+        class(string),    intent(in) :: pdbfile
+        real, optional,   intent(in) :: betas(size(matrix, dim=2))
         character(len=4) :: atom_name
         integer          :: n, i
         type(atoms)      :: a
@@ -1218,14 +1218,14 @@ contains
 
     ! Outputs pdb file of ideal atomic positions from fit lattice for visualization
     subroutine write_ideal_lattice_pdb( element, lattice, betas )
-        character(len=*), intent(in)              :: element
-        real,             allocatable, intent(in) :: lattice(:,:)
-        real,             optional, intent(in)    :: betas(size(lattice, dim=2))
-        character(len=4) :: atom_name
+        character(len=*),  intent(in) :: element
+        real, allocatable, intent(in) :: lattice(:,:)
+        real, optional,    intent(in) :: betas(size(lattice, dim=2))
         character(len=*), parameter :: pdbfile = 'ideal_lattice.pdb'
-        integer     :: n, i
-        type(atoms) :: a
-        logical     :: betas_present
+        character(len=4) :: atom_name
+        integer          :: n, i
+        type(atoms)      :: a
+        logical          :: betas_present
         betas_present = present(betas)
         ! check that the file extension is .pdb
         if( fname2ext(string(pdbfile)) .ne. 'pdb' ) THROW_HARD('Wrong extension input file! Should be pdb')
@@ -1249,19 +1249,19 @@ contains
     end subroutine write_ideal_lattice_pdb
 
     subroutine find_couples( points_P, points_Q, element, P, Q, theoretical_rad, frac_diam )
-        real,             intent(in)                 :: points_P(:,:), points_Q(:,:)
-        character(len=*), intent(in)                 :: element
-        real,             allocatable, intent(inout) :: P(:,:), Q(:,:) ! just the couples of points
-        real,             optional, intent(in)       :: theoretical_rad, frac_diam
+        real,              intent(in)    :: points_P(:,:), points_Q(:,:)
+        character(len=*),  intent(in)    :: element
+        real, allocatable, intent(inout) :: P(:,:), Q(:,:) ! just the couples of points
+        real, optional,    intent(in)    :: theoretical_rad, frac_diam
+        logical, allocatable :: mask(:)
+        real,    allocatable :: points_P_out(:,:), points_Q_out(:,:)
+        real,    parameter   :: ABSURD = -10000.
         real             :: theoretical_radius ! for threshold selection
         integer          :: n                  ! max number of couples
         integer          :: cnt                ! actual number of couples
         integer          :: i, location(1), cnt_P, cnt_Q, z
         real             :: d, theo_diam, ffrac_diam, d_thres
         character(len=2) :: el_ucase
-        logical, allocatable :: mask(:)
-        real,    allocatable :: points_P_out(:,:), points_Q_out(:,:)
-        real,    parameter   :: ABSURD = -10000.
         el_ucase = upperCase(el_symbol(element))
         call get_element_Z_and_radius(el_ucase, z, theoretical_radius)
         if( z == 0 ) THROW_HARD('Unknown element: '//el_ucase)
@@ -1336,9 +1336,9 @@ contains
     end subroutine find_couples
 
     subroutine remove_atoms( atms2rm, atms2keep, atms_kept )
-        real,    intent(in)                 :: atms2rm(:,:), atms2keep(:,:)
-        real,    allocatable, intent(inout) :: atms_kept(:,:)
-        logical, allocatable                :: mask2keep(:)
+        real,              intent(in)    :: atms2rm(:,:), atms2keep(:,:)
+        real, allocatable, intent(inout) :: atms_kept(:,:)
+        logical, allocatable :: mask2keep(:)
         integer :: n2rm, n, i, n2keep, cnt, loc(1)
         real    :: d
         n    = size(atms2keep, dim=2)
@@ -1364,7 +1364,7 @@ contains
     end subroutine remove_atoms
 
     function dists_btw_common( atms_common1, atms_common2 ) result( dists )
-        real,    intent(in)  :: atms_common1(:,:), atms_common2(:,:)
+        real, intent(in) :: atms_common1(:,:), atms_common2(:,:)
         real,    allocatable :: dists(:)
         logical, allocatable :: mask(:)
         integer :: n1, n2, i, loc(1)
@@ -1381,7 +1381,7 @@ contains
     end function dists_btw_common
 
     function atm_rmsd_stats( atms1, atms2 ) result( dist_stats )
-        real,    intent(in)  :: atms1(:,:), atms2(:,:)
+        real, intent(in) :: atms1(:,:), atms2(:,:)
         real,    allocatable :: dists(:)
         logical, allocatable :: mask(:)
         type(stats_struct) :: dist_stats
@@ -1409,10 +1409,10 @@ contains
     end function atm_rmsd_stats
 
     subroutine find_atoms_subset( atms2find, atms, mask_out, l_inv )
-        real,    intent(in)           :: atms2find(:,:), atms(:,:)
-        logical, intent(inout)        :: mask_out(:)
-        logical, optional, intent(in) :: l_inv
-        logical, allocatable          :: mask(:)
+        real,              intent(in)    :: atms2find(:,:), atms(:,:)
+        logical,           intent(inout) :: mask_out(:)
+        logical, optional, intent(in)    :: l_inv
+        logical, allocatable :: mask(:)
         integer :: i, location(1), n2find, n
         real    :: d
         logical :: ll_inv

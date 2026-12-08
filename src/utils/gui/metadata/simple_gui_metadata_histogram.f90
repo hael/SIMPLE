@@ -36,10 +36,10 @@ contains
   ! Set the histogram name, labels, and data arrays; arrays must be the same
   ! length and must not exceed MAX_HISTOGRAM_BINS elements.
   subroutine set( self, name, labels, data )
-    class(gui_metadata_histogram), intent(inout)           :: self
-    type(string),                  intent(in)              :: name
-    real,                          allocatable, intent(in) :: labels(:)
-    integer,                       allocatable, intent(in) :: data(:)
+    class(gui_metadata_histogram), intent(inout) :: self
+    type(string),                  intent(in)    :: name
+    real, allocatable,             intent(in)    :: labels(:)
+    integer, allocatable,          intent(in)    :: data(:)
     if( .not.self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
     if( size(labels) /= size(data) ) THROW_HARD('labels and data differ in size')
     if( size(labels) > size(self%labels) ) THROW_HARD('labels exceeds maximum histogram size')
@@ -54,10 +54,10 @@ contains
 
   ! Return the histogram name, labels, and data; result is .true. if assigned.
   function get( self, name, labels, data ) result( l_assigned )
-    class(gui_metadata_histogram), intent(in)               :: self
-    type(string),                  intent(out)              :: name
-    real,                          allocatable, intent(out) :: labels(:)
-    integer,                       allocatable, intent(out) :: data(:)
+    class(gui_metadata_histogram), intent(in)  :: self
+    type(string),                  intent(out) :: name
+    real, allocatable,             intent(out) :: labels(:)
+    integer, allocatable,          intent(out) :: data(:)
     logical :: l_assigned
     if( .not.self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
     l_assigned = self%l_assigned
@@ -73,9 +73,9 @@ contains
   ! Returns a null pointer when the object has not been assigned.
   function jsonise_override( self ) result( json_ptr )
     class(gui_metadata_histogram), intent(in) :: self
-    type(json_core) :: json
     type(json_value), pointer :: json_ptr, json_labels_ptr, json_data_ptr
-    integer :: i
+    type(json_core) :: json
+    integer         :: i
     if( .not.self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
     if( .not.self%l_assigned ) then
       nullify(json_ptr)

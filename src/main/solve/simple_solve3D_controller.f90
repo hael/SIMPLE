@@ -828,12 +828,12 @@ contains
     real function project_best_fsc05_resolution( params ) result( res05 )
         use simple_halfmap_diagnostics, only: spherical_fsc_valid
         class(parameters), intent(in) :: params
-        type(sp_project) :: spproj
-        type(string)     :: file
         real,    allocatable :: fsc(:),res(:),observations(:)
         integer, allocatable :: states(:)
-        integer :: state,box
-        real    :: smpd,crossing,res0143
+        type(sp_project) :: spproj
+        type(string)     :: file
+        integer          :: state,box
+        real             :: smpd,crossing,res0143
         res05 = 0.
         if( .not. file_exists(params%projfile) ) return
         call spproj%read_segment('ptcl3D',params%projfile)

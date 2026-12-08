@@ -20,9 +20,9 @@ contains
 
     subroutine run_all_parameters_tests()
         use simple_defs, only: CWD_GLOB, CWD_GLOB_ORIG
-        type(string) :: saved, root
         character(len=:), allocatable :: cwd_before, origin_before
-        integer :: nfail0
+        type(string) :: saved, root
+        integer      :: nfail0
         write(*,'(A)') '**** running all parameters tests ****'
         nfail0 = tests_failed
         if( allocated(CWD_GLOB) ) cwd_before = CWD_GLOB
@@ -75,8 +75,8 @@ contains
 
     !> Invalid controls fail before matching.
     subroutine test_cont_prior_rejections()
-        type(parameters_child) :: child
         class(cmdline), allocatable :: cline
+        type(parameters_child) :: child
         allocate(cline)
         call base_cline(cline)
         call cline%set('objfun', 'euclid')
@@ -100,9 +100,9 @@ contains
     !! stops; another program (the master's children inherit its command line) ignores it
     subroutine test_cont_view()
         use simple_parameters, only: parameters
-        type(parameters_child) :: child
         class(cmdline),    allocatable :: cline
         class(parameters), allocatable :: params
+        type(parameters_child) :: child
         write(*,'(A)') 'test_cont_view'
         allocate(cline, params)
         call base_cline(cline)
@@ -157,9 +157,9 @@ contains
 
     subroutine test_shift_only()
         use simple_parameters, only: parameters
-        type(parameters_child) :: child
         class(cmdline),    allocatable :: cline
         class(parameters), allocatable :: params
+        type(parameters_child) :: child
         write(*,'(A)') 'test_shift_only'
         allocate(cline, params)
         call base_cline(cline)
@@ -307,8 +307,8 @@ contains
 
     !> a yes/no key refuses any other value; a len=3 field would otherwise keep 'yes' of 'yess'
     subroutine test_yes_no_refused()
-        type(parameters_child) :: child
         class(cmdline), allocatable :: cline
+        type(parameters_child) :: child
         write(*,'(A)') 'test_yes_no_refused'
         allocate(cline)
         call base_cline(cline)
@@ -349,8 +349,8 @@ contains
 
     !> working grids are even: an odd box or box_crop stops at new (doc/policies/even_working_grid_policy.md)
     subroutine test_odd_box_refused()
-        type(parameters_child) :: child
         class(cmdline), allocatable :: cline
+        type(parameters_child) :: child
         write(*,'(A)') 'test_odd_box_refused'
         allocate(cline)
         call base_cline(cline)
@@ -467,7 +467,7 @@ contains
         use simple_parameters, only: parameters
         class(parameters_child), intent(inout) :: self
         class(cmdline),          intent(inout) :: cline
-        class(parameters),       allocatable   :: params
+        class(parameters), allocatable :: params
         allocate(params)
         call params%new(cline, silent=.true.)
     end subroutine build_parameters

@@ -87,9 +87,9 @@ contains
 
     ! the event's position in the widget's coordinates; false when it has none
     logical function gtkui_event_xy( event, x, y )
-        type(c_ptr),    intent(in)  :: event
-        real(dp),       intent(out) :: x, y
-        real(c_double), target      :: ex, ey
+        type(c_ptr), intent(in)  :: event
+        real(dp),    intent(out) :: x, y
+        real(c_double), target :: ex, ey
         gtkui_event_xy = gdk_event_get_coords(event, c_loc(ex), c_loc(ey)) /= FALSE
         x = 0._dp
         y = 0._dp
@@ -101,34 +101,34 @@ contains
 
     ! the modifier state (GdkModifierType bits), 0 when the event has none
     integer(c_int) function gtkui_event_state( event )
-        type(c_ptr),    intent(in) :: event
-        integer(c_int), target     :: state
+        type(c_ptr), intent(in) :: event
+        integer(c_int), target :: state
         gtkui_event_state = 0_c_int
         if( gdk_event_get_state(event, c_loc(state)) /= FALSE ) gtkui_event_state = state
     end function gtkui_event_state
 
     ! the mouse button (1 left), 0 when the event has none
     integer function gtkui_event_button( event )
-        type(c_ptr),    intent(in) :: event
-        integer(c_int), target     :: button
+        type(c_ptr), intent(in) :: event
+        integer(c_int), target :: button
         gtkui_event_button = 0
         if( gdk_event_get_button(event, c_loc(button)) /= FALSE ) gtkui_event_button = int(button)
     end function gtkui_event_button
 
     ! the key value (GDK keysym), 0 when the event has none
     integer(c_int) function gtkui_event_keyval( event )
-        type(c_ptr),    intent(in) :: event
-        integer(c_int), target     :: keyval
+        type(c_ptr), intent(in) :: event
+        integer(c_int), target :: keyval
         gtkui_event_keyval = 0_c_int
         if( gdk_event_get_keyval(event, c_loc(keyval)) /= FALSE ) gtkui_event_keyval = keyval
     end function gtkui_event_keyval
 
     ! the vertical scroll amount (smooth delta, or -1 up and +1 down for a wheel click); false for none
     logical function gtkui_event_scroll( event, dy )
-        type(c_ptr),    intent(in)  :: event
-        real(dp),       intent(out) :: dy
-        real(c_double), target      :: sdx, sdy
-        integer(c_int), target      :: direction
+        type(c_ptr), intent(in)  :: event
+        real(dp),    intent(out) :: dy
+        real(c_double), target :: sdx, sdy
+        integer(c_int), target :: direction
         gtkui_event_scroll = .true.
         dy = 0._dp
         if( gdk_event_get_scroll_deltas(event, c_loc(sdx), c_loc(sdy)) /= FALSE )then

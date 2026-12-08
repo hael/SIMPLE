@@ -59,10 +59,10 @@ contains
 
     !> a student of the tiny geometry with random positive shell weights (kfromto and box for a wider band)
     subroutine make_student( student, seed, kf, box_here )
-        type(pose_student), intent(inout)        :: student
-        integer(int64),     intent(in)           :: seed
-        integer,            optional, intent(in) :: kf(2), box_here
-        real(sp),           allocatable          :: wk(:,:)
+        type(pose_student), intent(inout) :: student
+        integer(int64),     intent(in)    :: seed
+        integer, optional,  intent(in)    :: kf(2), box_here
+        real(sp), allocatable :: wk(:,:)
         integer :: k, kf_here(2), b
         kf_here = KFROMTO
         b       = BOX
@@ -96,7 +96,7 @@ contains
     subroutine random_readout( student, nk_here )
         type(pose_student), intent(inout) :: student
         integer,            intent(in)    :: nk_here
-        real(sp),           allocatable   :: xrefs(:,:,:,:)
+        real(sp), allocatable :: xrefs(:,:,:,:)
         real(sp) :: ctf2(nk_here)
         integer  :: i
         allocate(xrefs(PFTSZ, nk_here, 2, NSPACE))
@@ -202,14 +202,14 @@ contains
     !> The model file: the header and the weights written and read back give the same geometry, grid, weights
     !! and, bit for bit, the same prediction
     subroutine test_file_roundtrip()
+        real(sp), allocatable :: wk0(:,:), wk1(:,:)
         type(pose_student) :: student, back
         type(polar_feats)  :: feats
         type(polar_feat)   :: feat
         type(string)       :: cwd_saved, fixture_root, fname
         complex(sp)        :: pft(PFTSZ, KFROMTO(1):KFROMTO(2))
         real(sp)           :: ctfmat(PFTSZ, KFROMTO(1):KFROMTO(2)), prob0(NSPACE), prob1(NSPACE)
-        real(sp), allocatable :: wk0(:,:), wk1(:,:)
-        integer :: nfail0, p, k, kf(2)
+        integer            :: nfail0, p, k, kf(2)
         write(*,'(A)') 'test_file_roundtrip'
         nfail0 = tests_failed
         call enter_fixture('pose_student_file', cwd_saved, fixture_root)
@@ -340,12 +340,12 @@ contains
     !> Models of 227 and 228 shells, either side of the header's former 4,096-character line, read back exactly:
     !! the shell weights bit for bit and the same prediction
     subroutine test_wide_band()
-        integer, parameter :: KLO = 2, NSHELLS(2) = [227, 228], BOX_WIDE = 512
+        integer,  parameter   :: KLO = 2, NSHELLS(2) = [227, 228], BOX_WIDE = 512
+        real(sp), allocatable :: x(:,:,:), ctf2(:), wk0(:,:), wk1(:,:)
         type(pose_student) :: student, back
         type(string)       :: cwd_saved, fixture_root
-        real(sp), allocatable :: x(:,:,:), ctf2(:), wk0(:,:), wk1(:,:)
-        real(sp) :: p0(NSPACE), p1(NSPACE)
-        integer  :: nfail0, is, kf(2), nk_here
+        real(sp)           :: p0(NSPACE), p1(NSPACE)
+        integer            :: nfail0, is, kf(2), nk_here
         write(*,'(A)') 'test_wide_band'
         nfail0 = tests_failed
         call enter_fixture('pose_student_wide', cwd_saved, fixture_root)

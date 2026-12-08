@@ -33,8 +33,8 @@ type, public :: cavg_quality_relation_analysis
     real                         :: signal_oa_minmax(2) = 0.0
     logical, allocatable         :: eligible(:)
     integer, allocatable         :: class_inds(:)
-    real,    allocatable         :: raw(:)
-    real,    allocatable         :: feature(:)
+    real, allocatable            :: raw(:)
+    real, allocatable            :: feature(:)
     type(cavg_sigstats_matrices) :: signal
 contains
     procedure :: calculate => calculate_relation_analysis
@@ -56,12 +56,12 @@ contains
         type(parameters),                      intent(in)    :: params
         integer,                               intent(in)    :: k_requested
         real,                                  intent(in)    :: hp, lp, trs
-        type(image),                           allocatable   :: fit_imgs(:)
-        type(inpl_struct),                     allocatable   :: matches(:,:)
+        type(image),       allocatable :: fit_imgs(:)
+        type(inpl_struct), allocatable :: matches(:,:)
+        real,              allocatable :: cc(:,:), distance(:,:)
         type(parameters) :: pair_params
-        real, allocatable :: cc(:,:), distance(:,:)
-        real    :: mm(2)
-        integer :: i, j
+        real             :: mm(2)
+        integer          :: i, j
 
         call self%kill()
         self%ncls        = size(imgs)
@@ -117,8 +117,8 @@ contains
         real,    intent(in)    :: cc(:,:), distance(:,:)
         integer, intent(in)    :: class_inds(:), k_requested
         real,    intent(inout) :: raw(:)
-        integer, allocatable   :: order(:)
-        real,    allocatable   :: corrs(:)
+        integer, allocatable :: order(:)
+        real,    allocatable :: corrs(:)
         integer :: ipacked, icls, k
         if( size(cc,dim=1) /= size(cc,dim=2) .or. any(shape(distance) /= shape(cc)) ) &
             THROW_HARD('calculate_promoted_feature: pairwise matrix size mismatch')
@@ -133,12 +133,12 @@ contains
     end subroutine calculate_promoted_feature
 
     subroutine sorted_cc_neighbours( cc, ipacked, order, corrs )
-        real,    intent(in)               :: cc(:,:)
-        integer, intent(in)               :: ipacked
+        real,                 intent(in)  :: cc(:,:)
+        integer,              intent(in)  :: ipacked
         integer, allocatable, intent(out) :: order(:)
-        real,    allocatable, intent(out) :: corrs(:)
-        integer, allocatable              :: asc_order(:)
-        real,    allocatable              :: asc_corrs(:)
+        real, allocatable,    intent(out) :: corrs(:)
+        integer, allocatable :: asc_order(:)
+        real,    allocatable :: asc_corrs(:)
         integer :: i, cnt, n
         n = size(cc,dim=1) - 1
         allocate(asc_order(n), asc_corrs(n), order(n), corrs(n))
@@ -161,7 +161,7 @@ contains
         real,    intent(in)  :: raw(:)
         logical, intent(in)  :: eligible(:)
         real,    intent(out) :: normalized(:)
-        real,    allocatable :: vals(:)
+        real, allocatable :: vals(:)
         real :: med, dev
         normalized = -CLIP_Z
         if( count(eligible) == 0 ) return

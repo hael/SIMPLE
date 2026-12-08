@@ -162,8 +162,8 @@ contains
 
     !> the Euclidean shell weights k/sigma2(k) of the two halves (shell, half), as memoize_sigma2_weights formed them
     module subroutine get_sigma2_weights(self, wk)
-        class(polarft_calc), intent(in)               :: self
-        real(sp),            allocatable, intent(out) :: wk(:,:)
+        class(polarft_calc),   intent(in)  :: self
+        real(sp), allocatable, intent(out) :: wk(:,:)
         if( .not. allocated(self%sigma2_wk) ) THROW_HARD('no sigma2 weights memoized; get_sigma2_weights')
         allocate(wk(self%kfromto(1):self%kfromto(2),2), source=self%sigma2_wk)
     end subroutine get_sigma2_weights
@@ -190,8 +190,8 @@ contains
     end function get_nptcls
 
     module subroutine get_pinds(self, pinds)
-        class(polarft_calc), intent(in)               :: self
-        integer,             allocatable, intent(out) :: pinds(:)
+        class(polarft_calc),  intent(in)  :: self
+        integer, allocatable, intent(out) :: pinds(:)
         pinds = self%pinds
     end subroutine get_pinds
 
@@ -201,8 +201,8 @@ contains
     end function is_with_ctf
 
     module function allocate_pft( self ) result( pft )
-        class(polarft_calc), intent(in)  :: self
-        complex(sp),         allocatable :: pft(:,:)
+        class(polarft_calc), intent(in) :: self
+        complex(sp), allocatable :: pft(:,:)
         allocate(pft(self%pftsz,self%kfromto(1):self%interpklim), source=CMPLX_ZERO)
     end function allocate_pft
 

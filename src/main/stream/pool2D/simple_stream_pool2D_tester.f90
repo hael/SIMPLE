@@ -240,10 +240,10 @@ contains
     !! (no particles, no file) instead of stopping the stage; an empty pool's current iteration is 0
     subroutine test_snapshot_without_frcs()
         class(stream_pool2D), allocatable :: pool
+        integer,              allocatable :: idx(:), pop(:)
+        real,                 allocatable :: res(:)
         type(string) :: cwd_saved, root, jpeg, mrc
-        integer, allocatable :: idx(:), pop(:)
-        real,    allocatable :: res(:)
-        integer :: nfail0, nptcls, ntx, nty
+        integer      :: nfail0, nptcls, ntx, nty
         allocate(pool)
         write(*,'(A)') 'test_snapshot_without_frcs'
         nfail0 = tests_failed
@@ -292,9 +292,9 @@ contains
     ! a sieve set in memory: one micrograph and one stack per entry of @p nptcls_mic, its particles
     ! selected, in class 3 with a shift, the first @p nrejected of them deselected
     subroutine make_set( proj, nptcls_mic, nrejected )
-        type(sp_project), intent(inout)        :: proj
-        integer,          intent(in)           :: nptcls_mic(:)
-        integer,          optional, intent(in) :: nrejected
+        type(sp_project),  intent(inout) :: proj
+        integer,           intent(in)    :: nptcls_mic(:)
+        integer, optional, intent(in)    :: nrejected
         integer :: imic, fromp, iptcl
         call proj%os_mic%new(size(nptcls_mic), is_ptcl=.false.)
         call proj%os_stk%new(size(nptcls_mic), is_ptcl=.false.)

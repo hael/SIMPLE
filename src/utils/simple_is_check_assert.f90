@@ -156,7 +156,7 @@ contains
 
     !>    is for checking the numerical soundness of an vector
     subroutine check4nans3D_real( arr )
-        real, intent(in)  :: arr(:,:,:) !< query vector
+        real, intent(in) :: arr(:,:,:) !< query vector
         real, allocatable :: arr1d(:)
         arr1d = pack(arr, .true.)
         call check4nans_real(arr1d)
@@ -165,7 +165,7 @@ contains
 
     !>    is for checking the numerical soundness of an vector
     subroutine check4nans3D_cmplx( arr )
-        complex, intent(in)  :: arr(:,:,:) !< query vector
+        complex, intent(in) :: arr(:,:,:) !< query vector
         complex, allocatable :: arr1d(:)
         arr1d = pack(arr, .true.)
         call check4nans_cmplx(arr1d)
@@ -174,7 +174,7 @@ contains
 
     !>    is for checking the numerical soundness of an vector
     subroutine check4nans2D_real( arr )
-        real, intent(in)  :: arr(:,:) !< query vector
+        real, intent(in) :: arr(:,:) !< query vector
         real, allocatable :: arr1d(:)
         arr1d = pack(arr, .true.)
         call check4nans_real(arr1d)
@@ -183,7 +183,7 @@ contains
 
     !>    is for checking the numerical soundness of an vector
     subroutine check4nans2D_cmplx( arr )
-        complex, intent(in)  :: arr(:,:) !< query vector
+        complex, intent(in) :: arr(:,:) !< query vector
         complex, allocatable :: arr1d(:)
         arr1d = pack(arr, .true.)
         call check4nans_cmplx(arr1d)
@@ -265,8 +265,8 @@ contains
 
     function assert_eqn(nn,string)
         implicit none
-        character(len=*), intent(in)               :: string
-        integer,          dimension(:), intent(in) :: nn
+        character(len=*),      intent(in) :: string
+        integer, dimension(:), intent(in) :: nn
         integer :: assert_eqn
         if (all(nn(2:) == nn(1))) then
             assert_eqn=nn(1)

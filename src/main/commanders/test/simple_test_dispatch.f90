@@ -62,12 +62,12 @@ end type test_execution
 
 !> a forked child that runs one execution
 type, extends(forked_process) :: dispatch_child
-    procedure(test_route), pointer, nopass :: route => null()
-    character(len=32)   :: prg         = ''
-    character(len=1024) :: dir         = ''
-    character(len=32)   :: mark        = '' !< the value of its marker
-    integer             :: seed_offset = 0
-    integer             :: nthr        = 1
+    procedure(test_route), pointer, nopass :: route       => null()
+    character(len=32)                      :: prg         = ''
+    character(len=1024)                    :: dir         = ''
+    character(len=32)                      :: mark        = '' !< the value of its marker
+    integer                                :: seed_offset = 0
+    integer                                :: nthr        = 1
   contains
     procedure :: execute => execute_child
 end type dispatch_child
@@ -96,9 +96,9 @@ contains
     !> keep_outputs=.false.: every subdirectory of a passed execution's run directory (its outputs) is
     !! deleted when it ends, and its disk returns to the budget; run.log and metrics.tsv stay
     subroutine new( self, budget, grace, keep_outputs )
-        class(test_dispatcher), intent(inout)        :: self
-        integer,                intent(in)           :: budget, grace
-        logical,                optional, intent(in) :: keep_outputs
+        class(test_dispatcher), intent(inout) :: self
+        integer,                intent(in)    :: budget, grace
+        logical, optional,      intent(in)    :: keep_outputs
         call self%kill
         self%budget = max(1, budget)
         self%grace  = max(0, grace)
@@ -111,7 +111,7 @@ contains
     subroutine add( self, exec )
         class(test_dispatcher), intent(inout) :: self
         type(test_execution),   intent(in)    :: exec
-        type(test_execution),   allocatable   :: tmp(:)
+        type(test_execution), allocatable :: tmp(:)
         type(cmdline) :: cline
         ! a malformed command line stops here, before any child runs
         call command_line_of(exec, cline)
@@ -139,10 +139,10 @@ contains
 
     !> how many processes of execution i are alive
     integer function processes_left( self, i )
-        class(test_dispatcher), intent(in)  :: self
-        integer,                intent(in)  :: i
-        integer,                allocatable :: pids(:), sids(:), marks(:)
-        integer(int64),         allocatable :: ticks(:), rss(:)
+        class(test_dispatcher), intent(in) :: self
+        integer,                intent(in) :: i
+        integer,        allocatable :: pids(:), sids(:), marks(:)
+        integer(int64), allocatable :: ticks(:), rss(:)
         call scan_proc(pids, sids, ticks, rss, marks)
         processes_left = count(member(sids, marks, self%execs(i)%pid, i))
     end function processes_left
@@ -160,7 +160,7 @@ contains
         use simple_syslib, only: simple_mkdir
         class(test_dispatcher), intent(inout) :: self
         procedure(test_route)                 :: route
-        logical,              intent(out) :: interrupted
+        logical,                intent(out)   :: interrupted
         type(dispatch_child), allocatable :: children(:)
         integer(int64),       allocatable :: t_start(:), t_term(:)
         logical,              allocatable :: queued(:), l_term(:), l_kill(:), l_deadline(:), l_stopped(:), l_reaped_kill(:)
@@ -329,7 +329,7 @@ contains
         !! when every one of them is gone
         subroutine delete_outputs( iexec )
             use simple_syslib, only: simple_list_dirs, simple_rmdir
-            integer,      intent(in)  :: iexec
+            integer, intent(in) :: iexec
             type(string), allocatable :: subdirs(:)
             integer :: j, status
             logical :: l_all
@@ -346,11 +346,11 @@ contains
         !! unless l_group is .false.
         subroutine signal_execution( iexec, sig, l_group )
             use unix, only: c_kill
-            integer,        intent(in)           :: iexec
-            integer(c_int), intent(in)           :: sig
-            logical,        optional, intent(in) :: l_group
-            integer,        allocatable          :: pids(:), sids(:), marks(:)
-            integer(int64), allocatable          :: ticks(:), rss(:)
+            integer,           intent(in) :: iexec
+            integer(c_int),    intent(in) :: sig
+            logical, optional, intent(in) :: l_group
+            integer,        allocatable :: pids(:), sids(:), marks(:)
+            integer(int64), allocatable :: ticks(:), rss(:)
             integer :: ip
             logical :: l_grp
             l_grp = .true.
@@ -364,7 +364,7 @@ contains
 
         !> the CPU use (cores over the last interval) and resident memory of each running execution
         subroutine sample_sessions( dt )
-            real,           intent(in)  :: dt
+            real, intent(in) :: dt
             integer,        allocatable :: pids(:), sids(:), marks(:)
             integer(int64), allocatable :: ticks(:), rss(:)
             integer(int64) :: dticks, mem
@@ -481,7 +481,7 @@ contains
     end function proc_available
 
     function exec_state_name( state ) result( name )
-        integer,          intent(in)  :: state
+        integer, intent(in) :: state
         character(len=:), allocatable :: name
         select case(state)
             case(EXEC_QUEUED);   name = 'queued'
@@ -543,9 +543,9 @@ contains
     !! execution index its marker names when this process dispatched it (0 otherwise)
     subroutine scan_proc( pids, sids, ticks, rss, marks )
         use unix, only: c_opendir, c_closedir, f_readdir, c_dirent
-        integer,        allocatable, intent(out) :: pids(:), sids(:), marks(:)
+        integer, allocatable,        intent(out) :: pids(:), sids(:), marks(:)
         integer(int64), allocatable, intent(out) :: ticks(:), rss(:)
-        type(c_dirent), pointer                  :: entry
+        type(c_dirent), pointer :: entry
         type(c_ptr)       :: dirp
         character(len=32) :: dname
         integer           :: pid, sid, ios, n, i, nmax, self_pid
@@ -597,7 +597,7 @@ contains
     integer function read_mark( pid, dispatcher_pid )
         use, intrinsic :: iso_c_binding, only: c_loc
         use unix, only: c_open, c_read, c_close, O_RDONLY, c_mode_t
-        integer,                          intent(in)  :: pid, dispatcher_pid
+        integer, intent(in) :: pid, dispatcher_pid
         character(kind=c_char, len=4096), target      :: buf
         character(len=:),                 allocatable :: env
         character(len=48) :: fname, prefix
@@ -729,7 +729,7 @@ contains
                 import :: c_char, c_long, c_size_t
                 character(kind=c_char), intent(in)  :: pathname(*)
                 character(kind=c_char), intent(out) :: buf(*)
-                integer(c_size_t),      value       :: bufsiz
+                integer(c_size_t), value :: bufsiz
                 integer(c_long) :: n
             end function c_readlink
         end interface
@@ -748,7 +748,7 @@ contains
             function c_setenv( name, value, overwrite ) bind(C, name='setenv') result( ierr )
                 import :: c_char, c_int
                 character(kind=c_char), intent(in) :: name(*), value(*)
-                integer(c_int),         value      :: overwrite
+                integer(c_int), value :: overwrite
                 integer(c_int) :: ierr
             end function c_setenv
         end interface

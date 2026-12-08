@@ -23,7 +23,7 @@ contains
     !! (0,100), (1,100), (0,101) as points 52-54
     subroutine fixture( X )
         real(dp), intent(out) :: X(54,2)
-        real(dp), parameter   :: TWOPI = 6.283185307179586_dp
+        real(dp), parameter :: TWOPI = 6.283185307179586_dp
         integer :: i
         do i = 1, 50
             X(i,1) = 0.5_dp*cos(TWOPI*real(i,dp)/50._dp)

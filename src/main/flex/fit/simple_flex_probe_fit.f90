@@ -246,8 +246,8 @@ interface
         type(flex_fit_model),            intent(inout), target :: model
         type(flex_selection),            intent(in)            :: sel
         integer,                         intent(in)            :: niters
-        integer,                         optional, intent(in)  :: it_glob, niters_glob
-        character(len=*),                optional, intent(in)  :: fprefix, meta_fname
+        integer, optional,               intent(in)            :: it_glob, niters_glob
+        character(len=*), optional,      intent(in)            :: fprefix, meta_fname
     end subroutine probe_subspace_iteration
 
     module subroutine fit_engine_iterate( params, build, plane_store, fits, means, nfits, niters, &

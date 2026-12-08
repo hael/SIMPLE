@@ -155,14 +155,14 @@ contains
         type(commander_estimate_diam)         :: xest_diam
         type(commander_simulate_nanoparticle) :: xsim_np
         ! other variables
+        character(len=*), parameter :: STARTVOL    = 'startvol.mrc'
+        real,             parameter :: LP_EST_DIAM = 3.
         type(parameters) :: params
         type(sp_project) :: spproj
         type(cmdline)    :: cline_est_diam, cline_sim_nanoparticle, cline_copy
         type(string)     :: stkname
-        character(len=*), parameter :: STARTVOL    = 'startvol.mrc'
-        real,             parameter :: LP_EST_DIAM = 3.
-        integer :: ncls, nptcls, ldim(3)
-        real    :: smpd, diam_min, diam_max, mskdiam
+        integer          :: ncls, nptcls, ldim(3)
+        real             :: smpd, diam_min, diam_max, mskdiam
         call cline%set('dir_exec', 'analysis2D_nano')
         call cline%set('objfun', 'cc') ! best objfun
         call cline%set('ml_reg', 'no') ! ml_reg=yes -> too few atoms

@@ -125,8 +125,8 @@ contains
 
   ! Retrieve the user's class selection as an integer array
   function get_pickrefs_selection( self ) result( selection )
-    class(gui_metadata_stream_update), intent(in)  :: self
-    integer,                           allocatable :: selection(:)
+    class(gui_metadata_stream_update), intent(in) :: self
+    integer, allocatable :: selection(:)
     integer :: n
     n = self%pickrefs_selection_length
     if( n < 0 ) THROW_HARD('pickrefs_selection_length is negative')
@@ -195,10 +195,10 @@ contains
 
   ! Retrieve the snapshot2D request fields.
   subroutine get_snapshot2D_update( self, snapshot_id, iteration, selection, filename )
-    class(gui_metadata_stream_update), intent(in)               :: self
-    integer,                           intent(out)              :: snapshot_id, iteration
-    integer,                           allocatable, intent(out) :: selection(:)
-    type(string),                      intent(out)              :: filename
+    class(gui_metadata_stream_update), intent(in)  :: self
+    integer,                           intent(out) :: snapshot_id, iteration
+    integer, allocatable,              intent(out) :: selection(:)
+    type(string),                      intent(out) :: filename
     integer :: n
     if( .not. self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
     snapshot_id = self%snapshot2D_id
@@ -238,10 +238,10 @@ contains
 
   ! Retrieve the snapshot3D request fields.
   subroutine get_snapshot3D_update( self, snapshot_id, selection, filename )
-    class(gui_metadata_stream_update), intent(in)               :: self
-    integer,                           intent(out)              :: snapshot_id
-    integer,                           allocatable, intent(out) :: selection(:)
-    type(string),                      intent(out)              :: filename
+    class(gui_metadata_stream_update), intent(in)  :: self
+    integer,                           intent(out) :: snapshot_id
+    integer, allocatable,              intent(out) :: selection(:)
+    type(string),                      intent(out) :: filename
     integer :: n
     if( .not. self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
     n = self%snapshot3D_selection_length

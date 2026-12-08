@@ -26,7 +26,7 @@ public :: run_all_wave_projector_tests
 type :: pass_work
     complex, allocatable :: s(:,:), ihat(:,:), q(:,:), sadj(:,:), ds(:,:), dihat(:,:), plane(:,:)
     complex, allocatable :: cx(:,:,:), cd(:,:,:), ct(:,:,:)
-    complex, allocatable :: phh(:), phk(:)          !< the separable shift phase of the current particle
+    complex, allocatable :: phh(:), phk(:) !< the separable shift phase of the current particle
 end type pass_work
 
 !> The image p_i = -g ihat_i / nat^2 a wave model predicts of each particle of a selection from a potential in volts,
@@ -35,28 +35,28 @@ end type pass_work
 type, extends(rec_lattice) :: wave_projector
     private
     integer              :: model        = 0
-    integer              :: kappa        = 0      !< -1, 0, +1 for ewald=neg, no, pos (projection: 0)
-    integer              :: osf          = 2      !< oversampling of the image formation
-    real                 :: gain         = 1.0    !< g = sqrt(dose a^2)
-    real                 :: bfac         = 0.0    !< B-factor of the lens envelope (A^2), unless per particle
+    integer              :: kappa        = 0   !< -1, 0, +1 for ewald=neg, no, pos (projection: 0)
+    integer              :: osf          = 2   !< oversampling of the image formation
+    real                 :: gain         = 1.0 !< g = sqrt(dose a^2)
+    real                 :: bfac         = 0.0 !< B-factor of the lens envelope (A^2), unless per particle
     integer              :: fft_nthreads = 1
-    type(image)          :: wimg                  !< persistent padded work image (keeps its FFTW plans)
-    complex, allocatable :: cmat_x(:,:,:)         !< packed transform of the current volume
-    complex, allocatable :: cmat_d(:,:,:)         !< packed transform of the search direction
-    real,    allocatable :: invenv(:,:,:)         !< KB deapodisation of the native box
+    type(image)          :: wimg               !< persistent padded work image (keeps its FFTW plans)
+    complex, allocatable :: cmat_x(:,:,:)      !< packed transform of the current volume
+    complex, allocatable :: cmat_d(:,:,:)      !< packed transform of the search direction
+    real, allocatable    :: invenv(:,:,:)      !< KB deapodisation of the native box
     integer              :: nsym         = 1
-    real,    allocatable :: symmats(:,:,:)        !< (3,3,nsym), symmats(:,:,1) = I
+    real, allocatable    :: symmats(:,:,:)     !< (3,3,nsym), symmats(:,:,1) = I
     ! ---- particles ----
     integer                            :: nptcls = 0
-    real,                  allocatable :: rotmats(:,:,:) !< (3,3,nptcls)
-    real,                  allocatable :: shifts(:,:)    !< (2,nptcls), native pixels
-    real,                  allocatable :: curvs(:)       !< (nptcls) paraboloid coefficient
-    type(ctfparams),       allocatable :: ctfparms(:)    !< (nptcls), at the native sampling
-    real,                  allocatable :: wts(:)         !< (nptcls) particle weights
-    real,                  allocatable :: bfacs(:)       !< (nptcls) lens B-factors (A^2)
-    type(wave_imaging),    allocatable :: imgs(:)        !< one per thread (the single-scatter models)
+    real, allocatable                  :: rotmats(:,:,:) !< (3,3,nptcls)
+    real, allocatable                  :: shifts(:,:)    !< (2,nptcls), native pixels
+    real, allocatable                  :: curvs(:)       !< (nptcls) paraboloid coefficient
+    type(ctfparams), allocatable       :: ctfparms(:)    !< (nptcls), at the native sampling
+    real, allocatable                  :: wts(:)         !< (nptcls) particle weights
+    real, allocatable                  :: bfacs(:)       !< (nptcls) lens B-factors (A^2)
+    type(wave_imaging), allocatable    :: imgs(:)        !< one per thread (the single-scatter models)
     type(wave_multislice), allocatable :: ms(:)          !< one per thread (multislice)
-    type(pass_work),       allocatable :: work(:)        !< one per thread
+    type(pass_work), allocatable       :: work(:)        !< one per thread
     ! ---- gradient accumulator ----
     complex, allocatable :: gacc(:,:,:)
     logical              :: l_vol = .false., l_dir = .false., l_grad = .false., exists = .false.
@@ -107,12 +107,12 @@ contains
     !! bfac the lens B-factor (A^2, 0 by default)
     subroutine new( self, box, smpd, model, kappa, gain, osf, bfac, fft_nthreads, winsz )
         use simple_rnd, only: has_global_seed
-        class(wave_projector), intent(inout)        :: self
-        integer,               intent(in)           :: box, model, kappa
-        real,                  intent(in)           :: smpd, gain
-        integer,               optional, intent(in) :: osf, fft_nthreads
-        real,                  optional, intent(in) :: bfac, winsz
-        real,                  allocatable          :: inv1d(:)
+        class(wave_projector), intent(inout) :: self
+        integer,               intent(in)    :: box, model, kappa
+        real,                  intent(in)    :: smpd, gain
+        integer, optional,     intent(in)    :: osf, fft_nthreads
+        real, optional,        intent(in)    :: bfac, winsz
+        real, allocatable :: inv1d(:)
         integer :: i, j, k
         call self%kill
         select case(model)
@@ -175,9 +175,9 @@ contains
     !! rec_obs_oris gives them; weights (the loss weights) and bfacs (the lens B-factors, the operator's
     !! by default) one per particle
     subroutine prep_particles( self, os, weights, bfacs )
-        class(wave_projector), intent(inout)        :: self
-        class(oris),           intent(inout)        :: os
-        real,                  optional, intent(in) :: weights(:), bfacs(:)
+        class(wave_projector), intent(inout) :: self
+        class(oris),           intent(inout) :: os
+        real, optional,        intent(in)    :: weights(:), bfacs(:)
         type(ori)     :: o
         type(ctf)     :: tfun
         type(ctfvars) :: vars
@@ -248,11 +248,11 @@ contains
     !! cmat. In place through the work image's pointers (image%get_cmat_ptr states the contract): the
     !! copies of set_rmat/get_cmat and the padded temporary cost more than the transform
     subroutine transform( self, v, cmat )
-        class(wave_projector),    intent(inout)              :: self
-        real,                     intent(in)                 :: v(self%box,self%box,self%box)
-        complex,                  allocatable, intent(inout) :: cmat(:,:,:)
-        real(c_float),            pointer                    :: rptr(:,:,:)
-        complex(c_float_complex), pointer                    :: cptr(:,:,:)
+        class(wave_projector), intent(inout) :: self
+        real,                  intent(in)    :: v(self%box,self%box,self%box)
+        complex, allocatable,  intent(inout) :: cmat(:,:,:)
+        real(c_float),            pointer :: rptr(:,:,:)
+        complex(c_float_complex), pointer :: cptr(:,:,:)
         integer :: j, k, o, box, boxpd
         call self%wimg%get_rmat_ptr(rptr)
         o     = self%pad_off
@@ -344,7 +344,7 @@ contains
         complex,               intent(out) :: cube(self%lims2(1,1):self%lims2(1,2),self%lims2(2,1):self%lims2(2,2),&
                                                   &-(self%Rnat-1):self%Rnat-1)
         complex,               intent(in)  :: phh(self%lims2(1,1):self%lims2(1,2)), phk(self%lims2(2,1):self%lims2(2,2))
-        complex,               allocatable :: part(:,:,:)
+        complex, allocatable :: part(:,:,:)
         complex :: ph
         real    :: rot(3,3), scale
         integer :: g, h, k
@@ -464,7 +464,7 @@ contains
 
             subroutine grow( c, l_need )
                 complex, allocatable, intent(inout) :: c(:,:,:)
-                logical, intent(in)                 :: l_need
+                logical,              intent(in)    :: l_need
                 if( .not. l_need .or. size(c) > 0 ) return
                 deallocate(c)
                 allocate(c(self%lims2(1,1):self%lims2(1,2), self%lims2(2,1):self%lims2(2,2), -rl:rl))
@@ -552,7 +552,7 @@ contains
         complex,               intent(in)    :: y_batch(self%lims2(1,1):self%lims2(1,2),self%lims2(2,1):self%lims2(2,2),nb)
         real(dp),              intent(in)    :: t(:)
         real(dp),              intent(out)   :: losses(:)
-        real(dp),              allocatable   :: lossmat(:,:)
+        real(dp), allocatable :: lossmat(:,:)
         integer :: ib, i, ithr, j
         if( .not. (self%l_vol .and. self%l_dir) ) THROW_HARD('set_volume and set_direction first; line_losses')
         if( size(losses) /= size(t) ) THROW_HARD('one loss per step; line_losses')
@@ -615,7 +615,7 @@ contains
         class(wave_projector), intent(inout) :: self
         integer,               intent(in)    :: i
         complex,               intent(out)   :: psi(:,:)
-        complex,               allocatable   :: s(:,:), ihat(:,:), plane(:,:), cube(:,:,:), phh(:), phk(:)
+        complex, allocatable :: s(:,:), ihat(:,:), plane(:,:), cube(:,:,:), phh(:), phk(:)
         if( .not. self%l_vol ) THROW_HARD('set_volume has not been called; get_exit_wave')
         call self%ensure_imgs
         if( i < 1 .or. i > self%nptcls ) THROW_HARD('particle outside the selection; get_exit_wave')
@@ -643,13 +643,13 @@ contains
     !! yin holds y (loss_grad) or q (adjoint), pout receives p (predict) or J d (linearize_planes); multislice runs
     !! chunks of one particle per thread, which bounds the gradient cubes held for the scatter
     subroutine pass( self, mode, nb, ifrom, vals, yin, pout, vals2 )
-        class(wave_projector), intent(inout)         :: self
-        integer,               intent(in)            :: mode, nb, ifrom
-        real(dp),              intent(out)           :: vals(nb)
-        real(dp),              optional, intent(out) :: vals2(nb)
-        complex,               optional, intent(in)  :: yin(self%lims2(1,1):self%lims2(1,2),self%lims2(2,1):self%lims2(2,2),nb)
-        complex,               optional, intent(out) :: pout(self%lims2(1,1):self%lims2(1,2),self%lims2(2,1):self%lims2(2,2),nb)
-        complex,               allocatable           :: gplanes(:,:,:), gcubes(:,:,:,:)
+        class(wave_projector), intent(inout) :: self
+        integer,               intent(in)    :: mode, nb, ifrom
+        real(dp),              intent(out)   :: vals(nb)
+        real(dp), optional,    intent(out)   :: vals2(nb)
+        complex, optional,     intent(in)    :: yin(self%lims2(1,1):self%lims2(1,2),self%lims2(2,1):self%lims2(2,2),nb)
+        complex, optional,     intent(out)   :: pout(self%lims2(1,1):self%lims2(1,2),self%lims2(2,1):self%lims2(2,2),nb)
+        complex, allocatable :: gplanes(:,:,:), gcubes(:,:,:,:)
         real    :: rots(3,3,self%nsym), pscale, scale
         integer :: ib, ib0, ib1, i, ithr, h, k, g, nchunk, rl
         logical :: l_ms, l_grad

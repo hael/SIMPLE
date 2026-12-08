@@ -18,10 +18,10 @@ character(len=*), parameter :: OUTPUT_FILE = 'tmp_mrc_validate_output.mrc'
 contains
 
     subroutine run_all_mrc_validate_tests()
-        type(image) :: source, loaded, roundtrip
         real, allocatable :: reference(:,:,:), actual(:,:,:)
-        real(dp) :: expected_sum, expected_sumsq
-        integer  :: x, y, z
+        type(image) :: source, loaded, roundtrip
+        real(dp)    :: expected_sum, expected_sumsq
+        integer     :: x, y, z
 
         call cleanup_files
         call source%new(LDIM, SMPD, wthreads=.false.)

@@ -37,26 +37,26 @@ contains
         use simple_refine3D_fnames,       only: refine3D_reproj_model_fname
         class(commander_trajectory_solve3D), intent(inout) :: self
         class(cmdline),                      intent(inout) :: cline
-        integer,                             parameter     :: NSTAGES        = 11
-        integer,                             parameter     :: S_IMPORT       = 1, S_CENTER2D = 2, S_DIAM = 3, S_STARTVOL = 4, S_REFINE2D = 5
-        integer,                             parameter     :: S_GATE1        = 6, S_GATE2 = 7, S_EXTRACT = 8, S_DENOISE = 9, S_SWAP = 10
-        integer,                             parameter     :: S_AUTOREFINE3D = 11
-        character(len=*),                    parameter     :: STAGE_PRGS(NSTAGES) = [character(len=26) :: 'trajectory_import', &
+        integer,          parameter :: NSTAGES        = 11
+        integer,          parameter :: S_IMPORT       = 1, S_CENTER2D = 2, S_DIAM = 3, S_STARTVOL = 4, S_REFINE2D = 5
+        integer,          parameter :: S_GATE1        = 6, S_GATE2 = 7, S_EXTRACT = 8, S_DENOISE = 9, S_SWAP = 10
+        integer,          parameter :: S_AUTOREFINE3D = 11
+        character(len=*), parameter :: STAGE_PRGS(NSTAGES) = [character(len=26) :: 'trajectory_import', &
             &'center2D_nano', 'estimate_diam', 'simulate_nanoparticle', 'refine2D_nano', 'model_cavgs_rejection', &
             &'refine3D_nano', 'trajectory_extract_substk', 'trajectory_denoise', 'trajectory_swap_stack', &
             &'autorefine3D_nano']
-        character(len=*),                    parameter     :: RECORDS        = 'trajectory_solve3D.txt'
-        character(len=*),                    parameter     :: KEPT           = 'kept_frames'//STK_EXT
-        character(len=*),                    parameter     :: DENOISED       = 'trajectory_denoised'//STK_EXT
-        character(len=*),                    parameter     :: STARTVOL       = 'startvol.mrc'
-        character(len=*),                    parameter     :: GATE_TABLE     = 'model_gate_classes.tsv'
-        character(len=*),                    parameter     :: GATE_REJ       = 'model_gate_rejected_pairs.mrc'
-        character(len=*),                    parameter     :: GATE_KEPT      = 'model_gate_kept_pairs.mrc'
-        character(len=*),                    parameter     :: GATE_REPROJ    = 'reprojs_startvol.mrc'
-        integer,                             parameter     :: NCHUNKS        = 10  !< the centering's time-chunk averages
-        integer,                             parameter     :: NKEPT_PAIRS    = 20  !< kept classes shown beside the rejected ones
-        real,                                parameter     :: LP_EST_DIAM    = 3.  !< as analysis2D_nano
-        real,                                parameter     :: MSK_FAC        = 1.5 !< mskdiam = MSK_FAC x the largest diameter
+        character(len=*), parameter :: RECORDS        = 'trajectory_solve3D.txt'
+        character(len=*), parameter :: KEPT           = 'kept_frames'//STK_EXT
+        character(len=*), parameter :: DENOISED       = 'trajectory_denoised'//STK_EXT
+        character(len=*), parameter :: STARTVOL       = 'startvol.mrc'
+        character(len=*), parameter :: GATE_TABLE     = 'model_gate_classes.tsv'
+        character(len=*), parameter :: GATE_REJ       = 'model_gate_rejected_pairs.mrc'
+        character(len=*), parameter :: GATE_KEPT      = 'model_gate_kept_pairs.mrc'
+        character(len=*), parameter :: GATE_REPROJ    = 'reprojs_startvol.mrc'
+        integer,          parameter :: NCHUNKS        = 10  !< the centering's time-chunk averages
+        integer,          parameter :: NKEPT_PAIRS    = 20  !< kept classes shown beside the rejected ones
+        real,             parameter :: LP_EST_DIAM    = 3.  !< as analysis2D_nano
+        real,             parameter :: MSK_FAC        = 1.5 !< mskdiam = MSK_FAC x the largest diameter
         type(commander_trajectory_import)         :: ximport
         type(commander_center2D_nano)             :: xcenter2D_nano
         type(commander_estimate_diam)             :: xest_diam
@@ -298,8 +298,8 @@ contains
         !! copy of from_proj when it reads a project) and entered, and every later stage marked as not done; .false.
         !! when its record says it is done
         logical function begin_stage( istg, l_proj, from_proj )
-            integer,       intent(in)           :: istg
-            logical,       intent(in)           :: l_proj
+            integer,                 intent(in) :: istg
+            logical,                 intent(in) :: l_proj
             class(string), optional, intent(in) :: from_proj
             integer :: j
             begin_stage = recs%get_int(istg, 'done') /= 1
@@ -402,9 +402,9 @@ contains
         !> the 2D classes: their number with frames and the fraction of consecutive frames that share a class
         subroutine record_2D( istg )
             integer, intent(in) :: istg
-            type(sp_project) :: spproj
             integer, allocatable :: cls(:), pops(:)
-            integer :: n
+            type(sp_project) :: spproj
+            integer          :: n
             call spproj%read_segment('ptcl2D', stage_proj(istg))
             call spproj%read_segment('cls2D',  stage_proj(istg))
             cls  = spproj%os_ptcl2D%get_all_asint('class')
@@ -418,8 +418,8 @@ contains
         !> gate 1: classes accepted and rejected, frames kept
         subroutine record_gate1( istg )
             integer, intent(in) :: istg
-            type(sp_project) :: spproj
             integer, allocatable :: cstates(:), pstates(:)
+            type(sp_project) :: spproj
             call spproj%read_segment('cls2D',  stage_proj(istg))
             call spproj%read_segment('ptcl2D', stage_proj(istg))
             cstates = spproj%os_cls2D%get_all_asint('state')
@@ -450,9 +450,9 @@ contains
         subroutine record_shifts( istg, field )
             integer,          intent(in) :: istg
             character(len=*), intent(in) :: field
-            type(sp_project) :: spproj
             class(oris), pointer     :: os
             real,        allocatable :: x(:), y(:), r(:)
+            type(sp_project) :: spproj
             call spproj%read_segment(field, stage_proj(istg))
             call spproj%ptr2oritype(field, os)
             x = os%get_all('x')
@@ -471,13 +471,13 @@ contains
         !! and the particles (map_cavgs_selection) and the project is pruned. Products: the class table, the class
         !! average / reprojection pairs of the rejected classes and of NKEPT_PAIRS kept ones
         subroutine model_gate
+            real,    allocatable :: corrs(:), peaks(:)
+            integer, allocatable :: states1(:), states2(:), pops(:), pstates(:)
             type(sp_project) :: spproj
             type(cmdline)    :: cl
             type(string)     :: cavgs, errmsg
-            real,    allocatable :: corrs(:), peaks(:)
-            integer, allocatable :: states1(:), states2(:), pops(:), pstates(:)
-            real    :: nsd, med, sd, cut, smpd, euls(3)
-            integer :: ncls, icls, funit, io_stat, nframes_in, iptcl
+            real             :: nsd, med, sd, cut, smpd, euls(3)
+            integer          :: ncls, icls, funit, io_stat, nframes_in, iptcl
             call cl%set('prg',      'refine3D_nano')
             call cl%set('mkdir',    'no')
             call cl%set('projfile', stage_proj(S_GATE2))
@@ -568,10 +568,10 @@ contains
             class(string),     intent(in)    :: cavgs
             integer,           intent(in)    :: ncls, states1(:), states2(:)
             real,              intent(in)    :: corrs(:)
+            integer, allocatable :: kept(:), order(:)
             type(cmdline) :: cl
             type(image)   :: img
-            integer, allocatable :: kept(:), order(:)
-            integer :: icls, i, nkept, nshow, cnt
+            integer       :: icls, i, nkept, nshow, cnt
             call spproj%os_cls3D%write(string('cavgs_oris.txt'))
             call cl%set('prg',    'reproject')
             call cl%set('vol1',   filepath(stage_dirs(S_STARTVOL), STARTVOL))

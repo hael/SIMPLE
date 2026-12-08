@@ -46,10 +46,10 @@ real,             parameter :: LP2SMPD_TARGET = 1./3.
 contains
 
     subroutine new( self, vol_ref_fname, vol_fname, smpd, hp, lp, mskdiam, mag )
-        class(dock_vols), intent(inout)        :: self
-        class(string),    intent(in)           :: vol_ref_fname, vol_fname
-        real,             intent(in)           :: smpd, hp, lp, mskdiam
-        logical,          optional, intent(in) :: mag
+        class(dock_vols),  intent(inout) :: self
+        class(string),     intent(in)    :: vol_ref_fname, vol_fname
+        real,              intent(in)    :: smpd, hp, lp, mskdiam
+        logical, optional, intent(in)    :: mag
         self%mag = .true.
         if( present(mag) ) self%mag = mag
         call self%set_ref(vol_ref_fname, smpd, hp, lp, mskdiam)
@@ -137,11 +137,11 @@ contains
 
     subroutine srch_rots( self )
         class(dock_vols), intent(inout) :: self
+        real, allocatable :: rmats_refine(:,:,:), ccs_refine(:)
         type(oris) :: eulspace_refine
         type(ori)  :: e
         real       :: rmats(3,3,36*NSPACE_SUB), eul(3), e3, e3_new, ccs(36*NSPACE_SUB)
-        real, allocatable :: rmats_refine(:,:,:), ccs_refine(:)
-        integer :: inpl, cnt, iproj, i, nloc(NBEST), nspace_refine
+        integer    :: inpl, cnt, iproj, i, nloc(NBEST), nspace_refine
         ! fill-in the rotation matrices
         cnt = 0
         do iproj = 1, NSPACE_SUB

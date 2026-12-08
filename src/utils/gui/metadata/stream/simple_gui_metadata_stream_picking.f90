@@ -18,13 +18,13 @@ module simple_gui_metadata_stream_picking
   type, extends(gui_metadata_base) :: gui_metadata_stream_picking
     private
     character(len=STDLEN) :: stage                    = 'unknown'
-    integer               :: micrographs_imported     = 0  ! total micrographs received from import
-    integer               :: micrographs_accepted     = 0  ! micrographs passing acceptance criteria
-    integer               :: micrographs_rejected     = 0  ! micrographs_imported - micrographs_accepted
-    integer               :: particles_extracted      = 0  ! total particles picked across accepted mics
-    integer               :: particles_per_mic        = 0  ! average particles per accepted micrograph
-    integer               :: last_micrograph_imported = 0  ! Unix timestamp of most recent import event
-    integer               :: box_size                 = 0  ! particle box size in pixels
+    integer               :: micrographs_imported     = 0 ! total micrographs received from import
+    integer               :: micrographs_accepted     = 0 ! micrographs passing acceptance criteria
+    integer               :: micrographs_rejected     = 0 ! micrographs_imported - micrographs_accepted
+    integer               :: particles_extracted      = 0 ! total particles picked across accepted mics
+    integer               :: particles_per_mic        = 0 ! average particles per accepted micrograph
+    integer               :: last_micrograph_imported = 0 ! Unix timestamp of most recent import event
+    integer               :: box_size                 = 0 ! particle box size in pixels
   contains
     procedure :: kill    => kill_override
     procedure :: set
@@ -85,8 +85,8 @@ contains
   ! when the object has not yet been assigned.
   function jsonise_override( self ) result( json_ptr )
     class(gui_metadata_stream_picking), intent(in) :: self
-    type(json_core) :: json
     type(json_value), pointer :: json_ptr
+    type(json_core) :: json
     if( .not. self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
     if( self%l_assigned ) then
       call json%create_object(json_ptr, '')

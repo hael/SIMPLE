@@ -33,7 +33,7 @@ contains
     !>  \brief  Constructor
     module subroutine cavger_new( params, build )
         class(parameters), target, intent(inout) :: params
-        class(builder),    target, intent(inout) :: build
+        class(builder), target,    intent(inout) :: build
         p_ptr => params
         b_ptr => build
         call cavger_kill
@@ -58,10 +58,10 @@ contains
 
     !>  \brief  transfers metadata to the instance for a subset of particles
     module subroutine cavger_transf_oridat( nptcls, pinds, updated_only )
-        integer,     intent(in)           :: nptcls
-        integer,     intent(in)           :: pinds(nptcls)
-        logical,     optional, intent(in) :: updated_only
-        class(oris), pointer              :: spproj_field
+        integer,           intent(in) :: nptcls
+        integer,           intent(in) :: pinds(nptcls)
+        logical, optional, intent(in) :: updated_only
+        class(oris), pointer :: spproj_field
         integer :: i, iptcl, stkind, ihalf
         logical :: l_updated_only
         l_updated_only = .false.
@@ -181,7 +181,7 @@ contains
     ! workers and the shared-memory matcher accumulate the current sample only, and the
     ! assembly owner blends the carried sums (cavger_commit_carryover)
     module subroutine cavger_init_online( maxbatchsz, cropped_ptcls )
-        integer, intent(in)           :: maxbatchsz
+        integer,           intent(in) :: maxbatchsz
         logical, optional, intent(in) :: cropped_ptcls
         ! Whether cavger_update_sums will be fed box_crop particles (from the
         ! downscaled cache) rather than the full-size originals. Set explicitly by
@@ -224,20 +224,20 @@ contains
     !! ent_n, ent_e3 and ent_w, given together, sum a particle with entries at each of them with its weight, on the data
     !! and the CTF^2 terms alike, in entry order; a particle without entries is summed at its committed angle.
     subroutine cavger_update_sums( nptcls, ptcl_imgs, ts_sum, wall_region, ent_n, ent_e3, ent_w )
-        integer,           intent(in)              :: nptcls
-        class(image),      intent(inout)           :: ptcl_imgs(nptcls)
-        real(dp),          optional, intent(inout) :: ts_sum, wall_region
-        integer,           optional, intent(in)    :: ent_n(:)
-        real,              optional, intent(in)    :: ent_e3(:,:), ent_w(:,:)
-        type(fplane_type), allocatable             :: fplanes(:)
+        integer,            intent(in)    :: nptcls
+        class(image),       intent(inout) :: ptcl_imgs(nptcls)
+        real(dp), optional, intent(inout) :: ts_sum, wall_region
+        integer, optional,  intent(in)    :: ent_n(:)
+        real, optional,     intent(in)    :: ent_e3(:,:), ent_w(:,:)
+        type(fplane_type), allocatable :: fplanes(:)
+        integer,           allocatable :: bfirst(:), border(:), tasks(:)
+        real(dp),          allocatable :: ts_thr(:)
         type(fplane_grid) :: grid
         type(ctfparams)   :: ctfparms_here
-        integer,  allocatable :: bfirst(:), border(:), tasks(:)
-        real(dp), allocatable :: ts_thr(:)
-        real(dp) :: t_region, t_task
-        integer  :: iptcl, ithr, icls, i, j, ih, box_pd, nthr_team, nbuckets, ib, ihalf, itask, ntasks, k, nent_i
-        real     :: crop_factor, shift_here(2)
-        logical  :: l_ent
+        real(dp)          :: t_region, t_task
+        integer           :: iptcl, ithr, icls, i, j, ih, box_pd, nthr_team, nbuckets, ib, ihalf, itask, ntasks, k, nent_i
+        real              :: crop_factor, shift_here(2)
+        logical           :: l_ent
         l_ent = present(ent_n)
         if( (l_ent .neqv. present(ent_e3)) .or. (l_ent .neqv. present(ent_w)) ) &
             &THROW_HARD('the in-plane entries come together: ent_n, ent_e3 and ent_w; cavger_update_sums')
@@ -549,8 +549,8 @@ contains
     !>  \brief  merges the even/odd pairs and normalises the sums, merge low resolution
     !    frequencies, calculates & writes FRCs and optionally applies regularization
     module subroutine cavger_restore_cavgs( frcs_fname )
-        class(string), intent(in)  :: frcs_fname
-        real,          allocatable :: frcs(:,:)
+        class(string), intent(in) :: frcs_fname
+        real, allocatable :: frcs(:,:)
         type(cavgs_set) :: cavgs_bak
         type(stack)     :: even_tmp, odd_tmp
         type(image)     :: gridcorr_img
@@ -691,7 +691,7 @@ contains
         use simple_imgarr_utils, only: read_stk_into_imgarr
         class(string),    intent(in) :: fname
         character(len=*), intent(in) :: which
-        class(image),     pointer    :: pcavgs(:)
+        class(image), pointer :: pcavgs(:)
         integer :: ldim_read(3), icls
         ! read
         select case(trim(which))
@@ -761,13 +761,13 @@ contains
         type(cavg_sums), intent(inout) :: cur
         logical,         intent(in)    :: l_frac
         integer,         intent(in)    :: acc_pops(2,ncls)
-        type(cavg_sums) :: prev
         real,     allocatable :: mprev(:)
         real(dp), allocatable :: mass(:), mass_cur(:)
         integer,  allocatable :: nrep(:), nsmp(:)
-        real    :: s(ncls), w(ncls), mnew(ncls)
-        integer :: icls, iptcl, status, eo
-        logical :: l_blend
+        type(cavg_sums) :: prev
+        real            :: s(ncls), w(ncls), mnew(ncls)
+        integer         :: icls, iptcl, status, eo
+        logical         :: l_blend
         l_blend = .false.
         if( l_frac )then
             call prev%read(string(CAVG_STATE_FILE), CAVG_SUMS_STATE, status)
@@ -859,14 +859,14 @@ contains
     !!         carry-over mode, blends and publishes the carried sums, restores the class averages
     !!         and deletes the contributions
     module subroutine cavger_assemble_sums_from_parts
+        real,    allocatable :: offsets(:,:)
+        integer, allocatable :: part_pops(:,:)
         integer(timer_int_kind) :: t_init,  t_io,  t_merge_eos_and_norm,  t_tot
         real(timer_int_kind)    :: rt_init, rt_io, rt_merge_eos_and_norm, rt_tot
         type(cavg_sums)         :: total, part_sums
-        real,    allocatable :: offsets(:,:)
-        integer, allocatable :: part_pops(:,:)
-        real    :: offsets_ref(2,ncls)
-        integer :: ipart, fnr, status, acc_pops(2,ncls)
-        logical :: l_frac
+        real                    :: offsets_ref(2,ncls)
+        integer                 :: ipart, fnr, status, acc_pops(2,ncls)
+        logical                 :: l_frac
         if( L_BENCH_GLOB )then
             t_init = tic()
             t_tot  = t_init
@@ -958,34 +958,34 @@ contains
         use simple_sp_project,          only: sp_project
         use simple_matcher_ptcl_io,     only: ptcl_read_session, prepimgbatch, killimgbatch
         use simple_memoize_ft_maps
-        class(parameters), target, intent(in)                   :: params
-        class(builder),    target, intent(inout)                :: build
-        class(sp_project), intent(inout)                        :: spproj
-        character(len=*),  intent(in)                           :: oritype
-        integer,           intent(in)                           :: icls
-        type(image),       allocatable, intent(inout)           :: timgs(:)
-        integer,           allocatable, intent(inout)           :: pinds(:)
-        logical,           optional, intent(in)                 :: phflip
-        type(image),       optional, intent(inout)              :: cavg
-        type(image),       optional, allocatable, intent(inout) :: imgs_ori(:)
-        integer,           optional, intent(in)                 :: pinds_in(:)
-        logical,           optional, intent(in)                 :: keep_ft  !< return the class-frame Fourier planes (no ifft, no gridding correction)
-        type(image),       optional, intent(inout)              :: gridcorr !< the gridding-correction image, for the caller
-        class(oris),       pointer                              :: pos
-        type(kbinterpol) :: kbwin
-        type(image)      :: gridcorr_img
+        class(parameters), target,          intent(in)    :: params
+        class(builder), target,             intent(inout) :: build
+        class(sp_project),                  intent(inout) :: spproj
+        character(len=*),                   intent(in)    :: oritype
+        integer,                            intent(in)    :: icls
+        type(image), allocatable,           intent(inout) :: timgs(:)
+        integer, allocatable,               intent(inout) :: pinds(:)
+        logical, optional,                  intent(in)    :: phflip
+        type(image), optional,              intent(inout) :: cavg
+        type(image), optional, allocatable, intent(inout) :: imgs_ori(:)
+        integer, optional,                  intent(in)    :: pinds_in(:)
+        logical, optional,                  intent(in)    :: keep_ft  !< return the class-frame Fourier planes (no ifft, no gridding correction)
+        type(image), optional,              intent(inout) :: gridcorr !< the gridding-correction image, for the caller
+        class(oris), pointer     :: pos
         type(image), allocatable :: img(:)
+        real,        allocatable :: kbw(:,:)
+        integer,     allocatable :: phys_addrh_ori(:,:), phys_addrk_ori(:,:)
+        type(kbinterpol)        :: kbwin
+        type(image)             :: gridcorr_img
         type(ptcl_read_session) :: reads
         type(ctfparams)         :: ctfparms
         type(ctf)               :: tfun
         type(string)            :: str
-        real,    allocatable :: kbw(:,:)
-        integer, allocatable :: phys_addrh_ori(:,:), phys_addrk_ori(:,:)
-        complex :: fcomp, fcompl
-        real    :: mat(2,2), shift(2), loc(2), e3, pf2
-        integer :: ldim_pd(3), ldim(3),logi_lims(3,2),cyc_lims(3,2),cyc_limsR(2,2),win(2,2)
-        integer :: i,iptcl, l,m, pop, h,k, hh,kk,hp,kp, ithr, iwinsz, wdim, physh,physk, nthr_team
-        logical :: l_phflip, l_ori_imgs, l_conjg, l_keep_ft
+        complex                 :: fcomp, fcompl
+        real                    :: mat(2,2), shift(2), loc(2), e3, pf2
+        integer                 :: ldim_pd(3), ldim(3),logi_lims(3,2),cyc_lims(3,2),cyc_limsR(2,2),win(2,2)
+        integer                 :: i,iptcl, l,m, pop, h,k, hh,kk,hp,kp, ithr, iwinsz, wdim, physh,physk, nthr_team
+        logical                 :: l_phflip, l_ori_imgs, l_conjg, l_keep_ft
         p_ptr => params
         b_ptr => build
         ! parse inputs

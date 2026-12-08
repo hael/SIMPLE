@@ -312,10 +312,10 @@ contains
     !!  so re-normalizing against the cropped background would rescale the image by the
     !!  crop factor while leaving the CTF and sigma2 weights untouched.
     module subroutine norm_noise_taper_edge_pad_fft(self, lmsk, self_out, renorm)
-        class(image), intent(inout)        :: self
-        logical,      intent(in)           :: lmsk(self%ldim(1), self%ldim(2), self%ldim(3))
-        class(image), intent(inout)        :: self_out
-        logical,      optional, intent(in) :: renorm
+        class(image),      intent(inout) :: self
+        logical,           intent(in)    :: lmsk(self%ldim(1), self%ldim(2), self%ldim(3))
+        class(image),      intent(inout) :: self_out
+        logical, optional, intent(in)    :: renorm
         logical :: l_renorm
         integer :: n1, n2, n1o, n2o, h1o, h2o
         integer :: i, j, npix, starts(3), x0, y0, xo, yo, winsz
@@ -494,7 +494,7 @@ contains
         logical,      intent(in)    :: lmsk(self%ldim(1),self%ldim(2),self%ldim(3))
         class(image), intent(inout) :: self_out
         real,         intent(in)    :: shvec(2)
-        real,         parameter     :: SHTHRESH = 0.001
+        real, parameter :: SHTHRESH = 0.001
         ! FFT / phase
         complex(c_float_complex) :: w1, w2, ph0, ph_h, ph_k, phase
         real(dp)                 :: sh(2)
@@ -631,7 +631,7 @@ contains
         real,            intent(in)    :: shvec(2)
         class(ctf),      intent(inout) :: tfun     !< CTF object
         type(ctfparams), intent(in)    :: ctfparms !< CTF parameters
-        real,            parameter     :: SHTHRESH = 0.001
+        real, parameter :: SHTHRESH = 0.001
         ! FFT / phase
         complex(c_float_complex) :: w1, w2, ph0, ph_h, ph_k, phase
         real(dp)                 :: sh(2)
@@ -643,9 +643,9 @@ contains
         ! logical flag
         logical :: k_neg
         ! CTF
-        type(ctfvars) :: ctfvals
         real, parameter :: ONE = 1.0
-        real :: sum_df, diff_df, angast, amp_contr_const, wl, half_wl2_cs, tval
+        type(ctfvars) :: ctfvals
+        real          :: sum_df, diff_df, angast, amp_contr_const, wl, half_wl2_cs, tval
         n1 = self%ldim(1)
         n2 = self%ldim(2)
         h1 = n1/2
@@ -786,7 +786,7 @@ contains
         class(image), intent(inout) :: self
         class(image), intent(inout) :: self_out
         real,         intent(in)    :: shvec(2)
-        real,         parameter     :: SHTHRESH = 0.001
+        real, parameter :: SHTHRESH = 0.001
         complex(c_float_complex) :: w1, w2, ph0, ph_h, ph_k, phase
         real(dp)                 :: sh(2)
         integer                  :: n1, n2, h1, h2, i, j, ii, jj, h, k, hp, lims(3,2), kpi, kpo
@@ -864,15 +864,15 @@ contains
         real,            intent(in)    :: shvec(2)
         class(ctf),      intent(inout) :: tfun     !< CTF object
         type(ctfparams), intent(in)    :: ctfparms !< CTF parameters
-        real,            parameter     :: SHTHRESH = 0.001
+        real, parameter :: SHTHRESH = 0.001
+        real, parameter :: ONE      = 1.0
         complex(c_float_complex) :: w1, w2, ph0, ph_h, ph_k, phase
         real(dp)                 :: sh(2)
         integer                  :: n1, n2, h1, h2, i, j, ii, jj, h, k, hp, lims(3,2), kpi, kpo
         real(c_float)            :: scale_cmat, ratio, rswap
         logical                  :: k_neg
         type(ctfvars)            :: ctfvals
-        real, parameter :: ONE = 1.0
-        real :: sum_df, diff_df, angast, amp_contr_const, wl, half_wl2_cs, tval
+        real                     :: sum_df, diff_df, angast, amp_contr_const, wl, half_wl2_cs, tval
         n1 = self%ldim(1)
         n2 = self%ldim(2)
         h1 = n1/2
@@ -1098,11 +1098,11 @@ contains
     module subroutine mask_fft( self, mskrad )
         class(image), intent(inout) :: self
         real,         intent(in)    :: mskrad
+        real(c_float), parameter :: EPS_E = 1.e-4_c_float
+        real(c_float), parameter :: ONE   = 1.0_c_float
         integer       :: n1, n2, h1, h2, i, j, ii, jj, minlen
         real(c_float) :: temp(self%ldim(1), self%ldim(2)), r2, scale_cmat, cjs2
         real(c_float) :: v_val
-        real(c_float), parameter :: EPS_E = 1.e-4_c_float
-        real(c_float), parameter :: ONE   = 1.0_c_float
         n1 = self%ldim(1)
         n2 = self%ldim(2)
         h1 = n1/2
@@ -1616,8 +1616,8 @@ contains
 
     !>  \brief  expand_ft is for getting a Fourier plane using the old SIMPLE logics
     module function expand_ft( self ) result( fplane )
-        class(image), intent(in)  :: self
-        complex,      allocatable :: fplane(:,:)
+        class(image), intent(in) :: self
+        complex, allocatable :: fplane(:,:)
         integer :: xdim, ydim, h, k, phys(3)
         xdim = self%ldim(1)/2
         ydim = self%ldim(2)/2

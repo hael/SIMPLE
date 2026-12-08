@@ -119,17 +119,17 @@ contains
         real(dp),            parameter           :: TOL_SP = 1.d-6 !< the quadrature's terms are single precision
         class(parameters),   allocatable, target :: p
         class(polarft_calc), allocatable         :: calc
+        complex(sp),         allocatable         :: bank(:,:)
+        real,                allocatable         :: row(:), post(:), lm(:), dist1(:,:), distn(:,:), drow(:), dmin_ins(:), wq(:)
+        real(dp),            allocatable         :: lnz1(:,:), lnzn(:,:), pens(:), lnz_ins(:)
+        integer,             allocatable         :: irot1(:,:), irotn(:,:), iref_of(:), iq(:)
         type(eul_prob_marginal) :: marg
         type(prob_row_marginal) :: mrow
         type(rnd_key)           :: scope
-        complex(sp), allocatable :: bank(:,:)
-        real,        allocatable :: row(:), post(:), lm(:), dist1(:,:), distn(:,:), drow(:), dmin_ins(:), wq(:)
-        real(dp),    allocatable :: lnz1(:,:), lnzn(:,:), pens(:), lnz_ins(:)
-        integer,     allocatable :: irot1(:,:), irotn(:,:), iref_of(:), iq(:)
-        real(dp) :: lnz_bf, lnz_q, dev(7), vdev(2)
-        real     :: dist, dist_ref, dmin_bf, dmin_q, ratio_d, ratio_m, tphys, neff
-        integer  :: iref, irot, irot_ref, nbad_draw, nbad_sum, nbad_bank, nbad_q, k, ir, nrots, nthr_prev, nteam
-        integer  :: order(MG_NREFS), nthr_glob_prev, nent
+        real(dp)                :: lnz_bf, lnz_q, dev(7), vdev(2)
+        real                    :: dist, dist_ref, dmin_bf, dmin_q, ratio_d, ratio_m, tphys, neff
+        integer                 :: iref, irot, irot_ref, nbad_draw, nbad_sum, nbad_bank, nbad_q, k, ir, nrots, nthr_prev, nteam
+        integer                 :: order(MG_NREFS), nthr_glob_prev, nent
         nthr_glob_prev = nthr_glob
         allocate(p, calc)
         call make_marginal_fixture(p, calc)
@@ -270,10 +270,10 @@ contains
 
         !> ln sum_r exp(-t (d_r - d_min)) over every rotation in double, no term dropped, the minimum, the posterior
         subroutine brute_force( r_here, t_here, lnz_here, dmin_here, p_here )
-            real,     intent(in)            :: r_here(:), t_here
-            real(dp), intent(out)           :: lnz_here
-            real,     intent(out)           :: dmin_here
-            real,     optional, intent(out) :: p_here(:)
+            real,           intent(in)  :: r_here(:), t_here
+            real(dp),       intent(out) :: lnz_here
+            real,           intent(out) :: dmin_here
+            real, optional, intent(out) :: p_here(:)
             real(dp) :: zz
             integer  :: jj
             dmin_here = minval(r_here)
@@ -330,9 +330,9 @@ contains
     subroutine make_marginal_fixture( p, calc )
         class(parameters),   intent(inout) :: p
         class(polarft_calc), intent(inout) :: calc
-        type(cmdline) :: cline
         complex(sp), allocatable :: pft(:,:)
-        integer :: iref, iptcl, ieo, k, pp
+        type(cmdline) :: cline
+        integer       :: iref, iptcl, ieo, k, pp
         call cline%set('box',     real(MG_BOX))
         call cline%set('smpd',    1.0)
         call cline%set('mskdiam', 40.)
@@ -595,15 +595,15 @@ contains
     !! same assignment, another seed another. Particle 1's candidates all carry a non-finite distance: it is kept
     !! (no assignment, counted in the readout's kept particles).
     subroutine test_ref_assign_neigh_posterior()
-        integer,           parameter           :: NSPACE = 20, NSTATES = 3, NP = 150
-        class(parameters), allocatable, target :: params
-        class(builder),    allocatable, target :: build
+        integer,              parameter           :: NSPACE = 20, NSTATES = 3, NP = 150
+        class(parameters),    allocatable, target :: params
+        class(builder),       allocatable, target :: build
+        type(prob_candidate), allocatable         :: cands(:)
+        integer,              allocatable         :: counts(:), pinds(:), state_best(:), ref_best(:), run1(:), run2(:)
+        real,                 allocatable         :: dist_best(:)
         type(eul_prob_tab_neigh) :: tab
         type(prob_readout)       :: rec
-        type(prob_candidate), allocatable :: cands(:)
-        integer,              allocatable :: counts(:), pinds(:), state_best(:), ref_best(:), run1(:), run2(:)
-        real,                 allocatable :: dist_best(:)
-        integer :: i, k, n, nrefs, nwrong, nmoved, nstate_ok, iref, nvalid
+        integer                  :: i, k, n, nrefs, nwrong, nmoved, nstate_ok, iref, nvalid
         nrefs = NSPACE * NSTATES
         allocate(params, build)
         params%nspace          = NSPACE
@@ -744,23 +744,23 @@ contains
     !! particles commit a state other than their argmin's and get extras; the state readout counts every draw. The
     !! extras' parallel selection gives the one-thread result bit for bit on the machine's full team, twice
     subroutine test_neigh_pooled_extras( mode )
-        character(len=*),  intent(in)          :: mode
-        integer,           parameter           :: NSPACE_NB = 50, NSTATES_NB = 2, NP_NB = 40
-        class(parameters), allocatable, target :: params
-        class(builder),    allocatable, target :: build
+        character(len=*), intent(in) :: mode
+        integer,                parameter           :: NSPACE_NB = 50, NSTATES_NB = 2, NP_NB = 40
+        class(parameters),      allocatable, target :: params
+        class(builder),         allocatable, target :: build
+        type(prob_dense_entry), allocatable         :: rows(:,:)
+        real,                   allocatable         :: shifts(:,:,:), seeds(:,:)
+        logical,                allocatable         :: refined(:,:), incand(:,:)
+        integer,                allocatable         :: pinds(:), argmin_state(:)
+        real,                   allocatable         :: ext1(:,:,:), extn(:,:,:)
         type(eul_prob_tab_neigh) :: tab
         type(prob_insert_cone)   :: cone
         type(prob_insert_pose)   :: pose
         type(prob_readout)       :: rec
         type(prob_insert_poses)  :: poses
-        type(prob_dense_entry), allocatable :: rows(:,:)
-        real,                   allocatable :: shifts(:,:,:), seeds(:,:)
-        logical,                allocatable :: refined(:,:), incand(:,:)
-        integer,                allocatable :: pinds(:), argmin_state(:)
-        integer :: i, k, ri, nrefs, nwrong_state, nwrong_refined, nwrong_committed, nwrong_weight, nwrong_sdev, nextra_tot
-        integer :: iref_committed, istate, nnot_argmin, nextra_not_argmin, nthr_max, nthr_saved, rep_team
-        real    :: wsum, dbest
-        real, allocatable :: ext1(:,:,:), extn(:,:,:)
+        integer                  :: i, k, ri, nrefs, nwrong_state, nwrong_refined, nwrong_committed, nwrong_weight, nwrong_sdev, nextra_tot
+        integer                  :: iref_committed, istate, nnot_argmin, nextra_not_argmin, nthr_max, nthr_saved, rep_team
+        real                     :: wsum, dbest
         call make_dense_rows(params, build, NSPACE_NB, NSTATES_NB, NP_NB, rows, shifts, refined, seeds)
         nrefs = NSPACE_NB * NSTATES_NB
         params%topk            = 3
@@ -862,8 +862,8 @@ contains
         !> a fresh table's assignment of the same store on a team of nthr_team threads: per particle the committed
         !! state, direction and in-plane index, then its extras' reference, in-plane index, shift and weight
         subroutine assign_team( nthr_team, ext )
-            integer, intent(in)                 :: nthr_team
-            real,    allocatable, intent(inout) :: ext(:,:,:)
+            integer,           intent(in)    :: nthr_team
+            real, allocatable, intent(inout) :: ext(:,:,:)
             type(eul_prob_tab_neigh) :: t
             type(prob_insert_pose)   :: pz
             type(prob_insert_poses)  :: pzs
@@ -918,16 +918,16 @@ contains
     !! nearest representative); for a small cone the prefilter drops most subspaces
     subroutine test_geom_cone_prefilter( pgrp )
         character(len=*), intent(in) :: pgrp
-        integer,          parameter  :: NSP      = 1500, NSTRIDE = 10, NSEEDS = 25
-        real,             parameter  :: CONES(3) = [3., 10., 25.]
-        type(sym)  :: se
-        type(oris) :: eul
+        integer, parameter   :: NSP      = 1500, NSTRIDE = 10, NSEEDS = 25
+        real,    parameter   :: CONES(3) = [3., 10., 25.]
         integer, allocatable :: sub_inds(:), full2sub(:)
         real,    allocatable :: radius(:)
         logical, allocatable :: l_reach(:)
-        real    :: euls_seed(3), euls_mirr(3), d, dbest
-        integer :: nsub, i, k, iseed, icone, imir, nmiss, nkept_small, nreach_small
-        logical :: l_mirror
+        type(sym)  :: se
+        type(oris) :: eul
+        real       :: euls_seed(3), euls_mirr(3), d, dbest
+        integer    :: nsub, i, k, iseed, icone, imir, nmiss, nkept_small, nreach_small
+        logical    :: l_mirror
         call seed_rnd_fixed(SEED_TAB)
         call se%new(pgrp)
         call eul%new(NSP, is_ptcl=.false.)
@@ -980,7 +980,7 @@ contains
         use simple_ori_utils, only: euler_dist, euler2m
         use simple_linalg,    only: rad2deg
         character(len=*), intent(in) :: pgrp
-        integer,          parameter  :: NSP = 100, KMAX = 3
+        integer, parameter :: NSP = 100, KMAX = 3
         type(oris) :: bank
         type(sym)  :: se
         real       :: seed(3), mirrored(3), equivalent(3), ds(NSP), work(NSP), eulers(3,KMAX), cone, dm
@@ -1315,18 +1315,18 @@ contains
     end subroutine test_ref_assign_posterior
 
     subroutine check_posterior_assignment( nspace, nstates )
-        integer,           intent(in)          :: nspace, nstates
+        integer, intent(in) :: nspace, nstates
         class(parameters), allocatable, target :: params
         class(builder),    allocatable, target :: build
+        real,              allocatable         :: dists(:,:)
+        integer,           allocatable         :: pinds(:), iref_argmin(:), iref_run1(:), iref_run2(:), iref_run3(:)
+        integer,           parameter           :: NTIE = 200, IPTCL_INVALID = 4
+        real,              allocatable         :: w(:)
         type(eul_prob_tab) :: tab
-        real,    allocatable :: dists(:,:)
-        integer, allocatable :: pinds(:), iref_argmin(:), iref_run1(:), iref_run2(:), iref_run3(:)
-        integer, parameter   :: NTIE = 200, IPTCL_INVALID = 4
-        real,    allocatable :: w(:)
-        integer           :: nrefs, i, iref, nsame, nstate_moved, nmoved, k, ntie2_a, ntie2_b, ntie3_a, ntie3_b, nold_same
-        integer           :: ifirst, which, iref_old, i2a, i2b, i3a, i3b, nmode
-        real              :: d
-        character(len=64) :: label
+        integer            :: nrefs, i, iref, nsame, nstate_moved, nmoved, k, ntie2_a, ntie2_b, ntie3_a, ntie3_b, nold_same
+        integer            :: ifirst, which, iref_old, i2a, i2b, i3a, i3b, nmode
+        real               :: d
+        character(len=64)  :: label
         write(label,'(A,I0,A,I0)') 'nspace ', nspace, ', nstates ', nstates
         nrefs = nspace * nstates
         allocate(params, build)
@@ -1514,12 +1514,12 @@ contains
         integer,           parameter           :: NJ = 2000, NSP = 4
         class(parameters), allocatable, target :: params
         class(builder),    allocatable, target :: build
+        integer,           allocatable         :: pinds(:)
         type(eul_prob_tab) :: tab, tab_a, tab_b
         type(prob_readout) :: rec_all, rec_a, rec_b, rec_sum, rec_read
         type(string)       :: fname
         real               :: dists(2*NSP), p1, h, n1
         integer            :: i, ri
-        integer, allocatable :: pinds(:)
         allocate(params, build)
         params%nspace      = NSP
         params%nstates     = 2
@@ -1644,20 +1644,20 @@ contains
     !! the two as kept and invalid and leaves them out of the row-mode count and of the state draws; two merged
     !! records sum the counts
     subroutine test_invalid_row_commits_nothing()
-        integer,           parameter           :: NSPACE_IR = 50, NSTATES_IR = 2, NPTCLS_IR = 20
-        class(parameters), allocatable, target :: params
-        class(builder),    allocatable, target :: build
+        integer,                parameter           :: NSPACE_IR = 50, NSTATES_IR = 2, NPTCLS_IR = 20
+        class(parameters),      allocatable, target :: params
+        class(builder),         allocatable, target :: build
+        type(prob_dense_entry), allocatable         :: rows(:,:)
+        type(ptcl_ref),         allocatable         :: map_valid(:)
+        real,                   allocatable         :: shifts(:,:,:), seeds(:,:), wc_valid(:)
+        logical,                allocatable         :: refined(:,:)
+        integer,                allocatable         :: pinds(:), nextra_valid(:)
         type(eul_prob_tab)      :: tab
         type(prob_insert_poses) :: poses
         type(prob_insert_cone)  :: cone
         type(prob_readout)      :: rec_kept, acc
-        type(prob_dense_entry), allocatable :: rows(:,:)
-        type(ptcl_ref),         allocatable :: map_valid(:)
-        real,                   allocatable :: shifts(:,:,:), seeds(:,:), wc_valid(:)
-        logical,                allocatable :: refined(:,:)
-        integer,                allocatable :: pinds(:), nextra_valid(:)
-        logical :: l_invalid(NPTCLS_IR), l_mode_valid(NPTCLS_IR)
-        integer :: i, nwrong_kept, nwrong_valid, argmin(NPTCLS_IR)
+        logical                 :: l_invalid(NPTCLS_IR), l_mode_valid(NPTCLS_IR)
+        integer                 :: i, nwrong_kept, nwrong_valid, argmin(NPTCLS_IR)
         write(*,'(A)') 'test_invalid_row_commits_nothing'
         call make_dense_rows(params, build, NSPACE_IR, NSTATES_IR, NPTCLS_IR, rows, shifts, refined, seeds)
         pinds = [(i, i=1,NPTCLS_IR)]
@@ -1803,22 +1803,22 @@ contains
     !! their row argmin's and their extras still come from the drawn state; a second assignment gives the same
     !! extras (the selection is deterministic); topk = 1 records no extra and weight 1 everywhere
     subroutine test_insert_extras_multistate()
-        integer,           parameter           :: NSPACE_MS = 50, NSTATES_MS = 2, NPTCLS_MS = 40
-        class(parameters), allocatable, target :: params
-        class(builder),    allocatable, target :: build
+        integer,                parameter           :: NSPACE_MS = 50, NSTATES_MS = 2, NPTCLS_MS = 40
+        class(parameters),      allocatable, target :: params
+        class(builder),         allocatable, target :: build
+        type(prob_dense_entry), allocatable         :: rows(:,:)
+        real,                   allocatable         :: shifts(:,:,:), seeds(:,:)
+        logical,                allocatable         :: refined(:,:)
+        integer,                allocatable         :: pinds(:), nextra_first(:), argmin_state(:)
         type(eul_prob_tab)      :: master
         type(prob_insert_poses) :: poses
         type(prob_insert_pose)  :: pose, pose_a
         type(prob_insert_cone)  :: cone
-        type(prob_dense_entry), allocatable :: rows(:,:)
-        real,                   allocatable :: shifts(:,:,:), seeds(:,:)
-        logical,                allocatable :: refined(:,:)
-        integer,                allocatable :: pinds(:), nextra_first(:), argmin_state(:)
-        integer        :: i, k, nextra_tot, nwrong_state, nwrong_refined, nwrong_committed, nwrong_weight, nwrong_dup, iref_committed
-        integer        :: istate, nwrong_order, nwrong_again, nptcls, npose, ncapped, kmax, nnot_argmin, nextra_not_argmin
-        integer(int64) :: nelig
-        real(dp)       :: wc_sum
-        real           :: wsum
+        integer                 :: i, k, nextra_tot, nwrong_state, nwrong_refined, nwrong_committed, nwrong_weight, nwrong_dup, iref_committed
+        integer                 :: istate, nwrong_order, nwrong_again, nptcls, npose, ncapped, kmax, nnot_argmin, nextra_not_argmin
+        integer(int64)          :: nelig
+        real(dp)                :: wc_sum
+        real                    :: wsum
         call make_dense_rows(params, build, NSPACE_MS, NSTATES_MS, NPTCLS_MS, rows, shifts, refined, seeds)
         pinds = [(i, i=NPTCLS_MS,1,-1)]
         params%topk = 3
@@ -2459,12 +2459,12 @@ contains
     !! shift on about one entry in ten, a seed per particle; the point group and the direction space as the
     !! assignment needs them (the weighted insertion measures its candidates' poses in the direction space)
     subroutine make_dense_rows( params, build, nspace, nstates, nptcls, rows, shifts, refined, seeds )
-        class(parameters),      allocatable, target, intent(inout) :: params
-        class(builder),         allocatable, target, intent(inout) :: build
-        integer,                intent(in)                         :: nspace, nstates, nptcls
-        type(prob_dense_entry), allocatable, intent(out)           :: rows(:,:)
-        real,                   allocatable, intent(out)           :: shifts(:,:,:), seeds(:,:)
-        logical,                allocatable, intent(out)           :: refined(:,:)
+        class(parameters), allocatable, target, intent(inout) :: params
+        class(builder), allocatable, target,    intent(inout) :: build
+        integer,                                intent(in)    :: nspace, nstates, nptcls
+        type(prob_dense_entry), allocatable,    intent(out)   :: rows(:,:)
+        real, allocatable,                      intent(out)   :: shifts(:,:,:), seeds(:,:)
+        logical, allocatable,                   intent(out)   :: refined(:,:)
         integer :: nrefs, i, ri
         nrefs = nspace * nstates
         allocate(params, build)

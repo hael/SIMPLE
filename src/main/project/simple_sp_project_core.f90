@@ -7,10 +7,10 @@ implicit none
 contains
 
     module subroutine new_seg_with_ptr( self, n, oritype, os_ptr )
-        class(sp_project), target, intent(inout)  :: self
-        integer,           intent(in)             :: n
-        character(len=*),  intent(in)             :: oritype
-        class(oris),       pointer, intent(inout) :: os_ptr
+        class(sp_project), target, intent(inout) :: self
+        integer,                   intent(in)    :: n
+        character(len=*),          intent(in)    :: oritype
+        class(oris), pointer,      intent(inout) :: os_ptr
         select case(trim(oritype))
             case('mic')
                 call self%os_mic%new(n,    is_ptcl=.false.)
@@ -155,8 +155,8 @@ contains
     module subroutine set_sigma2_state_path( self, state_path )
         class(sp_project), intent(inout) :: self
         class(string),     intent(in)    :: state_path
-        type(string) :: absolute_path, project_dir, state_dir, state_name
         character(len=:), allocatable :: raw_path
+        type(string) :: absolute_path, project_dir, state_dir, state_name
         if( self%projinfo%get_noris() /= 1 ) call self%projinfo%new(1, is_ptcl=.false.)
         raw_path = trim(state_path%to_char())
         if( len(raw_path) == 0 ) THROW_HARD('canonical sigma2 state path cannot be blank')
@@ -224,9 +224,9 @@ contains
         class(sp_project), intent(in)    :: self
         type(string),      intent(inout) :: state_path
         logical,           intent(out)   :: found
-        type(string) :: registered, project_dir
         character(len=:), allocatable :: raw_path
-        logical :: l_absolute
+        type(string) :: registered, project_dir
+        logical      :: l_absolute
         call state_path%kill
         found = self%projinfo%get_noris() == 1
         if( found ) found = self%projinfo%isthere(1, 'sigma2_state')
@@ -591,15 +591,15 @@ contains
     !> for merging alignment documents from SIMPLE runs in distributed mode: each document carries
     !! its own particle range, whatever the partitioning, and together they must cover 1..nptcls once
     module subroutine merge_algndocs( self, nptcls, ndocs, oritype, fbody, numlen_in, write )
-        class(sp_project), intent(inout)        :: self
-        integer,           intent(in)           :: nptcls, ndocs
-        character(len=*),  intent(in)           :: oritype, fbody
-        integer,           optional, intent(in) :: numlen_in
-        logical,           optional, intent(in) :: write !< write the merged segment to the project file{.true.}
-        type(string) :: fname, projfile
+        class(sp_project), intent(inout) :: self
+        integer,           intent(in)    :: nptcls, ndocs
+        character(len=*),  intent(in)    :: oritype, fbody
+        integer, optional, intent(in)    :: numlen_in
+        logical, optional, intent(in)    :: write !< write the merged segment to the project file{.true.}
         type(string), allocatable :: os_strings(:)
         logical,      allocatable :: covered(:)
         class(oris),  pointer     :: os => null()
+        type(string)  :: fname, projfile
         type(binoris) :: bos_doc
         integer       :: i, numlen, isegment, strlen_max
         logical       :: l_write
@@ -758,9 +758,9 @@ contains
     ! Getters/Setters
 
     module subroutine ptr2oritype( self, oritype, os_ptr )
-        class(sp_project), target, intent(inout)  :: self
-        character(len=*),  intent(in)             :: oritype
-        class(oris),       pointer, intent(inout) :: os_ptr
+        class(sp_project), target, intent(inout) :: self
+        character(len=*),          intent(in)    :: oritype
+        class(oris), pointer,      intent(inout) :: os_ptr
         select case(trim(oritype))
             case('mic')
                 os_ptr => self%os_mic
@@ -801,12 +801,12 @@ contains
     ! static for OpenMP safety
     module function get_ctfflag( self, oritype, iptcl ) result( ctfflag )
         class(sp_project), target, intent(inout) :: self
-        character(len=*),  intent(in)            :: oritype
-        integer,           optional, intent(in)  :: iptcl
-        character(len=STDLEN) :: ctfflag
+        character(len=*),          intent(in)    :: oritype
+        integer, optional,         intent(in)    :: iptcl
         class(oris), pointer :: ptcl_field
-        type(string) :: ctfflag_str
-        integer      :: stkind, ind_in_stk, ind
+        character(len=STDLEN) :: ctfflag
+        type(string)          :: ctfflag_str
+        integer               :: stkind, ind_in_stk, ind
         ctfflag = 'no'
         nullify(ptcl_field)
         ! set field pointer
@@ -837,8 +837,8 @@ contains
 
     module integer(kind(ENUM_CTFFLAG)) function get_ctfflag_type( self, oritype, iptcl )
         class(sp_project), target, intent(inout) :: self
-        character(len=*),  intent(in)            :: oritype
-        integer,           optional, intent(in)  :: iptcl
+        character(len=*),          intent(in)    :: oritype
+        integer, optional,         intent(in)    :: iptcl
         character(len=STDLEN) :: ctfflag
         ctfflag = self%get_ctfflag(oritype, iptcl=iptcl)
         select case(trim(ctfflag))
@@ -857,8 +857,8 @@ contains
 
     module integer function get_n_insegment( self, oritype )
         class(sp_project), target, intent(inout) :: self
-        character(len=*),  intent(in)            :: oritype
-        class(oris),       pointer               :: pos => NULL()
+        character(len=*),          intent(in)    :: oritype
+        class(oris), pointer :: pos => NULL()
         get_n_insegment = 0
         select case(oritype)
             case('stk')
@@ -879,9 +879,9 @@ contains
 
     module integer function get_n_insegment_state( self, oritype, state )
         class(sp_project), target, intent(inout) :: self
-        character(len=*),  intent(in)            :: oritype
-        integer,           intent(in)            :: state
-        class(oris),       pointer               :: pos => NULL()
+        character(len=*),          intent(in)    :: oritype
+        integer,                   intent(in)    :: state
+        class(oris), pointer :: pos => NULL()
         integer :: iori
         get_n_insegment_state = 0
         select case(oritype)
@@ -906,9 +906,9 @@ contains
     ! static for OpenMP safety
     module function get_ctfparams( self, oritype, iptcl ) result( ctfvars )
         class(sp_project), target, intent(inout) :: self
-        character(len=*),  intent(in)            :: oritype
-        integer,           intent(in)            :: iptcl
-        class(oris),       pointer               :: ptcl_field
+        character(len=*),          intent(in)    :: oritype
+        integer,                   intent(in)    :: iptcl
+        class(oris), pointer :: ptcl_field
         character(len=STDLEN) :: ctfflag
         type(ctfparams)       :: ctfvars
         real                  :: smpd

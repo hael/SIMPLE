@@ -86,13 +86,13 @@ contains
     !---------------- string-backed segment (mic) ----------------
 
     subroutine test_string_segment_roundtrip()
-        type(binoris) :: bos
-        type(oris)    :: os, os2
-        type(ori)     :: o, o2
-        type(string)  :: s, s2
         type(string),          allocatable :: sarr(:)
         type(binoris_seginfo), allocatable :: infos(:)
         integer,               allocatable :: seginds(:)
+        type(binoris)   :: bos
+        type(oris)      :: os, os2
+        type(ori)       :: o, o2
+        type(string)    :: s, s2
         integer(kind=8) :: nbytes
         integer         :: i, nbpr
         write(*,'(A)') 'test_string_segment_roundtrip'
@@ -147,10 +147,10 @@ contains
     !---------------- fixed-width particle segment (ptcl2D) ----------------
 
     subroutine test_particle_segment_roundtrip()
+        integer, parameter :: FROMTO(2) = [2,5]
         type(binoris) :: bos
         type(oris)    :: os, os2, os3
-        integer, parameter :: FROMTO(2) = [2,5]
-        integer :: i
+        integer       :: i
         write(*,'(A)') 'test_particle_segment_roundtrip'
         call make_ptcl_oris(os, NPTCLS)
         call bos%open(string(BIN_FILE), del_if_exists=.true.)
@@ -413,10 +413,10 @@ contains
 
     ! the string-array variant (merge_algndocs): records arrive as strings with a caller-supplied width
     subroutine test_write_segment_inside_strings()
+        type(string), allocatable :: recs(:)
         type(binoris) :: bos
         type(oris)    :: os_mic, os_stk, os_ptcl, rd_mic, rd_stk, rd_ptcl
-        type(string), allocatable :: recs(:)
-        integer :: i, strlen_max
+        integer       :: i, strlen_max
         write(*,'(A)') 'test_write_segment_inside_strings'
         call make_mic_oris(os_mic, NMICS)
         call make_stk_oris(os_stk, NSTKS, 'stack')
@@ -622,10 +622,10 @@ contains
 
     ! hash-backed micrograph records with record lengths that differ
     subroutine make_mic_oris(os, n, prefix)
-        type(oris),       intent(inout)        :: os
-        integer,          intent(in)           :: n
-        character(len=*), optional, intent(in) :: prefix
-        character(len=:), allocatable          :: pfx
+        type(oris),                 intent(inout) :: os
+        integer,                    intent(in)    :: n
+        character(len=*), optional, intent(in)    :: prefix
+        character(len=:), allocatable :: pfx
         integer :: i
         pfx = 'movie'
         if( present(prefix) ) pfx = prefix
@@ -714,10 +714,10 @@ contains
     ! dummy names must not coincide with the module constants (NMICS, NSTKS): Fortran is case-insensitive
     ! and a dummy hides the host constant, so an absent optional would be read instead of it
     subroutine read_three(bos, rd_mic, rd_stk, rd_ptcl, nstk_recs, nmic_recs)
-        type(binoris), intent(inout)        :: bos
-        type(oris),    intent(inout)        :: rd_mic, rd_stk, rd_ptcl
-        integer,       intent(in)           :: nstk_recs
-        integer,       optional, intent(in) :: nmic_recs
+        type(binoris),     intent(inout) :: bos
+        type(oris),        intent(inout) :: rd_mic, rd_stk, rd_ptcl
+        integer,           intent(in)    :: nstk_recs
+        integer, optional, intent(in)    :: nmic_recs
         integer :: nm
         nm = NMICS
         if( present(nmic_recs) ) nm = nmic_recs

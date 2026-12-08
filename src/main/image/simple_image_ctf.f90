@@ -10,14 +10,14 @@ contains
  
     !>  \brief  is for applying CTF to an image
     module subroutine apply_ctf_wpad( self, tfun, dfx, mode, phshift, dfy, angast, bfac )
-        class(image),     intent(inout)        :: self    !< instance
-        class(ctf),       intent(inout)        :: tfun    !< CTF object
-        real,             intent(in)           :: dfx     !< defocus x-axis
-        character(len=*), intent(in)           :: mode    !< abs, ctf, flip, flipneg, neg, square
-        real,             intent(in)           :: phshift !< additive phase shift (radians)
-        real,             optional, intent(in) :: dfy     !< defocus y-axis
-        real,             optional, intent(in) :: angast  !< angle of astigmatism
-        real,             optional, intent(in) :: bfac    !< bfactor
+        class(image),     intent(inout) :: self    !< instance
+        class(ctf),       intent(inout) :: tfun    !< CTF object
+        real,             intent(in)    :: dfx     !< defocus x-axis
+        character(len=*), intent(in)    :: mode    !< abs, ctf, flip, flipneg, neg, square
+        real,             intent(in)    :: phshift !< additive phase shift (radians)
+        real, optional,   intent(in)    :: dfy     !< defocus y-axis
+        real, optional,   intent(in)    :: angast  !< angle of astigmatism
+        real, optional,   intent(in)    :: bfac    !< bfactor
         integer         :: ldim(3), ldim_pd(3)
         type(ctfparams) :: ctfparms
         type(image)     :: img_pd
@@ -58,11 +58,11 @@ contains
         class(ctf),       intent(inout) :: tfun     !< CTF object
         character(len=*), intent(in)    :: mode     !< abs, ctf, flip, flipneg, neg, square
         type(ctfparams),  intent(in)    :: ctfparms !< CTF parameters
-        type(ctfvars) :: ctfvals
         real, parameter :: ZERO = 0., ONE = 1.0, MIN_SQUARE = 0.001
-        integer :: h,k,physh,physk
-        real    :: sum_df, diff_df, angast, amp_contr_const, wl, half_wl2_cs, tval, t
-        logical :: is_abs,is_ctf,is_flip,is_flipneg,is_neg,is_square
+        type(ctfvars) :: ctfvals
+        integer       :: h,k,physh,physk
+        real          :: sum_df, diff_df, angast, amp_contr_const, wl, half_wl2_cs, tval, t
+        logical       :: is_abs,is_ctf,is_flip,is_flipneg,is_neg,is_square
         ! Convert mode string to logical flags (SIMD-compatible)
         is_abs     = (mode == 'abs')
         is_ctf     = (mode == 'ctf')
@@ -105,11 +105,11 @@ contains
     !! spectrum, a non-positive wiener_const selects the Xmipp/FREALIGN-style
     !! regularizer: 10% of the mean CTF squared over the Fourier plane.
     module subroutine apply_ctf_wiener( self, tfun, ctfparms, wiener_const, noise_to_signal )
-        class(image),    intent(inout)        :: self
-        class(ctf),      intent(inout)        :: tfun
-        type(ctfparams), intent(in)           :: ctfparms
-        real,            intent(in)           :: wiener_const
-        real,            optional, intent(in) :: noise_to_signal(:)
+        class(image),    intent(inout) :: self
+        class(ctf),      intent(inout) :: tfun
+        type(ctfparams), intent(in)    :: ctfparms
+        real,            intent(in)    :: wiener_const
+        real, optional,  intent(in)    :: noise_to_signal(:)
         type(ctfvars) :: ctfvals
         real          :: sum_df, diff_df, angast, amp_contr_const, wl, half_wl2_cs
         real          :: ctfval, ctf2, regularizer, ctf2_sum
@@ -169,11 +169,11 @@ contains
     !> Use twofold zero padding before correction, as in Xmipp's
     !! ctf_correct_wiener2d, and return to the original box afterwards.
     module subroutine apply_ctf_wiener_wpad( self, tfun, ctfparms, wiener_const, noise_to_signal )
-        class(image),    intent(inout)        :: self
-        class(ctf),      intent(inout)        :: tfun
-        type(ctfparams), intent(in)           :: ctfparms
-        real,            intent(in)           :: wiener_const
-        real,            optional, intent(in) :: noise_to_signal(:)
+        class(image),    intent(inout) :: self
+        class(ctf),      intent(inout) :: tfun
+        type(ctfparams), intent(in)    :: ctfparms
+        real,            intent(in)    :: wiener_const
+        real, optional,  intent(in)    :: noise_to_signal(:)
         type(image) :: img_pad
         integer     :: ldim(3)
         if( self%is_ft() ) THROW_HARD('Wiener CTF correction expects a real-space image; apply_ctf_wiener_wpad')
@@ -199,15 +199,15 @@ contains
     module subroutine gen_fplane4rec( self, smpd_crop, ctfparms, shift, fplane, grid, half, &
         &store_transfer, observation_model )
         use simple_math,          only: ceil_div, floor_div
-        class(image),      intent(inout)        :: self
-        real,              intent(in)           :: smpd_crop
-        class(ctfparams),  intent(in)           :: ctfparms
-        real,              intent(in)           :: shift(2)
-        type(fplane_type), intent(out)          :: fplane
-        type(fplane_grid), intent(in)           :: grid
-        integer,           optional, intent(in) :: half
-        logical,           optional, intent(in) :: store_transfer
-        logical,           optional, intent(in) :: observation_model
+        class(image),      intent(inout) :: self
+        real,              intent(in)    :: smpd_crop
+        class(ctfparams),  intent(in)    :: ctfparms
+        real,              intent(in)    :: shift(2)
+        type(fplane_type), intent(out)   :: fplane
+        type(fplane_grid), intent(in)    :: grid
+        integer, optional, intent(in)    :: half
+        logical, optional, intent(in)    :: store_transfer
+        logical, optional, intent(in)    :: observation_model
         type(ctf)                :: tfun
         type(ctfvars)            :: ctfvals
         complex(c_float_complex) :: c, transfer, phase, w1, w2, ph0, ph_h, ph_k
@@ -215,6 +215,7 @@ contains
         logical                  :: l_ml_reg, l_store_transfer, l_observation_model
         type(ftiter)             :: fiterator
         ! CTF kernel scalars (precomputed)
+        character(len=:), allocatable :: msg
         real    :: sum_df, diff_df, angast, amp_contr_const, wl, half_wl2_cs, ker, tval, tvalsq
         integer :: physh, physk, h, k, shell, hmin, hmax, kmin, kmax, ih
         integer :: box_croppd
@@ -222,7 +223,6 @@ contains
         integer :: hlo_nat, hhi_nat, klo_nat
         logical :: l_ctf, l_flip
         integer :: r2
-        character(len=:), allocatable :: msg
         l_ml_reg = present(half)
         l_store_transfer = .false.
         if( present(store_transfer) ) l_store_transfer = store_transfer
@@ -381,7 +381,7 @@ contains
         class(ctf),       intent(inout) :: tfun
         class(ctfparams), intent(in)    :: ctfparms
         real,             intent(out)   :: score
-        real,             allocatable   :: res(:)
+        real, allocatable :: res(:)
         real    :: phshift, start_freq, end_freq, ice_avg, band_avg, mag_max, mag, g
         integer :: lims(3,2), box, sh, h,k, start_find, end_find, ice_maxind, hmax, kmax, cnt
         score = 0.

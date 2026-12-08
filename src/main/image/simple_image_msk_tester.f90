@@ -23,16 +23,16 @@ contains
     !==================================================================
 
     subroutine run_all_nano_mask_tests()
-        integer, parameter :: NIMGS            = 3, BOX = 96, CENTRE = BOX / 2 + 1
-        integer, parameter :: NGROW            = 2, WINSZ = 1, EDGE = 4
-        integer, parameter :: RADII(NIMGS)     = [10, 14, 18]
-        integer, parameter :: OFFSETS(2,NIMGS) = reshape([0, 0, 5, -3, -6, 4], [2,NIMGS])
-        real,    parameter :: SMPD             = 1.0
+        integer, parameter   :: NIMGS            = 3, BOX = 96, CENTRE = BOX / 2 + 1
+        integer, parameter   :: NGROW            = 2, WINSZ = 1, EDGE = 4
+        integer, parameter   :: RADII(NIMGS)     = [10, 14, 18]
+        integer, parameter   :: OFFSETS(2,NIMGS) = reshape([0, 0, 5, -3, -6, 4], [2,NIMGS])
+        real,    parameter   :: SMPD             = 1.0
+        real,    allocatable :: diams(:), shifts(:,:), mask(:,:,:)
         type(parameters) :: params
         type(image)      :: imgs(NIMGS)
-        real, allocatable :: diams(:), shifts(:,:), mask(:,:,:)
-        real    :: mask_centre(3), expected_diam
-        integer :: i, x, y
+        real             :: mask_centre(3), expected_diam
+        integer          :: i, x, y
 
         call cleanup_nano_mask_files
         params%amsklp  = 8.0
@@ -149,12 +149,12 @@ contains
         real,              parameter   :: SHIFT_X    = 60.                                          !< A, the negative control's displacement
         real,              parameter   :: MASS_FLOOR = 0.999, CONTROL_CEIL = 0.5
         class(parameters), allocatable :: params
+        real,              allocatable :: rho(:,:,:), sup(:,:,:), cor(:,:,:)
         type(image)     :: vol, core
         type(image_msk) :: msk
-        real, allocatable :: rho(:,:,:), sup(:,:,:), cor(:,:,:)
-        real    :: c0(3), rout, mass_tot, mass_in, mass_ctrl
-        integer :: i, j, k, b, ic(3)
-        logical :: centres_in, solvent_out
+        real            :: c0(3), rout, mass_tot, mass_in, mass_ctrl
+        integer         :: i, j, k, b, ic(3)
+        logical         :: centres_in, solvent_out
         write(*,'(A)') 'test_density_support_envelope'
         allocate(parameters :: params)
         params%part = 1
@@ -357,10 +357,10 @@ contains
     ! the search runs inwards from the faces to the centre, so a mask that does
     ! not straddle the centre is still contained, just not tightly
     subroutine test_bounds_from_mask3D()
-        integer, parameter :: BOX = 64, RAD = 10
-        type(image) :: cube
+        integer, parameter   :: BOX = 64, RAD = 10
         logical, allocatable :: mask(:,:,:)
-        integer :: lb(3), ub(3), lo(3), hi(3), i
+        type(image) :: cube
+        integer     :: lb(3), ub(3), lo(3), hi(3), i
         write(*,'(A)') 'test_bounds_from_mask3D'
         call cube%new([BOX,BOX,BOX], 1.0)
         call draw_square(cube, RAD)
@@ -430,11 +430,11 @@ contains
       contains
 
         subroutine check_bands( smpd_here, bands, nexcluded, label )
-            real,             intent(in)  :: smpd_here, bands(:)
-            integer,          intent(in)  :: nexcluded
-            character(len=*), intent(in)  :: label
-            real,             allocatable :: res(:), d(:)
-            logical,          allocatable :: gmask(:), expected(:)
+            real,             intent(in) :: smpd_here, bands(:)
+            integer,          intent(in) :: nexcluded
+            character(len=*), intent(in) :: label
+            real,    allocatable :: res(:), d(:)
+            logical, allocatable :: gmask(:), expected(:)
             integer :: n, i, k, loc
             res   = get_resarr(BOX, smpd_here)
             gmask = calc_graphene_mask(BOX, smpd_here, bands)
@@ -464,14 +464,14 @@ contains
     !---------------- disc, transfer2bimg, cos_edge ----------------
 
     subroutine test_disc_and_cos_edge()
-        integer, parameter :: BOX = 48, EDGE = 4
-        real,    parameter :: RAD = 16.0
+        integer, parameter   :: BOX = 48, EDGE = 4
+        real,    parameter   :: RAD = 16.0
+        integer, allocatable :: imat(:,:,:)
         type(image)     :: sph
         type(image_bin) :: bsph
-        integer, allocatable :: imat(:,:,:)
-        integer :: npix, c, r
-        real    :: v, vprev, sphere_vol
-        logical :: monotone
+        integer         :: npix, c, r
+        real            :: v, vprev, sphere_vol
+        logical         :: monotone
         write(*,'(A)') 'test_disc_and_cos_edge'
         call sph%disc([BOX,BOX,BOX], 1.0, RAD, npix)
         sphere_vol = 4.0/3.0 * PI * RAD**3
@@ -659,9 +659,9 @@ contains
     !---------------- the original image_bin examples, with their answers ----------------
 
     subroutine test_image_bin_examples()
-        type(image_bin) :: bimg, ccimg
         integer, allocatable :: labels(:,:,:)
-        integer :: imat(4,4,1), nccs
+        type(image_bin) :: bimg, ccimg
+        integer         :: imat(4,4,1), nccs
         write(*,'(A)') 'test_image_bin_examples'
         call bimg%new_bimg([4,4,1], 1.0)
         imat = 0
@@ -699,10 +699,10 @@ contains
     !---------------- 26-connectivity in 3D (the regression of the missing axial neighbours) ----------------
 
     subroutine test_ccs_connectivity_3D()
-        integer, parameter :: N = 7, C = 4
-        type(image_bin) :: bimg, ccimg
+        integer, parameter   :: N = 7, C = 4
         integer, allocatable :: sz(:)
-        integer :: imat(N,N,N), nccs, di, dj, dk, nfail
+        type(image_bin) :: bimg, ccimg
+        integer         :: imat(N,N,N), nccs, di, dj, dk, nfail
         write(*,'(A)') 'test_ccs_connectivity_3D'
         call bimg%new_bimg([N,N,N], 1.0)
         ! every one of the 26 offsets connects
@@ -799,10 +799,10 @@ contains
     !---------------- degenerate volumes ----------------
 
     subroutine test_ccs_degenerate()
-        integer, parameter :: N = 5
-        type(image_bin) :: bimg, ccimg
+        integer, parameter   :: N = 5
         integer, allocatable :: sz(:)
-        integer :: imat(N,N,N), nccs
+        type(image_bin) :: bimg, ccimg
+        integer         :: imat(N,N,N), nccs
         write(*,'(A)') 'test_ccs_degenerate'
         call bimg%new_bimg([N,N,N], 1.0)
         imat = 0
@@ -827,10 +827,10 @@ contains
     ! a 10x10 square: erode strips the outer layer (8x8), dilate puts it back exactly,
     ! dilate once more gives 12x12; grow_bins uses a disc template, so corners are not added
     subroutine test_morphology()
-        integer, parameter :: BOX = 32, SIDE = 10
-        type(image_bin) :: bimg
+        integer, parameter   :: BOX = 32, SIDE = 10
         integer, allocatable :: imat(:,:,:), imat0(:,:,:)
-        integer :: i0
+        type(image_bin) :: bimg
+        integer         :: i0
         write(*,'(A)') 'test_morphology'
         i0 = BOX/2 - SIDE/2 + 1
         call bimg%new_bimg([BOX,BOX,1], 1.0)
@@ -872,10 +872,10 @@ contains
     ! elimination/relabelling/extraction routines that the pickers and cavg tools use
     ! get_cc_voxels returns each label's voxels in array element order, the order pack and maxloc see
     subroutine test_cc_voxels()
-        integer, parameter :: NX = 5, NY = 4, NZ = 3, NLAB = 3
-        type(image_bin) :: bimg
+        integer, parameter   :: NX = 5, NY = 4, NZ = 3, NLAB = 3
         integer, allocatable :: first(:), vox(:,:)
-        integer :: imat(NX,NY,NZ), i, j, k, l, iv, nwrong
+        type(image_bin) :: bimg
+        integer         :: imat(NX,NY,NZ), i, j, k, l, iv, nwrong
         write(*,'(A)') 'test_cc_voxels'
         call bimg%new_bimg([NX,NY,NZ], 1.0)
         imat = 0
@@ -918,12 +918,12 @@ contains
     end subroutine test_cc_voxels
 
     subroutine test_cc_bookkeeping()
-        integer, parameter :: BOX  = 48
-        real,    parameter :: SMPD = 2.0
-        type(image_bin) :: bimg, ccimg
+        integer, parameter   :: BOX  = 48
+        real,    parameter   :: SMPD = 2.0
         integer, allocatable :: imat(:,:,:), sz(:)
-        integer :: nccs, lab_a, lab_b, lab_c
-        real    :: xy(2), diam
+        type(image_bin) :: bimg, ccimg
+        integer         :: nccs, lab_a, lab_b, lab_c
+        real            :: xy(2), diam
         write(*,'(A)') 'test_cc_bookkeeping'
         call bimg%new_bimg([BOX,BOX,1], SMPD)
         allocate(imat(BOX,BOX,1), source=0)
@@ -976,11 +976,11 @@ contains
 
     !> twice the farthest voxel from the component's own centre of mass, for a block well off the first plane
     subroutine test_diameter_cc_3D()
-        integer, parameter :: N    = 40
-        real,    parameter :: SMPD = 2.0
-        type(image_bin) :: bimg
+        integer, parameter   :: N    = 40
+        real,    parameter   :: SMPD = 2.0
         integer, allocatable :: imat(:,:,:)
-        real :: diam
+        type(image_bin) :: bimg
+        real            :: diam
         write(*,'(A)') 'test_diameter_cc_3D'
         call bimg%new_bimg([N,N,N], SMPD)
         allocate(imat(N,N,N), source=0)
@@ -995,10 +995,10 @@ contains
     !---------------- hole filling and Feret diameters ----------------
 
     subroutine test_holes_and_feret()
-        integer, parameter :: BOX = 40
-        type(image_bin) :: bimg
+        integer, parameter   :: BOX = 40
         integer, allocatable :: imat(:,:,:)
-        real :: fmin, fmax
+        type(image_bin) :: bimg
+        real            :: fmin, fmax
         write(*,'(A)') 'test_holes_and_feret'
         call bimg%new_bimg([BOX,BOX,1], 1.0)
         allocate(imat(BOX,BOX,1), source=0)

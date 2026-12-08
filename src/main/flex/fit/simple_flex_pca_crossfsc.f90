@@ -22,13 +22,13 @@ real(dp),         parameter :: COV_XFSC_H_FLOOR      = 1.0d-10
 !> One per-iteration record (layout COV_XFSC_VERSION). Unmatched components appear in the per-fit
 !! sampling blocks (h_a/h_b) but not in the matched blocks (match_*/fsc_cross).
 type crossfsc_record
-    integer              :: it_eff  = 0              !< global iteration stamp (never a worker-local counter)
+    integer              :: it_eff = 0               !< global iteration stamp (never a worker-local counter)
     integer              :: ncomp_a = 0, ncomp_b = 0 !< per-fit delivered ranks
-    integer              :: kmatch  = 0              !< number of matched pairs
+    integer              :: kmatch = 0               !< number of matched pairs
     integer, allocatable :: match_a(:), match_b(:)   !< pairing (component indices)
-    real,    allocatable :: fsc_cross(:,:)           !< (filtsz,kmatch) cross-fit FSC curves (sign resolved)
-    real,    allocatable :: h_a(:,:)                 !< (filtsz,ncomp_a) fit A sampling profiles
-    real,    allocatable :: h_b(:,:)                 !< (filtsz,ncomp_b)
+    real, allocatable    :: fsc_cross(:,:)           !< (filtsz,kmatch) cross-fit FSC curves (sign resolved)
+    real, allocatable    :: h_a(:,:)                 !< (filtsz,ncomp_a) fit A sampling profiles
+    real, allocatable    :: h_b(:,:)                 !< (filtsz,ncomp_b)
   contains
     procedure :: kill => crossfsc_kill_record
 end type crossfsc_record
@@ -160,7 +160,7 @@ contains
     subroutine crossfsc_append( self, rec )
         class(crossfsc_file),  intent(inout) :: self
         type(crossfsc_record), intent(in)    :: rec
-        type(crossfsc_record), allocatable   :: tmp(:)
+        type(crossfsc_record), allocatable :: tmp(:)
         integer :: nkeep, irec
         nkeep = 0
         do irec = 1, self%nrec

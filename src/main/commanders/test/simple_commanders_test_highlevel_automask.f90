@@ -17,9 +17,9 @@ module subroutine exec_test_automask_modes( self, cline )
     use simple_fsc,                 only: phase_rand_fsc
     class(commander_test_automask_modes), intent(inout) :: self
     class(cmdline),                       intent(inout) :: cline
-    integer,                              parameter     :: NMODES        = 3
-    character(len=7),                     parameter     :: MODES(NMODES) = [character(len=7) :: 'density', 'nu', 'order']
-    character(len=*),                     parameter     :: STATS_FNAME   = 'automask_modes_stats.txt'
+    integer,          parameter :: NMODES        = 3
+    character(len=7), parameter :: MODES(NMODES) = [character(len=7) :: 'density', 'nu', 'order']
+    character(len=*), parameter :: STATS_FNAME   = 'automask_modes_stats.txt'
     type(parameters)                 :: params
     type(image)                      :: even, odd, average, even_lp, odd_lp, vol_even, vol_odd, aux_even, aux_odd
     type(image_msk)                  :: masks(NMODES)
@@ -151,7 +151,7 @@ contains
         use simple_defs_fsc, only: FSC_PHASE_SEED
         class(image), intent(inout) :: mask
         real,         intent(out)   :: r05, r0143
-        real,         allocatable   :: fsc(:), fsc_t(:), fsc_n(:), fsc_u(:), res(:)
+        real, allocatable :: fsc(:), fsc_t(:), fsc_n(:), fsc_u(:), res(:)
         integer :: onset, status
         logical :: mask_warning
         call phase_rand_fsc(even, odd, mask, 1, FSC_PHASE_SEED, even%get_filtsz(), fsc, fsc_t, fsc_n, fsc_u, onset, status, &

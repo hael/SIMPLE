@@ -48,9 +48,9 @@ contains
     !! sorted bad values (two bisections per good value) in double precision with a 64-bit-safe denominator, so it
     !! holds at trajectory scale (tens of millions of pairs) and equals the pairwise count where that is exact.
     real function auc_for_values( vals, reference_states )
-        real,    intent(in)  :: vals(:)
-        integer, intent(in)  :: reference_states(:)
-        real,    allocatable :: bad(:)
+        real,    intent(in) :: vals(:)
+        integer, intent(in) :: reference_states(:)
+        real, allocatable :: bad(:)
         real(dp) :: wins
         integer  :: i, ngood, nbad, nbelow, nnear
         if( size(vals) /= size(reference_states) ) THROW_HARD('auc_for_values: size mismatch')
@@ -111,9 +111,9 @@ contains
     end function auc_for_values
 
     real function median_by_state( vals, mask )
-        real,    intent(in)  :: vals(:)
-        logical, intent(in)  :: mask(:)
-        real,    allocatable :: packed(:)
+        real,    intent(in) :: vals(:)
+        logical, intent(in) :: mask(:)
+        real, allocatable :: packed(:)
         if( size(vals) /= size(mask) ) THROW_HARD('median_by_state: size mismatch')
         if( count(mask) == 0 ) then
             median_by_state = 0.0
@@ -125,9 +125,9 @@ contains
     end function median_by_state
 
     real function mad_by_state( vals, mask, med )
-        real,    intent(in)  :: vals(:), med
-        logical, intent(in)  :: mask(:)
-        real,    allocatable :: packed(:)
+        real,    intent(in) :: vals(:), med
+        logical, intent(in) :: mask(:)
+        real, allocatable :: packed(:)
         if( size(vals) /= size(mask) ) THROW_HARD('mad_by_state: size mismatch')
         if( count(mask) < 2 ) then
             mad_by_state = 0.0

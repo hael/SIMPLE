@@ -180,17 +180,17 @@ contains
         use simple_error,               only: simple_exception
         class(refine3D_workflow_controller), intent(inout) :: self
         class(cmdline),                      intent(inout) :: cline
-        class(sp_project),                   allocatable   :: source
-        class(state_weight_set),             allocatable   :: weights
-        logical,                             allocatable   :: selected(:)
-        logical      :: use_flex, source_sigma_found
-        type(string) :: project_file, previous_dir, volume, names(3), project_dir, relative_volume
-        class(oris), pointer :: source_os
+        class(sp_project),       allocatable :: source
+        class(state_weight_set), allocatable :: weights
+        logical,                 allocatable :: selected(:)
+        class(oris),             pointer     :: source_os
+        type(string),            allocatable :: projects(:)
+        logical               :: use_flex, source_sigma_found
+        type(string)          :: project_file, previous_dir, volume, names(3), project_dir, relative_volume
         character(len=STDLEN) :: validation_message
-        type(string), allocatable :: projects(:)
-        integer :: next_dir, eo, state, i, dims(3,3), native_box, registered_box, halves(0:1), particle_state
-        integer :: provenance_status
-        real    :: sampling(3), native_smpd, registered_smpd
+        integer               :: next_dir, eo, state, i, dims(3,3), native_box, registered_box, halves(0:1), particle_state
+        integer               :: provenance_status
+        real                  :: sampling(3), native_smpd, registered_smpd
 
         if( cline%defined('projfile') )then
             project_file = cline%get_carg('projfile')
@@ -333,12 +333,12 @@ contains
         class(parameters),                   intent(in)    :: params
         class(sp_project),                   intent(inout) :: spproj
         type(string),                        intent(inout) :: init_vol
+        real, allocatable :: input_fsc(:)
         type(string) :: init_even, init_odd, new_vol, new_even, new_odd
         type(image)  :: vol, vol_even, vol_odd
-        real, allocatable :: input_fsc(:)
-        real    :: ave, stdev, maxv, minv, msk, v
-        integer :: ldim(3), n, init_box
-        real    :: init_smpd
+        real         :: ave, stdev, maxv, minv, msk, v
+        integer      :: ldim(3), n, init_box
+        real         :: init_smpd
         init_even = add2fbody(init_vol, MRC_EXT, '_even')
         init_odd  = add2fbody(init_vol, MRC_EXT, '_odd')
         if( .not.(file_exists(init_even) .and. file_exists(init_odd)) )then

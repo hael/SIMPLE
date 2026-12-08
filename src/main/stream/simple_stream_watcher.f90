@@ -14,19 +14,19 @@ integer,          parameter :: HISTORY_CAPACITY0 = 1024 ! first capacity of the 
 
 type stream_watcher
     private
-    type(string),    allocatable         :: history(:)           !< basenames of the files reported, in the order added (the first n_history)
-    integer,         allocatable         :: history_order(:)     !< history indices in lexical order, for is_past's binary search
-    type(string),    allocatable         :: watch_dirs(:)        !< directories to watch
-    type(string)                         :: watch_dir            !< movies directory to watch
-    type(string)                         :: regexp               !< movies extensions
-    integer,         public, allocatable :: ratehistory(:)
-    integer,         public              :: n_history      = 0   !< history of movies detected
-    integer,         public              :: rate           = 0   !< current rate of movie detection
-    integer                              :: report_time    = 600 !< a file is reported once untouched this long; negative: as soon as listed
-    integer                              :: ratetime       = 0   !< time of last rate checkpoint
-    integer                              :: raten          = 0   !< number imported at last rate checkpoint
-    integer                              :: n_watch        = 0   !< number of times the folder has been watched
-    logical                              :: exists         = .false.
+    type(string), allocatable    :: history(:)        !< basenames of the files reported, in the order added (the first n_history)
+    integer, allocatable         :: history_order(:)  !< history indices in lexical order, for is_past's binary search
+    type(string), allocatable    :: watch_dirs(:)     !< directories to watch
+    type(string)                 :: watch_dir         !< movies directory to watch
+    type(string)                 :: regexp            !< movies extensions
+    integer, public, allocatable :: ratehistory(:)
+    integer, public              :: n_history   = 0   !< history of movies detected
+    integer, public              :: rate        = 0   !< current rate of movie detection
+    integer                      :: report_time = 600 !< a file is reported once untouched this long; negative: as soon as listed
+    integer                      :: ratetime    = 0   !< time of last rate checkpoint
+    integer                      :: raten       = 0   !< number imported at last rate checkpoint
+    integer                      :: n_watch     = 0   !< number of times the folder has been watched
+    logical                      :: exists      = .false.
 contains
     ! doers
     procedure          :: watch
@@ -51,10 +51,10 @@ contains
 
     !>  \brief  is a constructor
     function constructor( report_time, dir, spproj, nretries, suffix_filter )result( self )
-        integer,       intent(in)           :: report_time ! in seconds
-        class(string), intent(in)           :: dir
-        logical,       optional, intent(in) :: spproj
-        integer,       optional, intent(in) :: nretries
+        integer,                 intent(in) :: report_time ! in seconds
+        class(string),           intent(in) :: dir
+        logical, optional,       intent(in) :: spproj
+        integer, optional,       intent(in) :: nretries
         class(string), optional, intent(in) :: suffix_filter
         type(stream_watcher) :: self
         integer              :: i
@@ -106,13 +106,13 @@ contains
 
     !>  \brief  is the watching procedure
     subroutine watch( self, n_movies, movies, max_nmovies )
-        class(stream_watcher), intent(inout)            :: self
-        integer,               intent(out)              :: n_movies
-        type(string),          allocatable, intent(out) :: movies(:)
-        integer,               optional, intent(in)     :: max_nmovies
-        type(string),          allocatable              :: farray(:)
-        integer,               allocatable              :: fileinfo(:)
-        logical,               allocatable              :: is_new_movie(:)
+        class(stream_watcher),     intent(inout) :: self
+        integer,                   intent(out)   :: n_movies
+        type(string), allocatable, intent(out)   :: movies(:)
+        integer, optional,         intent(in)    :: max_nmovies
+        type(string), allocatable :: farray(:)
+        integer,      allocatable :: fileinfo(:)
+        logical,      allocatable :: is_new_movie(:)
         integer      :: tnow, last_accessed, last_modified, last_status_change ! in seconds
         integer      :: i, io_stat, n_lsfiles, cnt
         type(string) :: fname
@@ -197,8 +197,8 @@ contains
 
     !>  \brief  append to history of previously processed movies/micrographs
     subroutine add2history_1(self, list)
-        class(stream_watcher), intent(inout)           :: self
-        type(string),          allocatable, intent(in) :: list(:)
+        class(stream_watcher),     intent(inout) :: self
+        type(string), allocatable, intent(in)    :: list(:)
         integer :: i
         if( allocated(list) )then
             do i=1,size(list)
@@ -214,8 +214,8 @@ contains
     subroutine add2history_2( self, fname )
         class(stream_watcher), intent(inout) :: self
         class(string),         intent(in)    :: fname
-        type(string),          allocatable   :: tmp_farr(:)
-        integer,               allocatable   :: tmp_order(:)
+        type(string), allocatable :: tmp_farr(:)
+        integer,      allocatable :: tmp_order(:)
         type(string) :: name
         integer      :: n, pos
         logical      :: l_found
@@ -249,7 +249,7 @@ contains
         class(stream_watcher), intent(in)  :: self
         class(string),         intent(in)  :: name
         logical,               intent(out) :: l_found
-        character(len=:),      allocatable :: key, entry
+        character(len=:), allocatable :: key, entry
         integer :: lo, hi, mid
         l_found = .false.
         key = name%to_char()
@@ -294,7 +294,7 @@ contains
         class(stream_watcher), intent(inout) :: self
         type(string),          intent(in)    :: rootdir
         logical,               intent(in)    :: SJdirstruct
-        type(string),          allocatable   :: dir_movies(:)
+        type(string), allocatable :: dir_movies(:)
         integer :: i
         logical :: l_new_dir
         if( SJdirstruct )then
@@ -315,7 +315,7 @@ contains
     subroutine add2watchdirs( self, fname )
         class(stream_watcher), intent(inout) :: self
         type(string),          intent(in)    :: fname
-        type(string),          allocatable   :: tmp_farr(:)
+        type(string), allocatable :: tmp_farr(:)
         type(string) :: abs_fname
         integer      :: i,n
         logical      :: new
@@ -351,9 +351,9 @@ contains
 
     !>  \brief  is for watching directories
     subroutine watchdirs( self, farray )
-        class(stream_watcher), intent(in)                 :: self
-        type(string),          allocatable, intent(inout) :: farray(:)
-        type(string),          allocatable                :: tmp_farr(:), tmp_farr2(:)
+        class(stream_watcher),     intent(in)    :: self
+        type(string), allocatable, intent(inout) :: farray(:)
+        type(string), allocatable :: tmp_farr(:), tmp_farr2(:)
         type(string) :: dir
         integer      :: idir,ndirs,n_newfiles,nfiles,cnt,i
         if( allocated(farray) ) deallocate(farray)
@@ -421,12 +421,12 @@ contains
 
     ! List all directories following the so-called SJ format: directory/xxx/Data
     subroutine sniff_folders_SJ( directory, SJdirstruct, found_directories )
-        type(string), intent(in)                 :: directory
-        logical,      intent(inout)              :: SJdirstruct
+        type(string),              intent(in)    :: directory
+        logical,                   intent(inout) :: SJdirstruct
         type(string), allocatable, intent(inout) :: found_directories(:)
-        type(string) :: dir, absdirectory, subdir
         type(string), allocatable :: dirs(:), subdirs(:)
-        integer :: i, j, nfound
+        type(string) :: dir, absdirectory, subdir
+        integer      :: i, j, nfound
         SJdirstruct  = .false.
         nfound       = 0
         absdirectory = simple_abspath(directory)
@@ -462,7 +462,7 @@ contains
     subroutine workout_directory_structure( directory, found, SJdirstruct )
         class(string), intent(in)  :: directory
         logical,       intent(out) :: found, SJdirstruct
-        type(string),  allocatable :: dirs(:), subdirs(:), tmp(:)
+        type(string), allocatable :: dirs(:), subdirs(:), tmp(:)
         type(string) :: regexp, absdirectory, dir
         integer      :: i, j, nfound
         found        = .false.

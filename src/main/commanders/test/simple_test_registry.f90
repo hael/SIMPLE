@@ -155,9 +155,9 @@ contains
     !> the blank-separated patterns of a workflow directory root
     function outputs_of( root, patterns ) result( outputs )
         character(len=*), intent(in) :: root, patterns(:)
-        character(len=1024) :: outputs
         character(len=:), allocatable :: joined
-        integer :: i
+        character(len=1024) :: outputs
+        integer             :: i
         joined = ''
         do i = 1, size(patterns)
             joined = joined//' '//root//trim(patterns(i))

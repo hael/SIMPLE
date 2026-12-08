@@ -56,55 +56,55 @@ real,             parameter         :: REC_START_MAX_REL_RESID = 1.0
 !! and the plane gather and scatter come from rec_lattice
 type, extends(rec_lattice) :: reconstructor
     private
-    real             :: lambda            = 0.0 !< effective absolute coefficient used by apply_normal
-    real             :: lambda_rel        = 0.0 !< coefficient relative to the weighted data-operator scale
-    real             :: data_scale        = 0.0 !< deterministic scale derived from raw data-only D
-    real             :: realspace_diag    = 0.0 !< real-space diagonal of the data operator: mean of D over all native shells (x padsc^2)
-    logical          :: l_lambda_relative = .false.
+    real    :: lambda            = 0.0 !< effective absolute coefficient used by apply_normal
+    real    :: lambda_rel        = 0.0 !< coefficient relative to the weighted data-operator scale
+    real    :: data_scale        = 0.0 !< deterministic scale derived from raw data-only D
+    real    :: realspace_diag    = 0.0 !< real-space diagonal of the data operator: mean of D over all native shells (x padsc^2)
+    logical :: l_lambda_relative = .false.
     ! ---- per-particle inputs, cached once by prep_particles ----
-    integer                       :: nptcls    = 0
-    integer                       :: nsym      = 1   !< point-group order; 1 = c1 (no replication)
-    logical                       :: l_use_ctf = .false.
-    real,            allocatable  :: rotmats(:,:,:)  !< (3,3,nptcls)
-    real,            allocatable  :: symmats(:,:,:)  !< (3,3,nsym) point-group operators, symmats(:,:,1)=I
-    type(ctfparams), allocatable  :: ctfparms(:)     !< (nptcls)
-    real,            allocatable  :: shifts(:,:)     !< (2,nptcls), pixels
-    real,            allocatable  :: inv_sig2(:)     !< (0:R) 1/sigma2 of the half's noise spectrum (1 without one)
-    real,            allocatable  :: rsqrt_sig2(:)   !< (0:R) 1/sqrt(sigma2)
-    real,            allocatable  :: wts(:)          !< (nptcls) particle weights: sigma2_i = sigma2/w_i
-    real,            allocatable  :: sqrt_wts(:)     !< (nptcls) sqrt(w_i)
+    integer                      :: nptcls    = 0
+    integer                      :: nsym      = 1  !< point-group order; 1 = c1 (no replication)
+    logical                      :: l_use_ctf = .false.
+    real, allocatable            :: rotmats(:,:,:) !< (3,3,nptcls)
+    real, allocatable            :: symmats(:,:,:) !< (3,3,nsym) point-group operators, symmats(:,:,1)=I
+    type(ctfparams), allocatable :: ctfparms(:)    !< (nptcls)
+    real, allocatable            :: shifts(:,:)    !< (2,nptcls), pixels
+    real, allocatable            :: inv_sig2(:)    !< (0:R) 1/sigma2 of the half's noise spectrum (1 without one)
+    real, allocatable            :: rsqrt_sig2(:)  !< (0:R) 1/sqrt(sigma2)
+    real, allocatable            :: wts(:)         !< (nptcls) particle weights: sigma2_i = sigma2/w_i
+    real, allocatable            :: sqrt_wts(:)    !< (nptcls) sqrt(w_i)
     ! ---- lookup tables / work buffers ----
     ! (h,k)-only lookup tables over the fixed lims2 disk, see build_hk_luts
-    real,    allocatable :: spafreqsq_lut(:,:)       !< spatial frequency squared
-    real,    allocatable :: ang_lut(:,:)             !< atan2(k,h) astigmatism angle
-    integer, allocatable :: shell_lut(:,:)           !< resolution shell index, capped at Rnat
-    real,    allocatable :: env(:,:,:)               !< measured KB instrument envelope, see build_env
-    real,    allocatable :: invenv(:,:,:)            !< its guarded reciprocal, for deapodization
-    type(image)          :: wimg                     !< persistent box^3 work image (keeps its FFTW plans)
+    real, allocatable    :: spafreqsq_lut(:,:) !< spatial frequency squared
+    real, allocatable    :: ang_lut(:,:)       !< atan2(k,h) astigmatism angle
+    integer, allocatable :: shell_lut(:,:)     !< resolution shell index, capped at Rnat
+    real, allocatable    :: env(:,:,:)         !< measured KB instrument envelope, see build_env
+    real, allocatable    :: invenv(:,:,:)      !< its guarded reciprocal, for deapodization
+    type(image)          :: wimg               !< persistent box^3 work image (keeps its FFTW plans)
     logical              :: wimg_exists  = .false.
-    integer              :: fft_nthreads = 1         !< threads owned by each persistent FFTW plan
+    integer              :: fft_nthreads = 1   !< threads owned by each persistent FFTW plan
     ! ---- streaming accumulation over particle batches ----
     ! the only particle-dependent state the solve needs; precond, Khat and the RHS derive from them
     ! half accumulators (rec_lattice's hlims and hrow): the rows h >= 0, the Nyquist mate at lims3(1,2), the margin
     ! rows below h = 0 that windows across h = 0 write, and a sink for the taps no reader takes
-    real,    allocatable :: acc_work(:,:,:)          !< sum_i G_i^dagger |T_i|^2
-    complex, allocatable :: b_work(:,:,:)            !< RHS accumulator
-    real,    allocatable :: b_rhs(:,:,:)             !< folded/deapodized/masked RHS, box^3
-    real,    allocatable :: b_rhs_nosupp(:,:,:)      !< the RHS before the support, kept for regularize_finalized
+    real, allocatable    :: acc_work(:,:,:)              !< sum_i G_i^dagger |T_i|^2
+    complex, allocatable :: b_work(:,:,:)                !< RHS accumulator
+    real, allocatable    :: b_rhs(:,:,:)                 !< folded/deapodized/masked RHS, box^3
+    real, allocatable    :: b_rhs_nosupp(:,:,:)          !< the RHS before the support, kept for regularize_finalized
     logical              :: l_accum             = .false.
     logical              :: l_rhs               = .false.
     real(dp)             :: t_plane_values      = 0.0_dp !< seconds of the walk's plane-value step since begin_reduction
-    integer              :: reduction_next_part = 1  !< fixed raw-artifact association order
+    integer              :: reduction_next_part = 1      !< fixed raw-artifact association order
     integer              :: reduction_nparts    = 0
     integer              :: reduction_state     = 0
     integer              :: reduction_eo        = -1
     ! ---- sampling-density preconditioner ----
-    real,    allocatable :: precond(:,:,:)           !< 1/(rho+lambda) on wimg's cmat layout
-    logical              :: l_precond = .false.
+    real, allocatable :: precond(:,:,:) !< 1/(rho+lambda) on wimg's cmat layout
+    logical           :: l_precond = .false.
     ! ---- kernelized operator ----
-    integer              :: op_mode  = REC_OP_MATRIXFREE
-    real,    allocatable :: Khat(:,:,:)              !< Gram kernel on wimg's cmat layout, real
-    logical              :: l_kernel = .false.
+    integer           :: op_mode  = REC_OP_MATRIXFREE
+    real, allocatable :: Khat(:,:,:) !< Gram kernel on wimg's cmat layout, real
+    logical           :: l_kernel = .false.
     ! ---- optional FSC/SSNR quadratic prior ----
     ! requested before D is finalized; the absolute scale is derived from D
     real, allocatable :: ml_fsc(:)                    !< independent-half FSC, shells 1:R
@@ -253,11 +253,11 @@ contains
     ! CONSTRUCTOR
 
     subroutine new( self, box, smpd, lambda, fft_nthreads )
-        class(reconstructor), intent(inout)        :: self
-        integer,              intent(in)           :: box
-        real,                 intent(in)           :: smpd
-        real,                 optional, intent(in) :: lambda
-        integer,              optional, intent(in) :: fft_nthreads
+        class(reconstructor), intent(inout) :: self
+        integer,              intent(in)    :: box
+        real,                 intent(in)    :: smpd
+        real, optional,       intent(in)    :: lambda
+        integer, optional,    intent(in)    :: fft_nthreads
         call self%kill
         self%lambda = 0.0
         if( present(lambda) ) self%lambda = lambda
@@ -303,8 +303,8 @@ contains
     !! of the normalized origin stencil (not kbinterpol%instr), separable by construction.
     subroutine build_env( self )
         class(reconstructor), intent(inout) :: self
-        real,                 parameter     :: EPS_DIV = 1.0e-8
-        real,                 allocatable   :: inv1d(:)
+        real, parameter   :: EPS_DIV = 1.0e-8
+        real, allocatable :: inv1d(:)
         real    :: ctrval
         integer :: c, i, j, k
         if( allocated(self%env)    ) deallocate(self%env)
@@ -335,9 +335,9 @@ contains
     !> copy of the open raw accumulators on the full lattice lims3: the stored rows from hlims(1) and the mate at
     !! lims3(1,1), zero elsewhere; test/diagnostic boundary only
     subroutine get_raw_accum( self, b, d )
-        class(reconstructor), intent(in)               :: self
-        complex,              allocatable, intent(out) :: b(:,:,:)
-        real,                 allocatable, intent(out) :: d(:,:,:)
+        class(reconstructor), intent(in)  :: self
+        complex, allocatable, intent(out) :: b(:,:,:)
+        real, allocatable,    intent(out) :: d(:,:,:)
         integer :: hm
         if( .not. self%l_accum ) THROW_HARD('raw PCG accumulator is not open')
         hm = self%lims3(1,2)
@@ -443,9 +443,9 @@ contains
     !! P spans free atom amplitudes or the global scale of a fitted B/occupancy/intensity model.
     !! No ML prior beside it; call after end_accum
     subroutine set_atomic_prior( self, prior, lambda_rel )
-        class(reconstructor),    intent(inout)      :: self
-        class(rec_atomic_prior), target, intent(in) :: prior
-        real,                    intent(in)         :: lambda_rel
+        class(reconstructor),            intent(inout) :: self
+        class(rec_atomic_prior), target, intent(in)    :: prior
+        real,                            intent(in)    :: lambda_rel
         if( .not. ieee_is_finite(lambda_rel) .or. lambda_rel < 0.0 ) THROW_HARD('relative atomicity lambda must be finite and non-negative')
         if( self%realspace_diag <= 0.0 ) THROW_HARD('atomicity prior requires the data scale; call after end_accum; set_atomic_prior')
         if( self%l_ml_prior_requested ) THROW_HARD('atomicity prior and ML prior are exclusive; set_atomic_prior')
@@ -473,15 +473,15 @@ contains
     !> Per-atom amplitudes fitted to this half's data through its normal operator, c = argmin |A G c - b|^2.
     !! With a fitted model these are diagnostics; the active prior spans that model's single global scale.
     subroutine fit_atom_amplitudes( self, prior, c, maxits, rtol, niters, rel_resid )
-        class(reconstructor),    target, intent(inout)    :: self
-        class(rec_atomic_prior), intent(in)               :: prior
-        real(dp),                allocatable, intent(out) :: c(:)
-        integer,                 intent(in)               :: maxits
-        real,                    intent(in)               :: rtol
-        integer,                 intent(out)              :: niters
-        real,                    intent(out)              :: rel_resid
-        type(reconstructor_adapter) :: op
+        class(reconstructor), target, intent(inout) :: self
+        class(rec_atomic_prior),      intent(in)    :: prior
+        real(dp), allocatable,        intent(out)   :: c(:)
+        integer,                      intent(in)    :: maxits
+        real,                         intent(in)    :: rtol
+        integer,                      intent(out)   :: niters
+        real,                         intent(out)   :: rel_resid
         real(dp), allocatable :: gb(:)
+        type(reconstructor_adapter) :: op
         if( .not. self%l_rhs ) THROW_HARD('end_accum has not been called; fit_atom_amplitudes')
         if( prior%get_box() /= self%box ) THROW_HARD('atomicity prior box differs from the solve box; fit_atom_amplitudes')
         gb = prior%gather(self%b_rhs)
@@ -491,18 +491,18 @@ contains
 
     !> window * G c, the atom model in the output space of the shipped maps
     function atomic_model_map( self, prior, c ) result( m )
-        class(reconstructor),    intent(in)  :: self
-        class(rec_atomic_prior), intent(in)  :: prior
-        real(dp),                intent(in)  :: c(:)
-        real,                    allocatable :: m(:,:,:)
+        class(reconstructor),    intent(in) :: self
+        class(rec_atomic_prior), intent(in) :: prior
+        real(dp),                intent(in) :: c(:)
+        real, allocatable :: m(:,:,:)
         m = prior%scatter(c)
         call self%window_mul(m)
     end function atomic_model_map
 
     !> the hard solve support (1 inside, 0 outside; all ones without a support)
     subroutine get_solve_support( self, supp )
-        class(reconstructor), intent(in)               :: self
-        real,                 allocatable, intent(out) :: supp(:,:,:)
+        class(reconstructor), intent(in)  :: self
+        real, allocatable,    intent(out) :: supp(:,:,:)
         if( self%l_mask )then
             allocate(supp(self%box,self%box,self%box), source=self%mask)
         else
@@ -608,7 +608,7 @@ contains
     subroutine embed_fft( self, v )
         class(reconstructor), intent(inout) :: self
         real,                 intent(in)    :: v(self%box,self%box,self%box)
-        real(c_float),        pointer       :: rptr(:,:,:)
+        real(c_float), pointer :: rptr(:,:,:)
         integer :: j, k, o, box, boxpd
         call self%ensure_wimg
         call self%wimg%get_rmat_ptr(rptr)
@@ -636,7 +636,7 @@ contains
     subroutine ifft_crop( self, v )
         class(reconstructor), intent(inout) :: self
         real,                 intent(out)   :: v(self%box,self%box,self%box)
-        real(c_float),        pointer       :: rptr(:,:,:)
+        real(c_float), pointer :: rptr(:,:,:)
         integer :: j, k, o, box
         call self%wimg%ifft()
         call self%wimg%get_rmat_ptr(rptr)
@@ -712,11 +712,11 @@ contains
     !! matrices, CTF parameters, shifts) and the noise model: the one spectrum sig2(0:) of the
     !! half all particles belong to, and a weight per particle, sigma2_i = sig2/weights(i)
     subroutine prep_particles( self, orientations, use_ctf, inv_sig2, weights )
-        class(reconstructor), intent(inout)        :: self
-        class(oris),          intent(inout)        :: orientations
-        logical,              optional, intent(in) :: use_ctf
-        real,                 optional, intent(in) :: inv_sig2(0:) !< 1/sigma2 of the particles' half at shells 0:
-        real,                 optional, intent(in) :: weights(:)
+        class(reconstructor), intent(inout) :: self
+        class(oris),          intent(inout) :: orientations
+        logical, optional,    intent(in)    :: use_ctf
+        real, optional,       intent(in)    :: inv_sig2(0:) !< 1/sigma2 of the particles' half at shells 0:
+        real, optional,       intent(in)    :: weights(:)
         type(ori) :: e
         integer   :: i, R, rtop
         R = self%lims2(1,2)
@@ -806,10 +806,10 @@ contains
     !! rsqrt_sig2arr = 1/sqrt(sigma2_i) per shell; needed for the RHS only (absT2_plane serves
     !! the normal operator)
     function build_transfer( self, ctfparms, shift, rsqrt_sig2arr ) result( T )
-        class(reconstructor), intent(in)           :: self
-        type(ctfparams),      intent(in)           :: ctfparms
-        real,                 intent(in)           :: shift(2)
-        real,                 optional, intent(in) :: rsqrt_sig2arr(0:)
+        class(reconstructor), intent(in) :: self
+        type(ctfparams),      intent(in) :: ctfparms
+        real,                 intent(in) :: shift(2)
+        real, optional,       intent(in) :: rsqrt_sig2arr(0:)
         complex       :: T(self%lims2(1,1):self%lims2(1,2), self%lims2(2,1):self%lims2(2,2))
         type(ctf)     :: tfun
         type(ctfvars) :: ctfvals
@@ -869,10 +869,10 @@ contains
         class(reconstructor), intent(in) :: self
         real,                 intent(in) :: a(self%box,self%box,self%box)
         real,                 intent(in) :: b(self%box,self%box,self%box)
-        real(dp) :: d
         real, allocatable :: part(:,:)
-        real    :: s
-        integer :: i, j, k, n
+        real(dp) :: d
+        real     :: s
+        integer  :: i, j, k, n
         n = self%box
         allocate(part(n,n))
         !$omp parallel do collapse(2) default(shared) private(i,j,k,s) schedule(static) proc_bind(close)
@@ -903,7 +903,7 @@ contains
     function apply_normal( self, p ) result( hp )
         class(reconstructor), intent(inout) :: self
         real,                 intent(in)    :: p(self%box,self%box,self%box)
-        real,                 allocatable   :: hp(:,:,:)
+        real, allocatable :: hp(:,:,:)
         allocate(hp(self%box,self%box,self%box))
         call self%apply_normal_to(p, hp)
     end function apply_normal
@@ -913,7 +913,7 @@ contains
         class(reconstructor), intent(inout) :: self
         real,                 intent(in)    :: p(self%box,self%box,self%box)
         real,                 intent(out)   :: hp(self%box,self%box,self%box)
-        real,                 allocatable   :: pm(:,:,:)
+        real, allocatable :: pm(:,:,:)
         if( self%l_mask )then
             allocate(pm(self%box,self%box,self%box))
             call mul_lines(self%box, p, self%mask, pm)
@@ -942,9 +942,9 @@ contains
     function apply_normal_matrixfree( self, p ) result( hp )
         class(reconstructor), intent(inout) :: self
         real,                 intent(in)    :: p(self%box,self%box,self%box)
-        real,                 allocatable   :: hp(:,:,:), pd(:,:,:)
-        complex,              allocatable   :: vol_accum(:,:,:), cmat(:,:,:)
-        real,                 allocatable   :: absT2(:,:)
+        real,    allocatable :: hp(:,:,:), pd(:,:,:)
+        complex, allocatable :: vol_accum(:,:,:), cmat(:,:,:)
+        real,    allocatable :: absT2(:,:)
         real                    :: loc(3), w(self%wdim,self%wdim,self%wdim), rot(3,3)
         complex                 :: comp
         integer                 :: i, g, h, k, l, i0(3)
@@ -1022,17 +1022,17 @@ contains
     function apply_normal_kernel( self, p ) result( hp )
         class(reconstructor), intent(inout) :: self
         real,                 intent(in)    :: p(self%box,self%box,self%box)
-        real,                 allocatable   :: hp(:,:,:)
+        real, allocatable :: hp(:,:,:)
         allocate(hp(self%box,self%box,self%box))
         call self%apply_normal_kernel_to(p, hp)
     end function apply_normal_kernel
 
     !> apply_normal_kernel into the caller's array
     subroutine apply_normal_kernel_to( self, p, hp )
-        class(reconstructor),     intent(inout) :: self
-        real,                     intent(in)    :: p(self%box,self%box,self%box)
-        real,                     intent(out)   :: hp(self%box,self%box,self%box)
-        complex(c_float_complex), pointer       :: cptr(:,:,:)
+        class(reconstructor), intent(inout) :: self
+        real,                 intent(in)    :: p(self%box,self%box,self%box)
+        real,                 intent(out)   :: hp(self%box,self%box,self%box)
+        complex(c_float_complex), pointer :: cptr(:,:,:)
         real                    :: kv
         integer                 :: cdim(3), i, j, k
         integer(timer_int_kind) :: tp
@@ -1068,11 +1068,11 @@ contains
     !> C^T F^-1 diag(d) F C on the Khat lattice; the matrix-free oracle uses it, kernel solves
     !! fuse d with Khat
     function apply_fourier_diagonal( self, p, diag ) result( q )
-        class(reconstructor),     intent(inout) :: self
-        real,                     intent(in)    :: p(self%box,self%box,self%box)
-        real,                     intent(in)    :: diag(:,:,:)
-        real,                     allocatable   :: q(:,:,:)
-        complex(c_float_complex), pointer       :: cptr(:,:,:)
+        class(reconstructor), intent(inout) :: self
+        real,                 intent(in)    :: p(self%box,self%box,self%box)
+        real,                 intent(in)    :: diag(:,:,:)
+        real,                     allocatable :: q(:,:,:)
+        complex(c_float_complex), pointer     :: cptr(:,:,:)
         integer :: cdim(3), i, j, k
         call self%ensure_wimg
         cdim = self%wimg%get_array_shape()
@@ -1098,8 +1098,8 @@ contains
         class(reconstructor), intent(inout) :: self
         complex,              intent(in)    :: y_planes(self%lims2(1,1):self%lims2(1,2),&
                                                            &self%lims2(2,1):self%lims2(2,2), *)
-        real,                 allocatable   :: b(:,:,:)
-        complex,              allocatable   :: vol_accum(:,:,:), weighted(:,:), T(:,:)
+        real,    allocatable :: b(:,:,:)
+        complex, allocatable :: vol_accum(:,:,:), weighted(:,:), T(:,:)
         integer :: i, h, k, shell, R
         if( self%nptcls < 1 ) THROW_HARD('prep_particles has not been called; apply_adjoint_all')
         R = self%lims2(1,2)
@@ -1179,11 +1179,11 @@ contains
     !> accumulates one batch (particles ifrom .. ifrom+nb-1 of the selection) into both accumulators by the batch walk;
     !! ranges_used and index_used report the walk's ranges and lattice index of the first chunk
     subroutine accumulate_batch( self, y_batch, nb, ifrom, ranges_used, index_used )
-        class(reconstructor), intent(inout)         :: self
-        integer,              intent(in)            :: nb, ifrom
-        complex,              intent(in)            :: y_batch(self%lims2(1,1):self%lims2(1,2),&
+        class(reconstructor), intent(inout) :: self
+        integer,              intent(in)    :: nb, ifrom
+        complex,              intent(in)    :: y_batch(self%lims2(1,1):self%lims2(1,2),&
                                                           &self%lims2(2,1):self%lims2(2,2), nb)
-        integer,              optional, intent(out) :: ranges_used, index_used
+        integer, optional,    intent(out)   :: ranges_used, index_used
         integer :: nr_used, idx_used
         if( .not. self%l_accum ) THROW_HARD('begin_accum has not been called; accumulate_batch')
         nr_used  = 0
@@ -1204,20 +1204,20 @@ contains
     !! (nptcls under hard labels) and wset_id the generation and layout digest of the state weight
     !! set (zero under hard labels)
     subroutine write_raw_accum( self, fname, state, eo, part, nparts, nptcls, provenance, mass, wset_id )
-        class(reconstructor), intent(in)           :: self
-        class(string),        intent(in)           :: fname
-        integer,              intent(in)           :: state, eo, part, nparts, nptcls
-        character(len=*),     intent(in)           :: provenance
-        real(dp),             optional, intent(in) :: mass
-        integer(int64),       optional, intent(in) :: wset_id(2)
-        type(string)                    :: tmpfname
-        character(len=REC_RAW_PROV_LEN) :: prov_fixed
+        class(reconstructor),     intent(in) :: self
+        class(string),            intent(in) :: fname
+        integer,                  intent(in) :: state, eo, part, nparts, nptcls
+        character(len=*),         intent(in) :: provenance
+        real(dp), optional,       intent(in) :: mass
+        integer(int64), optional, intent(in) :: wset_id(2)
         complex, allocatable :: bpack(:)
         real,    allocatable :: dpack(:)
         integer, allocatable :: lens(:)
-        integer        :: funit, ierr, m, ntot
-        integer(int64) :: file_size, id(2)
-        real(dp)       :: mass_here
+        type(string)                    :: tmpfname
+        character(len=REC_RAW_PROV_LEN) :: prov_fixed
+        integer                         :: funit, ierr, m, ntot
+        integer(int64)                  :: file_size, id(2)
+        real(dp)                        :: mass_here
         if( state < 1 .or. eo < 0 .or. eo > 1 ) THROW_HARD('invalid raw PCG state or half')
         if( part < 1 .or. nparts < part ) THROW_HARD('invalid raw PCG part index')
         if( nptcls < 0 ) THROW_HARD('invalid raw PCG particle count')
@@ -1296,14 +1296,14 @@ contains
     !> adds one raw worker artifact to the open reduction; parts arrive in ascending
     !! order (reproducible association), slices are streamed
     subroutine add_raw_accum( self, fname, state, eo, part, nparts, provenance, nptcls, mass, wset_id, rt_sum )
-        class(reconstructor), intent(inout)         :: self
-        class(string),        intent(in)            :: fname
-        integer,              intent(in)            :: state, eo, part, nparts
-        character(len=*),     intent(in)            :: provenance
-        integer,              intent(out)           :: nptcls
-        real(dp),             optional, intent(out) :: mass
-        integer(int64),       optional, intent(out) :: wset_id(2)
-        real(dp),             optional, intent(out) :: rt_sum !< seconds of the slice summation; the rest is read I/O
+        class(reconstructor),     intent(inout) :: self
+        class(string),            intent(in)    :: fname
+        integer,                  intent(in)    :: state, eo, part, nparts
+        character(len=*),         intent(in)    :: provenance
+        integer,                  intent(out)   :: nptcls
+        real(dp), optional,       intent(out)   :: mass
+        integer(int64), optional, intent(out)   :: wset_id(2)
+        real(dp), optional,       intent(out)   :: rt_sum !< seconds of the slice summation; the rest is read I/O
         real(dp)                        :: rt_here
         real(dp)                        :: mass_file
         integer(int64)                  :: id_file(2)
@@ -1422,9 +1422,9 @@ contains
         integer,              intent(in)    :: funit, lims(3,2)
         real,                 intent(in)    :: weight
         real(dp),             intent(inout) :: rt
-        complex,              allocatable   :: bpack(:)
-        real,                 allocatable   :: dpack(:)
-        integer,              allocatable   :: lens(:)
+        complex, allocatable :: bpack(:)
+        real,    allocatable :: dpack(:)
+        integer, allocatable :: lens(:)
         integer(timer_int_kind) :: tp
         integer                 :: m, ierr, ntot
         allocate(lens(lims(2,1):lims(2,2)))
@@ -1507,13 +1507,13 @@ contains
     !! stays with the caller
     subroutine read_rec_raw_accum_header( fname, state, eo, part, nparts, nptcls, box, smpd, provenance, status, &
         &mass, wset_id )
-        class(string),    intent(in)            :: fname
-        integer,          intent(out)           :: state, eo, part, nparts, nptcls, box
-        real,             intent(out)           :: smpd
-        character(len=*), intent(out)           :: provenance
-        integer,          intent(out)           :: status
-        real(dp),         optional, intent(out) :: mass
-        integer(int64),   optional, intent(out) :: wset_id(2)
+        class(string),            intent(in)  :: fname
+        integer,                  intent(out) :: state, eo, part, nparts, nptcls, box
+        real,                     intent(out) :: smpd
+        character(len=*),         intent(out) :: provenance
+        integer,                  intent(out) :: status
+        real(dp), optional,       intent(out) :: mass
+        integer(int64), optional, intent(out) :: wset_id(2)
         character(len=16)               :: magic
         character(len=REC_RAW_PROV_LEN) :: prov_file
         integer                         :: funit, version, boxpd_file, padf_file, lims_file(3,2)
@@ -1549,14 +1549,14 @@ contains
     !! previous grid embeds exactly by index-aligned zero-extension (the old wrap rim
     !! carries aliased mass at/beyond the producing band, decaying as (1-u)^k)
     subroutine add_raw_accum_weighted( self, fname, state, eo, part, nparts, provenance, weight, nptcls, mass, rt_sum )
-        class(reconstructor), intent(inout)         :: self
-        class(string),        intent(in)            :: fname
-        integer,              intent(in)            :: state, eo, part, nparts
-        character(len=*),     intent(in)            :: provenance
-        real,                 intent(in)            :: weight
-        integer,              intent(out)           :: nptcls
-        real(dp),             optional, intent(out) :: mass
-        real(dp),             optional, intent(out) :: rt_sum !< seconds of the weighted slice summation; the rest is read I/O
+        class(reconstructor), intent(inout) :: self
+        class(string),        intent(in)    :: fname
+        integer,              intent(in)    :: state, eo, part, nparts
+        character(len=*),     intent(in)    :: provenance
+        real,                 intent(in)    :: weight
+        integer,              intent(out)   :: nptcls
+        real(dp), optional,   intent(out)   :: mass
+        real(dp), optional,   intent(out)   :: rt_sum !< seconds of the weighted slice summation; the rest is read I/O
         real(dp)                        :: rt_here
         real(dp)                        :: mass_file
         integer(int64)                  :: id_file(2)
@@ -1615,15 +1615,15 @@ contains
     !! (prepare_chunk), the ranges (range_layout, or idx_force and bounds_force) and their walk (walk_range);
     !! nranges > 0 sets the rule's range count and chunk_max the particles of a chunk; the bytes do not depend on any
     subroutine accumulate_walk( self, y_batch, nb, ifrom, nranges, idx_force, bounds_force, chunk_max, nr_used, idx_used )
-        class(reconstructor), intent(inout)         :: self
-        integer,              intent(in)            :: nb, ifrom
-        complex,              intent(in)            :: y_batch(self%lims2(1,1):self%lims2(1,2),&
+        class(reconstructor), intent(inout) :: self
+        integer,              intent(in)    :: nb, ifrom
+        complex,              intent(in)    :: y_batch(self%lims2(1,1):self%lims2(1,2),&
                                                           &self%lims2(2,1):self%lims2(2,2), nb)
-        integer,              optional, intent(in)  :: nranges, idx_force, bounds_force(:), chunk_max
-        integer,              optional, intent(out) :: nr_used, idx_used
-        complex,              allocatable           :: bacc(:,:,:)
-        real,                 allocatable           :: dacc(:,:,:), pv(:,:,:,:)
-        integer,              allocatable           :: bounds(:)
+        integer, optional,    intent(in)    :: nranges, idx_force, bounds_force(:), chunk_max
+        integer, optional,    intent(out)   :: nr_used, idx_used
+        complex, allocatable :: bacc(:,:,:)
+        real,    allocatable :: dacc(:,:,:), pv(:,:,:,:)
+        integer, allocatable :: bounds(:)
         integer(int64)          :: n2
         integer(timer_int_kind) :: tpv
         integer                 :: nthr, ncmax, nc, c0, ifc, nr, idx, ir
@@ -1701,13 +1701,13 @@ contains
     !! heaviest range (the third on a tie); the estimate is the samples per layer by their window's centre from every
     !! third row and column, a range costing the samples whose window reaches it and a third of its window layers
     subroutine range_layout( self, nc, ifc, pv, nr, idx, bounds )
-        class(reconstructor), intent(in)               :: self
-        integer,              intent(in)               :: nc, ifc, nr
-        real,                 intent(in)               :: pv(3, self%lims2(2,1):self%lims2(2,2), self%lims2(1,1):self%lims2(1,2), nc)
-        integer,              intent(out)              :: idx
-        integer,              allocatable, intent(out) :: bounds(:)
-        integer(int64),       allocatable              :: hist(:,:,:), ph(:), pc(:)
-        integer,              allocatable              :: first(:), lo_try(:,:)
+        class(reconstructor), intent(in)  :: self
+        integer,              intent(in)  :: nc, ifc, nr
+        real,                 intent(in)  :: pv(3, self%lims2(2,1):self%lims2(2,2), self%lims2(1,1):self%lims2(1,2), nc)
+        integer,              intent(out) :: idx
+        integer, allocatable, intent(out) :: bounds(:)
+        integer(int64), allocatable :: hist(:,:,:), ph(:), pc(:)
+        integer,        allocatable :: first(:), lo_try(:,:)
         integer(int64) :: blo, bhi, bmid, heavy(2)
         integer        :: n, nthr, ithr, ib, i, g, h, k, i0(3), a, c, l, ns(2), ireach
         real           :: loc(3), rot(3,3)
@@ -1907,13 +1907,13 @@ contains
     !! with d_raw the raw density is handed out instead of freed and the RHS is also kept
     !! before the support, for regularize_finalized
     subroutine end_accum( self, l_kernel, d_raw, keep_rhs )
-        class(reconstructor), intent(inout)                      :: self
-        logical,              intent(in)                         :: l_kernel
-        real,                 allocatable, optional, intent(out) :: d_raw(:,:,:)
-        logical,              optional, intent(in)               :: keep_rhs
-        logical :: save_rhs
+        class(reconstructor),        intent(inout) :: self
+        logical,                     intent(in)    :: l_kernel
+        real, allocatable, optional, intent(out)   :: d_raw(:,:,:)
+        logical, optional,           intent(in)    :: keep_rhs
         complex, allocatable :: bwork(:,:,:)
         real,    allocatable :: dwork(:,:,:)
+        logical                 :: save_rhs
         integer(timer_int_kind) :: tp
         if( .not. self%l_accum ) THROW_HARD('begin_accum has not been called; end_accum')
         if( self%reduction_nparts > 0 )then
@@ -1966,8 +1966,8 @@ contains
     !! solves are detached, and P_tau (set_ml_prior first) and the preconditioner are rebuilt from d.
     !! Equal to a new reduction of the same (B,D) finalized by end_accum(.true.)
     subroutine regularize_finalized( self, d )
-        class(reconstructor), intent(inout)              :: self
-        real,                 allocatable, intent(inout) :: d(:,:,:)
+        class(reconstructor), intent(inout) :: self
+        real, allocatable,    intent(inout) :: d(:,:,:)
         if( .not. self%l_rhs .or. .not. self%l_kernel .or. .not. allocated(self%b_rhs_nosupp) ) &
             &THROW_HARD('no operator was finalized for regularization; regularize_finalized')
         if( .not. self%l_ml_prior_requested ) THROW_HARD('set_ml_prior has not been called; regularize_finalized')
@@ -1997,9 +1997,9 @@ contains
         real,                 intent(in)    :: rho_accum(self%hlims(1):self%hlims(2),&
                                                             &self%lims3(2,1):self%lims3(2,2),&
                                                             &self%lims3(3,1):self%lims3(3,2))
-        integer,              parameter     :: DATA_SCALE_NATIVE_SHELLS = 6
-        real(dp),             allocatable   :: shell_sum(:)
-        integer,              allocatable   :: shell_count(:)
+        integer,  parameter   :: DATA_SCALE_NATIVE_SHELLS = 6
+        real(dp), allocatable :: shell_sum(:)
+        integer,  allocatable :: shell_count(:)
         real(dp) :: dsum
         integer  :: nscale, base_shell, scale_shell
         allocate(shell_sum(0:self%Rnat), shell_count(0:self%Rnat))
@@ -2041,8 +2041,8 @@ contains
         real,                 intent(in)    :: rho_accum(self%hlims(1):self%hlims(2), &
                                                             &self%lims3(2,1):self%lims3(2,2), &
                                                             &self%lims3(3,1):self%lims3(3,2))
-        real(dp),             allocatable   :: shsum(:)
-        integer,              allocatable   :: shcnt(:)
+        real(dp), allocatable :: shsum(:)
+        integer,  allocatable :: shcnt(:)
         integer :: cdim(3), h, k, m, phys(3), shpd, sh, sz
         integer :: reslim_ind
         real    :: cc, ssnr, prior_raw
@@ -2089,9 +2089,9 @@ contains
                                                             &self%lims3(2,1):self%lims3(2,2),&
                                                             &self%lims3(3,1):self%lims3(3,2))
         logical,              intent(in)    :: l_kernel
-        real(dp),             allocatable   :: shsum(:)
-        integer,              allocatable   :: shcnt(:)
-        real,                 allocatable   :: shfloor(:), shthr(:)
+        real(dp), allocatable :: shsum(:)
+        integer,  allocatable :: shcnt(:)
+        real,     allocatable :: shfloor(:), shthr(:)
         integer                 :: h, k, cdim(3), m, phys(3), sh, rho_lim
         integer                 :: khat_lim, work_lim
         real                    :: denom, rval
@@ -2177,8 +2177,8 @@ contains
         integer,              intent(in)  :: which, nsh
         real(dp),             intent(out) :: shsum(0:nsh)
         integer,              intent(out) :: shcnt(0:nsh)
-        real(dp),             allocatable :: lsum(:,:)
-        integer,              allocatable :: lcnt(:,:)
+        real(dp), allocatable :: lsum(:,:)
+        integer,  allocatable :: lcnt(:,:)
         integer :: m
         logical :: l_invalid
         if( which /= DSUM_SCALE .and. which /= DSUM_PRIOR .and. which /= DSUM_FLOOR ) THROW_HARD('unknown shell sum; density_shell_sums')
@@ -2246,9 +2246,9 @@ contains
     !! itself the multiplier (H p = crop(IFFT(Khat FFT(pad p)))); the matrix-free operator's impulse
     !! response would be the gridding density (policy section 5)
     subroutine finalize_khat( self )
-        class(reconstructor),     intent(inout) :: self
-        complex(c_float_complex), pointer       :: cptr(:,:,:)
-        real(c_float),            pointer       :: rptr(:,:,:)
+        class(reconstructor), intent(inout) :: self
+        complex(c_float_complex), pointer :: cptr(:,:,:)
+        real(c_float),            pointer :: rptr(:,:,:)
         integer                 :: i, j, k, cdim(3)
         integer(timer_int_kind) :: tp
         ! divide out the DEPOSITION envelope: scattering |T|^2 through the KB window
@@ -2449,7 +2449,7 @@ contains
         complex,              intent(in)    :: vol_accum(self%lims3(1,1):self%lims3(1,2),&
                                                             &self%lims3(2,1):self%lims3(2,2),&
                                                             &self%lims3(3,1):self%lims3(3,2))
-        real,                 allocatable   :: z(:,:,:)
+        real, allocatable :: z(:,:,:)
         integer(timer_int_kind) :: tp
         call self%ensure_wimg
         if( self%l_profile ) tp = clock_count()
@@ -2464,7 +2464,7 @@ contains
         complex,              intent(in)    :: half(self%hlims(1):self%hlims(2),&
                                                         &self%lims3(2,1):self%lims3(2,2),&
                                                         &self%lims3(3,1):self%lims3(3,2))
-        real,                 allocatable   :: z(:,:,:)
+        real, allocatable :: z(:,:,:)
         integer(timer_int_kind) :: tp
         call self%ensure_wimg
         if( self%l_profile ) tp = clock_count()
@@ -2479,18 +2479,18 @@ contains
     function apply_precond( self, r ) result( z )
         class(reconstructor), intent(inout) :: self
         real,                 intent(in)    :: r(self%box,self%box,self%box)
-        real,                 allocatable   :: z(:,:,:)
+        real, allocatable :: z(:,:,:)
         allocate(z(self%box,self%box,self%box))
         call self%apply_precond_to(r, z)
     end function apply_precond
 
     !> apply_precond into the caller's array
     subroutine apply_precond_to( self, r, z )
-        class(reconstructor),     intent(inout) :: self
-        real,                     intent(in)    :: r(self%box,self%box,self%box)
-        real,                     intent(out)   :: z(self%box,self%box,self%box)
-        real,                     allocatable   :: rw(:,:,:)
-        complex(c_float_complex), pointer       :: cptr(:,:,:)
+        class(reconstructor), intent(inout) :: self
+        real,                 intent(in)    :: r(self%box,self%box,self%box)
+        real,                 intent(out)   :: z(self%box,self%box,self%box)
+        real,                     allocatable :: rw(:,:,:)
+        complex(c_float_complex), pointer     :: cptr(:,:,:)
         integer                 :: cdim(3), i, j, k
         integer(timer_int_kind) :: tp
         if( .not. self%l_precond )then
@@ -2561,15 +2561,15 @@ contains
     !! for the test commanders. Production streams batches through begin_accum /
     !! accumulate_batch / end_accum and calls solve_accum
     subroutine solve( self, y_planes, x, maxits, rtol, rel_res_hist, niters, outcome )
-        class(reconstructor),     intent(inout)                      :: self
-        complex,                  intent(in)                         :: y_planes(self%lims2(1,1):self%lims2(1,2),&
+        class(reconstructor),               intent(inout) :: self
+        complex,                            intent(in)    :: y_planes(self%lims2(1,1):self%lims2(1,2),&
                                                                      &self%lims2(2,1):self%lims2(2,2), *)
-        real,                     intent(inout)                      :: x(self%box,self%box,self%box)
-        integer,                  optional, intent(in)               :: maxits
-        real,                     optional, intent(in)               :: rtol
-        real,                     allocatable, optional, intent(out) :: rel_res_hist(:)
-        integer,                  optional, intent(out)              :: niters
-        type(pcg_solver_outcome), optional, intent(out)              :: outcome
+        real,                               intent(inout) :: x(self%box,self%box,self%box)
+        integer, optional,                  intent(in)    :: maxits
+        real, optional,                     intent(in)    :: rtol
+        real, allocatable, optional,        intent(out)   :: rel_res_hist(:)
+        integer, optional,                  intent(out)   :: niters
+        type(pcg_solver_outcome), optional, intent(out)   :: outcome
         if( allocated(self%b_rhs) ) deallocate(self%b_rhs)
         self%b_rhs = self%apply_adjoint_all(y_planes)
         ! b' = P b, completing the (P H P) u = P b normal equations
@@ -2586,15 +2586,15 @@ contains
     !! (free: the zero start's residual is b itself, no operator application)
     !! mres_at_exit: see pcg_solver_options (default .true.)
     subroutine solve_accum( self, x, maxits, rtol, rel_res_hist, niters, outcome, start_max_rel_resid, mres_at_exit )
-        class(reconstructor),     intent(inout)                      :: self
-        real,                     intent(inout)                      :: x(self%box,self%box,self%box)
-        integer,                  optional, intent(in)               :: maxits
-        real,                     optional, intent(in)               :: rtol
-        real,                     allocatable, optional, intent(out) :: rel_res_hist(:)
-        integer,                  optional, intent(out)              :: niters
-        type(pcg_solver_outcome), optional, intent(out)              :: outcome
-        real,                     optional, intent(in)               :: start_max_rel_resid
-        logical,                  optional, intent(in)               :: mres_at_exit
+        class(reconstructor),               intent(inout) :: self
+        real,                               intent(inout) :: x(self%box,self%box,self%box)
+        integer, optional,                  intent(in)    :: maxits
+        real, optional,                     intent(in)    :: rtol
+        real, allocatable, optional,        intent(out)   :: rel_res_hist(:)
+        integer, optional,                  intent(out)   :: niters
+        type(pcg_solver_outcome), optional, intent(out)   :: outcome
+        real, optional,                     intent(in)    :: start_max_rel_resid
+        logical, optional,                  intent(in)    :: mres_at_exit
         if( .not. self%l_rhs ) THROW_HARD('end_accum has not been called; solve_accum')
         ! the initial guess arrives in the output space (a shipped half map is
         ! window*u): convert it to u rather than projecting again, the exit window defines the output
@@ -2605,16 +2605,16 @@ contains
     !> the solver proper. Reads the RHS from self%b_rhs: passing a component of
     !! intent(inout) self as a separate dummy is an aliasing hazard, copying it costs 67 MB at box 256
     subroutine solve_core( self, x, maxits, rtol, rel_res_hist, niters, outcome, start_max_rel_resid, mres_at_exit )
-        class(reconstructor),     target, intent(inout)              :: self
-        real,                     target, intent(inout)              :: x(self%box,self%box,self%box)
-        integer,                  optional, intent(in)               :: maxits
-        real,                     optional, intent(in)               :: rtol
-        real,                     allocatable, optional, intent(out) :: rel_res_hist(:)
-        integer,                  optional, intent(out)              :: niters
-        type(pcg_solver_outcome), optional, intent(out)              :: outcome
-        real,                     optional, intent(in)               :: start_max_rel_resid
-        logical,                  optional, intent(in)               :: mres_at_exit
-        real,                     contiguous, pointer                :: x_flat(:), b_flat(:)
+        class(reconstructor), target,       intent(inout) :: self
+        real, target,                       intent(inout) :: x(self%box,self%box,self%box)
+        integer, optional,                  intent(in)    :: maxits
+        real, optional,                     intent(in)    :: rtol
+        real, allocatable, optional,        intent(out)   :: rel_res_hist(:)
+        integer, optional,                  intent(out)   :: niters
+        type(pcg_solver_outcome), optional, intent(out)   :: outcome
+        real, optional,                     intent(in)    :: start_max_rel_resid
+        logical, optional,                  intent(in)    :: mres_at_exit
+        real, contiguous, pointer :: x_flat(:), b_flat(:)
         type(reconstructor_adapter) :: op
         type(pcg_solver_options)    :: options
         type(pcg_solver_outcome)    :: result
@@ -2650,29 +2650,29 @@ contains
     end function reconstruction_vector_size
 
     subroutine reconstruction_vector_apply( self, x, y )
-        class(reconstructor_adapter), intent(inout)                   :: self
-        real,                         contiguous, target, intent(in)  :: x(:)
-        real,                         contiguous, target, intent(out) :: y(:)
-        real,                         pointer                         :: x3(:,:,:), y3(:,:,:)
+        class(reconstructor_adapter), intent(inout) :: self
+        real, contiguous, target,     intent(in)    :: x(:)
+        real, contiguous, target,     intent(out)   :: y(:)
+        real, pointer :: x3(:,:,:), y3(:,:,:)
         x3(1:self%client%box,1:self%client%box,1:self%client%box) => x
         y3(1:self%client%box,1:self%client%box,1:self%client%box) => y
         call self%client%apply_normal_to(x3, y3)
     end subroutine reconstruction_vector_apply
 
     subroutine reconstruction_vector_precond( self, r, z )
-        class(reconstructor_adapter), intent(inout)                   :: self
-        real,                         contiguous, target, intent(in)  :: r(:)
-        real,                         contiguous, target, intent(out) :: z(:)
-        real,                         pointer                         :: r3(:,:,:), z3(:,:,:)
+        class(reconstructor_adapter), intent(inout) :: self
+        real, contiguous, target,     intent(in)    :: r(:)
+        real, contiguous, target,     intent(out)   :: z(:)
+        real, pointer :: r3(:,:,:), z3(:,:,:)
         r3(1:self%client%box,1:self%client%box,1:self%client%box) => r
         z3(1:self%client%box,1:self%client%box,1:self%client%box) => z
         call self%client%apply_precond_to(r3, z3)
     end subroutine reconstruction_vector_precond
 
     real(dp) function reconstruction_vector_dot( self, a, b ) result(value)
-        class(reconstructor_adapter), intent(in)                     :: self
-        real,                         contiguous, target, intent(in) :: a(:), b(:)
-        real,                         pointer                        :: a3(:,:,:), b3(:,:,:)
+        class(reconstructor_adapter), intent(in) :: self
+        real, contiguous, target,     intent(in) :: a(:), b(:)
+        real, pointer :: a3(:,:,:), b3(:,:,:)
         a3(1:self%client%box,1:self%client%box,1:self%client%box) => a
         b3(1:self%client%box,1:self%client%box,1:self%client%box) => b
         value = self%client%dot_real_volume(a3,b3)
@@ -2683,11 +2683,11 @@ contains
     !! P_tau (replay) system measure the support-crop coupling this omits (diagnostics only; -1 unless residuals,
     !! default .true.: three padded operator applications). x is window*u in and out.
     subroutine shrink_by_ml_prior( self, x, rel_resid_l2, rel_resid_m, residuals )
-        class(reconstructor), intent(inout)        :: self
-        real,                 intent(inout)        :: x(self%box,self%box,self%box)
-        real,                 intent(out)          :: rel_resid_l2, rel_resid_m
-        logical,              optional, intent(in) :: residuals
-        real,                 allocatable          :: diag(:,:,:), u(:,:,:), r(:,:,:), z(:,:,:), bz(:,:,:)
+        class(reconstructor), intent(inout) :: self
+        real,                 intent(inout) :: x(self%box,self%box,self%box)
+        real,                 intent(out)   :: rel_resid_l2, rel_resid_m
+        logical, optional,    intent(in)    :: residuals
+        real, allocatable :: diag(:,:,:), u(:,:,:), r(:,:,:), z(:,:,:), bz(:,:,:)
         real(dp) :: bnorm, rnorm, bm, rm
         if( .not. self%l_rhs      ) THROW_HARD('end_accum has not been called; shrink_by_ml_prior')
         diag = self%ml_shrink_factor()
@@ -2727,7 +2727,7 @@ contains
     !! 1 - P_raw*precond, which shrink_by_ml_prior applies and unshrink_by_ml_prior inverts
     function ml_shrink_factor( self ) result( diag )
         class(reconstructor), intent(inout) :: self
-        real,                 allocatable   :: diag(:,:,:)
+        real, allocatable :: diag(:,:,:)
         integer :: cdim(3), i, j, k, logi(3), rho_lim
         if( .not. self%l_ml_prior ) THROW_HARD('PCG ML prior has not been built; ml_shrink_factor')
         if( .not. self%l_precond  ) THROW_HARD('PCG preconditioner has not been built; ml_shrink_factor')
@@ -2765,9 +2765,9 @@ contains
     subroutine unshrink_by_ml_prior( self, v )
         class(reconstructor), intent(inout) :: self
         real,                 intent(inout) :: v(self%box,self%box,self%box)
-        real,                 allocatable   :: diag(:,:,:)
-        real(dp),             allocatable   :: fsum(:)
-        integer,              allocatable   :: fcnt(:)
+        real,     allocatable :: diag(:,:,:)
+        real(dp), allocatable :: fsum(:)
+        integer,  allocatable :: fcnt(:)
         integer :: cdim(3), i, j, k, logi(3), sh, nsh
         diag = self%ml_shrink_factor()
         cdim = shape(diag)
@@ -2810,7 +2810,7 @@ contains
     function apply_ml_prior( self, p ) result( q )
         class(reconstructor), intent(inout) :: self
         real,                 intent(in)    :: p(self%box,self%box,self%box)
-        real,                 allocatable   :: q(:,:,:)
+        real, allocatable :: q(:,:,:)
         if( .not. self%l_ml_prior ) THROW_HARD('PCG ML prior has not been built; apply_ml_prior')
         q = self%apply_fourier_diagonal(p, self%ml_prior)
     end function apply_ml_prior
@@ -2820,7 +2820,7 @@ contains
     function apply_preconditioner( self, r ) result( z )
         class(reconstructor), intent(inout) :: self
         real,                 intent(in)    :: r(self%box,self%box,self%box)
-        real,                 allocatable   :: z(:,:,:)
+        real, allocatable :: z(:,:,:)
         if( .not. self%l_precond ) THROW_HARD('PCG preconditioner has not been built; apply_preconditioner')
         z = self%apply_precond(r)
     end function apply_preconditioner
@@ -2830,15 +2830,15 @@ contains
     !! Compute-only, so safe inside the concurrent half sections; reporting
     !! and fatal handling belong to handle_cold_restart_outcome. mres_at_exit: see pcg_solver_options.
     subroutine solve_with_cold_restart( recop, x, l_nonzero, maxits, rtol, rel_res_hist, niters, outcome, mres_at_exit )
-        class(reconstructor),     intent(inout)            :: recop
-        real,                     intent(inout)            :: x(:,:,:)
-        logical,                  intent(in)               :: l_nonzero
-        integer,                  intent(in)               :: maxits
-        real,                     intent(in)               :: rtol
-        real,                     allocatable, intent(out) :: rel_res_hist(:)
-        integer,                  intent(out)              :: niters
-        type(pcg_solver_outcome), intent(out)              :: outcome
-        logical,                  optional, intent(in)     :: mres_at_exit
+        class(reconstructor),     intent(inout) :: recop
+        real,                     intent(inout) :: x(:,:,:)
+        logical,                  intent(in)    :: l_nonzero
+        integer,                  intent(in)    :: maxits
+        real,                     intent(in)    :: rtol
+        real, allocatable,        intent(out)   :: rel_res_hist(:)
+        integer,                  intent(out)   :: niters
+        type(pcg_solver_outcome), intent(out)   :: outcome
+        logical, optional,        intent(in)    :: mres_at_exit
         type(pcg_solver_outcome) :: first_failure
         if( l_nonzero )then
             call recop%solve_accum(x, maxits=maxits, rtol=rtol, rel_res_hist=rel_res_hist, niters=niters, &
@@ -2866,14 +2866,14 @@ contains
     !! closed form). x_cf receives the closed form when iterations ran. mres_at_exit: see pcg_solver_options;
     !! cf_residuals: see shrink_by_ml_prior.
     subroutine solve_regularized( recop, x, maxits_ml, rel_res_hist, niters, outcome, x_cf, mres_at_exit, cf_residuals )
-        class(reconstructor),     intent(inout)            :: recop
-        real,                     intent(inout)            :: x(:,:,:)
-        integer,                  intent(in)               :: maxits_ml
-        real,                     allocatable, intent(out) :: rel_res_hist(:)
-        integer,                  intent(out)              :: niters
-        type(pcg_solver_outcome), intent(out)              :: outcome
-        real,                     allocatable, intent(out) :: x_cf(:,:,:)
-        logical,                  optional, intent(in)     :: mres_at_exit, cf_residuals
+        class(reconstructor),     intent(inout) :: recop
+        real,                     intent(inout) :: x(:,:,:)
+        integer,                  intent(in)    :: maxits_ml
+        real, allocatable,        intent(out)   :: rel_res_hist(:)
+        integer,                  intent(out)   :: niters
+        type(pcg_solver_outcome), intent(out)   :: outcome
+        real, allocatable,        intent(out)   :: x_cf(:,:,:)
+        logical, optional,        intent(in)    :: mres_at_exit, cf_residuals
         real    :: rel_l2, rel_m
         integer :: maxits_here
         maxits_here = maxits_ml
@@ -2917,10 +2917,10 @@ contains
         integer,                  intent(in)    :: box, band_shell
         real,                     intent(in)    :: smpd
         type(pcg_solver_outcome), intent(inout) :: outcome
-        type(image) :: img_cf, img
         real, allocatable :: corrs(:), res(:)
-        real    :: fsc05, fsc0143
-        integer :: n
+        type(image) :: img_cf, img
+        real        :: fsc05, fsc0143
+        integer     :: n
         n = fdim(box) - 1
         if( n < 1 ) return
         call img_cf%new([box,box,box], smpd)
@@ -3012,10 +3012,10 @@ contains
     !! closed form: where the start sat in the preconditioned norm, where the
     !! iterations left it, and how much of the in-band map they changed
     subroutine report_closed_form_agreement( execution_mode, state, half, result )
-        character(len=*),         intent(in)  :: execution_mode, half
-        integer,                  intent(in)  :: state
-        type(pcg_solver_outcome), intent(in)  :: result
-        character(len=:),         allocatable :: mres_tag
+        character(len=*),         intent(in) :: execution_mode, half
+        integer,                  intent(in) :: state
+        type(pcg_solver_outcome), intent(in) :: result
+        character(len=:), allocatable :: mres_tag
         if( result%closed_form_band_shell < 1 ) return
         mres_tag = 'MRES'
         if( mres_before_exit(result) ) mres_tag = 'MRES(it-1)'
@@ -3060,8 +3060,8 @@ contains
     end subroutine reset_finalize_profile
 
     subroutine report_finalize_profile( self, funit )
-        class(reconstructor), intent(in)           :: self
-        integer,              optional, intent(in) :: funit
+        class(reconstructor), intent(in) :: self
+        integer, optional,    intent(in) :: funit
         real(dp) :: total
         integer  :: out_unit
         out_unit = logfhandle
@@ -3076,8 +3076,8 @@ contains
     end subroutine report_finalize_profile
 
     subroutine reset_profile( self, l_on )
-        class(reconstructor), intent(inout)        :: self
-        logical,              optional, intent(in) :: l_on
+        class(reconstructor), intent(inout) :: self
+        logical, optional,    intent(in)    :: l_on
         self%t_setvol = 0.0_dp
         self%t_cmatcp = 0.0_dp
         self%t_ploop  = 0.0_dp
@@ -3091,9 +3091,9 @@ contains
     !> per-iteration time split: particle loop (what the kernelized operator removes)
     !! vs FFT and lattice traffic (what only a Fourier-domain solve would remove)
     subroutine report_profile( self, niters, funit )
-        class(reconstructor), intent(in)           :: self
-        integer,              intent(in)           :: niters
-        integer,              optional, intent(in) :: funit
+        class(reconstructor), intent(in) :: self
+        integer,              intent(in) :: niters
+        integer, optional,    intent(in) :: funit
         real(dp) :: rn, tot, ffts
         integer  :: out_unit
         if( niters < 1 ) return

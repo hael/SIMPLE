@@ -61,8 +61,8 @@ type, extends(flex_pca_rounds) :: flex_pca_master_rounds
     type(qsys_env)           :: qenv
     type(chash)              :: job_descr
     type(chash), allocatable :: part_params(:)
-    integer                  :: nthr_master = 1   !< the master process's shared-memory budget (set_master_num_threads)
-    integer                  :: nthr_worker = 1   !< the per-worker nthr of the command line, which the part headers request
+    integer                  :: nthr_master = 1 !< the master process's shared-memory budget (set_master_num_threads)
+    integer                  :: nthr_worker = 1 !< the per-worker nthr of the command line, which the part headers request
 contains
     procedure :: plan_partitions => master_plan_partitions
     procedure :: run_stage       => master_run_stage
@@ -114,7 +114,7 @@ contains
     !> The flex_pca commander's role from the command-line shape: nparts>1 makes the distributed
     !! master, anything else runs in shared memory (a part is the worker commander's)
     function create_flex_pca_strategy( cline ) result( strategy )
-        class(cmdline),           intent(in)  :: cline
+        class(cmdline), intent(in) :: cline
         class(flex_pca_strategy), allocatable :: strategy
         integer :: nparts
         if( cline%defined('part') ) THROW_HARD('a flex_pca part runs through the worker commander (simple_private_exec)')

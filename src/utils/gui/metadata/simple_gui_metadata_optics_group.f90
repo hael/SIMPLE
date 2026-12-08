@@ -35,9 +35,9 @@ contains
   ! Set all optics-group fields; n_shifts must not exceed MAX_OPTICS_SHIFTS or
   ! the size of the supplied shift arrays.
   subroutine set( self, i, i_max, xshifts, yshifts, n_shifts )
-    class(gui_metadata_optics_group), intent(inout)           :: self
-    integer,                          intent(in)              :: i, i_max, n_shifts
-    real,                             allocatable, intent(in) :: xshifts(:), yshifts(:)
+    class(gui_metadata_optics_group), intent(inout) :: self
+    integer,                          intent(in)    :: i, i_max, n_shifts
+    real, allocatable,                intent(in)    :: xshifts(:), yshifts(:)
     if( .not.self%l_initialized   ) THROW_HARD('gui metadata object is uninitialised')
     if( n_shifts < 0              ) THROW_HARD('n_shifts must be non-negative')
     if( n_shifts > MAX_OPTICS_SHIFTS ) THROW_HARD('n_shifts exceeds MAX_OPTICS_SHIFTS')
@@ -55,9 +55,9 @@ contains
 
   ! Return all fields; result is .true. if the object has been assigned.
   function get( self, i, i_max, xshifts, yshifts, n_shifts ) result( l_assigned )
-    class(gui_metadata_optics_group), intent(in)               :: self
-    integer,                          intent(out)              :: i, i_max, n_shifts
-    real,                             allocatable, intent(out) :: xshifts(:), yshifts(:)
+    class(gui_metadata_optics_group), intent(in)  :: self
+    integer,                          intent(out) :: i, i_max, n_shifts
+    real, allocatable,                intent(out) :: xshifts(:), yshifts(:)
     logical :: l_assigned
     if( .not.self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
     l_assigned = self%l_assigned
@@ -89,9 +89,9 @@ contains
   ! Returns a null pointer when the object has not been assigned.
   function jsonise_override( self ) result( json_ptr )
     class(gui_metadata_optics_group), intent(in) :: self
-    type(json_core) :: json
     type(json_value), pointer :: json_ptr, json_coords_ptr, json_coords_array_ptr
-    integer :: i_coord
+    type(json_core) :: json
+    integer         :: i_coord
     if( .not.self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
     if( .not.self%l_assigned ) then
       nullify(json_ptr)

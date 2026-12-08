@@ -72,7 +72,7 @@ type :: carried_bundle
     integer              :: nstates           = 0
     integer              :: nrows             = 0
     integer, allocatable :: boxes(:)               !< the stage box and the native box (one when equal)
-    real,    allocatable :: smpds(:)               !< the sampling at each box
+    real, allocatable    :: smpds(:)               !< the sampling at each box
     integer, allocatable :: ncarried_state(:)
     character(len=8)     :: weighting         = ''
     integer(kind=8)      :: wset_id(2)        = 0_8
@@ -99,11 +99,11 @@ contains
     !! of the working and the frozen project, nstates is the length of the
     !! per-state frozen counts and nfrozen their sum
     subroutine new( self, run_id, nrows, nrows_frozen, nfrozen_state, carried )
-        class(frozen_accum), intent(inout)        :: self
-        character(len=*),    intent(in)           :: run_id
-        integer,             intent(in)           :: nrows, nrows_frozen
-        integer,             intent(in)           :: nfrozen_state(:)
-        logical,             optional, intent(in) :: carried
+        class(frozen_accum), intent(inout) :: self
+        character(len=*),    intent(in)    :: run_id
+        integer,             intent(in)    :: nrows, nrows_frozen
+        integer,             intent(in)    :: nfrozen_state(:)
+        logical, optional,   intent(in)    :: carried
         call self%kill
         if( present(carried) ) self%l_carried = carried
         if( len_trim(run_id) == 0 .or. index(trim(run_id), ' ') > 0 ) &
@@ -273,12 +273,12 @@ contains
     !! cc_objfun is the loading run's reconstruction weighting; producer is
     !! true for the frozen_seed handshake, false for frozen_rec.
     subroutine load( self, fname, nstates, nrows, cc_objfun, producer, wset_id, carried )
-        class(frozen_accum), intent(inout)        :: self
-        class(string),       intent(in)           :: fname
-        integer,             intent(in)           :: nstates, nrows, cc_objfun
-        logical,             intent(in)           :: producer
-        integer(kind=8),     intent(in)           :: wset_id(2)
-        logical,             optional, intent(in) :: carried
+        class(frozen_accum), intent(inout) :: self
+        class(string),       intent(in)    :: fname
+        integer,             intent(in)    :: nstates, nrows, cc_objfun
+        logical,             intent(in)    :: producer
+        integer(kind=8),     intent(in)    :: wset_id(2)
+        logical, optional,   intent(in)    :: carried
         character(len=STDLEN) :: msg
         integer               :: status
         call self%read(fname, status, msg)
@@ -743,9 +743,9 @@ contains
         class(string),         intent(in)  :: dir
         integer,               intent(out) :: status
         character(len=*),      intent(out) :: msg
-        type(frozen_accum) :: store
         integer, allocatable :: states(:)
-        integer :: s, b
+        type(frozen_accum) :: store
+        integer            :: s, b
         store = self%store(dir)
         do s = 1, self%nstates
             do b = 1, size(self%boxes)
@@ -810,11 +810,11 @@ contains
 
     !> the membership of nrows rows; status /= 0 when the file is missing or of another size
     subroutine read_carried_membership( fname, nrows, states, status )
-        class(string),   intent(in)               :: fname
-        integer,         intent(in)               :: nrows
-        integer,         allocatable, intent(out) :: states(:)
-        integer,         intent(out)              :: status
-        integer(kind=4), allocatable              :: buf(:)
+        class(string),        intent(in)  :: fname
+        integer,              intent(in)  :: nrows
+        integer, allocatable, intent(out) :: states(:)
+        integer,              intent(out) :: status
+        integer(kind=4), allocatable :: buf(:)
         integer :: funit, io_stat
         status = 1
         if( nrows < 1 ) return

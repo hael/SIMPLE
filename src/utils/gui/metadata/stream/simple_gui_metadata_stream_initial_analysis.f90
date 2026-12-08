@@ -19,15 +19,15 @@ module simple_gui_metadata_stream_initial_analysis
 
   type, extends(gui_metadata_base) :: gui_metadata_stream_initial_analysis
     private
-    character(len=STDLEN) :: stage                        = 'unknown'
-    integer               :: particles_imported           = 0       ! total particles received from upstream
-    integer               :: particles_accepted           = 0       ! particles passing 2-D selection criteria
-    integer               :: particles_rejected           = 0       ! particles_imported - particles_accepted
-    integer               :: mask_diam                    = 0       ! mask diameter (A)
-    integer               :: box_size                     = 0       ! particle box size (pixels)
-    integer               :: cycle                        = 0       ! initial analysis plan cycle index
-    integer               :: last_particles_imported      = 0       ! Unix timestamp of most recent import event
-    real                  :: mask_scale                   = 0.0     ! box size in A (box_size * smpd)
+    character(len=STDLEN) :: stage                   = 'unknown'
+    integer               :: particles_imported      = 0   ! total particles received from upstream
+    integer               :: particles_accepted      = 0   ! particles passing 2-D selection criteria
+    integer               :: particles_rejected      = 0   ! particles_imported - particles_accepted
+    integer               :: mask_diam               = 0   ! mask diameter (A)
+    integer               :: box_size                = 0   ! particle box size (pixels)
+    integer               :: cycle                   = 0   ! initial analysis plan cycle index
+    integer               :: last_particles_imported = 0   ! Unix timestamp of most recent import event
+    real                  :: mask_scale              = 0.0 ! box size in A (box_size * smpd)
   contains
     procedure :: kill    => kill_override
     procedure :: set
@@ -81,8 +81,8 @@ contains
   ! the object has not yet been assigned.
   function jsonise_override( self ) result( json_ptr )
     class(gui_metadata_stream_initial_analysis), intent(in) :: self
-    type(json_core) :: json
     type(json_value), pointer :: json_ptr
+    type(json_core) :: json
     if( .not. self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
     if( self%l_assigned ) then
       call json%create_object(json_ptr, '')

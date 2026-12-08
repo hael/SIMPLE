@@ -39,8 +39,8 @@ contains
 
     !> between windows ln c and B are linear in dose; before the first window the first segment continues
     subroutine test_fractions_between_windows()
-        type(dose_curve) :: curve
         real(dp), allocatable :: c(:), b(:)
+        type(dose_curve) :: curve
         write(*,'(A)') 'test_fractions_between_windows'
         call make_curve(curve, 300._dp, 1._dp, BETA, GAMMA, .true.)
         call curve%fraction_weights(7, 1._dp, 300._dp, c, b)
@@ -58,8 +58,8 @@ contains
 
     !> past the last window the line's slopes continue it, clamped at zero so no fraction gains
     subroutine test_fractions_past_the_windows()
-        type(dose_curve) :: curve
         real(dp), allocatable :: c(:), b(:)
+        type(dose_curve) :: curve
         write(*,'(A)') 'test_fractions_past_the_windows'
         call make_curve(curve, 300._dp, 1._dp, BETA, GAMMA, .true.)
         call curve%fraction_weights(10, 1._dp, 300._dp, c, b)
@@ -76,8 +76,8 @@ contains
 
     !> a window whose fit was rejected is no knot: its neighbours bracket the fractions it held
     subroutine test_rejected_window_is_skipped()
-        type(dose_curve) :: curve
         real(dp), allocatable :: c(:), b(:)
+        type(dose_curve) :: curve
         write(*,'(A)') 'test_rejected_window_is_skipped'
         call make_curve(curve, 300._dp, 1._dp, BETA, GAMMA, .false.)
         call curve%fraction_weights(7, 1._dp, 300._dp, c, b)
@@ -89,8 +89,8 @@ contains
 
     !> fractions are placed in the scaled dose: at 200 kV a physical 0.8 e/A^2 is a unit scaled dose
     subroutine test_voltage_scaling()
-        type(dose_curve) :: curve
         real(dp), allocatable :: c(:), b(:)
+        type(dose_curve) :: curve
         write(*,'(A)') 'test_voltage_scaling'
         call assert_true(abs(scaled_dose(1._dp, 300._dp) - 1._dp) < TOL, 'no scaling at 300 kV')
         call assert_true(abs(scaled_dose(1._dp, 200._dp) - 1._dp/0.8_dp) < TOL, 'dose divided by 0.8 at 200 kV')
@@ -104,10 +104,10 @@ contains
 
     !> what is written is read back to the last bit
     subroutine test_file_round_trip()
+        real(dp), allocatable :: c(:), b(:), c2(:), b2(:)
         type(dose_curve) :: curve, readback
         type(string)     :: message
-        real(dp), allocatable :: c(:), b(:), c2(:), b2(:)
-        logical :: ok
+        logical          :: ok
         write(*,'(A)') 'test_file_round_trip'
         call make_curve(curve, 300._dp, 1._dp, BETA, GAMMA, .false.)
         call curve%write(string(FNAME))

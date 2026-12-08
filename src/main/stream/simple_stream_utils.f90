@@ -73,10 +73,10 @@ contains
     end subroutine init_stream_qenv 
 
     subroutine import_new_projects( project_list, projects, n_mics_imported, n_ptcls_imported, ignore_ptcls, check_state )
-        type(rec_list), intent(inout)              :: project_list
-        type(string),   allocatable, intent(inout) :: projects(:)
-        integer,        intent(inout)              :: n_mics_imported, n_ptcls_imported
-        logical,        optional, intent(in)       :: ignore_ptcls, check_state
+        type(rec_list),            intent(inout) :: project_list
+        type(string), allocatable, intent(inout) :: projects(:)
+        integer,                   intent(inout) :: n_mics_imported, n_ptcls_imported
+        logical, optional,         intent(in)    :: ignore_ptcls, check_state
         type(project_rec) :: prec
         type(sp_project)  :: spproj
         type(string)      :: projabspath
@@ -122,7 +122,7 @@ contains
 
     function get_latest_optics_map_id(optics_dir) result (lastmap)
         class(string), optional, intent(in) :: optics_dir
-        type(string),  allocatable          :: map_list(:)
+        type(string), allocatable :: map_list(:)
         type(string) :: map_str, map_i_str
         integer      :: imap, prefix_len, testmap, lastmap
         lastmap = 0

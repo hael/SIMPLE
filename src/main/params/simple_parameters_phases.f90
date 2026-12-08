@@ -9,9 +9,9 @@ implicit none
 contains
 
     module subroutine new(self, cline, silent)
-        class(parameters), intent(inout)        :: self
-        class(cmdline),    intent(inout)        :: cline
-        logical,           optional, intent(in) :: silent
+        class(parameters), intent(inout) :: self
+        class(cmdline),    intent(inout) :: cline
+        logical, optional, intent(in)    :: silent
         character(len=1) :: checkupfile(50)
         integer          :: cntfile
         logical          :: ssilent
@@ -43,7 +43,7 @@ contains
         class(parameters), intent(inout) :: self
         class(cmdline),    intent(inout) :: cline
         logical,           intent(in)    :: silent
-        type(string),      allocatable   :: sp_files(:)
+        type(string), allocatable :: sp_files(:)
         type(string) :: str_tmp, absname
         integer      :: i, idir, nsp_files
         call simple_getcwd(self%cwd)
@@ -380,8 +380,8 @@ contains
     contains
 
         subroutine check_vol(volname, is_even)
-            class(string), intent(inout)        :: volname
-            logical,       optional, intent(in) :: is_even
+            class(string),     intent(inout) :: volname
+            logical, optional, intent(in)    :: is_even
             type(string) :: vol, key
             if( present(is_even) )then
                 if( is_even )then
@@ -658,9 +658,9 @@ contains
     module subroutine validate_parameter_consistency(self, cline)
         class(parameters), intent(inout) :: self
         class(cmdline),    intent(inout) :: cline
-        type(atoms)  :: atoms_obj
-        type(string) :: errmsg
         character(len=2), allocatable :: symbols(:)
+        type(atoms)      :: atoms_obj
+        type(string)     :: errmsg
         character(len=5) :: selector
         integer          :: binwidth_min
         logical          :: l_box_from_stk, l_density_envelope

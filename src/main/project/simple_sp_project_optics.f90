@@ -7,11 +7,11 @@ contains
     module subroutine import_optics_map( self, mapfileprefix )
         class(sp_project), intent(inout) :: self
         class(string),     intent(in)    :: mapfileprefix
-        type(nrtxtfile) :: mapfile
         real,    allocatable :: map_entries(:,:)
         integer, allocatable :: mics_optics_map(:)
-        real    :: max_importind
-        integer :: il, nl, imic, iptcl, importind, stkind, mapind
+        type(nrtxtfile) :: mapfile
+        real            :: max_importind
+        integer         :: il, nl, imic, iptcl, importind, stkind, mapind
         if(self%os_mic%get_noris() .eq. 0)                return
         if(.not.file_exists(mapfileprefix//METADATA_EXT)) then
             write(logfhandle, '(A)') mapfileprefix%to_char()//METADATA_EXT // " does not exist"

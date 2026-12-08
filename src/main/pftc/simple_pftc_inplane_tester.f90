@@ -99,15 +99,15 @@ contains
     !! central-difference Hessian of the analytic gradient, within the gradient check's GRAD_FD_RTOL, and PSD
     subroutine test_lm_curvature_oracles()
         use simple_linalg, only: cholesky
-        type(builder),    target :: b
-        type(parameters), target :: p
+        type(builder),    target      :: b
+        type(parameters), target      :: p
+        real(sp),         allocatable :: scores(:)
         type(pftc_shsrch_grad) :: srch
-        real(sp), allocatable :: scores(:)
-        real(dp) :: dang, theta, sstar(2), vec2(2), vec3(3), f, g2(2), g3(3), gp2(2), gm2(2), gp3(3), gm3(3)
-        real(dp) :: c2(2,2), h2(2,2), c3(3,3), h3(3,3), l3(3,3), err
-        real     :: limits(2,2), joint_limits(3,2), ta
-        integer  :: iobj, irot, d
-        logical  :: ok
+        real(dp)               :: dang, theta, sstar(2), vec2(2), vec3(3), f, g2(2), g3(3), gp2(2), gm2(2), gp3(3), gm3(3)
+        real(dp)               :: c2(2,2), h2(2,2), c3(3,3), h3(3,3), l3(3,3), err
+        real                   :: limits(2,2), joint_limits(3,2), ta
+        integer                :: iobj, irot, d
+        logical                :: ok
         write(*,'(A)') 'test_lm_curvature_oracles'
         do iobj = OBJ_EUCLID, OBJ_CC
             call build_fixture(b, p, iobj, LP_LOW, 0., [0.,0.], .false.)
@@ -226,21 +226,21 @@ contains
     !! route with the median seconds per solve (reported, not gated)
     subroutine test_lm_solver_comparison()
         use simple_stat, only: median
-        integer,          parameter :: NTIME = 20
-        type(builder),    target    :: b
-        type(parameters), target    :: p
-        type(pftc_shsrch_grad) :: srch
+        integer,           parameter   :: NTIME      = 20
+        type(builder),     target      :: b
+        type(parameters),  target      :: p
         character(len=6),  parameter   :: SOLVERS(2) = ['lbfgsb', 'lm    ']
         character(len=11), parameter   :: ROUTES(3)  = ['alternating', 'fixed      ', 'joint      ']
         real(sp),          allocatable :: scores(:)
-        real(dp)       :: theta, expected(2), joint_coord, err_sh, err_ang, sum_sh, sum_ang, max_sh
-        real           :: limits(2,2), joint_limits(3,2), cxy(3)
-        integer        :: iobj, isolver, iroute, istart, igrid, irot, joint_index, ncases
-        integer(int64) :: obj_evals, grad_evals, alternations, grid_points, minimize_calls, gsum
-        integer(int64) :: c0, c1, crate, csum, ncallbacks, nchanges, nreevals, cbsum, chsum, resum
-        real(dp)       :: times(NTIME*size(PROBE_SHIFTS,2))
-        integer        :: irep, ntimed
-        logical        :: valid, improved
+        type(pftc_shsrch_grad) :: srch
+        real(dp)               :: theta, expected(2), joint_coord, err_sh, err_ang, sum_sh, sum_ang, max_sh
+        real                   :: limits(2,2), joint_limits(3,2), cxy(3)
+        integer                :: iobj, isolver, iroute, istart, igrid, irot, joint_index, ncases
+        integer(int64)         :: obj_evals, grad_evals, alternations, grid_points, minimize_calls, gsum
+        integer(int64)         :: c0, c1, crate, csum, ncallbacks, nchanges, nreevals, cbsum, chsum, resum
+        real(dp)               :: times(NTIME*size(PROBE_SHIFTS,2))
+        integer                :: irep, ntimed
+        logical                :: valid, improved
         write(*,'(A)') 'test_lm_solver_comparison'
         theta    = real(TRUTH_ANGLE,dp) * acos(-1.d0) / 180.d0
         expected = [cos(theta)*real(TRUTH_SHIFT(1),dp) - sin(theta)*real(TRUTH_SHIFT(2),dp), &
@@ -338,10 +338,10 @@ contains
     ! ---- fixture ---------------------------------------------------------------
 
     subroutine write_phantom()
-        type(image) :: vol
         real, allocatable :: rmat(:,:,:)
-        real    :: ctr, dx, dy, dz
-        integer :: b, i, j, k
+        type(image) :: vol
+        real        :: ctr, dx, dy, dz
+        integer     :: b, i, j, k
         allocate(rmat(BOX,BOX,BOX), source=0.)
         ctr = real(BOX)/2. + 1.
         do k = 1, BOX
@@ -364,16 +364,16 @@ contains
     !! are the phantom's projections along the other directions of the spiral
     subroutine build_fixture( b, p, objfun, lp, truth_angle, shift, hard_edge, nrefs, nthr )
         use simple_projector_pft_batch, only: fproject_polar_batch_opt
-        type(builder),    target, intent(inout) :: b
+        type(builder), target,    intent(inout) :: b
         type(parameters), target, intent(inout) :: p
-        integer,          intent(in)            :: objfun
-        real,             intent(in)            :: lp, truth_angle, shift(2)
-        logical,          intent(in)            :: hard_edge
-        integer,          optional, intent(in)  :: nrefs, nthr
+        integer,                  intent(in)    :: objfun
+        real,                     intent(in)    :: lp, truth_angle, shift(2)
+        logical,                  intent(in)    :: hard_edge
+        integer, optional,        intent(in)    :: nrefs, nthr
+        complex(sp), allocatable :: sections(:,:,:), pft(:,:)
         type(cmdline) :: cline
         type(ori)     :: o_ref, o_particle
-        complex(sp), allocatable :: sections(:,:,:), pft(:,:)
-        integer :: pftsz, kfromto(2), pdim(3)
+        integer       :: pftsz, kfromto(2), pdim(3)
         call cline%set('vol1',    PHANTOM_FILE)
         call cline%set('mskdiam', MSKDIAM)
         call cline%set('smpd',    SMPD)
@@ -534,7 +534,7 @@ contains
         type(builder),    intent(inout) :: b
         integer,          intent(in)    :: objfun, nrots
         character(len=*), intent(in)    :: label
-        real(sp),         allocatable   :: scores(:)
+        real(sp), allocatable :: scores(:)
         real(dp) :: f, grad(3), worst
         integer  :: ishift, irot
         logical  :: finite
@@ -580,20 +580,20 @@ contains
 
     !> raw Euclidean: route identities, gradient, parity, stress, seed parity, joint recovery
     subroutine test_euclid_routes_and_recovery()
-        type(builder),    target :: b
-        type(parameters), target :: p
+        type(builder),    target      :: b
+        type(parameters), target      :: p
+        real(sp),         allocatable :: scores(:)
+        real(dp),         allocatable :: raw_losses(:)
+        real(dp),         parameter   :: PARITY_SHIFTS(2,3) = reshape([1.7d0,-2.3d0, -0.6d0,0.4d0, 3.1d0,1.2d0], [2,3])
         type(pftc_shsrch_grad) :: fixed_search, joint_search
-        real(sp), allocatable :: scores(:)
-        real(dp), allocatable :: raw_losses(:)
-        real(dp), parameter   :: PARITY_SHIFTS(2,3) = reshape([1.7d0,-2.3d0, -0.6d0,0.4d0, 3.1d0,1.2d0], [2,3])
-        real(dp) :: f_cont, g_cont(3), f_disc, g_disc(2)
-        real(dp) :: max_legacy, parity_err, parity_scale, tol
-        real(dp) :: series_min, stale_parity, fresh_parity
-        real(dp) :: grid_loss, joint_loss, initial_loss, joint_coord, recovered(2), expected(2), theta, g3(3)
-        real(dp) :: grid_angle_err, joint_angle_err, shift_rms
-        real     :: cxy(3), seed(2), corr, limits(2,2), joint_limits(3,2)
-        integer  :: nrots, irot, igrid, irots(3), j, m, k, selected, expected_irot, irot_fixed, joint_index
-        logical  :: finite, valid, improved
+        real(dp)               :: f_cont, g_cont(3), f_disc, g_disc(2)
+        real(dp)               :: max_legacy, parity_err, parity_scale, tol
+        real(dp)               :: series_min, stale_parity, fresh_parity
+        real(dp)               :: grid_loss, joint_loss, initial_loss, joint_coord, recovered(2), expected(2), theta, g3(3)
+        real(dp)               :: grid_angle_err, joint_angle_err, shift_rms
+        real                   :: cxy(3), seed(2), corr, limits(2,2), joint_limits(3,2)
+        integer                :: nrots, irot, igrid, irots(3), j, m, k, selected, expected_irot, irot_fixed, joint_index
+        logical                :: finite, valid, improved
         write(*,'(A)') 'test_euclid_routes_and_recovery'
         call build_fixture(b, p, OBJ_EUCLID, LP_LOW, TRUTH_ANGLE, TRUTH_SHIFT, .false.)
         nrots = b%pftc%get_nrots()
@@ -860,15 +860,15 @@ contains
         class(parameters),       allocatable, target :: p
         class(strategy2D_srch),  allocatable         :: route
         class(pftc_shsrch_grad), allocatable         :: cell, joint
+        real,                    parameter           :: RADIUS = 3., SEED(2) = [1.8, 1.8], PLANTED(2) = [2.5, 2.5]
+        real,                    parameter           :: SCORE_TOL = 5.e-5 ! single-precision polar sums versus the double-precision joint objective
+        real,                    allocatable         :: scores(:)
         type(strategy2D_spec) :: spec
-        real, parameter   :: RADIUS = 3., SEED(2) = [1.8, 1.8], PLANTED(2) = [2.5, 2.5]
-        real, parameter   :: SCORE_TOL = 5.e-5 ! single-precision polar sums versus the double-precision joint objective
-        real, allocatable :: scores(:)
-        real     :: lims(2,2), jlims(3,2), free_pose(3), disk_pose(3), inside_pose(3), rim_pose(3), seed_score, seed_sh(2)
-        real(dp) :: rotind, seed_cost, grad(3)
-        integer  :: irot, seed_rot, mode
-        logical  :: refined, valid, improved, had_schedule, saved_schedule
-        logical  :: attempted, l_improved, no_improvement, invalid
+        real                  :: lims(2,2), jlims(3,2), free_pose(3), disk_pose(3), inside_pose(3), rim_pose(3), seed_score, seed_sh(2)
+        real(dp)              :: rotind, seed_cost, grad(3)
+        integer               :: irot, seed_rot, mode
+        logical               :: refined, valid, improved, had_schedule, saved_schedule
+        logical               :: attempted, l_improved, no_improvement, invalid
         write(*,'(A)') 'test_disk_refinement_boundaries'
         allocate(b, p, route, cell, joint)
         call build_fixture(b, p, OBJ_EUCLID, LP_LOW, 0., PLANTED, .false.)
@@ -999,13 +999,13 @@ contains
         use simple_eul_prob_tab2D,   only: eul_prob_tab2D
         use simple_type_defs,        only: ptcl_ref
         !$ use omp_lib,              only: omp_get_max_threads
-        class(builder),       allocatable, target :: b
-        class(parameters),    allocatable, target :: p
-        type(eul_prob_tab2D), target              :: tab
+        class(builder),         allocatable, target :: b
+        class(parameters),      allocatable, target :: p
+        type(eul_prob_tab2D),   target              :: tab
+        class(strategy2D_prob), allocatable         :: srch
         type(strategy2D_spec) :: spec
-        class(strategy2D_prob), allocatable :: srch
-        real    :: e3_before, sh_before(2), corr_before
-        integer :: nteam, icls
+        real                  :: e3_before, sh_before(2), corr_before
+        integer               :: nteam, icls
         write(*,'(A)') 'test_strategy2D_prob_invalid_row'
         allocate(b, p)
         call build_fixture(b, p, OBJ_EUCLID, LP_LOW, TRUTH_ANGLE, TRUTH_SHIFT, .false.)
@@ -1069,10 +1069,10 @@ contains
         integer,           parameter           :: NREFS_MP = 8, NPTCLS_FIELD = 6, PROJS_NS_MP = 2
         class(builder),    allocatable, target :: b
         class(parameters), allocatable, target :: p
+        complex(sp),       allocatable         :: pft(:,:)
         type(eul_prob_tab) :: tab
-        complex(sp), allocatable :: pft(:,:)
-        integer :: i, pdim(3)
-        logical :: l_invalid
+        integer            :: i, pdim(3)
+        logical            :: l_invalid
         write(*,'(A)') 'test_map_path_invalid_row'
         allocate(b, p)
         call build_fixture(b, p, OBJ_EUCLID, LP_LOW, TRUTH_ANGLE, TRUTH_SHIFT, .false., nrefs=NREFS_MP)
@@ -1204,10 +1204,10 @@ contains
 
         !> one phantom fixture per call, so the builder and parameters are fresh every time
         subroutine grid_fit_case( icase_loc )
-            integer,          intent(in) :: icase_loc
-            real(sp),         parameter  :: TRUE_SHIFTS(2,3) = reshape([0.5, 0.3, 1.2, -0.8, 4.6, 0.0], [2,3])
-            type(builder),    target     :: b
-            type(parameters), target     :: p
+            integer, intent(in) :: icase_loc
+            real(sp),         parameter :: TRUE_SHIFTS(2,3) = reshape([0.5, 0.3, 1.2, -0.8, 4.6, 0.0], [2,3])
+            type(builder),    target    :: b
+            type(parameters), target    :: p
             type(pftc_shsrch_grad) :: base, with_fit, off
             integer(int64)         :: counts(0:5), counts_off(0:5)
             real                   :: limits(2,2), lims_init(2,2), cxy_a(3), cxy_b(3), cxy_c(3)
@@ -1372,10 +1372,10 @@ contains
     contains
 
         subroutine grid_ptcl_case( icase_loc )
-            integer,          intent(in) :: icase_loc
-            real(sp),         parameter  :: TRUE_SHIFTS(2,3) = reshape([0.5, 0.3, 1.2, -0.8, 4.6, 0.0], [2,3])
-            type(builder),    target     :: b
-            type(parameters), target     :: p
+            integer, intent(in) :: icase_loc
+            real(sp),         parameter :: TRUE_SHIFTS(2,3) = reshape([0.5, 0.3, 1.2, -0.8, 4.6, 0.0], [2,3])
+            type(builder),    target    :: b
+            type(parameters), target    :: p
             type(pftc_shsrch_grad) :: base, off, ptcl, ptcl_fit
             integer(int64)         :: counts(0:5)
             real                   :: limits(2,2), lims_init(2,2), cxy_a(3), cxy_o(3), cxy_p(3), cxy_f(3)
@@ -1586,17 +1586,17 @@ contains
     !! on the joint refinement alike. And the width from a field: half the mean squared increment of the sampled
     !! particles, floored by the band
     subroutine test_shift_prior()
-        real,             parameter :: START(2) = [1.5, -1.0]
-        type(builder),    target    :: b
-        type(parameters), target    :: p
+        real,             parameter   :: START(2) = [1.5, -1.0]
+        type(builder),    target      :: b
+        type(parameters), target      :: p
+        real,             allocatable :: scores(:)
         type(pftc_shsrch_grad) :: srch
         type(oris)             :: os
         real(dp)               :: w, g, rotind_frac, cost_free, cost_prior, best
         real                   :: limits(2,2), lims_init(2,2), joint_lims(3,2), temp, cxy_free(3), cxy_again(3), cxy(3)
         real                   :: corr_prior, sigma2, sigma2_weak, sigma2_strong, u0(2), u0_joint(2)
-        real, allocatable :: scores(:)
-        integer :: irot_free, irot_again, irot, irot2, irot3, irot_seed, i
-        logical :: l_valid, l_improved
+        integer                :: irot_free, irot_again, irot, irot2, irot3, irot_seed, i
+        logical                :: l_valid, l_improved
         write(*,'(A)') 'test_shift_prior'
         limits(:,1)    = -TRS
         limits(:,2)    =  TRS
@@ -1721,15 +1721,15 @@ contains
     !! rotation; a zero seed is the same centre in every frame. And the search: a narrow prior keeps the stored
     !! shift at the seed whatever rotation it ends on
     subroutine test_shift_prior_frame()
-        real,             parameter :: U0(2)   = [2.0, -1.5]
-        real(dp),         parameter :: W_FRAME = 0.1d0 ! per px^2: a factor from 1 to exp(-2.5) over the rotations at |U0|
-        type(builder),    target    :: b
-        type(parameters), target    :: p
+        real,             parameter   :: U0(2)   = [2.0, -1.5]
+        real(dp),         parameter   :: W_FRAME = 0.1d0 ! per px^2: a factor from 1 to exp(-2.5) over the rotations at |U0|
+        type(builder),    target      :: b
+        type(parameters), target      :: p
+        real,             allocatable :: scores(:)
         type(pftc_shsrch_grad) :: srch
-        real, allocatable :: scores(:)
-        real     :: limits(2,2), temp, xy_seed(2), xy_other(2), cxy(3), sigma2, sigma2_strong
-        real(dp) :: w
-        integer  :: irot_seed, irot_other, irot, nrots
+        real                   :: limits(2,2), temp, xy_seed(2), xy_other(2), cxy(3), sigma2, sigma2_strong
+        real(dp)               :: w
+        integer                :: irot_seed, irot_other, irot, nrots
         write(*,'(A)') 'test_shift_prior_frame'
         limits(:,1) = -TRS
         limits(:,2) =  TRS
@@ -1800,18 +1800,18 @@ contains
     !! exercised. w = 0.01 per px^2 is weak on the noise-free phantom (the search moves as without it) but its
     !! factor, 0.3% to 2% at the cases' shifts, is far above the tolerance
     subroutine test_shift_prior_grid_fit()
-        real(sp),         parameter :: TRUE_SHIFTS(2,3) = reshape([0.5, 0.3, 1.2, -0.8, 4.6, 0.0], [2,3])
-        real(dp),         parameter :: W_PRIOR          = 1.d-2 ! the prior's weight per px^2, in loss units
-        type(builder),    target    :: b
-        type(parameters), target    :: p
+        real(sp),         parameter   :: TRUE_SHIFTS(2,3) = reshape([0.5, 0.3, 1.2, -0.8, 4.6, 0.0], [2,3])
+        real(dp),         parameter   :: W_PRIOR          = 1.d-2 ! the prior's weight per px^2, in loss units
+        type(builder),    target      :: b
+        type(parameters), target      :: p
+        complex(sp),      allocatable :: bank(:,:)
+        real,             allocatable :: vals(:)
         type(pftc_shsrch_grad) :: srch
-        complex(sp), allocatable :: bank(:,:)
-        real,        allocatable :: vals(:)
-        integer(int64) :: counts(0:5)
-        real           :: limits(2,2), lims_init(2,2), cxy(3), temp, u(2)
-        real(dp)       :: g, raw
-        integer        :: icase, ilat, irot, nkept(2), kfromto(2)
-        logical        :: l_ptcl, l_kept
+        integer(int64)         :: counts(0:5)
+        real                   :: limits(2,2), lims_init(2,2), cxy(3), temp, u(2)
+        real(dp)               :: g, raw
+        integer                :: icase, ilat, irot, nkept(2), kfromto(2)
+        logical                :: l_ptcl, l_kept
         write(*,'(A)') 'test_shift_prior_grid_fit'
         limits(:,1)    = -TRS
         limits(:,2)    =  TRS

@@ -30,8 +30,8 @@ type :: class_candidates
     private
     integer                     :: nrows  = 0, ncls = 0, kmax = 0
     integer(int64)              :: digest = 0_int64
-    integer(int8),  allocatable :: route(:)   !< (nrows) 1 seeded, 2 dense, 0 not predicted
-    integer(int8),  allocatable :: ncand(:)   !< (nrows)
+    integer(int8), allocatable  :: route(:)   !< (nrows) 1 seeded, 2 dense, 0 not predicted
+    integer(int8), allocatable  :: ncand(:)   !< (nrows)
     integer(int16), allocatable :: cands(:,:) !< (kmax, nrows)
     logical                     :: exists = .false.
   contains
@@ -95,7 +95,7 @@ contains
         class(oris),             intent(in)    :: particles
         class(string),           intent(in)    :: projfile, fname, part_fnames(:)
         integer,                 intent(in)    :: ncls
-        logical,                 allocatable   :: covered(:)
+        logical, allocatable :: covered(:)
         character(len=8) :: magic_read
         integer(int32)   :: version_read, nrows_read, ncls_read, kmax_read, fromp, top
         integer          :: ipart, u, ios
@@ -186,12 +186,12 @@ contains
     !! file is this format, its digest the particles' layout, its rows and classes the consumer's; otherwise the
     !! status says why (message), and the consumer runs without it
     subroutine new( self, project, particles, ncls, status, message )
-        class(class_candidates), intent(inout)            :: self
-        class(sp_project),       intent(in)               :: project
-        class(oris),             intent(in)               :: particles
-        integer,                 intent(in)               :: ncls
-        integer,                 intent(out)              :: status
-        character(len=:),        allocatable, intent(out) :: message
+        class(class_candidates),       intent(inout) :: self
+        class(sp_project),             intent(in)    :: project
+        class(oris),                   intent(in)    :: particles
+        integer,                       intent(in)    :: ncls
+        integer,                       intent(out)   :: status
+        character(len=:), allocatable, intent(out)   :: message
         type(string)     :: path, kind
         character(len=8) :: magic_read
         integer(int32)   :: version_read, nrows_read, ncls_read, kmax_read

@@ -22,12 +22,12 @@ type :: fsc_area_score_result
     real                 :: cfar                = 0.
     real                 :: wauc_min            = 0.
     real                 :: wauc_max            = 0.
-    real,    allocatable :: res(:)
-    real,    allocatable :: dirs(:,:)
-    real,    allocatable :: cfsc(:,:)
-    real,    allocatable :: wauc(:)
-    real,    allocatable :: crossing_find(:)
-    real,    allocatable :: crossing_res(:)
+    real, allocatable    :: res(:)
+    real, allocatable    :: dirs(:,:)
+    real, allocatable    :: cfsc(:,:)
+    real, allocatable    :: wauc(:)
+    real, allocatable    :: crossing_find(:)
+    real, allocatable    :: crossing_res(:)
     integer, allocatable :: counts(:,:)
     integer, allocatable :: included_bins(:)
     logical              :: exists              = .false.
@@ -47,13 +47,13 @@ contains
         use, intrinsic :: iso_fortran_env, only: int64
         use simple_rnd,      only: rnd_key, rnd_scope, RND_PROG_FSC, RND_PASS_DIAG
         use simple_defs_fsc, only: FSC_CORR_NONE_NO_MASK
-        class(image),   intent(in)               :: even, odd, mask
-        integer,        intent(in)               :: state, n
-        integer(int64), intent(in)               :: seed
-        real,           allocatable, intent(out) :: fsc(:), fsc_t(:), fsc_n(:), fsc_u(:)
-        integer,        intent(out)              :: onset, status
-        logical,        intent(out)              :: mask_warning
-        integer,        optional, intent(out)    :: shell_read !< the corrected curve's FSC=0.143 shell the guards read, 0 if none
+        class(image),      intent(in)  :: even, odd, mask
+        integer,           intent(in)  :: state, n
+        integer(int64),    intent(in)  :: seed
+        real, allocatable, intent(out) :: fsc(:), fsc_t(:), fsc_n(:), fsc_u(:)
+        integer,           intent(out) :: onset, status
+        logical,           intent(out) :: mask_warning
+        integer, optional, intent(out) :: shell_read !< the corrected curve's FSC=0.143 shell the guards read, 0 if none
         type(image)   :: work_even, work_odd
         type(rnd_key) :: phase_key_even, phase_key_odd
         real          :: lp_rand
@@ -126,12 +126,12 @@ contains
     subroutine correct_phase_rand_fsc( fsc_u, fsc_t, fsc_n, onset, fsc, status, mask_warning, shell_read )
         use simple_defs_fsc, only: FSC_RANDOMIZED_WARN, FSC_CORR_PHASE_RANDOMIZATION, FSC_CORR_NONE_NO_ONSET, &
             &FSC_CORR_NONE_UNMASKED_FINER
-        real,    intent(in)               :: fsc_u(:), fsc_t(:), fsc_n(:)
-        integer, intent(in)               :: onset
-        real,    allocatable, intent(out) :: fsc(:)
-        integer, intent(out)              :: status
-        logical, intent(out)              :: mask_warning
-        integer, optional, intent(out)    :: shell_read !< k_c below, 0 without a correction
+        real,              intent(in)  :: fsc_u(:), fsc_t(:), fsc_n(:)
+        integer,           intent(in)  :: onset
+        real, allocatable, intent(out) :: fsc(:)
+        integer,           intent(out) :: status
+        logical,           intent(out) :: mask_warning
+        integer, optional, intent(out) :: shell_read !< k_c below, 0 without a correction
         real    :: denom
         integer :: n, k, k_c, k_u
         n = size(fsc_u)
@@ -182,7 +182,7 @@ contains
     !> the FSC=0.143 shell of a curve as get_resolution reads it (the shell before the first one below), 0 if absent
     integer function fsc0143_shell( curve ) result( k0143 )
         use simple_estimate_ssnr, only: get_resolution
-        real, intent(in)  :: curve(:)
+        real, intent(in) :: curve(:)
         real, allocatable :: shells(:)
         real    :: s05, s0143
         integer :: k
@@ -195,7 +195,7 @@ contains
     function fsc_correction_name( status ) result( name )
         use simple_defs_fsc, only: FSC_CORR_PHASE_RANDOMIZATION, FSC_CORR_NONE_NO_ONSET, FSC_CORR_NONE_NO_MASK, &
             &FSC_CORR_NONE_UNMASKED_FINER
-        integer,          intent(in)  :: status
+        integer, intent(in) :: status
         character(len=:), allocatable :: name
         select case(status)
             case(FSC_CORR_PHASE_RANDOMIZATION)
@@ -325,15 +325,15 @@ contains
         use simple_fileio,       only: fname_size
         type(fsc_area_score_result), intent(in) :: result
         character(len=*),            intent(in) :: fbody
+        real,    allocatable :: freq(:), mean(:), stdev(:), minv(:), maxv(:), lower(:), upper(:), crossings(:)
+        logical, allocatable :: valid_shell(:)
         type(string)               :: title
         type(CPlot2D_type)         :: plot2D
         character(len=LONGSTRLEN)  :: fname_eps, fname_png, plot_title
         character(len=XLONGSTRLEN) :: ps2png_cmd
-        real,    allocatable :: freq(:), mean(:), stdev(:), minv(:), maxv(:), lower(:), upper(:), crossings(:)
-        logical, allocatable :: valid_shell(:)
-        real(dp) :: sumv, sumsq, mu, sig
-        real     :: val, max_freq, best_res, worst_res
-        integer  :: n, k, idir, cnt, ibin, ncross, iostat
+        real(dp)                   :: sumv, sumsq, mu, sig
+        real                       :: val, max_freq, best_res, worst_res
+        integer                    :: n, k, idir, cnt, ibin, ncross, iostat
         if( result%nfreqs <= 0 ) THROW_HARD('Empty FSC area score result; plot_fsc_area_score')
         if( .not.allocated(result%res) .or. .not.allocated(result%cfsc) .or. .not.allocated(result%counts) )then
             THROW_HARD('Incomplete FSC area score result; plot_fsc_area_score')
@@ -590,9 +590,9 @@ contains
     end subroutine plot_fsc_area_score
 
     subroutine fibonacci_sphere_dirs( ndirs, dirs )
-        integer,  intent(in)  :: ndirs
-        real,     intent(out) :: dirs(3,ndirs)
-        real(dp), parameter   :: GOLDEN_ANGLE = DPI * (3.d0 - sqrt(5.d0))
+        integer, intent(in)  :: ndirs
+        real,    intent(out) :: dirs(3,ndirs)
+        real(dp), parameter :: GOLDEN_ANGLE = DPI * (3.d0 - sqrt(5.d0))
         real(dp) :: z, rho, phi
         integer  :: idir
         do idir = 1, ndirs
@@ -716,7 +716,7 @@ contains
     subroutine calc_fsc_area_score( self, even, odd )
         class(fsc_area_score_result), intent(inout) :: self
         class(image),                 intent(inout) :: even, odd
-        logical,                      parameter     :: VERBOSE = .false.
+        logical, parameter :: VERBOSE = .false.
         integer :: idir, loc(1)
         if( .not. even%is_ft() ) call even%fft()
         if( .not. odd%is_ft()  ) call odd%fft()

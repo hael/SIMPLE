@@ -73,7 +73,7 @@ logical              :: l_pass_records = .false.
 type :: ptcl_read_session
     private
     type(stack_read_session) :: stacks
-    integer, allocatable     :: pass(:)   !< the pass's particles in read order (expect)
+    integer, allocatable     :: pass(:) !< the pass's particles in read order (expect)
     integer                  :: cursor = 1
 contains
     procedure :: new    => new_ptcl_read_session
@@ -132,11 +132,11 @@ contains
     end subroutine write_mem_bench_context
 
     subroutine prepimgbatch( params, build, batchsz, box, smpd )
-        class(parameters), intent(in)           :: params
-        class(builder),    intent(inout)        :: build
-        integer,           intent(in)           :: batchsz
-        integer,           optional, intent(in) :: box
-        real,              optional, intent(in) :: smpd
+        class(parameters), intent(in)    :: params
+        class(builder),    intent(inout) :: build
+        integer,           intent(in)    :: batchsz
+        integer, optional, intent(in)    :: box
+        real, optional,    intent(in)    :: smpd
         integer :: currsz, ibatch, box_here, ldim_curr(3)
         real    :: smpd_here
         logical :: doprep
@@ -304,8 +304,8 @@ contains
 
         !> reads the particles into build%imgbatch, or (ahead) opens their stacks and reads them into the window
         subroutine read_particles( pinds_here, l_ahead )
-            integer,      intent(in)  :: pinds_here(:)
-            logical,      intent(in)  :: l_ahead
+            integer, intent(in) :: pinds_here(:)
+            logical, intent(in) :: l_ahead
             type(string), allocatable :: stknames(:)
             integer,      allocatable :: inds_in_stk(:)
             integer :: i
@@ -509,7 +509,7 @@ contains
     end function pass_buffer_bytes
 
     function pass_buffer_status_name( status ) result( name )
-        integer,          intent(in)  :: status
+        integer, intent(in) :: status
         character(len=:), allocatable :: name
         select case(status)
             case(BUFFER_FILLED);      name = 'filled'
@@ -591,9 +591,9 @@ contains
 
     !> The particles of pinds in state state_here and half eo_here, in the order of pinds
     subroutine rec_state_half( build, state_here, eo_here, pinds, selected )
-        class(builder), intent(in)               :: build
-        integer,        intent(in)               :: state_here, eo_here, pinds(:)
-        integer,        allocatable, intent(out) :: selected(:)
+        class(builder),       intent(in)  :: build
+        integer,              intent(in)  :: state_here, eo_here, pinds(:)
+        integer, allocatable, intent(out) :: selected(:)
         integer :: i, n, p
         n = 0
         do i = 1, size(pinds)

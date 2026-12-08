@@ -140,8 +140,8 @@ contains
     subroutine exec_atoms_register( self, cline )
         class(commander_atoms_register), intent(inout) :: self
         class(cmdline),                  intent(inout) :: cline !< command line input
-        type(parameters) :: params
         real, allocatable :: matrix1(:,:), matrix2(:,:), matrix_rot(:,:)
+        type(parameters)   :: params
         character(len=100) :: io_message
         type(string)       :: line, ref_pdb, cur_pdb, params_file
         integer            :: i, j, file_stat, nl, fnr, io_stat, addr, funit
@@ -231,10 +231,10 @@ contains
         use simple_commanders_sim, only: commander_simulate_nanoparticle
         class(commander_crys_score), intent(inout) :: self
         class(cmdline),              intent(inout) :: cline
-        type(string),                allocatable   :: pdbfnames(:)
-        real,                        allocatable   :: dists(:), mat(:,:), dists_cen(:), vars(:), ref_stats(:), cur_mat(:,:), cur_stats(:)
-        integer,                     allocatable   :: cnts(:)
-        logical,                     allocatable   :: l_dists(:)
+        type(string), allocatable :: pdbfnames(:)
+        real,         allocatable :: dists(:), mat(:,:), dists_cen(:), vars(:), ref_stats(:), cur_mat(:,:), cur_stats(:)
+        integer,      allocatable :: cnts(:)
+        logical,      allocatable :: l_dists(:)
         type(commander_simulate_nanoparticle) :: xsim_nanoparticle
         type(parameters)                      :: p
         type(cmdline)                         :: cline_sim_atoms
@@ -304,10 +304,10 @@ contains
 
         ! compute the distribution of the dists around the reference distance points
         subroutine compute_stats(pos_mat, ref_dists, out_stats, msk)
-            real,    allocatable, intent(in)    :: pos_mat(:,:)
-            real,    intent(in)                 :: ref_dists(:)
-            real,    allocatable, intent(inout) :: out_stats(:)
-            logical, optional, intent(in)       :: msk(:)
+            real, allocatable, intent(in)    :: pos_mat(:,:)
+            real,              intent(in)    :: ref_dists(:)
+            real, allocatable, intent(inout) :: out_stats(:)
+            logical, optional, intent(in)    :: msk(:)
             integer :: Na, Nr, i, j, k
             real    :: eps_g, eps_l
             Na        = size(pos_mat,2)
@@ -341,14 +341,14 @@ contains
         end subroutine compute_stats
 
         subroutine sort_cluster( points_in, cur_clusN, out_points, out_cnts, out_vars, delta )
-            real,    intent(in)                 :: points_in(:)
-            integer, intent(inout)              :: cur_clusN
-            real,    allocatable, intent(inout) :: out_points(:)
+            real,                 intent(in)    :: points_in(:)
+            integer,              intent(inout) :: cur_clusN
+            real, allocatable,    intent(inout) :: out_points(:)
             integer, allocatable, intent(inout) :: out_cnts(:)
-            real,    allocatable, intent(inout) :: out_vars(:)
-            real,    intent(in)                 :: delta
-            real,    allocatable                :: points(:), avg_points(:), vars(:)
-            integer, allocatable                :: cnts(:)
+            real, allocatable,    intent(inout) :: out_vars(:)
+            real,                 intent(in)    :: delta
+            real,    allocatable :: points(:), avg_points(:), vars(:)
+            integer, allocatable :: cnts(:)
             integer :: cur_ind, n_points, i, j
             real    :: cur_avg
             n_points = size(points_in)
@@ -409,7 +409,7 @@ contains
     subroutine exec_detect_atoms( self, cline )
         class(commander_detect_atoms), intent(inout) :: self
         class(cmdline),                intent(inout) :: cline
-        character(len=*),              parameter     :: SPECIES_KEYS(4) = [character(len=16) :: 'element', 'nspecies', 'vol_even', 'vol_odd']
+        character(len=*), parameter :: SPECIES_KEYS(4) = [character(len=16) :: 'element', 'nspecies', 'vol_even', 'vol_odd']
         type(parameters)   :: params
         type(nanoparticle) :: nano
         type(string)       :: errmsg
@@ -451,10 +451,10 @@ contains
         use simple_atomic_species, only: call_atomic_species
         class(commander_detect_atomic_species), intent(inout) :: self
         class(cmdline),                         intent(inout) :: cline
+        character(len=2), allocatable :: names(:)
         type(parameters) :: params
         type(string)     :: vol_even, vol_odd, errmsg
-        character(len=2), allocatable :: names(:)
-        logical :: l_halves
+        logical          :: l_halves
         if( .not. cline%defined('pdbfile') ) THROW_HARD('detect_atomic_species needs pdbfile, the _ATMS.pdb of detect_atoms')
         errmsg = cline%get_carg('pdbfile')
         if( .not. file_exists(errmsg) )then
@@ -669,10 +669,10 @@ contains
     subroutine exec_atoms_rmsd( self, cline )
         class(commander_atoms_rmsd), intent(inout) :: self
         class(cmdline),              intent(inout) :: cline !< command line input
-        type(string),                allocatable   :: pdbfnames(:)
-        real,                        allocatable   :: pdbmat1(:,:), pdbmat2(:,:), dists(:), distmat(:,:), dists_neigh(:)
-        integer,                     allocatable   :: inds(:), pairs(:,:), inds_neigh(:)
-        type(stats_struct),          allocatable   :: dist_stats(:)
+        type(string),       allocatable :: pdbfnames(:)
+        real,               allocatable :: pdbmat1(:,:), pdbmat2(:,:), dists(:), distmat(:,:), dists_neigh(:)
+        integer,            allocatable :: inds(:), pairs(:,:), inds_neigh(:)
+        type(stats_struct), allocatable :: dist_stats(:)
         type(parameters) :: params
         integer          :: npdbs, i, j, ipdb, npairs, cnt
         character(len=2) :: el
@@ -724,10 +724,10 @@ contains
     subroutine exec_core_atoms_analysis( self, cline )
         class(commander_core_atoms_analysis), intent(inout) :: self
         class(cmdline),                       intent(inout) :: cline !< command line input
-        type(string),                         allocatable   :: pdbfnames(:), pdbfnames_core(:), pdbfnames_bfac(:), pdbfnames_fringe(:)
-        type(common_atoms),                   allocatable   :: atms_common(:)
-        real,                                 allocatable   :: betas(:), pdbmat(:,:), beta_core(:)
-        logical,                              allocatable   :: mask_core(:)
+        type(string),       allocatable :: pdbfnames(:), pdbfnames_core(:), pdbfnames_bfac(:), pdbfnames_fringe(:)
+        type(common_atoms), allocatable :: atms_common(:)
+        real,               allocatable :: betas(:), pdbmat(:,:), beta_core(:)
+        logical,            allocatable :: mask_core(:)
         type(parameters)   :: params
         integer            :: npdbs, i, ipdb, natoms
         character(len=2)   :: el

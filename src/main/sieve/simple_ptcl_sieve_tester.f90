@@ -104,8 +104,8 @@ contains
         !$ use omp_lib, only: omp_set_num_threads
         class(gapped_chunker), intent(inout) :: self
         class(cmdline),        intent(inout) :: cline
-        class(ptcl_sieve),     allocatable   :: sieve
-        class(parameters),     allocatable   :: params
+        class(ptcl_sieve), allocatable :: sieve
+        class(parameters), allocatable :: params
         type(rec_list)    :: project_list
         type(project_rec) :: prec
         integer           :: i
@@ -200,11 +200,11 @@ contains
     subroutine test_new_kill_and_empty_queries()
         class(ptcl_sieve), allocatable :: sieve
         class(parameters), allocatable :: params
+        integer,           allocatable :: inds(:), pops(:), sel(:)
+        real,              allocatable :: res(:)
         type(string) :: ws_dir, cwd_saved, jpeg, stk
-        integer, allocatable :: inds(:), pops(:), sel(:)
-        real,    allocatable :: res(:)
-        integer :: xtiles, ytiles
-        logical :: ok
+        integer      :: xtiles, ytiles
+        logical      :: ok
 
         allocate(sieve)
         write(*,'(A)') 'test_new_kill_and_empty_queries'
@@ -569,14 +569,14 @@ contains
         class(ptcl_sieve), allocatable :: sieve
         class(parameters), allocatable :: params_sieve
         class(cmdline),    allocatable :: cline_sieve
+        integer,           allocatable :: latest_inds(:), latest_pops(:), latest_selection(:)
+        real,              allocatable :: latest_res(:)
         type(sp_project) :: result
         type(string)     :: ws_dir, cwd_saved, chunk_dir, completed_path, chunk_projfile
         type(string)     :: completed_projfile, rejection_reason, latest_jpeg, latest_stk
         type(string)     :: selected_jpeg, rejected_jpeg, reasons_jpeg, reasons_key
-        integer, allocatable :: latest_inds(:), latest_pops(:), latest_selection(:)
-        real,    allocatable :: latest_res(:)
-        integer :: ldim(3), nimages, xtiles, ytiles
-        logical :: has_latest
+        integer          :: ldim(3), nimages, xtiles, ytiles
+        logical          :: has_latest
 
         allocate(sieve)
         write(*,'(A)') 'test_collect_and_reject_hard_gates'
@@ -721,10 +721,10 @@ contains
     ! stack, as chunks built from extracted micrographs have
     subroutine make_completed_coarse_chunk( tag, ws_dir, cwd_saved, chunk_dir, completed_path, chunk_projfile,&
             &cline_sieve, l_extracted )
-        type(string),  intent(in)           :: tag
-        type(string),  intent(inout)        :: ws_dir, cwd_saved, chunk_dir, completed_path, chunk_projfile
-        type(cmdline), intent(inout)        :: cline_sieve
-        logical,       optional, intent(in) :: l_extracted
+        type(string),      intent(in)    :: tag
+        type(string),      intent(inout) :: ws_dir, cwd_saved, chunk_dir, completed_path, chunk_projfile
+        type(cmdline),     intent(inout) :: cline_sieve
+        logical, optional, intent(in)    :: l_extracted
         type(image)      :: cavg_good, cavg_bad, feature
         type(sp_project) :: chunk_project
         type(string)     :: cavg_path
@@ -819,11 +819,11 @@ contains
 
     subroutine init_test_params(params, single_pass, lpstart, lpstop_coarse, lpstop_fine, box_coarse, box_fine, &
                                 nsample_coarse, nsample_fine, ncls_coarse, ncls_fine)
-        type(parameters), intent(inout)        :: params
-        character(len=*), optional, intent(in) :: single_pass
-        real,             optional, intent(in) :: lpstart, lpstop_coarse, lpstop_fine
-        integer,          optional, intent(in) :: box_coarse, box_fine, nsample_coarse, nsample_fine, ncls_coarse, ncls_fine
-        class(cmdline),   allocatable          :: cline
+        type(parameters),           intent(inout) :: params
+        character(len=*), optional, intent(in)    :: single_pass
+        real, optional,             intent(in)    :: lpstart, lpstop_coarse, lpstop_fine
+        integer, optional,          intent(in)    :: box_coarse, box_fine, nsample_coarse, nsample_fine, ncls_coarse, ncls_fine
+        class(cmdline), allocatable :: cline
 
         allocate(cline)
         ! a program outside every UI table: with a registered program the
@@ -874,7 +874,7 @@ contains
 
     !> up to two lines to @p fname
     subroutine write_text( fname, line1, line2 )
-        character(len=*), intent(in)           :: fname, line1
+        character(len=*),           intent(in) :: fname, line1
         character(len=*), optional, intent(in) :: line2
         integer :: funit, ios
         open(newunit=funit, file=fname, status='replace', action='write', iostat=ios)

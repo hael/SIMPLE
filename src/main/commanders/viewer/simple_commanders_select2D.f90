@@ -32,12 +32,12 @@ contains
         use simple_jiffys,          only: simple_end
         class(commander_select2D), intent(inout) :: self
         class(cmdline),            intent(inout) :: cline
+        type(sp_project),      target      :: spproj
+        type(cls2D_selection), target      :: sel
+        type(stack_display),   target      :: disp
+        type(image),           allocatable :: imgs(:)
         type(parameters) :: params
-        type(sp_project),      target :: spproj
-        type(cls2D_selection), target :: sel
-        type(stack_display),   target :: disp
-        type(chash) :: job_descr
-        type(image), allocatable :: imgs(:)
+        type(chash)      :: job_descr
         call cline%set('mkdir', 'no')
         ! parse accepts every key SIMPLE knows: refuse append= rather than ignore it (decision 14)
         if( cline%defined('append') ) THROW_HARD('select2D has no append=: the class selection alone sets the particle states, as prg=selection append=no')

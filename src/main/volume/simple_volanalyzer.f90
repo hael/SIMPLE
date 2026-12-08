@@ -23,7 +23,7 @@ contains
 
     subroutine init_volanalyzer( params, voltab )
         class(parameters), target, intent(in) :: params
-        class(string),     intent(in)         :: voltab
+        class(string),             intent(in) :: voltab
         type(image) :: vol_mirr
         integer     :: i, ifoo, ldim_read(3)
         p_ptr => params

@@ -119,8 +119,8 @@ contains
     !---------------- to_char overloads ----------------
 
     subroutine test_to_char()
-        type(string) :: s
         character(:), allocatable :: sub
+        type(string) :: s
         write(*,'(A)') 'test_to_char'
         s = string('abcdef  ')
         ! to_char() should drop trailing spaces but keep all characters before them
@@ -338,9 +338,9 @@ contains
     end subroutine test_readline_writeline
 
     subroutine test_readline_multiple_lines()
+        character(:), allocatable :: line
         type(string) :: s_in, s_out
         integer      :: unit, ios, i
-        character(:), allocatable :: line
         write(*,'(A)') 'test_readline_multiple_lines'
         open(newunit=unit, status='scratch', action='readwrite', iostat=ios)
         call assert_int(0, ios, 'open scratch file (multi)')
@@ -377,9 +377,9 @@ contains
     end subroutine test_readline_multiple_lines
 
     subroutine test_readline_empty_line()
+        character(:), allocatable :: line
         type(string) :: s_in, s_out
         integer      :: unit, ios
-        character(:), allocatable :: line
         write(*,'(A)') 'test_readline_empty_line'
         open(newunit=unit, status='scratch', action='readwrite', iostat=ios)
         call assert_int(0, ios, 'open scratch file (empty line)')
@@ -413,9 +413,9 @@ contains
     end subroutine test_readline_empty_line
 
     subroutine test_readline_long_line()
+        character(:), allocatable :: expected, actual
         type(string) :: s_in, s_out
         integer      :: unit, ios, i, long_len
-        character(:), allocatable :: expected, actual
         write(*,'(A)') 'test_readline_long_line'
         ! pick a length safely below XLONGSTRLEN
         long_len = min(XLONGSTRLEN - 1, 4096)
@@ -439,9 +439,9 @@ contains
     end subroutine test_readline_long_line
 
     subroutine test_readline_eof_behavior()
+        character(:), allocatable :: line
         type(string) :: s_in, s_out
         integer      :: unit, ios
-        character(:), allocatable :: line
         write(*,'(A)') 'test_readline_eof_behavior'
         open(newunit=unit, status='scratch', action='readwrite', iostat=ios)
         call assert_int(0, ios, 'open scratch file (eof)')

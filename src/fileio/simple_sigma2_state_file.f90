@@ -60,23 +60,23 @@ integer, parameter :: RW_DATA_OFFSET      = 10, RW_FILE_BYTES=11
 integer, parameter :: RW_RETIRED_CHECKSUM = 16 !< zero in new range files, ignored on read
 
 type :: sigma2_state_header
-    integer(int32) :: version          = SIGMA2_STATE_VERSION
-    integer(int32) :: real_bytes       = 0_int32
-    integer(int32) :: kfrom            = 0_int32
-    integer(int32) :: kto              = -1_int32
-    integer(int32) :: nptcls           = 0_int32
-    integer(int32) :: box              = 0_int32
-    integer(int32) :: ngroups          = 0_int32
-    integer(int32) :: grouping         = 0_int32
-    integer(int32) :: provenance       = 0_int32
-    integer(int32) :: state            = SIGMA2_STATE_CANDIDATE
-    integer(int32) :: range_io         = SIGMA2_RANGE_LOCAL
-    integer(int64) :: generation       = 0_int64
-    integer(int64) :: layout_digest    = 0_int64
-    integer(int64) :: global_offset    = 0_int64
-    integer(int64) :: particle_offset  = 0_int64
-    integer(int64) :: file_bytes       = 0_int64
-    real(real64)   :: smpd             = 0.0_real64
+    integer(int32) :: version         = SIGMA2_STATE_VERSION
+    integer(int32) :: real_bytes      = 0_int32
+    integer(int32) :: kfrom           = 0_int32
+    integer(int32) :: kto             = -1_int32
+    integer(int32) :: nptcls          = 0_int32
+    integer(int32) :: box             = 0_int32
+    integer(int32) :: ngroups         = 0_int32
+    integer(int32) :: grouping        = 0_int32
+    integer(int32) :: provenance      = 0_int32
+    integer(int32) :: state           = SIGMA2_STATE_CANDIDATE
+    integer(int32) :: range_io        = SIGMA2_RANGE_LOCAL
+    integer(int64) :: generation      = 0_int64
+    integer(int64) :: layout_digest   = 0_int64
+    integer(int64) :: global_offset   = 0_int64
+    integer(int64) :: particle_offset = 0_int64
+    integer(int64) :: file_bytes      = 0_int64
+    real(real64)   :: smpd            = 0.0_real64
 end type sigma2_state_header
 
 contains
@@ -386,11 +386,11 @@ contains
 
     !> the records of rows first_row:last_row, into an array the reader allocates (shells, rows)
     subroutine sigma2_state_read_particles(path, first_row, last_row, spectra, status, message)
-        character(len=*), intent(in)               :: path
-        integer,          intent(in)               :: first_row, last_row
-        real(real32),     allocatable, intent(out) :: spectra(:,:)
-        integer,          intent(out)              :: status
-        character(len=*), intent(out)              :: message
+        character(len=*),          intent(in)  :: path
+        integer,                   intent(in)  :: first_row, last_row
+        real(real32), allocatable, intent(out) :: spectra(:,:)
+        integer,                   intent(out) :: status
+        character(len=*),          intent(out) :: message
         type(sigma2_state_header) :: header
         call sigma2_state_read_header(path, header, status, message)
         if( status /= 0 ) return
@@ -497,10 +497,10 @@ contains
     end subroutine sigma2_state_write_global
 
     subroutine sigma2_state_read_global(path, spectra, status, message)
-        character(len=*), intent(in)               :: path
-        real(real32),     allocatable, intent(out) :: spectra(:,:) !< (shells, half): even, odd
-        integer,          intent(out)              :: status
-        character(len=*), intent(out)              :: message
+        character(len=*),          intent(in)  :: path
+        real(real32), allocatable, intent(out) :: spectra(:,:) !< (shells, half): even, odd
+        integer,                   intent(out) :: status
+        character(len=*),          intent(out) :: message
         type(sigma2_state_header) :: header
         integer                   :: funit, io_stat, nshell
         call sigma2_state_read_header(path, header, status, message)
@@ -634,12 +634,12 @@ contains
 
     subroutine sigma2_state_read_local_range(path, generation, layout_digest, first_row, last_row, &
         &kfrom, kto, spectra, status, message)
-        character(len=*), intent(in)               :: path
-        integer(int64),   intent(out)              :: generation, layout_digest
-        integer,          intent(out)              :: first_row, last_row, kfrom, kto
-        real(real32),     allocatable, intent(out) :: spectra(:,:)
-        integer,          intent(out)              :: status
-        character(len=*), intent(out)              :: message
+        character(len=*),          intent(in)  :: path
+        integer(int64),            intent(out) :: generation, layout_digest
+        integer,                   intent(out) :: first_row, last_row, kfrom, kto
+        real(real32), allocatable, intent(out) :: spectra(:,:)
+        integer,                   intent(out) :: status
+        character(len=*),          intent(out) :: message
         integer :: funit
         call sigma2_state_open_local_range(path, funit, generation, layout_digest, first_row, last_row, &
             &kfrom, kto, status, message)

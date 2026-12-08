@@ -27,12 +27,12 @@ contains
 
     !> Persist realistic model metadata with an EER grouping and target distinct from the saved fraction dose.
     subroutine write_saved_model(params, fname, nframes, dose, kv)
-        class(parameters),   target, intent(inout) :: params
-        type(string),        intent(in)            :: fname
-        integer,             intent(in)            :: nframes
-        real,                intent(in)            :: dose, kv
-        class(motion_model), allocatable           :: model
-        class(image),        pointer               :: frames(:)
+        class(parameters), target, intent(inout) :: params
+        type(string),              intent(in)    :: fname
+        integer,                   intent(in)    :: nframes
+        real,                      intent(in)    :: dose, kv
+        class(motion_model), allocatable :: model
+        class(image),        pointer     :: frames(:)
         type(string) :: movie
         integer      :: i, funit
         allocate(model, frames(nframes))
@@ -60,22 +60,22 @@ contains
     subroutine check_fraction_dose_export(root, name, stack, oritab, valid_dose, changed_state)
         use simple_test_flex_phantom_fixture, only: build_flex_pca_phantom_project, &
             &FLEX_PHANTOM_BOX, FLEX_PHANTOM_SMPD, FLEX_PHANTOM_MSKDIAM
-        type(string),                intent(in)  :: root, stack, oritab
-        character(len=*),            intent(in)  :: name
-        logical,                     intent(in)  :: valid_dose, changed_state
+        type(string),     intent(in) :: root, stack, oritab
+        character(len=*), intent(in) :: name
+        logical,          intent(in) :: valid_dose, changed_state
         class(parameters),           allocatable :: params
         class(cmdline),              allocatable :: cline
         class(sp_project),           allocatable :: project
         class(dose_series_manifest), allocatable :: manifest
         type(string),                allocatable :: projects(:), stacks(:)
         integer,                     allocatable :: ranges(:,:)
+        class(image),                allocatable :: pproc
+        real,                        pointer     :: pproc_pixels(:,:,:)
+        real,                        allocatable :: fsc(:)
         type(string) :: arm, directory, model, message, even, odd
-        class(image), allocatable :: pproc
-        real,         pointer     :: pproc_pixels(:,:,:)
-        real,         allocatable :: fsc(:)
-        real(dp) :: dlo, dhi
-        integer  :: i, j, nwin, nstates, a, b
-        logical  :: ok
+        real(dp)     :: dlo, dhi
+        integer      :: i, j, nwin, nstates, a, b
+        logical      :: ok
         allocate(params, cline, project, manifest)
         arm = root//'/'//name
         call simple_mkdir(arm)
@@ -185,17 +185,17 @@ contains
 
     !> NU products retain native geometry and a merged map consistent with their half pair.
     subroutine check_fraction_nu(directory, nstates, box, smpd)
-        type(string),      intent(in)  :: directory
-        integer,           intent(in)  :: nstates, box
-        real,              intent(in)  :: smpd
+        type(string), intent(in) :: directory
+        integer,      intent(in) :: nstates, box
+        real,         intent(in) :: smpd
         character(len=20), parameter   :: suffixes(4) = [character(len=20) :: &
             &'_even_nu_filt.mrc', '_odd_nu_filt.mrc', '_nu_filt.mrc', '_nu_locres.mrc']
         class(image),      allocatable :: maps(:)
+        real,              pointer     :: pixels(:,:,:), even(:,:,:), odd(:,:,:), merged(:,:,:)
         type(string) :: tag, fname
-        real, pointer :: pixels(:,:,:), even(:,:,:), odd(:,:,:), merged(:,:,:)
-        real    :: tolerance
-        integer :: state, product
-        logical :: complete
+        real         :: tolerance
+        integer      :: state, product
+        logical      :: complete
         allocate(maps(4))
         do state = 1, nstates
             tag = directory//'/recvol_state'//int2str_pad(state,2)
@@ -235,9 +235,9 @@ contains
     subroutine check_fraction_cfar(directory, nstates, box, smpd, mskdiam)
         use simple_fsc, only: fsc_area_score_result
         use simple_math, only: round2even
-        type(string), intent(in)  :: directory
-        integer,      intent(in)  :: nstates, box
-        real,         intent(in)  :: smpd, mskdiam
+        type(string), intent(in) :: directory
+        integer,      intent(in) :: nstates, box
+        real,         intent(in) :: smpd, mskdiam
         class(image), allocatable :: even, odd
         type(fsc_area_score_result) :: expected
         type(string)                :: output_dir, fname, tag
@@ -299,12 +299,12 @@ contains
         type(string), intent(in) :: directory
         integer,      intent(in) :: ranges(:,:), reference_index, nstates, box
         logical,      intent(in) :: identical
-        real,         parameter  :: FSC_ROUNDTRIP_TOL = 16.*epsilon(1.)
+        real,     parameter   :: FSC_ROUNDTRIP_TOL = 16.*epsilon(1.)
+        real(dp), allocatable :: curves(:)
         type(string)        :: prefix, expected_header, fname
         character(len=2048) :: header
-        real(dp), allocatable :: curves(:)
-        real(dp) :: resolution, frequency
-        integer  :: state, i, unit, ios, shell, j
+        real(dp)            :: resolution, frequency
+        integer             :: state, i, unit, ios, shell, j
         allocate(curves(size(ranges,2)-1))
         expected_header = 'shell'//achar(9)//'resolution_A'//achar(9)//'reciprocal_frequency_A^-1'
         do i = 1, size(ranges,2)
@@ -337,9 +337,9 @@ contains
 
     !> Array sums independently check half identity, retained overlap and the merged sum's absolute scale.
     subroutine check_fraction_totals(root, ranges, nstates, box, smpd)
-        type(string), intent(in)  :: root
-        integer,      intent(in)  :: ranges(:,:), nstates, box
-        real,         intent(in)  :: smpd
+        type(string), intent(in) :: root
+        integer,      intent(in) :: ranges(:,:), nstates, box
+        real,         intent(in) :: smpd
         real,         parameter   :: SUM_REL_TOL = 16.*epsilon(1.)
         class(image), allocatable :: volume
         real(dp),     allocatable :: expected(:,:,:), half_sum(:,:,:), actual(:,:,:)
@@ -396,9 +396,9 @@ contains
     !> Brute-force opposite-label voxel centres verify signs, Euclidean geometry and Angstrom units.
     subroutine check_surface_distances(directory, state, envelope, smpd)
         use simple_test_utils, only: assert_real
-        type(string), intent(in)  :: directory
-        integer,      intent(in)  :: state
-        real,         intent(in)  :: envelope(:,:,:), smpd
+        type(string), intent(in) :: directory
+        integer,      intent(in) :: state
+        real,         intent(in) :: envelope(:,:,:), smpd
         class(image), allocatable :: volume
         real,         allocatable :: distance(:,:,:)
         type(string) :: fname

@@ -36,9 +36,9 @@ contains
 
     subroutine init_tracker( params, boxcoord, intg_fnames, frame_fnames, dir_in, fbody_in )
         class(parameters), target, intent(in) :: params
-        integer,           intent(in)         :: boxcoord(2)
-        class(string),     target, intent(in) :: intg_fnames(:), frame_fnames(:)
-        class(string),     intent(in)         :: dir_in, fbody_in
+        integer,                   intent(in) :: boxcoord(2)
+        class(string), target,     intent(in) :: intg_fnames(:), frame_fnames(:)
+        class(string),             intent(in) :: dir_in, fbody_in
         type(string) :: fname
         integer      :: n, i
         ! set parameters pointer
@@ -101,13 +101,13 @@ contains
 
     subroutine track_particle( fname_forctf, frame_start )
         use simple_motion_align_nano, only: motion_align_nano
-        class(string), intent(inout)        :: fname_forctf
-        integer,       optional, intent(in) :: frame_start
+        class(string),     intent(inout) :: fname_forctf
+        integer, optional, intent(in)    :: frame_start
+        real, allocatable :: opt_shifts(:,:)
         type(motion_align_nano) :: aligner
         type(string)            :: fname
-        real, allocatable :: opt_shifts(:,:)
-        integer :: first_pos(3), funit2, funit, io_stat, iframe, xind,yind, i, last_frame, cnt, nrange, noutside, fstart
-        real    :: xyz(3), pos(2)
+        integer                 :: first_pos(3), funit2, funit, io_stat, iframe, xind,yind, i, last_frame, cnt, nrange, noutside, fstart
+        real                    :: xyz(3), pos(2)
         ! init neigh counter
         call frame_avg%zero_and_unflag_ft
         call reference%zero_and_flag_ft
@@ -367,11 +367,11 @@ contains
         use simple_image_bin,    only: image_bin
         use simple_segmentation, only: otsu_robust_fast
         integer, intent(in) :: iframe
-        type(image_bin) :: img, tmp, tmpcc
         real,    pointer     :: rmat_cc(:,:,:)
         integer, allocatable :: sz(:)
-        real    :: shift(3), thresh(3), cen_cc(2), dist_cc, threshold
-        integer :: loc, ldim
+        type(image_bin) :: img, tmp, tmpcc
+        real            :: shift(3), thresh(3), cen_cc(2), dist_cc, threshold
+        integer         :: loc, ldim
         shift = 0.
         ldim = p_ptr%box
         call img%transfer2bimg(reference)

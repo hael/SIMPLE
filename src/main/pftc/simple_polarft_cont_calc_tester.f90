@@ -85,10 +85,10 @@ contains
     ! ---- fixture ---------------------------------------------------------------
 
     subroutine write_phantom()
-        type(image) :: vol
         real, allocatable :: rmat(:,:,:)
-        real    :: ctr, dx, dy, dz
-        integer :: ib, i, j, k
+        type(image) :: vol
+        real        :: ctr, dx, dy, dz
+        integer     :: ib, i, j, k
         allocate(rmat(BOX,BOX,BOX), source=0.)
         ctr = real(BOX)/2. + 1.
         do k = 1, BOX
@@ -110,16 +110,16 @@ contains
     !> the unmasked phantom as the KB bank of nspace spiral directions (even half) and as the B-spline references of one
     !! state (both halves), the polar grid of lp, one particle slot (odd: of the odd half, its sigma2 rising), unit sigma2
     subroutine build_fixture( b, p, pcont, lp, nspace, nthr, odd, nptcls )
-        class(builder),           target, intent(inout) :: b
-        class(parameters),        target, intent(inout) :: p
-        class(polarft_cont_calc), intent(inout)         :: pcont
-        real,                     intent(in)            :: lp
-        integer,                  intent(in)            :: nspace
-        integer,                  optional, intent(in)  :: nthr
-        logical,                  optional, intent(in)  :: odd
-        integer,                  optional, intent(in)  :: nptcls
-        class(cmdline),           allocatable           :: cline
-        real,                     allocatable           :: rmat(:,:,:)
+        class(builder), target,    intent(inout) :: b
+        class(parameters), target, intent(inout) :: p
+        class(polarft_cont_calc),  intent(inout) :: pcont
+        real,                      intent(in)    :: lp
+        integer,                   intent(in)    :: nspace
+        integer, optional,         intent(in)    :: nthr
+        logical, optional,         intent(in)    :: odd
+        integer, optional,         intent(in)    :: nptcls
+        class(cmdline), allocatable :: cline
+        real,           allocatable :: rmat(:,:,:)
         logical :: l_odd
         integer :: k, np
         allocate(cline)
@@ -202,16 +202,16 @@ contains
     subroutine test_section_accuracy()
         class(builder),    allocatable, target :: b
         class(parameters), allocatable, target :: p
+        complex(sp),       allocatable         :: sect(:,:), dnv(:,:), bank(:,:)
+        real(sp),          allocatable         :: hc(:,:), kc(:,:)
+        real(dp),          allocatable         :: nb(:), nk(:), nn(:), den(:), denn(:)
+        integer,           parameter           :: NREP = 10
         type(polarft_cont_calc) :: pcont
-        complex(sp), allocatable :: sect(:,:), dnv(:,:), bank(:,:)
-        real(sp),    allocatable :: hc(:,:), kc(:,:)
-        real(dp),    allocatable :: nb(:), nk(:), nn(:), den(:), denn(:)
-        complex(dp)    :: fa, fan
-        real(dp)       :: frame(3,3), q(3), n(3), err_b, err_k, err_n, repro_tol, t_bspline, t_kb
-        integer        :: pftsz, kfromto(2), iproj, k, irot, rep
-        integer(int64) :: c0, c1, crate
-        logical        :: ok1, ok2, okr, ok_control
-        integer, parameter :: NREP = 10
+        complex(dp)             :: fa, fan
+        real(dp)                :: frame(3,3), q(3), n(3), err_b, err_k, err_n, repro_tol, t_bspline, t_kb
+        integer                 :: pftsz, kfromto(2), iproj, k, irot, rep
+        integer(int64)          :: c0, c1, crate
+        logical                 :: ok1, ok2, okr, ok_control
         write(*,'(A)') 'test_section_accuracy (T1, T2)'
         allocate(b, p)
         call build_fixture(b, p, pcont, LP_FULL, NSPACE_T12)
@@ -291,8 +291,8 @@ contains
         class(builder),           intent(inout) :: b
         class(polarft_cont_calc), intent(inout) :: pcont
         real(dp),                 intent(in)    :: rref(3,3)
-        complex(sp),              allocatable   :: sect(:,:), dnv(:,:), rot(:,:), pft(:,:)
-        real(dp),                 allocatable   :: ax(:,:), ay(:,:)
+        complex(sp), allocatable :: sect(:,:), dnv(:,:), rot(:,:), pft(:,:)
+        real(dp),    allocatable :: ax(:,:), ay(:,:)
         integer :: pftsz, kfromto(2), pdim(3), iptcl
         pftsz   = b%pftc%get_pftsz()
         kfromto = b%pftc%get_kfromto()
@@ -350,7 +350,7 @@ contains
 
     subroutine test_view_gradient_and_curvature( l_odd )
         use simple_linalg, only: cholesky
-        logical,           intent(in)          :: l_odd
+        logical, intent(in) :: l_odd
         class(builder),    allocatable, target :: b
         class(parameters), allocatable, target :: p
         type(polarft_cont_calc) :: pcont
@@ -434,13 +434,13 @@ contains
         use simple_polarft_calc,    only: shift_ptcl2ref, shift_ref2ptcl
         class(builder),    allocatable, target :: b
         class(parameters), allocatable, target :: p
+        character(len=6),  parameter           :: SOLVERS(2) = ['lm    ','lbfgsb']
         type(polarft_cont_calc) :: pcont
         type(pftc_shsrch_grad)  :: opt
         real                    :: lims(5,2), cxy(3), coord, angle, xy(2)
         real(dp)                :: rref(3,3), xs(5), xr(5), f, g(5), initial, refined_coord
         integer                 :: irot, isolver
         logical                 :: valid, improved
-        character(len=6), parameter :: SOLVERS(2) = ['lm    ','lbfgsb']
         allocate(b,p)
         call build_fixture(b,p,pcont,LP_LOW,2)
         allocate(b%pcont)
@@ -493,14 +493,14 @@ contains
         class(parameters),         allocatable, target :: p
         class(eul_prob_tab_neigh), allocatable, target :: tab
         class(strategy3D_prob),    allocatable         :: srch
+        type(prob_insert_poses),   target              :: extras
         type(strategy3D_spec)   :: spec
         type(polarft_cont_calc) :: pcont
-        type(prob_insert_poses), target :: extras
-        type(prob_insert_cone) :: cone
-        type(view_solve)       :: vs
-        real                   :: serial(9,NP), team(9,NP), batched(9,NP), euls(3), seed_pose(3)
-        real(dp)               :: rref(3,3), f, g(5)
-        integer                :: pinds(NP), i, saved_team
+        type(prob_insert_cone)  :: cone
+        type(view_solve)        :: vs
+        real                    :: serial(9,NP), team(9,NP), batched(9,NP), euls(3), seed_pose(3)
+        real(dp)                :: rref(3,3), f, g(5)
+        integer                 :: pinds(NP), i, saved_team
         allocate(b, p, tab, srch)
         saved_team = 1
         !$ saved_team = omp_get_max_threads()
@@ -632,13 +632,13 @@ contains
     subroutine test_threads()
         class(builder),    allocatable, target :: b
         class(parameters), allocatable, target :: p
+        integer,           parameter           :: NPROBE = 12, NTEAM = 4
         type(polarft_cont_calc) :: pcont
-        integer, parameter :: NPROBE = 12, NTEAM = 4
-        real(dp)       :: rref(3,3), x(5,NPROBE), fs(NPROBE), gs(5,NPROBE), cs(5,5,NPROBE), ft(NPROBE), gt(5,NPROBE), &
+        real(dp)                :: rref(3,3), x(5,NPROBE), fs(NPROBE), gs(5,NPROBE), cs(5,5,NPROBE), ft(NPROBE), gt(5,NPROBE), &
             &ct(5,5,NPROBE)
-        integer        :: i, nthr_prev
-        integer(int64) :: nsolves, nsect_serial, nsect_team, nevals
-        integer        :: team_size
+        integer                 :: i, nthr_prev
+        integer(int64)          :: nsolves, nsect_serial, nsect_team, nevals
+        integer                 :: team_size
         write(*,'(A)') 'test_threads'
         nthr_prev = 1
         !$ nthr_prev = omp_get_max_threads()

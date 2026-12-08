@@ -16,7 +16,7 @@ integer, parameter :: BUFFSZ_DEFAULT = 10
 type :: hash
     private
     type(string), allocatable :: keys(:)                     !< hash keys
-    real(dp),     allocatable :: values(:)                   !< hash values
+    real(dp), allocatable     :: values(:)                   !< hash values
     integer                   :: buffsz     = BUFFSZ_DEFAULT !< size of first buffer and subsequent allocation increments
     integer                   :: hash_index = 0              !< index
     logical                   :: exists     = .false.
@@ -71,7 +71,7 @@ contains
 
     !>  \brief  is a constructor
     function constructor_by_sz( sz, buffsz ) result( self )
-        integer, intent(in)           :: sz     !< initial size
+        integer,           intent(in) :: sz     !< initial size
         integer, optional, intent(in) :: buffsz !< size of subsequent allocation increments
         type(hash) :: self
         call self%new_by_sz(sz, buffsz)
@@ -88,9 +88,9 @@ contains
 
     !>  \brief  is a constructor
     subroutine new_by_sz( self, sz, buffsz )
-        class(hash), intent(inout)        :: self   !< instance
-        integer,     intent(in)           :: sz     !< initial size
-        integer,     optional, intent(in) :: buffsz !< size of subsequent allocation increments
+        class(hash),       intent(inout) :: self   !< instance
+        integer,           intent(in)    :: sz     !< initial size
+        integer, optional, intent(in)    :: buffsz !< size of subsequent allocation increments
         call self%kill
         if( present(buffsz) )then
             self%buffsz = buffsz
@@ -111,9 +111,9 @@ contains
 
     !>  \brief  re-allocates keys and values without touching buffsz and hash_index and preserving previous key-value pairs
     subroutine realloc_hash( self )
-        class(hash),  intent(inout) :: self
-        type(string), allocatable   :: keys_copy(:)
-        real(dp),     allocatable   :: values_copy(:)
+        class(hash), intent(inout) :: self
+        type(string), allocatable :: keys_copy(:)
+        real(dp),     allocatable :: values_copy(:)
         integer :: newsz, oldsz, i
         if( self%exists )then
             ! old/new size
@@ -375,7 +375,7 @@ contains
     end function get_value_at
 
     function get_keys( self ) result( keys )
-        class(hash),  intent(in)  :: self
+        class(hash), intent(in) :: self
         type(string), allocatable :: keys(:)
         if(self%hash_index .gt. 0) then
             allocate(keys(self%hash_index), source=self%keys(:self%hash_index))
@@ -387,10 +387,10 @@ contains
     !>  \brief  convert hash to string
     function hash2str( self ) result( str_out )
         class(hash), intent(in) :: self
-        character(len=XLONGSTRLEN) :: str_tmp
         character(len=:), allocatable :: str
-        type(string) :: str_out
-        integer      :: cnt, i, n
+        character(len=XLONGSTRLEN) :: str_tmp
+        type(string)               :: str_out
+        integer                    :: cnt, i, n
         if( self%hash_index > 0 )then
             write(str_tmp,*)(self%keys(i)%to_char(),'=',self%values(i),'/', i=1,self%hash_index)
             n   = len_trim(str_tmp)

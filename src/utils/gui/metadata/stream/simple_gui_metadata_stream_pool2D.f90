@@ -20,16 +20,16 @@ module simple_gui_metadata_stream_pool2D
   type, extends(gui_metadata_base) :: gui_metadata_stream_pool2D
     private
     
-    character(len=STDLEN) :: stage                   = 'unknown'
-    integer               :: iteration               = 0       ! current 2-D classification iteration
-    integer               :: particles_imported      = 0       ! total particles received from upstream
-    integer               :: particles_accepted      = 0       ! particles passing 2-D selection criteria
-    integer               :: particles_rejected      = 0       ! rejected pool particles (caller-supplied)
-    integer               :: last_import_time        = 0       ! Unix timestamp of most recent import event
-    integer               :: mskdiam                 = 0
-    logical               :: user_input              = .false. ! .true. once the user has supplied input
-    real                  :: mskscale                = 0.0
-    real                  :: resolution              = 0.0
+    character(len=STDLEN) :: stage              = 'unknown'
+    integer               :: iteration          = 0       ! current 2-D classification iteration
+    integer               :: particles_imported = 0       ! total particles received from upstream
+    integer               :: particles_accepted = 0       ! particles passing 2-D selection criteria
+    integer               :: particles_rejected = 0       ! rejected pool particles (caller-supplied)
+    integer               :: last_import_time   = 0       ! Unix timestamp of most recent import event
+    integer               :: mskdiam            = 0
+    logical               :: user_input         = .false. ! .true. once the user has supplied input
+    real                  :: mskscale           = 0.0
+    real                  :: resolution         = 0.0
   contains
     procedure :: kill    => kill_override
     procedure :: set
@@ -102,8 +102,8 @@ contains
   ! the object has not yet been assigned.
   function jsonise_override( self ) result( json_ptr )
     class(gui_metadata_stream_pool2D), intent(in) :: self
-    type(json_core) :: json
     type(json_value), pointer :: json_ptr
+    type(json_core) :: json
     if( .not. self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
     if( self%l_assigned ) then
       call json%create_object(json_ptr, '')

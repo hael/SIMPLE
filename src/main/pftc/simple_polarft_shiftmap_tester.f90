@@ -495,16 +495,16 @@ contains
     !! reseeds, so a seed set before the call does not reach the data)
     subroutine make_pftc_kernel( p, pftc, objfun, nthr, box, smpd, mskdiam, lp, pftsz_in, nrefs, nptcls, sigma2, refs,&
             &ptcls, ctfs, kfromto, seed )
-        class(parameters),   target, intent(inout)              :: p
-        class(polarft_calc), intent(inout)                      :: pftc
-        character(len=*),    intent(in)                         :: objfun
-        integer,             intent(in)                         :: nthr, box, pftsz_in, nrefs, nptcls
-        real,                intent(in)                         :: smpd, mskdiam, lp
-        real,                allocatable, target, intent(inout) :: sigma2(:,:)
-        complex(sp),         allocatable, intent(out)           :: refs(:,:,:,:), ptcls(:,:,:)
-        real(sp),            allocatable, intent(out)           :: ctfs(:,:,:)
-        integer,             intent(out)                        :: kfromto(2)
-        integer,             optional, intent(in)               :: seed
+        class(parameters), target, intent(inout) :: p
+        class(polarft_calc),       intent(inout) :: pftc
+        character(len=*),          intent(in)    :: objfun
+        integer,                   intent(in)    :: nthr, box, pftsz_in, nrefs, nptcls
+        real,                      intent(in)    :: smpd, mskdiam, lp
+        real, allocatable, target, intent(inout) :: sigma2(:,:)
+        complex(sp), allocatable,  intent(out)   :: refs(:,:,:,:), ptcls(:,:,:)
+        real(sp), allocatable,     intent(out)   :: ctfs(:,:,:)
+        integer,                   intent(out)   :: kfromto(2)
+        integer, optional,         intent(in)    :: seed
         type(cmdline) :: cline
         real          :: theta
         integer       :: k, pp, pdim(3), iref, iptcl, pftsz, ieo
@@ -570,20 +570,20 @@ contains
     !! units, T |dL| at the particle's temperature.
     subroutine test_kernel_identity( objfun )
         use simple_eul_prob_tab_utils, only: posterior_temperature
-        character(len=*),    intent(in)          :: objfun
+        character(len=*), intent(in) :: objfun
         integer,             parameter           :: NALPHA     = 20, NRHO = 5, NTRIALS = 60, NALPHA_FOLD = 7, KSCREEN = 6
         real(dp),            parameter           :: RHOS(NRHO) = [0.d0, 1.5d0, 4.d0, 9.d0, 15.d0]
         class(parameters),   allocatable, target :: p
         class(polarft_calc), allocatable         :: pftc
+        real,                allocatable         :: sigma2(:,:)
+        complex(sp),         allocatable         :: refs(:,:,:,:), ptcls(:,:,:)
+        real(sp),            allocatable         :: ctfs(:,:,:), vals(:,:,:), vals_before(:,:,:)
+        real(dp),            allocatable         :: w(:)
+        complex(dp),         allocatable         :: Q(:,:), A(:,:)
         type(polar_shiftmap) :: sm
-        real,        allocatable :: sigma2(:,:)
-        complex(sp), allocatable :: refs(:,:,:,:), ptcls(:,:,:)
-        real(sp),    allocatable :: ctfs(:,:,:), vals(:,:,:), vals_before(:,:,:)
-        real(dp),    allocatable :: w(:)
-        complex(dp), allocatable :: Q(:,:), A(:,:)
-        real(dp) :: scale, alpha, c_mech, c_kern, err_mech, err_grid, err_zero, err_fold, val_ref, val_map, s(2), temp
-        real(dp) :: err_nats
-        integer  :: kfromto(2), pftsz, nrots, nmax, k, itrial, irot, ir, j, branch_rots(4), nrho_c, nalpha_c
+        real(dp)             :: scale, alpha, c_mech, c_kern, err_mech, err_grid, err_zero, err_fold, val_ref, val_map, s(2), temp
+        real(dp)             :: err_nats
+        integer              :: kfromto(2), pftsz, nrots, nmax, k, itrial, irot, ir, j, branch_rots(4), nrho_c, nalpha_c
         write(*,'(A)') 'test_kernel_identity ('//trim(objfun)//')'
         call set_fixed_seed(20261102)
         allocate(p, pftc)
@@ -728,12 +728,12 @@ contains
         real(dp),            parameter           :: RHOS(NRHO) = [0.d0, 6.d0, 13.d0, 20.d0]
         class(parameters),   allocatable, target :: p
         class(polarft_calc), allocatable         :: pftc
+        real,                allocatable         :: sigma2(:,:)
+        complex(sp),         allocatable         :: refs(:,:,:,:), ptcls(:,:,:)
+        real(sp),            allocatable         :: ctfs(:,:,:), vals(:,:,:)
         type(polar_shiftmap) :: sm
-        real,        allocatable :: sigma2(:,:)
-        complex(sp), allocatable :: refs(:,:,:,:), ptcls(:,:,:)
-        real(sp),    allocatable :: ctfs(:,:,:), vals(:,:,:)
-        real(dp) :: s(2), err, val_ref
-        integer  :: kfromto(2), pftsz, nrots, itrial, irot, ir, j
+        real(dp)             :: s(2), err, val_ref
+        integer              :: kfromto(2), pftsz, nrots, itrial, irot, ir, j
         write(*,'(A)') 'test_orders_beyond_ring'
         call set_fixed_seed(20261104)
         allocate(p, pftc)
@@ -1260,10 +1260,10 @@ contains
 
     !> Direct posterior moments in particle axes; independent of the sampler's log-mass work and reductions.
     real(dp) function direct_shift_width( pftc, rhos, vals, temp, prior_w ) result( width )
-        class(polarft_calc), intent(in)  :: pftc
-        real(dp),            intent(in)  :: rhos(:), temp, prior_w
-        real(sp),            intent(in)  :: vals(:,:,:)
-        real(dp),            allocatable :: masses(:,:,:), points(:,:,:,:)
+        class(polarft_calc), intent(in) :: pftc
+        real(dp),            intent(in) :: rhos(:), temp, prior_w
+        real(sp),            intent(in) :: vals(:,:,:)
+        real(dp), allocatable :: masses(:,:,:), points(:,:,:,:)
         real(dp) :: angle, a, x(2), u(2), lmax, z, mu(2), variance
         integer  :: ir, ro, j, na, nr
         na = size(vals,1)
@@ -1359,7 +1359,7 @@ contains
     subroutine check_map_objective( pftc, iref, iptcl )
         class(polarft_calc), intent(inout) :: pftc
         integer,             intent(in)    :: iref, iptcl
-        real(sp),            allocatable   :: vals(:,:,:)
+        real(sp), allocatable :: vals(:,:,:)
         real(dp) :: xy(2), expected, error
         integer  :: na, nrho, ir, j, ro
         call pftc%shiftmap_dims(SHIFTMAP_FULL, nrho, na)

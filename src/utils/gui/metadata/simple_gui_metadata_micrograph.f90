@@ -48,11 +48,11 @@ contains
 
   ! Set scalar micrograph fields and mark the object as assigned.
   subroutine set( self, path, i, i_max, dfx, dfy, ctfres, ctfimg )
-    class(gui_metadata_micrograph), intent(inout)        :: self
-    type(string),                   intent(in)           :: path
-    integer,                        intent(in)           :: i, i_max
-    real,                           optional, intent(in) :: dfx, dfy, ctfres
-    type(string),                   optional, intent(in) :: ctfimg
+    class(gui_metadata_micrograph), intent(inout) :: self
+    type(string),                   intent(in)    :: path
+    integer,                        intent(in)    :: i, i_max
+    real, optional,                 intent(in)    :: dfx, dfy, ctfres
+    type(string), optional,         intent(in)    :: ctfimg
     if( .not.self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
     self%l_assigned = .true.
     self%path       = path%to_char()
@@ -131,9 +131,9 @@ contains
   ! are present.  Returns a null pointer when the object has not been assigned.
   function jsonise_override( self ) result( json_ptr )
     class(gui_metadata_micrograph), intent(in) :: self
-    type(json_core) :: json
     type(json_value), pointer :: json_ptr, json_boxes_ptr, json_coords_ptr
-    integer :: i_coord
+    type(json_core) :: json
+    integer         :: i_coord
     if( .not.self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
     if( .not.self%l_assigned ) then
       nullify(json_ptr)

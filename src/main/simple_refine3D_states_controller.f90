@@ -43,7 +43,7 @@ type :: refine3D_states_controller
     private
     type(refine3D_states_policy)    :: policy
     type(lp_crop_inf)               :: lpinfo_multi(2)
-    type(string),       allocatable :: init_vols(:)
+    type(string), allocatable       :: init_vols(:)
     type(class_sample), allocatable :: clssmp_units(:)
     integer                         :: nstates_project    = 0
     integer                         :: nptcls_eff         = 0
@@ -224,10 +224,10 @@ contains
     !> state=0/1 input: flex_pca labels the particles and delivers the state maps; flex_mean replaces the
     !! project consensus map flex would otherwise pick up
     subroutine initialize_states( self, params, cline, flex_mean )
-        class(refine3D_states_controller), intent(inout)        :: self
-        class(parameters),                 intent(inout)        :: params
-        class(cmdline),                    intent(inout)        :: cline
-        class(string),                     optional, intent(in) :: flex_mean
+        class(refine3D_states_controller), intent(inout) :: self
+        class(parameters),                 intent(inout) :: params
+        class(cmdline),                    intent(inout) :: cline
+        class(string), optional,           intent(in)    :: flex_mean
         if( .not. self%l_flex_init ) return
         call self%run_flex_pca(params, cline, flex_mean)
         call self%set_nstates(cline)
@@ -259,12 +259,12 @@ contains
     !> iters_done: refinement iterations the caller already ran, so the march numbers its own after them
     subroutine run_march( self, params, cline, xrefine3D, gui_comm, iters_done )
         use simple_strategy_sigma2, only: prepare_start_sigma_anchor
-        class(refine3D_states_controller), intent(inout)        :: self
-        class(parameters),                 intent(in)           :: params
-        class(cmdline),                    intent(inout)        :: cline
-        class(commander_base),             intent(inout)        :: xrefine3D
-        class(gui_communicator),           intent(inout)        :: gui_comm
-        integer,                           optional, intent(in) :: iters_done
+        class(refine3D_states_controller), intent(inout) :: self
+        class(parameters),                 intent(in)    :: params
+        class(cmdline),                    intent(inout) :: cline
+        class(commander_base),             intent(inout) :: xrefine3D
+        class(gui_communicator),           intent(inout) :: gui_comm
+        integer, optional,                 intent(in)    :: iters_done
         integer :: nspace_sub, stage_cap, stage2_niters
         call cline%set('prg', 'refine3D')
         self%total_iter = 0
@@ -330,8 +330,8 @@ contains
     ! ---------- private ----------
 
     function label( self ) result( str )
-        class(refine3D_states_controller), intent(in)  :: self
-        character(len=:),                  allocatable :: str
+        class(refine3D_states_controller), intent(in) :: self
+        character(len=:), allocatable :: str
         str = trim(self%policy%label)
     end function label
 
@@ -375,11 +375,11 @@ contains
     subroutine set_nstates( self, cline )
         class(refine3D_states_controller), intent(inout) :: self
         class(cmdline),                    intent(inout) :: cline
+        integer, allocatable :: pops(:)
         type(sp_project) :: state_proj
         type(string)     :: projfile
-        integer, allocatable :: pops(:)
-        integer :: state, nactive_labels, nstates_cline, nstates_labels
-        logical :: l_has_state_labels, l_has_project_multistates
+        integer          :: state, nactive_labels, nstates_cline, nstates_labels
+        logical          :: l_has_state_labels, l_has_project_multistates
         if( .not. cline%defined('projfile') )then
             THROW_HARD('projfile is required for '//self%label())
         endif
@@ -627,10 +627,10 @@ contains
 
     subroutine run_flex_pca( self, params, cline, flex_mean )
         use simple_refine3D_flex_init, only: run_refine3D_flex_init
-        class(refine3D_states_controller), intent(inout)        :: self
-        class(parameters),                 intent(in)           :: params
-        class(cmdline),                    intent(inout)        :: cline
-        class(string),                     optional, intent(in) :: flex_mean
+        class(refine3D_states_controller), intent(inout) :: self
+        class(parameters),                 intent(in)    :: params
+        class(cmdline),                    intent(inout) :: cline
+        class(string), optional,           intent(in)    :: flex_mean
         integer :: state
         call run_refine3D_flex_init(self%policy%flex, self%label(), params, cline, params%nstates, self%init_vols, flex_mean)
         call cline%set('nstates', size(self%init_vols))
@@ -653,7 +653,7 @@ contains
         integer,                           intent(in)    :: nspace_stage, nspace_sub_stage, min_total_iters, max_total_iters
         integer,                           intent(out)   :: niters
         real,                              intent(in)    :: overlap_target
-        type(refine3D_stage_plan_entry),   allocatable   :: stages(:)
+        type(refine3D_stage_plan_entry), allocatable :: stages(:)
         integer :: block, block_niters, block_minits, ramp_first, ramp_last
         real    :: w_first, w_last
         niters = 0
@@ -875,10 +875,10 @@ contains
     real function read_state_overlap( self, params ) result( overlap )
         class(refine3D_states_controller), intent(in) :: self
         class(parameters),                 intent(in) :: params
-        type(sp_project) :: state_proj
         real,    allocatable :: states(:), mi_state(:), sampled(:)
         logical, allocatable :: mask(:)
-        real :: sampled_lb
+        type(sp_project) :: state_proj
+        real             :: sampled_lb
         overlap = 0.
         call state_proj%read_segment('ptcl3D', params%projfile)
         if( .not. state_proj%os_ptcl3D%isthere('mi_state') )then

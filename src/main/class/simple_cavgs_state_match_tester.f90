@@ -66,9 +66,9 @@ contains
         real,        parameter   :: PSIS(5)         = [40., 200., 300., 90., 10.]
         integer,     parameter   :: EXPECTED(NTARG) = [1, 1, 1, 2, 2, 1]
         type(image), allocatable :: vols(:), targs(:), projs(:)
-        type(oris) :: eulspace, opose
-        integer, allocatable :: states(:)
-        real,    allocatable :: eulers(:,:), shifts(:,:), corrs(:), margins(:)
+        integer,     allocatable :: states(:)
+        real,        allocatable :: eulers(:,:), shifts(:,:), corrs(:), margins(:)
+        type(oris)        :: eulspace, opose
         real              :: euls_true(3,NTARG), euls(3)
         integer           :: i
         character(len=96) :: msg
@@ -133,7 +133,7 @@ contains
         class(image), intent(inout) :: vol
         integer,      intent(in)    :: box
         real,         intent(in)    :: smpd, centres(:,:), amps(:), vars(:)
-        real,         allocatable   :: rmat(:,:,:)
+        real, allocatable :: rmat(:,:,:)
         real    :: r(3)
         integer :: x, y, z, j
         allocate(rmat(box,box,box), source=0.)

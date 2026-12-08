@@ -22,7 +22,7 @@ contains
     !> Normalize a finite frame angle, snapping only roundoff near zero and half turns.
     pure elemental function canonical_mirror_frame_angle(angle) result(psi)
         real, intent(in) :: angle
-        real, parameter  :: MIRROR_FRAME_TOL = 1.e-4
+        real, parameter :: MIRROR_FRAME_TOL = 1.e-4
         real(dp) :: psi
         psi = modulo(real(angle,dp),360._dp)
         if( min(psi,360._dp-psi) <= MIRROR_FRAME_TOL )then
@@ -34,7 +34,7 @@ contains
 
     !>  \brief  makes a rotation matrix from a Spider format Euler triplet
     pure function euler2m( euls ) result( r )
-        real, intent(in)     :: euls(3)
+        real, intent(in) :: euls(3)
         real, dimension(3,3) :: r1, r2, r3, r, tmp
         r1 = rotmat(euls(1),3) ! rotation around z
         r2 = rotmat(euls(2),2) ! tilt
@@ -258,7 +258,7 @@ contains
     !! triplet holds that angle in e1 (m2euler)
     pure real function euler_inplrotdist( euls1, euls2 )
         real, intent(in) :: euls1(3), euls2(3)
-        real, parameter  :: u(2) = [0.0, 1.0]
+        real, parameter :: u(2) = [0.0, 1.0]
         real    :: mat(2,2), x1(2), x2(2), psi1, psi2
         integer :: pole1, pole2
         psi1  = euls1(3)

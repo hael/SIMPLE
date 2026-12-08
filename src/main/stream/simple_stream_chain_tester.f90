@@ -476,9 +476,9 @@ contains
     end subroutine refpick_cline
 
     subroutine sieve_cline( cline, dir_refpick, dir_optics )
-        type(cmdline), intent(inout)        :: cline
-        class(string), intent(in)           :: dir_refpick
-        class(string), optional, intent(in) :: dir_optics
+        type(cmdline),           intent(inout) :: cline
+        class(string),           intent(in)    :: dir_refpick
+        class(string), optional, intent(in)    :: dir_optics
         call base_cline(cline, 'stream_chain_sieve', 'particle_sieving.simple')
         call cline%set('dir_target',     dir_refpick)
         if( present(dir_optics) ) call cline%set('optics_dir', dir_optics)
@@ -500,9 +500,9 @@ contains
     end subroutine sieve_cline
 
     subroutine pool_cline( cline, dir_sieve, dir_optics )
-        type(cmdline), intent(inout)        :: cline
-        class(string), intent(in)           :: dir_sieve
-        class(string), optional, intent(in) :: dir_optics
+        type(cmdline),           intent(inout) :: cline
+        class(string),           intent(in)    :: dir_sieve
+        class(string), optional, intent(in)    :: dir_optics
         call base_cline(cline, 'stream_chain_pool2D', 'classification_2D.simple')
         call cline%set('dir_target', dir_sieve)
         if( present(dir_optics) ) call cline%set('optics_dir', dir_optics)
@@ -531,8 +531,8 @@ contains
     !! accept the better of the two one-to-one assignments and require the map matched to each
     !! planted truth to clear a small signal floor.
     subroutine assert_multistate_truth( projfile, truth1, truth2, tag )
-        class(string),     intent(in)  :: projfile, truth1, truth2
-        character(len=*),  intent(in)  :: tag
+        class(string),    intent(in) :: projfile, truth1, truth2
+        character(len=*), intent(in) :: tag
         class(sp_project), allocatable :: result
         type(string) :: map, docked, stem, truths(2)
         real         :: corr(2,2), corr_direct, corr_mirrored, eulers(3), shifts(3), smpd
@@ -597,11 +597,11 @@ contains
     subroutine write_truth_volume( fname, state, box )
         class(string), intent(in) :: fname
         integer,       intent(in) :: state, box
-        integer,       parameter  :: NBLOBS = 9
+        integer, parameter   :: NBLOBS = 9
+        real,    allocatable :: rmat(:,:,:)
         type(image) :: vol
-        real, allocatable :: rmat(:,:,:)
-        integer :: i, j, k, iblob
-        real    :: x(3), c, cen(3,NBLOBS), sig(NBLOBS), weight(NBLOBS)
+        integer     :: i, j, k, iblob
+        real        :: x(3), c, cen(3,NBLOBS), sig(NBLOBS), weight(NBLOBS)
         if( state == 1 )then
             cen = reshape([0.,0.,0.,  7.,0.,0.,  -7.,0.,0.,  0.,7.,0.,  0.,-7.,0.,  0.,0.,7.,  0.,0.,-7.,&
                 &12.,8.,-5.,  -11.,9.,6.], [3,NBLOBS])
@@ -636,9 +636,9 @@ contains
     function simulate_particle_stack( vol, oritab, outstk, nptcls ) result( stk )
         class(string), intent(in) :: vol, oritab, outstk
         integer,       intent(in) :: nptcls
+        class(cmdline), allocatable :: cline
         type(string)                       :: stk
         type(commander_simulate_particles) :: xsim
-        class(cmdline), allocatable :: cline
         allocate(cline)
         call cline%set('prg',      'simulate_particles')
         call cline%set('mkdir',    'no')
@@ -717,8 +717,8 @@ contains
     subroutine write_picking_sets( all_stk, dir_refpick, nmics, nptcls_mic, nmics_set, box )
         class(string), intent(in) :: all_stk, dir_refpick
         integer,       intent(in) :: nmics, nptcls_mic, nmics_set, box
-        type(image) :: img
         class(sp_project), allocatable :: set
+        type(image)     :: img
         type(ctfparams) :: ctfvars
         type(string)    :: stk, fname
         integer         :: imic, iset, j, jmic, nsets
@@ -784,9 +784,9 @@ contains
     function reproject_truth( vol, stk, n ) result( stk_abs )
         class(string), intent(in) :: vol, stk
         integer,       intent(in) :: n
+        class(cmdline), allocatable :: cline
         type(string)              :: stk_abs
         type(commander_reproject) :: xreproject
-        class(cmdline), allocatable :: cline
         allocate(cline)
         call cline%set('prg',     'reproject')
         call cline%set('mkdir',   'no')
@@ -805,13 +805,13 @@ contains
     ! @p nmovies movies of @p nframes frames of @p mic_box pixels in @p dir_movies, each with the
     ! particles of @p ptcl_stk under a CTF (defocus varying over the movies) and noise
     subroutine simulate_movies( ptcl_stk, dir_movies, nmovies, mic_box, nframes )
-        class(string),    intent(in) :: ptcl_stk, dir_movies
-        integer,          intent(in) :: nmovies, mic_box, nframes
-        character(len=*), parameter  :: MOVIE_FILE = 'simulate_movie.mrc'
+        class(string), intent(in) :: ptcl_stk, dir_movies
+        integer,       intent(in) :: nmovies, mic_box, nframes
+        character(len=*), parameter   :: MOVIE_FILE = 'simulate_movie.mrc'
+        class(cmdline),   allocatable :: cline
         type(commander_simulate_movie) :: xsim
-        class(cmdline), allocatable :: cline
-        type(string) :: simdir
-        integer      :: i
+        type(string)                   :: simdir
+        integer                        :: i
         allocate(cline)
         simdir = stage_dir(string(CWD_GLOB), 'simulate_movies')
         call enter(simdir)

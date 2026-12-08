@@ -28,24 +28,24 @@ private
 public :: run_pick_positions_window
 
 type :: picking_window
-    type(manual_picker), pointer :: picks => null()
-    type(stack_display), pointer :: disp => null()
-    type(gtkui_display_panel) :: panel
-    type(c_ptr) :: window = c_null_ptr, area = c_null_ptr, status = c_null_ptr, surface = c_null_ptr
+    type(manual_picker), pointer  :: picks    => null()
+    type(stack_display), pointer  :: disp     => null()
+    type(gtkui_display_panel)     :: panel
+    type(c_ptr)                   :: window = c_null_ptr, area = c_null_ptr, status = c_null_ptr, surface = c_null_ptr
     character(len=:), allocatable :: outfile, title
-    integer :: revision = -1
-    logical :: fitted = .false., dragging = .false., panning = .false.
-    real(dp) :: last_pointer(2) = 0._dp, drag_offset(2) = 0._dp
+    integer                       :: revision = -1
+    logical                       :: fitted = .false., dragging = .false., panning = .false.
+    real(dp)                      :: last_pointer(2) = 0._dp, drag_offset(2) = 0._dp
 end type picking_window
 
 contains
 
     subroutine run_pick_positions_window( picks, disp, filename, frame, outfile )
-        type(manual_picker),  target, intent(inout) :: picks
-        type(stack_display),  target, intent(inout) :: disp
-        character(len=*),     intent(in)            :: filename, outfile
-        integer,              intent(in)            :: frame
-        type(picking_window), target                :: w
+        type(manual_picker), target, intent(inout) :: picks
+        type(stack_display), target, intent(inout) :: disp
+        character(len=*),            intent(in)    :: filename, outfile
+        integer,                     intent(in)    :: frame
+        type(picking_window), target :: w
         integer :: status
         w%picks => picks
         w%disp => disp
@@ -123,13 +123,13 @@ contains
     end subroutine on_activate
 
     function on_draw( widget, cr, data ) bind(c, name='pick_positions_on_draw') result( handled )
-        type(c_ptr), value :: widget, cr, data
-        integer(c_int) :: handled
+        type(c_ptr),          value       :: widget, cr, data
         type(picking_window), pointer     :: w
         integer,              allocatable :: gray(:,:)
         real(dp),             allocatable :: xy(:,:)
-        real(dp) :: top(2), bottom(2), corner(2), other(2), factor, half
-        integer  :: dims(2), i
+        integer(c_int) :: handled
+        real(dp)       :: top(2), bottom(2), corner(2), other(2), factor, half
+        integer        :: dims(2), i
         call c_f_pointer(data, w)
         if( .not. w%fitted )then
             call w%picks%fit(int(gtk_widget_get_allocated_width(widget)), int(gtk_widget_get_allocated_height(widget)))
@@ -177,8 +177,8 @@ contains
 
     subroutine refresh( w )
         type(picking_window), intent(inout) :: w
-        real(dp),             allocatable   :: xy(:,:)
-        character(len=:),     allocatable   :: text
+        real(dp),         allocatable :: xy(:,:)
+        character(len=:), allocatable :: text
         integer :: i
         text = int2str(w%picks%count_boxes())//' picks'
         i = w%picks%get_selected()
@@ -191,12 +191,12 @@ contains
     end subroutine refresh
 
     function on_press( widget, event, data ) bind(c, name='pick_positions_on_press') result( handled )
-        type(c_ptr), value :: widget, event, data
+        type(c_ptr),          value       :: widget, event, data
+        type(picking_window), pointer     :: w
+        real(dp),             allocatable :: centres(:,:)
         integer(c_int) :: handled
-        type(picking_window), pointer :: w
-        real(dp) :: screen(2), xy(2)
-        real(dp), allocatable :: centres(:,:)
-        integer :: dims(2)
+        real(dp)       :: screen(2), xy(2)
+        integer        :: dims(2)
         call c_f_pointer(data, w)
         handled = FALSE
         if( .not. gtkui_event_is_press(event) ) return
@@ -222,9 +222,9 @@ contains
     end function on_press
 
     function on_release( widget, event, data ) bind(c, name='pick_positions_on_release') result( handled )
-        type(c_ptr), value :: widget, event, data
-        integer(c_int) :: handled
+        type(c_ptr),          value   :: widget, event, data
         type(picking_window), pointer :: w
+        integer(c_int) :: handled
         call c_f_pointer(data, w)
         if( gtkui_event_button(event) == 1 ) w%dragging = .false.
         if( gtkui_event_button(event) == 3 ) w%panning = .false.
@@ -232,10 +232,10 @@ contains
     end function on_release
 
     function on_motion( widget, event, data ) bind(c, name='pick_positions_on_motion') result( handled )
-        type(c_ptr), value :: widget, event, data
-        integer(c_int) :: handled
+        type(c_ptr),          value   :: widget, event, data
         type(picking_window), pointer :: w
-        real(dp) :: screen(2)
+        integer(c_int) :: handled
+        real(dp)       :: screen(2)
         call c_f_pointer(data, w)
         handled = FALSE
         if( .not. gtkui_event_xy(event, screen(1), screen(2)) ) return
@@ -252,10 +252,10 @@ contains
     end function on_motion
 
     function on_scroll( widget, event, data ) bind(c, name='pick_positions_on_scroll') result( handled )
-        type(c_ptr), value :: widget, event, data
-        integer(c_int) :: handled
+        type(c_ptr),          value   :: widget, event, data
         type(picking_window), pointer :: w
-        real(dp) :: screen(2), dy
+        integer(c_int) :: handled
+        real(dp)       :: screen(2), dy
         call c_f_pointer(data, w)
         handled = FALSE
         if( .not. gtkui_event_xy(event, screen(1), screen(2)) ) return
@@ -266,9 +266,9 @@ contains
     end function on_scroll
 
     function on_key( widget, event, data ) bind(c, name='pick_positions_on_key') result( handled )
-        type(c_ptr), value :: widget, event, data
-        integer(c_int) :: handled
+        type(c_ptr),          value   :: widget, event, data
         type(picking_window), pointer :: w
+        integer(c_int) :: handled
         call c_f_pointer(data, w)
         handled = FALSE
         select case(gtkui_event_keyval(event))
@@ -328,9 +328,9 @@ contains
     end subroutine on_save
 
     function on_close( widget, event, data ) bind(c, name='pick_positions_on_close') result( keep_open )
-        type(c_ptr), value :: widget, event, data
-        integer(c_int) :: keep_open
+        type(c_ptr),          value   :: widget, event, data
         type(picking_window), pointer :: w
+        integer(c_int) :: keep_open
         call c_f_pointer(data, w)
         keep_open = TRUE
         if( save_positions(w) ) keep_open = FALSE

@@ -17,13 +17,13 @@ integer             :: ftexp_transf_kzero       ! index shift for transfer & b-f
 
 type :: ft_expanded
     private
-    complex,     allocatable :: cmat(:,:)           !< Fourier components
-    logical,     allocatable :: bandmsk(:,:)        !< for band-passed correlation
+    complex, allocatable     :: cmat(:,:)           !< Fourier components
+    logical, allocatable     :: bandmsk(:,:)        !< for band-passed correlation
     complex(dp), allocatable :: tmp_cmat12(:,:)     !< temporary matrix for shift search
     real                     :: hp                  !< high-pass limit
     real                     :: lp                  !< low-pass limit
     real                     :: smpd      = 0.      !< sampling distance of originating image
-    real(dp)                 :: sumsq     = 0.d0   !< sum of squares
+    real(dp)                 :: sumsq     = 0.d0    !< sum of squares
     integer                  :: lims(3,2)           !< physical limits for the Fourier transform
     integer                  :: flims(3,2)          !< shifted limits
     integer                  :: ldim(3)   = [1,1,1] !< logical dimension of originating image
@@ -69,12 +69,12 @@ contains
     ! CONSTRUCTORS
 
     subroutine new( self, img, hp, lp, fetch_comps, bfac )
-        class(ft_expanded), intent(inout)        :: self
-        class(image),       intent(inout)        :: img
-        real,               intent(in)           :: hp, lp
-        logical,            intent(in)           :: fetch_comps
-        real,               optional, intent(in) :: bfac
-        real,               allocatable          :: wh(:)
+        class(ft_expanded), intent(inout) :: self
+        class(image),       intent(inout) :: img
+        real,               intent(in)    :: hp, lp
+        logical,            intent(in)    :: fetch_comps
+        real, optional,     intent(in)    :: bfac
+        real, allocatable :: wh(:)
         real    :: lp_nyq, spafreqh,spafreqk,wk
         integer :: h,k,i,hcnt,kcnt,lplim,hplim,sqarg
         logical :: didft, l_bfac
@@ -208,9 +208,9 @@ contains
     ! ARITHMETICS
 
     subroutine add( self, self2add, w )
-        class(ft_expanded), intent(inout)        :: self
-        class(ft_expanded), intent(in)           :: self2add
-        real,               optional, intent(in) :: w
+        class(ft_expanded), intent(inout) :: self
+        class(ft_expanded), intent(in)    :: self2add
+        real, optional,     intent(in)    :: w
         if( present(w) )then
              if( w > 0. )then
                  self%cmat  = self%cmat + self2add%cmat*w
@@ -239,9 +239,9 @@ contains
     end subroutine add2cmat
 
     subroutine subtr( self, self2subtr, w )
-        class(ft_expanded), intent(inout)        :: self
-        class(ft_expanded), intent(in)           :: self2subtr
-        real,               optional, intent(in) :: w
+        class(ft_expanded), intent(inout) :: self
+        class(ft_expanded), intent(in)    :: self2subtr
+        real, optional,     intent(in)    :: w
         real :: ww
         ww = 1.0
         if( present(w) ) ww = w
@@ -620,8 +620,8 @@ contains
     ! TRANSFER MATRIX ROUTINES
 
     subroutine ftexp_transfmat_init( img, lp )
-        class(image), intent(in)           :: img
-        real,         optional, intent(in) :: lp
+        class(image),   intent(in) :: img
+        real, optional, intent(in) :: lp
         real    :: lp_here, shconst(2)
         integer :: h,k,i,hcnt,kcnt
         integer :: ldim(3),flims(3,2),ftexp_transf_flims(3,2)

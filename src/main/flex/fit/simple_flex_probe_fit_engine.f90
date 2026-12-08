@@ -136,10 +136,10 @@ contains
     !! process derives the same list from (box, band, rank), so the reader adds by slot; the list
     !! length travels in the shape and is checked.
     subroutine write_probe_part_kernels( funit, kpk_e, kpk_o, rpk_e, rpk_o, who )
-        integer,          intent(in)              :: funit
-        real,             allocatable, intent(in) :: kpk_e(:,:), kpk_o(:,:)
-        complex,          allocatable, intent(in) :: rpk_e(:,:), rpk_o(:,:)
-        character(len=*), intent(in)              :: who
+        integer,              intent(in) :: funit
+        real, allocatable,    intent(in) :: kpk_e(:,:), kpk_o(:,:)
+        complex, allocatable, intent(in) :: rpk_e(:,:), rpk_o(:,:)
+        character(len=*),     intent(in) :: who
         integer :: io_stat, nkp, nrp
         nkp = 0
         if( allocated(kpk_e) .and. allocated(kpk_o) ) nkp = size(kpk_e,1)
@@ -164,13 +164,13 @@ contains
     !> read one fit's trailing PCG kernel block and ADD it into the packed sums (a part written by a
     !! non-PCG fit carries a zero count; a PCG part folded into a non-PCG reduce is a mismatch)
     subroutine fold_probe_part_kernels( funit, kpk_e, kpk_o, rpk_e, rpk_o, who )
-        integer,          intent(in)                 :: funit
-        real,             allocatable, intent(inout) :: kpk_e(:,:), kpk_o(:,:)
-        complex,          allocatable, intent(inout) :: rpk_e(:,:), rpk_o(:,:)
-        character(len=*), intent(in)                 :: who
-        integer :: io_stat, nkp, nrp, kshape(2)
+        integer,              intent(in)    :: funit
+        real, allocatable,    intent(inout) :: kpk_e(:,:), kpk_o(:,:)
+        complex, allocatable, intent(inout) :: rpk_e(:,:), rpk_o(:,:)
+        character(len=*),     intent(in)    :: who
         real,    allocatable :: gke(:,:), gko(:,:)
         complex, allocatable :: gqe(:,:), gqo(:,:)
+        integer :: io_stat, nkp, nrp, kshape(2)
         read(funit, iostat=io_stat) nkp
         call fileiochk(who//'; PCG kernel count', io_stat)
         if( nkp == 0 )then
@@ -241,8 +241,8 @@ contains
     module subroutine fold_probe_part_fit( funit, part )
         integer,               intent(in)    :: funit
         type(flex_probe_part), intent(inout) :: part
-        real(dp),              allocatable   :: gbuf(:), zbuf(:,:)
-        real(dp),              allocatable   :: msr(:), msm(:,:), msmm(:,:,:), msai(:,:)
+        real(dp), allocatable :: gbuf(:), zbuf(:,:)
+        real(dp), allocatable :: msr(:), msm(:,:), msmm(:,:,:), msai(:,:)
         real(dp) :: nllbuf
         integer  :: io_stat, subhdr(4), q, nz_part
         read(funit, iostat=io_stat) subhdr
@@ -318,11 +318,11 @@ contains
         !! runs once per relaunch; absent (or 0) in shared-memory runs and on the master itself
         integer, optional, intent(in) :: it_glob, niters_glob
         !> file namespace override (merge full-set pass: never clobber fit A's delivery)
-        character(len=*),     optional, intent(in) :: fprefix, meta_fname
-        type(flex_probe_fit), target               :: fits(1)
+        character(len=*), optional, intent(in) :: fprefix, meta_fname
+        type(flex_probe_fit), target      :: fits(1)
+        character(len=:),     allocatable :: pfx_l, meta_l
         type(flex_mean_ref) :: means(1)
-        character(len=:), allocatable :: pfx_l, meta_l
-        integer :: it_glob_l, niters_glob_l
+        integer             :: it_glob_l, niters_glob_l
         pfx_l  = 'flex_pca_pc'
         meta_l = COV_PROBE_META
         if( present(fprefix) )    pfx_l  = trim(fprefix)
@@ -384,8 +384,8 @@ contains
         logical, intent(in) :: l_merge_stash
         !> cross-fit-FSC driver context: the paired master writes paired=1 records every
         !! iteration (the single-fit engine writes none); the ridge is their only consumer
-        type(xfsc_ctx_t) :: xfctx
         character(len=:), allocatable :: xtag
+        type(xfsc_ctx_t)        :: xfctx
         integer                 :: it, it_eff, niters_eff, f, nthr
         logical                 :: l_distr
         integer(timer_int_kind) :: t_it

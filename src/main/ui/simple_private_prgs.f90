@@ -76,8 +76,8 @@ contains
     end function get_n_private_keys_required
 
     function get_private_keys_required( prg ) result( keys_required )
-        character(len=*), intent(in)  :: prg
-        type(string),     allocatable :: keys_required(:)
+        character(len=*), intent(in) :: prg
+        type(string), allocatable :: keys_required(:)
         integer :: iprg, i, nreq
         iprg = 0
         do i=1,n_private_prgs
@@ -96,7 +96,7 @@ contains
     end function get_private_keys_required
 
     subroutine print_private_cmdline( prg )
-        character(len=*),      intent(in)  :: prg
+        character(len=*), intent(in) :: prg
         character(len=KEYLEN), allocatable :: sorted_keys(:)
         integer :: iprg, i, nreq, nopt
         iprg = 0

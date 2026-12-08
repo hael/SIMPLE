@@ -88,9 +88,9 @@ contains
         real,              intent(in) :: smpd
         class(parameters), intent(in) :: params
         class(cmdline),    intent(in) :: cline
-        type(string) :: vol_out
         real, allocatable :: fsc(:), res(:)
-        real :: lp, fsc05, fsc0143
+        type(string) :: vol_out
+        real         :: lp, fsc05, fsc0143
         lp = 0.
         if( cline%defined('lp') )then
             lp = params%lp
@@ -121,12 +121,12 @@ contains
         real,              intent(in) :: smpd
         class(parameters), intent(in) :: params
         class(cmdline),    intent(in) :: cline
+        real, allocatable :: fsc(:)
         type(image)  :: vol, even, odd, mask
         type(string) :: dir, source, stem
-        real, allocatable :: fsc(:)
-        real    :: mskdiam, bfac_rec, bfac, fit_from, fit_to
-        integer :: rec_state, s
-        logical :: l_mask, l_explicit, l_named_final
+        real         :: mskdiam, bfac_rec, bfac, fit_from, fit_to
+        integer      :: rec_state, s
+        logical      :: l_mask, l_explicit, l_named_final
         l_final = .false.
         dir = get_fpath(volume)
         if( .not. dir%is_allocated() ) dir = '.'
@@ -170,26 +170,26 @@ contains
         use simple_halfmap_diagnostics, only: read_support_provenance, spherical_fsc_valid
         use simple_refine3D_provenance, only: refine3D_provenance, REFSET_OK, REFSET_LEGACY, &
             &provenance_file, provenance_pending_file
-        class(string),     intent(in)           :: volume, fsc_file
-        integer,           intent(in)           :: box, state
-        real,              intent(in)           :: smpd
-        class(parameters), intent(inout)        :: params
-        class(cmdline),    intent(in)           :: cline
-        logical,           intent(in)           :: build_nu
-        class(string),     optional, intent(in) :: output_stem
-        character(len=*),  optional, intent(in) :: live_mask_kind
-        logical,           optional, intent(in) :: iterative, write_lp
+        class(string),              intent(in)    :: volume, fsc_file
+        integer,                    intent(in)    :: box, state
+        real,                       intent(in)    :: smpd
+        class(parameters),          intent(inout) :: params
+        class(cmdline),             intent(in)    :: cline
+        logical,                    intent(in)    :: build_nu
+        class(string), optional,    intent(in)    :: output_stem
+        character(len=*), optional, intent(in)    :: live_mask_kind
+        logical, optional,          intent(in)    :: iterative, write_lp
+        real, allocatable :: fsc(:), res(:)
         type(refine3D_provenance) :: record
         type(string)              :: stem, fe, fo, curve_file, recorded_fsc, maskfile, source, iter_prefix, anchor, canonical
         type(image)               :: shipped, even, odd, avg, mask, skirt
         type(image_msk)           :: envelope
-        real, allocatable :: fsc(:), res(:)
-        real                  :: cutoff, fsc05, bfac
-        integer               :: status, generation, current_density, dims(3)
-        logical               :: volume_exists, grid_ok, need_envelope, explicit_bfac
-        logical               :: constrained, found, verified, ml, pair, use_nu, mirror, hard, base_map, atomic
-        character(len=16)     :: solve_kind, mask_kind, support
-        character(len=STDLEN) :: message
+        real                      :: cutoff, fsc05, bfac
+        integer                   :: status, generation, current_density, dims(3)
+        logical                   :: volume_exists, grid_ok, need_envelope, explicit_bfac
+        logical                   :: constrained, found, verified, ml, pair, use_nu, mirror, hard, base_map, atomic
+        character(len=16)         :: solve_kind, mask_kind, support
+        character(len=STDLEN)     :: message
         call state_mask_is_compatible(volume,box,smpd,volume_exists,grid_ok)
         if( .not. grid_ok ) THROW_HARD('missing or incompatible postprocess input '//volume%to_char())
         stem = basename(volume)
@@ -350,7 +350,7 @@ contains
         subroutine load_window(name,window)
             class(string), intent(in)    :: name
             type(image),   intent(inout) :: window
-            real(c_float), pointer       :: w(:,:,:)
+            real(c_float), pointer :: w(:,:,:)
             if( .not. compatible_half(name) ) THROW_HARD('missing or incompatible display support '//name%to_char())
             call window%new(dims,smpd)
             call window%read(name)

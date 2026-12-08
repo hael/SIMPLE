@@ -50,11 +50,11 @@ contains
 
     subroutine test_round_trip()
         class(sp_project), allocatable :: project
+        integer,           allocatable :: pinds(:), routes(:), ncands(:), cands(:,:)
+        character(len=:),  allocatable :: msg
         type(class_candidates) :: pub, back
-        integer,          allocatable :: pinds(:), routes(:), ncands(:), cands(:,:)
-        character(len=:), allocatable :: msg
-        integer :: got(KMAX), n, i, status
-        logical :: l_same, l_unseeded
+        integer                :: got(KMAX), n, i, status
+        logical                :: l_same, l_unseeded
         write(*,'(A)') 'test_round_trip'
         allocate(project)
         call make_project(project, 'cands_particles')
@@ -91,12 +91,12 @@ contains
         integer,           parameter   :: RANGES(2,NPARTS) = reshape([1,2, 3,7, 8,NP], [2,NPARTS])
         character(len=*),  parameter   :: FNAME_PARTS      = 'class_candidates_test_cands_parts.bin'
         class(sp_project), allocatable :: project
+        integer,           allocatable :: pinds(:), routes(:), ncands(:), cands(:,:)
+        logical,           allocatable :: in_part(:)
+        integer,           allocatable :: cols(:)
         type(class_candidates) :: pub
         type(string)           :: part_fnames(NPARTS)
-        integer, allocatable :: pinds(:), routes(:), ncands(:), cands(:,:)
-        logical, allocatable :: in_part(:)
-        integer, allocatable :: cols(:)
-        integer :: ipart, i
+        integer                :: ipart, i
         write(*,'(A)') 'test_parts'
         allocate(project)
         call make_project(project, 'cands_particles')
@@ -121,10 +121,10 @@ contains
 
     subroutine test_refusals()
         class(sp_project), allocatable :: project, other
+        integer,           allocatable :: pinds(:), routes(:), ncands(:), cands(:,:)
+        character(len=:),  allocatable :: msg
         type(class_candidates) :: pub, back
-        integer,          allocatable :: pinds(:), routes(:), ncands(:), cands(:,:)
-        character(len=:), allocatable :: msg
-        integer :: status, u
+        integer                :: status, u
         write(*,'(A)') 'test_refusals'
         allocate(project, other)
         ! no artifact registered

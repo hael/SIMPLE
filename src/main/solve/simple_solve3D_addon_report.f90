@@ -29,7 +29,7 @@ type :: state_record
     real                       :: res05_base   = 0., res0143_base = 0., res05_union = 0., res0143_union = 0., fsc_gain = 0.
     real                       :: lp_corr      = 0., corr = 0., dock_angle = 0., dock_shift = 0., dock_corr = 0.
     real                       :: res05_cohort = 0., res0143_cohort = 0., corr_cohort = 0.
-    character(len=VERDICT_LEN) :: verdict      = V_NONE
+    character(len=VERDICT_LEN) :: verdict = V_NONE
 end type state_record
 
 type :: stage_record
@@ -146,7 +146,7 @@ contains
         class(solve3D_addon_report), intent(inout) :: self
         integer,                     intent(in)    :: s
         class(string),               intent(in)    :: base_fname, union_fname
-        real,                        allocatable   :: fsc(:), res(:)
+        real, allocatable :: fsc(:), res(:)
         logical :: ok
         call self%check_state(s)
         associate( st => self%states(s) )
@@ -164,7 +164,7 @@ contains
         class(solve3D_addon_report), intent(inout) :: self
         integer,                     intent(in)    :: s
         class(string),               intent(in)    :: base_fname, cohort_fname
-        real,                        allocatable   :: fsc(:), res(:)
+        real, allocatable :: fsc(:), res(:)
         logical :: ok
         call self%check_state(s)
         associate( st => self%states(s) )
@@ -224,7 +224,7 @@ contains
 
     subroutine print( self )
         class(solve3D_addon_report), intent(in) :: self
-        character(len=*),            parameter  :: PFX = '>>> SOLVE3D_ADDON REPORT '
+        character(len=*), parameter :: PFX = '>>> SOLVE3D_ADDON REPORT '
         integer :: i, s
         do i = 1, self%nstages
             associate( sg => self%stages(i) )

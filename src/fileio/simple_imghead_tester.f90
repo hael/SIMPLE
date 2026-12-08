@@ -47,11 +47,11 @@ contains
 
     ! write a header, check the file holds exactly the header, read it back into a fresh object
     subroutine test_spider_roundtrip()
-        integer, parameter :: LDIMS(3,3) = reshape([32,32,1, 120,120,1, 32,32,32], [3,3])
+        integer,          parameter   :: LDIMS(3,3) = reshape([32,32,1, 120,120,1, 32,32,32], [3,3])
+        character(len=:), allocatable :: tag
         type(SpiImgHead) :: hed, back
         integer(kind=8)  :: fsize
         integer          :: i, funit, ios, maxim
-        character(len=:), allocatable :: tag
         write(*,'(A)') 'test_spider_roundtrip'
         do i = 1,3
             tag   = 'SPIDER '//int2str(LDIMS(1,i))//'x'//int2str(LDIMS(2,i))//'x'//int2str(LDIMS(3,i))//': '

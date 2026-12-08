@@ -31,7 +31,7 @@ type :: pftc_shsrch_grad
     private
     type(opt_spec)            :: ospec                                    !< optimizer specification object
     class(optimizer), pointer :: opt_obj                  => null()       !< optimizer object
-    class(builder),   pointer :: b_ptr                    => null()       !< pointer to polarft_calc object for cost function evaluations
+    class(builder), pointer   :: b_ptr                    => null()       !< pointer to polarft_calc object for cost function evaluations
     integer                   :: reference                = 0             !< reference pft
     integer                   :: particle                 = 0             !< particle pft
     integer                   :: nrots                    = 0             !< # rotations
@@ -56,33 +56,33 @@ type :: pftc_shsrch_grad
     integer(int64)            :: profile_minimize_calls   = 0_int64       !< calls of minimize
     integer(int64)            :: profile_disk_rejects     = 0_int64       !< refinements the disk bound sent back to their seed
     ! the discrete-angle callback: its calls, the rotation changes, and the 'lm' re-evaluations at a changed rotation
-    integer(int64)            :: profile_callbacks       = 0_int64
-    integer(int64)            :: profile_angle_changes   = 0_int64
-    integer(int64)            :: profile_reevals         = 0_int64
-    logical                   :: reeval_pending          = .false. !< a rotation change awaits its evaluation at reeval_x
-    real(dp)                  :: reeval_x(2)             = 0.d0
+    integer(int64) :: profile_callbacks     = 0_int64
+    integer(int64) :: profile_angle_changes = 0_int64
+    integer(int64) :: profile_reevals       = 0_int64
+    logical        :: reeval_pending        = .false. !< a rotation change awaits its evaluation at reeval_x
+    real(dp)       :: reeval_x(2)           = 0.d0
     ! the cost split of the searches: the all-rotation scans of objfun_vals and the optimiser's seconds
-    integer(int64)            :: profile_scans(2)        = 0_int64 !< (1) all, (2) those the optimiser's callback asks for
-    real(dp)                  :: profile_secs(3)         = 0.d0    !< (1) the scans, (2) the callback's, (3) the optimiser with them
-    logical                   :: in_solver               = .false. !< the optimiser is running
+    integer(int64) :: profile_scans(2) = 0_int64 !< (1) all, (2) those the optimiser's callback asks for
+    real(dp)       :: profile_secs(3)  = 0.d0    !< (1) the scans, (2) the callback's, (3) the optimiser with them
+    logical        :: in_solver        = .false. !< the optimiser is running
     ! quadratic step from the coarse grid (the multi-state probabilistic table)
-    logical                   :: grid_fit                    = .false. !< quadratic step from the coarse grid before the alternations
-    real,         allocatable :: grid_corrs(:,:)                       !< objective of every grid point over all rotations (nrots, points)
-    integer                   :: grid_ix_star                = 0       !< grid point of the lowest cost, x index
-    integer                   :: grid_iy_star                = 0       !< grid point of the lowest cost, y index
-    integer(int64)            :: profile_fit(0:FIT_NREASONS) = 0_int64 !< (0) fits kept, (1:5) fallbacks per FIT_* reason
+    logical           :: grid_fit                    = .false. !< quadratic step from the coarse grid before the alternations
+    real, allocatable :: grid_corrs(:,:)                       !< objective of every grid point over all rotations (nrots, points)
+    integer           :: grid_ix_star                = 0       !< grid point of the lowest cost, x index
+    integer           :: grid_iy_star                = 0       !< grid point of the lowest cost, y index
+    integer(int64)    :: profile_fit(0:FIT_NREASONS) = 0_int64 !< (0) fits kept, (1:5) fallbacks per FIT_* reason
     ! particle-frame coarse grid (the multi-state probabilistic table)
-    logical                   :: grid_ptcl           = .false. !< the grid is the lattice of particle-frame shifts, scored from a bank
-    complex(sp),  allocatable :: grid_bank(:,:,:)              !< shifted particle banks (2nk, pftsz+1, lattice points + 1 scratch)
-    integer                   :: grid_bank_ptcl      = 0       !< particle the bank was built for (0: none)
-    real(dp)                  :: grid_u_star(2)      = 0.d0    !< lattice shift of the grid minimum
-    integer(int64)            :: profile_bank_builds = 0_int64 !< shifted particle memos built
+    logical                  :: grid_ptcl           = .false. !< the grid is the lattice of particle-frame shifts, scored from a bank
+    complex(sp), allocatable :: grid_bank(:,:,:)              !< shifted particle banks (2nk, pftsz+1, lattice points + 1 scratch)
+    integer                  :: grid_bank_ptcl      = 0       !< particle the bank was built for (0: none)
+    real(dp)                 :: grid_u_star(2)      = 0.d0    !< lattice shift of the grid minimum
+    integer(int64)           :: profile_bank_builds = 0_int64 !< shifted particle memos built
     ! the last all-rotation objective of minimize and its shift: L-BFGS-B's callback scores every accepted point and
     ! minimize scores the point it ends on, the same vector when the shifts are bitwise equal
-    real,         allocatable :: vals_cache(:)
-    real                      :: vals_cache_xy(2) = 0.
-    logical                   :: vals_cache_on    = .false. !< only within minimize: the pftc may change between calls
-    logical                   :: vals_cache_valid = .false.
+    real, allocatable :: vals_cache(:)
+    real              :: vals_cache_xy(2) = 0.
+    logical           :: vals_cache_on    = .false. !< only within minimize: the pftc may change between calls
+    logical           :: vals_cache_valid = .false.
     ! the shift prior (shift_prior=yes, the probability tables): a Gaussian on the displacement of the STORED shift
     ! from the start of the minimisation, folded into the objective as the factor exp(-prior_w |u - u0|^2) on the
     ! correlation exp(-L), so the search and the row hold the MAP loss L + |u - u0|^2 / (2 sigma^2 T);
@@ -96,9 +96,9 @@ type :: pftc_shsrch_grad
     ! the start x itself, which held only at the start's rotation: with a nonzero seed a rotation change moved
     ! the stored shift unpenalised.) The joint route (the refinement of the committed pose) adds the same term to
     ! its raw Euclidean loss with the centre at its continuous angle; cc has no loss scale for it
-    real(dp)                  :: prior_w          = 0.d0
-    real(dp)                  :: prior_u0(2)      = 0.d0 !< the centre: the start as a stored (particle-frame) shift
-    real(dp),     allocatable :: rot_cs(:,:)             !< cos and sin of every grid rotation (2, nrots): R(irot) u0
+    real(dp)              :: prior_w     = 0.d0
+    real(dp)              :: prior_u0(2) = 0.d0 !< the centre: the start as a stored (particle-frame) shift
+    real(dp), allocatable :: rot_cs(:,:)        !< cos and sin of every grid rotation (2, nrots): R(irot) u0
 contains
     procedure          :: new_alternating      => grad_shsrch_new_alternating
     procedure          :: new_fixed            => grad_shsrch_new_fixed
@@ -138,10 +138,10 @@ interface
     !> the 'lm' callback's objective, gradient and curvature at vec (shift mode at grid rotation irot), for the
     !! testers' curvature oracles (submodule simple_pftc_shsrch_grad_tester, built only with BUILD_TESTS=ON)
     module subroutine shsrch_lm_terms( srch, vec, f, grad, curv, irot )
-        class(pftc_shsrch_grad), intent(inout)        :: srch
-        real(dp),                intent(inout)        :: vec(:)
-        real(dp),                intent(out)          :: f, grad(:), curv(:,:)
-        integer,                 optional, intent(in) :: irot
+        class(pftc_shsrch_grad), intent(inout) :: srch
+        real(dp),                intent(inout) :: vec(:)
+        real(dp),                intent(out)   :: f, grad(:), curv(:,:)
+        integer, optional,       intent(in)    :: irot
     end subroutine shsrch_lm_terms
 
     !> the discrete-angle callback's profile: calls, rotation changes and evaluations at a changed rotation's point
@@ -154,41 +154,41 @@ end interface
 contains
 
     subroutine grad_shsrch_new_alternating( self, build, lims, lims_init, maxits, coarse_init, grid_fit, grid_ptcl, solver )
-        class(pftc_shsrch_grad), intent(inout)        :: self
-        class(builder),          target, intent(in)   :: build
-        real,                    intent(in)           :: lims(:,:)
-        real,                    optional, intent(in) :: lims_init(:,:)
-        integer,                 optional, intent(in) :: maxits
-        logical,                 optional, intent(in) :: coarse_init
-        logical,                 optional, intent(in) :: grid_fit  !< quadratic step from the coarse grid, needs coarse_init
-        logical,                 optional, intent(in) :: grid_ptcl !< particle-frame coarse grid, needs coarse_init
-        character(len=*),        optional, intent(in) :: solver    !< testers only: 'lbfgsb' or 'lm'
+        class(pftc_shsrch_grad),    intent(inout) :: self
+        class(builder), target,     intent(in)    :: build
+        real,                       intent(in)    :: lims(:,:)
+        real, optional,             intent(in)    :: lims_init(:,:)
+        integer, optional,          intent(in)    :: maxits
+        logical, optional,          intent(in)    :: coarse_init
+        logical, optional,          intent(in)    :: grid_fit  !< quadratic step from the coarse grid, needs coarse_init
+        logical, optional,          intent(in)    :: grid_ptcl !< particle-frame coarse grid, needs coarse_init
+        character(len=*), optional, intent(in)    :: solver    !< testers only: 'lbfgsb' or 'lm'
         call grad_shsrch_new_mode(self, build, lims, lims_init, maxits, .true., coarse_init, grid_fit, grid_ptcl, solver)
     end subroutine grad_shsrch_new_alternating
 
     subroutine grad_shsrch_new_fixed( self, build, lims, lims_init, maxits, coarse_init, solver )
-        class(pftc_shsrch_grad), intent(inout)        :: self
-        class(builder),          target, intent(in)   :: build
-        real,                    intent(in)           :: lims(:,:)
-        real,                    optional, intent(in) :: lims_init(:,:)
-        integer,                 optional, intent(in) :: maxits
-        logical,                 optional, intent(in) :: coarse_init
-        character(len=*),        optional, intent(in) :: solver !< testers only: 'lbfgsb' or 'lm'
+        class(pftc_shsrch_grad),    intent(inout) :: self
+        class(builder), target,     intent(in)    :: build
+        real,                       intent(in)    :: lims(:,:)
+        real, optional,             intent(in)    :: lims_init(:,:)
+        integer, optional,          intent(in)    :: maxits
+        logical, optional,          intent(in)    :: coarse_init
+        character(len=*), optional, intent(in)    :: solver !< testers only: 'lbfgsb' or 'lm'
         call grad_shsrch_new_mode(self, build, lims, lims_init, maxits, .false., coarse_init, solver=solver)
     end subroutine grad_shsrch_new_fixed
 
     subroutine grad_shsrch_new_mode( self, build, lims, lims_init, maxits, opt_angle, coarse_init, grid_fit, grid_ptcl, solver )
         use simple_opt_factory, only: opt_factory
-        class(pftc_shsrch_grad), intent(inout)        :: self           !< instance
-        class(builder),          target, intent(in)   :: build          !< builder object for pftc access
-        real,                    intent(in)           :: lims(:,:)      !< limits for barrier constraint
-        real,                    optional, intent(in) :: lims_init(:,:) !< limits for simplex initialisation by randomised bounds
-        integer,                 optional, intent(in) :: maxits         !< maximum iterations
-        logical,                 intent(in)           :: opt_angle      !< alternate discrete in-plane and shift optimization
-        logical,                 optional, intent(in) :: coarse_init    !< coarse inital search
-        logical,                 optional, intent(in) :: grid_fit       !< quadratic step from the coarse grid
-        logical,                 optional, intent(in) :: grid_ptcl      !< particle-frame coarse grid
-        character(len=*),        optional, intent(in) :: solver         !< 'lbfgsb' (default, SHSRCH_SOLVER) or 'lm'
+        class(pftc_shsrch_grad),    intent(inout) :: self           !< instance
+        class(builder), target,     intent(in)    :: build          !< builder object for pftc access
+        real,                       intent(in)    :: lims(:,:)      !< limits for barrier constraint
+        real, optional,             intent(in)    :: lims_init(:,:) !< limits for simplex initialisation by randomised bounds
+        integer, optional,          intent(in)    :: maxits         !< maximum iterations
+        logical,                    intent(in)    :: opt_angle      !< alternate discrete in-plane and shift optimization
+        logical, optional,          intent(in)    :: coarse_init    !< coarse inital search
+        logical, optional,          intent(in)    :: grid_fit       !< quadratic step from the coarse grid
+        logical, optional,          intent(in)    :: grid_ptcl      !< particle-frame coarse grid
+        character(len=*), optional, intent(in)    :: solver         !< 'lbfgsb' (default, SHSRCH_SOLVER) or 'lm'
         type(opt_factory) :: opt_fact
         integer           :: kfromto(2)
         call self%kill
@@ -235,11 +235,11 @@ contains
 
     subroutine grad_shsrch_new_joint( self, build, lims, maxits, solver )
         use simple_opt_factory, only: opt_factory
-        class(pftc_shsrch_grad), intent(inout)        :: self
-        class(builder),          target, intent(in)   :: build
-        real,                    intent(in)           :: lims(3,2)
-        integer,                 intent(in)           :: maxits
-        character(len=*),        optional, intent(in) :: solver !< testers only: 'lbfgsb' or 'lm'
+        class(pftc_shsrch_grad),    intent(inout) :: self
+        class(builder), target,     intent(in)    :: build
+        real,                       intent(in)    :: lims(3,2)
+        integer,                    intent(in)    :: maxits
+        character(len=*), optional, intent(in)    :: solver !< testers only: 'lbfgsb' or 'lm'
         type(opt_factory) :: opt_fact
         call self%kill
         self%solver = SHSRCH_JOINT_SOLVER
@@ -270,11 +270,11 @@ contains
     !! 'lbfgsb' or 'lm' (cont_view). The caller sets the drawn reference (pcont%set_view_ref) before minimize_joint.
     subroutine grad_shsrch_new_joint_view( self, build, lims, maxits, solver )
         use simple_opt_factory, only: opt_factory
-        class(pftc_shsrch_grad), intent(inout)      :: self
-        class(builder),          target, intent(in) :: build
-        real,                    intent(in)         :: lims(5,2)
-        integer,                 intent(in)         :: maxits
-        character(len=*),        intent(in)         :: solver
+        class(pftc_shsrch_grad), intent(inout) :: self
+        class(builder), target,  intent(in)    :: build
+        real,                    intent(in)    :: lims(5,2)
+        integer,                 intent(in)    :: maxits
+        character(len=*),        intent(in)    :: solver
         type(opt_factory) :: opt_fact
         call self%kill
         self%solver = solver
@@ -318,13 +318,13 @@ contains
     !! the scan at the origin: the dense table's map path holds it from the block kernel (score_block_posterior's
     !! dmins). The shift prior is centred at the stored shift, so its factor there is one.
     subroutine minimize_in_cell( self, irot, xy_cell, step, cxy, l_cont_refined, disk_radius, origin_corr )
-        class(pftc_shsrch_grad), intent(inout)        :: self
-        integer,                 intent(inout)        :: irot
-        real,                    intent(in)           :: xy_cell(2), step
-        real,                    intent(out)          :: cxy(3)
-        logical,                 intent(out)          :: l_cont_refined
-        real,                    optional, intent(in) :: disk_radius !< positive: bound the increment from the stored shift
-        real,                    optional, intent(in) :: origin_corr !< the stored shift's best over the rotations
+        class(pftc_shsrch_grad), intent(inout) :: self
+        integer,                 intent(inout) :: irot
+        real,                    intent(in)    :: xy_cell(2), step
+        real,                    intent(out)   :: cxy(3)
+        logical,                 intent(out)   :: l_cont_refined
+        real, optional,          intent(in)    :: disk_radius !< positive: bound the increment from the stored shift
+        real, optional,          intent(in)    :: origin_corr !< the stored shift's best over the rotations
         real :: lims_orig(2,2), lims_box(2,2), corrs(self%nrots)
         if( self%search_mode /= SHSRCH_SHIFT ) THROW_HARD('the cell refinement needs a shift search object; minimize_in_cell')
         lims_orig     = self%ospec%limits(1:2,1:2)
@@ -357,7 +357,7 @@ contains
 
     !> A disk constrains the increment in either rotated frame; absent or zero retains rectangular windows.
     pure logical function shift_inside_disk( xy, radius ) result( inside )
-        real, intent(in)           :: xy(2)
+        real,           intent(in) :: xy(2)
         real, optional, intent(in) :: radius
         real(dp) :: bound
         inside = .true.
@@ -372,9 +372,9 @@ contains
     !> A shift within rel_tol of the disk's diameter from its rim, or beyond it, is pinned by the disk as a box bound
     !! pins a coordinate; absent or zero radius pins nothing.
     pure logical function shift_pinned_at_disk( xy, radius, rel_tol ) result( pinned )
-        real,     intent(in)           :: xy(2)
-        real,     optional, intent(in) :: radius
-        real(dp), intent(in)           :: rel_tol
+        real,           intent(in) :: xy(2)
+        real, optional, intent(in) :: radius
+        real(dp),       intent(in) :: rel_tol
         pinned = .false.
         if( .not. present(radius) ) return
         if( radius <= 0. ) return
@@ -512,10 +512,10 @@ contains
     !> The view mode's cost at vec = (shift x, shift y, rotation index, tilt x, tilt y): build%pcont's raw Euclidean
     !! loss with the joint mode's shift prior (prior_centre_angle), its gradient and optionally its Gauss-Newton matrix
     subroutine joint_view_terms( self, vec, cost, grad, curv )
-        class(pftc_shsrch_grad), intent(inout)         :: self
-        real(dp),                intent(in)            :: vec(5)
-        real(dp),                intent(out)           :: cost, grad(5)
-        real(dp),                optional, intent(out) :: curv(5,5)
+        class(pftc_shsrch_grad), intent(inout) :: self
+        real(dp),                intent(in)    :: vec(5)
+        real(dp),                intent(out)   :: cost, grad(5)
+        real(dp), optional,      intent(out)   :: curv(5,5)
         real(dp) :: c0(2), dc0(2), d(2), dang, jprior(2,5)
         call self%b_ptr%pcont%eval(self%particle, vec, cost, grad, curv)
         if( self%prior_w > 0.d0 )then
@@ -831,11 +831,11 @@ contains
 
     !> minimisation routine
     function grad_shsrch_minimize( self, irot, sh_rot, xy_in, prior_origin ) result( cxy )
-        class(pftc_shsrch_grad), intent(inout)        :: self
-        integer,                 intent(inout)        :: irot
-        logical,                 optional, intent(in) :: sh_rot
-        real,                    optional, intent(in) :: xy_in(2)
-        logical,                 optional, intent(in) :: prior_origin !< the prior centred at the stored shift, not the start
+        class(pftc_shsrch_grad), intent(inout) :: self
+        integer,                 intent(inout) :: irot
+        logical, optional,       intent(in)    :: sh_rot
+        real, optional,          intent(in)    :: xy_in(2)
+        logical, optional,       intent(in)    :: prior_origin !< the prior centred at the stored shift, not the start
         real     :: corrs(self%nrots), rotmat(2,2), cxy(3), lowest_shift(2), lowest_cost
         real(dp) :: init_xy(2), lowest_cost_overall, coarse_cost
         integer  :: loc, i, lowest_rot, init_rot
@@ -963,17 +963,17 @@ contains
     !! seed cell re-scored at xy_in (irot never 0, always committable); evaluation_valid/improved say which.
     function grad_shsrch_minimize_joint( self, irot, xy_in, sh_rot, rotind_frac, &
             &evaluation_valid, improved, initial_cost_out, irot_in, xsol, rotind_seed, disk_radius ) result(cxy)
-        class(pftc_shsrch_grad), intent(inout)         :: self
-        integer,                 intent(out)           :: irot
-        real,                    intent(in)            :: xy_in(2)
-        logical,                 intent(in)            :: sh_rot
-        real(dp),                intent(out)           :: rotind_frac
-        logical,                 optional, intent(out) :: evaluation_valid, improved
-        real(dp),                optional, intent(out) :: initial_cost_out
-        integer,                 intent(in)            :: irot_in
-        real(dp),                optional, intent(out) :: xsol(:)     !< the result's point: the solution when improved, else the seed (shift in the reference frame, rotation index[, tilts])
-        real,                    optional, intent(in)  :: rotind_seed !< geometric proposal's exact stored in-plane coordinate
-        real,                    optional, intent(in)  :: disk_radius !< positive: a solution pinned at this disk about the stored shift is not an improvement
+        class(pftc_shsrch_grad), intent(inout) :: self
+        integer,                 intent(out)   :: irot
+        real,                    intent(in)    :: xy_in(2)
+        logical,                 intent(in)    :: sh_rot
+        real(dp),                intent(out)   :: rotind_frac
+        logical, optional,       intent(out)   :: evaluation_valid, improved
+        real(dp), optional,      intent(out)   :: initial_cost_out
+        integer,                 intent(in)    :: irot_in
+        real(dp), optional,      intent(out)   :: xsol(:)     !< the result's point: the solution when improved, else the seed (shift in the reference frame, rotation index[, tilts])
+        real, optional,          intent(in)    :: rotind_seed !< geometric proposal's exact stored in-plane coordinate
+        real, optional,          intent(in)    :: disk_radius !< positive: a solution pinned at this disk about the stored shift is not an improvement
         ! a final cost this far outside its physical range is a series artifact: invalid solve
         real(dp), parameter :: JOINT_NEG_COST_TOL = 1.d-2
         ! a gain must be material, not solver noise

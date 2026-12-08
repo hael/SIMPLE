@@ -26,8 +26,8 @@ contains
     subroutine build_covariance_state_weights( latent, nkern, axis, min_neff, states, macro_in, equal_occ )
         type(flex_latent),    intent(in)    :: latent !< z, precision and (when allocated) comp_rho
         type(flex_state_set), intent(inout) :: states !< nstates in: the requested count; weights, targets, bandwidths, neff, labels, kdist, kfloor out
+        integer,              intent(in)    :: nkern, axis, min_neff
         integer :: nptcls, ncomp, nstates
-        integer, intent(in) :: nkern, axis, min_neff
         ! macro-cluster label per particle from the latent deconvolution's mixture; replaces GMM AUTO's discovery fit
         integer, optional, intent(in) :: macro_in(:)
         ! per-particle viewing AXIS; only needed for the GMM's orientation-coverage term
@@ -324,7 +324,7 @@ contains
         type(flex_state_set), intent(in)  :: states
         integer,              intent(in)  :: nbins
         real(dp),             intent(out) :: bins(nbins,states%nstates)
-        real,                 allocatable :: sorted(:)
+        real, allocatable :: sorted(:)
         real(dp) :: b_lo, b_hi, t
         integer  :: state, ib, p95, nptcls
         nptcls = size(states%kdist,1)

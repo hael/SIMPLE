@@ -38,10 +38,10 @@ contains
   ! data2 is optional; omitting it zeros the secondary trace.
   ! All supplied arrays must be the same length and must not exceed MAX_TIMEPLOT_POINTS.
   subroutine set( self, name, labels, data, data2 )
-    class(gui_metadata_timeplot), intent(inout)                     :: self
-    type(string),                 intent(in)                        :: name
-    real,                         allocatable, intent(in)           :: labels(:), data(:)
-    real,                         allocatable, intent(in), optional :: data2(:)
+    class(gui_metadata_timeplot), intent(inout)        :: self
+    type(string),                 intent(in)           :: name
+    real, allocatable,            intent(in)           :: labels(:), data(:)
+    real, allocatable,            intent(in), optional :: data2(:)
     if( .not.self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
     if( size(labels) /= size(data) ) THROW_HARD('labels and data differ in size')
     if( size(labels) > size(self%labels) ) THROW_HARD('labels exceeds maximum timeplot size')
@@ -63,9 +63,9 @@ contains
 
   ! Return the plot name, labels, and both data traces; result is .true. if assigned.
   function get( self, name, labels, data, data2 ) result( l_assigned )
-    class(gui_metadata_timeplot), intent(in)               :: self
-    type(string),                 intent(out)              :: name
-    real,                         allocatable, intent(out) :: labels(:), data(:), data2(:)
+    class(gui_metadata_timeplot), intent(in)  :: self
+    type(string),                 intent(out) :: name
+    real, allocatable,            intent(out) :: labels(:), data(:), data2(:)
     logical :: l_assigned
     if( .not.self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
     l_assigned = self%l_assigned
@@ -82,9 +82,9 @@ contains
   ! Returns a null pointer when the object has not been assigned.
   function jsonise_override( self ) result( json_ptr )
     class(gui_metadata_timeplot), intent(in) :: self
-    type(json_core) :: json
     type(json_value), pointer :: json_ptr, json_labels_ptr, json_data_ptr, json_data2_ptr
-    integer :: i
+    type(json_core) :: json
+    integer         :: i
     if( .not.self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
     if( .not.self%l_assigned ) then
       nullify(json_ptr)

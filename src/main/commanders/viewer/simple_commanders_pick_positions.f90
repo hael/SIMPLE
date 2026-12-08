@@ -28,11 +28,11 @@ contains
         use simple_jiffys,                only: simple_end
         class(commander_pick_positions), intent(inout) :: self
         class(cmdline),                  intent(inout) :: cline
-        class(parameters),               allocatable   :: params
+        class(parameters),   allocatable :: params
+        type(stack_display), target      :: disp
+        type(manual_picker), target      :: picks
         type(image) :: imgs(1)
-        type(stack_display), target :: disp
-        type(manual_picker), target :: picks
-        integer :: dims(3), nframes, frame
+        integer     :: dims(3), nframes, frame
         if( cline%defined('box') ) THROW_HARD('pick_positions: choose the box size with the slider, not box=')
         call cline%set('mkdir', 'no')
         if( .not. cline%defined('fromf') ) call cline%set('fromf', 0)

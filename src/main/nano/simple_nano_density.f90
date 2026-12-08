@@ -77,9 +77,9 @@ type :: transfer_kernels
     logical           :: l_plain = .true.
     integer           :: ntr     = 0, nb = 0
     real              :: dr      = 0., ds = 0., lnb0 = 0., dlnb = 0.
-    real, allocatable :: tsh(:)                    ! T at the shells
-    real, allocatable :: htab(:,:), dhtab(:,:)     ! (0:ntr, nb): h and dh/d ln B
-    real, allocatable :: reach(:)                  ! (nb): radius (A) beyond which |K_T| < REACH_FRAC of its peak
+    real, allocatable :: tsh(:)                ! T at the shells
+    real, allocatable :: htab(:,:), dhtab(:,:) ! (0:ntr, nb): h and dh/d ln B
+    real, allocatable :: reach(:)              ! (nb): radius (A) beyond which |K_T| < REACH_FRAC of its peak
 contains
     procedure          :: new  => new_kernels
     procedure, private :: is_plain
@@ -103,21 +103,21 @@ type :: nano_density
     integer                :: n_held          = 0                   ! shells held by the measurement
     integer                :: n_rounds        = 0, round_kept = 0   ! rounds of the transfer taken, the one kept
     logical                :: l_rounds_capped = .false.             ! the rounds reached NROUNDS_MAX still improving
-    real,    allocatable   :: round_fields(:,:)                     ! (NROUND_FIELDS, n_rounds)
-    real,    allocatable   :: round_t(:,:)                          ! (shells, n_rounds): the curve each round held
-    real,    allocatable   :: t_meas(:), t_smooth(:), pow_s(:)      ! the transfer per shell: measured, smoothed; |F_S|**2
-    real,    allocatable   :: t_report(:)                           ! the report's measurement on the final model, smoothed
-    real,    allocatable   :: tfilt(:,:,:)                          ! 1 - T at every coefficient of the halo's transform
+    real, allocatable      :: round_fields(:,:)                     ! (NROUND_FIELDS, n_rounds)
+    real, allocatable      :: round_t(:,:)                          ! (shells, n_rounds): the curve each round held
+    real, allocatable      :: t_meas(:), t_smooth(:), pow_s(:)      ! the transfer per shell: measured, smoothed; |F_S|**2
+    real, allocatable      :: t_report(:)                           ! the report's measurement on the final model, smoothed
+    real, allocatable      :: tfilt(:,:,:)                          ! 1 - T at every coefficient of the halo's transform
     real                   :: sig2n           = 0., s_int = 0., f_corr = 1.
     real                   :: ln_s            = 0., beta = 0., ln_bp = 0., gamma = 0., tau_b = 0.
     logical                :: l_background    = .true., l_profiles = .false., l_noise_resid = .false.
     logical                :: l_exists        = .false.
-    real,    allocatable   :: map(:,:,:), model(:,:,:), backg(:,:,:)
-    real,    allocatable   :: smod(:,:,:), halo(:,:,:)              ! the atoms without the transfer, their halo
-    real,    allocatable   :: xyz(:,:), xyz0(:,:), ints(:), bfacs(:), var_lni(:), var_lnb(:)
-    real,    allocatable   :: xyz_h(:,:), ints_h(:), bfacs_h(:)     ! the atoms as the halo was last refreshed
-    real,    allocatable   :: xyz_o(:,:), ints_o(:), bfacs_o(:)     ! the atoms as the atom field was last rendered
-    real,    allocatable   :: tau_i(:)
+    real, allocatable      :: map(:,:,:), model(:,:,:), backg(:,:,:)
+    real, allocatable      :: smod(:,:,:), halo(:,:,:)              ! the atoms without the transfer, their halo
+    real, allocatable      :: xyz(:,:), xyz0(:,:), ints(:), bfacs(:), var_lni(:), var_lnb(:)
+    real, allocatable      :: xyz_h(:,:), ints_h(:), bfacs_h(:)     ! the atoms as the halo was last refreshed
+    real, allocatable      :: xyz_o(:,:), ints_o(:), bfacs_o(:)     ! the atoms as the atom field was last rendered
+    real, allocatable      :: tau_i(:)
     integer, allocatable   :: cn(:), bin_lo(:)
 contains
     procedure          :: new
@@ -186,7 +186,7 @@ contains
     subroutine add_atom( arr, smpd, xyz, intens, bfac, sgn )
         real, intent(inout) :: arr(:,:,:)
         real, intent(in)    :: smpd, xyz(3), intens, bfac, sgn
-        real, allocatable   :: d2(:,:), g1(:,:)
+        real, allocatable :: d2(:,:), g1(:,:)
         real    :: c1, e1, rc, rc2, s2
         integer :: n(3), lo(3), hi(3), i, j, k, l, w
         n   = shape(arr)
@@ -234,9 +234,9 @@ contains
     subroutine read_transfer_tsv( fname, ds, t )
         use simple_string, only: string
         use simple_fileio, only: fopen, fclose, fileiochk
-        class(string), intent(in)               :: fname
-        real,          intent(out)              :: ds
-        real,          allocatable, intent(out) :: t(:)
+        class(string),     intent(in)  :: fname
+        real,              intent(out) :: ds
+        real, allocatable, intent(out) :: t(:)
         character(len=512) :: line
         real               :: vals(6), tbuf(10000)
         integer            :: funit, ios, m
@@ -267,8 +267,8 @@ contains
     subroutine new_kernels( self, smpd, ds, tsh )
         class(transfer_kernels), intent(inout) :: self
         real,                    intent(in)    :: smpd, ds, tsh(:)
-        real(dp),                allocatable   :: sv(:), w(:,:), dw(:,:), sincv(:)
-        integer,                 allocatable   :: lcut(:)
+        real(dp), allocatable :: sv(:), w(:,:), dw(:,:), sincv(:)
+        integer,  allocatable :: lcut(:)
         real(dp) :: smax, b, peak, kt, hsum, dhsum
         real     :: r
         integer  :: ns, l, j, i
@@ -457,9 +457,9 @@ contains
 
     ! K_T(r; B) at the squared distances r2 (A**2), the table's rows interpolated once
     function kernel_values( tk, r2, bfac ) result( g )
-        class(transfer_kernels), intent(in)  :: tk
-        real,                    intent(in)  :: r2(:), bfac
-        real,                    allocatable :: g(:), prof(:), dprof(:)
+        class(transfer_kernels), intent(in) :: tk
+        real,                    intent(in) :: r2(:), bfac
+        real, allocatable :: g(:), prof(:), dprof(:)
         real    :: rch
         integer :: m
         g = gauss_kernel(r2, bfac)
@@ -490,7 +490,7 @@ contains
         real,                    intent(inout) :: arr(:,:,:)
         real,                    intent(in)    :: smpd, xyz(3), intens, bfac, sgn
         class(transfer_kernels), intent(in)    :: tk
-        real,                    allocatable   :: prof(:), dprof(:)
+        real, allocatable :: prof(:), dprof(:)
         real    :: rch, rv, d2, s2
         integer :: n(3), lo(3), hi(3), i, j, k
         if( tk%l_plain ) return
@@ -523,10 +523,10 @@ contains
         real,                    intent(in)  :: y(:), r2(:), sig2n, lnb_mean, lnb_sd
         class(transfer_kernels), intent(in)  :: tk
         real,                    intent(out) :: intens, bfac, var_int, var_lnb
+        real, allocatable :: prof(:), dprof(:)
         real(dp) :: t(NGRID_B), c(NGRID_B), lo, hi, x1, x2, f1, f2, syy, tb, bb
         real(dp) :: g(size(y)), gt(size(y)), k1(size(y)), hh(size(y)), dh(size(y)), rr(size(y)), j11, j12, j22, det
-        real, allocatable :: prof(:), dprof(:)
-        integer :: i, ibest
+        integer  :: i, ibest
         if( size(y) < 1 .or. size(y) /= size(r2) ) THROW_HARD('samples and distances differ in size; fit_atom')
         if( sig2n <= 0. .or. lnb_sd <= 0. )         THROW_HARD('noise and prior spread must be positive; fit_atom')
         rr  = real(r2, dp)
@@ -627,14 +627,14 @@ contains
     ! tau in bins of cn (at least NBIN_MIN atoms each, from the interior down; the interior bin is the floor),
     ! tau_all over all atoms. bin_lo(k) is the lowest cn of bin k; bin 1 holds the highest.
     subroutine regress_profile( cn, y, v, slope, icept, bin_lo, tau_bin, tau_all )
-        integer,  intent(in)               :: cn(:)
-        real,     intent(in)               :: y(:), v(:)
-        real,     intent(out)              :: slope, icept, tau_all
-        integer,  allocatable, intent(out) :: bin_lo(:)
-        real,     allocatable, intent(out) :: tau_bin(:)
-        real(dp), allocatable              :: w(:), x(:), res(:), tau2(:)
-        integer,  allocatable              :: ibin(:)
-        logical,  allocatable              :: finite(:)
+        integer,              intent(in)  :: cn(:)
+        real,                 intent(in)  :: y(:), v(:)
+        real,                 intent(out) :: slope, icept, tau_all
+        integer, allocatable, intent(out) :: bin_lo(:)
+        real, allocatable,    intent(out) :: tau_bin(:)
+        real(dp), allocatable :: w(:), x(:), res(:), tau2(:)
+        integer,  allocatable :: ibin(:)
+        logical,  allocatable :: finite(:)
         real(dp) :: sw, sx, sy, sxx, sxy, den
         integer  :: m, c, cnt, nb, i, k, ipass
         m = size(y)
@@ -716,10 +716,10 @@ contains
     ! widths start at a Gaussian of BSTART_NN_FRAC d_nn, the transfer at T = 1 (the plain Gaussian), the intensities
     ! at the linear fit of that kernel on the map; l_background (default on) fits the background
     subroutine new( self, map, smpd, d_nn, xyz, l_background )
-        class(nano_density), intent(inout)        :: self
-        real,                intent(in)           :: map(:,:,:), smpd, d_nn, xyz(:,:)
-        logical,             optional, intent(in) :: l_background
-        real,                allocatable          :: y(:), r2(:), g(:)
+        class(nano_density), intent(inout) :: self
+        real,                intent(in)    :: map(:,:,:), smpd, d_nn, xyz(:,:)
+        logical, optional,   intent(in)    :: l_background
+        real, allocatable :: y(:), r2(:), g(:)
         integer :: i
         call self%kill
         if( size(xyz,1) /= 3 .or. size(xyz,2) < 1 ) THROW_HARD('positions must be 3 x n, n > 0; new')
@@ -815,7 +815,7 @@ contains
     subroutine noise_from_region( self, region )
         class(nano_density), intent(inout) :: self
         logical,             intent(in)    :: region(:,:,:)
-        real,                allocatable   :: vals(:)
+        real, allocatable :: vals(:)
         real :: m
         if( any(shape(region) /= self%ldim) ) THROW_HARD('region and map differ in size; noise_from_region')
         if( count(region) < 2 )               THROW_HARD('empty noise region; noise_from_region')
@@ -832,7 +832,7 @@ contains
     subroutine noise_from_residual( self, envelope )
         class(nano_density), intent(inout) :: self
         logical,             intent(in)    :: envelope(:,:,:)
-        logical,             allocatable   :: sel(:,:,:)
+        logical, allocatable :: sel(:,:,:)
         real    :: rv, c(3)
         integer :: i, lo(3), hi(3), ii, jj, kk
         if( any(shape(envelope) /= self%ldim) ) THROW_HARD('envelope and map differ in size; noise_from_residual')
@@ -862,7 +862,7 @@ contains
     subroutine phantom_noise( self, sel )
         class(nano_density), intent(inout) :: self
         logical,             intent(in)    :: sel(:,:,:)
-        real,                allocatable   :: y(:), r2(:), g(:), vals(:)
+        real, allocatable :: y(:), r2(:), g(:), vals(:)
         real    :: bref, sgg, m
         integer :: nsel, stride, cnt, nsite, ii, jj, kk
         bref = self%bstart
@@ -906,7 +906,7 @@ contains
     ! whatever the thread count.
     subroutine sweep( self )
         class(nano_density), intent(inout) :: self
-        integer,             allocatable   :: cell_of(:), first(:), next(:), cells(:), upd(:)
+        integer, allocatable :: cell_of(:), first(:), next(:), cells(:), upd(:)
         real    :: dmax, rv
         integer :: side, ncell(3), nc, i, ic(3), colour, icell, ncol, j, l, nupd
         if( self%sig2n <= 0. ) THROW_HARD('the noise is not set; sweep')
@@ -981,7 +981,7 @@ contains
         integer,             intent(in)    :: i
         real,                intent(in)    :: dmax
         integer,             intent(in)    :: upd(:)
-        real,                allocatable   :: y(:), r2(:)
+        real, allocatable :: y(:), r2(:)
         real :: pos(3), d0, lnb_mean, lnb_sd, vi, vb
         pos = self%centroid(self%xyz(:,i), iown=i, upd=upd)
         d0  = sqrt(sum((pos - self%xyz0(:,i))**2))
@@ -1008,13 +1008,13 @@ contains
         use simple_image, only: image
         class(nano_density), intent(inout) :: self
         logical,             intent(in)    :: l_apply
-        type(image) :: img_m, img_s
         complex,  allocatable :: cm(:,:,:), cs(:,:,:)
         real(dp), allocatable :: num(:), den(:)
         real,     allocatable :: tm(:), tv(:), tsm(:)
         logical,  allocatable :: ok(:)
-        integer :: cshape(3), i, j, k, h, kk, ll, ish, nsh, first, nheld, ngauge
-        real    :: sfreq, w, tlast, gscale, gbfac
+        type(image) :: img_m, img_s
+        integer     :: cshape(3), i, j, k, h, kk, ll, ish, nsh, first, nheld, ngauge
+        real        :: sfreq, w, tlast, gscale, gbfac
         call img_m%new(self%ldim, self%smpd, wthreads=.false.)
         call img_s%new(self%ldim, self%smpd, wthreads=.false.)
         call img_m%set_rmat(self%map,  .false.)
@@ -1186,9 +1186,9 @@ contains
     ! coordination (S, beta and tau_I by bin) and ln B on it (B_p, gamma, tau_B)
     subroutine fit_profiles( self )
         class(nano_density), intent(inout) :: self
-        logical,             allocatable   :: strong(:)
-        integer,             allocatable   :: bins_b(:), cns(:)
-        real,                allocatable   :: taus_b(:)
+        logical, allocatable :: strong(:)
+        integer, allocatable :: bins_b(:), cns(:)
+        real,    allocatable :: taus_b(:)
         real :: slope_b, tau_all_i
         strong = self%ints > STRONG_SNR * self%s_int
         if( count(strong) < 3 )then
@@ -1223,9 +1223,9 @@ contains
     subroutine fit_transfer_rounds( self, envelope )
         class(nano_density), intent(inout) :: self
         logical,             intent(in)    :: envelope(:,:,:)
-        type(nano_density),  allocatable   :: best
-        real,                allocatable   :: fields(:,:), tr(:,:)
-        logical,             allocatable   :: rel(:)
+        type(nano_density), allocatable :: best
+        real,               allocatable :: fields(:,:), tr(:,:)
+        logical,            allocatable :: rel(:)
         real    :: rr, rr_best, dt
         integer :: iround, ibest, kept, nr
         logical :: capped
@@ -1283,10 +1283,10 @@ contains
     ! previous round (-1 for the first) (fields), and the curve it held (curves, per shell of the transfer); the round
     ! kept and whether the rounds reached their limit with the curve still changing
     subroutine get_rounds( self, fields, curves, kept, capped )
-        class(nano_density), intent(in)               :: self
-        real,                allocatable, intent(out) :: fields(:,:), curves(:,:)
-        integer,             intent(out)              :: kept
-        logical,             intent(out)              :: capped
+        class(nano_density), intent(in)  :: self
+        real, allocatable,   intent(out) :: fields(:,:), curves(:,:)
+        integer,             intent(out) :: kept
+        logical,             intent(out) :: capped
         if( self%n_rounds > 0 )then
             fields = self%round_fields
             curves = self%round_t
@@ -1314,7 +1314,7 @@ contains
     subroutine add_atoms( self, xyz )
         class(nano_density), intent(inout) :: self
         real,                intent(in)    :: xyz(:,:)
-        real,                allocatable   :: y(:), r2(:)
+        real, allocatable :: y(:), r2(:)
         real    :: lnb_mean, lnb_sd, vi, vb
         integer :: m, n0, i
         m = size(xyz,2)
@@ -1448,8 +1448,8 @@ contains
 
     ! positions (voxels), intensities, widths and the measurement variances of ln I and ln B
     subroutine get_atoms( self, xyz, ints, bfacs, var_lni, var_lnb )
-        class(nano_density), intent(in)               :: self
-        real,                allocatable, intent(out) :: xyz(:,:), ints(:), bfacs(:), var_lni(:), var_lnb(:)
+        class(nano_density), intent(in)  :: self
+        real, allocatable,   intent(out) :: xyz(:,:), ints(:), bfacs(:), var_lni(:), var_lnb(:)
         xyz     = self%xyz
         ints    = self%ints
         bfacs   = self%bfacs
@@ -1458,8 +1458,8 @@ contains
     end subroutine get_atoms
 
     function get_coordination( self ) result( cn )
-        class(nano_density), intent(in)  :: self
-        integer,             allocatable :: cn(:)
+        class(nano_density), intent(in) :: self
+        integer, allocatable :: cn(:)
         cn = self%cn
     end function get_coordination
 
@@ -1468,12 +1468,12 @@ contains
     ! the report measured it on the final model (t_report, empty without); the shells the measurement held, and the
     ! largest difference of the report's curve from the one used over the reliable shells (-1 without)
     subroutine get_transfer( self, ds, t_meas, t_smooth, pow_s, reliable, t_report, n_held, t_change )
-        class(nano_density), intent(in)               :: self
-        real,                intent(out)              :: ds
-        real,                allocatable, intent(out) :: t_meas(:), t_smooth(:), pow_s(:), t_report(:)
-        logical,             allocatable, intent(out) :: reliable(:)
-        integer,             intent(out)              :: n_held
-        real,                intent(out)              :: t_change
+        class(nano_density),  intent(in)  :: self
+        real,                 intent(out) :: ds
+        real, allocatable,    intent(out) :: t_meas(:), t_smooth(:), pow_s(:), t_report(:)
+        logical, allocatable, intent(out) :: reliable(:)
+        integer,              intent(out) :: n_held
+        real,                 intent(out) :: t_change
         ds = self%t_ds
         if( allocated(self%t_meas) )then
             t_meas   = self%t_meas
@@ -1515,10 +1515,10 @@ contains
 
     ! ln S, beta, and tau_I by coordination bin (bin_lo the lowest coordination of each bin)
     subroutine get_intensity_profile( self, ln_s, beta, bin_lo, tau_i )
-        class(nano_density), intent(in)               :: self
-        real,                intent(out)              :: ln_s, beta
-        integer,             allocatable, intent(out) :: bin_lo(:)
-        real,                allocatable, intent(out) :: tau_i(:)
+        class(nano_density),  intent(in)  :: self
+        real,                 intent(out) :: ln_s, beta
+        integer, allocatable, intent(out) :: bin_lo(:)
+        real, allocatable,    intent(out) :: tau_i(:)
         if( .not. self%l_profiles ) THROW_HARD('no profile fitted yet; get_intensity_profile')
         ln_s   = self%ln_s
         beta   = self%beta
@@ -1621,8 +1621,8 @@ contains
     subroutine refresh_halo( self )
         use simple_image, only: image
         class(nano_density), intent(inout) :: self
-        type(image) :: img
         real, pointer :: p(:,:,:)
+        type(image) :: img
         if( self%tk%is_plain() )then
             self%halo = 0.
         else
@@ -1745,10 +1745,10 @@ contains
     ! the residual map - background - model within FIT_NN_FRAC d_NN of c (voxels), with the squared distances (A**2);
     ! for atom iown corrected by residual_correction (its own atom and halo added back, the changes of upd applied)
     subroutine gather( self, c, y, r2, iown, upd )
-        class(nano_density), intent(in)               :: self
-        real,                intent(in)               :: c(3)
-        real,                allocatable, intent(out) :: y(:), r2(:)
-        integer,             optional, intent(in)     :: iown, upd(:)
+        class(nano_density), intent(in)  :: self
+        real,                intent(in)  :: c(3)
+        real, allocatable,   intent(out) :: y(:), r2(:)
+        integer, optional,   intent(in)  :: iown, upd(:)
         real    :: rad, rv, dd
         real    :: ybuf((2 * (ceiling(FIT_NN_FRAC * self%d_nn / self%smpd) + 1) + 1)**3), rbuf(size(ybuf))
         integer :: lo(3), hi(3), ii, jj, kk, m
@@ -1777,9 +1777,9 @@ contains
     ! centroid of the positive residual within FIT_NN_FRAC d_NN of c (voxels); for atom iown the residual is
     ! corrected as in gather
     function centroid( self, c, iown, upd ) result( pos )
-        class(nano_density), intent(in)           :: self
-        real,                intent(in)           :: c(3)
-        integer,             optional, intent(in) :: iown, upd(:)
+        class(nano_density), intent(in) :: self
+        real,                intent(in) :: c(3)
+        integer, optional,   intent(in) :: iown, upd(:)
         real    :: pos(3), rv, w, wsum
         integer :: lo(3), hi(3), ii, jj, kk
         if( present(iown) .neqv. present(upd) ) THROW_HARD('iown and upd come together; centroid')
@@ -1810,7 +1810,7 @@ contains
     ! the background: the residual smoothed with a Gaussian of standard deviation d_NN
     subroutine update_background( self )
         class(nano_density), intent(inout) :: self
-        real,                allocatable   :: resid(:,:,:)
+        real, allocatable :: resid(:,:,:)
         resid = self%map - self%model
         call gauss_filter3D(resid, self%d_nn / self%smpd, self%backg)
     end subroutine update_background

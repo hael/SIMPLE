@@ -33,10 +33,10 @@ contains
         class(oris),                   intent(in)    :: os
         character(len=*),              intent(in)    :: key
         real,                          intent(in)    :: bin_centres(:)
-        type(histogram) :: hist
         real,    allocatable :: labels(:)
         integer, allocatable :: counts(:)
-        integer :: i
+        type(histogram) :: hist
+        integer         :: i
         labels = bin_centres
         call hist%new(labels)
         call hist%zero()
@@ -58,7 +58,7 @@ contains
         class(oris),                  intent(inout) :: os
         character(len=*),             intent(in)    :: key
         integer,                      intent(in)    :: window
-        real,                         allocatable   :: labels(:), avgs(:), sdevs(:)
+        real, allocatable :: labels(:), avgs(:), sdevs(:)
         real    :: ave, sdev, var
         integer :: n, win, nwin, iwin, fromto(2)
         logical :: err
@@ -83,7 +83,7 @@ contains
     subroutine set_rate_timeplot( meta, rates )
         class(gui_metadata_timeplot), intent(inout) :: meta
         integer,                      intent(in)    :: rates(:)
-        real,                         allocatable   :: labels(:), data(:)
+        real, allocatable :: labels(:), data(:)
         integer :: i, first, n
         if( size(rates) == 0 ) return
         first = max(1, size(rates) - MAX_TIMEPLOT_POINTS + 1)
@@ -100,11 +100,11 @@ contains
     !! @p max_points per group, in one pass from the newest micrograph back: column i of
     !! @p xshifts / @p yshifts holds group i, with @p npoints(i) entries filled.
     subroutine recent_shifts_by_optics_group( os_mic, os_optics, max_points, xshifts, yshifts, npoints )
-        class(oris), intent(in)               :: os_mic, os_optics
-        integer,     intent(in)               :: max_points
-        real,        allocatable, intent(out) :: xshifts(:,:), yshifts(:,:)
-        integer,     allocatable, intent(out) :: npoints(:)
-        integer,     allocatable              :: ogids(:)
+        class(oris),          intent(in)  :: os_mic, os_optics
+        integer,              intent(in)  :: max_points
+        real, allocatable,    intent(out) :: xshifts(:,:), yshifts(:,:)
+        integer, allocatable, intent(out) :: npoints(:)
+        integer, allocatable :: ogids(:)
         integer :: ngroups, igroup, imic
         ngroups = os_optics%get_noris()
         allocate(xshifts(max_points,ngroups), yshifts(max_points,ngroups), source=0.)

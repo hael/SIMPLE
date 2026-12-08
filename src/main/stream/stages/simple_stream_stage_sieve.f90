@@ -79,9 +79,9 @@ integer,          parameter :: MAX_PROJECTS_IMPORT       = 20      ! completed u
 ! Components and steps are public so simple_stream_stage_sieve_tester can assemble a stage and
 ! run one step at a time; production code uses new/iterate/finished/finalize/kill.
 type :: stream_stage_sieve
-    type(parameters), allocatable              :: params
+    type(parameters), allocatable :: params
     ! allocatable (compile-time policy), allocated in init_params and released in kill
-    type(qsys_env),   allocatable              :: qenv                          ! starts the persistent workers the sieve's chunk jobs run on
+    type(qsys_env), allocatable                :: qenv                          ! starts the persistent workers the sieve's chunk jobs run on
     type(sp_project), allocatable              :: spproj                        ! the stage's project
     type(stream_watcher)                       :: project_buff                  ! completed reference-picking sets
     type(rec_list)                             :: project_list                  ! one record per imported micrograph
@@ -89,9 +89,9 @@ type :: stream_stage_sieve
     type(stream_pipe)                          :: pipe                          ! to the master
     type(gui_metadata_stream_particle_sieving) :: meta_status
     type(gui_metadata_cavg2D)                  :: meta_cavgs
-    type(string),     allocatable              :: restored_imports(:)           ! restart: the sets the sieve has chunked from
-    integer,          allocatable              :: latest_inds(:), latest_pops(:), latest_selection(:)
-    real,             allocatable              :: latest_res(:)
+    type(string), allocatable                  :: restored_imports(:)           ! restart: the sets the sieve has chunked from
+    integer, allocatable                       :: latest_inds(:), latest_pops(:), latest_selection(:)
+    real, allocatable                          :: latest_res(:)
     type(string)                               :: latest_jpeg, latest_stk       ! the sieve's latest class averages
     real                                       :: mskdiam             = 0.      ! the picking references' mask diameter (moldiam.txt), the sieve's
     integer                                    :: latest_xtiles       = 0
@@ -108,9 +108,9 @@ type :: stream_stage_sieve
     logical                                    :: l_restart           = .false. ! the output directory existed before params%new
     logical                                    :: l_exists            = .false.
     ! waits (s); tests set them to 0, and settle_s to -1 to take files written in the same second
-    integer :: settle_s         = SHORTWAIT ! a completed set is taken once untouched longer than this;
+    integer :: settle_s = SHORTWAIT ! a completed set is taken once untouched longer than this;
                                             ! reference picking moves finished sets in with a rename
-    integer :: wait_s           = WAITTIME  ! pause at the end of a pass
+    integer :: wait_s = WAITTIME ! pause at the end of a pass
 contains
     procedure :: new
     procedure :: iterate
@@ -210,8 +210,8 @@ contains
     !! record is at n+1 is record n+m; the marked records come first, as the sieve's slicing needs.
     subroutine restore_imports( self )
         class(stream_stage_sieve), intent(inout) :: self
-        type(string),              allocatable   :: projnames(:), sets(:), one_set(:)
-        integer,                   allocatable   :: micinds(:)
+        type(string), allocatable :: projnames(:), sets(:), one_set(:)
+        integer,      allocatable :: micinds(:)
         integer :: i, j, nsets, n_before, irec
         ! from the chunks that exist: a crash may have come between a chunk and the list
         call rebuild_chunked_mics()
@@ -395,7 +395,7 @@ contains
     ! One record per micrograph of the newly completed upstream sets.
     subroutine import_projects( self )
         class(stream_stage_sieve), intent(inout) :: self
-        type(string),              allocatable   :: projects(:)
+        type(string), allocatable :: projects(:)
         integer :: nprojects
         self%last_watch = simple_gettime()
         call self%project_buff%watch(nprojects, projects, max_nmovies=MAX_PROJECTS_IMPORT)

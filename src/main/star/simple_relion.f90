@@ -42,7 +42,7 @@ character(len=7),  parameter :: MOVIEPATH      = 'movies/'
 type relion_project
     integer                   :: opticsgroups
     type(string), allocatable :: movienames(:)
-    integer,      allocatable :: moviegroup(:)
+    integer, allocatable      :: moviegroup(:)
 contains
     procedure         :: create
     procedure         :: write_corrected_micrographs_star
@@ -517,8 +517,8 @@ contains
 
     subroutine generate_epu_tiltgroups(self)
         class(relion_project), intent(inout) :: self
-        integer :: i,j,k
         character(len=20), allocatable :: tiltgroups(:)
+        integer      :: i,j,k
         type(string) :: tiltname, tmpname
         if(.NOT. allocated(tiltgroups)) then
             allocate(tiltgroups(50))            ! Max 50 raw groups set here(ie per stage movement)
@@ -568,7 +568,9 @@ contains
             CDataSet__SetMarkerSize, CDataSet__SetDatasetColor, CDataSet_addpoint
         class(relion_project), intent(inout) :: self
         class(cmdline),        intent(inout) :: cline
-        character(len=20),     allocatable   :: tiltgroups(:)
+        character(len=20), allocatable :: tiltgroups(:)
+        real,              allocatable :: tilts(:,:), centroids(:,:)
+        integer,           allocatable :: populations(:)
         integer             :: i,j
         type(string)        :: tiltname, tmpname, fname, fname_eps, xmlloc_file
         type(string)        :: title
@@ -576,9 +578,7 @@ contains
         type(CDataSet_type) :: dataSet
         real                :: beamtiltx, beamtilty, threshold
         logical             :: l_beamshift
-        real,    allocatable :: tilts(:,:), centroids(:,:)
-        integer, allocatable :: populations(:)
-        integer :: pos
+        integer             :: pos
         call seed_rnd
         write(logfhandle, *) "Parsing movie XML files ... "
         if(cline%get_carg('xmlloc') .eq. '') then
@@ -692,7 +692,7 @@ contains
         class(relion_project), intent(inout) :: self
         class(sp_project),     intent(inout) :: spproj
         class(cmdline),        intent(inout) :: cline
-        integer,               allocatable   :: opticsgroupmap(:,:)
+        integer, allocatable :: opticsgroupmap(:,:)
         type(string) :: moviename
         integer      :: i, j
         real         :: tiltgroupmax
@@ -772,13 +772,13 @@ contains
     ! distance threshold based yerarchical clustering
     ! Source https://www.mathworks.com/help/stats/hierarchical-clustering.html#bq_679x-10
     subroutine h_clust(data_in,thresh,labels,centroids,populations)
-        real,    intent(in)               :: data_in(:,:)   ! input data, point coords
-        real,    intent(in)               :: thresh         ! threshold for class merging
-        integer, intent(out)              :: labels(:)      ! labels of the elements in vec
-        real,    allocatable, intent(out) :: centroids(:,:) ! centroids of the classes
+        real,                 intent(in)  :: data_in(:,:)   ! input data, point coords
+        real,                 intent(in)  :: thresh         ! threshold for class merging
+        integer,              intent(out) :: labels(:)      ! labels of the elements in vec
+        real, allocatable,    intent(out) :: centroids(:,:) ! centroids of the classes
         integer, allocatable, intent(out) :: populations(:) ! number of elements belonging to each class
-        real,    allocatable              :: mat(:,:)       ! pariwise distances matrix
-        logical, allocatable              :: mask(:), outliers(:)
+        real,    allocatable :: mat(:,:) ! pariwise distances matrix
+        logical, allocatable :: mask(:), outliers(:)
         integer :: N, i, j, cnt, ncls
         integer :: index(1), loc1(1), loc2(1)
         real    :: d

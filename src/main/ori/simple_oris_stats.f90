@@ -10,8 +10,8 @@ contains
     module function median_key( self, which ) result( med )
         class(oris),      intent(inout) :: self
         character(len=*), intent(in)    :: which
-        real,             allocatable   :: vals(:), vals4med(:)
-        logical,          allocatable   :: incl(:)
+        real,    allocatable :: vals(:), vals4med(:)
+        logical, allocatable :: incl(:)
         real :: med
         incl     = self%included()
         vals     = self%get_all(which)
@@ -24,8 +24,8 @@ contains
         character(len=*), intent(in)    :: which
         real,             intent(out)   :: ave, sdev, var
         logical,          intent(out)   :: err
-        real,             allocatable   :: vals(:)
-        integer,          allocatable   :: states(:)
+        real,    allocatable :: vals(:)
+        integer, allocatable :: states(:)
         states        = self%get_all_asint('state')
         vals          = self%get_all(which)
         vals          = pack(vals, mask=states > 0)
@@ -34,13 +34,13 @@ contains
     end subroutine stats_all
 
     module subroutine stats_masked( self, which, statvars, mask, nozero )
-        class(oris),        intent(inout)        :: self
-        character(len=*),   intent(in)           :: which
-        type(stats_struct), intent(inout)        :: statvars
-        logical,            intent(in)           :: mask(self%n)
-        logical,            optional, intent(in) :: nozero
-        real,               allocatable          :: vals(:)
-        integer,            allocatable          :: states(:)
+        class(oris),        intent(inout) :: self
+        character(len=*),   intent(in)    :: which
+        type(stats_struct), intent(inout) :: statvars
+        logical,            intent(in)    :: mask(self%n)
+        logical, optional,  intent(in)    :: nozero
+        real,    allocatable :: vals(:)
+        integer, allocatable :: states(:)
         logical :: err, nnozero
         real    :: var
         nnozero = .false.
@@ -62,8 +62,8 @@ contains
         real,             intent(out)   :: ave, sdev, var
         logical,          intent(out)   :: err
         integer,          intent(in)    :: fromto(2)
-        real,             allocatable   :: vals(:)
-        integer,          allocatable   :: states(:)
+        real,    allocatable :: vals(:)
+        integer, allocatable :: states(:)
         states        = self%get_all_asint('state', fromto=fromto)
         vals          = self%get_all(which, fromto=fromto)
         vals          = pack(vals, mask=states > 0)
@@ -118,7 +118,7 @@ contains
         class(oris), intent(inout) :: self
         integer,     intent(in)    :: nsym
         real,        intent(in)    :: eullims(3,2)
-        logical,     allocatable   :: avail(:)
+        logical, allocatable :: avail(:)
         type(oris) :: tmp
         integer    :: cnt, i, n, nprojs, lim
         real       :: e1lim, e2lim, frac, frac1, frac2
@@ -181,8 +181,8 @@ contains
 
     module function order( self ) result( inds )
         class(oris), intent(inout) :: self
-        real,        allocatable   :: scores(:)
-        integer,     allocatable   :: inds(:)
+        real,    allocatable :: scores(:)
+        integer, allocatable :: inds(:)
         integer :: i
         inds   = (/(i,i=1,self%n)/)
         scores = self%get_all('corr')
@@ -194,7 +194,7 @@ contains
     module function order_cls( self, ncls ) result( inds )
         class(oris), intent(inout) :: self
         integer,     intent(in)    :: ncls
-        integer,     allocatable   :: inds(:)
+        integer, allocatable :: inds(:)
         real    :: classpops(ncls)
         integer :: i
         if(ncls <= 0) THROW_HARD('invalid number of classes; order_cls')
@@ -213,7 +213,7 @@ contains
         integer,     intent(in)    :: nnmat(4,self%n)
         real,        intent(in)    :: corrs(self%n)
         logical,     intent(inout) :: peaks(self%n)
-        real,        allocatable   :: corrs_packed(:)
+        real, allocatable :: corrs_packed(:)
         integer :: i, npeaks
         real    :: corr_t
         corr_t = 0.0
@@ -241,8 +241,8 @@ contains
     module function extremal_bound( self, thresh ) result( score_bound )
         class(oris), intent(inout) :: self
         real,        intent(in)    :: thresh
-        real,        allocatable   :: scores(:), scores_incl(:)
-        logical,     allocatable   :: incl(:)
+        real,    allocatable :: scores(:), scores_incl(:)
+        logical, allocatable :: incl(:)
         integer :: n_incl, thresh_ind
         real    :: score_bound
         if( .not.self%isthere('corr') )then
@@ -259,13 +259,13 @@ contains
     end function extremal_bound
 
     module subroutine set_extremal_vars( self, extr_init, extr_iter, iter, frac_srch_space, do_extr, iextr_lim, update_frac )
-        class(oris), intent(in)           :: self
-        real,        intent(in)           :: extr_init
-        integer,     intent(in)           :: extr_iter, iter
-        real,        intent(in)           :: frac_srch_space
-        logical,     intent(out)          :: do_extr
-        integer,     intent(out)          :: iextr_lim
-        real,        optional, intent(in) :: update_frac
+        class(oris),    intent(in)  :: self
+        real,           intent(in)  :: extr_init
+        integer,        intent(in)  :: extr_iter, iter
+        real,           intent(in)  :: frac_srch_space
+        logical,        intent(out) :: do_extr
+        integer,        intent(out) :: iextr_lim
+        real, optional, intent(in)  :: update_frac
         integer :: zero_pop
         logical :: l_update_frac
         do_extr           = .false.

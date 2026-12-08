@@ -18,15 +18,15 @@ private
 
 type ctf
     private
-    real    :: smpd            = 0.    !< sampling distance (input unit: A)
-    real    :: kV              = 0.    !< acceleration voltage of the electron microscope (input unit: kV)
-    real    :: Cs              = 0.    !< spherical aberration (input unit: mm)
-    real    :: wl              = 0.    !< wavelength (input unit: A)
-    real    :: amp_contr       = 0.07  !< fraction of amplitude contrast ([0.07,0.15] see Mindell 03)
-    real    :: amp_contr_const = 0.    !< Amplitude contrast derived term
-    real    :: dfx             = 0.    !< underfocus x-axis, underfocus is positive; larger value = more underfocus (input unit: microns)
-    real    :: dfy             = 0.    !< underfocus y-axis (input unit: microns)
-    real    :: angast          = 0.    !< azimuth of x-axis 0.0 means axis is at 3 o'clock (input unit: degrees)
+    real :: smpd            = 0.   !< sampling distance (input unit: A)
+    real :: kV              = 0.   !< acceleration voltage of the electron microscope (input unit: kV)
+    real :: Cs              = 0.   !< spherical aberration (input unit: mm)
+    real :: wl              = 0.   !< wavelength (input unit: A)
+    real :: amp_contr       = 0.07 !< fraction of amplitude contrast ([0.07,0.15] see Mindell 03)
+    real :: amp_contr_const = 0.   !< Amplitude contrast derived term
+    real :: dfx             = 0.   !< underfocus x-axis, underfocus is positive; larger value = more underfocus (input unit: microns)
+    real :: dfy             = 0.   !< underfocus y-axis (input unit: microns)
+    real :: angast          = 0.   !< azimuth of x-axis 0.0 means axis is at 3 o'clock (input unit: degrees)
     contains
     procedure          :: init
     procedure          :: get_ctfvars

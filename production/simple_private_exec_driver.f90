@@ -38,7 +38,7 @@ contains
     end subroutine run_private_exec_from_command_line
 
     subroutine run_private_exec_line( job_arg_line, output_file )
-        character(len=*), intent(in)           :: job_arg_line
+        character(len=*),           intent(in) :: job_arg_line
         character(len=*), optional, intent(in) :: output_file
         if( present(output_file) ) call redirect_stdout_stderr(output_file)
         call run_private_exec_line_unredirected(job_arg_line)
@@ -69,11 +69,11 @@ contains
     !! command lines in-process while redirecting stdout/stderr per partition.
     subroutine run_coarray_direct
 #ifdef USE_COARRAYS
-        character(len=XLONGSTRLEN) :: part_log
         character(len=XLONGSTRLEN), allocatable :: part_job_args(:)
         logical,                    allocatable :: part_finished(:)
-        integer :: nargs, nparts_run, from_part, to_part, part_log_width
-        integer :: iarg, ipart, part_job_ind, argstat, arglen
+        character(len=XLONGSTRLEN) :: part_log
+        integer                    :: nargs, nparts_run, from_part, to_part, part_log_width
+        integer                    :: iarg, ipart, part_job_ind, argstat, arglen
         nargs = command_argument_count()
         if( nargs < 4 )then
             THROW_HARD('Usage: simple_private_exec --coarray <from_part> <to_part> <part_job_args...>')

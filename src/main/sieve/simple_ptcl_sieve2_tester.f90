@@ -329,7 +329,7 @@ contains
     subroutine run_classes_left( self, cline )
         class(classes_left_run), intent(inout) :: self
         class(cmdline),          intent(inout) :: cline
-        class(ptcl_sieve2),      allocatable   :: sieve
+        class(ptcl_sieve2), allocatable :: sieve
         allocate(sieve)
         if( self%l_violate )then
             ! the empty class is no class left
@@ -343,7 +343,7 @@ contains
     subroutine run_none_pending( self, cline )
         class(none_pending_run), intent(inout) :: self
         class(cmdline),          intent(inout) :: cline
-        class(ptcl_sieve2),      allocatable   :: sieve
+        class(ptcl_sieve2), allocatable :: sieve
         allocate(sieve)
         if( self%l_violate )then
             call sieve%check_none_pending([.true., .true., .false.], [.true., .false., .false.])

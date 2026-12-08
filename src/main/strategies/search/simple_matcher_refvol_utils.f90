@@ -133,10 +133,10 @@ contains
     !! in nrefs+1..2*nrefs, so that the diagnostic can re-score a pose against the half the particle
     !! did not enter.
     subroutine read_reprojection_model( params, build, batchsz, diag_halves )
-        class(parameters), intent(inout)        :: params
-        class(builder),    intent(inout)        :: build
-        integer,           intent(in)           :: batchsz
-        logical,           optional, intent(in) :: diag_halves
+        class(parameters), intent(inout) :: params
+        class(builder),    intent(inout) :: build
+        integer,           intent(in)    :: batchsz
+        logical, optional, intent(in)    :: diag_halves
         integer      :: nrefs, header(4)
         logical      :: l_diag_halves
         type(string) :: refs_even, refs_odd
@@ -207,8 +207,8 @@ contains
     !! (build_batch_particles3D); their band must be the polar model's (adopted at entry). build%pcont on pftc and them.
     subroutine read_cart_refvols_view( params, build, cftc_view )
         use simple_cartft_calc, only: cartft_calc
-        class(parameters),  intent(inout)         :: params
-        class(builder),     target, intent(inout) :: build
+        class(parameters),          intent(inout) :: params
+        class(builder), target,     intent(inout) :: build
         class(cartft_calc), target, intent(inout) :: cftc_view
         type(string) :: refs_even, refs_odd
         integer      :: kfromto(2)
@@ -240,10 +240,10 @@ contains
     !! every state and half when a Cartesian pass reads them (l_cart_refine or the in-matcher
     !! follow-up pose_cont=yes), with the band limit of the iteration in their header (6.6).
     subroutine materialize_reprojection_model_from_volumes( params, build, cline, cleanup_pftc )
-        class(parameters), intent(inout)        :: params
-        class(builder),    intent(inout)        :: build
-        class(cmdline),    intent(in)           :: cline
-        logical,           optional, intent(in) :: cleanup_pftc
+        class(parameters), intent(inout) :: params
+        class(builder),    intent(inout) :: build
+        class(cmdline),    intent(in)    :: cline
+        logical, optional, intent(in)    :: cleanup_pftc
         logical      :: l_cleanup
         type(string) :: refs_even, refs_odd
         call read_mask_filter_reproject_refvols(params, build, cline, map_shift=.true.)
@@ -372,15 +372,15 @@ contains
     subroutine read_mask_filter_refvols( params, build, s, diag_halves )
         use simple_halfmap_diagnostics, only: spherical_fsc_valid
         use simple_refine3D_fnames, only: refine3D_fsc_fname
-        class(parameters), intent(in)           :: params
-        class(builder),    intent(inout)        :: build
-        integer,           intent(in)           :: s
-        logical,           optional, intent(in) :: diag_halves
-        type(string) :: vol_even, vol_odd, vol_avg
+        class(parameters), intent(in)    :: params
+        class(builder),    intent(inout) :: build
+        integer,           intent(in)    :: s
+        logical, optional, intent(in)    :: diag_halves
         real, allocatable :: opt_filter(:)
-        integer :: filtsz
-        logical :: have_even, have_odd, have_avg, l_nonuniform_mode, l_use_merged_nu_ref
-        logical :: l_nu_refs_missing, l_diag_halves
+        type(string) :: vol_even, vol_odd, vol_avg
+        integer      :: filtsz
+        logical      :: have_even, have_odd, have_avg, l_nonuniform_mode, l_use_merged_nu_ref
+        logical      :: l_nu_refs_missing, l_diag_halves
         l_diag_halves = .false.
         if( present(diag_halves) ) l_diag_halves = diag_halves
         l_nonuniform_mode    = params%l_nonuniform
@@ -611,11 +611,11 @@ contains
         class(parameters), intent(in)  :: params
         class(builder),    intent(in)  :: build
         integer,           intent(out) :: state
+        logical, allocatable :: mask(:)
+        integer, allocatable :: states(:)
         integer :: s
         real    :: res_avg(params%nstates)
         integer :: n_particles
-        logical, allocatable :: mask(:)
-        integer, allocatable :: states(:)
         res_avg = huge(res_avg(1))
         states = build%spproj_field%get_all_asint('state')
         do s = 1, params%nstates
@@ -671,11 +671,11 @@ contains
     !! pose-posterior diagnostic: no band-limit estimation, no shift mapping, no Cartesian volumes.
     subroutine read_mask_filter_reproject_refvols( params, build, cline, map_shift, diag_halves )
         use simple_polarft_calc, only: vol_pad2ref_pfts_opt
-        class(parameters), intent(inout)        :: params
-        class(builder),    intent(inout)        :: build
-        class(cmdline),    intent(in)           :: cline
-        logical,           optional, intent(in) :: map_shift
-        logical,           optional, intent(in) :: diag_halves
+        class(parameters), intent(inout) :: params
+        class(builder),    intent(inout) :: build
+        class(cmdline),    intent(in)    :: cline
+        logical, optional, intent(in)    :: map_shift
+        logical, optional, intent(in)    :: diag_halves
         real    :: xyz(3)
         integer :: s, nrefs, state
         logical :: do_center, l_map_shift, l_cartesian_only, l_cart_refs, l_diag_halves

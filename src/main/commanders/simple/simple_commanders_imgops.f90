@@ -115,13 +115,13 @@ contains
         use simple_bspline_smoother, only: bspline_smoother
         class(commander_filter), intent(inout) :: self
         class(cmdline),          intent(inout) :: cline
+        real, allocatable :: fsc(:), optlp(:), res(:)
+        real, parameter   :: SIGMA_DEFAULT = 1.0
         type(parameters)       :: params
         type(builder)          :: build
         type(bspline_smoother) :: bs
-        real, allocatable :: fsc(:), optlp(:), res(:)
-        real, parameter   :: SIGMA_DEFAULT = 1.0
-        real    :: fsc05, fsc0143
-        integer :: find
+        real                   :: fsc05, fsc0143
+        integer                :: find
         if( .not. cline%defined('mkdir')  ) call cline%set('mkdir',  'no')
         if( .not. cline%defined('outstk') ) call cline%set('outstk', 'filtered'//STK_EXT)
         if( .not. cline%defined('outvol') ) call cline%set('outvol', 'filtered.mrc')
@@ -278,7 +278,7 @@ contains
         use simple_gui_communicator, only: gui_communicator
         class(commander_scale), intent(inout) :: self
         class(cmdline),         intent(inout) :: cline
-        type(string),           allocatable   :: filenames(:)
+        type(string), allocatable :: filenames(:)
         type(parameters)       :: params
         type(builder)          :: build
         type(gui_communicator) :: gui_comm

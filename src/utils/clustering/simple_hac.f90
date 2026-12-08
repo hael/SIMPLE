@@ -25,13 +25,13 @@ type hac
     logical               :: l_complete = .false. !< complete linkage, else average
     real(dp), allocatable :: D(:,:)               !< private distance matrix
     real(dp), allocatable :: dlink(:,:)           !< linkage distance between clusters (active rows/columns)
-    integer,  allocatable :: rep(:)               !< cluster of every entry, named by its smallest member index
-    integer,  allocatable :: csize(:)             !< population of the cluster named by an entry
-    logical,  allocatable :: active(:)            !< entry names a cluster that still exists
-    logical,  allocatable :: incl(:)              !< entry may merge (the mask)
+    integer, allocatable  :: rep(:)               !< cluster of every entry, named by its smallest member index
+    integer, allocatable  :: csize(:)             !< population of the cluster named by an entry
+    logical, allocatable  :: active(:)            !< entry names a cluster that still exists
+    logical, allocatable  :: incl(:)              !< entry may merge (the mask)
     real(dp), allocatable :: w(:)                 !< weight of every entry (1 without weights)
     real(dp), allocatable :: cmass(:)             !< summed weight of the cluster named by an entry
-    integer,  allocatable :: hpairs(:,:)          !< (2,N-1) clusters joined at each merge, smaller name first
+    integer, allocatable  :: hpairs(:,:)          !< (2,N-1) clusters joined at each merge, smaller name first
     real(dp), allocatable :: heights(:)           !< (N-1) linkage distance of each merge
     logical               :: exists     = .false. !< to indicate existence
   contains
@@ -53,15 +53,15 @@ contains
     !!          ends the merging; weights and min_weight (both or neither, count stop only) keep merging
     !!          past nclust until every unmasked cluster weighs at least min_weight
     subroutine new( self, N, D, linkage, nclust, thres, mask, weights, min_weight )
-        class(hac),       intent(inout)        :: self
-        integer,          intent(in)           :: N          ! # data entries
-        real(dp),         intent(in)           :: D(N,N)     ! distance matrix
-        character(len=*), intent(in)           :: linkage    ! 'average' | 'complete'
-        integer,          optional, intent(in) :: nclust     ! # clusters to form
-        real(dp),         optional, intent(in) :: thres      ! largest linkage distance that merges
-        logical,          optional, intent(in) :: mask(N)    ! .false. entries stay singletons
-        real(dp),         optional, intent(in) :: weights(N) ! weight of every entry
-        real(dp),         optional, intent(in) :: min_weight ! minimum cluster weight
+        class(hac),         intent(inout) :: self
+        integer,            intent(in)    :: N          ! # data entries
+        real(dp),           intent(in)    :: D(N,N)     ! distance matrix
+        character(len=*),   intent(in)    :: linkage    ! 'average' | 'complete'
+        integer, optional,  intent(in)    :: nclust     ! # clusters to form
+        real(dp), optional, intent(in)    :: thres      ! largest linkage distance that merges
+        logical, optional,  intent(in)    :: mask(N)    ! .false. entries stay singletons
+        real(dp), optional, intent(in)    :: weights(N) ! weight of every entry
+        real(dp), optional, intent(in)    :: min_weight ! minimum cluster weight
         call self%kill
         if( N < 1 ) THROW_HARD('N must be >= 1; new')
         if( present(nclust) .eqv. present(thres) ) THROW_HARD('give exactly one of nclust and thres; new')
@@ -102,9 +102,9 @@ contains
 
     !>  \brief  merges the closest clusters until the stop rule holds, then labels them and finds their medoids
     subroutine cluster( self, medoids, labels )
-        class(hac), intent(inout)              :: self
-        integer,    allocatable, intent(inout) :: medoids(:) !< medoid of every cluster
-        integer,    allocatable, intent(inout) :: labels(:)  !< cluster labels, 1 the most populated
+        class(hac),           intent(inout) :: self
+        integer, allocatable, intent(inout) :: medoids(:) !< medoid of every cluster
+        integer, allocatable, intent(inout) :: labels(:)  !< cluster labels, 1 the most populated
         if( .not. self%exists ) THROW_HARD('object does not exist; cluster')
         if( allocated(medoids) ) deallocate(medoids)
         if( allocated(labels)  ) deallocate(labels)
@@ -121,7 +121,7 @@ contains
     !!          cluster's smallest member index, and a merge renames the larger name to the smaller.
     subroutine merge_clusters( self )
         class(hac), intent(inout) :: self
-        logical,    allocatable   :: l_light(:)
+        logical, allocatable :: l_light(:)
         real(dp) :: dmin
         integer  :: nactive, i, j, k, imin, jmin
         logical  :: l_floor
@@ -194,9 +194,9 @@ contains
 
     !>  \brief  labels the active clusters by decreasing population, ties by representative
     subroutine label_clusters( self, labels )
-        class(hac), intent(in)                 :: self
-        integer,    allocatable, intent(inout) :: labels(:)
-        integer,    allocatable                :: reps(:)
+        class(hac),           intent(in)    :: self
+        integer, allocatable, intent(inout) :: labels(:)
+        integer, allocatable :: reps(:)
         integer :: i, j, ic, tmp
         reps = pack([(i, i=1,self%N)], mask=self%active)
         ! insertion sort, stable on the representative order of pack
@@ -219,11 +219,11 @@ contains
 
     !>  \brief  the member of every cluster with the smallest summed distance to the others, first on a tie
     subroutine find_medoids( self, labels, medoids )
-        class(hac), intent(in)                 :: self
-        integer,    intent(in)                 :: labels(:)
-        integer,    allocatable, intent(inout) :: medoids(:)
-        integer,    allocatable                :: members(:)
-        real(dp),   allocatable                :: dsums(:)
+        class(hac),           intent(in)    :: self
+        integer,              intent(in)    :: labels(:)
+        integer, allocatable, intent(inout) :: medoids(:)
+        integer,  allocatable :: members(:)
+        real(dp), allocatable :: dsums(:)
         integer :: i, ic, loc(1)
         allocate(medoids(self%nclust_out), source=0)
         do ic = 1, self%nclust_out
@@ -249,9 +249,9 @@ contains
     !>  \brief  the merges of the last cluster call in order: pairs(:,m) are the two clusters joined (named
     !!          by their smallest member index, smaller first) and heights(m) their linkage distance
     subroutine get_history( self, pairs, heights )
-        class(hac), intent(in)                 :: self
-        integer,    allocatable, intent(inout) :: pairs(:,:)
-        real(dp),   allocatable, intent(inout) :: heights(:)
+        class(hac),            intent(in)    :: self
+        integer, allocatable,  intent(inout) :: pairs(:,:)
+        real(dp), allocatable, intent(inout) :: heights(:)
         if( allocated(pairs)   ) deallocate(pairs)
         if( allocated(heights) ) deallocate(heights)
         allocate(pairs(2,self%nmerge), heights(self%nmerge))

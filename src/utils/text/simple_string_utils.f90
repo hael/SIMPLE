@@ -53,7 +53,7 @@ end interface lex_sort
 contains
 
     pure function spaces( n ) result( str )
-        integer,          intent(in)  :: n
+        integer, intent(in) :: n
         character(len=:), allocatable :: str
         if( n <= 0 ) return
         allocate(character(len=n) :: str)
@@ -61,7 +61,7 @@ contains
     end function spaces
 
     function cast_str_types( str ) result( str_tmp )
-        class(*),         intent(in)  :: str
+        class(*), intent(in) :: str
         character(len=:), allocatable :: str_tmp
         select type(str)
             type is (string)
@@ -75,10 +75,10 @@ contains
 
     !> \brief  assesses whether a string represents a filename
     subroutine str2format_real( str, format, rvar, ivar )
-        character(len=*), intent(in)               :: str
+        character(len=*),              intent(in)  :: str
         character(len=:), allocatable, intent(out) :: format
-        real,             intent(out)              :: rvar
-        integer,          intent(out)              :: ivar
+        real,                          intent(out) :: rvar
+        integer,                       intent(out) :: ivar
         real(dp) :: rvar_dp
         call str2format_dp( str, format, rvar_dp, ivar )
         rvar = real(rvar_dp)
@@ -86,10 +86,10 @@ contains
 
     !> \brief  assesses whether a string represents a filename
     subroutine str2format_dp( str, format, rvar, ivar )
-        character(len=*), intent(in)               :: str
+        character(len=*),              intent(in)  :: str
         character(len=:), allocatable, intent(out) :: format
-        real(kind=dp),    intent(out)              :: rvar
-        integer,          intent(out)              :: ivar
+        real(kind=dp),                 intent(out) :: rvar
+        integer,                       intent(out) :: ivar
         integer :: iostat, i
         logical :: str_is_file
         i = index(str, '.')
@@ -146,8 +146,8 @@ contains
     subroutine parsestr( str, delim, args, nargs )
         character(len=*), intent(inout) :: str
         character(len=*), intent(in)    :: delim
-        character(len=*) :: args(:)
-        integer, intent(out) :: nargs
+        integer,          intent(out)   :: nargs
+        character(len=*)             :: args(:)
         character(len=len_trim(str)) :: strsav
         integer                      :: na, i, lenstr
         strsav=str
@@ -302,8 +302,8 @@ contains
     !> the integers of a comma-separated list; blanks around an entry and empty entries (a
     !! trailing or doubled comma) are ignored
     function list_of_ints2arr( listofints ) result( iarr )
-        character(len=*), intent(in)  :: listofints
-        integer,          allocatable :: iarr(:)
+        character(len=*), intent(in) :: listofints
+        integer, allocatable :: iarr(:)
         integer :: i, first
         allocate(iarr(0))
         first = 1
@@ -329,7 +329,7 @@ contains
     !> the entries of a comma-separated list, left-adjusted; blanks around an entry and empty
     !! entries (a trailing or doubled comma) are ignored, as in list_of_ints2arr
     function list_of_strs2arr( listofstrs ) result( sarr )
-        character(len=*),               intent(in)  :: listofstrs
+        character(len=*), intent(in) :: listofstrs
         character(len=len(listofstrs)), allocatable :: sarr(:)
         integer :: i, first
         allocate(sarr(0))
@@ -446,8 +446,8 @@ contains
 
     !> a real with ndec decimals and its leading zero (0.04, not the .04 of the F0.d edit), no padding
     pure function fmt_dec( rval, ndec ) result( str )
-        real,             intent(in)  :: rval
-        integer,          intent(in)  :: ndec
+        real,    intent(in) :: rval
+        integer, intent(in) :: ndec
         character(len=:), allocatable :: str
         character(len=48) :: buf
         character(len=16) :: fmt
@@ -463,8 +463,8 @@ contains
 
     !> a real in scientific notation with ndec decimals (1.234E-02), no padding
     pure function fmt_sci( rval, ndec ) result( str )
-        real,             intent(in)  :: rval
-        integer,          intent(in)  :: ndec
+        real,    intent(in) :: rval
+        integer, intent(in) :: ndec
         character(len=:), allocatable :: str
         character(len=48) :: buf
         character(len=16) :: fmt
@@ -475,14 +475,14 @@ contains
 
     !> one line of an iteration's readout: '>>> ', the label padded to LOG_LABEL_LEN, then the text
     pure function log_item( label, text ) result( line )
-        character(len=*), intent(in)  :: label, text
+        character(len=*), intent(in) :: label, text
         character(len=:), allocatable :: line
         line = '>>> '//label//repeat(' ', max(1, LOG_LABEL_LEN - len(label)))//text
     end function log_item
 
     !>  \brief  turn integer variable into character variable
     function int2str( intg ) result( str )
-        integer,          intent(in)  :: intg
+        integer, intent(in) :: intg
         character(len=:), allocatable :: str
         type(string) :: str_cast
         str_cast = string(intg)
@@ -492,7 +492,7 @@ contains
 
     !> an integer with thousands separators (12,345)
     function int2str_sep( intg ) result( str )
-        integer(kind=8),  intent(in)  :: intg
+        integer(kind=8), intent(in) :: intg
         character(len=:), allocatable :: str
         character(len=24) :: buf
         integer           :: i, cnt
@@ -509,7 +509,7 @@ contains
 
     !> a byte count in GiB with one decimal (96.0 GiB); 'unknown' for a negative count, the queries' "not known"
     function bytes2str( nbytes ) result( str )
-        integer(kind=8),  intent(in)  :: nbytes
+        integer(kind=8), intent(in) :: nbytes
         character(len=:), allocatable :: str
         character(len=32) :: buf
         if( nbytes < 0_8 )then
@@ -524,8 +524,8 @@ contains
     !! -4 .. nsig-1, else e-notation, trailing zeros dropped (8.5, 0.00123, 2.5e+05)
     function real2str_sig( rval, nsig ) result( str )
         use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
-        real(dp),         intent(in)  :: rval
-        integer,          intent(in)  :: nsig
+        real(dp), intent(in) :: rval
+        integer,  intent(in) :: nsig
         character(len=:), allocatable :: str, digits, sgn
         character(len=24) :: buf
         integer(kind=8)   :: r
@@ -561,8 +561,8 @@ contains
     !> a real in e-notation with ndec decimals, as Python's '%.<ndec>e' (1.23e+05)
     function real2str_exp( rval, ndec ) result( str )
         use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
-        real(dp),         intent(in)  :: rval
-        integer,          intent(in)  :: ndec
+        real(dp), intent(in) :: rval
+        integer,  intent(in) :: ndec
         character(len=:), allocatable :: str, digits
         character(len=24) :: buf
         integer(kind=8)   :: r
@@ -604,7 +604,7 @@ contains
 
     ! a decimal exponent as Python prints it: e+05, e-12, e+123
     function exp_text( e ) result( str )
-        integer,          intent(in)  :: e
+        integer, intent(in) :: e
         character(len=:), allocatable :: str
         character(len=12) :: buf
         if( abs(e) < 100 )then
@@ -619,7 +619,7 @@ contains
 
     ! trailing zeros of a fraction and a bare decimal point removed
     function strip_trailing_zeros( str_in ) result( str )
-        character(len=*), intent(in)  :: str_in
+        character(len=*), intent(in) :: str_in
         character(len=:), allocatable :: str
         integer :: n
         str = str_in
@@ -635,7 +635,7 @@ contains
 
     !>  \brief  turn integer variable into zero padded character variable
     function int2str_pad( intg, numlen ) result( str )
-        integer,          intent(in)  :: intg, numlen
+        integer, intent(in) :: intg, numlen
         character(len=:), allocatable :: str, str_tmp, str_tmp2
         integer :: slen
         if( numlen == 0 )then
@@ -689,8 +689,8 @@ contains
 
     !>  \brief  pad string with spaces
     function str_pad( str_in, len_padded ) result( str_out )
-        character(len=*), intent(in)  :: str_in
-        integer,          intent(in)  :: len_padded
+        character(len=*), intent(in) :: str_in
+        integer,          intent(in) :: len_padded
         character(len=:), allocatable :: str_out
         integer :: slen
         slen = len(str_in)
@@ -704,8 +704,8 @@ contains
     !>  \brief  maps out the number characters in a string
     !!          .true. means is number, .false. means is not
     function map_str_nrs( str ) result( map )
-        character(len=*), intent(in)  :: str
-        logical,          allocatable :: map(:)
+        character(len=*), intent(in) :: str
+        logical, allocatable :: map(:)
         integer :: lstr, i, j, ind
         lstr = len(str)
         allocate(map(lstr))
@@ -811,7 +811,7 @@ contains
 
     !> str as one POSIX shell word: single-quoted, each embedded single quote closed, escaped and reopened
     pure function posix_quote( str ) result( quoted )
-        character(len=*), intent(in)  :: str
+        character(len=*), intent(in) :: str
         character(len=:), allocatable :: quoted
         integer :: i
         quoted = "'"
@@ -918,8 +918,8 @@ contains
 
     !>  \brief  Find the first non-blank character in a string and return its position.
     pure integer function first_non_blank( str, back )
-        character(len=*), intent(in)           :: str  !< input string
-        logical,          optional, intent(in) :: back !<  if .true., we'll look for the last non-blank character in the string
+        character(len=*),  intent(in) :: str  !< input string
+        logical, optional, intent(in) :: back !<  if .true., we'll look for the last non-blank character in the string
         logical :: bback
         ! reverse?
         bback = .false.
@@ -929,8 +929,8 @@ contains
 
     !>  \brief  find the first blank character in a string and return its position.
     pure integer function first_blank( str, back )
-        character(len=*), intent(in)           :: str  !< input string
-        logical,          optional, intent(in) :: back !<  if .true., we'll look for the last blank character in the string
+        character(len=*),  intent(in) :: str  !< input string
+        logical, optional, intent(in) :: back !<  if .true., we'll look for the last blank character in the string
         logical :: bback
         ! reverse?
         if (present(back)) then
@@ -943,13 +943,13 @@ contains
 
     !>  \brief  test whether two strings are equal, ignoring blank characters
     logical function strings_are_equal( instr1, instr2, case_sensitive )
-        character(len=*), intent(in)           :: instr1         !< input string
-        character(len=*), intent(in)           :: instr2         !< input string
-        logical,          optional, intent(in) :: case_sensitive !< is the comparison case-sensitive
+        character(len=*),  intent(in) :: instr1         !< input string
+        character(len=*),  intent(in) :: instr2         !< input string
+        logical, optional, intent(in) :: case_sensitive !< is the comparison case-sensitive
+        character(len=:), allocatable :: local_str1, local_str2
         integer :: first_non_blank_1, first_non_blank_2
         integer :: last_non_blank_1, last_non_blank_2
         logical :: ccase_sensitive
-        character(len=:), allocatable :: local_str1, local_str2
         ! Will we be case sensitive?
         ccase_sensitive = .true.
         if( present(case_sensitive) ) ccase_sensitive = case_sensitive
@@ -985,8 +985,8 @@ contains
 
     !>  \brief  count the number of records in a line
     function cnt_recs_per_line( line, separators ) result( nrecs )
-        character(len=*) :: line !<  line to be split
         character(len=*), optional :: separators !<  characters which separate words, if not present, default is blank characters (space, tabs...)
+        character(len=*)           :: line !<  line to be split
         character(len=XLONGSTRLEN) :: buffer
         integer                    :: nrecs, pos1, pos2
         if (str_is_blank(line) .or. str_is_comment(line)) then
@@ -1054,9 +1054,9 @@ contains
     !>  - stable (preserves original order for equal keys)
     subroutine lex_sort_char( strArr, inds )
         implicit none
-        character(len=*), intent(inout)                      :: strArr(:)
-        integer,          optional, allocatable, intent(out) :: inds(:)
-        integer,          allocatable                        :: idx(:), tmp(:)
+        character(len=*),               intent(inout) :: strArr(:)
+        integer, optional, allocatable, intent(out)   :: inds(:)
+        integer, allocatable :: idx(:), tmp(:)
         integer :: n, i
         n = size(strArr)
         if (n <= 1) then
@@ -1124,7 +1124,7 @@ contains
         end subroutine merge_idx
 
         logical function key_less( i1, i2 )
-            integer,          intent(in)  :: i1, i2
+            integer, intent(in) :: i1, i2
             character(len=:), allocatable :: a, b
             a = norm_key(strArr(i1))
             b = norm_key(strArr(i2))
@@ -1132,7 +1132,7 @@ contains
         end function key_less
 
         pure function norm_key( s ) result( out )
-            character(len=*), intent(in)  :: s
+            character(len=*), intent(in) :: s
             character(len=:), allocatable :: out
             character(len=:), allocatable :: t
             integer :: k, c
@@ -1157,9 +1157,9 @@ contains
     !>  - ignores leading/trailing spaces
     !>  - stable
     subroutine lex_sort_str( strArr, inds )
-        type(string), intent(inout)                      :: strArr(:)
-        integer,      optional, allocatable, intent(out) :: inds(:)
-        integer,      allocatable                        :: idx(:), tmp(:)
+        type(string),                   intent(inout) :: strArr(:)
+        integer, optional, allocatable, intent(out)   :: inds(:)
+        integer, allocatable :: idx(:), tmp(:)
         integer :: n, i
         n = size(strArr)
         if (n <= 1) then
@@ -1235,7 +1235,7 @@ contains
         ! - trim(adjustl())
         ! - case-insensitive ASCII
         logical function norm_less( a, b ) result( tf )
-            type(string),     intent(in)  :: a, b
+            type(string), intent(in) :: a, b
             character(len=:), allocatable :: sa, sb
             integer :: la, lb, k, ca, cb, ncmp
             sa = trim(adjustl(a%to_char()))

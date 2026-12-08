@@ -42,11 +42,11 @@ contains
     !! finds is invariant under the D2 operators about the box axes, which the turned input is not (the
     !! control); rotvol's interpolation bounds the invariance below 1
     subroutine test_symaxis_search_d2()
-        type(commander_symaxis_search) :: xsymaxis
         class(cmdline), allocatable :: cl
         real,           allocatable :: ops(:,:,:), pos(:,:)
-        real    :: rot(3,3), cc_aligned, cc_input, cc_larger
-        integer :: g, k, n
+        type(commander_symaxis_search) :: xsymaxis
+        real                           :: rot(3,3), cc_aligned, cc_input, cc_larger
+        integer                        :: g, k, n
         write(*,'(A)') 'test_symaxis_search_d2'
         ops = group_operators('d2')
         rot = axis_operator([1., 2., 3.] / norm2([1., 2., 3.]), 37.)
@@ -83,11 +83,11 @@ contains
     !! (refinement, reconstruction) use: the aligned map is invariant under them (above the control ceiling; the
     !! search's icosahedral accuracy keeps it under the exact floor), the turned input is not
     subroutine test_symaxis_search_i()
-        type(commander_symaxis_search) :: xsymaxis
         class(cmdline), allocatable :: cl
         real,           allocatable :: ops(:,:,:), pos(:,:)
-        real    :: rot(3,3), cc_aligned, cc_input, cc_larger
-        integer :: g, k, n
+        type(commander_symaxis_search) :: xsymaxis
+        real                           :: rot(3,3), cc_aligned, cc_input, cc_larger
+        integer                        :: g, k, n
         write(*,'(A)') 'test_symaxis_search_i'
         ops = group_operators('i')
         rot = axis_operator([1., 2., 3.] / norm2([1., 2., 3.]), 37.)
@@ -123,10 +123,10 @@ contains
     !> dock_volpair docks a copy of the asymmetric phantom turned by a generic rotation and shifted by
     !! 2-3 pixels back onto the phantom: the docked map correlates with it, the undocked copy does not
     subroutine test_dock_volpair()
-        type(commander_dock_volpair) :: xdock
         class(cmdline), allocatable :: cl
-        real    :: rot(3,3), shift(3), pos(3,NSEED), cc_docked, cc_input
-        integer :: k
+        type(commander_dock_volpair) :: xdock
+        real                         :: rot(3,3), shift(3), pos(3,NSEED), cc_docked, cc_input
+        integer                      :: k
         write(*,'(A)') 'test_dock_volpair'
         rot   = axis_operator([-2., 1., 2.] / 3., 52.)
         shift = [5., -4., 3.]
@@ -160,11 +160,11 @@ contains
     !> centervol (centre of mass) on the asymmetric phantom, its mass centred on the box centre, displaced by
     !! about 4.5 pixels: the written map's centre of mass is back within one voxel of the box centre
     subroutine test_centervol()
-        type(commander_centervol) :: xcenter
         class(cmdline), allocatable :: cl
         real,           parameter   :: OFFSET(3) = [6., -4., 5.] !< A
-        real    :: com(3), pos(3,NSEED), off_in, off_out
-        integer :: k
+        type(commander_centervol) :: xcenter
+        real                      :: com(3), pos(3,NSEED), off_in, off_out
+        integer                   :: k
         write(*,'(A)') 'test_centervol'
         ! equal blobs: the centre of mass is the amplitude-weighted mean of their centres
         com = matmul(SEED, AMPS) / sum(AMPS)
@@ -193,10 +193,10 @@ contains
     subroutine write_blobs( fname, pos, amps )
         character(len=*), intent(in) :: fname
         real,             intent(in) :: pos(:,:), amps(:)
-        type(image) :: vol
         real, allocatable :: rmat(:,:,:)
-        real    :: c0(3), p(3)
-        integer :: i, j, k, b
+        type(image) :: vol
+        real        :: c0(3), p(3)
+        integer     :: i, j, k, b
         allocate(rmat(BOX,BOX,BOX), source=0.)
         c0 = real(BOX / 2 + 1)
         do k = 1, BOX
@@ -230,11 +230,11 @@ contains
     !> the centre of mass of a map's positive density, in A from the box centre
     function mass_centre( fname ) result( com )
         character(len=*), intent(in) :: fname
+        real, allocatable :: rmat(:,:,:)
         real        :: com(3)
         type(image) :: vol
-        real, allocatable :: rmat(:,:,:)
-        real    :: c0(3), m
-        integer :: i, j, k
+        real        :: c0(3), m
+        integer     :: i, j, k
         call vol%new([BOX,BOX,BOX], SMPD)
         call vol%read(string(fname))
         rmat = vol%get_rmat()

@@ -269,11 +269,11 @@ contains
 
     !> A complete last row without a terminating newline is still a complete manifest.
     subroutine test_final_line()
+        character(len=:), allocatable :: content
         type(dose_series_manifest) :: series
         type(string)               :: message
-        character(len=:), allocatable :: content
-        integer :: unit, length
-        logical :: ok
+        integer                    :: unit, length
+        logical                    :: ok
         call write_case(0)
         inquire(file='data/case.txt',size=length)
         allocate(character(len=length) :: content)

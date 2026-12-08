@@ -176,7 +176,7 @@ contains
     subroutine exec_info_stktab( self, cline )
         class(commander_info_stktab), intent(inout) :: self
         class(cmdline),               intent(inout) :: cline
-        type(string),                 allocatable   :: stkfnames(:)
+        type(string), allocatable :: stkfnames(:)
         type(parameters) :: params
         integer          :: ldim(3), box, istk, np_stk
         call params%new(cline)
@@ -217,10 +217,10 @@ contains
         !$ use omp_lib,          only: omp_get_num_procs, omp_get_max_threads
         class(commander_info_machine), intent(inout) :: self
         class(cmdline),                intent(inout) :: cline
-        character(len=*),              parameter     :: FMT = '(4x,a,t32,": ",a)'
-        type(string),                  allocatable   :: level_names(:), labels(:), values(:)
-        integer,                       allocatable   :: level_cores(:)
-        character(len=:),              allocatable   :: model
+        character(len=*), parameter   :: FMT = '(4x,a,t32,": ",a)'
+        type(string),     allocatable :: level_names(:), labels(:), values(:)
+        integer,          allocatable :: level_cores(:)
+        character(len=:), allocatable :: model
         type(gpu_device) :: gpu
         integer          :: nlogical, nphysical, npackages, i, nprocs, nthr
         call get_cpu_info(model, nlogical, nphysical, npackages, level_names, level_cores)
@@ -251,7 +251,7 @@ contains
     contains
 
         function known( str ) result( out )
-            character(len=*), intent(in)  :: str
+            character(len=*), intent(in) :: str
             character(len=:), allocatable :: out
             if( len_trim(str) > 0 )then
                 out = trim(str)
@@ -261,7 +261,7 @@ contains
         end function known
 
         function count_str( n ) result( out )
-            integer,          intent(in)  :: n
+            integer, intent(in) :: n
             character(len=:), allocatable :: out
             if( n < 0 )then
                 out = 'unknown'

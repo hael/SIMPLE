@@ -26,10 +26,10 @@ contains
         integer,  intent(out)   :: iter     !< number of exectuted iterations
         integer,  intent(in)    :: itmax    !< maximum number of iterations
         integer,  intent(inout) :: nevals   !< number of costfun evals counter
-        procedure(costfun), pointer :: func
-        real, parameter :: tiny = 1.0e-10
+        procedure(costfun), pointer              :: func
+        real,               parameter            :: tiny = 1.0e-10
+        real,               dimension(size(p,2)) :: psum, pvtx
         integer :: ihi,ndim
-        real, dimension(size(p,2)) :: psum, pvtx
         call amoeba_private
 
         contains
@@ -104,9 +104,9 @@ contains
             !!          high point, tries it, and replaces the high point if the new point is better
             function amotry(fac)
                 real, intent(in) :: fac
+                real, dimension(size(p,2)) :: ptry
                 real :: amotry
                 real :: fac1,fac2,ytry
-                real, dimension(size(p,2)) :: ptry
                 fac1=(1.0-fac)/ndim
                 fac2=fac1-fac
                 ptry(:)=psum(:)*fac1-p(ihi,:)*fac2

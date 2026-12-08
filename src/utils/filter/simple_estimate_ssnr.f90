@@ -27,8 +27,8 @@ contains
 
     !> \brief  converts the FSC to SSNR (the 2.* is because of the division of the data)
     function fsc2ssnr( corrs ) result( ssnr )
-        real, intent(in)  :: corrs(:) !< FSC
-        real, allocatable :: ssnr(:)  !< SSNR
+        real, intent(in) :: corrs(:) !< FSC
+        real, allocatable :: ssnr(:) !< SSNR
         integer :: nyq, k
         real    :: fsc
         nyq = size(corrs)
@@ -43,9 +43,9 @@ contains
     !! Wiener CTF correction. nobs is the number of independent original
     !! observations represented by the merged FSC, not the number per half-map.
     function fsc2wiener_regularizer( corrs, nobs ) result( noise_to_signal )
-        real,    intent(in)  :: corrs(:)
-        integer, intent(in)  :: nobs
-        real,    allocatable :: noise_to_signal(:), ssnr(:)
+        real,    intent(in) :: corrs(:)
+        integer, intent(in) :: nobs
+        real, allocatable :: noise_to_signal(:), ssnr(:)
         if( nobs < 1 ) THROW_HARD('nobs must be positive; fsc2wiener_regularizer')
         ssnr = fsc2ssnr(corrs)
         allocate(noise_to_signal(size(ssnr)), source=1. / TINY)
@@ -54,8 +54,8 @@ contains
 
     !> \brief  converts the FSC to the optimal low-pass filter
     function fsc2optlp( corrs ) result( filt )
-        real, intent(in)  :: corrs(:) !< fsc plot (correlations)
-        real, allocatable :: filt(:)  !< output filter coefficients
+        real, intent(in) :: corrs(:) !< fsc plot (correlations)
+        real, allocatable :: filt(:) !< output filter coefficients
         integer :: nyq
         nyq = size(corrs)
         allocate( filt(nyq) )
@@ -72,8 +72,8 @@ contains
     !!         merged unregularized map, milder than the Wiener form (0.5 against
     !!         0.25 at FSC=0.143)
     function fsc2cref( corrs ) result( filt )
-        real, intent(in)  :: corrs(:) !< fsc plot (correlations)
-        real, allocatable :: filt(:)  !< output weights
+        real, intent(in) :: corrs(:) !< fsc plot (correlations)
+        real, allocatable :: filt(:) !< output weights
         integer :: k
         filt = sqrt(fsc2optlp(corrs))
         do k = 1,size(corrs)
@@ -87,10 +87,10 @@ contains
 
     !> \brief  converts the FSC to the optimal low-pass filter
     subroutine fsc2optlp_sub( filtsz, corrs, filt, merged )
-        integer, intent(in)           :: filtsz        !< sz of filter
-        real,    intent(in)           :: corrs(filtsz) !< fsc plot (correlations)
-        real,    intent(out)          :: filt(filtsz)  !< output filter coefficients
-        logical, optional, intent(in) :: merged
+        integer,           intent(in)  :: filtsz        !< sz of filter
+        real,              intent(in)  :: corrs(filtsz) !< fsc plot (correlations)
+        real,              intent(out) :: filt(filtsz)  !< output filter coefficients
+        logical, optional, intent(in)  :: merged
         logical :: l_merged
         l_merged = .false.
         if( present(merged) ) l_merged = merged
@@ -105,7 +105,7 @@ contains
 
     !> \brief  converts the SSNR to FSC
     function ssnr2fsc( ssnr ) result( corrs )
-        real, intent(in)  :: ssnr(:)  !< input SSNR array
+        real, intent(in) :: ssnr(:) !< input SSNR array
         real, allocatable :: corrs(:) !< output FSC result
         integer :: nyq, k
         nyq = size(ssnr)
@@ -117,8 +117,8 @@ contains
 
     ! !> \brief  converts the SSNR 2 the optimal low-pass filter
     function ssnr2optlp( ssnr ) result( w )
-        real, intent(in)  :: ssnr(:) !<  instrument SSNR
-        real, allocatable :: w(:)    !<  FIR low-pass filter
+        real, intent(in) :: ssnr(:) !<  instrument SSNR
+        real, allocatable :: w(:) !<  FIR low-pass filter
         integer :: nyq, k
         nyq = size(ssnr)
         allocate( w(nyq) )
@@ -128,9 +128,9 @@ contains
     end function ssnr2optlp
 
     subroutine lowpass_from_klim( klim, nyq, filter, width )
-        integer, intent(in)           :: klim, nyq
-        real,    intent(inout)        :: filter(nyq)
-        real,    optional, intent(in) :: width
+        integer,        intent(in)    :: klim, nyq
+        real,           intent(inout) :: filter(nyq)
+        real, optional, intent(in)    :: width
         real    :: freq, lplim_freq, wwidth
         integer :: k
         wwidth = 10.
@@ -198,10 +198,10 @@ contains
 
     ! Following Grant & Grigorieff; eLife 2015;4:e06980
     subroutine calc_dose_weights( nframes, box, smpd, kV, total_dose, weights )
-        integer, intent(in)                 :: nframes, box
-        real,    intent(in)                 :: smpd, kV, total_dose
-        real,    allocatable, intent(inout) :: weights(:,:)
-        real,    parameter                  :: A=0.245, B=-1.665, C=2.81
+        integer,           intent(in)    :: nframes, box
+        real,              intent(in)    :: smpd, kV, total_dose
+        real, allocatable, intent(inout) :: weights(:,:)
+        real, parameter :: A=0.245, B=-1.665, C=2.81
         real    :: acc_doses(nframes), spaFreq
         real    :: twoNe, limksq, dose_per_frame
         integer :: filtsz, iframe, k
@@ -341,13 +341,13 @@ contains
     end function stage_trslim
 
     subroutine lpstages_fast( box, nstages, smpd, lpstart, lpstop, lpinfo, force_lpstart, verbose, trslim_override )
-        integer,           intent(in)           :: box, nstages
-        real,              intent(in)           :: smpd, lpstart, lpstop
-        type(lp_crop_inf), intent(out)          :: lpinfo(nstages)
-        logical,           optional, intent(in) :: force_lpstart, verbose
-        real,              optional, intent(in) :: trslim_override
-        real,              parameter            :: LP2SMPD_TARGET  = 0.4
-        real,              parameter            :: SMPD_TARGET_MIN = 2.5
+        integer,           intent(in)  :: box, nstages
+        real,              intent(in)  :: smpd, lpstart, lpstop
+        type(lp_crop_inf), intent(out) :: lpinfo(nstages)
+        logical, optional, intent(in)  :: force_lpstart, verbose
+        real, optional,    intent(in)  :: trslim_override
+        real, parameter :: LP2SMPD_TARGET  = 0.4
+        real, parameter :: SMPD_TARGET_MIN = 2.5
         integer :: i
         real    :: lpstart_eff
         logical :: l_verbose
@@ -381,14 +381,14 @@ contains
     !> a linear ladder from lpstart to lpstop; the end stages cropped to their limits, a linear box ramp between
     subroutine lpstages_setlims( box, nstages, smpd, lpstart, lpstop, lpinfo, verbose, first_stage, trslim_override )
         use simple_magic_boxes
-        integer,           intent(in)           :: box, nstages
-        real,              intent(in)           :: smpd, lpstart, lpstop
-        type(lp_crop_inf), intent(out)          :: lpinfo(nstages)
-        logical,           optional, intent(in) :: verbose
-        integer,           optional, intent(in) :: first_stage
-        real,              optional, intent(in) :: trslim_override
-        real,              parameter            :: LP2SMPD_TARGET  = 1./3.
-        real,              parameter            :: SMPD_TARGET_MIN = 2.0
+        integer,           intent(in)  :: box, nstages
+        real,              intent(in)  :: smpd, lpstart, lpstop
+        type(lp_crop_inf), intent(out) :: lpinfo(nstages)
+        logical, optional, intent(in)  :: verbose
+        integer, optional, intent(in)  :: first_stage
+        real, optional,    intent(in)  :: trslim_override
+        real, parameter :: LP2SMPD_TARGET  = 1./3.
+        real, parameter :: SMPD_TARGET_MIN = 2.0
         integer :: i, box_trial, ifirst
         real    :: rbox_stepsz
         logical :: l_verbose

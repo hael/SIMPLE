@@ -47,7 +47,7 @@ contains
         use simple_parameters,      only: parameters
         class(commander_pick), intent(inout) :: self
         class(cmdline),        intent(inout) :: cline
-        class(pick_strategy),  allocatable   :: strategy
+        class(pick_strategy), allocatable :: strategy
         type(parameters)       :: params
         type(gui_communicator) :: gui_comm
         call cline%set('prg', 'pick')
@@ -70,7 +70,7 @@ contains
         use simple_parameters,        only: parameters
         class(commander_extract), intent(inout) :: self
         class(cmdline),           intent(inout) :: cline
-        class(extract_strategy),  allocatable   :: strategy
+        class(extract_strategy), allocatable :: strategy
         type(parameters)       :: params
         type(gui_communicator) :: gui_comm
         ! Helps distributed job script generation if it relies on 'prg'
@@ -95,7 +95,7 @@ contains
         use simple_parameters,           only: parameters
         class(commander_reextract), intent(inout) :: self
         class(cmdline),             intent(inout) :: cline
-        class(reextract_strategy),  allocatable   :: strategy
+        class(reextract_strategy), allocatable :: strategy
         type(parameters) :: params
         call cline%set('prg', 'reextract')
         strategy = create_reextract_strategy(cline)

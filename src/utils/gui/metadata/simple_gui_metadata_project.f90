@@ -58,11 +58,11 @@ module simple_gui_metadata_project
     integer                                      :: pspec_size      = 0  ! power spectrum thumbnail size (in pixels)
     character(len=LONGSTRLEN)                    :: ptcls_jpg       = '' ! path to a JPEG montage of a random particle sample
     integer                                      :: nptcls_shown    = 0  ! number of particles included in ptcls_jpg
-    type(gui_metadata_micrograph),   allocatable :: meta_movies(:)
-    type(gui_metadata_micrograph),   allocatable :: meta_micrographs(:)
+    type(gui_metadata_micrograph), allocatable   :: meta_movies(:)
+    type(gui_metadata_micrograph), allocatable   :: meta_micrographs(:)
     type(gui_metadata_cavg2D_stage), allocatable :: meta_cavg2D(:)
-    type(gui_metadata_vol3D_stage),  allocatable :: meta_vol3D(:)
-    type(gui_metadata_ptcl),         allocatable :: meta_ptcls(:)
+    type(gui_metadata_vol3D_stage), allocatable  :: meta_vol3D(:)
+    type(gui_metadata_ptcl), allocatable         :: meta_ptcls(:)
   contains
     procedure :: kill      => kill_override
     procedure :: set_project
@@ -110,9 +110,9 @@ contains
 
   ! Set the counts and sizes given; the others keep their values.
   subroutine set_summary( self, nmics, nmics_selected, nstks, nptcls, nptcls_selected, ncls2D, ncls2D_selected, nstates3D, pspec_size )
-    class(gui_metadata_project), intent(inout)        :: self
-    integer,                     optional, intent(in) :: nmics, nmics_selected, nstks, nptcls, nptcls_selected
-    integer,                     optional, intent(in) :: ncls2D, ncls2D_selected, nstates3D, pspec_size
+    class(gui_metadata_project), intent(inout) :: self
+    integer, optional,           intent(in)    :: nmics, nmics_selected, nstks, nptcls, nptcls_selected
+    integer, optional,           intent(in)    :: ncls2D, ncls2D_selected, nstates3D, pspec_size
     if( .not. self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
     if( present(nmics)           ) self%nmics           = nmics
     if( present(nmics_selected)  ) self%nmics_selected  = nmics_selected
@@ -160,12 +160,12 @@ contains
   ! The class averages of a 2D stage (0 the final one), with the class-average box (pixels), the
   ! mask diameter (A) and the box in A.
   subroutine set_cavgs2D( self, stage, cavgs, dim_cavgs, mskdiam, mskscale )
-    class(gui_metadata_project),     intent(inout) :: self
-    integer,                         intent(in)    :: stage
-    type(gui_metadata_cavg2D),       intent(in)    :: cavgs(:)
-    integer,                         intent(in)    :: dim_cavgs
-    real,                            intent(in)    :: mskdiam, mskscale
-    type(gui_metadata_cavg2D_stage), allocatable   :: tmp(:)
+    class(gui_metadata_project), intent(inout) :: self
+    integer,                     intent(in)    :: stage
+    type(gui_metadata_cavg2D),   intent(in)    :: cavgs(:)
+    integer,                     intent(in)    :: dim_cavgs
+    real,                        intent(in)    :: mskdiam, mskscale
+    type(gui_metadata_cavg2D_stage), allocatable :: tmp(:)
     integer :: islot, nslots
     if( .not. self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
     if( stage < 0 ) THROW_HARD('stage must be >= 1, or 0 for the final one')
@@ -189,10 +189,10 @@ contains
 
   ! The state volumes of a 3D stage (0 the final one).
   subroutine set_vols3D( self, stage, vols )
-    class(gui_metadata_project),    intent(inout) :: self
-    integer,                        intent(in)    :: stage
-    type(gui_metadata_vol3D),       intent(in)    :: vols(:)
-    type(gui_metadata_vol3D_stage), allocatable   :: tmp(:)
+    class(gui_metadata_project), intent(inout) :: self
+    integer,                     intent(in)    :: stage
+    type(gui_metadata_vol3D),    intent(in)    :: vols(:)
+    type(gui_metadata_vol3D_stage), allocatable :: tmp(:)
     integer :: islot, nslots
     if( .not. self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
     if( stage < 0 ) THROW_HARD('stage must be >= 1, or 0 for the final one')
@@ -255,8 +255,8 @@ contains
   ! The record's allocatable components would travel as descriptors of this process's memory:
   ! it is jsonised in-process only, and never sent over a pipe.
   subroutine serialise_override( self, buffer )
-    class(gui_metadata_project), intent(in)                 :: self
-    character(len=:),            allocatable, intent(inout) :: buffer
+    class(gui_metadata_project),   intent(in)    :: self
+    character(len=:), allocatable, intent(inout) :: buffer
     if( .not. self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
     if( allocated(buffer) ) deallocate(buffer)
     THROW_HARD('gui_metadata_project holds allocatable components and is jsonised in-process only')
@@ -266,12 +266,12 @@ contains
   ! the object has not yet been assigned.
   function jsonise_override( self ) result( json_ptr )
     class(gui_metadata_project), intent(in) :: self
-    type(json_core) :: json
     type(json_value), pointer :: json_ptr, json_mics_ptr, json_cls2D_ptr, json_stage_ptr, json_ptcls_ptr
     type(json_value), pointer :: json_cls3D_ptr
-    type(string) :: stage_key
-    integer      :: i_mic, i_stage2D, i_stage3D, i_state3D, i_ptcl
-    logical      :: l_add
+    type(json_core) :: json
+    type(string)    :: stage_key
+    integer         :: i_mic, i_stage2D, i_stage3D, i_state3D, i_ptcl
+    logical         :: l_add
     if( .not. self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
     if( self%l_assigned ) then
       call json%create_object(json_ptr, '')

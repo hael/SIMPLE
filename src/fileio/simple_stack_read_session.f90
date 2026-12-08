@@ -59,10 +59,10 @@ end type raw_scratch
 
 type :: stack_read_session
     private
-    type(open_stack),  allocatable :: held(:)            !< stacks kept open: the boundary stack and the window's
+    type(open_stack), allocatable  :: held(:)            !< stacks kept open: the boundary stack and the window's
     type(window_span), allocatable :: wspans(:)          !< the spans in the window
     type(raw_scratch), allocatable :: bufs(:)            !< raw span scratch, one per stream
-    integer(kind=1),   pointer     :: wbuf(:)  => null() !< the window, owned by the producer
+    integer(kind=1), pointer       :: wbuf(:)  => null() !< the window, owned by the producer
     type(stack_read_counts)        :: counts
     type(c_ptr)                    :: producer = c_null_ptr
     real                           :: smpd     = 0.
@@ -126,8 +126,8 @@ contains
 
     !> Closes the held stacks, all but the one named keep (when given)
     subroutine release_held( self, keep )
-        class(stack_read_session), intent(inout)        :: self
-        type(string),              optional, intent(in) :: keep
+        class(stack_read_session), intent(inout) :: self
+        type(string), optional,    intent(in)    :: keep
         type(open_stack) :: kept
         integer          :: i, rc
         logical          :: l_kept
@@ -153,20 +153,20 @@ contains
     !> imgs(i) receives image inds(i) of stack stknames(i), byte for byte as a single read of it
     subroutine read( self, stknames, inds, imgs )
         class(stack_read_session), target, intent(inout) :: self
-        type(string),              intent(in)            :: stknames(:)
-        integer,                   intent(in)            :: inds(:)
-        class(image),              intent(inout)         :: imgs(:)
-        type(string),              allocatable           :: gname(:)
-        type(open_stack),          allocatable           :: gst(:)
-        integer,                   allocatable           :: grp(:), gptr(:), members(:), gheld(:), gstat(:), gerr(:)
-        integer,                   allocatable           :: sp_first(:), sp_last(:), sp_mfrom(:), sp_mto(:)
-        logical,                   allocatable           :: l_fallback(:), l_wok(:)
+        type(string),                      intent(in)    :: stknames(:)
+        integer,                           intent(in)    :: inds(:)
+        class(image),                      intent(inout) :: imgs(:)
+        type(string),     allocatable :: gname(:)
+        type(open_stack), allocatable :: gst(:)
+        integer,          allocatable :: grp(:), gptr(:), members(:), gheld(:), gstat(:), gerr(:)
+        integer,          allocatable :: sp_first(:), sp_last(:), sp_mfrom(:), sp_mto(:)
+        logical,          allocatable :: l_fallback(:), l_wok(:)
+        character(len=:), allocatable :: what
         type(open_stack) :: st
         type(dstack_io)  :: fallback_reader
         type(c_ptr)      :: src
-        character(len=:), allocatable :: what
-        integer(int64) :: nopens, nreq, breq, bread, bused, r, nb, woff
-        integer        :: n, ng, i, g, k, glast, ldim(3), nthr, j, nsp, isp, iw, m, first, last, rc
+        integer(int64)   :: nopens, nreq, breq, bread, bused, r, nb, woff
+        integer          :: n, ng, i, g, k, glast, ldim(3), nthr, j, nsp, isp, iw, m, first, last, rc
         n = size(inds)
         if( n < 1 ) return
         if( .not. self%exists ) THROW_HARD('session not created; read')
@@ -334,13 +334,13 @@ contains
     !! never bytes: read only serves spans the window covers.
     subroutine prefetch( self, stknames, inds )
         class(stack_read_session), target, intent(inout) :: self
-        type(string),              intent(in)            :: stknames(:)
-        integer,                   intent(in)            :: inds(:)
-        type(string),              allocatable           :: gname(:)
-        type(open_stack),          allocatable           :: gst(:)
-        type(window_span),         allocatable           :: wsp(:)
-        integer,                   allocatable           :: grp(:), gptr(:), members(:), gheld(:), gstat(:), gerr(:), gopen(:)
-        integer,                   allocatable           :: sp_first(:), sp_last(:), sp_mfrom(:), sp_mto(:)
+        type(string),                      intent(in)    :: stknames(:)
+        integer,                           intent(in)    :: inds(:)
+        type(string),      allocatable :: gname(:)
+        type(open_stack),  allocatable :: gst(:)
+        type(window_span), allocatable :: wsp(:)
+        integer,           allocatable :: grp(:), gptr(:), members(:), gheld(:), gstat(:), gerr(:), gopen(:)
+        integer,           allocatable :: sp_first(:), sp_last(:), sp_mfrom(:), sp_mto(:)
         type(c_ptr)    :: wptr
         integer(int64) :: off, nb, need, boff
         integer        :: n, ng, g, nopen, io, nsp, isp, m, rc, job, nw
@@ -435,12 +435,12 @@ contains
     !> Groups a request by stack file in order of first appearance (stack rows sharing a file share a group);
     !! members(gptr(g):gptr(g+1)-1) are group g's requests by index in the stack; grp(i) is request i's group
     subroutine group_requests( stknames, inds, ng, gname, grp, gptr, members )
-        type(string), intent(in)               :: stknames(:)
-        integer,      intent(in)               :: inds(:)
-        integer,      intent(out)              :: ng
+        type(string),              intent(in)  :: stknames(:)
+        integer,                   intent(in)  :: inds(:)
+        integer,                   intent(out) :: ng
         type(string), allocatable, intent(out) :: gname(:)
-        integer,      allocatable, intent(out) :: grp(:), gptr(:), members(:)
-        integer,      allocatable              :: gfill(:)
+        integer, allocatable,      intent(out) :: grp(:), gptr(:), members(:)
+        integer, allocatable :: gfill(:)
         integer :: n, i, g, k, k2, mtmp
         n = size(inds)
         allocate(grp(n), gname(n))
@@ -507,7 +507,7 @@ contains
         integer,          intent(in)  :: box
         type(open_stack), intent(out) :: st
         integer,          intent(out) :: stat, err
-        integer(kind=1),  target      :: hbytes(MRCHEADSZ)
+        integer(kind=1), target :: hbytes(MRCHEADSZ)
         type(MrcImgHead) :: hed
         integer(int64)   :: r
         integer          :: dims(3)
@@ -546,13 +546,13 @@ contains
 
     !> One image from its bytes in the file into img, padding zeroed: the values and bits rSlices gives
     subroutine decode_image( st, src, box, img )
-        type(open_stack),   intent(in)    :: st
-        type(c_ptr),        intent(in)    :: src
-        integer,            intent(in)    :: box
-        class(image),       intent(inout) :: img
-        real(c_float),      pointer       :: rmat(:,:,:), f32(:,:)
-        integer(c_int16_t), pointer       :: i16(:,:)
-        integer(c_int8_t),  pointer       :: i8(:,:)
+        type(open_stack), intent(in)    :: st
+        type(c_ptr),      intent(in)    :: src
+        integer,          intent(in)    :: box
+        class(image),     intent(inout) :: img
+        real(c_float),      pointer :: rmat(:,:,:), f32(:,:)
+        integer(c_int16_t), pointer :: i16(:,:)
+        integer(c_int8_t),  pointer :: i8(:,:)
         integer :: j
         call img%get_rmat_ptr_padded(rmat)
         select case(st%mode)

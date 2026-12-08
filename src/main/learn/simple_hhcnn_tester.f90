@@ -122,16 +122,16 @@ contains
     !! leaves every class's maximised score unchanged and moves its maximising rotation by one step (ruling R3's
     !! rotation test); the half ring with the conjugate wrap equals the explicit full ring bit for bit
     subroutine test_hermitian_contract()
+        real(sp), allocatable :: pre0(:,:,:,:,:), gated0(:,:,:,:,:), pooled0(:,:,:,:,:), rot(:,:,:,:)
+        real(sp), allocatable :: col_h(:,:), col_f(:,:), out_h(:,:), out_f(:,:), raw0(:,:,:,:)
         type(hhcnn) :: net
         real(sp)    :: x(T_PFTSZ, T_NK, 2), xc(T_PFTSZ, T_NK, 2), xr(T_PFTSZ, T_NK, 2), g(T_NK), side
         real(sp)    :: xf(1, 2*T_PFTSZ, T_NK, 2)
-        real(sp), allocatable :: pre0(:,:,:,:,:), gated0(:,:,:,:,:), pooled0(:,:,:,:,:), rot(:,:,:,:)
-        real(sp), allocatable :: col_h(:,:), col_f(:,:), out_h(:,:), out_f(:,:), raw0(:,:,:,:)
-        real(sp) :: prob0(T_NCLS), smax0(T_NCLS), smax1(T_NCLS)
-        integer  :: rbest0(T_NCLS), rbest1(T_NCLS), ic
-        integer  :: b, cout, nkin, nkout, p, k, part, qh, qf, nposf
-        logical  :: ok_re, ok_im, ok_rot, ok_col, ok_out, ok_shift
-        real(sp) :: maxdiff
+        real(sp)    :: prob0(T_NCLS), smax0(T_NCLS), smax1(T_NCLS)
+        integer     :: rbest0(T_NCLS), rbest1(T_NCLS), ic
+        integer     :: b, cout, nkin, nkout, p, k, part, qh, qf, nposf
+        logical     :: ok_re, ok_im, ok_rot, ok_col, ok_out, ok_shift
+        real(sp)    :: maxdiff
         write(*,'(A)') 'test_hermitian_contract'
         call net%new(T_PFTSZ, T_NK, T_NCLS, T_WIDTH, 20261106_int64, .true., .false.)
         call random_templates(net)
@@ -257,17 +257,17 @@ contains
     !! angle on the rotation grid (the search absorbs the rotation), scores against every class as the sample does; the
     !! kernels are symmetric along the angle from the start and through training
     subroutine test_mirror_invariance()
-        integer, parameter :: NB     = 16
-        real,    parameter :: ANG(3) = [0., 180., 75.] ! 75: a general frame on the rotation grid (5 steps of 15)
-        type(hhcnn) :: net
+        integer,             parameter           :: NB     = 16
+        real,                parameter           :: ANG(3) = [0., 180., 75.] ! 75: a general frame on the rotation grid (5 steps of 15)
         class(parameters),   allocatable, target :: p
         class(cmdline),      allocatable         :: cline
         class(polarft_calc), allocatable         :: calc
         complex(sp),         allocatable         :: bank(:,:,:)
-        real(sp) :: x(T_PFTSZ, T_NK, 2), xm(T_PFTSZ, T_NK, 2), g(T_NK), side, s0(T_NCLS), s1(T_NCLS), smx, loss, fm
-        real(sp), allocatable :: xb(:,:,:,:), gb(:,:), sb(:), tb(:,:)
-        integer :: r0(T_NCLS), r1(T_NCLS), ia, b, ic, istep, nrots, nsteps_psi, nchk
-        logical :: refl0(T_NCLS), ok_rot
+        real(sp),            allocatable         :: xb(:,:,:,:), gb(:,:), sb(:), tb(:,:)
+        type(hhcnn) :: net
+        real(sp)    :: x(T_PFTSZ, T_NK, 2), xm(T_PFTSZ, T_NK, 2), g(T_NK), side, s0(T_NCLS), s1(T_NCLS), smx, loss, fm
+        integer     :: r0(T_NCLS), r1(T_NCLS), ia, b, ic, istep, nrots, nsteps_psi, nchk
+        logical     :: refl0(T_NCLS), ok_rot
         write(*,'(A)') 'test_mirror_invariance'
         call net%new(T_PFTSZ, T_NK, T_NCLS, T_WIDTH, 20261109_int64, .true., .false.)
         call random_templates(net)
@@ -342,15 +342,15 @@ contains
     !! run over the same terms in another order)
     subroutine test_lse_readout( reflect )
         logical, intent(in) :: reflect
-        real,    parameter  :: ANG(3) = [0., 180., 75.]
-        type(hhcnn) :: net
+        real,                parameter           :: ANG(3) = [0., 180., 75.]
         class(parameters),   allocatable, target :: p
         class(cmdline),      allocatable         :: cline
         class(polarft_calc), allocatable         :: calc
         complex(sp),         allocatable         :: bank(:,:,:)
-        real(sp) :: x(T_PFTSZ, T_NK, 2), xr(T_PFTSZ, T_NK, 2), xm(T_PFTSZ, T_NK, 2), g(T_NK), side, prob0(T_NCLS)
-        real(dp) :: z, mx
-        integer  :: ic, side_k, jc, r, ia, nbad_lse, nbad_pi
+        type(hhcnn) :: net
+        real(sp)    :: x(T_PFTSZ, T_NK, 2), xr(T_PFTSZ, T_NK, 2), xm(T_PFTSZ, T_NK, 2), g(T_NK), side, prob0(T_NCLS)
+        real(dp)    :: z, mx
+        integer     :: ic, side_k, jc, r, ia, nbad_lse, nbad_pi
         write(*,'(A,L1)') 'test_lse_readout reflect=', reflect
         call net%new(T_PFTSZ, T_NK, T_NCLS, T_WIDTH, 20261115_int64, reflect, .true.)
         call random_templates(net)
@@ -438,11 +438,11 @@ contains
     !> the loss of one sample at the current weights, with the rotation targets tq of classes tqc the cross-entropy of
     !! each class's rotation posterior against them added (-ln pi_c(j) = logit_c - scale s_c(j))
     subroutine sample_loss_now( net, x, g, side, t, loss, tq, tqc )
-        type(hhcnn), intent(inout)        :: net
-        real(sp),    intent(in)           :: x(T_PFTSZ, T_NK, 2), g(T_NK), side, t(T_NCLS)
-        real(dp),    intent(out)          :: loss
-        real(sp),    optional, intent(in) :: tq(:,:)
-        integer,     optional, intent(in) :: tqc(:)
+        type(hhcnn),        intent(inout) :: net
+        real(sp),           intent(in)    :: x(T_PFTSZ, T_NK, 2), g(T_NK), side, t(T_NCLS)
+        real(dp),           intent(out)   :: loss
+        real(sp), optional, intent(in)    :: tq(:,:)
+        integer, optional,  intent(in)    :: tqc(:)
         integer :: k, side_k, j, jc
         call net%forward_sample(net%work(1), x, g, side)
         call net%sample_loss(T_NCLS, net%work(1)%prob, t, loss)
@@ -466,15 +466,15 @@ contains
     !! an h^2 error above the tolerance at every step single precision resolves; the Richardson extrapolation of two
     !! successive steps, (4 D(h/2) - D(h)) / 3, cancels it and is accepted as well
     subroutine check_entry( net, x, g, side, t, w, grad, nbad, nchk, label, tq, tqc )
-        type(hhcnn),      intent(inout)        :: net
-        real(sp),         intent(in)           :: x(T_PFTSZ, T_NK, 2), g(T_NK), side, t(T_NCLS)
-        real(sp),         intent(inout)        :: w
-        real(sp),         intent(in)           :: grad
-        integer,          intent(inout)        :: nbad, nchk
-        character(len=*), intent(in)           :: label
-        real(sp),         optional, intent(in) :: tq(:,:)
-        integer,          optional, intent(in) :: tqc(:)
-        real(sp),         parameter            :: TOL_REL = 1.e-2, TOL_ABS = 2.e-4, STEP = 1.e-2
+        type(hhcnn),        intent(inout) :: net
+        real(sp),           intent(in)    :: x(T_PFTSZ, T_NK, 2), g(T_NK), side, t(T_NCLS)
+        real(sp),           intent(inout) :: w
+        real(sp),           intent(in)    :: grad
+        integer,            intent(inout) :: nbad, nchk
+        character(len=*),   intent(in)    :: label
+        real(sp), optional, intent(in)    :: tq(:,:)
+        integer, optional,  intent(in)    :: tqc(:)
+        real(sp), parameter :: TOL_REL = 1.e-2, TOL_ABS = 2.e-4, STEP = 1.e-2
         real(dp) :: num, num_prev, num_rich
         real(sp) :: step_here
         logical  :: ok
@@ -510,11 +510,11 @@ contains
     end subroutine check_entry
 
     real(dp) function central_difference( net, x, g, side, t, w, h, tq, tqc ) result( num )
-        type(hhcnn), intent(inout)        :: net
-        real(sp),    intent(in)           :: x(T_PFTSZ, T_NK, 2), g(T_NK), side, t(T_NCLS), h
-        real(sp),    intent(inout)        :: w
-        real(sp),    optional, intent(in) :: tq(:,:)
-        integer,     optional, intent(in) :: tqc(:)
+        type(hhcnn),        intent(inout) :: net
+        real(sp),           intent(in)    :: x(T_PFTSZ, T_NK, 2), g(T_NK), side, t(T_NCLS), h
+        real(sp),           intent(inout) :: w
+        real(sp), optional, intent(in)    :: tq(:,:)
+        integer, optional,  intent(in)    :: tqc(:)
         real(dp) :: lp, lm
         real(sp) :: w0
         w0 = w
@@ -601,10 +601,10 @@ contains
     !! modulus near zero on some inputs, for either readout alike
     subroutine test_gradient_check( reflect, lse, rot )
         logical, intent(in) :: reflect, lse, rot
-        type(hhcnn)    :: net
-        type(cnn_grad) :: gr
-        real(sp)       :: x(T_PFTSZ, T_NK, 2), g(T_NK), side, t(T_NCLS)
         real(sp), allocatable :: tq(:,:)
+        type(hhcnn)       :: net
+        type(cnn_grad)    :: gr
+        real(sp)          :: x(T_PFTSZ, T_NK, 2), g(T_NK), side, t(T_NCLS)
         integer           :: tqc(2)
         real(dp)          :: loss, loss_chk
         integer           :: b, i, nbad, nchk, c, r, n, kb, m, ic, part, it, nch
@@ -743,13 +743,13 @@ contains
         ! block 2: 384 columns, three tiles with the boundary at 192 inside the second; block 3: 192, a tile and a half
         integer, parameter :: PFTSZ = 48
         ! single-precision sums of at most 384 terms in another order, relative to the largest entry
-        real(sp), parameter :: TOL = 1.e-5
+        real(sp), parameter   :: TOL = 1.e-5
+        real(sp), allocatable :: col(:,:), out(:,:), dpre(:,:), dcol(:,:), dpooled(:,:,:,:), dw(:,:)
         type(hhcnn)    :: net
         type(cnn_grad) :: gr
         real(sp)       :: x(PFTSZ, T_NK, 2), xr(PFTSZ, T_NK, 2, T_NCLS), g(T_NK), side, t(T_NCLS)
-        real(sp), allocatable :: col(:,:), out(:,:), dpre(:,:), dcol(:,:), dpooled(:,:,:,:), dw(:,:)
-        real(dp) :: loss
-        integer  :: b, cin, cout, nkin, npos, nch, i, ic, p, k, part
+        real(dp)       :: loss
+        integer        :: b, cin, cout, nkin, npos, nch, i, ic, p, k, part
         write(*,'(A)') 'test_tiled_blocks'
         call assert_true(2 * PFTSZ * (T_NK / 2) > 2 * CNN_TILE, 'the second block runs in three tiles or more')
         do ic = 0,T_NCLS
@@ -875,26 +875,26 @@ contains
         integer, intent(in)  :: width, nepoch, ntrain, nbatch
         real,    intent(in)  :: lr, shift_max, snr
         real,    intent(out) :: acc
-        integer, parameter   :: BOX  = 32, PFTSZ = 16, NDIR = 20, NTEST = 20, KFROMTO(2) = [2, 9]
-        integer, parameter   :: NK   = KFROMTO(2) - KFROMTO(1) + 1, PDIM(3) = [PFTSZ, KFROMTO(1), KFROMTO(2)]
-        real,    parameter   :: SMPD = 1.0, MSKDIAM = 24.
-        type(parameters)  :: p
-        type(cmdline)     :: cline
-        type(image)       :: vol, img_pad, img, noise
-        type(projector)   :: vol_pad
-        type(oris)        :: dirs
-        type(ori)         :: o
-        type(sym)         :: symop
-        type(polar_feats) :: feats
-        type(polar_feat)  :: feat
-        type(hhcnn)       :: net
+        integer,     parameter   :: BOX  = 32, PFTSZ = 16, NDIR = 20, NTEST = 20, KFROMTO(2) = [2, 9]
+        integer,     parameter   :: NK   = KFROMTO(2) - KFROMTO(1) + 1, PDIM(3) = [PFTSZ, KFROMTO(1), KFROMTO(2)]
+        real,        parameter   :: SMPD = 1.0, MSKDIAM = 24.
         complex(sp), allocatable :: refs(:,:,:), pft(:,:), pft_rot(:,:), pft_sh(:,:)
         real(sp),    allocatable :: rmat(:,:,:), xtr(:,:,:,:), gtr(:,:), str(:), ttr(:,:), xte(:,:,:,:), gte(:,:), ste(:), tte(:,:)
         real(sp),    allocatable :: ctfmat(:,:), wk(:,:), noise_sd(:), xref(:,:,:,:)
-        real(sp) :: loss, fm, shift(2), side_mean, side_sd
-        real(dp) :: lsum, fsum
-        integer  :: i, j, k, idir, isample, ntr, nte, irot, pp, q, nrots, ib, i0, i1, nb
-        integer, allocatable :: order(:)
+        integer,     allocatable :: order(:)
+        type(parameters)        :: p
+        type(cmdline)           :: cline
+        type(image)             :: vol, img_pad, img, noise
+        type(projector)         :: vol_pad
+        type(oris)              :: dirs
+        type(ori)               :: o
+        type(sym)               :: symop
+        type(polar_feats)       :: feats
+        type(polar_feat)        :: feat
+        type(hhcnn)             :: net
+        real(sp)                :: loss, fm, shift(2), side_mean, side_sd
+        real(dp)                :: lsum, fsum
+        integer                 :: i, j, k, idir, isample, ntr, nte, irot, pp, q, nrots, ib, i0, i1, nb
         integer(timer_int_kind) :: t0
         real(timer_int_kind)    :: t_data, t_train
         t0 = tic()

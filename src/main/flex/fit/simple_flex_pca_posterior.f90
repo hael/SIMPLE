@@ -211,10 +211,10 @@ contains
         integer,  intent(in)  :: nptcls, ncomp, kmix, nval
         real(dp), intent(in)  :: z(nptcls,ncomp), gam_sum(ncomp)
         real(dp), intent(out) :: xi(ncomp,kmix), ppi(kmix), Om(ncomp,ncomp)
-        type(kmeans) :: km
         real(dp), allocatable :: zrows(:,:)
         integer,  allocatable :: lab(:), cnt(:)
-        integer :: n, i, j, k
+        type(kmeans) :: km
+        integer      :: n, i, j, k
         if( kmix == 1 )then
             xi  = 0.d0
             ppi = 1.d0

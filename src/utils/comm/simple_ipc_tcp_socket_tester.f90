@@ -99,8 +99,8 @@ contains
   end subroutine test_server_find_ips_and_port_range
 
   subroutine test_server_new_kill_lifecycle()
-    type(ipc_tcp_socket_server) :: server
     type(listener_args), target :: largs
+    type(ipc_tcp_socket_server) :: server
     write(*,'(A)') 'test_server_new_kill_lifecycle'
     call init_listener_args(largs)
     call server%new(c_funloc(listener_ready_once), c_loc(largs))
@@ -113,9 +113,9 @@ contains
   end subroutine test_server_new_kill_lifecycle
 
   subroutine test_server_start_join_lifecycle()
-    type(ipc_tcp_socket_server) :: server
     type(listener_args), target :: largs
-    integer :: port
+    type(ipc_tcp_socket_server) :: server
+    integer                     :: port
     write(*,'(A)') 'test_server_start_join_lifecycle'
     call init_listener_args(largs)
     call server%start_listener(c_funloc(listener_ready_once), c_loc(largs))
@@ -130,13 +130,13 @@ contains
   end subroutine test_server_start_join_lifecycle
 
   subroutine test_client_server_roundtrip()
-    type(ipc_tcp_socket_server) :: server
-    type(listener_args), target :: largs
-    type(ipc_tcp_socket_client) :: client
+    type(listener_args),           target              :: largs
     character(kind=c_char),        target              :: rcv_buffer(TCP_MAX_MSG)
     character(kind=c_char, len=:), allocatable, target :: snd_buffer
-    integer :: nread
-    logical :: sent
+    type(ipc_tcp_socket_server) :: server
+    type(ipc_tcp_socket_client) :: client
+    integer                     :: nread
+    logical                     :: sent
     write(*,'(A)') 'test_client_server_roundtrip'
     call init_listener_args(largs)
     call server%new(c_funloc(listener_echo_ok_once), c_loc(largs))
@@ -153,11 +153,11 @@ contains
   end subroutine test_client_server_roundtrip
 
   subroutine test_client_send_recv_without_server_fails()
-    type(ipc_tcp_socket_client) :: client
     character(kind=c_char),        target              :: rcv_buffer(TCP_MAX_MSG)
     character(kind=c_char, len=:), allocatable, target :: snd_buffer
-    integer :: nread
-    logical :: sent
+    type(ipc_tcp_socket_client) :: client
+    integer                     :: nread
+    logical                     :: sent
     write(*,'(A)') 'test_client_send_recv_without_server_fails'
     call assert_true(TCP_MAX_RETRIES > 0, 'client retry constant should be positive')
     call assert_true(TCP_TIMEOUT_MS  > 0, 'client timeout constant should be positive')
@@ -198,9 +198,9 @@ contains
   end subroutine assert_port_in_range
 
   subroutine poke_server_port(port)
-    integer,               intent(in) :: port
-    type(tcp_sockaddr_in), target     :: addr
-    integer(c_int),        target     :: ping
+    integer, intent(in) :: port
+    type(tcp_sockaddr_in), target :: addr
+    integer(c_int),        target :: ping
     integer(c_int)       :: fd
     integer(c_int)       :: rc
     integer(c_socklen_t) :: addrlen

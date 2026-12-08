@@ -34,13 +34,13 @@ contains
         class(projector),  intent(inout) :: vol_in
         class(image),      intent(inout) :: vol_out
         class(ori),        intent(inout) :: symaxis
+        real, allocatable :: sym_rmats(:,:,:)
         type(ori)       :: o
         type(sym)       :: symobj
         type(image)     :: rovol_pad, rovol, vol_asym_aligned2axis
         type(projector) :: vol_pad
-        real, allocatable :: sym_rmats(:,:,:)
-        integer :: isym, ldim(3), boxpd, ldim_pd(3)
-        real    :: rmat_symaxis(3,3), rmat(3,3), smpd
+        integer         :: isym, ldim(3), boxpd, ldim_pd(3)
+        real            :: rmat_symaxis(3,3), rmat(3,3), smpd
         ! make point-group object
         call symobj%new(params%pgrp)
         nsym = symobj%get_nsym()
@@ -138,16 +138,16 @@ contains
 
     subroutine symmetry_tester( params, vol_in, msk, hp, lp, cn_stop, platonic, pgrp_out, fname_out )
         use simple_parameters, only: parameters
-        class(parameters), intent(in)           :: params
-        class(projector),  intent(inout)        :: vol_in
-        real,              intent(in)           :: msk, hp, lp
-        integer,           intent(in)           :: cn_stop
-        logical,           intent(in)           :: platonic
-        character(len=3),  intent(out)          :: pgrp_out
-        class(string),     optional, intent(in) :: fname_out
-        type(sym_stats),   allocatable          :: pgrps(:)
-        real,              allocatable          :: ccs(:), zscores(:)
-        integer,           allocatable          :: peaks(:), labels(:)
+        class(parameters),       intent(in)    :: params
+        class(projector),        intent(inout) :: vol_in
+        real,                    intent(in)    :: msk, hp, lp
+        integer,                 intent(in)    :: cn_stop
+        logical,                 intent(in)    :: platonic
+        character(len=3),        intent(out)   :: pgrp_out
+        class(string), optional, intent(in)    :: fname_out
+        type(sym_stats), allocatable :: pgrps(:)
+        real,            allocatable :: ccs(:), zscores(:)
+        integer,         allocatable :: peaks(:), labels(:)
         type(sym)             :: symobj
         character(len=STDLEN) :: errmsg
         character(len=3)      :: pgrp_sub

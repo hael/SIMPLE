@@ -26,19 +26,19 @@ type :: atoms
     character(len=1), allocatable :: altloc(:)
     character(len=3), allocatable :: resname(:)
     character(len=1), allocatable :: chain(:)
-    integer,          allocatable :: resnum(:)
+    integer, allocatable          :: resnum(:)
     character(len=1), allocatable :: icode(:)
-    real,             allocatable :: xyz(:,:) ! dim1 -> 1:#atms, dime2 -> 1:3 Cartesian dims
-    real,             allocatable :: occupancy(:)
-    real,             allocatable :: beta(:)
+    real, allocatable             :: xyz(:,:) ! dim1 -> 1:#atms, dime2 -> 1:3 Cartesian dims
+    real, allocatable             :: occupancy(:)
+    real, allocatable             :: beta(:)
     character(len=2), allocatable :: element(:)
     character(len=2), allocatable :: charge(:)
-    real,             allocatable :: mw(:)
-    real,             allocatable :: radius(:)
-    real,             allocatable :: atom_corr(:)
-    integer,          allocatable :: num(:)
-    integer,          allocatable :: Z(:)
-    logical,          allocatable :: het(:)
+    real, allocatable             :: mw(:)
+    real, allocatable             :: radius(:)
+    real, allocatable             :: atom_corr(:)
+    integer, allocatable          :: num(:)
+    integer, allocatable          :: Z(:)
+    logical, allocatable          :: het(:)
     logical                       :: exists  = .false.
     logical                       :: is_xpdb = .false.
   contains
@@ -230,14 +230,14 @@ contains
                 class(string), intent(in)  :: fname
                 logical,       intent(in)  :: fill
                 integer,       intent(out) :: natoms
-                integer :: io_stat, filnum, j, ncol, ntok
-                integer, parameter :: maxcol = 300, maxtok = 400
+                integer,          parameter   :: maxcol = 300, maxtok = 400
+                character(len=:), allocatable :: tmp
+                integer               :: io_stat, filnum, j, ncol, ntok
                 character(len=STDLEN) :: cols(maxcol), tok(maxtok)
                 character(len=STDLEN) :: line
                 logical               :: in_atom_loop
                 integer               :: c_id, c_name, c_alt, c_comp, c_chain, c_seq, c_x, c_y, c_z
                 integer               :: c_occ, c_b, c_elem, c_group, serial
-                character(len=:), allocatable :: tmp
                 natoms = 0
                 call fopen(filnum, status='OLD', action='READ', file=fname, iostat=io_stat)
                 call fileiochk('new_from_cif; simple_atoms opening '//fname%to_char(), io_stat)
@@ -493,9 +493,9 @@ contains
     end subroutine new_from_molecule
 
     subroutine new_instance( self, n, dummy )
-        class(atoms), intent(inout)        :: self
-        integer,      intent(in)           :: n
-        logical,      optional, intent(in) :: dummy
+        class(atoms),      intent(inout) :: self
+        integer,           intent(in)    :: n
+        logical, optional, intent(in)    :: dummy
         integer :: i
         logical :: ddummy
         ddummy = .false.
@@ -909,13 +909,13 @@ contains
     end subroutine guess_an_element
 
     subroutine Z_and_radius_from_name( self, name, Z, r, el )
-        class(atoms),     intent(inout) :: self
-        character(len=4), intent(in)    :: name
-        integer,          intent(out)   :: Z
-        real,             intent(out)   :: r
+        class(atoms),               intent(inout) :: self
+        character(len=4),           intent(in)    :: name
+        integer,                    intent(out)   :: Z
+        real,                       intent(out)   :: r
+        character(len=2), optional, intent(inout) :: el
         character(len=4) :: uppercase_name
         character(len=2) :: uppercase_el
-        character(len=2), optional, intent(inout) :: el
         uppercase_name = upperCase(name)
         uppercase_name = adjustl(uppercase_name)
         uppercase_el   = uppercase_name(1:2)
@@ -937,16 +937,16 @@ contains
     ! (X1..X3) is q K(B), q = occupancy, B = beta, K the unit-integral Gaussian, unblurred by lp
     subroutine convolve( self, vol, cutoff, lp, bfac_pdb )
         use simple_image, only: image
-        class(atoms), intent(in)           :: self
-        class(image), intent(inout)        :: vol
-        real,         intent(in)           :: cutoff
-        real,         optional, intent(in) :: lp
-        logical,      optional, intent(in) :: bfac_pdb
-        real,         parameter            :: C        = 2132.79 ! eq B.6, conversion to eV
-        real,         parameter            :: fourpisq = 4.*PI*PI
-        real,         allocatable          :: rmat(:,:,:), atom_aterm(:,:), atom_b(:,:), atom_xyz(:,:), atom_scale(:)
-        integer,      allocatable          :: atom_bbox(:,:,:)
-        logical,      allocatable          :: atom_valid(:)
+        class(atoms),      intent(in)    :: self
+        class(image),      intent(inout) :: vol
+        real,              intent(in)    :: cutoff
+        real, optional,    intent(in)    :: lp
+        logical, optional, intent(in)    :: bfac_pdb
+        real,    parameter   :: C        = 2132.79 ! eq B.6, conversion to eV
+        real,    parameter   :: fourpisq = 4.*PI*PI
+        real,    allocatable :: rmat(:,:,:), atom_aterm(:,:), atom_b(:,:), atom_xyz(:,:), atom_scale(:)
+        integer, allocatable :: atom_bbox(:,:,:)
+        logical, allocatable :: atom_valid(:)
         real    :: lp_here, a(5), b(5), aterm(5), xyz(3), smpd, r2, bfac, rjk2, cutoffsq, scale
         integer :: bbox(3,2), ldim(3), pos(3), i, j, k, l, jj, kk, z, icutoff
         logical :: l_bfac_pdb
@@ -1356,13 +1356,13 @@ contains
 
     subroutine pdb2mrc( self, pdbfile, volfile, smpd, center_pdb, pdb_out, vol_dim, mol )
         use simple_image, only: image
-        class(atoms),        intent(inout)        :: self
-        type(string),        optional, intent(in) :: pdbfile, volfile
-        real,                intent(in)           :: smpd
-        class(string),       optional, intent(in) :: pdb_out
-        logical,             optional, intent(in) :: center_pdb
-        integer,             optional, intent(in) :: vol_dim(3)
-        type(molecule_data), optional, intent(in) :: mol
+        class(atoms),                  intent(inout) :: self
+        type(string), optional,        intent(in)    :: pdbfile, volfile
+        real,                          intent(in)    :: smpd
+        class(string), optional,       intent(in)    :: pdb_out
+        logical, optional,             intent(in)    :: center_pdb
+        integer, optional,             intent(in)    :: vol_dim(3)
+        type(molecule_data), optional, intent(in)    :: mol
         type(string) :: pdb_file, vol_file
         type(string) :: pdbfile_centered
         type(image)  :: vol
@@ -1450,16 +1450,16 @@ contains
 
     subroutine map_validate( self, vol1, vol2, filename, smpd_target )
         use simple_image, only: image
-        class(atoms),  intent(inout)        :: self
-        type(image),   intent(in)           :: vol1, vol2
-        class(string), optional, intent(in) :: filename
-        real,          optional, intent(in) :: smpd_target
+        class(atoms),            intent(inout) :: self
+        type(image),             intent(in)    :: vol1, vol2
+        class(string), optional, intent(in)    :: filename
+        real, optional,          intent(in)    :: smpd_target
+        logical, allocatable :: mask_byres(:)
         type(image) :: vol_at1, vol_at2
         type(atoms) :: atom
         integer     :: i_atom, atom_box, box_scaled, i_res, funit, ldim(3)
         real        :: atom_coord(3), smpd, smpd_work, cc, cc_score, cc_score_byres, sdev
         logical     :: outside1, outside2
-        logical, allocatable :: mask_byres(:)
         smpd      = vol1%get_smpd()
         smpd_work = smpd
         if( present(smpd_target) )then
@@ -1584,16 +1584,16 @@ contains
 
     subroutine atom_validate( self, vol, filename, smpd_target )
         use simple_image, only: image
-        class(atoms),  intent(inout)        :: self
-        type(image),   intent(in)           :: vol
-        class(string), optional, intent(in) :: filename
-        real,          optional, intent(in) :: smpd_target
+        class(atoms),            intent(inout) :: self
+        type(image),             intent(in)    :: vol
+        class(string), optional, intent(in)    :: filename
+        real, optional,          intent(in)    :: smpd_target
+        logical, allocatable :: mask_byres(:)
         type(image) :: vol_atom, vol_at
         type(atoms) :: atom
         integer     :: i_atom, atom_box, box_scaled, i_res, funit, ldim(3)
         real        :: atom_coord(3), smpd, smpd_work, cc, cc_score, cc_score_byres, sdev
         logical     :: outside
-        logical, allocatable :: mask_byres(:)
         cc_score  = 0.
         smpd      = vol%get_smpd()
         smpd_work = smpd
@@ -1665,7 +1665,7 @@ contains
         integer,     intent(in)    :: box
         type(image), intent(inout) :: vol_out
         logical,     intent(out)   :: outside
-        integer,     parameter     :: HALO = 8
+        integer, parameter :: HALO = 8
         type(image) :: vol_native, vol_fine
         real        :: anchor_coord(3), fine_coord(3), frac(3), grid(3), point(3), &
             &scale, smpd_fine, smpd_in, val, wx, wy, wz
@@ -1815,11 +1815,11 @@ contains
     ! Non-fatal: false with errmsg on a value that is none of these. selector is blank unless one was given.
     logical function parse_element_list( str, symbols, selector, errmsg )
         use simple_string_utils, only: list_of_strs2arr
-        character(len=*),        intent(in)               :: str
-        character(len=2),        allocatable, intent(out) :: symbols(:)
-        character(len=5),        intent(out)              :: selector
-        type(string),            intent(out)              :: errmsg
-        character(len=len(str)), allocatable              :: entries(:)
+        character(len=*),              intent(in)  :: str
+        character(len=2), allocatable, intent(out) :: symbols(:)
+        character(len=5),              intent(out) :: selector
+        type(string),                  intent(out) :: errmsg
+        character(len=len(str)), allocatable :: entries(:)
         character(len=5) :: el_ucase
         integer          :: i, j, nent
         parse_element_list = .false.

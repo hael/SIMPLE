@@ -233,12 +233,12 @@ contains
     !! starting a job or sending anything more
     subroutine test_cycle1_setup_waits()
         class(stream_stage_initial_analysis), allocatable :: stage
+        character(len=:),                     allocatable :: buffer
         type(cmdline)     :: cline
         type(stream_pipe) :: reader
-        character(len=:), allocatable :: buffer
-        type(string)   :: cwd_saved, root
-        integer(c_int) :: fds(2)
-        integer        :: nfail0
+        type(string)      :: cwd_saved, root
+        integer(c_int)    :: fds(2)
+        integer           :: nfail0
         allocate(stage)
         write(*,'(A)') 'test_cycle1_setup_waits'
         nfail0 = tests_failed
@@ -308,15 +308,15 @@ contains
     !! range are ignored
     subroutine test_gui_selection_ends_stage()
         class(stream_stage_initial_analysis), allocatable :: stage
+        character(len=:),                     allocatable :: buffer
         type(cmdline)                    :: cline
         type(stream_pipe)                :: writer, reader
         type(gui_metadata_stream_update) :: update
         type(gui_metadata_cavg2D)        :: cavg
         type(image)                      :: img
-        character(len=:), allocatable :: buffer
-        type(string)   :: cwd_saved, root, cwd, refs
-        integer(c_int) :: gui_in(2), gui_out(2)
-        integer        :: nfail0, ldim(3), nrefs, imsg
+        type(string)                     :: cwd_saved, root, cwd, refs
+        integer(c_int)                   :: gui_in(2), gui_out(2)
+        integer                          :: nfail0, ldim(3), nrefs, imsg
         allocate(stage)
         write(*,'(A)') 'test_gui_selection_ends_stage'
         nfail0 = tests_failed
@@ -412,14 +412,14 @@ contains
     !! finished at once, and nothing publishes over them
     subroutine test_published_pickrefs_are_final()
         class(stream_stage_initial_analysis), allocatable :: stage
+        character(len=:),                     allocatable :: buffer
         type(cmdline)             :: cline
         type(stream_pipe)         :: reader
         type(gui_metadata_cavg2D) :: cavg
-        character(len=:), allocatable :: buffer
-        type(string)   :: cwd_saved, root, refs, later
-        integer(c_int) :: gui_out(2)
-        integer        :: nfail0, ldim(3), nrefs, imsg
-        logical        :: l_published
+        type(string)              :: cwd_saved, root, refs, later
+        integer(c_int)            :: gui_out(2)
+        integer                   :: nfail0, ldim(3), nrefs, imsg
+        logical                   :: l_published
         allocate(stage)
         write(*,'(A)') 'test_published_pickrefs_are_final'
         nfail0 = tests_failed
@@ -465,15 +465,15 @@ contains
     !> one message per status call, carrying the stage's counts
     subroutine test_status_messages()
         class(stream_stage_initial_analysis), allocatable :: stage
+        character(len=:),                     allocatable :: buffer
         type(cmdline)                              :: cline
         type(stream_pipe)                          :: reader
         type(gui_metadata_stream_picking)          :: picking
         type(gui_metadata_stream_initial_analysis) :: initial_analysis
-        character(len=:), allocatable :: buffer
-        type(string)   :: cwd_saved, root, stage_name
-        integer(c_int) :: fds(2)
-        integer        :: nfail0, nimported, naccepted, nrejected, nptcls, nppm, tlast, box
-        logical        :: l_assigned
+        type(string)                               :: cwd_saved, root, stage_name
+        integer(c_int)                             :: fds(2)
+        integer                                    :: nfail0, nimported, naccepted, nrejected, nptcls, nppm, tlast, box
+        logical                                    :: l_assigned
         allocate(stage)
         write(*,'(A)') 'test_status_messages'
         nfail0 = tests_failed
@@ -766,9 +766,9 @@ contains
         integer,                              parameter   :: CLASSES(NPTCLS) = [1, 1, 2, 2, 3, 3]
         integer,                              parameter   :: QUALITY(NCLS)   = [1, 1, 0]
         class(stream_stage_initial_analysis), allocatable :: stage
+        integer,                              allocatable :: states2D(:), states3D(:)
         type(sp_project) :: proj
-        integer, allocatable :: states2D(:), states3D(:)
-        integer :: icls, iptcl
+        integer          :: icls, iptcl
         allocate(stage)
         write(*,'(A)') 'test_restore_cavgs_selection'
         call proj%os_cls2D%new(NCLS, is_ptcl=.false.)
@@ -916,9 +916,9 @@ contains
     ! a project with a class-average stack (image i is i plus a small gradient), and optionally its
     ! even (10+i) and odd (20+i) stacks, and a cls2D segment with the given states and populations
     subroutine write_cavgs_project( projfile, stk, states, pops, l_evenodd )
-        class(string), intent(in)           :: projfile, stk
-        integer,       intent(in)           :: states(:), pops(:)
-        logical,       optional, intent(in) :: l_evenodd
+        class(string),     intent(in) :: projfile, stk
+        integer,           intent(in) :: states(:), pops(:)
+        logical, optional, intent(in) :: l_evenodd
         type(sp_project) :: proj
         integer          :: icls, ncls
         ncls = size(states)
@@ -965,8 +965,8 @@ contains
     function swap_ext( fname, ext ) result( swapped )
         class(string),    intent(in) :: fname
         character(len=*), intent(in) :: ext
-        type(string) :: swapped
         character(len=:), allocatable :: f
+        type(string) :: swapped
         f       = fname%to_char()
         swapped = f(1:len(f) - len(MRC_EXT))//ext
     end function swap_ext

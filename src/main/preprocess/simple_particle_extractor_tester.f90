@@ -58,7 +58,7 @@ contains
         &no_gain, non_eer, clean_gain )
         class(ptcl_extractor), intent(inout) :: self
         logical,               intent(out)   :: gain_only, combined, flat_gain_only, flat_combined, no_gain, non_eer, clean_gain
-        integer,               parameter     :: NX=32, NY=32, NFR=2, GX=13, GY=16, HX=24, HY=16
+        integer, parameter :: NX=32, NY=32, NFR=2, GX=13, GY=16, HX=24, HY=16
         real    :: pixels(NX,NY,1), expected(NX,NY,NFR), gain_pixels(NX,NY,1)
         integer :: icase, iframe, i, j
         logical :: checks(7)
@@ -193,13 +193,13 @@ contains
         class(motion_model),   allocatable         :: model
         class(image),          pointer             :: frames(:)
         type(image),           allocatable         :: actual(:), expected(:)
+        integer,               allocatable         :: pinds(:)
         type(image)  :: gain_image, truth_image
         type(ori)    :: omic
         type(string) :: movie, gain, model_file, star_file
-        integer, allocatable :: pinds(:)
-        real     :: pixels(NX,NY,1), gain_pixels(NX,NY,1), vmin, vmax, vmean, vsdev
-        real(dp) :: omega(2), frequency(2), critical_dose(2), dw(2,NFR), weights(NFR), phase(2), pi
-        integer  :: coords(2,1), shift(2), i, j, iframe, imode
+        real         :: pixels(NX,NY,1), gain_pixels(NX,NY,1), vmin, vmax, vmean, vsdev
+        real(dp)     :: omega(2), frequency(2), critical_dose(2), dw(2,NFR), weights(NFR), phase(2), pi
+        integer      :: coords(2,1), shift(2), i, j, iframe, imode
         !$ integer :: saved_omp
         character(len=96) :: message
         write(*,'(A)') 'test_binary_model_constructors'
@@ -371,7 +371,7 @@ contains
     subroutine extract_other_convention( self, cline )
         class(convention_extract), intent(inout) :: self
         class(cmdline),            intent(inout) :: cline
-        class(ptcl_extractor),     allocatable   :: extractor
+        class(ptcl_extractor), allocatable :: extractor
         allocate(extractor)
         call extractor%init_mov(self%omic, self%params)
     end subroutine extract_other_convention
@@ -492,7 +492,7 @@ contains
         !$ call omp_set_num_threads(saved_omp)
       contains
         subroutine check_cached_sum(ffromto, n)
-            integer, intent(in)  :: ffromto(2), n
+            integer, intent(in) :: ffromto(2), n
             integer, allocatable :: pinds(:)
             integer :: iptcl
             ! Zero motion: sum the raw fixture pixels, sharing only downstream normalization.
@@ -562,9 +562,9 @@ contains
     end subroutine test_particle_frame_cache
 
     subroutine assert_dose_weighting_report( extractor, applied, model_dw )
-        class(ptcl_extractor), intent(in)           :: extractor
-        logical,               intent(in)           :: applied
-        logical,               optional, intent(in) :: model_dw
+        class(ptcl_extractor), intent(in) :: extractor
+        logical,               intent(in) :: applied
+        logical, optional,     intent(in) :: model_dw
         integer            :: saved_log, scratch_log, ios, nmodel, napplied
         character(len=256) :: line
         character(len=32)  :: label
@@ -601,10 +601,10 @@ contains
     end subroutine assert_dose_weighting_report
 
     subroutine assert_micrograph_state( extractor, box, neg )
-        class(ptcl_extractor), intent(in)  :: extractor
-        integer,               intent(in)  :: box
-        logical,               intent(in)  :: neg
-        logical,               allocatable :: mask(:,:,:)
+        class(ptcl_extractor), intent(in) :: extractor
+        integer,               intent(in) :: box
+        logical,               intent(in) :: neg
+        logical, allocatable :: mask(:,:,:)
         call assert_dose_weighting_report(extractor, .false.)
         call assert_true(extractor%does_exist(), 'micrograph initialization leaves an active extractor')
         call assert_false(extractor%from_mov(), 'micrograph initialization selects micrograph extraction')

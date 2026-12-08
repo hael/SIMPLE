@@ -25,9 +25,9 @@ contains
 
     !> windows of the given size, the last one partial, labelled 1, 2, ...
     subroutine test_timeplot_windows()
+        real, allocatable :: labels(:), data(:), data2(:)
         type(gui_metadata_timeplot) :: meta
         type(oris)                  :: os
-        real, allocatable :: labels(:), data(:), data2(:)
         write(*,'(A)') 'test_timeplot_windows'
         call make_oris(os, 1200)
         call meta%new(GUI_METADATA_TIMEPLOT_TYPE)
@@ -44,10 +44,10 @@ contains
     !> a run longer than the plot holds widens the window: the whole run, in at most
     !! MAX_TIMEPLOT_POINTS points
     subroutine test_timeplot_widens()
+        real, allocatable :: labels(:), data(:), data2(:)
         type(gui_metadata_timeplot) :: meta
         type(oris)                  :: os
-        real, allocatable :: labels(:), data(:), data2(:)
-        integer :: n
+        integer                     :: n
         write(*,'(A)') 'test_timeplot_widens'
         n = 2 * MAX_TIMEPLOT_POINTS
         call make_oris(os, n)
@@ -63,8 +63,8 @@ contains
 
     !> one point per rate interval, labelled with its interval
     subroutine test_rate_timeplot()
-        type(gui_metadata_timeplot) :: meta
         real, allocatable :: labels(:), data(:), data2(:)
+        type(gui_metadata_timeplot) :: meta
         write(*,'(A)') 'test_rate_timeplot'
         call meta%new(GUI_METADATA_TIMEPLOT_TYPE)
         call set_rate_timeplot(meta, [10, 20, 30])
@@ -77,10 +77,10 @@ contains
 
     !> a rate history longer than the plot holds keeps its newest intervals, with their numbers
     subroutine test_rate_timeplot_newest()
-        type(gui_metadata_timeplot) :: meta
         real,    allocatable :: labels(:), data(:), data2(:)
         integer, allocatable :: rates(:)
-        integer :: i, n
+        type(gui_metadata_timeplot) :: meta
+        integer                     :: i, n
         write(*,'(A)') 'test_rate_timeplot_newest'
         n = MAX_TIMEPLOT_POINTS + 10
         rates = [(i, i = 1,n)]
@@ -109,8 +109,8 @@ contains
     end subroutine make_oris
 
     subroutine get_plot( meta, labels, data, data2 )
-        type(gui_metadata_timeplot), intent(in)               :: meta
-        real,                        allocatable, intent(out) :: labels(:), data(:), data2(:)
+        type(gui_metadata_timeplot), intent(in)  :: meta
+        real, allocatable,           intent(out) :: labels(:), data(:), data2(:)
         type(string) :: name
         call assert_true(meta%get(name, labels, data, data2), 'the plot is set')
     end subroutine get_plot

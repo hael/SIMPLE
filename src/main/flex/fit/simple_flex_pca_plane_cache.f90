@@ -36,7 +36,7 @@ integer(8),       parameter :: HASH_M2 = 2147483629_8, HASH_A2 = 48271_8  ! larg
 
 type :: flex_pca_plane_cache
     private
-    complex, allocatable :: blk(:,:,:,:)  !< (nph, npd, 1, MAXIMGBATCHSZ)
+    complex, allocatable :: blk(:,:,:,:) !< (nph, npd, 1, MAXIMGBATCHSZ)
     integer              :: funit    = 0
     integer              :: nph      = 0
     integer              :: npd      = 0
@@ -102,8 +102,8 @@ contains
     !! (cache_dir, else $SIMPLE_PTCL_CACHE_DIR, else the execution directory). tmp=.true. gives the name it
     !! is built under, which adds the run token, so concurrent runs on one project never write one file.
     function plane_cache_fname( params, tmp ) result( fname )
-        class(parameters), intent(in)           :: params
-        logical,           optional, intent(in) :: tmp
+        class(parameters), intent(in) :: params
+        logical, optional, intent(in) :: tmp
         type(string) :: fname, dir, project_path, hex, basename_here, token
         project_path  = simple_abspath(params%projfile)
         hex           = project_path%to_fnv1a_hash64()
@@ -156,12 +156,12 @@ contains
     !> Encode the persistent header contract from values independent of the cache implementation.
     function plane_cache_contract_header( project_path, project_mtime, project_rows, box, box_crop, smpd, pinds ) &
         &result( key )
-        character(len=*), intent(in)  :: project_path
-        integer(8),       intent(in)  :: project_mtime
-        integer,          intent(in)  :: project_rows, box, box_crop
-        real,             intent(in)  :: smpd
-        integer,          intent(in)  :: pinds(:)
-        integer(8),       allocatable :: key(:)
+        character(len=*), intent(in) :: project_path
+        integer(8),       intent(in) :: project_mtime
+        integer,          intent(in) :: project_rows, box, box_crop
+        real,             intent(in) :: smpd
+        integer,          intent(in) :: pinds(:)
+        integer(8), allocatable :: key(:)
         integer :: highrow
         highrow = 0
         if( size(pinds) > 0 ) highrow = maxval(pinds)
@@ -196,7 +196,7 @@ contains
         class(parameters), intent(in)  :: params
         type(string),      intent(out) :: path
         integer(8),        intent(out) :: mtime
-        integer,           allocatable :: statbuf(:)
+        integer, allocatable :: statbuf(:)
         integer :: stat_status
         path = simple_abspath(params%projfile)
         stat_status = 0
@@ -211,8 +211,8 @@ contains
         class(parameters), intent(in)    :: params
         class(builder),    intent(inout) :: build
         integer,           intent(in)    :: pinds(:), nptcls
-        integer(8) :: key(NHEAD), mtime
         integer(8), allocatable :: encoded(:)
+        integer(8)   :: key(NHEAD), mtime
         type(string) :: project_path
         call project_provenance(params, project_path, mtime)
         encoded = plane_cache_contract_header(project_path%to_char(), mtime, &
@@ -231,11 +231,11 @@ contains
 
     !> Probe once with the master selection or a worker partition; later calls query that result.
     function plane_cache_probe( self, params, build, pinds, nptcls, worker ) result( in_use )
-        class(flex_pca_plane_cache), intent(inout)        :: self
-        class(parameters),           intent(in)           :: params
-        class(builder),              intent(inout)        :: build
-        integer,                     optional, intent(in) :: pinds(:), nptcls
-        logical,                     optional, intent(in) :: worker
+        class(flex_pca_plane_cache), intent(inout) :: self
+        class(parameters),           intent(in)    :: params
+        class(builder),              intent(inout) :: build
+        integer, optional,           intent(in)    :: pinds(:), nptcls
+        logical, optional,           intent(in)    :: worker
         integer(8) :: stored(NHEAD), expected(NHEAD), fsize
         integer    :: io, u
         logical    :: in_use, l_worker
@@ -330,10 +330,10 @@ contains
         class(parameters),           intent(inout) :: params
         class(builder),              intent(inout) :: build
         integer,                     intent(in)    :: pinds(:), nptcls
-        type(fplane_type),           allocatable   :: fpls(:)
-        type(image)  :: probe_img, tmp_img
-        type(string) :: dirname, tmpname
-        complex, allocatable :: blk1(:,:,:)
+        type(fplane_type), allocatable :: fpls(:)
+        complex,           allocatable :: blk1(:,:,:)
+        type(image)             :: probe_img, tmp_img
+        type(string)            :: dirname, tmpname
         integer(8)              :: key(NHEAD), want_bytes
         type(ptcl_read_session) :: reads
         integer(timer_int_kind) :: t0

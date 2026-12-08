@@ -42,7 +42,7 @@ contains
         real(dp),         intent(in)  :: px
         character(len=*), intent(in)  :: text
         integer,          intent(out) :: tw, th
-        integer(c_int),   target      :: cw, ch
+        integer(c_int), target :: cw, ch
         call pango_font_description_set_absolute_size(desc, real(px * GTKUI_PANGO_UNITS, c_double))
         call pango_layout_set_font_description(layout, desc)
         call pango_layout_set_text(layout, text//c_null_char, -1_c_int)
@@ -73,10 +73,10 @@ contains
     ! text if it fits avail pixels; else, for a number, 3, 2 or 1 significant digits in fixed or exponent form;
     ! else the longest prefix with an ellipsis, or nothing
     function gtkui_fit_text( layout, desc, px, text, avail ) result( txt )
-        type(c_ptr),      intent(in)  :: layout, desc
-        real(dp),         intent(in)  :: px
-        character(len=*), intent(in)  :: text
-        integer,          intent(in)  :: avail
+        type(c_ptr),      intent(in) :: layout, desc
+        real(dp),         intent(in) :: px
+        character(len=*), intent(in) :: text
+        integer,          intent(in) :: avail
         character(len=:), allocatable :: txt, abbr, digits
         real(dp) :: num
         integer  :: tw, th, p, k, ios, lo, hi, mid
@@ -152,9 +152,9 @@ contains
     ! an 8-bit image (0..255, column = x) as a new RGB24 cairo surface with R = G = B; the caller destroys it
     function gtkui_gray_surface( gray ) result( surf )
         integer, intent(in) :: gray(:,:)
-        type(c_ptr) :: surf
         integer(c_int32_t), pointer :: pix(:,:)
-        integer :: j, nx, ny
+        type(c_ptr) :: surf
+        integer     :: j, nx, ny
         nx   = size(gray,1)
         ny   = size(gray,2)
         surf = cairo_image_surface_create(CAIRO_FORMAT_RGB24, int(nx, c_int), int(ny, c_int))
@@ -168,8 +168,8 @@ contains
     ! the pixels of an RGB24 image surface of nrows rows: rows stride bytes apart, a pixel a native-endian
     ! 0x00RRGGBB word; call cairo_surface_mark_dirty after writing them
     subroutine gtkui_surface_pixels( surf, nrows, pix )
-        type(c_ptr),        intent(in)           :: surf
-        integer,            intent(in)           :: nrows
+        type(c_ptr),                 intent(in)  :: surf
+        integer,                     intent(in)  :: nrows
         integer(c_int32_t), pointer, intent(out) :: pix(:,:)
         integer :: stride
         call cairo_surface_flush(surf)
@@ -181,7 +181,7 @@ contains
 
     ! e+05 -> e5, e-05 -> e-5, as the script abbreviated numbers
     function compact_exponent( str_in ) result( str )
-        character(len=*), intent(in)  :: str_in
+        character(len=*), intent(in) :: str_in
         character(len=:), allocatable :: str, digits, sgn
         integer :: k, i
         str = str_in

@@ -60,12 +60,12 @@ type :: cavg_quality_lattice
     private
     integer               :: box    = 0, c = 0, shmax = 0
     real                  :: smpd   = 0.
-    integer,  allocatable :: sh(:,:)          !< (-c:c-1,-c:c-1) shell of (h,k)
-    logical,  allocatable :: band(:,:), bandhalf(:,:)
-    integer,  allocatable :: shell_count(:)   !< (0:shmax)
-    real(dp), allocatable :: mask(:,:)        !< (box,box) the soft mask
-    logical,  allocatable :: disc(:,:), annulus(:,:)
-    real(dp), allocatable :: mc(:,:)          !< (NWIN, ND*NOFF*NOFF) centred sphere models
+    integer, allocatable  :: sh(:,:)        !< (-c:c-1,-c:c-1) shell of (h,k)
+    logical, allocatable  :: band(:,:), bandhalf(:,:)
+    integer, allocatable  :: shell_count(:) !< (0:shmax)
+    real(dp), allocatable :: mask(:,:)      !< (box,box) the soft mask
+    logical, allocatable  :: disc(:,:), annulus(:,:)
+    real(dp), allocatable :: mc(:,:)        !< (NWIN, ND*NOFF*NOFF) centred sphere models
     real(dp), allocatable :: mbar(:), smm(:)
     logical               :: exists = .false.
 contains
@@ -88,8 +88,8 @@ contains
         class(cavg_quality_lattice), intent(inout) :: self
         integer,                     intent(in)    :: box
         real,                        intent(in)    :: smpd
-        logical,                     allocatable   :: gkeep(:)
-        logical,                     allocatable   :: half(:,:)
+        logical, allocatable :: gkeep(:)
+        logical, allocatable :: half(:,:)
         real(dp) :: rmsk, q, dq, x, dx, dy, mdl(NWIN)
         integer  :: h, k, i, j, s, id, jy, lx, im, e, iy, ix
         call self%kill
@@ -170,9 +170,9 @@ contains
         logical,                     intent(in)    :: valid(:)
         real,                        intent(inout) :: raw(:,:)
         logical,                     intent(out)   :: blank(:)
-        type(image),                 allocatable   :: fimgs(:)
-        real(dp),                    allocatable   :: p(:,:), ps(:,:), r(:,:), mu(:), x(:,:)
-        real,                        allocatable   :: rbuf(:,:,:), fbuf(:,:,:), locmax(:,:)
+        type(image), allocatable :: fimgs(:)
+        real(dp),    allocatable :: p(:,:), ps(:,:), r(:,:), mu(:), x(:,:)
+        real,        allocatable :: rbuf(:,:,:), fbuf(:,:,:), locmax(:,:)
         real    :: vals(5), locs(NLOC)
         integer :: n, nthr, ithr, i, ldim(3)
         logical :: invalid
@@ -236,7 +236,7 @@ contains
         real,                        intent(inout) :: rbuf(:,:,:)
         logical,                     intent(out)   :: invalid
         real,                        intent(out)   :: vals(5), locs(NLOC)
-        real,                        pointer       :: rmat(:,:,:)
+        real, pointer :: rmat(:,:,:)
         complex  :: cval
         real(dp) :: rmax, mdisc, mann, v, ymean, a, bgr, best, res, yy
         real(dp) :: y(NWIN), w(NWIN), yc(NWIN), u(2), cx, cy, sw, vr, vt, along, across, offx, offy
@@ -432,7 +432,7 @@ contains
         real,    intent(in)  :: nsd
         integer, intent(out) :: states_out(size(states_in))
         real,    intent(out) :: med, sd, cut
-        real,    allocatable :: surv(:)
+        real, allocatable :: surv(:)
         if( size(corrs) /= size(states_in) ) THROW_HARD('correlations and states differ in size; model_gate_states')
         states_out = states_in
         med = 0.

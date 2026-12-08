@@ -134,12 +134,12 @@ contains
     end function progress_estimate_2D
     
     subroutine lastfoundfile_update()
+        integer, dimension(8) :: values
         integer       :: lastfound_fhandle, ok
         type(string)  :: fname
         character(8)  :: date
         character(10) :: time
         character(5)  :: zone
-        integer, dimension(8) :: values
         ! using keyword arguments
         call date_and_time(date,time,zone,values)
         call date_and_time(DATE=date,ZONE=zone)

@@ -83,12 +83,12 @@ contains
 
     subroutine motion_correct_init( params, movie_stack_fname, ctfvars, movie_sum, gainref )
         use simple_motion_correct_utils, only: eer_scale_movie_convention
-        class(parameters), target, intent(in)   :: params
-        class(string),     intent(in)           :: movie_stack_fname !< input filename of stack
-        type(ctfparams),   intent(in)           :: ctfvars           !< CTF parameters
-        type(image),       intent(inout)        :: movie_sum
-        class(string),     optional, intent(in) :: gainref           !< gain reference filename
-        type(image),       allocatable          :: movie_frames(:)
+        class(parameters), target, intent(in)    :: params
+        class(string),             intent(in)    :: movie_stack_fname !< input filename of stack
+        type(ctfparams),           intent(in)    :: ctfvars           !< CTF parameters
+        type(image),               intent(inout) :: movie_sum
+        class(string), optional,   intent(in)    :: gainref           !< gain reference filename
+        type(image), allocatable :: movie_frames(:)
         real    :: dimo4
         integer :: shp(3), iframe, n_eer_frames, ldim_input(2)
         p_ptr => params
@@ -253,12 +253,12 @@ contains
 
     !> isotropic motion_correction of DDD movie
     subroutine motion_correct_iso( params, movie_stack_fname, ctfvars, bfactor, movie_sum, gainref_fname )
-        class(parameters), intent(in)           :: params
-        class(string),     intent(in)           :: movie_stack_fname !< input filename of stack
-        type(ctfparams),   intent(inout)        :: ctfvars           !< CTF params
-        real,              intent(in)           :: bfactor           !< B-factor
-        type(image),       intent(inout)        :: movie_sum
-        class(string),     optional, intent(in) :: gainref_fname     !< gain reference filename
+        class(parameters),       intent(in)    :: params
+        class(string),           intent(in)    :: movie_stack_fname !< input filename of stack
+        type(ctfparams),         intent(inout) :: ctfvars           !< CTF params
+        real,                    intent(in)    :: bfactor           !< B-factor
+        type(image),             intent(inout) :: movie_sum
+        class(string), optional, intent(in)    :: gainref_fname     !< gain reference filename
         real                      :: ave, sdev, var, minw, maxw, corr
         logical                   :: err_stat
         type(motion_align_hybrid) :: hybrid_srch
@@ -500,11 +500,11 @@ contains
         character(len=*), intent(in)    :: speckind
         real,             intent(in)    :: lp_backgr_subtr
         type(image),      intent(inout) :: img_out
-        type(image) :: tiles(nthr_glob), tmp(nthr_glob)
         real, allocatable :: rmat_sum(:,:,:)
-        real    :: smpd
-        integer :: ldim(3), i,j, n, hbox, ithr
-        logical :: outside
+        type(image) :: tiles(nthr_glob), tmp(nthr_glob)
+        real        :: smpd
+        integer     :: ldim(3), i,j, n, hbox, ithr
+        logical     :: outside
         if( L_BENCH ) t_mic2spec = tic()
         hbox = box/2
         call img_in%ifft
@@ -576,9 +576,9 @@ contains
     ! identify and cure outliers
     subroutine cure_outliers( frames )
         class(image), intent(inout) :: frames(nframes)
-        integer,      parameter     :: hwinsz = 5
-        real,         allocatable   :: rsum(:,:), new_vals(:,:), vals(:)
-        integer,      allocatable   :: pos_outliers_here(:,:)
+        integer, parameter   :: hwinsz = 5
+        real,    allocatable :: rsum(:,:), new_vals(:,:), vals(:)
+        integer, allocatable :: pos_outliers_here(:,:)
         real    :: ave, sdev, var, lthresh,uthresh, l,u,localave
         integer :: iframe, noutliers, i,j,k,ii,jj, nvals, winsz, n
         logical :: outliers(ldim(1),ldim(2)), err

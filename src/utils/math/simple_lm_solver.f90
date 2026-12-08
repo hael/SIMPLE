@@ -56,7 +56,7 @@ type :: lm_options
     real(dp)              :: accepted_tol   = LM_ACCEPTED_RELATIVE_TOL  !< relative to |f|: a smaller accepted reduction ends it
     real(dp)              :: stationary_tol = LM_STATIONARY_TOL         !< on the masked, scaled gradient
     real(dp), allocatable :: scale(:)
-    logical,  allocatable :: active(:)
+    logical, allocatable  :: active(:)
 end type lm_options
 
 !> The status (LM_*), the counters and the objective at the returned current point (prior excluded). The status
@@ -150,14 +150,14 @@ contains
     !! the coordinates options%active and free. The seed terms (all or none) are f, g and curv at the start,
     !! which then is not evaluated. THROW_HARD for inconsistent sizes, maxits < 1 or a partial seed.
     subroutine lm_solve( problem, options, outcome, seed_f, seed_g, seed_curv )
-        class(lm_problem), intent(inout)        :: problem
-        type(lm_options),  intent(in)           :: options
-        type(lm_outcome),  intent(out)          :: outcome
-        real(dp),          optional, intent(in) :: seed_f, seed_g(:), seed_curv(:,:)
-        real(dp),          allocatable          :: g(:), curv(:,:), trial_g(:), trial_curv(:,:), total_g(:), total_curv(:,:)
-        real(dp),          allocatable          :: penalty_g(:), penalty_curv(:,:), scaled_g(:), scaled_curv(:,:)
-        real(dp),          allocatable          :: solve_matrix(:,:), scaled_step(:), step(:)
-        logical,           allocatable          :: lfree(:), mask(:)
+        class(lm_problem),  intent(inout) :: problem
+        type(lm_options),   intent(in)    :: options
+        type(lm_outcome),   intent(out)   :: outcome
+        real(dp), optional, intent(in)    :: seed_f, seed_g(:), seed_curv(:,:)
+        real(dp), allocatable :: g(:), curv(:,:), trial_g(:), trial_curv(:,:), total_g(:), total_curv(:,:)
+        real(dp), allocatable :: penalty_g(:), penalty_curv(:,:), scaled_g(:), scaled_curv(:,:)
+        real(dp), allocatable :: solve_matrix(:,:), scaled_step(:), step(:)
+        logical,  allocatable :: lfree(:), mask(:)
         real(dp) :: f, trial_f, total_f, trial_total, penalty, mu, rejection_multiplier
         real(dp) :: predicted, actual, ratio, relative_reduction, curv_scale
         integer  :: n, iteration, axis, consecutive_rejections

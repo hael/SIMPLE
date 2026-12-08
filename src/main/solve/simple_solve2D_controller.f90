@@ -41,8 +41,8 @@ real,             parameter :: FRC05_SKIP_PTCL_FRAC = 0.5 ! the fraction of the 
 ! convenience type
 type stage_params
     real    :: lp                = 0., smpd_crop=0., trslim=0.
-    real    :: update_frac       = 1.
-    real    :: mskdiam           = 0. !< the stage's mask diameter (A; 0: the command line's), set under the polar shift map
+    real    :: update_frac = 1.
+    real    :: mskdiam     = 0. !< the stage's mask diameter (A; 0: the command line's), set under the polar shift map
     integer :: box_crop          = 0, nptcls=0
     logical :: l_lpset           = .false., l_update_frac=.false.
     logical :: l_sticky_sampling = .false., l_frac_restore=.false.
@@ -500,14 +500,14 @@ contains
     !! the median particle's class resolution, which a few overfit or empty classes cannot move). frac_past is the
     !! population fraction in classes past lp. A class with pop < 1 is left out; 0 without a populated class.
     subroutine frc05_ptcl_quantile( res05s, pops, frac, res05_q, lp, frac_past )
-        real,    intent(in)            :: res05s(:) !< FRC=0.5 resolution per class (A)
-        integer, intent(in)            :: pops(:)   !< population per class
-        real,    intent(in)            :: frac
-        real,    intent(out)           :: res05_q
-        real,    optional, intent(in)  :: lp
-        real,    optional, intent(out) :: frac_past
-        real,    allocatable           :: keys(:)
-        integer, allocatable           :: order(:)
+        real,           intent(in)  :: res05s(:) !< FRC=0.5 resolution per class (A)
+        integer,        intent(in)  :: pops(:)   !< population per class
+        real,           intent(in)  :: frac
+        real,           intent(out) :: res05_q
+        real, optional, intent(in)  :: lp
+        real, optional, intent(out) :: frac_past
+        real,    allocatable :: keys(:)
+        integer, allocatable :: order(:)
         integer :: ncls, i, ntot, ncum
         res05_q = 0.
         if( present(frac_past) ) frac_past = 0.
@@ -536,17 +536,17 @@ contains
     subroutine solve2D_class_frc05_quantile( spproj, frac, res05_q, lp, frac_past )
         use simple_sp_project, only: sp_project
         use simple_class_frcs, only: class_frcs
-        class(sp_project), intent(inout)         :: spproj
-        real,              intent(in)            :: frac
-        real,              intent(out)           :: res05_q
-        real,              optional, intent(in)  :: lp
-        real,              optional, intent(out) :: frac_past
-        type(class_frcs) :: clsfrcs
-        type(string)     :: frcs_fname
+        class(sp_project), intent(inout) :: spproj
+        real,              intent(in)    :: frac
+        real,              intent(out)   :: res05_q
+        real, optional,    intent(in)    :: lp
+        real, optional,    intent(out)   :: frac_past
         real,    allocatable :: res05s(:)
         integer, allocatable :: pops(:)
-        integer :: ncls, icls
-        real    :: res05, res0143
+        type(class_frcs) :: clsfrcs
+        type(string)     :: frcs_fname
+        integer          :: ncls, icls
+        real             :: res05, res0143
         res05_q = 0.
         if( present(frac_past) ) frac_past = 0.
         ncls = spproj%os_cls2D%get_noris()
@@ -585,11 +585,11 @@ contains
     !! last phase-1 stage's and a phase-2 stage's are dropped.
     logical function solve2D_stage_behind_frc05( stage_parms, istage, start_stage, stop_stage, res05_hist, nhist, &
         &sigma2_anneal ) result( l_behind )
-        type(stage_params), intent(in)           :: stage_parms(:)
-        integer,            intent(in)           :: istage, start_stage, stop_stage
-        real,               intent(in)           :: res05_hist(:) !< the quantile at the ends of the executed stages, in order
-        integer,            intent(in)           :: nhist         !< # stages executed so far
-        logical,            optional, intent(in) :: sigma2_anneal
+        type(stage_params), intent(in) :: stage_parms(:)
+        integer,            intent(in) :: istage, start_stage, stop_stage
+        real,               intent(in) :: res05_hist(:) !< the quantile at the ends of the executed stages, in order
+        integer,            intent(in) :: nhist         !< # stages executed so far
+        logical, optional,  intent(in) :: sigma2_anneal
         l_behind = .false.
         if( present(sigma2_anneal) )then
             if( sigma2_anneal .and. istage >= size(stage_parms)-1 ) return
@@ -616,12 +616,12 @@ contains
         integer,       intent(in)  :: box
         real,          intent(in)  :: smpd
         real,          intent(out) :: mskdiam
-        type(automask2D_settings) :: settings
         type(image), allocatable :: imgs(:)
         real,        allocatable :: diams(:), shifts(:,:), pops(:)
         integer,     allocatable :: order(:)
-        integer :: ldim(3), ncls, icls
-        real    :: wtot, wcum, diam_q
+        type(automask2D_settings) :: settings
+        integer                   :: ldim(3), ncls, icls
+        real                      :: wtot, wcum, diam_q
         call find_ldim_nptcls(cavgs, ldim, ncls)
         if( ncls /= cls_field%get_noris() ) THROW_HARD('class averages and class field disagree on the class count; solve2D_mskdiam_estimate')
         settings%amsklp   = AUTOMASK2D_AMSKLP

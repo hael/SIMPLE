@@ -49,11 +49,11 @@ contains
     !> Apply a display-only window, retaining factors already carried by the source.
     subroutine mask_display(vol, mask, hard, applied_skirt)
         use simple_image, only: image
-        class(image),  intent(inout)        :: vol
-        class(image),  intent(in)           :: mask
-        logical,       intent(in)           :: hard
-        class(image),  optional, intent(in) :: applied_skirt
-        real(c_float), pointer              :: values(:,:,:), weights(:,:,:), skirt(:,:,:)
+        class(image),           intent(inout) :: vol
+        class(image),           intent(in)    :: mask
+        logical,                intent(in)    :: hard
+        class(image), optional, intent(in)    :: applied_skirt
+        real(c_float), pointer :: values(:,:,:), weights(:,:,:), skirt(:,:,:)
         if( .not. mask%exists() ) return
         call vol%get_rmat_ptr(values)
         call mask%get_rmat_ptr(weights)
@@ -79,18 +79,18 @@ contains
         use simple_string_utils, only: log_item
         use simple_butterworth,  only: butterworth_filter
         use simple_image,        only: image
-        class(string), intent(in)           :: stem
-        class(image),  intent(in)           :: source, mask
-        class(image),  optional, intent(in) :: skirt
-        real,          intent(in)           :: cutoff, bfac
-        real,          optional, intent(in) :: fsc(:)
-        logical,       intent(in)           :: ml_shrunk, mirror, hard
-        logical,       optional, intent(in) :: write_lp
+        class(string),          intent(in) :: stem
+        class(image),           intent(in) :: source, mask
+        class(image), optional, intent(in) :: skirt
+        real,                   intent(in) :: cutoff, bfac
+        real, optional,         intent(in) :: fsc(:)
+        logical,                intent(in) :: ml_shrunk, mirror, hard
+        logical, optional,      intent(in) :: write_lp
+        real, allocatable :: curve(:), res(:)
         logical      :: save_lp
         type(image)  :: sharp, lowpass
         type(string) :: name
-        real, allocatable :: curve(:), res(:)
-        integer :: shell, box
+        integer      :: shell, box
         save_lp = .true.
         if( present(write_lp) ) save_lp = write_lp
         box = source%get_box()
@@ -180,9 +180,9 @@ contains
     !! pixel size rescaled with the box*smpd invariant, so the header stays physically correct.
     subroutine write_lowpass_volume( vol_in, lp, vol_out, smpd, box )
         use simple_image, only: image
-        class(string), intent(in)           :: vol_in, vol_out
-        real,          intent(in)           :: lp, smpd
-        integer,       optional, intent(in) :: box
+        class(string),     intent(in) :: vol_in, vol_out
+        real,              intent(in) :: lp, smpd
+        integer, optional, intent(in) :: box
         type(image) :: vol_lp
         integer     :: ldim(3), nptcls
         real        :: lp_eff, smpd_eff
@@ -203,9 +203,9 @@ contains
     end subroutine write_lowpass_volume
 
     subroutine remove_display_products(stem, nu_only)
-        class(string),     intent(in) :: stem
-        logical,           intent(in) :: nu_only
-        character(len=32), parameter  :: suffixes(*) = [character(len=32) :: PPROC_NU_SUFFIX, &
+        class(string), intent(in) :: stem
+        logical,       intent(in) :: nu_only
+        character(len=32), parameter :: suffixes(*) = [character(len=32) :: PPROC_NU_SUFFIX, &
             &PPROC_NU_SUFFIX//MIRR_SUFFIX, PPROC_SUFFIX, LP_SUFFIX, PPROC_SUFFIX//MIRR_SUFFIX]
         integer      :: i
         type(string) :: name
@@ -270,7 +270,7 @@ contains
         use simple_image, only: image
         class(image), intent(inout) :: avg
         real,         intent(in)    :: fsc(:), fsc0143, bfac
-        real,         allocatable   :: res(:), optlp(:)
+        real, allocatable :: res(:), optlp(:)
         integer :: box, lp_find
         real    :: smpd
         box = avg%get_box()
@@ -293,10 +293,10 @@ contains
         class(image), intent(in)  :: avg
         real,         intent(in)  :: fsc(:)
         real,         intent(out) :: bfac, fit_from, fit_to
-        type(image) :: weighted
         real, allocatable :: res(:), w(:), spec(:)
-        real(dp) :: x, y, sx, sy, sxx, sxy, npts
-        integer  :: k, klo, khi
+        type(image) :: weighted
+        real(dp)    :: x, y, sx, sy, sxx, sxy, npts
+        integer     :: k, klo, khi
         bfac     = 0.
         fit_from = 0.
         fit_to   = 0.
@@ -334,9 +334,9 @@ contains
     contains
         !> RELION's makeGuinierPlot: the mean |F| per nearest shell over the stored half-transform, each stored coefficient once
         function half_transform_shell_means( ft, nshells ) result( means )
-            class(image), intent(in)  :: ft
-            integer,      intent(in)  :: nshells
-            real,         allocatable :: means(:)
+            class(image), intent(in) :: ft
+            integer,      intent(in) :: nshells
+            real, allocatable :: means(:)
             real(dp) :: sums(nshells), counts(nshells)
             integer  :: shape(3), logi(3), i, j, l, sh
             shape  = ft%get_array_shape()
@@ -375,11 +375,11 @@ contains
         real,          intent(in)  :: fsc(:), mskdiam, bfac_in
         real,          intent(out) :: bfac, fit_from, fit_to
         type(string),  intent(out) :: source
-        type(image) :: avg, p, q, e, o
         real, allocatable :: res(:), w(:)
-        real    :: d, d05
-        integer :: kd
-        logical :: l_nu
+        type(image) :: avg, p, q, e, o
+        real        :: d, d05
+        integer     :: kd
+        logical     :: l_nu
         call avg%copy(even)
         call avg%add(odd)
         call avg%mul(0.5)

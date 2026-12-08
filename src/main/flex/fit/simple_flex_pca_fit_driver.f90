@@ -207,8 +207,8 @@ contains
     !> Per-fit eigenvalue table (the paired-local equivalent of write_covariance_eigenvolumes'
     !! table): fit A keeps the legacy name, fit B gets the fitB namespace.
     subroutine write_paired_eigen_table( fit )
-        type(flex_probe_fit), intent(in)  :: fit
-        character(len=:),     allocatable :: fn
+        type(flex_probe_fit), intent(in) :: fit
+        character(len=:), allocatable :: fn
         integer :: q, u
         if( fit%spec%id == FLEX_FIT_A )then
             fn = 'flex_pca_eigenvalues.txt'
@@ -237,12 +237,12 @@ contains
         class(flex_plane_store),         intent(inout) :: plane_store
         class(flex_support_environment), intent(in)    :: rec_env
         integer,                         intent(in)    :: it_stamp, niters_stamp
-        type(flex_probe_fit),            target        :: fits(2)
+        type(flex_probe_fit), target      :: fits(2)
+        real(dp),             allocatable :: ev_load(:)
         type(flex_mean_ref)  :: means(2)
         type(flex_selection) :: half
-        real(dp), allocatable :: ev_load(:)
-        integer  :: nhalf(2), f, i, cnt, nc_load, it_eff
-        real(dp) :: s2_load
+        integer              :: nhalf(2), f, i, cnt, nc_load, it_eff
+        real(dp)             :: s2_load
         it_eff = max(1, it_stamp)
         do f = 1, 2
             cnt = 0
@@ -353,14 +353,14 @@ contains
     !> Same handoff as the probe worker (basis on disk as flex_pca_pc*.mrc, dimension/prior
     !! variances/noise level in flex_pca_probe.txt) but one round: the basis is final by now.
     subroutine embed_worker_pass( params, build, plane_store, model, sel , rounds)
-        type(flex_fit_model), intent(inout) :: model
-        type(flex_selection), intent(in)    :: sel
-        type(flex_latent) :: lat
+        type(flex_fit_model),    intent(inout) :: model
+        type(flex_selection),    intent(in)    :: sel
         class(flex_pca_rounds),  intent(inout) :: rounds
         class(parameters),       intent(inout) :: params
         type(builder),           intent(inout) :: build
         class(flex_plane_store), intent(inout) :: plane_store
-        integer :: s
+        type(flex_latent) :: lat
+        integer           :: s
         call load_probe_state(model%ncomp, model%eigvals, model%sig2_eff)
         call load_probe_basis(params, model%ncomp, model%basis_vols)
         call embed_latents_with_contrast(params, build, plane_store, model, sel, lat, rounds, stats_only=.true., l_zhalf=.false.)

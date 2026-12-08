@@ -165,9 +165,9 @@ interface
     end function solve3D_first_free_stage
 
     module subroutine set_cline_refine3D( params, istage, first_stage, l_cavgs, addon )
-        class(parameters),       intent(in)           :: params
-        integer,                 intent(in)           :: istage, first_stage
-        logical,                 intent(in)           :: l_cavgs
+        class(parameters),                 intent(in) :: params
+        integer,                           intent(in) :: istage, first_stage
+        logical,                           intent(in) :: l_cavgs
         type(solve3D_addon_ctx), optional, intent(in) :: addon
     end subroutine set_cline_refine3D
 
@@ -254,8 +254,8 @@ contains
     end subroutine prep_class_command_lines
 
     subroutine strip_refine3D_planning_keys( child_cline, delete_which_iter )
-        class(cmdline), intent(inout)        :: child_cline
-        logical,        optional, intent(in) :: delete_which_iter
+        class(cmdline),    intent(inout) :: child_cline
+        logical, optional, intent(in)    :: delete_which_iter
         logical :: l_delete_which_iter
         l_delete_which_iter = .false.
         if( present(delete_which_iter) ) l_delete_which_iter = delete_which_iter
@@ -367,9 +367,9 @@ contains
     real function solve3D_state_fsc_lowpass( state, box, smpd, fallback_lp ) result( lp )
         integer, intent(in) :: state, box
         real,    intent(in) :: smpd, fallback_lp
-        type(string) :: fsc_name
         real, allocatable :: fsc(:), res(:)
-        real :: fsc05, fsc0143
+        type(string) :: fsc_name
+        real         :: fsc05, fsc0143
         lp = fallback_lp
         fsc_name = refine3D_fsc_fname(state)
         if( file_exists(fsc_name) )then
@@ -410,10 +410,10 @@ contains
     !! mskdiam/8 (10-30 A) to mskdiam/26.7 (4.5-6 A); lpstart replaces the first limit, never finer than the last,
     !! and lpstop coarsens the last
     subroutine set_lplims_from_size( params, spproj, l_cavgs, lpstart, lpstop )
-        class(parameters), intent(inout)        :: params
-        class(sp_project), intent(in)           :: spproj
-        logical,           intent(in)           :: l_cavgs
-        real,              optional, intent(in) :: lpstart, lpstop
+        class(parameters), intent(inout) :: params
+        class(sp_project), intent(in)    :: spproj
+        logical,           intent(in)    :: l_cavgs
+        real, optional,    intent(in)    :: lpstart, lpstop
         type(string) :: frcs_fname
         real         :: lims(2), trslim_override
         integer      :: nstages
@@ -443,10 +443,10 @@ contains
     end subroutine set_lplims_from_size
 
     subroutine set_lplims_from_input( params, spproj, lpstart, lpstop, first_stage )
-        class(parameters), intent(inout)        :: params
-        class(sp_project), intent(in)           :: spproj
-        real,              intent(in)           :: lpstart, lpstop
-        integer,           optional, intent(in) :: first_stage
+        class(parameters), intent(inout) :: params
+        class(sp_project), intent(in)    :: spproj
+        real,              intent(in)    :: lpstart, lpstop
+        integer, optional, intent(in)    :: first_stage
         integer :: nstages
         real    :: trslim_override
         l_cavgs_mode = .false.
@@ -601,10 +601,10 @@ contains
     end subroutine release_sticky_subset
 
     subroutine symmetrize( params, istage, spproj, projfile, xrec3D )
-        class(parameters),     intent(inout)           :: params
-        integer,               intent(in)              :: istage
-        class(sp_project),     intent(inout)           :: spproj
-        class(string),         intent(in)              :: projfile
+        class(parameters),               intent(inout) :: params
+        integer,                         intent(in)    :: istage
+        class(sp_project),               intent(inout) :: spproj
+        class(string),                   intent(in)    :: projfile
         class(commander_base), optional, intent(inout) :: xrec3D
         type(commander_symmetrize_map) :: xsymmap
         type(cmdline)                  :: cline_symrec
@@ -730,10 +730,10 @@ contains
         real,    intent(in)    :: scores(:)
         integer, intent(in)    :: ncavgs, nstates
         integer, intent(out)   :: nmoved
-        integer, allocatable   :: order(:), nin(:), states_in(:)
-        real,    allocatable   :: keys(:)
-        logical, allocatable   :: l_done(:)
-        integer, allocatable   :: pops(:)
+        integer, allocatable :: order(:), nin(:), states_in(:)
+        real,    allocatable :: keys(:)
+        logical, allocatable :: l_done(:)
+        integer, allocatable :: pops(:)
         integer :: nsel, s, weak, donor, nwant, nmove, icls, j, ihalf
         nmoved = 0
         if( size(states) /= 2*ncavgs .or. size(scores) /= 2*ncavgs ) THROW_HARD('states and scores must cover both halves of every class average; reseed_state_labels')
@@ -1044,11 +1044,11 @@ contains
         use simple_vol_pproc_policy, only: remove_display_products, write_lowpass_volume
         use simple_defs_solve3D,     only: FINAL_FSC_SUFFIX
         use simple_final_halfmaps,   only: remove_stale_final_names
-        logical,           intent(in)           :: displays
-        class(parameters), intent(in)           :: params
-        class(sp_project), intent(in)           :: spproj
-        real,              intent(in)           :: lp
-        logical,           optional, intent(in) :: particle_final
+        logical,           intent(in) :: displays
+        class(parameters), intent(in) :: params
+        class(sp_project), intent(in) :: spproj
+        real,              intent(in) :: lp
+        logical, optional, intent(in) :: particle_final
         type(string) :: str_state, vol_name, vol_final, vol_final_lp
         ! the NU density last, after any requested mirror
         character(len=32), parameter :: products(*) = [character(len=32) :: PPROC_SUFFIX, PPROC_SUFFIX//MIRR_SUFFIX, &
@@ -1098,9 +1098,9 @@ contains
     !! A constituent the reconstruction did not write, or a state without a final map (l_state false), leaves none.
     subroutine publish_final_copies( vol_name, vol_final, l_state )
         use simple_syslib, only: simple_atomic_replace
-        class(string),     intent(in) :: vol_name, vol_final
-        logical,           intent(in) :: l_state
-        character(len=16), parameter  :: COPIES(*) = [character(len=16) :: '_even', '_odd', '_even_unfil', '_odd_unfil', &
+        class(string), intent(in) :: vol_name, vol_final
+        logical,       intent(in) :: l_state
+        character(len=16), parameter :: COPIES(*) = [character(len=16) :: '_even', '_odd', '_even_unfil', '_odd_unfil', &
             &NULOCRES_SUFFIX]
         type(string) :: src, dst, staged
         integer      :: i, status
@@ -1198,8 +1198,8 @@ contains
     subroutine print_states( params, istage )
         class(parameters), intent(in) :: params
         integer,           intent(in) :: istage
-        type(sp_project) :: spproj
         integer, allocatable :: states(:)
+        type(sp_project) :: spproj
         if( nstates_glob == 1 )return
         if( params%print_states /= 'yes' )return
         call spproj%read_segment('ptcl3D', params%projfile)

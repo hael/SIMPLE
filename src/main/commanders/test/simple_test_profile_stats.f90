@@ -23,7 +23,7 @@ type :: gate_row
     real                   :: value = 0.
     real                   :: floor = 0.
     logical                :: pass  = .false.
-    character(len=8)       :: sense = ''  !< min, max, check or report
+    character(len=8)       :: sense = '' !< min, max, check or report
 end type gate_row
 
 !> one metric over the executions of a profile
@@ -46,9 +46,9 @@ contains
 
     !> the rows of a metrics.tsv; none when the file is absent or unreadable
     subroutine read_gate_table( fname, rows )
-        character(len=*), intent(in)               :: fname
-        type(gate_row),   allocatable, intent(out) :: rows(:)
-        type(gate_row),   allocatable              :: tmp(:)
+        character(len=*),            intent(in)  :: fname
+        type(gate_row), allocatable, intent(out) :: rows(:)
+        type(gate_row), allocatable :: tmp(:)
         character(len=1024)    :: line
         character(len=NAMELEN) :: fields(5)
         integer                :: funit, ios, n, nf
@@ -97,9 +97,9 @@ contains
         real,             intent(in) :: vals(:), floors(:)
         logical,          intent(in) :: passes(:)
         integer,          intent(in) :: nexec
-        type(metric_dist) :: d
         logical, allocatable :: finite(:)
         real,    allocatable :: v(:)
+        type(metric_dist) :: d
         d%name  = name
         d%sense = sense
         d%runs  = size(passes)
@@ -132,15 +132,15 @@ contains
     !! itself passed (exec_ok: it ended with exit code 0 inside its deadline), and takes the sense of
     !! its bounded rows
     subroutine profile_table( fnames, exec_ok, dists )
-        character(len=*),       intent(in)               :: fnames(:)
-        logical,                intent(in)               :: exec_ok(:)
-        type(metric_dist),      allocatable, intent(out) :: dists(:)
-        type(gate_row),         allocatable              :: rows(:), allrows(:)
-        character(len=NAMELEN), allocatable              :: names(:)
-        character(len=8),       allocatable              :: senses(:)
-        integer,                allocatable              :: iexec(:)
-        logical,                allocatable              :: sel(:), bounded(:), passes(:)
-        real,                   allocatable              :: vals(:)
+        character(len=*),               intent(in)  :: fnames(:)
+        logical,                        intent(in)  :: exec_ok(:)
+        type(metric_dist), allocatable, intent(out) :: dists(:)
+        type(gate_row),         allocatable :: rows(:), allrows(:)
+        character(len=NAMELEN), allocatable :: names(:)
+        character(len=8),       allocatable :: senses(:)
+        integer,                allocatable :: iexec(:)
+        logical,                allocatable :: sel(:), bounded(:), passes(:)
+        real,                   allocatable :: vals(:)
         integer :: i, j, k, n
         allocate(allrows(0), names(0), senses(0), iexec(0))
         do i = 1, size(fnames)
@@ -179,7 +179,7 @@ contains
     subroutine write_profile( fname, dists )
         character(len=*),  intent(in) :: fname
         type(metric_dist), intent(in) :: dists(:)
-        character(len=1),  parameter  :: T = achar(9)
+        character(len=1), parameter :: T = achar(9)
         integer :: funit, i
         open(newunit=funit, file=fname, action='write', status='replace')
         write(funit,'(a)') 'name'//T//'sense'//T//'floor'//T//'runs'//T//'executions'//T//'median'//T//'spread'//T//&
@@ -195,7 +195,7 @@ contains
 
     !> a table written by write_profile
     subroutine read_profile( fname, dists )
-        character(len=*),  intent(in)               :: fname
+        character(len=*),               intent(in)  :: fname
         type(metric_dist), allocatable, intent(out) :: dists(:)
         type(metric_dist)      :: d
         character(len=2048)    :: line
@@ -242,7 +242,7 @@ contains
     subroutine compare_profiles( a, b, fname )
         type(metric_dist), intent(in) :: a(:), b(:)
         character(len=*),  intent(in) :: fname
-        character(len=1),  parameter  :: T = achar(9)
+        character(len=1), parameter :: T = achar(9)
         real    :: s, shift
         integer :: funit, i, j
         open(newunit=funit, file=fname, action='write', status='replace')

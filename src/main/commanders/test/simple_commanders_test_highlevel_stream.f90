@@ -20,15 +20,15 @@ module subroutine exec_test_mini_stream_quantitative( self, cline )
     use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
     class(commander_test_mini_stream), intent(inout) :: self
     class(cmdline),                    intent(inout) :: cline
-    character(len=*),                  parameter     :: MOVIE_FILE   = 'simulate_movie.mrc'
-    character(len=*),                  parameter     :: OPTIMAL_FILE = 'optimal_movie_average.mrc'
-    character(len=*),                  parameter     :: PARAMS_FILE  = 'simulate_movie_params.txt'
-    character(len=*),                  parameter     :: FILETAB_FILE = 'mini_stream_micrographs.txt'
-    character(len=*),                  parameter     :: PROJFILE     = 'mini_stream.simple'
-    real,                              parameter     :: SMPD         = 1.3
-    real,                              parameter     :: CS           = 2.7
-    real,                              parameter     :: KV           = 300.0
-    real,                              parameter     :: FRACA        = 0.1
+    character(len=*), parameter :: MOVIE_FILE   = 'simulate_movie.mrc'
+    character(len=*), parameter :: OPTIMAL_FILE = 'optimal_movie_average.mrc'
+    character(len=*), parameter :: PARAMS_FILE  = 'simulate_movie_params.txt'
+    character(len=*), parameter :: FILETAB_FILE = 'mini_stream_micrographs.txt'
+    character(len=*), parameter :: PROJFILE     = 'mini_stream.simple'
+    real,             parameter :: SMPD         = 1.3
+    real,             parameter :: CS           = 2.7
+    real,             parameter :: KV           = 300.0
+    real,             parameter :: FRACA        = 0.1
     ! The floors by the floor rule, from the profile of 2026-10-18 (20 seed offsets at 8 threads,
     ! scratch/keep/profiles/phase5/after_e; the Phase 1 profile of 2026-10-16 gave 0.10 um and pick
     ! floors 0.16 / 0.31, which this wider sample does not admit):
@@ -45,36 +45,36 @@ module subroutine exec_test_mini_stream_quantitative( self, cline )
     real, parameter :: PICK_RECALL_MIN_6VXX = 0.05
     real, parameter :: PICK_RECALL_MIN_1JXY = 0.25
     ! a sanity ceiling against over-picking (not derived); the profile of 2026-10-16 never came near it (worst 0.65)
-    real,    parameter :: PICK_RATIO_MAX      = 1.50
-    real,    parameter :: MAX_AREA_FRACTION   = 0.30
-    real,    parameter :: MSKDIAM             = 180.0
-    integer, parameter :: PARTICLE_BOX        = 192
-    integer, parameter :: MICROGRAPH_BOX_6VXX = 1024
-    integer, parameter :: MICROGRAPH_BOX_1JXY = 1280
-    integer, parameter :: NPARTICLES          = 8
-    integer, parameter :: NMICROGRAPHS        = 6
-    integer, parameter :: NFRAMES             = 8
+    real,              parameter   :: PICK_RATIO_MAX      = 1.50
+    real,              parameter   :: MAX_AREA_FRACTION   = 0.30
+    real,              parameter   :: MSKDIAM             = 180.0
+    integer,           parameter   :: PARTICLE_BOX        = 192
+    integer,           parameter   :: MICROGRAPH_BOX_6VXX = 1024
+    integer,           parameter   :: MICROGRAPH_BOX_1JXY = 1280
+    integer,           parameter   :: NPARTICLES          = 8
+    integer,           parameter   :: NMICROGRAPHS        = 6
+    integer,           parameter   :: NFRAMES             = 8
+    class(cmdline),    allocatable :: cline_reproj, cline_sim, cline_mini
+    class(sp_project), allocatable :: result
+    integer,           allocatable :: classes(:), populations(:), shape_ranks(:)
     type(commander_reproject)      :: xreproject
     type(commander_simulate_movie) :: xsim_movie
     type(commander_mini_stream)    :: xmini_stream
-    class(cmdline), allocatable :: cline_reproj, cline_sim, cline_mini
-    type(atoms)         :: molecule
-    type(molecule_data) :: mol
-    type(image)         :: cavg
-    type(oris)          :: truth
-    class(sp_project), allocatable :: result
-    type(test_gate) :: gate
-    type(string)    :: cwd_saved, fixture_root, mini_dir
-    type(string)    :: particle_stack_path, filetab_path, project_path
-    type(string)    :: movie_name, params_name, value, cavg_stack
-    type(string)    :: requested_suite, system_name, vol_file, pgrp
-    type(string)    :: movie_paths(NMICROGRAPHS), params_paths(NMICROGRAPHS)
-    integer, allocatable :: classes(:), populations(:), shape_ranks(:)
-    integer :: i, imic, isuite, rank, status, ldim(3), nimages, micrograph_box
-    integer :: npicked, nclasses, ncavgs, nranked, expected_particles
-    real    :: dfx, dfy, truth_dfx, truth_dfy, defocus_error
-    real    :: pick_ratio, cavg_smpd, cavg_variance, area_fraction, pick_recall_min, wrong_error
-    logical :: ok
+    type(atoms)                    :: molecule
+    type(molecule_data)            :: mol
+    type(image)                    :: cavg
+    type(oris)                     :: truth
+    type(test_gate)                :: gate
+    type(string)                   :: cwd_saved, fixture_root, mini_dir
+    type(string)                   :: particle_stack_path, filetab_path, project_path
+    type(string)                   :: movie_name, params_name, value, cavg_stack
+    type(string)                   :: requested_suite, system_name, vol_file, pgrp
+    type(string)                   :: movie_paths(NMICROGRAPHS), params_paths(NMICROGRAPHS)
+    integer                        :: i, imic, isuite, rank, status, ldim(3), nimages, micrograph_box
+    integer                        :: npicked, nclasses, ncavgs, nranked, expected_particles
+    real                           :: dfx, dfy, truth_dfx, truth_dfy, defocus_error
+    real                           :: pick_ratio, cavg_smpd, cavg_variance, area_fraction, pick_recall_min, wrong_error
+    logical                        :: ok
 
     allocate(cline_reproj, cline_sim, cline_mini, result)
     call make_ui
@@ -321,8 +321,8 @@ module subroutine exec_test_mini_stream_quantitative( self, cline )
 
     !> a consistency gate: its row, then the stop when it fails
     subroutine require( name, ok, what )
-        character(len=*), intent(in)  :: name, what
-        logical,          intent(in)  :: ok
+        character(len=*), intent(in) :: name, what
+        logical,          intent(in) :: ok
         character(len=:), allocatable :: msg
         call gate%check(system_name%to_char()//name, ok)
         if( .not. ok )then
@@ -377,19 +377,19 @@ module subroutine exec_test_simulate_particles( self, cline )
     use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
     class(commander_test_simulate_particles), intent(inout) :: self
     class(cmdline),                           intent(inout) :: cline
-    real,                                     parameter     :: SMPD        = 1.3
-    real,                                     parameter     :: MSKDIAM     = 180.
-    real,                                     parameter     :: KV          = 300.0
-    real,                                     parameter     :: CS          = 2.7
-    real,                                     parameter     :: FRACA       = 0.1
-    real,                                     parameter     :: DEFOCUS     = 2.0
-    real,                                     parameter     :: DFERR       = 0.2
-    real,                                     parameter     :: ASTIGERR    = 0.05
-    real,                                     parameter     :: SHIFT_LIMIT = 2.0
-    integer,                                  parameter     :: NSPACE      = 100
-    integer,                                  parameter     :: NPTCLS_SIM  = 200
-    class(cmdline),                           allocatable   :: cline_reproj, cline_sim
-    class(parameters),                        allocatable   :: params
+    real,              parameter   :: SMPD        = 1.3
+    real,              parameter   :: MSKDIAM     = 180.
+    real,              parameter   :: KV          = 300.0
+    real,              parameter   :: CS          = 2.7
+    real,              parameter   :: FRACA       = 0.1
+    real,              parameter   :: DEFOCUS     = 2.0
+    real,              parameter   :: DFERR       = 0.2
+    real,              parameter   :: ASTIGERR    = 0.05
+    real,              parameter   :: SHIFT_LIMIT = 2.0
+    integer,           parameter   :: NSPACE      = 100
+    integer,           parameter   :: NPTCLS_SIM  = 200
+    class(cmdline),    allocatable :: cline_reproj, cline_sim
+    class(parameters), allocatable :: params
     type(commander_reproject)          :: xreproject
     type(commander_simulate_particles) :: xsim_ptcls
     type(atoms)                        :: molecule
@@ -507,12 +507,12 @@ module subroutine exec_test_simulate_particles( self, cline )
         use simple_rnd,              only: shuffle
         integer,        parameter   :: NIMG = 50
         class(cmdline), allocatable :: cl
+        type(image),    allocatable :: projs(:)
+        integer,        allocatable :: perm(:)
         type(oris)  :: os
         type(image) :: vol, img
-        type(image), allocatable :: projs(:)
-        integer,     allocatable :: perm(:)
-        integer :: i, nwrong, ldimv(3), nsec
-        real    :: cc_own, cc_other, sum_own, sum_other
+        integer     :: i, nwrong, ldimv(3), nsec
+        real        :: cc_own, cc_other, sum_own, sum_other
         write(logfhandle,'(a)') '>>> TEST_SIMULATE_PARTICLES: images against their reprojections'
         call simple_mkdir('images_vs_projections')
         call simple_chdir('images_vs_projections')
@@ -577,14 +577,14 @@ module subroutine exec_test_simulate_particles( self, cline )
         use simple_simple_volinterp,            only: reproject
         character(len=*), intent(in) :: pops, tag
         integer,          intent(in) :: n, counts(3)
-        type(string) :: truths(3), tmean, tdiff, dir
         class(cmdline), allocatable :: cl
-        type(oris)  :: os
-        type(image) :: vols(3), img
-        type(image), allocatable :: projs(:,:)
-        integer :: k, i, nwrong, ldimv(3), nsec
-        integer, allocatable :: states(:)
-        real :: cc(3)
+        type(image),    allocatable :: projs(:,:)
+        integer,        allocatable :: states(:)
+        type(string) :: truths(3), tmean, tdiff, dir
+        type(oris)   :: os
+        type(image)  :: vols(3), img
+        integer      :: k, i, nwrong, ldimv(3), nsec
+        real         :: cc(3)
         write(logfhandle,'(a)') '>>> TEST_SIMULATE_PARTICLES: mixture '//tag
         call simple_mkdir(tag)
         call simple_chdir(tag)
@@ -732,16 +732,16 @@ module subroutine exec_test_simulate_particles( self, cline )
     !> The orientation table has one valid record per image. Particle metadata
     !! additionally has bounded CTF parameters and shifts matching the fixture.
     subroutine check_oris( fname, nexpected, what, check_ctf )
-        type(string),     intent(in)           :: fname
-        integer,          intent(in)           :: nexpected
-        character(len=*), intent(in)           :: what
-        logical,          optional, intent(in) :: check_ctf
-        type(oris) :: metadata
+        type(string),      intent(in) :: fname
+        integer,           intent(in) :: nexpected
+        character(len=*),  intent(in) :: what
+        logical, optional, intent(in) :: check_ctf
         integer, allocatable :: states(:)
         real,    allocatable :: dfx(:), dfy(:), e1(:), e2(:), e3(:), xs(:), ys(:)
         real,    allocatable :: kvs(:), css(:), fracas(:)
-        integer :: nrecs
-        logical :: inspect_ctf
+        type(oris) :: metadata
+        integer    :: nrecs
+        logical    :: inspect_ctf
         write(logfhandle,'(a)') '>>> CHECK: '//what//' orientations '//fname%to_char()
         if( .not. file_exists(fname) )then
             write(logfhandle,'(a)') '    FAIL: '//fname%to_char()//' not found'

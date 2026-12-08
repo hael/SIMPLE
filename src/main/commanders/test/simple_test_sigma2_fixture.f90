@@ -34,11 +34,11 @@ contains
     subroutine write_test_sigma2_store( fname, nptcls, box )
         character(len=*), intent(in) :: fname
         integer,          intent(in) :: nptcls, box
-        type(sigma2_state_header) :: header
         real(real32), allocatable :: records(:,:)
-        real(real32)       :: globals(box/2,2)
-        character(len=128) :: candidate, message
-        integer            :: status
+        type(sigma2_state_header) :: header
+        real(real32)              :: globals(box/2,2)
+        character(len=128)        :: candidate, message
+        integer                   :: status
         candidate = trim(fname)//'.next'
         call del_file(fname)
         call del_file(candidate)

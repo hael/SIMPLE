@@ -107,19 +107,19 @@ character(len=*), parameter :: GENERATED_GAINREF = 'gainref_generated.mrc'
 ! Components and steps are public so simple_stream_stage_preprocess_tester can assemble a
 ! stage and run one step at a time; production code uses new/iterate/finished/finalize/kill.
 type :: stream_stage_preprocess
-    type(parameters), allocatable        :: params
+    type(parameters), allocatable :: params
     ! allocatable (compile-time policy), allocated in init_params and released in kill
-    type(cmdline),    allocatable        :: cline_exec            ! command line of the preprocess worker jobs
-    type(qsys_env),   allocatable        :: qenv
-    type(sp_project), allocatable        :: spproj_glob           ! every imported micrograph
+    type(cmdline), allocatable           :: cline_exec  ! command line of the preprocess worker jobs
+    type(qsys_env), allocatable          :: qenv
+    type(sp_project), allocatable        :: spproj_glob ! every imported micrograph
     type(stream_watcher)                 :: movie_buff
     type(starproject_stream)             :: starproj_stream
-    type(stream_pipe)                    :: pipe                  ! to and from the master
+    type(stream_pipe)                    :: pipe        ! to and from the master
     type(gui_metadata_stream_preprocess) :: meta_status
     type(gui_metadata_micrograph)        :: meta_micrograph
     type(gui_metadata_histogram)         :: meta_hist_ctfres, meta_hist_icefrac, meta_hist_astig
     type(gui_metadata_timeplot)          :: meta_plot_ctfres, meta_plot_astig, meta_plot_df, meta_plot_rate
-    type(stream_job_sets)                :: sets                  ! the movie sets the worker jobs run on
+    type(stream_job_sets)                :: sets        ! the movie sets the worker jobs run on
     ! settled after params%new: the gain reference and its flip once resolved (resolve_gain), and
     ! the micrograph rejection thresholds the GUI may change (set_threshold)
     type(string)          :: gainref
@@ -143,9 +143,9 @@ type :: stream_stage_preprocess
     logical               :: l_restart           = .false. ! the output directory existed before params%new
     logical               :: l_exists            = .false.
     ! waits (s); tests set them to 0
-    integer :: settle_s            = LONGTIME  ! a file is taken once untouched this long
-    integer :: wait_s              = WAITTIME  ! idle pause between iterations
-    integer :: sniff_wait_s        = SHORTWAIT ! pause while waiting for the first movie or a gain batch
+    integer :: settle_s     = LONGTIME  ! a file is taken once untouched this long
+    integer :: wait_s       = WAITTIME  ! idle pause between iterations
+    integer :: sniff_wait_s = SHORTWAIT ! pause while waiting for the first movie or a gain batch
 contains
     procedure :: new
     procedure :: iterate
@@ -436,7 +436,7 @@ contains
     ! history; the set numbering continues after every completed set (job sets restore).
     subroutine import_previous_projects( self )
         class(stream_stage_preprocess), intent(inout) :: self
-        type(string),                   allocatable   :: completed_fnames(:)
+        type(string), allocatable :: completed_fnames(:)
         type(oris) :: os_done
         integer    :: nmics, ndone, imic
         call self%sets%restore(completed_fnames)
@@ -498,15 +498,15 @@ contains
     ! so the movies looked at here are still preprocessed.
     function detect_gain_flip( self ) result( flipgain )
         class(stream_stage_preprocess), intent(inout) :: self
-        character(len=:),               allocatable   :: flipgain
-        integer,                        parameter     :: MAX_BATCHES = 8
-        integer,                        parameter     :: MAX_WAITS   = 180
+        character(len=:), allocatable :: flipgain
+        integer,          parameter   :: MAX_BATCHES = 8
+        integer,          parameter   :: MAX_WAITS   = 180
+        type(string),     allocatable :: batch(:)
         type(stream_watcher)     :: watcher
         type(gain_flip_analyzer) :: analyzer
         type(image)              :: batch_sum
-        type(string), allocatable :: batch(:)
-        logical :: l_ok, ran_analysis
-        integer :: nwaits, nbatches, part_movies, part_frames
+        logical                  :: l_ok, ran_analysis
+        integer                  :: nwaits, nbatches, part_movies, part_frames
         flipgain = 'no'
         if( self%gainref == '' )then
             write(logfhandle,'(A)') '>>> GAIN AUTO: gainref is empty; defaulting to no flip'
@@ -554,14 +554,14 @@ contains
     ! returns its absolute path. Uses its own watcher, so these movies are still preprocessed.
     function generate_gain_from_movies( self ) result( gainref )
         class(stream_stage_preprocess), intent(inout) :: self
-        type(string) :: gainref
-        integer, parameter :: N_MOVIES_TARGET = 1000
+        integer,      parameter   :: N_MOVIES_TARGET = 1000
+        type(string), allocatable :: batch(:)
+        type(string)         :: gainref
         type(stream_watcher) :: watcher
         type(image)          :: gain_sum
-        type(string), allocatable :: batch(:)
-        type(string) :: fname
-        logical      :: l_ok
-        integer      :: movies_used, frames_used
+        type(string)         :: fname
+        logical              :: l_ok
+        integer              :: movies_used, frames_used
         gainref = ''
         write(logfhandle,'(A,I0,A)') '>>> GAIN GENERATION: waiting for ', N_MOVIES_TARGET, ' movies'
         call new_movie_watcher(self%params%dir_movies, self%l_sj_dirs, self%settle_s, watcher, l_ok)
@@ -598,11 +598,11 @@ contains
 
     ! The next GAIN_BATCH_NMOVIES non-EER movies from watcher, or l_ok=.false. when not enough have arrived.
     subroutine next_movie_batch( self, watcher, batch, l_ok )
-        class(stream_stage_preprocess), intent(in)                 :: self
-        type(stream_watcher),           intent(inout)              :: watcher
-        type(string),                   allocatable, intent(inout) :: batch(:)
-        logical,                        intent(out)                :: l_ok
-        type(string),                   allocatable                :: movies(:)
+        class(stream_stage_preprocess), intent(in)    :: self
+        type(stream_watcher),           intent(inout) :: watcher
+        type(string), allocatable,      intent(inout) :: batch(:)
+        logical,                        intent(out)   :: l_ok
+        type(string), allocatable :: movies(:)
         integer :: nmovies, imov, nvalid
         l_ok = .false.
         if( allocated(batch) ) deallocate(batch)
@@ -650,7 +650,7 @@ contains
     ! the last movies of a session are processed (follow-up plan, decision 3).
     subroutine submit_new_movies( self )
         class(stream_stage_preprocess), intent(inout) :: self
-        type(string),                   allocatable   :: movies(:)
+        type(string), allocatable :: movies(:)
         integer :: nmovies, nsets, iset, ifirst, ilast, imovie, cnt
         self%l_movies_left = .false.
         call self%movie_buff%detect_and_add_dirs(self%params%dir_movies, self%l_sj_dirs)
@@ -750,7 +750,7 @@ contains
     subroutine collect_jobs( self, n_imported )
         class(stream_stage_preprocess), intent(inout) :: self
         integer,                        intent(out)   :: n_imported
-        type(string),                   allocatable   :: done(:)
+        type(string), allocatable :: done(:)
         integer :: n_failed
         n_imported = 0
         ! n_failed: the movies of the failed jobs, all of a set's
@@ -766,9 +766,9 @@ contains
         class(stream_stage_preprocess), intent(inout) :: self
         type(string),                   intent(in)    :: job_fnames(:)
         integer,                        intent(out)   :: n_imported
-        type(sp_project),               allocatable   :: job_projs(:)
-        logical,                        allocatable   :: mics_mask(:)
-        integer,                        allocatable   :: first(:) ! the first micrograph of each set in mics_mask
+        type(sp_project), allocatable :: job_projs(:)
+        logical,          allocatable :: mics_mask(:)
+        integer,          allocatable :: first(:) ! the first micrograph of each set in mics_mask
         type(string) :: fname
         integer      :: n_jobs, n_old, nmics, iproj, i, imic, j, nrejected, n_set
         n_imported = 0
@@ -910,8 +910,8 @@ contains
     !---------------- GUI ----------------
 
     subroutine send_status( self, stage )
-        class(stream_stage_preprocess), intent(inout)        :: self
-        type(string),                   optional, intent(in) :: stage
+        class(stream_stage_preprocess), intent(inout) :: self
+        type(string), optional,         intent(in)    :: stage
         type(string) :: stage_here
         real         :: average_ctfres, average_astig, average_icefrac
         integer      :: nmics
@@ -943,9 +943,9 @@ contains
     ! Drains every queued GUI update; threshold changes apply to later imports and to the global project.
     subroutine apply_gui_updates( self )
         class(stream_stage_preprocess), intent(inout) :: self
-        type(gui_metadata_stream_update) :: update
         character(len=:), allocatable :: buffer
-        real :: val
+        type(gui_metadata_stream_update) :: update
+        real                             :: val
         do while( self%pipe%receive(buffer) )
             update = transfer(buffer, update)
             val    = update%get_ctfres_update()
@@ -1011,8 +1011,8 @@ contains
     !---------------- helpers ----------------
 
     subroutine write_mic_star_and_field( self, write_field, optics_set )
-        class(stream_stage_preprocess), intent(inout)        :: self
-        logical,                        optional, intent(in) :: write_field, optics_set
+        class(stream_stage_preprocess), intent(inout) :: self
+        logical, optional,              intent(in)    :: write_field, optics_set
         logical :: l_write_field, l_optics_set
         l_write_field = .false.
         l_optics_set  = .false.
@@ -1038,7 +1038,7 @@ contains
         integer,              intent(in)    :: settle_s
         type(stream_watcher), intent(inout) :: watcher
         logical,              intent(out)   :: l_ok
-        type(string),         allocatable   :: dirs(:)
+        type(string), allocatable :: dirs(:)
         l_ok = .true.
         if( l_sj_dirs )then
             call sniff_folders_SJ(dir_movies, l_ok, dirs)

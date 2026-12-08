@@ -12,8 +12,8 @@ type :: srchspace_map
     private
     integer              :: nspace = 0
     integer              :: nsub   = 0
-    integer, allocatable :: full2sub_map(:)  ! size(nspace)
-    integer, allocatable :: sub2full_map(:)  ! size(nsub)
+    integer, allocatable :: full2sub_map(:) ! size(nspace)
+    integer, allocatable :: sub2full_map(:) ! size(nsub)
 contains
     procedure, private :: new_from_distmat
     procedure, private :: new_from_maps
@@ -71,9 +71,9 @@ contains
     end subroutine new_from_maps
 
     pure function get_inds_in_full(self, sub_idx) result(inds)
-        class(srchspace_map), intent(in)  :: self
-        integer,              intent(in)  :: sub_idx
-        integer,              allocatable :: inds(:)
+        class(srchspace_map), intent(in) :: self
+        integer,              intent(in) :: sub_idx
+        integer, allocatable :: inds(:)
         logical :: mask(self%nspace)
         ! default empty
         allocate(inds(0))
@@ -84,8 +84,8 @@ contains
     end function get_inds_in_full
 
     pure function get_sub2full_map(self) result(arr)
-        class(srchspace_map), intent(in)  :: self
-        integer,              allocatable :: arr(:)
+        class(srchspace_map), intent(in) :: self
+        integer, allocatable :: arr(:)
         if (.not. allocated(self%sub2full_map)) then
             allocate(arr(0))
         else
@@ -94,8 +94,8 @@ contains
     end function get_sub2full_map
 
     pure function get_full2sub_map(self) result(arr)
-        class(srchspace_map), intent(in)  :: self
-        integer,              allocatable :: arr(:)
+        class(srchspace_map), intent(in) :: self
+        integer, allocatable :: arr(:)
         if (.not. allocated(self%full2sub_map)) then
             allocate(arr(0))
         else

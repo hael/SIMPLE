@@ -66,7 +66,7 @@ type :: prob_candidate
     real    :: x      = 0.
     real    :: y      = 0.
     logical :: has_sh = .false.
-    real    :: sdev   = -1.     !< the shift's posterior width from the coarse map (px; below zero: none)
+    real    :: sdev   = -1. !< the shift's posterior width from the coarse map (px; below zero: none)
 end type prob_candidate
 
 !> The n_eff readout of the tables' posterior draws: the mean effective number of candidates exp(entropy) over a
@@ -88,7 +88,7 @@ type :: prob_neff_readout
     private
     integer              :: stride = 1, nmax = 0, nmin = 2, nrows = 0, nvals = 0, rank0 = 0
     integer, allocatable :: offs(:)
-    real,    allocatable :: dists(:), temps(:)
+    real, allocatable    :: dists(:), temps(:)
 contains
     procedure :: new       => neff_readout_new
     procedure :: wanted    => neff_readout_wanted
@@ -114,7 +114,7 @@ type :: prob_state_readout
     real(dp)              :: sum_neff_phys = 0.d0 !< the same at factor 1
     real(dp)              :: sum_maxp      = 0.d0 !< sum over the rows of the largest state posterior at the draw's factor
     real(dp), allocatable :: unref_sum(:)         !< (nstates) the blocks' unrefined-mass shares summed over the rows
-    integer,  allocatable :: unref_n(:)           !< (nstates) the rows each sum holds
+    integer, allocatable  :: unref_n(:)           !< (nstates) the rows each sum holds
 contains
     procedure :: new         => state_readout_new
     procedure :: offer       => state_readout_offer
@@ -181,8 +181,8 @@ type :: prob_insert_table
     private
     integer                             :: nptcls    = 0, kmax = 1, npose = 0, ncapped = 0
     integer(int64)                      :: nelig_sum = 0_int64
-    integer,                allocatable :: pinds(:), nextra(:), first(:)
-    real,                   allocatable :: wc(:)
+    integer, allocatable                :: pinds(:), nextra(:), first(:)
+    real, allocatable                   :: wc(:)
     type(prob_insert_pose), allocatable :: poses(:)
 contains
     procedure :: new          => insert_table_new
@@ -203,13 +203,13 @@ end type prob_insert_table
 !! particle count as without the extras
 type :: prob_insert_poses
     integer              :: nptcls = 0, npose = 0
-    integer, allocatable :: loc(:)       !< global particle index -> local index (0: no entry)
-    real,    allocatable :: wc(:)        !< (nptcls) the committed pose's weight
-    integer, allocatable :: nextra(:)    !< (nptcls)
-    integer, allocatable :: first(:)     !< (nptcls) first extra in euler/shift/w
-    real,    allocatable :: euler(:,:)   !< (3,npose)
-    real,    allocatable :: shift(:,:)   !< (2,npose) absolute stored shifts
-    real,    allocatable :: w(:)         !< (npose), 0 until the search fills the slot
+    integer, allocatable :: loc(:)     !< global particle index -> local index (0: no entry)
+    real, allocatable    :: wc(:)      !< (nptcls) the committed pose's weight
+    integer, allocatable :: nextra(:)  !< (nptcls)
+    integer, allocatable :: first(:)   !< (nptcls) first extra in euler/shift/w
+    real, allocatable    :: euler(:,:) !< (3,npose)
+    real, allocatable    :: shift(:,:) !< (2,npose) absolute stored shifts
+    real, allocatable    :: w(:)       !< (npose), 0 until the search fills the slot
 contains
     procedure :: setup_range => insert_poses_setup_range
     procedure :: has         => insert_poses_has
@@ -227,11 +227,11 @@ type :: prob_insert_inpl
     integer              :: kmax     = 1, nslots = 0
     integer(int64)       :: n_rows   = 0_int64, n_pose = 0_int64, n_single = 0_int64
     real(dp)             :: neff_sum = 0.d0
-    integer, allocatable :: nent(:)    !< (nslots) entries of the slot's particle, 0: the committed pose alone
-    integer, allocatable :: status(:)  !< (nslots) 0 no row, 1 spread over entries, 2 collapsed to one angle
-    real,    allocatable :: e3(:,:)    !< (kmax,nslots) the entries' in-plane angles, degrees
-    real,    allocatable :: w(:,:)     !< (kmax,nslots) their weights, summing to 1 per particle
-    real,    allocatable :: neff(:)    !< (nslots) exp(entropy) of the particle's row
+    integer, allocatable :: nent(:)   !< (nslots) entries of the slot's particle, 0: the committed pose alone
+    integer, allocatable :: status(:) !< (nslots) 0 no row, 1 spread over entries, 2 collapsed to one angle
+    real, allocatable    :: e3(:,:)   !< (kmax,nslots) the entries' in-plane angles, degrees
+    real, allocatable    :: w(:,:)    !< (kmax,nslots) their weights, summing to 1 per particle
+    real, allocatable    :: neff(:)   !< (nslots) exp(entropy) of the particle's row
 contains
     procedure :: new          => inpl_insert_new
     procedure :: begin_batch  => inpl_insert_begin_batch
@@ -255,12 +255,12 @@ end type prob_insert_inpl
 !! at the committed pose alone
 type :: prob_insert_cone
     private
-    real, allocatable :: res(:)       !< (nstates) the resolution, Angstrom; not positive: no cone
-    real, allocatable :: dmat(:,:,:)  !< (3,3,nspace) the directions' rotation matrices, in-plane angle zero
-    real, allocatable :: rz(:,:,:)    !< (3,3,nrots) the rotation grid's in-plane matrices
-    real, allocatable :: rsym(:,:,:)  !< (3,3,nsym) the point group's matrices
-    real              :: diam   = 0.  !< the mask diameter, Angstrom
-    real              :: smpd   = 0.  !< the sampling distance the stored shifts are measured in, Angstrom per pixel
+    real, allocatable :: res(:)      !< (nstates) the resolution, Angstrom; not positive: no cone
+    real, allocatable :: dmat(:,:,:) !< (3,3,nspace) the directions' rotation matrices, in-plane angle zero
+    real, allocatable :: rz(:,:,:)   !< (3,3,nrots) the rotation grid's in-plane matrices
+    real, allocatable :: rsym(:,:,:) !< (3,3,nsym) the point group's matrices
+    real              :: diam = 0.   !< the mask diameter, Angstrom
+    real              :: smpd = 0.   !< the sampling distance the stored shifts are measured in, Angstrom per pixel
     integer           :: nspace = 0, nrots = 0, nsym = 0
 contains
     procedure :: new          => insert_cone_new
@@ -299,7 +299,7 @@ type :: prob_row_record
     real                 :: x_mode    = 0., y_mode = 0.
     logical              :: has_sh    = .false.
     integer, allocatable :: inds(:)
-    real,    allocatable :: w(:)
+    real, allocatable    :: w(:)
 contains
     procedure :: kill => row_record_kill
 end type prob_row_record
@@ -312,12 +312,12 @@ end type prob_row_record
 !! in-plane posteriors over the table's rotation grid of the nin references of largest marginal mass, in descending mass
 type :: prob_row_marginal
     integer               :: nrefs = 0, nrots = 0, nin = 0
-    real                  :: temp  = 0.  !< the physical temperature (posterior_temperature; 0 for the argmin)
+    real                  :: temp = 0. !< the physical temperature (posterior_temperature; 0 for the argmin)
     real(dp), allocatable :: lnz(:)
     real(dp), allocatable :: pen(:)
-    real,     allocatable :: dmin(:)
-    integer,  allocatable :: refs(:)     !< (nin) compact references
-    real,     allocatable :: rows(:,:)   !< (nrots, nin)
+    real, allocatable     :: dmin(:)
+    integer, allocatable  :: refs(:)   !< (nin) compact references
+    real, allocatable     :: rows(:,:) !< (nrots, nin)
 contains
     procedure :: kill => row_marginal_kill
 end type prob_row_marginal
@@ -329,12 +329,12 @@ integer(int64), parameter :: PROB_ROW_FILE_MAGIC   = 7245692431_int64
 integer(int64), parameter :: PROB_ROW_FILE_VERSION = 2_int64
 type :: prob_row_file
     private
-    integer :: funit    = -1
-    integer :: nrecs    = 0
-    integer :: nrefs    = 0
-    integer :: ndone    = 0
-    logical :: l_open   = .false.
-    logical :: l_write  = .false.
+    integer :: funit   = -1
+    integer :: nrecs   = 0
+    integer :: nrefs   = 0
+    integer :: ndone   = 0
+    logical :: l_open  = .false.
+    logical :: l_write = .false.
 contains
     procedure :: open_write => row_file_open_write
     procedure :: open_read  => row_file_open_read
@@ -355,7 +355,7 @@ type :: prob_refined_entry
     real    :: x
     real    :: y
     real    :: loss
-    real    :: sdev   !< the shift's posterior width from the coarse map (px; below zero: none)
+    real    :: sdev !< the shift's posterior width from the coarse map (px; below zero: none)
 end type prob_refined_entry
 
 !> Per-particle statistics of the pose posterior over a dense table row (prob_post_diag=yes): the mode
@@ -397,7 +397,7 @@ type :: prob_posterior_stat
     ! the particle, favours that pose. ctrl_nats the same difference a half turn away in-plane, where the
     ! particle's own contribution does not correlate with it: the noise scale of self_nats. iproj_p 0: no
     ! previous pose (a virgin field, an invalid state)
-    integer :: iproj_p   = 0
+    integer :: iproj_p = 0
     real    :: self_nats = 0., ctrl_nats = 0.
 end type prob_posterior_stat
 
@@ -443,7 +443,7 @@ end type prob_fill_profile
 ! Thread-owned append buffer used while candidate counts are not known in advance.
 ! Keeping this common and mode-independent avoids per-search table variants.
 type :: prob_candidate_buffer
-    integer,              allocatable :: particle_indices(:)
+    integer, allocatable              :: particle_indices(:)
     type(prob_candidate), allocatable :: candidates(:)
     integer                           :: nused = 0
 contains
@@ -454,11 +454,11 @@ contains
 end type prob_candidate_buffer
 
 type :: prob_candidate_store
-    integer,                 allocatable :: pinds(:)
-    integer(int64),          allocatable :: offsets(:)
-    type(prob_candidate),    allocatable :: candidates(:)
-    real,                    allocatable :: seed_shifts(:,:)
-    logical,                 allocatable :: seed_has_sh(:)
+    integer, allocatable              :: pinds(:)
+    integer(int64), allocatable       :: offsets(:)
+    type(prob_candidate), allocatable :: candidates(:)
+    real, allocatable                 :: seed_shifts(:,:)
+    logical, allocatable              :: seed_has_sh(:)
 contains
     procedure :: new_fixed  => new_fixed_candidate_store
     procedure :: new_ragged => new_ragged_candidate_store
@@ -488,8 +488,8 @@ contains
         class(prob_candidate_buffer), intent(inout) :: self
         integer,                      intent(in)    :: particle_index
         type(prob_candidate),         intent(in)    :: candidate
-        integer,                      allocatable   :: particle_indices_tmp(:)
-        type(prob_candidate),         allocatable   :: candidates_tmp(:)
+        integer,              allocatable :: particle_indices_tmp(:)
+        type(prob_candidate), allocatable :: candidates_tmp(:)
         integer :: old_capacity, new_capacity
         if( .not. allocated(self%candidates) )then
             allocate(self%particle_indices(256), self%candidates(256))
@@ -608,12 +608,12 @@ contains
     end subroutine record_seed_shift
 
     subroutine calc_num2sample( os, num_all, field_str, num_smpl, prob_athres, state)
-        class(oris),      intent(in)           :: os
-        integer,          intent(in)           :: num_all
-        character(len=*), intent(in)           :: field_str
-        integer,          intent(out)          :: num_smpl
-        real,             intent(in)           :: prob_athres
-        integer,          optional, intent(in) :: state
+        class(oris),       intent(in)  :: os
+        integer,           intent(in)  :: num_all
+        character(len=*),  intent(in)  :: field_str
+        integer,           intent(out) :: num_smpl
+        real,              intent(in)  :: prob_athres
+        integer, optional, intent(in)  :: state
         real :: athres
         athres   = calc_athres(os, field_str, prob_athres, state=state)
         num_smpl = min(num_all,max(1,int(athres * real(num_all) / 180.)))
@@ -629,9 +629,9 @@ contains
 
     !> Cartesian width from all active stored increments in native pixels.
     real(dp) function cart_shift_prior_sigma2( os, lp_pix ) result( sigma2 )
-        class(oris), intent(in)  :: os
-        real(dp),    intent(in)  :: lp_pix
-        real,        allocatable :: vals(:)
+        class(oris), intent(in) :: os
+        real(dp),    intent(in) :: lp_pix
+        real, allocatable :: vals(:)
         real    :: increment
         integer :: i, n
         if( .not. ieee_is_finite(lp_pix) .or. lp_pix <= 0._dp ) &
@@ -665,9 +665,9 @@ contains
     !! only the zero increments of iterations that searched no shifts) sits at the floor, so the prior holds a
     !! search within a quarter wavelength or a pixel of its seed
     real function shift_prior_sigma2( os, lp_pix ) result( sigma2 )
-        class(oris), intent(in)  :: os
-        real,        intent(in)  :: lp_pix
-        real,        allocatable :: vals(:)
+        class(oris), intent(in) :: os
+        real,        intent(in) :: lp_pix
+        real, allocatable :: vals(:)
         real :: sigma_min
         sigma_min = max(SHIFT_PRIOR_SIGMA_MIN, SHIFT_PRIOR_LP_FRAC * lp_pix)
         sigma2    = sigma_min**2
@@ -676,11 +676,11 @@ contains
     end function shift_prior_sigma2
 
     function calc_athres( os, field_str, prob_athres, state ) result( athres )
-        class(oris),      intent(in)           :: os
-        character(len=*), intent(in)           :: field_str
-        real,             intent(in)           :: prob_athres
-        integer,          optional, intent(in) :: state
-        real,             allocatable          :: vals(:)
+        class(oris),       intent(in) :: os
+        character(len=*),  intent(in) :: field_str
+        real,              intent(in) :: prob_athres
+        integer, optional, intent(in) :: state
+        real, allocatable :: vals(:)
         real :: athres, dist_thres
         vals = os%get_all_sampled(trim(field_str), state=state)
         dist_thres = sum(vals) / real(size(vals))
@@ -793,10 +793,10 @@ contains
 
     !> one record and its whole row of losses appended, with the row's in-plane marginals when given
     subroutine row_file_put( self, rec, dists, marg )
-        class(prob_row_file),    intent(inout)        :: self
-        type(prob_row_record),   intent(in)           :: rec
-        real,                    intent(in)           :: dists(:)
-        type(prob_row_marginal), optional, intent(in) :: marg
+        class(prob_row_file),              intent(inout) :: self
+        type(prob_row_record),             intent(in)    :: rec
+        real,                              intent(in)    :: dists(:)
+        type(prob_row_marginal), optional, intent(in)    :: marg
         integer :: ihas
         if( .not. (self%l_open .and. self%l_write) ) THROW_HARD('the rows file is not open for writing; prob_row_file%put')
         if( self%ndone >= self%nrecs ) THROW_HARD('more records than the header counts; prob_row_file%put')
@@ -883,9 +883,9 @@ contains
     !> nptcls is the global sample's size (the stride's), rank0 the rank in it of the row before this table's first
     !! (a part's offset; 0 for the owner's whole sample)
     subroutine neff_readout_new( self, nptcls, nmax, nmin, rank0 )
-        class(prob_neff_readout), intent(inout)        :: self
-        integer,                  intent(in)           :: nptcls, nmax, nmin
-        integer,                  optional, intent(in) :: rank0
+        class(prob_neff_readout), intent(inout) :: self
+        integer,                  intent(in)    :: nptcls, nmax, nmin
+        integer, optional,        intent(in)    :: rank0
         call self%kill
         self%nmax   = max(1, nmax)
         self%nmin   = max(2, nmin)
@@ -914,7 +914,7 @@ contains
         class(prob_neff_readout), intent(inout) :: self
         integer,                  intent(in)    :: n
         real,                     intent(in)    :: dists(n), temp
-        real,                     allocatable   :: tmp(:)
+        real, allocatable :: tmp(:)
         real    :: dmin, invalid
         integer :: r, nvalid, need
         if( .not. (temp > 0.) ) return
@@ -979,18 +979,18 @@ contains
     !> the assignment line's clause of one table: the mean n_eff at the draw's factor beta_draw over the kept rows,
     !! as the effective number of references (noun) per particle; empty below PROB_NEFF_MIN_ROWS rows
     function neff_readout_clause( self, beta_draw, noun ) result( str )
-        class(prob_neff_readout), intent(in)  :: self
-        real,                     intent(in)  :: beta_draw
-        character(len=*),         intent(in)  :: noun
-        character(len=:),         allocatable :: str
+        class(prob_neff_readout), intent(in) :: self
+        real,                     intent(in) :: beta_draw
+        character(len=*),         intent(in) :: noun
+        character(len=:), allocatable :: str
         str = neff_clause(self%nrows, self%sum_neff(beta_draw), noun)
     end function neff_readout_clause
 
     !> the clause from the kept rows and their sum at the draw's factor (one table's, or the parts' summed in part order)
     function neff_clause( nrows, sum_draw, noun ) result( str )
-        integer,          intent(in)  :: nrows
-        real(dp),         intent(in)  :: sum_draw
-        character(len=*), intent(in)  :: noun
+        integer,          intent(in) :: nrows
+        real(dp),         intent(in) :: sum_draw
+        character(len=*), intent(in) :: noun
         character(len=:), allocatable :: str
         str = ''
         if( nrows < PROB_NEFF_MIN_ROWS ) return
@@ -1226,7 +1226,7 @@ contains
         real,                     intent(in)    :: wc
         type(prob_candidate),     intent(in)    :: cands(:)
         real,                     intent(in)    :: w(:)
-        type(prob_insert_pose),   allocatable   :: tmp(:)
+        type(prob_insert_pose), allocatable :: tmp(:)
         integer :: k
         if( i < 1 .or. i > self%nptcls ) THROW_HARD('particle index out of range; insert_table_add')
         if( self%nextra(i) > 0 ) THROW_HARD('a particle''s extra poses are added once; insert_table_add')
@@ -1633,8 +1633,8 @@ contains
     !! (plan section 5: sums and counts, never means of means) and returned in merged; the records are deleted after
     !! the merge
     subroutine merge_prob_readouts( nparts, numlen, prob_beta, merged )
-        integer,            intent(in)            :: nparts, numlen
-        real,               intent(in)            :: prob_beta
+        integer,                      intent(in)  :: nparts, numlen
+        real,                         intent(in)  :: prob_beta
         type(prob_readout), optional, intent(out) :: merged
         type(prob_readout) :: acc, rec
         type(string)       :: fname
@@ -1655,9 +1655,9 @@ contains
     subroutine report_prob_readout( rec, prob_beta )
         type(prob_readout), intent(in) :: rec
         real,               intent(in) :: prob_beta
-        character(len=32) :: mode_pct
         character(len=:), allocatable :: note
-        integer :: nassigned
+        character(len=32) :: mode_pct
+        integer           :: nassigned
         select case(rec%route)
             case(PROB_READOUT_3D_DENSE, PROB_READOUT_3D_NEIGH)
                 ! the kept particles (no valid candidate or distance, orientation kept) are not assigned
@@ -1898,14 +1898,14 @@ contains
     !! distance is valid; lnz (ln of the partition sum) and dmin (the minimum) give the row's in-plane marginal, post
     !! the row's posterior p_r over the rotations (zero where no mass)
     subroutine inpl_quadrature( n, dists, temp, k, v, nent, inds, w, neff, lnz, dmin, post )
-        integer,  intent(in)            :: n, k
-        real,     intent(in)            :: dists(n), temp
-        real(dp), intent(in)            :: v
-        integer,  intent(out)           :: nent, inds(k)
-        real,     intent(out)           :: w(k), neff
+        integer,            intent(in)  :: n, k
+        real,               intent(in)  :: dists(n), temp
+        real(dp),           intent(in)  :: v
+        integer,            intent(out) :: nent, inds(k)
+        real,               intent(out) :: w(k), neff
         real(dp), optional, intent(out) :: lnz
-        real,     optional, intent(out) :: dmin
-        real,     optional, intent(out) :: post(n)
+        real, optional,     intent(out) :: dmin
+        real, optional,     intent(out) :: post(n)
         real(dp) :: wsum, csum, tgt, p, h
         real     :: dmin_row, invalid, wr(n)
         integer  :: cnt(k), r, j, imin, rlast
@@ -2092,8 +2092,8 @@ contains
     !! entries' angles and weights; the pointers stay valid until the next new or kill
     subroutine inpl_insert_get_view( self, nent, e3, w )
         class(prob_insert_inpl), target, intent(inout) :: self
-        integer,                 pointer, intent(out)  :: nent(:)
-        real,                    pointer, intent(out)  :: e3(:,:), w(:,:)
+        integer, pointer,                intent(out)   :: nent(:)
+        real, pointer,                   intent(out)   :: e3(:,:), w(:,:)
         nent => self%nent
         e3   => self%e3
         w    => self%w
@@ -2137,8 +2137,8 @@ contains
     !> the in-plane line's text: angles per particle, the share of particles with one angle, and whether the
     !! budget of kmax points exceeds the highest angular harmonic mmax the band resolves at the rim
     function inpl_text( nangles, pct_one, kmax, mmax ) result( str )
-        real,             intent(in)  :: nangles, pct_one
-        integer,          intent(in)  :: kmax, mmax
+        real,    intent(in) :: nangles, pct_one
+        integer, intent(in) :: kmax, mmax
         character(len=:), allocatable :: str
         str = fmt_dec(nangles, 2)//' per particle ('//fmt_dec(pct_one, 0)//'% of particles one angle); budget '//&
             &int2str(kmax)//' points, '
@@ -2595,9 +2595,9 @@ contains
     end function eulprob_corr_switch
 
     function angle_sampling_1( pvec, athres_ub_in, prob_athres ) result( which )
-        real,    intent(in)  :: pvec(:) !< probabilities
-        real,    intent(in)  :: athres_ub_in
-        real,    intent(in)  :: prob_athres
+        real, intent(in) :: pvec(:) !< probabilities
+        real, intent(in) :: athres_ub_in
+        real, intent(in) :: prob_athres
         real,    allocatable :: pvec_sorted(:)
         integer, allocatable :: sorted_inds(:)
         integer :: which, n
@@ -2920,17 +2920,17 @@ contains
     function insert_cone_from_fsc( params, lp, l_report ) result( cone )
         use simple_parameters, only: parameters
         use simple_halfmap_diagnostics, only: spherical_fsc_valid
-        class(parameters), intent(in)           :: params
-        real,              intent(in)           :: lp
-        logical,           optional, intent(in) :: l_report
-        type(prob_insert_cone) :: cone
-        real, allocatable :: res05(:), fsc(:), res(:)
-        type(string)      :: fname
-        real              :: fsc05, fsc0143
-        integer           :: s
-        logical           :: ll_report
-        character(len=32) :: limit, angle, shift
+        class(parameters), intent(in) :: params
+        real,              intent(in) :: lp
+        logical, optional, intent(in) :: l_report
+        real,             allocatable :: res05(:), fsc(:), res(:)
         character(len=:), allocatable :: label
+        type(prob_insert_cone) :: cone
+        type(string)           :: fname
+        real                   :: fsc05, fsc0143
+        integer                :: s
+        logical                :: ll_report
+        character(len=32)      :: limit, angle, shift
         ll_report = .true.
         if( present(l_report) ) ll_report = l_report
         allocate(res05(params%nstates), source=0.)
@@ -2970,12 +2970,12 @@ contains
     !! this workflow and those whose prior width exceeds a third of the window, and the widths' median and 90th
     !! percentile over the centred ones; printed by the project owner after the sample draw
     subroutine print_disk_set( os, l_centring, trs, pinds, nptcls )
-        class(oris),      intent(inout) :: os
-        logical,          intent(in)    :: l_centring
-        real,             intent(in)    :: trs
-        integer,          intent(in)    :: pinds(:), nptcls
-        real,             allocatable   :: shsig(:), widths(:)
-        character(len=:), allocatable   :: text
+        class(oris), intent(inout) :: os
+        logical,     intent(in)    :: l_centring
+        real,        intent(in)    :: trs
+        integer,     intent(in)    :: pinds(:), nptcls
+        real,             allocatable :: shsig(:), widths(:)
+        character(len=:), allocatable :: text
         integer :: i, nnew, nwide, nw
         if( .not. l_centring ) return
         if( nptcls < 1 ) return
@@ -3063,10 +3063,10 @@ contains
     !> per subspace, the largest view distance (degrees) from its representative (eulspace index sub_inds(isub)) to a
     !! member (full2sub, over the directions of eulspace)
     subroutine cone_cell_radii( eulspace, pgrpsyms, sub_inds, full2sub, radius )
-        class(oris), intent(in)                 :: eulspace
-        class(sym),  intent(in)                 :: pgrpsyms
-        integer,     intent(in)                 :: sub_inds(:), full2sub(:)
-        real,        allocatable, intent(inout) :: radius(:)
+        class(oris),       intent(in)    :: eulspace
+        class(sym),        intent(in)    :: pgrpsyms
+        integer,           intent(in)    :: sub_inds(:), full2sub(:)
+        real, allocatable, intent(inout) :: radius(:)
         real    :: euls_rep(3)
         integer :: iproj, isub
         if( allocated(radius) ) deallocate(radius)
@@ -3089,7 +3089,7 @@ contains
         real,        intent(in)  :: radius(:), euls_seed(3), euls_mirr(3), cone
         logical,     intent(in)  :: l_mirror
         logical,     intent(out) :: l_reach(:)
-        real,        parameter   :: REACH_TOL = 1.e-3 ! degrees
+        real, parameter :: REACH_TOL = 1.e-3 ! degrees
         integer :: isub
         do isub = 1, size(sub_inds)
             l_reach(isub) = cone_view_dist(pgrpsyms, euls_seed, euls_mirr, l_mirror, eulspace%get_euler(sub_inds(isub))) &

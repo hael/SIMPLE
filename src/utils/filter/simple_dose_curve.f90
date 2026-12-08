@@ -25,10 +25,10 @@ type :: dose_curve
     integer               :: nknots   = 0
     real(dp)              :: kv       = 0._dp, dose_per_fraction = 0._dp, hp = 0._dp, lp = 0._dp
     real(dp)              :: b0       = 0._dp, beta = 0._dp, lnc0 = 0._dp, gamma = 0._dp
-    integer,  allocatable :: ffrom(:), fto(:)  !< (nknots) movie fractions of each window
-    real(dp), allocatable :: dose(:)           !< (nknots) scaled dose at the window centre
-    real(dp), allocatable :: c(:), b(:)        !< (nknots) contrast and B-factor relative to window 1
-    logical,  allocatable :: used(:)           !< (nknots) the window's attenuation was fitted
+    integer, allocatable  :: ffrom(:), fto(:) !< (nknots) movie fractions of each window
+    real(dp), allocatable :: dose(:)          !< (nknots) scaled dose at the window centre
+    real(dp), allocatable :: c(:), b(:)       !< (nknots) contrast and B-factor relative to window 1
+    logical, allocatable  :: used(:)          !< (nknots) the window's attenuation was fitted
     logical               :: l_exists = .false.
   contains
     procedure          :: new
@@ -128,14 +128,14 @@ contains
         class(dose_curve), intent(inout) :: self
         class(string),     intent(in)    :: fname
         type(string),      intent(out)   :: message
-        character(len=LONGSTRLEN) :: line
         character(len=:), allocatable :: txt
-        character(len=32) :: key, word
-        integer,  allocatable :: ffrom(:), fto(:), iused(:)
-        real(dp), allocatable :: dose(:), c(:), b(:)
-        real(dp) :: kv, dpf, band(2), line_par(2), contrast(2)
-        integer  :: unit, ios, nk, nrows, irow, i, slot
-        logical  :: seen(NHEADER)
+        integer,          allocatable :: ffrom(:), fto(:), iused(:)
+        real(dp),         allocatable :: dose(:), c(:), b(:)
+        character(len=LONGSTRLEN) :: line
+        character(len=32)         :: key, word
+        real(dp)                  :: kv, dpf, band(2), line_par(2), contrast(2)
+        integer                   :: unit, ios, nk, nrows, irow, i, slot
+        logical                   :: seen(NHEADER)
         call self%kill
         ok = .false.
         open(newunit=unit, file=fname%to_char(), status='old', action='read', iostat=ios)
@@ -288,10 +288,10 @@ contains
 
     !> contrast and B-factor of each movie fraction, at the fraction's centre dose
     subroutine fraction_weights( self, nframes, dose_per_frame, kv, cfrac, bfrac )
-        class(dose_curve), intent(in)                 :: self
-        integer,           intent(in)                 :: nframes
-        real(dp),          intent(in)                 :: dose_per_frame, kv
-        real(dp),          allocatable, intent(inout) :: cfrac(:), bfrac(:)
+        class(dose_curve),     intent(in)    :: self
+        integer,               intent(in)    :: nframes
+        real(dp),              intent(in)    :: dose_per_frame, kv
+        real(dp), allocatable, intent(inout) :: cfrac(:), bfrac(:)
         type(string) :: message
         integer      :: f
         if( .not. self%validate(message) )                        THROW_HARD(message%to_char())
@@ -312,7 +312,7 @@ contains
         class(dose_curve), intent(in)  :: self
         real(dp),          intent(in)  :: x
         real(dp),          intent(out) :: c, b
-        integer,           allocatable :: k(:)
+        integer, allocatable :: k(:)
         real(dp) :: t
         integer  :: i, j, m
         k = pack([(i, i = 1, self%nknots)], self%used)

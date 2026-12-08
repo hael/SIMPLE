@@ -114,18 +114,23 @@ contains
         use simple_commanders_rec,          only: commander_rec3D
         class(commander_validate_pose_student), intent(inout) :: self
         class(cmdline),                         intent(inout) :: cline
-        integer,                                parameter     :: NPHASES = 8 !< the validation's timed phases
-        integer,                                parameter     :: NRECS   = 2 !< the unseen particles' maps
-        character(len=*),                       parameter     :: PHASE_NAMES(NPHASES) = [character(len=48) :: &
+        integer,            parameter   :: NPHASES = 8 !< the validation's timed phases
+        integer,            parameter   :: NRECS   = 2 !< the unseen particles' maps
+        character(len=*),   parameter   :: PHASE_NAMES(NPHASES) = [character(len=48) :: &
             &'class-balanced training sample', 'solve3D on the training set (teacher)', &
             &'student training (learn_pose_student)', 'reference and dense search (the dense table)', &
             &'prediction and alignment (predict_poses)', 'statistics', 'reconstructions from the poses', &
             &'project copies and bookkeeping']
-        character(len=*),                       parameter     :: REC_NAMES(NRECS) = [character(len=32) :: 'unseen_aligned_cone', &
+        character(len=*),   parameter   :: REC_NAMES(NRECS) = [character(len=32) :: 'unseen_aligned_cone', &
             &'unseen_reference']
-        character(len=*),                       parameter     :: REC_HELP(NRECS) = [character(len=80) :: &
+        character(len=*),   parameter   :: REC_HELP(NRECS) = [character(len=80) :: &
             &'the unseen particles at the alignment over the cone''s poses and shifts (SK)', &
             &'the unseen particles at the reference''s poses and shifts']
+        type(class_sample), allocatable :: clssmp(:)
+        integer,            allocatable :: states(:)
+        logical,            allocatable :: active(:), train(:), unseen(:), has_ref(:)
+        real,               allocatable :: sh_2D(:,:), euls_ref(:,:), sh_ref(:,:)
+        real,               allocatable :: euls_sk(:,:), sh_sk(:,:)
         type(commander_solve3D)            :: xsolve3D
         type(commander_learn_pose_student) :: xlearn
         type(commander_predict_poses)      :: xpredict
@@ -133,21 +138,16 @@ contains
         type(parameters)                   :: params
         type(sp_project)                   :: spproj, res, tproj
         type(cmdline)                      :: cline_entry, cl
-        type(class_sample), allocatable :: clssmp(:)
-        type(string) :: edir, result_proj, vol_fname, model_abs, table_abs, times_abs, fname, teacher_dir
-        integer, allocatable :: states(:)
-        logical, allocatable :: active(:), train(:), unseen(:), has_ref(:)
-        real,    allocatable :: sh_2D(:,:), euls_ref(:,:), sh_ref(:,:)
-        real,    allocatable :: euls_sk(:,:), sh_sk(:,:)
-        real(dp)                :: ref_cost(2)      ! the reference pass per particle (s): the table fill; setup, particles and fill
-        real                    :: rec_res(4,NRECS) ! per map: FSC 0.5 and 0.143 against the teacher's map, then of its halves
-        real                    :: times(2)         ! the prediction's and the alignment's walls (s)
-        integer                 :: rec_n(NRECS)
-        real(timer_int_kind)    :: rt(NPHASES), rt_all
-        integer(timer_int_kind) :: t0, t_all
-        real                    :: smpd_vol
-        integer                 :: nptcls, navail, ntrain, nactive, nunseen, i, box_vol, funit, dunit, fnr, io_stat, ncls2D
-        logical                 :: l_frozen
+        type(string)                       :: edir, result_proj, vol_fname, model_abs, table_abs, times_abs, fname, teacher_dir
+        real(dp)                           :: ref_cost(2)      ! the reference pass per particle (s): the table fill; setup, particles and fill
+        real                               :: rec_res(4,NRECS) ! per map: FSC 0.5 and 0.143 against the teacher's map, then of its halves
+        real                               :: times(2)         ! the prediction's and the alignment's walls (s)
+        integer                            :: rec_n(NRECS)
+        real(timer_int_kind)               :: rt(NPHASES), rt_all
+        integer(timer_int_kind)            :: t0, t_all
+        real                               :: smpd_vol
+        integer                            :: nptcls, navail, ntrain, nactive, nunseen, i, box_vol, funit, dunit, fnr, io_stat, ncls2D
+        logical                            :: l_frozen
         t_all = tic()
         rt    = 0.
         ! ---- the command line: one state, an execution directory, the training sample's size
@@ -631,12 +631,12 @@ contains
         real,             intent(out) :: euls_sk(3,nptcls), sh_sk(2,nptcls)
         integer,          parameter   :: NARMS       = 2
         character(len=2), parameter   :: ARMS(NARMS) = ['RO', 'SK']
-        type(pose_student) :: student
-        type(sym)          :: symop
-        type(ori)          :: o_ref, o_st, o_sym
-        integer, allocatable :: mode(:), k99(:), route(:), in_cone(:), rank_ref(:)
-        real,    allocatable :: conf(:), dist_mode(:), euls_ro(:,:), euls(:,:), sh(:,:), d_dir(:), d_inpl(:), d_sh(:)
-        logical, allocatable :: m(:), has(:)
+        integer,          allocatable :: mode(:), k99(:), route(:), in_cone(:), rank_ref(:)
+        real,             allocatable :: conf(:), dist_mode(:), euls_ro(:,:), euls(:,:), sh(:,:), d_dir(:), d_inpl(:), d_sh(:)
+        logical,          allocatable :: m(:), has(:)
+        type(pose_student)  :: student
+        type(sym)           :: symop
+        type(ori)           :: o_ref, o_st, o_sym
         real                :: vals(22), q(16), conf_threshold, conf_fraction, heldout_seeded, heldout_recovered
         integer             :: ia, i, funit, io_stat, iptcl, n, iu, units(2)
         character(len=1024) :: line
@@ -785,9 +785,9 @@ contains
         integer,       intent(in)  :: box
         real,          intent(in)  :: smpd, mskrad
         real,          intent(out) :: r05, r0143
-        type(image) :: a, b
         real, allocatable :: corrs(:), res(:)
-        integer :: k, n
+        type(image) :: a, b
+        integer     :: k, n
         call a%new([box,box,box], smpd)
         call b%new([box,box,box], smpd)
         call a%read(f1)

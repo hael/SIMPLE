@@ -34,19 +34,19 @@ subroutine exec_test_single_atoms_stats( self, cline )
     use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
     class(commander_test_single_atoms_stats), intent(inout) :: self
     class(cmdline),                           intent(inout) :: cline
-    character(len=*),                         parameter     :: SIM_VOL     = 'outvol.mrc'
-    character(len=*),                         parameter     :: SIM_PDB     = 'simatms.pdb'
-    character(len=*),                         parameter     :: DET_CC_VOL  = 'outvol_CC.mrc'
-    character(len=*),                         parameter     :: DET_PDB     = 'outvol_ATMS.pdb'
-    character(len=*),                         parameter     :: DET_FIT_VOL = 'outvol_FIT.mrc'
-    character(len=*),                         parameter     :: DET_RES_VOL = 'outvol_RES.mrc'
-    character(len=*),                         parameter     :: DET_TABLE   = 'outvol_atoms.csv'
-    character(len=*),                         parameter     :: DET_MODEL   = 'outvol_model.txt'
-    character(len=*),                         parameter     :: ATOM_STATS  = 'atoms_stats.csv'
-    character(len=*),                         parameter     :: NP_STATS    = 'nanoparticle_stats.csv'
-    character(len=*),                         parameter     :: CN_STATS    = 'cn_dependent_stats.csv'
-    integer,                                  parameter     :: CN_MIN      = 3
-    integer,                                  parameter     :: CN_MAX      = 13
+    character(len=*), parameter :: SIM_VOL     = 'outvol.mrc'
+    character(len=*), parameter :: SIM_PDB     = 'simatms.pdb'
+    character(len=*), parameter :: DET_CC_VOL  = 'outvol_CC.mrc'
+    character(len=*), parameter :: DET_PDB     = 'outvol_ATMS.pdb'
+    character(len=*), parameter :: DET_FIT_VOL = 'outvol_FIT.mrc'
+    character(len=*), parameter :: DET_RES_VOL = 'outvol_RES.mrc'
+    character(len=*), parameter :: DET_TABLE   = 'outvol_atoms.csv'
+    character(len=*), parameter :: DET_MODEL   = 'outvol_model.txt'
+    character(len=*), parameter :: ATOM_STATS  = 'atoms_stats.csv'
+    character(len=*), parameter :: NP_STATS    = 'nanoparticle_stats.csv'
+    character(len=*), parameter :: CN_STATS    = 'cn_dependent_stats.csv'
+    integer,          parameter :: CN_MIN      = 3
+    integer,          parameter :: CN_MAX      = 13
     ! gross-breakage floors from the first version, which the floor rule cannot place: the map is noise-free,
     ! so every seed gives recall 1.0 (rocksalt 0.97), RMS 0.013-0.015 A and density correlation 0.98-0.9997
     ! (profile of 2026-10-16); atoms shifted by half a bond must fail them (shifted_control)
@@ -416,12 +416,12 @@ subroutine exec_test_single_atoms_stats( self, cline )
         use simple_defs_atoms,         only: get_lattice_params
         use simple_nanoparticle_utils, only: fit_lattice, binary_lattice
         use simple_srch_sort_loc,      only: hpsort
+        real, allocatable :: vals(:), cendist(:), cn(:), centers(:,:), sorted(:)
         character(len=10)   :: crystal_system
         character(len=5)    :: el_ucase
         character(len=4096) :: header
-        real, allocatable :: vals(:), cendist(:), cn(:), centers(:,:), sorted(:)
-        real    :: a_tab(3), a_fit(3), rinner
-        integer :: funit, ios, i, icn, icen, ncol, cn_expected, ninner, nwrong
+        real                :: a_tab(3), a_fit(3), rinner
+        integer             :: funit, ios, i, icn, icen, ncol, cn_expected, ninner, nwrong
         el_ucase = upperCase(trim(adjustl(params%element)))
         call get_lattice_params(el_ucase, crystal_system, a_tab)
         if( .not. binary_lattice(crystal_system) ) return
@@ -621,20 +621,20 @@ subroutine exec_test_species_discovery( self, cline )
     logical,           parameter :: RUN_HALVES(NRUNS)  = [.false., .false., .false., .false., .false., .false.,&
         &.true., .false., .false., .false., .false., .false., .false., .false., .false.]
     ! the detect_atoms products a species run reads, copied into its directory and left unchanged by it
-    character(len=*), parameter :: PRODUCTS(3) = [character(len=13) :: 'map_ATMS.pdb', 'map_atoms.csv', 'map_model.txt']
-    type(commander_simulate_nanoparticle) :: xsim
-    type(commander_detect_atoms)          :: xdet
-    type(commander_detect_atomic_species) :: xspec
-    class(cmdline), allocatable :: cline_sim, cline_det
-    type(test_gate) :: gate
-    type(atoms)     :: lattice
-    type(string)    :: cwd_saved, fixture_root, case_dir
+    character(len=*), parameter   :: PRODUCTS(3) = [character(len=13) :: 'map_ATMS.pdb', 'map_atoms.csv', 'map_model.txt']
+    class(cmdline),   allocatable :: cline_sim, cline_det
     real,             allocatable :: lat(:,:), gxyz(:,:), gb(:)
     character(len=2), allocatable :: gel(:)
     logical,          allocatable :: elig(:)
-    real    :: dnn_gen, cen(3), rmax, int_el(NELEM), peak_el(NELEM), nz_s(11)
-    integer :: status, nthr, nlat, icase, ir, i
-    logical :: l_passed
+    type(commander_simulate_nanoparticle) :: xsim
+    type(commander_detect_atoms)          :: xdet
+    type(commander_detect_atomic_species) :: xspec
+    type(test_gate)                       :: gate
+    type(atoms)                           :: lattice
+    type(string)                          :: cwd_saved, fixture_root, case_dir
+    real                                  :: dnn_gen, cen(3), rmax, int_el(NELEM), peak_el(NELEM), nz_s(11)
+    integer                               :: status, nthr, nlat, icase, ir, i
+    logical                               :: l_passed
     allocate(cline_sim, cline_det)
     write(logfhandle,'(a)') '>>> TEST_SPECIES_DISCOVERY:'
     call set_fixed_seed(20261008)
@@ -739,10 +739,10 @@ subroutine exec_test_species_discovery( self, cline )
     ! one isolated atom of each element at the core B, rendered and filtered as the particles are; its aperture
     ! intensity, measured as the fitted atoms' are, is the generating intensity
     subroutine ground_truth
+        real, allocatable :: r(:,:,:)
         type(atoms) :: one
         type(image) :: vol
-        real, allocatable :: r(:,:,:)
-        integer :: ie
+        integer     :: ie
         do ie = 1,NELEM
             call one%new(1, dummy=.true.)
             call one%set_name(1, ELEMS(ie)//'  ')
@@ -784,7 +784,7 @@ subroutine exec_test_species_discovery( self, cline )
     ! the aperture intensity of detect_atomic_species for an atom alone at voxel c: the voxel sum within d_NN / 2 times
     ! smpd**3 over the enclosed fraction of the Gaussian fitted in the same sphere
     real function aperture_intensity( r, c )
-        real, intent(in)  :: r(:,:,:), c
+        real, intent(in) :: r(:,:,:), c
         real, allocatable :: y(:), r2(:)
         real    :: rad, dd, amp, bfac
         integer :: i1, i2, i3
@@ -883,12 +883,12 @@ subroutine exec_test_species_discovery( self, cline )
     ! with the detection template
     subroutine make_fixture( ic )
         integer, intent(in) :: ic
-        type(atoms) :: model
-        type(image) :: clean, nimg, nimg2
         real,    allocatable :: keys(:), rad2(:), cmat(:,:,:), nmat(:,:,:), fmat(:,:,:), rpt(:)
         integer, allocatable :: order(:)
-        real    :: sd_filt, snr, rmin_snr, peak, rin, scale
-        integer :: j, nsecond, ncore, ipt(3)
+        type(atoms) :: model
+        type(image) :: clean, nimg, nimg2
+        real        :: sd_filt, snr, rmin_snr, peak, rin, scale
+        integer     :: j, nsecond, ncore, ipt(3)
         allocate(gel(nlat))
         gel = ELEMS(1)
         nsecond = nint(SECOND_FRAC * real(nlat))
@@ -1009,7 +1009,7 @@ subroutine exec_test_species_discovery( self, cline )
     ! of the Pt atoms, an atom with fewer Pt atoms within the contact cutoff than the threshold discard_atoms would
     ! derive for the Pt atoms is not eligible (ruling of 2026-10-09, second)
     subroutine prune_eligibility( ic )
-        integer, intent(in)  :: ic
+        integer, intent(in) :: ic
         integer, parameter   :: CS_CEIL = 12 ! fcc
         real,    allocatable :: rpt(:)
         integer, allocatable :: cs(:)
@@ -1071,14 +1071,14 @@ subroutine exec_test_species_discovery( self, cline )
         real,             intent(in) :: beta0, gamma0, beta_tol, terr_ceil
         logical,          intent(in) :: l_corr
         integer,          intent(in) :: seed
-        real,             parameter  :: HAMP = 0.6, HBFAC = 200., BP = 28., PEAK_SNR = 15., CORR_SD = 0.23
-        type(atoms)  :: found
-        type(string) :: dir
+        real,    parameter   :: HAMP = 0.6, HBFAC = 200., BP = 28., PEAK_SNR = 15., CORR_SD = 0.23
         real,    allocatable :: xyz(:,:), ints(:), bfacs(:), map(:,:,:), noise(:,:,:), sm(:,:,:), t_sm(:), t_ref(:)
         logical, allocatable :: have(:)
         integer, allocatable :: cn(:)
-        real    :: sig, mn, beta, gamma, b_p, tau, dmin, recall, ds, terr
-        integer :: j, l, st, i, k, nfound, nmatch, nchk
+        type(atoms)  :: found
+        type(string) :: dir
+        real         :: sig, mn, beta, gamma, b_p, tau, dmin, recall, ds, terr
+        integer      :: j, l, st, i, k, nfound, nmatch, nchk
         write(logfhandle,'(a)') '>>> CASE '//tag
         dir = filepath(fixture_root, tag)
         call simple_mkdir(dir)
@@ -1157,9 +1157,9 @@ subroutine exec_test_species_discovery( self, cline )
 
     ! the smoothed transfer (column T_smoothed) of a _transfer.tsv and its shell width
     subroutine read_transfer_smoothed( fname, ds, t )
-        character(len=*), intent(in)               :: fname
-        real,             intent(out)              :: ds
-        real,             allocatable, intent(out) :: t(:)
+        character(len=*),  intent(in)  :: fname
+        real,              intent(out) :: ds
+        real, allocatable, intent(out) :: t(:)
         character(len=512) :: line
         real               :: vals(6), tbuf(5000)
         integer            :: funit, ios, m
@@ -1237,10 +1237,10 @@ subroutine exec_test_species_discovery( self, cline )
     real function own_peak( el, bfac, xyz )
         character(len=2), intent(in) :: el
         real,             intent(in) :: bfac, xyz(3)
+        real, allocatable :: r(:,:,:), f(:,:,:)
         type(atoms) :: one
         type(image) :: vol
-        real, allocatable :: r(:,:,:), f(:,:,:)
-        real :: offset(3)
+        real        :: offset(3)
         offset = xyz / SMPD_FIX - real(floor(xyz / SMPD_FIX))
         call one%new(1, dummy=.true.)
         call one%set_element(1, el)
@@ -1334,7 +1334,7 @@ subroutine exec_test_species_discovery( self, cline )
 
     ! text value of key in the key = value report
     function report_string( fname, key ) result( val )
-        character(len=*), intent(in)  :: fname, key
+        character(len=*), intent(in) :: fname, key
         character(len=:), allocatable :: val
         character(len=256) :: line
         integer            :: u, ios, ieq
@@ -1356,8 +1356,8 @@ subroutine exec_test_species_discovery( self, cline )
     ! the numeric rows of a comma-separated table with a header line; the header gives the column count, and the
     ! atom labels of _atoms.csv read as 0 (strong) and 1 (weak)
     subroutine read_table( fname, rows )
-        character(len=*), intent(in)               :: fname
-        real,             allocatable, intent(out) :: rows(:,:)
+        character(len=*),  intent(in)  :: fname
+        real, allocatable, intent(out) :: rows(:,:)
         character(len=1024) :: line
         integer             :: u, ios, nrow, ncol, j, l, p
         nrow = nlines(string(fname)) - 1
@@ -1389,21 +1389,21 @@ subroutine exec_test_species_discovery( self, cline )
 
     ! a run against the generating model
     subroutine evaluate( ir )
-        integer,          intent(in)  :: ir
+        integer, intent(in) :: ir
         character(len=:), allocatable :: tag, csv, txt, pdb, rad_csv, atoms_csv
         character(len=2), allocatable :: syms(:)
         real,             allocatable :: rows(:,:), arows(:,:), xyz(:,:), radial(:,:), rsort(:), class_intensity(:), posterior_expected(:)
         integer,          allocatable :: match(:), hits(:), order(:), cls(:), sel(:)
+        integer,          parameter   :: MAXLEV = 8
         type(atoms)      :: found_atms
         character(len=2) :: el2
         real             :: tol, dpt, ratio, ratio_gen, rise_fit, rise_gen, rin, rout, min_light, model_field_err
         real             :: posterior_field_err, posterior_effect, posterior_softness, coord_slope, expected_class, class_gap
         real             :: pmax
         integer          :: nwrong_conf, nuncertain
-        integer, parameter :: MAXLEV = 8
-        integer :: nrow, ncol, j, nfalse, nwrong, k_found, nrec, nsh, nin, nout, kc, j1, j2, ic, nfound(0:2,0:MAXLEV)
-        integer :: jmod, jpost, jocc
-        logical :: l_list, l_disc, pdb_fields_ok
+        integer          :: nrow, ncol, j, nfalse, nwrong, k_found, nrec, nsh, nin, nout, kc, j1, j2, ic, nfound(0:2,0:MAXLEV)
+        integer          :: jmod, jpost, jocc
+        logical          :: l_list, l_disc, pdb_fields_ok
         ic     = RUN_CASE(ir)
         el2    = SECOND(ic)
         tag    = trim(CASES(ic))//'/'//trim(RUN_NAME(ir))
@@ -1698,11 +1698,11 @@ subroutine exec_test_species_discovery( self, cline )
     ! does not test the recovery; the weak atoms of the same run are the recovery's (label in map_atoms.csv)
     subroutine light_plain_recall( ic )
         integer, intent(in) :: ic
-        type(atoms) :: found_atms
         integer, allocatable :: hits(:)
         real,    allocatable :: arows(:,:)
-        real    :: xyz(3), rec
-        integer :: j, m
+        type(atoms) :: found_atms
+        real        :: xyz(3), rec
+        integer     :: j, m
         if( trim(CASES(ic)) /= 'light' ) return
         call found_atms%new(string('pt/map_ATMS.pdb'))
         call gate%check('light/pt: atom table written', file_exists('pt/map_atoms.csv'))
@@ -1748,9 +1748,25 @@ subroutine exec_test_single_workflow( self, cline )
     !$ use omp_lib,                     only: omp_set_num_threads
     class(commander_test_single_workflow), intent(inout) :: self
     class(cmdline),                        intent(inout) :: cline
-    class(cmdline),                        allocatable   :: cline_sim, cline_reproject, cline_trajectory, cline_denoise
-    class(cmdline),                        allocatable   :: cline_nproj, cline_imptcls, cline_an2Dnano, cline_aref3Dnano
-    class(parameters),                     allocatable   :: params
+    class(cmdline),    allocatable :: cline_sim, cline_reproject, cline_trajectory, cline_denoise
+    class(cmdline),    allocatable :: cline_nproj, cline_imptcls, cline_an2Dnano, cline_aref3Dnano
+    class(parameters), allocatable :: params
+    class(cmdline),    allocatable :: cline_cont
+    class(sp_project), allocatable :: run_proj
+    character(len=*),  parameter   :: REPROJECTIONS_STK = 'reprojections.mrc'
+    character(len=*),  parameter   :: TRAJECTORY_STK    = 'simulated_trajectory.mrc'
+    character(len=*),  parameter   :: DENOISED_STK      = 'denoised_trajectory.mrc'
+    character(len=*),  parameter   :: TRAJECTORY_ORITAB = 'glc_trajectory_oris.txt'
+    character(len=*),  parameter   :: SIMULATION_DIR    = '1_simulate_nanoparticle'
+    character(len=*),  parameter   :: LATTICE_PDB       = 'simatms.pdb'
+    character(len=*),  parameter   :: ALLOY_PDB         = 'alloy.pdb'
+    character(len=*),  parameter   :: REPROJECTION_DIR  = '2_generate_reprojections'
+    character(len=*),  parameter   :: TRAJECTORY_DIR    = '3_generate_trajectory'
+    character(len=*),  parameter   :: DENOISE_DIR       = '4_trajectory_denoise'
+    character(len=*),  parameter   :: IMPORT_DIR        = '5_import_particles'
+    character(len=*),  parameter   :: ANALYSIS2D_DIR    = '6_analysis2D_nano'
+    character(len=*),  parameter   :: CONT_DIR          = '8_refine3D_nano_cont'
+    character(len=*),  parameter   :: TSOLVE3D_STAGE    = '4_trajectory_solve3D'
     type(commander_simulate_nanoparticle) :: xsim_nptcl
     type(commander_reproject)             :: xreproject
     type(commander_stackops)              :: xtrajectory
@@ -1761,33 +1777,17 @@ subroutine exec_test_single_workflow( self, cline )
     type(commander_autorefine3D_nano)     :: xaref3Dnano
     type(commander_refine3D_nano)         :: xref3Dnano
     type(commander_trajectory_solve3D)    :: xtsolve3D
-    class(cmdline),    allocatable :: cline_cont
-    class(sp_project), allocatable :: run_proj
-    type(oris)      :: truth_oris
-    type(string)    :: cont_projfile
-    real            :: pair_polar, pair_cont, pair_nofollowup, pair_followup
-    real            :: dock_cc_direct, dock_cc_mirror, dock_eul(3), dock_shift(3)
-    logical         :: dock_mirrored
-    type(string)    :: aref_projfile, nano_projfile
-    type(string)    :: suite_name, projname, projfile, project_dir, startvol
-    type(string)    :: simulated_vol, reprojections, trajectory, denoised_trajectory
-    type(string)    :: autorefine_dir, final_volume, run_dir, atomic_product
-    type(test_gate) :: gate
-    type(atoms)     :: alloy_atoms
-    character(len=*), parameter :: REPROJECTIONS_STK = 'reprojections.mrc'
-    character(len=*), parameter :: TRAJECTORY_STK    = 'simulated_trajectory.mrc'
-    character(len=*), parameter :: DENOISED_STK      = 'denoised_trajectory.mrc'
-    character(len=*), parameter :: TRAJECTORY_ORITAB = 'glc_trajectory_oris.txt'
-    character(len=*), parameter :: SIMULATION_DIR    = '1_simulate_nanoparticle'
-    character(len=*), parameter :: LATTICE_PDB       = 'simatms.pdb'
-    character(len=*), parameter :: ALLOY_PDB         = 'alloy.pdb'
-    character(len=*), parameter :: REPROJECTION_DIR  = '2_generate_reprojections'
-    character(len=*), parameter :: TRAJECTORY_DIR    = '3_generate_trajectory'
-    character(len=*), parameter :: DENOISE_DIR       = '4_trajectory_denoise'
-    character(len=*), parameter :: IMPORT_DIR        = '5_import_particles'
-    character(len=*), parameter :: ANALYSIS2D_DIR    = '6_analysis2D_nano'
-    character(len=*), parameter :: CONT_DIR          = '8_refine3D_nano_cont'
-    character(len=*), parameter :: TSOLVE3D_STAGE    = '4_trajectory_solve3D'
+    type(oris)                            :: truth_oris
+    type(string)                          :: cont_projfile
+    real                                  :: pair_polar, pair_cont, pair_nofollowup, pair_followup
+    real                                  :: dock_cc_direct, dock_cc_mirror, dock_eul(3), dock_shift(3)
+    logical                               :: dock_mirrored
+    type(string)                          :: aref_projfile, nano_projfile
+    type(string)                          :: suite_name, projname, projfile, project_dir, startvol
+    type(string)                          :: simulated_vol, reprojections, trajectory, denoised_trajectory
+    type(string)                          :: autorefine_dir, final_volume, run_dir, atomic_product
+    type(test_gate)                       :: gate
+    type(atoms)                           :: alloy_atoms
     ! trajectory_solve3D's stage directories read by the checks: the pruned project after its two gates, the 3D
     character(len=*), parameter :: TSOLVE3D_GATED      = '7_refine3D_nano'
     character(len=*), parameter :: TSOLVE3D_AUTOREFINE = '11_autorefine3D_nano'
@@ -1829,12 +1829,12 @@ subroutine exec_test_single_workflow( self, cline )
         89, 90, 93, 94, 96, 97, 99, 101, 106, 107, 110, 112, 113, 114, 123, 128, 130, 132, 134, &
         136, 144, 148, 155, 159, 170, 182, 188, 195, 197, 208, 213, 219, 220, 224, 226, 231, &
         241, 247, 249, 252, 253, 254, 255, 263, 265, 266, 271, 273, 278 ]
+    real,    parameter :: TRAJECTORY_SNR  = 0.2
+    real,    parameter :: MIN_VOL_CORR    = 0.90
+    real,    parameter :: MAX_FSC0143     = 5.0
+    real,    parameter :: DOCK_HP         = 100.0
+    real,    parameter :: DOCK_LP         = 5.0
     integer :: chdir_status
-    real, parameter :: TRAJECTORY_SNR = 0.2
-    real, parameter :: MIN_VOL_CORR   = 0.90
-    real, parameter :: MAX_FSC0143    = 5.0
-    real, parameter :: DOCK_HP        = 100.0
-    real, parameter :: DOCK_LP        = 5.0
     ! the docking that frames the poses: to 2 A, where the lattice fringes fix the orientation (to
     ! 5 A the fcc median rotation error read 20 deg against 5 deg, the wurtzite one 2.9 against 1.6)
     real, parameter :: POSE_DOCK_LP = 2.0
@@ -2183,7 +2183,7 @@ contains
     subroutine run_nano_refine( dir, pose_cont, pair_err )
         character(len=*), intent(in)  :: dir, pose_cont
         real,             intent(out) :: pair_err
-        class(cmdline),   allocatable :: cline_nano
+        class(cmdline), allocatable :: cline_nano
         allocate(cline_nano)
         nano_projfile = aref_projfile
         call enter_workflow_stage(dir, nano_projfile)
@@ -2228,7 +2228,7 @@ end subroutine exec_test_single_workflow
 subroutine make_glc_trajectory_oris( oritab, nreprojs, nframes_per_group )
     character(len=*), intent(in) :: oritab
     integer,          intent(in) :: nreprojs, nframes_per_group
-    real,             parameter  :: ANGULAR_SPAN = 2.0
+    real, parameter :: ANGULAR_SPAN = 2.0
     type(oris) :: group_oris, trajectory_oris
     real       :: base_euls(3), euls(3), frame_frac
     integer    :: iframe, igroup, iproj, ngroups

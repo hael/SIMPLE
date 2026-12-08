@@ -45,10 +45,10 @@ contains
     ! Removes any stale .tmp file left by a previous run.
     ! -------------------------------------------------------------------------
     subroutine init( self, fname, verbose, optics_offset )
-        class(starfile), intent(inout)        :: self
-        class(string),   intent(in)           :: fname
-        logical,         optional, intent(in) :: verbose
-        integer,         optional, intent(in) :: optics_offset
+        class(starfile),   intent(inout) :: self
+        class(string),     intent(in)    :: fname
+        logical, optional, intent(in)    :: verbose
+        integer, optional, intent(in)    :: optics_offset
         type(string) :: cwd
         call simple_getcwd(cwd)
         if( present(verbose)       ) self%verbose = verbose
@@ -81,7 +81,7 @@ contains
     ! -------------------------------------------------------------------------
     subroutine calc_part_boundaries( part_boundaries, n )
         integer, allocatable, intent(inout) :: part_boundaries(:,:)
-        integer, intent(in)                 :: n
+        integer,              intent(in)    :: n
         integer :: nparts, batchdelta, batchbase, nstart, nend, part
         nparts = omp_get_max_threads()
         allocate( part_boundaries(nparts, 2) )
@@ -113,8 +113,8 @@ contains
     subroutine write_optics_table( self, optics_oris )
         class(starfile), intent(inout) :: self
         class(oris),     intent(in)    :: optics_oris
-        type(starfile_table_type) :: part_table
         integer, allocatable :: part_boundaries(:,:)
+        type(starfile_table_type)  :: part_table
         integer                    :: ipart, igrp, nobj
         integer(timer_int_kind)    :: ms0 = 0_timer_int_kind
         real(timer_int_kind)       :: ms_complete
@@ -216,8 +216,8 @@ contains
     subroutine write_mics_table( self, mics_oris )
         class(starfile), intent(inout) :: self
         class(oris),     intent(in)    :: mics_oris
-        type(starfile_table_type) :: part_table
         integer, allocatable :: part_boundaries(:,:)
+        type(starfile_table_type)  :: part_table
         integer                    :: ipart, imic, pathtrim, nobj
         integer(timer_int_kind)    :: ms0 = 0_timer_int_kind
         real(timer_int_kind)       :: ms_complete
@@ -339,9 +339,9 @@ contains
     ! is written for each particle.
     ! -------------------------------------------------------------------------
     subroutine write_ptcl2D_table( self, ptcl2d_oris, stk_oris, mics_oris )
-        class(starfile), intent(inout)        :: self
-        class(oris),     intent(in)           :: ptcl2d_oris, stk_oris
-        class(oris),     optional, intent(in) :: mics_oris
+        class(starfile),       intent(inout) :: self
+        class(oris),           intent(in)    :: ptcl2d_oris, stk_oris
+        class(oris), optional, intent(in)    :: mics_oris
         type(starfile_table_type)  :: ptcl_table
         integer                    :: iptcl, pathtrim, half_boxsize, stkind, indstk
         character(len=XLONGSTRLEN) :: stkname, micname
@@ -419,11 +419,11 @@ contains
     ! because their Fortran/C wrappers use temporary allocatable strings.
     ! -------------------------------------------------------------------------
     subroutine write_ptcl2D_table_parallel( self, ptcl2d_oris, stk_oris, mics_oris )
-        class(starfile), intent(inout)        :: self
-        class(oris),     intent(in)           :: ptcl2d_oris, stk_oris
-        class(oris),     optional, intent(in) :: mics_oris
-        type(starfile_table_type) :: part_table
+        class(starfile),       intent(inout) :: self
+        class(oris),           intent(in)    :: ptcl2d_oris, stk_oris
+        class(oris), optional, intent(in)    :: mics_oris
         integer, allocatable :: part_boundaries(:,:)
+        type(starfile_table_type)  :: part_table
         character(len=XLONGSTRLEN) :: micname, str_stk
         integer                    :: ipart, iptcl, pathtrim, half_boxsize, stkind, indstk, nobj
         integer(timer_int_kind)    :: ms0 = 0_timer_int_kind

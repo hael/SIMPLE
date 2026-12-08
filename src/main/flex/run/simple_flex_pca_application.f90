@@ -45,8 +45,8 @@ integer,          parameter :: MIN_NSTATES = 3
 character(len=*), parameter :: TRIAL_PREFIX = 'flex_pca_trial'
 
 type :: flex_pca_application
-    type(flex_run_session),     allocatable :: sess
-    type(flex_plane_store),     allocatable :: plane_store
+    type(flex_run_session), allocatable         :: sess
+    type(flex_plane_store), allocatable         :: plane_store
     type(flex_support_environment), allocatable :: rec_env
   contains
     procedure          :: run        => app_run
@@ -369,10 +369,10 @@ contains
         type(parameters),            intent(inout) :: params
         type(builder),               intent(inout) :: build
         class(cmdline),              intent(in)    :: cline
-        integer :: i, r, s, nstates_merged
         integer,  allocatable :: merge_label(:)
         real,     allocatable :: merged_weights(:,:), merged_targets(:,:), merged_bw(:)
         real(dp), allocatable :: state_mass(:), merged_mass(:)
+        integer                 :: i, r, s, nstates_merged
         real(dp)                :: sumw_s, sumw2_s
         integer(timer_int_kind) :: t_blk
         associate( sess => self%sess )
@@ -467,14 +467,14 @@ contains
     !! maxits, nfits, pcafit) arrives in params from the master's job_descr. The caller (the
     !! worker strategy) signals completion with qsys_declare_part_finished.
     subroutine execute_worker_stage( self, params, build, cline, rounds )
-        type(flex_fit_model) :: model
-        type(flex_selection) :: sel
         class(flex_pca_application), intent(inout) :: self
         class(flex_pca_rounds),      intent(inout) :: rounds
         type(parameters),            intent(inout) :: params
         type(builder),               intent(inout) :: build
         class(cmdline),              intent(inout) :: cline
-        logical :: sigma_loaded
+        type(flex_fit_model) :: model
+        type(flex_selection) :: sel
+        logical              :: sigma_loaded
         if( .not. allocated(self%plane_store) ) allocate(self%plane_store)
         call validate_covariance_inputs(params, cline%defined('vol1'), cline%defined('pindfile'), &
             &build, sel%pinds, sel%nptcls, rounds=rounds)

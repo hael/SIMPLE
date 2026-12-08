@@ -46,9 +46,9 @@ integer, parameter         :: MRC_NVERSION_20141       = 20141
 
 type ImgHead
     private
-    integer                      :: length         !< length (in bytes) of the header
-    integer(kind=1), allocatable :: byte_array(:)  !< array of bytes
-    logical                      :: exists=.false. !< to indicate existence
+    integer                      :: length           !< length (in bytes) of the header
+    integer(kind=1), allocatable :: byte_array(:)    !< array of bytes
+    logical                      :: exists = .false. !< to indicate existence
 contains
     ! polymorphic constructor
     procedure          :: new
@@ -99,10 +99,10 @@ contains
 end type ImgHead
 
 type, extends(ImgHead) :: MrcImgHead
-    integer   :: nx           !< number of columns (fastest changing in map)
-    integer   :: ny           !< number of rows
-    integer   :: nz           !< number of sections (slowest changing in map)
-    integer   :: mode         !< data type: 0 image: signed 8-bit bytes range -128 to 127
+    integer :: nx   !< number of columns (fastest changing in map)
+    integer :: ny   !< number of rows
+    integer :: nz   !< number of sections (slowest changing in map)
+    integer :: mode !< data type: 0 image: signed 8-bit bytes range -128 to 127
     !!            1 image: 16-bit halfwords
     !!            2 image: 32-bit reals (DEFAULT MODE)
     !!            3 transform: complex 16-bit integers
@@ -161,62 +161,62 @@ end type TiffImgHead
 type, extends(ImgHead) :: SpiImgHead
     ! All SPIDER image files consist of unformatted, direct access records.
     ! Each record contains NX 4-byte words which are stored as floating point numbers.
-    real(kind=4) :: nz        !< (1) Number of slices (planes) in volume (=1 for an image)
-    real(kind=4) :: ny        !< (2) Number of rows per slice
-    real(kind=4) :: irec      !< (3) Total number of records (including header records) in each image
+    real(kind=4) :: nz   !< (1) Number of slices (planes) in volume (=1 for an image)
+    real(kind=4) :: ny   !< (2) Number of rows per slice
+    real(kind=4) :: irec !< (3) Total number of records (including header records) in each image
     !! of a simple image or stacked image file
-    real(kind=4) :: iform     !< (5) File type specifier:   1 = 2D image
+    real(kind=4) :: iform !< (5) File type specifier:   1 = 2D image
     !!                             3 = 3D volume
     !!                           -11 = 2D Fourier odd
     !!                           -12 = 2D Fourier even
     !!                           -21 = 3D Fourier odd
     !!                           -22 = 3D Fourier even
-    real(kind=4) :: imami     !< (6) Maximum/minimum flag = 0 when the file is created, and = 1 when
+    real(kind=4) :: imami !< (6) Maximum/minimum flag = 0 when the file is created, and = 1 when
     !! the maximum, minimum, average, and standard deviation have been computed
     !! and stored into this header record (see following locations)
-    real(kind=4) :: fmax      !< (7) Maximum data value
-    real(kind=4) :: fmin      !< (8) Minimum data value
-    real(kind=4) :: av        !< (9) Average data value
-    real(kind=4) :: sig       !< (10) Standard deviation of data. A value of -1.0 or 0.0 indicates that
+    real(kind=4) :: fmax !< (7) Maximum data value
+    real(kind=4) :: fmin !< (8) Minimum data value
+    real(kind=4) :: av   !< (9) Average data value
+    real(kind=4) :: sig  !< (10) Standard deviation of data. A value of -1.0 or 0.0 indicates that
     !! SIG has not been computed
-    real(kind=4) :: nx        !< (12) Number of pixels (samples) per line
-    real(kind=4) :: labrec    !< (13) Number of records in file header (label)
-    real(kind=4) :: iangle    !< (14) Flag that following three tilt angles are present
-    real(kind=4) :: phi       !< (15) Tilt angle: phi (See note #2 below)
-    real(kind=4) :: theta     !< (16) Tilt angle: theta
-    real(kind=4) :: gamma     !< (17) Tilt angle: gamma (also called psi)
-    real(kind=4) :: xoff      !< (18) X translation
-    real(kind=4) :: yoff      !< (19) Y translation
-    real(kind=4) :: zoff      !< (20) Z translation
-    real(kind=4) :: scale     !< (21) Scale factor
-    real(kind=4) :: labbyt    !< (22) Total number of bytes in header
-    real(kind=4) :: lenbyt    !< (23) Record length in bytes
-    real(kind=4) :: istack    !< (24) istack has a value of 0 in simple 2D or 3D (non-stack) files. In an
+    real(kind=4) :: nx     !< (12) Number of pixels (samples) per line
+    real(kind=4) :: labrec !< (13) Number of records in file header (label)
+    real(kind=4) :: iangle !< (14) Flag that following three tilt angles are present
+    real(kind=4) :: phi    !< (15) Tilt angle: phi (See note #2 below)
+    real(kind=4) :: theta  !< (16) Tilt angle: theta
+    real(kind=4) :: gamma  !< (17) Tilt angle: gamma (also called psi)
+    real(kind=4) :: xoff   !< (18) X translation
+    real(kind=4) :: yoff   !< (19) Y translation
+    real(kind=4) :: zoff   !< (20) Z translation
+    real(kind=4) :: scale  !< (21) Scale factor
+    real(kind=4) :: labbyt !< (22) Total number of bytes in header
+    real(kind=4) :: lenbyt !< (23) Record length in bytes
+    real(kind=4) :: istack !< (24) istack has a value of 0 in simple 2D or 3D (non-stack) files. In an
     !! "image stack" there is one overall stack header followed by a stack of images, in which
     !! each image has its own image header. A value of >0 in this position in the overall stack
     !! header indicates a stack of images. A value of <0 in this position in the overall stack
     !! header indicates an indexed stack of images
-    real(kind=4) :: maxim     !< (26) only used in the overall header for a stacked image file. There, this position
+    real(kind=4) :: maxim !< (26) only used in the overall header for a stacked image file. There, this position
     !! contains the number of the highest image currently used in the stack. This number is
     !! updated, if necessary, when an image is added or deleted from the stack
-    real(kind=4) :: imgnum    !< (27) Position is only used in a stacked image header. There, it contains the number of
+    real(kind=4) :: imgnum !< (27) Position is only used in a stacked image header. There, it contains the number of
     !! the current image or zero if this image is unused
-    real(kind=4) :: lastindx  !< (28) Position is only used in overall header of indexed stacks. There, this position is the
+    real(kind=4) :: lastindx !< (28) Position is only used in overall header of indexed stacks. There, this position is the
     !! highest index location currently in use
-    real(kind=4) :: kangle    !< (31) Flag that additional rotation angles follow in header.
+    real(kind=4) :: kangle !< (31) Flag that additional rotation angles follow in header.
     !! 1 = one additional angle set is present, 2 = two additional angle sets
-    real(kind=4) :: phi1      !< (32) angle
-    real(kind=4) :: theta1    !< (33) angle
-    real(kind=4) :: psi1      !< (34) angle
-    real(kind=4) :: phi2      !< (35) angle
-    real(kind=4) :: theta2    !< (36) angle
-    real(kind=4) :: psi2      !< (37) angle
-    real(kind=4) :: pixsiz    !< (38) pixel size (Angstroms)
-    real(kind=4) :: ev        !< (39) electron voltage
-    real(kind=4) :: proj      !< (40) project number
-    real(kind=4) :: mic       !< (41) micrograph number
-    real(kind=4) :: num       !< (42) micrograph window number
-    real(kind=4) :: glonum    !< (43) global image number
+    real(kind=4) :: phi1   !< (32) angle
+    real(kind=4) :: theta1 !< (33) angle
+    real(kind=4) :: psi1   !< (34) angle
+    real(kind=4) :: phi2   !< (35) angle
+    real(kind=4) :: theta2 !< (36) angle
+    real(kind=4) :: psi2   !< (37) angle
+    real(kind=4) :: pixsiz !< (38) pixel size (Angstroms)
+    real(kind=4) :: ev     !< (39) electron voltage
+    real(kind=4) :: proj   !< (40) project number
+    real(kind=4) :: mic    !< (41) micrograph number
+    real(kind=4) :: num    !< (42) micrograph window number
+    real(kind=4) :: glonum !< (43) global image number
 end type SpiImgHead
 
 contains
@@ -226,8 +226,8 @@ contains
     !>  \brief  create an imghead object
     subroutine new( self, ldim, length )
         class(ImgHead), target, intent(inout) :: self    !< instance
-        integer,        optional, intent(in)  :: ldim(3) !< logical dims of image
-        integer,        optional, intent(in)  :: length  !< length of the header record.
+        integer, optional,      intent(in)    :: ldim(3) !< logical dims of image
+        integer, optional,      intent(in)    :: length  !< length of the header record.
         integer :: llength
         call self%kill
         select type( self )
@@ -354,9 +354,9 @@ contains
 
     !>  \brief  Read the header data from disk
     subroutine read( self, lun, pos )
-        class(ImgHead),  intent(inout)        :: self
-        integer,         intent(in)           :: lun
-        integer(kind=8), optional, intent(in) :: pos
+        class(ImgHead),            intent(inout) :: self
+        integer,                   intent(in)    :: lun
+        integer(kind=8), optional, intent(in)    :: pos
         real(kind=4)       :: spihed(CLOSE2THEANSWER)
         integer(kind=8)    :: ppos
         integer            :: io_status
@@ -435,9 +435,9 @@ contains
 
     !>  \brief  Read the header data from disk
     subroutine read_tiff( self, fname )
-        class(ImgHead),         intent(inout) :: self
-        class(string),          intent(in)    :: fname
-        character(kind=c_char), allocatable   :: filename_c(:), open_mode_c(:)
+        class(ImgHead), intent(inout) :: self
+        class(string),  intent(in)    :: fname
+        character(kind=c_char), allocatable :: filename_c(:), open_mode_c(:)
         character(len=1) :: form
         integer          :: io_status
         select type( self )
@@ -473,10 +473,10 @@ contains
 
     !>  \brief write header data to disk
     subroutine write( self, lun, pos )
-        class(ImgHead),  intent(inout)        :: self
-        integer,         intent(in)           :: lun
-        integer(kind=8), optional, intent(in) :: pos
-        real(kind=4),    allocatable          :: spihed(:)
+        class(ImgHead),            intent(inout) :: self
+        integer,                   intent(in)    :: lun
+        integer(kind=8), optional, intent(in)    :: pos
+        real(kind=4), allocatable :: spihed(:)
         integer(kind=8) :: ppos
         integer         :: io_status, nwords
         if( self%exists )then
@@ -1278,7 +1278,7 @@ contains
         integer,          intent(out) :: ldim(3)
         real,             intent(out) :: smpd
         logical,          intent(in)  :: doprint
-        class(imghead),   allocatable :: hed
+        class(imghead), allocatable :: hed
         integer :: filnum, ios
         ldim = 0
         smpd = 0.
@@ -1332,8 +1332,8 @@ contains
     !!          header on every GUI request. minval/maxval are 0.0 if fname
     !!          does not exist.
     subroutine get_mrc_minmax( fname, minval, maxval )
-        class(string),  intent(in)  :: fname
-        real,           intent(out) :: minval, maxval
+        class(string), intent(in)  :: fname
+        real,          intent(out) :: minval, maxval
         class(imghead), allocatable :: hed
         integer :: filnum, ios
         minval = 0.
@@ -1386,10 +1386,10 @@ contains
     end subroutine get_spifile_info
 
     subroutine get_tiffile_info(fname, ldim, nptcls, smpd_here, doprint)
-        class(string),          intent(in)  :: fname
-        real,                   intent(out) :: smpd_here
-        integer,                intent(out) :: ldim(3), nptcls
-        logical,                intent(in)  :: doprint
+        class(string), intent(in)  :: fname
+        real,          intent(out) :: smpd_here
+        integer,       intent(out) :: ldim(3), nptcls
+        logical,       intent(in)  :: doprint
         character(kind=c_char), allocatable :: filename_c(:), open_mode_c(:)
         character(len=1) :: form
         type(c_ptr)      :: fhandle = c_null_ptr
@@ -1411,10 +1411,10 @@ contains
     end subroutine get_tiffile_info
 
     subroutine get_eerfile_info(fname, ldim, nptcls, smpd_here, doprint)
-        class(string),          intent(in)  :: fname
-        real,                   intent(out) :: smpd_here
-        integer,                intent(out) :: ldim(3), nptcls
-        logical,                intent(in)  :: doprint
+        class(string), intent(in)  :: fname
+        real,          intent(out) :: smpd_here
+        integer,       intent(out) :: ldim(3), nptcls
+        logical,       intent(in)  :: doprint
         character(kind=c_char), allocatable :: filename_c(:), open_mode_c(:)
         type(c_ptr) :: fhandle = c_null_ptr
         ldim   = 0
@@ -1437,11 +1437,11 @@ contains
 
     !>  \brief  is for finding logical dimension and number of particles in stack
     subroutine find_ldim_nptcls( fname, ldim, nptcls, doprint, formatchar )
-        class(string),    intent(in)           :: fname      !< filename
-        integer,          intent(out)          :: ldim(3)    !< logical dimension
-        integer,          intent(out)          :: nptcls     !< number of particles
-        logical,          optional, intent(in) :: doprint    !< do print or not
-        character(len=1), optional, intent(in) :: formatchar !< input format
+        class(string),              intent(in)  :: fname      !< filename
+        integer,                    intent(out) :: ldim(3)    !< logical dimension
+        integer,                    intent(out) :: nptcls     !< number of particles
+        logical, optional,          intent(in)  :: doprint    !< do print or not
+        character(len=1), optional, intent(in)  :: formatchar !< input format
         real             :: smpd_ignore
         integer          :: iform
         character(len=1) :: form
@@ -1486,7 +1486,7 @@ contains
 
     !>  \brief  is for explicitly reading sampling distance from an image header
     real function find_img_smpd( fname, formatchar ) result( smpd )
-        class(string),    intent(in)           :: fname      !< filename
+        class(string),              intent(in) :: fname      !< filename
         character(len=1), optional, intent(in) :: formatchar !< input format
         integer          :: ldim(3), nptcls, iform
         character(len=1) :: form
@@ -1532,8 +1532,8 @@ contains
 
     !>  \brief is updating and writing the number of images in an MRC image stack
     subroutine update_stack_nimgs( fname, nimgs )
-        class(string),  intent(in)  :: fname
-        integer,        intent(in)  :: nimgs
+        class(string), intent(in) :: fname
+        integer,       intent(in) :: nimgs
         class(imghead), allocatable :: hed
         integer :: ldim(3),filnum, ios
         if( file_exists(fname) )then

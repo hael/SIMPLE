@@ -128,9 +128,9 @@ contains
     subroutine seed_rnd
         use iso_fortran_env, only: int64
         integer, allocatable :: seed(:)
+        integer, parameter   :: un = 703
         integer        :: i, n, istat, dt(8), pid, icall
         integer(int64) :: t, base
-        integer, parameter :: un = 703
         if( simple_seed_base(base) )then
             run_seed_cache    = base
             l_run_seed_cached = .true.
@@ -174,8 +174,8 @@ contains
     contains
 
         function lcg(s) result(res)
-            integer :: res
             integer(int64), intent(inout) :: s
+            integer :: res
             if (s == 0) then
                 s = 104729
             else
@@ -192,7 +192,7 @@ contains
     !! Without propagation, only the calling thread's intrinsic state is seeded.
     subroutine seed_rnd_fixed_i4( base, propagate )
         use iso_fortran_env, only: int64
-        integer, intent(in)           :: base
+        integer,           intent(in) :: base
         logical, optional, intent(in) :: propagate
         call seed_rnd_fixed_i8(int(base, int64), propagate)
     end subroutine seed_rnd_fixed_i4
@@ -200,8 +200,8 @@ contains
     !> as seed_rnd_fixed_i4, for a 64-bit base (SIMPLE_SEED and the generator take one)
     subroutine seed_rnd_fixed_i8( base, propagate )
         use iso_fortran_env, only: int64
-        integer(int64), intent(in)           :: base
-        logical,        optional, intent(in) :: propagate
+        integer(int64),    intent(in) :: base
+        logical, optional, intent(in) :: propagate
         if( present(propagate) )then
             if( propagate ) call put_simple_seed(base)
         endif
@@ -234,7 +234,7 @@ contains
     !! (which reseeds) puts them back, so its caller's stream is as if it had not
     subroutine get_rnd_state( seed, ncalls )
         integer, allocatable, intent(out) :: seed(:)
-        integer, intent(out)              :: ncalls
+        integer,              intent(out) :: ncalls
         integer :: n
         call random_seed(size=n)
         allocate(seed(n))
@@ -251,8 +251,8 @@ contains
 
     subroutine put_fixed_seed( base )
         use iso_fortran_env, only: int64
-        integer(int64), intent(in)  :: base
-        integer,        allocatable :: seed(:)
+        integer(int64), intent(in) :: base
+        integer, allocatable :: seed(:)
         integer :: i, n
         call random_seed(size=n)
         allocate(seed(n))
@@ -306,8 +306,8 @@ contains
     !>  \brief  returns a random array [-1,1]
     !! \param n dimension of required rand array
     function randn_1d( n ) result( a )
-        integer, intent(in)  :: n
-        real,    allocatable :: a(:)
+        integer, intent(in) :: n
+        real, allocatable :: a(:)
         allocate( a(n) )
         call random_number(a)
         a = a * 2. - 1.
@@ -316,8 +316,8 @@ contains
     !>  \brief  returns a random matrix [-1,1]
     !! \param n1,n2 dimensions of required rand array
     function randn_2d( n1, n2 ) result( a )
-        integer, intent(in)  :: n1, n2
-        real,    allocatable :: a(:,:)
+        integer, intent(in) :: n1, n2
+        real, allocatable :: a(:,:)
         allocate( a(n1,n2) )
         call random_number(a)
         a = a * 2. - 1.
@@ -431,7 +431,7 @@ contains
     !!          distribution in pvec
     function multinomal( pvec ) result( which )
         use simple_math, only: hpsort
-        real,    intent(in)  :: pvec(:) !< probabilities
+        real, intent(in) :: pvec(:) !< probabilities
         real,    allocatable :: pvec_sorted(:)
         integer, allocatable :: inds(:)
         integer :: i, n, which
@@ -452,11 +452,11 @@ contains
     ! using the multinomal sampling idea to be more greedy towards the best probabilistic candidates
     function greedy_sampling_alloc( pvec, nsmpl_ub, nsmpl_lb ) result( which )
         use simple_math, only: hpsort
-        real,    intent(in)           :: pvec(:) !< probabilities
-        integer, intent(in)           :: nsmpl_ub
+        real,              intent(in) :: pvec(:) !< probabilities
+        integer,           intent(in) :: nsmpl_ub
         integer, optional, intent(in) :: nsmpl_lb
-        real,    allocatable          :: pvec_sorted(:)
-        integer, allocatable          :: sorted_inds(:)
+        real,    allocatable :: pvec_sorted(:)
+        integer, allocatable :: sorted_inds(:)
         integer :: which, n
         n = size(pvec)
         allocate(pvec_sorted(n),sorted_inds(n))
@@ -465,11 +465,11 @@ contains
 
     function greedy_sampling_prealloc( pvec, pvec_sorted, sorted_inds, nsmpl_ub, nsmpl_lb_in ) result( which )
         use simple_math, only: hpsort
-        real,    intent(in)           :: pvec(:)        !< probabilities
-        real,    intent(inout)        :: pvec_sorted(:) !< sorted probabilities
-        integer, intent(inout)        :: sorted_inds(:)
-        integer, intent(in)           :: nsmpl_ub
-        integer, optional, intent(in) :: nsmpl_lb_in
+        real,              intent(in)    :: pvec(:)        !< probabilities
+        real,              intent(inout) :: pvec_sorted(:) !< sorted probabilities
+        integer,           intent(inout) :: sorted_inds(:)
+        integer,           intent(in)    :: nsmpl_ub
+        integer, optional, intent(in)    :: nsmpl_lb_in
         integer :: which, i, nsmpl_lb
         real    :: sum_pvec, rnd
         nsmpl_lb = 1
@@ -527,8 +527,8 @@ contains
     function gasdev_bounded( mean, stdev, limits ) result( harvest )
         real, intent(in) :: mean, stdev
         real, intent(in) :: limits(2)
-        real :: harvest
         integer, parameter :: maxits = 500
+        real    :: harvest
         integer :: cnt
         harvest = limits(2) + 99.
         cnt = 0
@@ -636,7 +636,7 @@ contains
 
     !>  \brief  return integer array of random values 1 to num.
     function rnd_inds( num ) result(array)
-        integer, intent(in)  :: num
+        integer, intent(in) :: num
         integer, allocatable :: array(:)
         integer :: i, j, k, m, n, temp
         real    :: u
@@ -906,9 +906,9 @@ contains
 
     !> the key of one draw within a scope
     pure function rnd_draw_key( scope, particle, family, reference, ordinal ) result( key )
-        type(rnd_key), intent(in)           :: scope
-        integer,       intent(in)           :: particle, family
-        integer,       optional, intent(in) :: reference, ordinal
+        type(rnd_key),     intent(in) :: scope
+        integer,           intent(in) :: particle, family
+        integer, optional, intent(in) :: reference, ordinal
         type(rnd_key) :: key
         key           = scope
         key%particle  = particle

@@ -31,8 +31,8 @@ contains
         character(len=*), intent(in) :: oritype
         integer,          intent(in) :: box
         real,             intent(in) :: smpd
-        type(sp_project) :: spproj
         class(oris), pointer :: os
+        type(sp_project)      :: spproj
         character(len=STDLEN) :: message
         select case(trim(oritype))
             case('ptcl2D','ptcl3D')

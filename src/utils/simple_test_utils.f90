@@ -53,7 +53,7 @@ contains
 
     ! Delegate local and propagated seeding to the library RNG, moved by the seed offset.
     subroutine set_fixed_seed( base_seed, propagate )
-        integer, intent(in)           :: base_seed
+        integer,           intent(in) :: base_seed
         logical, optional, intent(in) :: propagate
         call seed_rnd_fixed(offset_seed(base_seed), propagate)
     end subroutine set_fixed_seed
@@ -166,9 +166,9 @@ contains
     end subroutine assert_char
 
     subroutine assert_string_eq( expected, actual, msg )
-        character(len=*), intent(in)  :: expected
-        type(string),     intent(in)  :: actual
-        character(len=*), intent(in)  :: msg
+        character(len=*), intent(in) :: expected
+        type(string),     intent(in) :: actual
+        character(len=*), intent(in) :: msg
         character(len=:), allocatable :: actual_char
         if( actual%is_allocated() )then
             actual_char = actual%to_char()
@@ -179,9 +179,9 @@ contains
     end subroutine assert_string_eq
 
     subroutine assert_double( expected, actual, msg, ulp_tol )
-        real(dp),         intent(in)           :: expected, actual
-        character(len=*), intent(in)           :: msg
-        real(dp),         optional, intent(in) :: ulp_tol
+        real(dp),           intent(in) :: expected, actual
+        character(len=*),   intent(in) :: msg
+        real(dp), optional, intent(in) :: ulp_tol
         real(dp)              :: tol
         character(len=STDLEN) :: detail
         if( present(ulp_tol) )then
@@ -199,7 +199,7 @@ contains
     end subroutine assert_double
 
     subroutine assert_false( condition, message )
-        logical,          intent(in)           :: condition
+        logical,                    intent(in) :: condition
         character(len=*), optional, intent(in) :: message
         if( present(message) )then
             call record_assertion(.not. condition, message)
@@ -235,7 +235,7 @@ contains
 
     subroutine report_summary( filename, failed )
         character(len=*), optional, intent(in)  :: filename
-        logical,          optional, intent(out) :: failed
+        logical, optional,          intent(out) :: failed
         integer :: report_unit, io_stat
         logical :: report_is_open
         if( active_suite > 0 ) call end_test_suite

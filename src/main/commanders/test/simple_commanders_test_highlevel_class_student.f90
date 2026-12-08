@@ -17,13 +17,13 @@ contains
         use, intrinsic :: ieee_arithmetic,   only: ieee_is_finite
         class(commander_test_class_student), intent(inout) :: self
         class(cmdline),                      intent(inout) :: cline
-        integer,                             parameter     :: NPTCLS    = 2000
-        integer,                             parameter     :: NTRAIN    = 1000
-        integer,                             parameter     :: NCLS      = 10
-        real,                                parameter     :: SNR       = 0.5
-        real,                                parameter     :: SHERR_PX  = 6. !< the planted shifts' range (pixels at 2.2 A): the center_ptcls test's
-        integer,                             parameter     :: NREADS    = 18
-        integer,                             parameter     :: READ_TOP1 = 11 !< the read of the most likely class's agreement with the reference
+        integer, parameter :: NPTCLS    = 2000
+        integer, parameter :: NTRAIN    = 1000
+        integer, parameter :: NCLS      = 10
+        real,    parameter :: SNR       = 0.5
+        real,    parameter :: SHERR_PX  = 6. !< the planted shifts' range (pixels at 2.2 A): the center_ptcls test's
+        integer, parameter :: NREADS    = 18
+        integer, parameter :: READ_TOP1 = 11 !< the read of the most likely class's agreement with the reference
         ! each read: its file (1 the report, 2 the diagnostics), its row's label and the column of its number
         integer,           parameter   :: READ_FILE(NREADS) = [1,1,1,1,1,1,1,1,1,1, 2,2,2,2,2,2,2,2]
         integer,           parameter   :: READ_COL(NREADS)  = [1,1,1,1,2,1,2,1,1,1, 1,2,1,1,1,1,1,1]
@@ -149,18 +149,18 @@ contains
             use simple_defs_hhcnn,               only: CLASS_STUDENT_MODEL_FNAME, CLASS_STUDENT_PRED_TABLE, STUDENT_UNSEEN_PROJ
             use simple_commanders_class_student, only: commander_predict_classes
             use simple_strategy_student_common,  only: fname_base
-            logical,          intent(out) :: l_table, l_cands, l_recs, l_clean, l_empty_part
-            character(len=*), parameter   :: RUN_DIRS(3) = [character(len=17) :: 'parts_check/shm', 'parts_check/distr', &
+            logical, intent(out) :: l_table, l_cands, l_recs, l_clean, l_empty_part
+            character(len=*),  parameter   :: RUN_DIRS(3) = [character(len=17) :: 'parts_check/shm', 'parts_check/distr', &
                 &'parts_check/empty']
-            character(len=*), parameter   :: PART_FILES(5) = [character(len=32) :: 'class_student_part1_pred.txt', &
+            character(len=*),  parameter   :: PART_FILES(5) = [character(len=32) :: 'class_student_part1_pred.txt', &
                 &'class_student_part2_cands.bin', 'algndoc_1.simple', 'JOB_FINISHED_2', 'distr_simple_script_1']
-            type(commander_predict_classes) :: xpredict
             class(sp_project), allocatable :: input, runs(:)
-            type(string)       :: model_abs, cavgs, sigma2_src, sigma2_base, cands_fname, here
-            integer            :: irun, ncls_c, irow, u, ios, nlines
-            real               :: smpd_c
-            character(len=512) :: line
-            logical            :: l_sigma2
+            type(commander_predict_classes) :: xpredict
+            type(string)                    :: model_abs, cavgs, sigma2_src, sigma2_base, cands_fname, here
+            integer                         :: irun, ncls_c, irow, u, ios, nlines
+            real                            :: smpd_c
+            character(len=512)              :: line
+            logical                         :: l_sigma2
             allocate(input, runs(2))
             call simple_getcwd(here)
             call input%read(string('predict/'//STUDENT_UNSEEN_PROJ))

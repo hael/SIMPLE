@@ -943,8 +943,8 @@ contains
     !---------------- get_keys ----------------
 
     subroutine test_get_keys()
-        type(ori) :: on, op
         type(string), allocatable :: keys(:)
+        type(ori) :: on, op
         write(*,'(A)') 'test_get_keys'
         call on%new_ori(.false.)
         call on%set('tag',  'X')
@@ -1060,12 +1060,12 @@ contains
     !---------------- ori2json ----------------
 
     subroutine test_ori2json()
+        type(json_value),         pointer     :: json_ori
+        character(kind=CK,len=:), allocatable :: cval
         type(ori)       :: o
         type(json_core) :: json
-        type(json_value), pointer :: json_ori
-        real(dp) :: dval
-        character(kind=CK,len=:), allocatable :: cval
-        logical :: found
+        real(dp)        :: dval
+        logical         :: found
         write(*,'(A)') 'test_ori2json'
         call o%new_ori(.false.)
         call o%set('kv',  300.0)

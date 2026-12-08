@@ -88,7 +88,7 @@ contains
     !! deselected in cls2D; the input carries its own sigma2 state, which the work project must not inherit
     subroutine make_input( spproj )
         class(sp_project), intent(inout) :: spproj
-        character(len=5),  parameter     :: SUFFIXES(3) = [character(len=5) :: '', '_even', '_odd']
+        character(len=5), parameter :: SUFFIXES(3) = [character(len=5) :: '', '_even', '_odd']
         type(image) :: img
         integer     :: i, isfx
         call img%new([BOX,BOX,1], SMPD)

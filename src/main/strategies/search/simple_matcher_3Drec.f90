@@ -63,7 +63,7 @@ contains
     !> the poses a reconstruction pass inserts: one per particle image (its committed pose) and one per extra of the
     !! weighted insertion that the search filled with a positive weight
     integer(int64) function count_inserted_poses( pinds, extra ) result( nposes )
-        integer,                 intent(in)           :: pinds(:)
+        integer,                           intent(in) :: pinds(:)
         type(prob_insert_poses), optional, intent(in) :: extra
         integer :: i, iloc, k
         nposes = int(size(pinds), int64)
@@ -81,7 +81,7 @@ contains
     !> Release reconstruction-only buffers after the final state is written.
     subroutine cleanup_rec_buffers( build, fplanes )
         use simple_imgarr_utils, only: dealloc_imgarr
-        class(builder),    intent(inout)              :: build
+        class(builder),                 intent(inout) :: build
         type(fplane_type), allocatable, intent(inout) :: fplanes(:)
         integer :: i
         if( allocated(fplanes) )then
@@ -104,11 +104,11 @@ contains
     !!  callers (flex) keep full-size buffers unless they opt in.
     subroutine init_rec( params, build, maxbatchsz, fplanes, cropped )
         use simple_imgarr_utils, only: alloc_imgarr
-        class(parameters), intent(in)                 :: params
-        class(builder),    intent(inout)              :: build
-        integer,           intent(in)                 :: maxbatchsz
+        class(parameters),              intent(in)    :: params
+        class(builder),                 intent(inout) :: build
+        integer,                        intent(in)    :: maxbatchsz
         type(fplane_type), allocatable, intent(inout) :: fplanes(:)
-        logical,           optional, intent(in)       :: cropped
+        logical, optional,              intent(in)    :: cropped
         logical :: l_cropped
         l_cropped = .false.
         if( present(cropped) ) l_cropped = cropped
@@ -143,15 +143,15 @@ contains
     subroutine prep_imgs4rec( params, build, nptcls, ptcl_imgs, pinds, fplanes, crop_imgs, kfromto, &
             &observation_model, whiten, records )
         use simple_image, only: image
-        class(parameters), intent(in)                           :: params
-        class(builder),    intent(inout)                        :: build
-        integer,           intent(in)                           :: nptcls
-        class(image),      intent(inout)                        :: ptcl_imgs(nptcls)
-        integer,           intent(in)                           :: pinds(nptcls)
-        type(fplane_type), intent(inout)                        :: fplanes(nptcls)
-        type(image),       allocatable, optional, intent(inout) :: crop_imgs(:)
-        integer,           optional, intent(in)                 :: kfromto(2)
-        logical,           optional, intent(in)                 :: observation_model, whiten, records
+        class(parameters),                  intent(in)    :: params
+        class(builder),                     intent(inout) :: build
+        integer,                            intent(in)    :: nptcls
+        class(image),                       intent(inout) :: ptcl_imgs(nptcls)
+        integer,                            intent(in)    :: pinds(nptcls)
+        type(fplane_type),                  intent(inout) :: fplanes(nptcls)
+        type(image), allocatable, optional, intent(inout) :: crop_imgs(:)
+        integer, optional,                  intent(in)    :: kfromto(2)
+        logical, optional,                  intent(in)    :: observation_model, whiten, records
         type(fplane_grid) :: grid
         integer           :: i, ithr, kfromto_here(2), box_pd
         logical           :: l_crop, l_band, l_obs, l_whiten, l_records

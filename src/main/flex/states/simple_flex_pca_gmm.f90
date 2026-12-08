@@ -41,12 +41,12 @@ contains
         !> mixing-weight floor (constrained MLE); keeps components from starving below a
         !! deliverable occupancy. Inactive when the unconstrained fit already exceeds it.
         real(dp), optional, intent(in) :: pimin
-        real(dp), parameter            :: GMM_REG = 1.d-6, GMM_TOL = 1.d-5
+        real(dp), parameter :: GMM_REG = 1.d-6, GMM_TOL = 1.d-5
         !> responsibilities below this are zeroed so the reconstructor's live-state compaction works
-        real(dp), parameter :: RESP_FLOOR = 1.d-3
-        integer,  parameter :: GMM_MAXIT  = 60
-        type(gmm) :: gm
+        real(dp), parameter   :: RESP_FLOOR = 1.d-3
+        integer,  parameter   :: GMM_MAXIT  = 60
         real(dp), allocatable :: y(:,:), mu(:,:), resp(:,:), S(:,:), pival(:), nresp(:)
+        type(gmm)       :: gm
         real(dp)        :: bicval, icl, trS
         integer         :: i, q, state, maxit_eff
         integer(kind=8) :: nact_tot
@@ -150,12 +150,12 @@ contains
         !! covariances, per-particle noise, held-out K): the discovery fit and the tied-covariance
         !! unimodality merge are skipped; too-small clusters still fold into their nearest, and
         !! clusters beyond the state budget fold smallest-first
-        integer,  optional, intent(in) :: macro_in(:)
-        real(dp), intent(in)           :: z(nptcls,ncomp), wcomp(nk)
-        real(dp), intent(inout)        :: tcen(nk,nstates)
-        real,     intent(inout)        :: weights(nptcls,nstates), neff(nstates), bandwidths(nstates)
-        integer,  intent(inout)        :: labels(nptcls)
-        integer,  parameter            :: KFIT_MAX = 24
+        integer, optional, intent(in)    :: macro_in(:)
+        real(dp),          intent(in)    :: z(nptcls,ncomp), wcomp(nk)
+        real(dp),          intent(inout) :: tcen(nk,nstates)
+        real,              intent(inout) :: weights(nptcls,nstates), neff(nstates), bandwidths(nstates)
+        integer,           intent(inout) :: labels(nptcls)
+        integer, parameter :: KFIT_MAX = 24
         !> minimum deliverable state occupancy: below this a map is noise, so no macro-cluster
         !! or seat allocation may create one
         integer,  parameter   :: GMM_MIN_OCC = 5000
@@ -163,11 +163,11 @@ contains
         real(dp), allocatable :: zsub(:,:), tcen_m(:,:)
         real,     allocatable :: w_d(:,:), neff_d(:), bw_d(:), w_m(:,:), neff_m(:), bw_m(:)
         integer,  allocatable :: lab_d(:), lab_m(:), macro(:), idx(:), budget(:), cnt(:)
-        real(dp) :: best, share
         real(dp), allocatable :: mn(:,:)
-        integer :: kfit, nmac, minisl, nseat, gstate, nm, bm, minocc
-        integer :: i, j, s, q, m, jbest, msmall, mbest
-        logical :: changed
+        real(dp) :: best, share
+        integer  :: kfit, nmac, minisl, nseat, gstate, nm, bm, minocc
+        integer  :: i, j, s, q, m, jbest, msmall, mbest
+        logical  :: changed
         minocc = GMM_MIN_OCC
         kfit = min(KFIT_MAX, 2*nstates)
         kfit = min(kfit, max(2, nptcls/(3*max(nk, 1))))

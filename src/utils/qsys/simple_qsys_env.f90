@@ -27,19 +27,19 @@ private
 
 type :: qsys_env
     ! --- public state (read directly by callers) ---
-    integer,                     allocatable,        public :: parts(:,:) !< particle ranges [ipart, start/end]
-    type(qsys_ctrl),             public                     :: qscripts   !< script controller for the dispatch path
-    type(chash),                 public                     :: qdescr     !< key/value queue-job description
+    integer, allocatable, public :: parts(:,:) !< particle ranges [ipart, start/end]
+    type(qsys_ctrl), public      :: qscripts   !< script controller for the dispatch path
+    type(chash), public          :: qdescr     !< key/value queue-job description
     ! --- private implementation details ---
-    type(qsys_ctrl),             private          :: base_qscripts             !< script controller for the base/worker-launch path
-    type(string),                private          :: simple_exec_bin           !< fully resolved path to submission executable
-    type(qsys_factory),          private          :: qsys_fac_base             !< factory that owns base_qsys
-    type(qsys_factory),          private          :: qsys_fac_dispatch         !< factory that owns dispatch_qsys
-    class(qsys_base),            pointer, private :: base_qsys       => null() !< base backend (local/slurm/lsf/…)
-    class(qsys_base),            pointer, private :: dispatch_qsys   => null() !< dispatch backend (persistent_worker)
-    integer,                     private          :: nparts                    !< number of job partitions
-    logical,                     private          :: existence       = .false. !< .true. after new(); .false. after kill()
-    logical,                     private          :: worker_priority = .false. !< .true. if tasks should be prioritised when dispatching to workers
+    type(qsys_ctrl), private           :: base_qscripts             !< script controller for the base/worker-launch path
+    type(string), private              :: simple_exec_bin           !< fully resolved path to submission executable
+    type(qsys_factory), private        :: qsys_fac_base             !< factory that owns base_qsys
+    type(qsys_factory), private        :: qsys_fac_dispatch         !< factory that owns dispatch_qsys
+    class(qsys_base), pointer, private :: base_qsys       => null() !< base backend (local/slurm/lsf/…)
+    class(qsys_base), pointer, private :: dispatch_qsys   => null() !< dispatch backend (persistent_worker)
+    integer, private                   :: nparts                    !< number of job partitions
+    logical, private                   :: existence       = .false. !< .true. after new(); .false. after kill()
+    logical, private                   :: worker_priority = .false. !< .true. if tasks should be prioritised when dispatching to workers
     contains
     procedure :: new
     procedure :: exists
@@ -81,10 +81,10 @@ contains
     !! Falls back to shell environment variables (SIMPLE_PATH, SIMPLE_QSYS, …)
     !! when the corresponding parameter fields are empty.
     subroutine init_qdescr_from_runtime( qdescr, params, qsys_name, qsys_partition )
-        type(chash),       intent(inout)        :: qdescr         !< populated with scheduler metadata on return
-        class(parameters), intent(in)           :: params         !< run-time parameter set
-        class(string),     optional, intent(in) :: qsys_name      !< explicit scheduler name; overrides params and environment
-        class(string),     optional, intent(in) :: qsys_partition !< explicit partition; overrides environment
+        type(chash),             intent(inout) :: qdescr         !< populated with scheduler metadata on return
+        class(parameters),       intent(in)    :: params         !< run-time parameter set
+        class(string), optional, intent(in)    :: qsys_name      !< explicit scheduler name; overrides params and environment
+        class(string), optional, intent(in)    :: qsys_partition !< explicit partition; overrides environment
         type(string) :: env_var, qsys_name_here, job_name
         integer      :: iostat
         ! Resolve SIMPLE installation path – mandatory.
@@ -128,17 +128,18 @@ contains
     !! TCP persistent-worker dispatch path; all other names use the standard backend directly.
     subroutine new( self, params, nparts, stream, numlen, nptcls, exec_bin, qsys_name, qsys_nthr, qsys_partition, l_active )
         use simple_sp_project, only: sp_project
-        class(qsys_env),   target, intent(inout) :: self
-        class(parameters), intent(in)            :: params         !< run-time parameter set
-        integer,           intent(in)            :: nparts         !< number of parallel job partitions
-        logical,           optional, intent(in)  :: stream         !< .true. for streaming / continuous mode
-        integer,           optional, intent(in)  :: numlen         !< zero-padding width for script numbering
-        integer,           optional, intent(in)  :: nptcls         !< override params%nptcls particle count
-        integer,           optional, intent(in)  :: qsys_nthr      !< override per-job thread count
-        class(string),     optional, intent(in)  :: exec_bin       !< override default submission executable
-        class(string),     optional, intent(in)  :: qsys_name      !< override scheduler name from params/env
-        class(string),     optional, intent(in)  :: qsys_partition !< override scheduler partition from params/env
-        logical,           optional, intent(in)  :: l_active(:)    !< split_mode='even': balance the particles that do work
+        class(qsys_env), target, intent(inout) :: self
+        class(parameters),       intent(in)    :: params         !< run-time parameter set
+        integer,                 intent(in)    :: nparts         !< number of parallel job partitions
+        logical, optional,       intent(in)    :: stream         !< .true. for streaming / continuous mode
+        integer, optional,       intent(in)    :: numlen         !< zero-padding width for script numbering
+        integer, optional,       intent(in)    :: nptcls         !< override params%nptcls particle count
+        integer, optional,       intent(in)    :: qsys_nthr      !< override per-job thread count
+        class(string), optional, intent(in)    :: exec_bin       !< override default submission executable
+        class(string), optional, intent(in)    :: qsys_name      !< override scheduler name from params/env
+        class(string), optional, intent(in)    :: qsys_partition !< override scheduler partition from params/env
+        logical, optional,       intent(in)    :: l_active(:)    !< split_mode='even': balance the particles that do work
+        integer, parameter :: MAXENVKEYS = 30
         type(ori)             :: compenv_o
         type(sp_project)      :: spproj
         type(string)          :: qsnam, qsnam_requested, tpi, hrs_str, mins_str, secs_str, runtime_simple_path
@@ -147,7 +148,6 @@ contains
         integer               :: partsz, hrs, mins, secs, nptcls_here, envlen
         real                  :: rtpi, tot_time_sec
         logical               :: sstream
-        integer, parameter :: MAXENVKEYS = 30
         call self%kill
         sstream = .false.
         if( present(stream) ) sstream = stream
@@ -366,7 +366,7 @@ contains
     !! No-op for client-only worker_server users.
     subroutine service_persistent_worker_warmup( self )
         class(qsys_env), intent(inout) :: self
-        integer,         allocatable   :: worker_ids(:)
+        integer, allocatable :: worker_ids(:)
         integer :: n_worker_ids
         if( .not. associated(persistent_worker%server) ) return
         if( .not. persistent_worker%server%is_running() ) return
@@ -443,9 +443,9 @@ contains
     !> Generate a single submission script.
     subroutine gen_script( self, cline, script_name, prg_output )
         use simple_cmdline, only: cmdline
+        class(string), intent(in) :: script_name, prg_output
         class(qsys_env) :: self
         class(cmdline)  :: cline
-        class(string), intent(in) :: script_name, prg_output
         call self%qscripts%generate_script(cline, self%qdescr, script_name, prg_output)
     end subroutine gen_script
 
@@ -453,10 +453,10 @@ contains
     subroutine gen_scripts_and_schedule_jobs( self, job_descr, part_params, algnfbody, array, extra_params )
         class(qsys_env) :: self
         class(chash)    :: job_descr
-        class(chash),     optional             :: part_params(self%nparts)
+        class(chash), optional :: part_params(self%nparts)
         type(parameters), optional, intent(in) :: extra_params
-        class(string),    optional             :: algnfbody
-        logical,          optional             :: array
+        class(string), optional :: algnfbody
+        logical,       optional :: array
         logical :: aarray
         aarray = .false.
         if( present(array) ) aarray = array
@@ -492,10 +492,10 @@ contains
     !> Generate and submit a single script, then block until its finish indicator file appears.
     subroutine exec_simple_prg_in_queue( self, cline, finish_indicator )
         use simple_cmdline, only: cmdline
-        class(qsys_env),  intent(inout) :: self
-        class(cmdline),   intent(inout) :: cline
-        class(string),    intent(in)    :: finish_indicator !< path of the completion sentinel file
-        character(len=*), parameter     :: SCRIPT_NAME = 'simple_script_single'
+        class(qsys_env), intent(inout) :: self
+        class(cmdline),  intent(inout) :: cline
+        class(string),   intent(in)    :: finish_indicator !< path of the completion sentinel file
+        character(len=*), parameter :: SCRIPT_NAME = 'simple_script_single'
         type(chash) :: job_descr
         call del_file(finish_indicator)
         call cline%gen_job_descr(job_descr)
@@ -513,13 +513,13 @@ contains
     !! exit_code_fname is present the script writes the program's exit status there.
     subroutine exec_simple_prg_in_queue_async( self, cline, script_name, outfile, exec_bin, base, exit_code_fname )
         use simple_cmdline, only: cmdline
-        class(qsys_env), intent(inout)        :: self
-        class(cmdline),  intent(in)           :: cline           !< command-line parameters for the job
-        class(string),   intent(in)           :: script_name     !< path of the script to generate and submit
-        class(string),   intent(in)           :: outfile         !< stdout/stderr log path for the job
-        class(string),   optional, intent(in) :: exec_bin        !< override submission executable
-        logical,         optional, intent(in) :: base            !< .true. to route via base (not dispatch) controller
-        class(string),   optional, intent(in) :: exit_code_fname !< write the program's exit status here
+        class(qsys_env),         intent(inout) :: self
+        class(cmdline),          intent(in)    :: cline           !< command-line parameters for the job
+        class(string),           intent(in)    :: script_name     !< path of the script to generate and submit
+        class(string),           intent(in)    :: outfile         !< stdout/stderr log path for the job
+        class(string), optional, intent(in)    :: exec_bin        !< override submission executable
+        logical, optional,       intent(in)    :: base            !< .true. to route via base (not dispatch) controller
+        class(string), optional, intent(in)    :: exit_code_fname !< write the program's exit status here
         type(chash) :: job_descr
         logical     :: l_base
         l_base = .false.
@@ -555,14 +555,14 @@ contains
     !! When base=.true. all scripts are routed through base_qscripts.
     subroutine exec_simple_prgs_in_queue_async( self, clines, script_name, outfile, exec_bins, base, exit_code_fname )
         use simple_cmdline, only: cmdline
-        class(qsys_env), intent(inout)           :: self
-        type(cmdline),   allocatable, intent(in) :: clines(:)       !< one command line per job
-        class(string),   intent(in)              :: script_name     !< shared script path prefix
-        class(string),   intent(in)              :: outfile         !< shared stdout/stderr log path
-        class(string),   optional, intent(in)    :: exec_bins(:)    !< per-job executable overrides
-        logical,         optional, intent(in)    :: base            !< .true. to route via base controller
-        class(string),   optional, intent(in)    :: exit_code_fname !< write the status of the failed or last job here
-        type(chash),     allocatable             :: jobs_descr(:)
+        class(qsys_env),            intent(inout) :: self
+        type(cmdline), allocatable, intent(in)    :: clines(:)       !< one command line per job
+        class(string),              intent(in)    :: script_name     !< shared script path prefix
+        class(string),              intent(in)    :: outfile         !< shared stdout/stderr log path
+        class(string), optional,    intent(in)    :: exec_bins(:)    !< per-job executable overrides
+        logical, optional,          intent(in)    :: base            !< .true. to route via base controller
+        class(string), optional,    intent(in)    :: exit_code_fname !< write the status of the failed or last job here
+        type(chash), allocatable :: jobs_descr(:)
         integer :: i, njobs
         logical :: l_base
         njobs = size(clines)
@@ -595,12 +595,12 @@ contains
     !! Each worker is given the server host/port at launch so it can connect back.
     !! Scripts and logs are placed under WORKER_DIR for easy monitoring.
     subroutine start_persistent_workers( self, worker_ids )
-        class(qsys_env), intent(inout) :: self
+        class(qsys_env),   intent(inout) :: self
+        integer, optional, intent(in)    :: worker_ids(:)
+        integer, allocatable :: launch_ids(:)
         type(cmdline) :: cline
         type(string)  :: script_name, outfile, executable, host_ips
-        integer, optional, intent(in) :: worker_ids(:)
-        integer :: iworker, ireq, nlaunch, nthr, port
-        integer, allocatable :: launch_ids(:)
+        integer       :: iworker, ireq, nlaunch, nthr, port
         if( .not. associated(persistent_worker%server) ) THROW_HARD('cannot start persistent workers without an allocated server;')
         ! Cache server properties so each worker script can connect back.
         nthr     = persistent_worker%nthr_per_worker
@@ -695,7 +695,7 @@ contains
 
     !> Return canonical base qsys backend name.
     function get_qsys( self ) result( qsys )
-        class(qsys_env),  intent(in)  :: self
+        class(qsys_env), intent(in) :: self
         character(len=:), allocatable :: qsys
         select type(pbase_qsys => self%base_qsys)
             class is(qsys_local)
@@ -741,9 +741,9 @@ contains
     !> Adds @p env to the warm-up registrants (once). It services the callback when it is the
     !! oldest live registrant, or at once with @p owner (the environment that starts the server).
     subroutine register_warmup_env( env, owner )
-        class(qsys_env),    target, intent(inout) :: env
-        logical,            optional, intent(in)  :: owner
-        type(qsys_env_ref), allocatable           :: tmp(:)
+        class(qsys_env), target, intent(inout) :: env
+        logical, optional,       intent(in)    :: owner
+        type(qsys_env_ref), allocatable :: tmp(:)
         logical :: l_owner
         integer :: i, n
         l_owner = .false.
@@ -768,8 +768,8 @@ contains
     !> Removes @p env from the warm-up registrants; if it serviced the callback, the oldest
     !! remaining registrant takes over. Harmless for an environment that is not registered.
     subroutine unregister_warmup_env( env )
-        class(qsys_env),    target, intent(in) :: env
-        type(qsys_env_ref), allocatable        :: tmp(:)
+        class(qsys_env), target, intent(in) :: env
+        type(qsys_env_ref), allocatable :: tmp(:)
         integer :: i, n
         if( .not. allocated(warmup_envs) ) return
         n = 0

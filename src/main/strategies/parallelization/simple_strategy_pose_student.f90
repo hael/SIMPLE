@@ -52,8 +52,8 @@ contains
 
     !> learn_pose_student on its own parameters and builder, built from cline
     subroutine run_learn_pose_student( cline )
-        class(cmdline),   intent(inout) :: cline
-        type(parameters), target        :: params
+        class(cmdline), intent(inout) :: cline
+        type(parameters), target :: params
         type(builder) :: build
         call build%init_params_and_build_general_tbox(cline, params, do3d=.true.)
         call learn_pose_student_exec(params, build, cline)
@@ -65,8 +65,8 @@ contains
     !! rows at the caller's prob_beta (1), each row's mode with its in-plane angle and refined shift, to the particle
     !! field and to <fname base>_poses.txt. Project: writes the particle field; no student
     subroutine run_pose_posterior_mode( cline )
-        class(cmdline),   intent(inout) :: cline
-        type(parameters), target        :: params
+        class(cmdline), intent(inout) :: cline
+        type(parameters), target :: params
         type(builder) :: build
         call build%init_params_and_build_general_tbox(cline, params, do3d=.true.)
         call learn_pose_student_exec(params, build, cline, mode=.true.)
@@ -78,30 +78,32 @@ contains
     !! and fill), audited against the physical posterior, written beside fname with their features, and the student
     !! trained on them and written as fname; with mode each row's best pose instead (doc/algorithms/pose_student.md)
     subroutine learn_pose_student_exec( params, build, cline, mode )
-        type(parameters),    target, intent(inout) :: params
-        type(builder),       target, intent(inout) :: build
-        class(cmdline),      intent(inout)         :: cline
-        logical,             optional, intent(in)  :: mode
-        class(eul_prob_tab), allocatable           :: tab
-        type(ptcl_read_session) :: reads
-        type(image), allocatable :: ptcl_imgs(:), ptcl_imgs_pad(:)
-        type(polar_feats)       :: feats
-        type(polar_feat)        :: feat
-        type(polar_feat_work)   :: feat_wk
-        type(polar_feats_cache) :: cache
-        type(prob_row_file)     :: rows
-        type(prob_row_record)   :: rec
-        type(prob_fill_profile) :: profile
-        type(pose_student)      :: student
-        type(ori)               :: o
-        type(string)            :: base, fname_rows, fname_feats, fname_stats, fname_header, fname_grid, projpath
-        real,    allocatable :: dists(:), wk(:,:)
-        real,    allocatable :: x_all(:,:,:,:), ctf2_all(:,:), side_all(:), dists_all(:,:), temps_all(:), xrefs(:,:,:,:), ctf_one(:,:)
-        complex, allocatable :: pft_ref(:,:)
-        real,    allocatable :: prob(:,:), conf_held(:), radius_held(:)
-        logical, allocatable :: held(:), recov(:,:)
-        integer, allocatable :: pinds(:), batches(:,:), statbuf(:), mode_all(:), held_inds(:), group_held(:)
-        integer, allocatable :: k99_held(:), mode_held_s(:), group_of(:), stkinds(:)
+        type(parameters), target, intent(inout) :: params
+        type(builder), target,    intent(inout) :: build
+        class(cmdline),           intent(inout) :: cline
+        logical, optional,        intent(in)    :: mode
+        class(eul_prob_tab), allocatable :: tab
+        type(image),         allocatable :: ptcl_imgs(:), ptcl_imgs_pad(:)
+        real,                allocatable :: dists(:), wk(:,:)
+        real,                allocatable :: x_all(:,:,:,:), ctf2_all(:,:), side_all(:), dists_all(:,:), temps_all(:), xrefs(:,:,:,:), ctf_one(:,:)
+        complex,             allocatable :: pft_ref(:,:)
+        real,                allocatable :: prob(:,:), conf_held(:), radius_held(:)
+        logical,             allocatable :: held(:), recov(:,:)
+        integer,             allocatable :: pinds(:), batches(:,:), statbuf(:), mode_all(:), held_inds(:), group_held(:)
+        integer,             allocatable :: k99_held(:), mode_held_s(:), group_of(:), stkinds(:)
+        character(len=:),    allocatable :: msg
+        real,                allocatable :: pose_m(:,:), shift_m(:,:), lmin_m(:) ! the mode pass: each row's best pose
+        type(ptcl_read_session)     :: reads
+        type(polar_feats)           :: feats
+        type(polar_feat)            :: feat
+        type(polar_feat_work)       :: feat_wk
+        type(polar_feats_cache)     :: cache
+        type(prob_row_file)         :: rows
+        type(prob_row_record)       :: rec
+        type(prob_fill_profile)     :: profile
+        type(pose_student)          :: student
+        type(ori)                   :: o
+        type(string)                :: base, fname_rows, fname_feats, fname_stats, fname_header, fname_grid, projpath
         type(student_pred)          :: pred
         integer(int64)              :: key(POLAR_FEATS_NHEAD), mtime, vol_hash
         integer(timer_int_kind)     :: t0, t_all
@@ -120,13 +122,11 @@ contains
         integer                     :: ithr, epoch_cand(size(STUDENT_WIDTHS)), held_unit
         real                        :: loss_train, loss_held, mode_held, time_train_s
         logical                     :: l_rebuilt, l_cache, l_by_stack
-        character(len=:), allocatable :: msg
-        type(pose_student)    :: reread
-        type(prob_row_record) :: rec_phys
-        real(dp)              :: audit_dev(2), audit_rep(4)
-        real, allocatable :: pose_m(:,:), shift_m(:,:), lmin_m(:) ! the mode pass: each row's best pose
-        integer :: nsel
-        logical :: l_mode
+        type(pose_student)          :: reread
+        type(prob_row_record)       :: rec_phys
+        real(dp)                    :: audit_dev(2), audit_rep(4)
+        integer                     :: nsel
+        logical                     :: l_mode
         t_all = tic()
         l_mode = .false.
         if( present(mode) ) l_mode = mode
@@ -841,8 +841,8 @@ contains
     !> predict_poses on its own parameters and builder: the model's grid, point group and band are set on the
     !! command line from its header before the parameters are made
     subroutine run_predict_poses( cline )
-        class(cmdline),   intent(inout) :: cline
-        type(parameters), target        :: params
+        class(cmdline), intent(inout) :: cline
+        type(parameters), target :: params
         type(builder)      :: build
         type(pose_student) :: student
         type(string)       :: infile
@@ -870,10 +870,10 @@ contains
     !> predict_poses over nparts parts: given vol1, the halves, sigma2 and the reprojection model made first; the parts'
     !! records merged and written once, their tables joined (doc/algorithms/pose_student.md)
     subroutine predict_poses_master( cline )
-        class(cmdline),   intent(inout) :: cline
-        type(parameters), target        :: params
+        class(cmdline), intent(inout) :: cline
+        type(parameters), target      :: params
+        type(string),     allocatable :: part_bases(:)
         type(builder) :: build
-        type(string), allocatable :: part_bases(:)
         type(cmdline) :: cline_sigma2
         logical       :: l_rebuilt
         call build%init_params_and_build_general_tbox(cline, params, do3d=cline%defined('vol1'))
@@ -902,26 +902,20 @@ contains
     subroutine predict_poses_exec( params, build, cline )
         use simple_ori_utils, only: euler_inpl_closest
         type(parameters), target, intent(inout) :: params
-        type(builder),    target, intent(inout) :: build
-        class(cmdline),   intent(inout)         :: cline
-        integer,          parameter             :: TH_NSTEPS = 6 !< the timed per-particle steps
+        type(builder), target,    intent(inout) :: build
+        class(cmdline),           intent(inout) :: cline
+        integer, parameter :: TH_NSTEPS = 6 !< the timed per-particle steps
         ! the committed pose (the cone's alignment given the map, the readout's at the stored shift otherwise) and the
         ! readout's direction and in-plane angle
-        character(len=*), parameter :: PRED_HEADER = '# iptcl eo mode pmax k99 ncone conf radius_deg iproj_ref dist_mode_deg '//&
+        character(len=*),         parameter   :: PRED_HEADER = '# iptcl eo mode pmax k99 ncone conf radius_deg iproj_ref dist_mode_deg '//&
             &'dist_cone_deg rank_ref in_cone route e1 e2 e3 x y e1_ro e2_ro e3_ro'
-        type(pose_student)      :: student
-        type(ptcl_read_session) :: reads
-        type(image), allocatable :: ptcl_imgs(:), ptcl_imgs_pad(:)
-        type(polar_feats) :: feats
-        type(string)      :: base, fname_pred
-        real,               allocatable :: wk(:,:), prob(:,:)
-        integer,            allocatable :: pinds(:), batches(:,:), pinds_part(:)
-        type(student_pred), allocatable :: preds(:)
-        character(len=:),   allocatable :: msg
-        real,               allocatable :: dist_mode(:), dist_cone(:), euls_pose(:,:)
-        integer,            allocatable :: iproj_ref(:), rank_ref(:), in_cone(:)
-        integer(timer_int_kind) :: t0, t_all
-        real(timer_int_kind)    :: rt_prep, rt_batch, rt_pred, rt_all, rt_table, rt_write, rt_chkout
+        type(image),              allocatable :: ptcl_imgs(:), ptcl_imgs_pad(:)
+        real,                     allocatable :: wk(:,:), prob(:,:)
+        integer,                  allocatable :: pinds(:), batches(:,:), pinds_part(:)
+        type(student_pred),       allocatable :: preds(:)
+        character(len=:),         allocatable :: msg
+        real,                     allocatable :: dist_mode(:), dist_cone(:), euls_pose(:,:)
+        integer,                  allocatable :: iproj_ref(:), rank_ref(:), in_cone(:)
         real(dp),                 allocatable :: th_s(:,:) ! per thread: features, forward, cone, reference error, shift check, alignment
         integer,                  allocatable :: th_n(:)
         type(pose_student_align), allocatable :: aln(:)
@@ -931,19 +925,25 @@ contains
         type(ori),                allocatable :: o_t(:)
         real,                     allocatable :: sh_in(:,:), euls_sk(:,:), euls_out(:,:), sh_out(:,:)
         integer,                  allocatable :: mirr_map(:)
-        real(timer_int_kind) :: rt_sk
-        type(string)         :: fname_times
-        logical              :: l_reg, l_rebuilt
-        integer(int64)       :: clock_rate
-        integer              :: nptcls, batchsz_max, nbatches, ibatch, b0, b1, batchsz, i, iptcl, nthr, pred_unit, io_stat, kfromto(2)
-        integer              :: n_in_cone, n_within_two, n_capped, n_seeded, n_in_cone_seeded, route, n_wide, nchk, nfeat, chk_unit
-        real(dp)             :: ncone_sum, conf_sum, radius_sum
-        real                 :: conf_threshold, conf_fraction, heldout_seeded, heldout_recovered, spacing, cone, euls(3), cone_bound
-        real                 :: euls_stored(3)
-        real,    allocatable :: chk_tv(:,:), chk_jacc(:,:), chk_fchg(:,:,:), chk_sorted(:)
-        integer, allocatable :: chk_mode(:,:), chk_cone(:,:)
-        type(string) :: fname_chk
-        logical      :: l_part
+        real,                     allocatable :: chk_tv(:,:), chk_jacc(:,:), chk_fchg(:,:,:), chk_sorted(:)
+        integer,                  allocatable :: chk_mode(:,:), chk_cone(:,:)
+        type(pose_student)      :: student
+        type(ptcl_read_session) :: reads
+        type(polar_feats)       :: feats
+        type(string)            :: base, fname_pred
+        integer(timer_int_kind) :: t0, t_all
+        real(timer_int_kind)    :: rt_prep, rt_batch, rt_pred, rt_all, rt_table, rt_write, rt_chkout
+        real(timer_int_kind)    :: rt_sk
+        type(string)            :: fname_times
+        logical                 :: l_reg, l_rebuilt
+        integer(int64)          :: clock_rate
+        integer                 :: nptcls, batchsz_max, nbatches, ibatch, b0, b1, batchsz, i, iptcl, nthr, pred_unit, io_stat, kfromto(2)
+        integer                 :: n_in_cone, n_within_two, n_capped, n_seeded, n_in_cone_seeded, route, n_wide, nchk, nfeat, chk_unit
+        real(dp)                :: ncone_sum, conf_sum, radius_sum
+        real                    :: conf_threshold, conf_fraction, heldout_seeded, heldout_recovered, spacing, cone, euls(3), cone_bound
+        real                    :: euls_stored(3)
+        type(string)            :: fname_chk
+        logical                 :: l_part
         t_all = tic()
         call check_pass_team('predict_poses')
         if( trim(params%oritype) /= 'ptcl3D' ) THROW_HARD('the poses are ptcl3D''s; predict_poses')

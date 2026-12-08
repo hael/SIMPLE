@@ -23,10 +23,10 @@ character(len=*), parameter :: FSC_MODE_UNKNOWN = 'support=unknown'
 type :: halfmap_diagnostics_result
     real, allocatable  :: fsc(:), res(:)
     real               :: threshold_res(2) = 0. ! raw 0.5 and 0.143 resolutions, zero when absent
-    real               :: res_fsc05   = 0.
-    real               :: res_fsc0143 = 0.
-    real               :: cfar        = 0.
-    character(len=200) :: fsc_mode    = FSC_MODE_UNKNOWN
+    real               :: res_fsc05        = 0.
+    real               :: res_fsc0143      = 0.
+    real               :: cfar             = 0.
+    character(len=200) :: fsc_mode         = FSC_MODE_UNKNOWN
   contains
     procedure :: kill => kill_halfmap_diagnostics_result
 end type halfmap_diagnostics_result
@@ -38,11 +38,11 @@ contains
     subroutine certify_spherical_fsc(file,state,box,smpd,diameter,iteration,radius,nu_lp)
         use simple_file_digest, only: file_digest
         use simple_syslib, only: simple_atomic_replace
-        class(string), intent(in)           :: file
-        integer,       intent(in)           :: state,box,iteration
-        real,          intent(in)           :: smpd,diameter
-        real,          intent(in)           :: radius
-        real,          optional, intent(in) :: nu_lp
+        class(string),  intent(in) :: file
+        integer,        intent(in) :: state,box,iteration
+        real,           intent(in) :: smpd,diameter
+        real,           intent(in) :: radius
+        real, optional, intent(in) :: nu_lp
         real           :: nu_handoff
         integer(int64) :: curve_digest
         namelist /sphere_pcg_v2/ state,box,smpd,diameter,radius,iteration,nu_handoff,curve_digest
@@ -92,12 +92,12 @@ contains
     logical function spherical_fsc_valid(file,state,box,smpd,diameter,radius,require_nu,nu_lp) result(valid)
         use simple_file_digest, only: file_digest
         use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
-        class(string), intent(in)            :: file
-        integer,       intent(in)            :: state,box
-        real,          intent(in)            :: smpd,diameter
-        real,          optional, intent(in)  :: radius
-        logical,       optional, intent(in)  :: require_nu
-        real,          optional, intent(out) :: nu_lp
+        class(string),     intent(in)  :: file
+        integer,           intent(in)  :: state,box
+        real,              intent(in)  :: smpd,diameter
+        real, optional,    intent(in)  :: radius
+        logical, optional, intent(in)  :: require_nu
+        real, optional,    intent(out) :: nu_lp
         integer        :: unit,ios,s,b,iteration
         integer(int64) :: digest
         real           :: sampling,mskdiam,mskrad,handoff
@@ -129,11 +129,11 @@ contains
     !> Evaluate the half-map FSC, cFAR, and Nyquist-clamped FSC=0.5/0.143 resolutions of one real-space
     !! pair as supplied. The solve support is reported alongside the curve.
     subroutine evaluate_halfmap_pair( state, even, odd, diagnostics, support_kind, with_cfar )
-        integer,                          intent(in)           :: state
-        class(image),                     intent(in)           :: even, odd
-        type(halfmap_diagnostics_result), intent(out)          :: diagnostics
-        character(len=*),                 optional, intent(in) :: support_kind
-        logical,                          optional, intent(in) :: with_cfar
+        integer,                          intent(in)  :: state
+        class(image),                     intent(in)  :: even, odd
+        type(halfmap_diagnostics_result), intent(out) :: diagnostics
+        character(len=*), optional,       intent(in)  :: support_kind
+        logical, optional,                intent(in)  :: with_cfar
         logical                     :: l_cfar
         type(image)                 :: work_even, work_odd
         type(fsc_area_score_result) :: cones
@@ -200,12 +200,12 @@ contains
     end function support_provenance_fname
 
     subroutine write_support_provenance( volname, l_constrained, solve_kind, support_kind, atomic_prior, current_density )
-        type(string),     intent(in)           :: volname
-        logical,          intent(in)           :: l_constrained
-        character(len=*), intent(in)           :: solve_kind
+        type(string),               intent(in) :: volname
+        logical,                    intent(in) :: l_constrained
+        character(len=*),           intent(in) :: solve_kind
         character(len=*), optional, intent(in) :: support_kind
         character(len=*), optional, intent(in) :: atomic_prior !< e.g. 'lambda_rel=0.50 natoms=23000' (atm_prior=yes)
-        logical,          optional, intent(in) :: current_density
+        logical, optional,          intent(in) :: current_density
         type(string)      :: fname
         character(len=16) :: support_kind_here
         integer           :: funit
@@ -233,13 +233,13 @@ contains
 
     subroutine read_support_provenance( volname, l_constrained, l_found, solve_kind, l_kind_found, &
         &support_kind, current_density, atomic )
-        type(string),     intent(in)            :: volname
-        logical,          intent(out)           :: l_constrained, l_found
+        type(string),               intent(in)  :: volname
+        logical,                    intent(out) :: l_constrained, l_found
         character(len=*), optional, intent(out) :: solve_kind
-        logical,          optional, intent(out) :: l_kind_found
+        logical, optional,          intent(out) :: l_kind_found
         character(len=*), optional, intent(out) :: support_kind
-        logical,          optional, intent(out) :: atomic
-        integer,          optional, intent(out) :: current_density
+        logical, optional,          intent(out) :: atomic
+        integer, optional,          intent(out) :: current_density
         type(string)      :: fname
         character(len=64) :: line
         character(len=16) :: support_here

@@ -82,10 +82,10 @@ contains
     subroutine exec_automask2D( self, cline )
         class(commander_automask2D), intent(inout) :: self
         class(cmdline),              intent(inout) :: cline
-        type(parameters) :: params
         type(image), allocatable :: imgs(:), masks(:)
         real,        allocatable :: diams(:), shifts(:,:)
-        integer :: ldim(3), n, i
+        type(parameters) :: params
+        integer          :: ldim(3), n, i
         if( .not. cline%defined('mkdir') ) call cline%set('mkdir', 'yes')
         call set_automask2D_defaults(cline)
         call params%new(cline)

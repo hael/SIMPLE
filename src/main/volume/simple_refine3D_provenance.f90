@@ -36,7 +36,7 @@ type :: refine3D_provenance
     integer(int64)            :: layout_digest      = 0_int64, half_digest = 0_int64, population_digest = 0_int64
     integer(int64)            :: pose_digest        = 0_int64, observation_digest = 0_int64, lineage_digest = 0_int64
     integer(int64)            :: settings_digest    = 0_int64
-    character(len=16)         :: automsk = ''
+    character(len=16)         :: automsk            = ''
     real                      :: mskdiam = 0., envmsklp = 0.
     integer                   :: binwidth = 0, edge = 0
     integer                   :: iteration = 0, producer_state = 0
@@ -263,18 +263,18 @@ contains
         class(sp_project), intent(in)  :: project
         integer,           intent(in)  :: state
         character(len=*),  intent(out) :: message
-        character(len=32), parameter   :: MASK_FBODIES(3) = [character(len=32) :: AUTOMASK_FBODY, NU_ENVMASK_FBODY, &
+        character(len=32),         parameter   :: MASK_FBODIES(3) = [character(len=32) :: AUTOMASK_FBODY, NU_ENVMASK_FBODY, &
             &ORDER_ENVMASK_FBODY]
+        type(string),              allocatable :: names(:)
+        character(len=LONGSTRLEN), allocatable :: size_lines(:)
         type(refine3D_provenance) :: record, current
         type(string)              :: record_file, pending, dir, fsc, producer, renamed
-        type(string), allocatable :: names(:)
         character(len=LONGSTRLEN) :: line, settings_line, lp_line
-        character(len=LONGSTRLEN), allocatable :: size_lines(:)
-        character(len=STDLEN) :: kind_read
-        integer(int64)        :: digests(6), settings
-        integer               :: unit, ios, version_read, n, state_read, iteration, box, nrows, i, j
-        real                  :: smpd
-        logical               :: support_verified, valid
+        character(len=STDLEN)     :: kind_read
+        integer(int64)            :: digests(6), settings
+        integer                   :: unit, ios, version_read, n, state_read, iteration, box, nrows, i, j
+        real                      :: smpd
+        logical                   :: support_verified, valid
         call record%new(volume, 'reference', message)
         status = record%validate_reference_set(fsc, support_verified, message)
         call record%kill
@@ -523,9 +523,9 @@ contains
     end subroutine particle_identity
 
     subroutine hash_observations( hash, os )
-        integer(int64),   intent(inout) :: hash
-        class(oris),      intent(in)    :: os
-        character(len=8), parameter     :: KEYS(10) = [character(len=8) :: &
+        integer(int64), intent(inout) :: hash
+        class(oris),    intent(in)    :: os
+        character(len=8), parameter :: KEYS(10) = [character(len=8) :: &
             &'dfx','dfy','angast','phshift','kv','cs','fraca','smpd','w','ogid']
         type(string) :: flag
         real         :: value

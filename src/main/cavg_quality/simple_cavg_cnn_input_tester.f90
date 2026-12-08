@@ -36,11 +36,11 @@ contains
         integer,  intent(in) :: n
         real,     intent(in) :: smpd
         real(dp), intent(in) :: sigma
-        integer,  parameter  :: BOX = TBOX
-        type(cavg_cnn_input) :: inp
+        integer,  parameter   :: BOX = TBOX
         real(dp), allocatable :: img(:,:), out(:,:)
-        real(dp) :: eff, err, expected
-        integer  :: i, j, m
+        type(cavg_cnn_input) :: inp
+        real(dp)             :: eff, err, expected
+        integer              :: i, j, m
         write(*,'(A,I0,A,F4.2,A)') 'test_resampling_exact, ', n, ' px at ', smpd, ' A'
         m   = nint(real(n, dp) * real(smpd, dp) / 2.d0)
         eff = real(n, dp) * real(smpd, dp) / real(m, dp)

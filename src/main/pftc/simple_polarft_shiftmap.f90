@@ -27,9 +27,9 @@ contains
         integer,             intent(in)    :: imap
         real(dp),            intent(in)    :: rho(:)
         integer,             intent(in)    :: nalpha, kstop
+        integer, allocatable :: nharm(:), ir_first(:)
         integer(c_int) :: n2(2), nin(2), plan_flags
         integer        :: ithr, nmax, nrho, nhalf, k1, k2, nthreads, ir, ia, n
-        integer, allocatable :: nharm(:), ir_first(:)
         real(dp)       :: t0
         integer(int64) :: plan_start, plan_end, clock_rate
         if( .not. self%existence ) THROW_HARD('the calculator must exist; new_shiftmap')
@@ -144,8 +144,8 @@ contains
     contains
 
         subroutine build_map( imap, kstop, radius )
-            integer,  intent(in)  :: imap, kstop
-            real(dp), intent(in)  :: radius
+            integer,  intent(in) :: imap, kstop
+            real(dp), intent(in) :: radius
             real(dp), allocatable :: rhos(:)
             real(dp) :: step
             integer  :: nrho, i, nalpha
@@ -263,7 +263,7 @@ contains
     !! for cc, k/sigma2 for euclid
     module subroutine gen_shiftmap( self, imap, iref, iptcl )
         class(polarft_calc), target, intent(inout) :: self
-        integer,             intent(in)            :: imap, iref, iptcl
+        integer,                     intent(in)    :: imap, iref, iptcl
         real(dp) :: t0
         integer  :: ithr
         call self%check_ptcl_memo
@@ -285,8 +285,8 @@ contains
     !> The pair's shell sums, folded orders and grid on the calling thread's work (gen_shiftmap)
     subroutine gen_shiftmap_kernel( self, imap, iref, iptcl )
         class(polarft_calc), target, intent(inout) :: self
-        integer,             intent(in)            :: imap, iref, iptcl
-        type(shiftmap_work), pointer               :: wk
+        integer,                     intent(in)    :: imap, iref, iptcl
+        type(shiftmap_work), pointer :: wk
         real(dp)    :: w(self%kfromto(1):self%kfromto(2)), wj(self%kfromto(1):self%kfromto(2))
         complex(sp) :: csum
         integer     :: ithr, i, ieo, ih, k, k0, kr, m, n, irho, nrho, nmax, nalpha, nh, jn, sgn, kb(2), k1, k2, nwrap, ir0
@@ -412,8 +412,8 @@ contains
     subroutine shell_sums( wk, n, ir0, ncol )
         use, intrinsic :: iso_c_binding, only: c_loc
         type(shiftmap_work), target, intent(inout) :: wk
-        integer,             intent(in)            :: n, ir0, ncol
-        real(sp),            pointer, contiguous   :: a(:), c(:)
+        integer,                     intent(in)    :: n, ir0, ncol
+        real(sp), pointer, contiguous :: a(:), c(:)
         integer :: k1, nk, nrows, ldc, mblk, r0, mrows, m0
         k1    = lbound(wk%prod, 2)
         nk    = size(wk%prod, 2)
@@ -437,10 +437,10 @@ contains
     !! the indices modulo the ring and nalpha. gh is explicit-shape: the transform's input is a pointer view, and as a
     !! contiguous assumed-shape dummy it made the map 7 % slower at 24 threads
     pure subroutine hermitian_half( nalpha, f0, g, gh )
-        integer,     intent(in)             :: nalpha
-        real(sp),    intent(in)             :: f0
-        complex(sp), contiguous, intent(in) :: g(:,0:)
-        complex(sp), intent(out)            :: gh(nalpha/2+1,size(g,1))
+        integer,                 intent(in)  :: nalpha
+        real(sp),                intent(in)  :: f0
+        complex(sp), contiguous, intent(in)  :: g(:,0:)
+        complex(sp),             intent(out) :: gh(nalpha/2+1,size(g,1))
         complex(sp) :: a, b
         integer     :: nrots, nhv, m, mm, n, j2
         nrots = size(g, 1)
@@ -506,9 +506,9 @@ contains
     !! band. The data term only: the sampler adds the untempered prior and the cell measure itself
     module subroutine shiftmap_objfun_grid( self, imap, vals )
         class(polarft_calc), target, intent(inout) :: self
-        integer,             intent(in)            :: imap
-        real(sp),            intent(out)           :: vals(:,:,:)
-        type(shiftmap_work), pointer               :: wk
+        integer,                     intent(in)    :: imap
+        real(sp),                    intent(out)   :: vals(:,:,:)
+        type(shiftmap_work), pointer :: wk
         real(sp) :: scal(self%nrots), offs(self%nrots)
         real(dp) :: invn
         integer  :: ithr, nrho, nalpha, irho, irot
@@ -588,17 +588,18 @@ contains
         use simple_rnd,  only: rnd_keyed, rnd_draw_key, RND_FAM_DISK
         use simple_math, only: rotmat2d
         class(polarft_calc), target, intent(inout) :: self
-        integer,             intent(in)            :: imap
-        real(dp),            intent(in)            :: temp, prior_w, lse_prior
-        logical,             intent(in)            :: l_greedy
-        real(dp),            optional, intent(out) :: logz
-        integer,             intent(out)           :: irot, irho, ialpha
-        real(sp),            intent(out)           :: loss
-        real(dp),            optional, intent(in)  :: temp_phys
-        real(sp),            optional, intent(out) :: sdev
-        real(sp),            optional, intent(in)  :: width_cutoff
-        integer,             optional, intent(in)  :: ordinal !< the draw's ordinal for the pair (the screen's); 0 by default
-        type(shiftmap_work), pointer               :: wk
+        integer,                     intent(in)    :: imap
+        real(dp),                    intent(in)    :: temp, prior_w, lse_prior
+        logical,                     intent(in)    :: l_greedy
+        real(dp), optional,          intent(out)   :: logz
+        integer,                     intent(out)   :: irot, irho, ialpha
+        real(sp),                    intent(out)   :: loss
+        real(dp), optional,          intent(in)    :: temp_phys
+        real(sp), optional,          intent(out)   :: sdev
+        real(sp), optional,          intent(in)    :: width_cutoff
+        integer, optional,           intent(in)    :: ordinal !< the draw's ordinal for the pair (the screen's); 0 by default
+        type(shiftmap_work), pointer     :: wk
+        real(sp),            allocatable :: row_weights(:), prefix(:), delta(:,:)
         real(dp) :: offs(self%nrots), scal(self%nrots), rho, lmax, s, tgt
         real(dp) :: w0, w2, mean(2), tphys, cring
         real(dp) :: t0, t1, row_loss(self%nrots), common_loss
@@ -606,10 +607,9 @@ contains
         real(sp) :: acoef(self%nrots), bcoef, mring, mmax, crossbase(self%nrots)
         real(sp) :: lmax_phys, physical_scale, ring_prior, row_mass, row_target
         real(sp) :: ring_phys, physical_ring_max
-        real(sp), allocatable :: row_weights(:), prefix(:), delta(:,:)
-        integer :: ithr, nrho, nalpha, ir, ro, j, imax(3), iord, irm
-        integer :: physical_peak(3)
-        logical :: l_width, l_mass
+        integer  :: ithr, nrho, nalpha, ir, ro, j, imax(3), iord, irm
+        integer  :: physical_peak(3)
+        logical  :: l_width, l_mass
         l_width = present(temp_phys) .and. present(sdev)
         l_mass  = present(logz) .or. .not. l_greedy
         tphys   = temp
@@ -821,23 +821,23 @@ contains
     !! A loss strictly above width_cutoff returns sdev=-1 without reducing physical moments.
     module subroutine shiftmap_mode( self, imap, temp, prior_w, irot, irho, ialpha, loss, temp_phys, sdev, width_cutoff )
         class(polarft_calc), target, intent(inout) :: self
-        integer,             intent(in)            :: imap
-        real(dp),            intent(in)            :: temp, prior_w
-        integer,             intent(out)           :: irot, irho, ialpha
-        real(sp),            intent(out)           :: loss
-        real(dp),            optional, intent(in)  :: temp_phys
-        real(sp),            optional, intent(out) :: sdev
-        real(sp),            optional, intent(in)  :: width_cutoff
+        integer,                     intent(in)    :: imap
+        real(dp),                    intent(in)    :: temp, prior_w
+        integer,                     intent(out)   :: irot, irho, ialpha
+        real(sp),                    intent(out)   :: loss
+        real(dp), optional,          intent(in)    :: temp_phys
+        real(sp), optional,          intent(out)   :: sdev
+        real(sp), optional,          intent(in)    :: width_cutoff
         call self%shiftmap_draw(imap, temp, prior_w, 0.d0, .true., irot=irot, irho=irho, ialpha=ialpha, &
             &loss=loss, temp_phys=temp_phys, sdev=sdev, width_cutoff=width_cutoff)
     end subroutine shiftmap_mode
 
     !> Cumulative thread-seconds and work counts over every map/batch in this calculator's lifetime.
     module subroutine get_shiftmap_profile( self, times, counts, geometry )
-        class(polarft_calc), intent(in)            :: self
-        real(dp),            intent(out)           :: times(6)
-        integer(int64),      intent(out)           :: counts(8)
-        integer,             optional, intent(out) :: geometry(3,NSHIFTMAPS)
+        class(polarft_calc), intent(in)  :: self
+        real(dp),            intent(out) :: times(6)
+        integer(int64),      intent(out) :: counts(8)
+        integer, optional,   intent(out) :: geometry(3,NSHIFTMAPS)
         integer :: imap
         times = 0.d0
         counts = 0_int64

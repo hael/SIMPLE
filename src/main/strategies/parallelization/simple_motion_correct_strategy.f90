@@ -94,8 +94,8 @@ abstract interface
 
     function endmsg_interface(self) result(msg)
         import :: motion_correct_strategy
-        class(motion_correct_strategy), intent(in)  :: self
-        character(len=:),               allocatable :: msg
+        class(motion_correct_strategy), intent(in) :: self
+        character(len=:), allocatable :: msg
     end function endmsg_interface
 end interface
 
@@ -106,7 +106,7 @@ contains
     ! --------------------------------------------------------------------
 
     function create_motion_correct_strategy(cline) result(strategy)
-        class(cmdline),                 intent(in)  :: cline
+        class(cmdline), intent(in) :: cline
         class(motion_correct_strategy), allocatable :: strategy
         logical :: is_master
         ! Master heuristic: nparts defined, but no explicit worker range/part.
@@ -257,8 +257,8 @@ contains
     end subroutine inmem_cleanup
 
     function inmem_end_message(self) result(msg)
-        class(motion_correct_inmem_strategy), intent(in)  :: self
-        character(len=:),                     allocatable :: msg
+        class(motion_correct_inmem_strategy), intent(in) :: self
+        character(len=:), allocatable :: msg
         msg = '**** SIMPLE_MOTION_CORRECT NORMAL STOP ****'
     end function inmem_end_message
 
@@ -339,8 +339,8 @@ contains
     end subroutine distr_cleanup
 
     function distr_end_message(self) result(msg)
-        class(motion_correct_distr_strategy), intent(in)  :: self
-        character(len=:),                     allocatable :: msg
+        class(motion_correct_distr_strategy), intent(in) :: self
+        character(len=:), allocatable :: msg
         msg = '**** SIMPLE_DISTR_MOTION_CORRECT NORMAL STOP ****'
     end function distr_end_message
 

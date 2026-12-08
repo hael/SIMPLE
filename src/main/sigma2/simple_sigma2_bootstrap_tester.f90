@@ -167,11 +167,11 @@ contains
     !! number of shells, when its image count lies outside its particle range, when its header claims a huge
     !! shell count, and when it is longer than its header says
     subroutine check_refused_sums( fname, nsh )
-        character(len=*), intent(in)  :: fname
-        integer,          intent(in)  :: nsh
-        integer,          parameter   :: NSHELL_POS = 25 !< after the magic (16 bytes), fromp and top
-        integer,          parameter   :: NIMGS_POS  = 29 !< after nshell
-        real(real64),     allocatable :: sums(:,:)
+        character(len=*), intent(in) :: fname
+        integer,          intent(in) :: nsh
+        integer,      parameter   :: NSHELL_POS = 25 !< after the magic (16 bytes), fromp and top
+        integer,      parameter   :: NIMGS_POS  = 29 !< after nshell
+        real(real64), allocatable :: sums(:,:)
         integer(int64)        :: fsize
         integer               :: funit, fromp, top, nimgs, nimgs_on_disk, status
         character(len=STDLEN) :: msg
@@ -382,7 +382,7 @@ contains
     !! directory, so the entry must find none there and rebuild
     subroutine test_new_exec_dir( spproj )
         type(sp_project), intent(inout) :: spproj
-        character(len=*), parameter     :: EXEC_DIR = 'tmp_sigma2_bootstrap_tester_exec'
+        character(len=*), parameter :: EXEC_DIR = 'tmp_sigma2_bootstrap_tester_exec'
         type(string) :: prev_dir
         call make_project(spproj)
         call write_store(spproj, .false.)

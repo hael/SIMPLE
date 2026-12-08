@@ -11,11 +11,11 @@ private
 
 type, extends(image) :: image_bin
     private
-    integer,  allocatable :: bimat(:,:,:)           ! Integer version, no extra Fourier pixels
-    integer               :: bldim(3)     = 0       ! Logical dimension
-    real                  :: bsmpd        = 0.      ! Sampling distance
-    integer               :: nccs         = 0       ! # connected components
-    logical               :: bimat_is_set = .false. ! bimat set flag
+    integer, allocatable :: bimat(:,:,:)           ! Integer version, no extra Fourier pixels
+    integer              :: bldim(3)     = 0       ! Logical dimension
+    real                 :: bsmpd        = 0.      ! Sampling distance
+    integer              :: nccs         = 0       ! # connected components
+    logical              :: bimat_is_set = .false. ! bimat set flag
   contains
     ! CONSTRUCTORS
     procedure          :: copy_bimg
@@ -66,10 +66,10 @@ contains
     ! CONSTRUCTORS
 
     subroutine new_bimg( self, ldim, smpd, wthreads )
-        class(image_bin), intent(inout)        :: self
-        integer,          intent(in)           :: ldim(3)
-        real,             intent(in)           :: smpd
-        logical,          optional, intent(in) :: wthreads
+        class(image_bin),  intent(inout) :: self
+        integer,           intent(in)    :: ldim(3)
+        real,              intent(in)    :: smpd
+        logical, optional, intent(in)    :: wthreads
         call self%kill_bimg
         call self%new(ldim, smpd, wthreads)
         self%bldim = self%get_ldim()
@@ -80,8 +80,8 @@ contains
     end subroutine new_bimg
 
     subroutine copy_bimg( self, self_in )
-        class(image_bin), intent(inout)      :: self
-        class(image_bin), target, intent(in) :: self_in
+        class(image_bin),         intent(inout) :: self
+        class(image_bin), target, intent(in)    :: self_in
         call self%copy(self_in)
         self%bldim = self_in%bldim
         self%bsmpd = self_in%bsmpd
@@ -107,9 +107,9 @@ contains
     ! SETTERS/GETTERS
 
     subroutine set_imat( self, imat )
-        class(image_bin),   intent(inout)        :: self
-        integer,            optional, intent(in) :: imat(self%bldim(1),self%bldim(2),self%bldim(3))
-        real(kind=c_float), pointer              :: brmat(:,:,:) => null()
+        class(image_bin),  intent(inout) :: self
+        integer, optional, intent(in)    :: imat(self%bldim(1),self%bldim(2),self%bldim(3))
+        real(kind=c_float), pointer :: brmat(:,:,:) => null()
         if( present(imat) ) then
             self%bimat = imat
         else ! set imat to be equal to rmat
@@ -121,8 +121,8 @@ contains
     end subroutine set_imat
 
     subroutine get_imat( self, imat )
-        class(image_bin), intent(inout)              :: self
-        integer,          allocatable, intent(inout) :: imat(:,:,:)
+        class(image_bin),     intent(inout) :: self
+        integer, allocatable, intent(inout) :: imat(:,:,:)
         if( allocated(imat) ) deallocate(imat)
         allocate(imat(self%bldim(1),self%bldim(2),self%bldim(3)), source=self%bimat)
     end subroutine get_imat
@@ -136,8 +136,8 @@ contains
     end subroutine get_nccs
 
     subroutine update_img_rmat( self )
-        class(image_bin),   intent(inout) :: self
-        real(kind=c_float), pointer       :: brmat(:,:,:) => null()
+        class(image_bin), intent(inout) :: self
+        real(kind=c_float), pointer :: brmat(:,:,:) => null()
         call self%get_rmat_ptr(brmat)
         brmat(1:self%bldim(1),1:self%bldim(2),1:self%bldim(3)) = real(self%bimat)
     end subroutine update_img_rmat
@@ -153,9 +153,9 @@ contains
     end subroutine write_bimg
 
     subroutine read_bimg( self, fname, i )
-        class(image_bin), intent(inout)        :: self
-        class(string),    intent(in)           :: fname
-        integer,          optional, intent(in) :: i
+        class(image_bin),  intent(inout) :: self
+        class(string),     intent(in)    :: fname
+        integer, optional, intent(in)    :: i
         call self%read(fname, i)
         call self%set_imat()
     end subroutine read_bimg
@@ -163,11 +163,11 @@ contains
     ! CONNECTED COMPONENTS
 
     subroutine find_ccs( self, ccimage, black, update_imat )
-        class(image_bin), intent(inout)        :: self
-        class(image_bin), intent(inout)        :: ccimage
-        logical,          optional, intent(in) :: black, update_imat
-        integer,          allocatable          :: dqueue(:,:) ! queue data structure
-        logical,          allocatable          :: visited(:,:,:)
+        class(image_bin),  intent(inout) :: self
+        class(image_bin),  intent(inout) :: ccimage
+        logical, optional, intent(in)    :: black, update_imat
+        integer, allocatable :: dqueue(:,:) ! queue data structure
+        logical, allocatable :: visited(:,:,:)
         integer :: i, j, k, comp_ind, queue_first, queue_last, nforeground
         logical :: l_black
         if( present(update_imat) )then
@@ -284,8 +284,8 @@ contains
     ! The result is the size(# of pixels) of each cc.
     !  (cc = connected component)
     function size_ccs( self ) result( sz )
-        class(image_bin), intent(in)  :: self
-        integer,          allocatable :: sz(:)
+        class(image_bin), intent(in) :: self
+        integer, allocatable :: sz(:)
         integer :: n_cc, imax
         if( .not. any(self%bimat > 0) )then
             allocate(sz(1), source=0)
@@ -303,10 +303,10 @@ contains
     ! Voxels of every label in 1..nlabels from one pass over bimat: label l owns vox(:,first(l):first(l+1)-1),
     ! in array element order (the order of pack and maxloc). Other labels are ignored.
     subroutine get_cc_voxels( self, nlabels, first, vox )
-        class(image_bin), intent(in)               :: self
-        integer,          intent(in)               :: nlabels
-        integer,          allocatable, intent(out) :: first(:), vox(:,:)
-        integer,          allocatable              :: next(:)
+        class(image_bin),     intent(in)  :: self
+        integer,              intent(in)  :: nlabels
+        integer, allocatable, intent(out) :: first(:), vox(:,:)
+        integer, allocatable :: next(:)
         integer :: i, j, k, l
         allocate(first(nlabels+1), source=0)
         do k = 1, self%bldim(3)
@@ -343,10 +343,10 @@ contains
     ! to the final call, avoiding O(n²) reordering overhead. In that case the caller
     ! must invoke order_ccs() and update_img_rmat() manually afterwards.
     subroutine elim_cc( self, n_cc, update )
-        class(image_bin), intent(inout)        :: self
-        integer,          intent(in)           :: n_cc   ! 1-based label of the CC to remove
-        logical,          optional, intent(in) :: update ! re-label and sync rmat (default .true.)
-        integer,          allocatable          :: bimat_copy(:,:,:)
+        class(image_bin),  intent(inout) :: self
+        integer,           intent(in)    :: n_cc   ! 1-based label of the CC to remove
+        logical, optional, intent(in)    :: update ! re-label and sync rmat (default .true.)
+        integer, allocatable :: bimat_copy(:,:,:)
         logical :: l_update
         l_update = .true.
         if( present(update) ) l_update = update
@@ -369,7 +369,7 @@ contains
     ! Self is should be a connected component image.
     subroutine order_ccs( self )
         class(image_bin), intent(inout) :: self
-        integer,          allocatable   :: imat_aux(:,:,:)
+        integer, allocatable :: imat_aux(:,:,:)
         integer :: cnt, i
         if(.not. any(self%bimat > 0)) then
             THROW_WARN('Inputted non-existent cc; order_ccs')
@@ -394,9 +394,9 @@ contains
         class(image_bin), intent(inout) :: self
         integer,          intent(in)    :: n_cc
         real,             intent(out)   :: diam
-        integer,          allocatable   :: pos(:,:)       ! position of the pixels of a fixed cc
-        integer,          allocatable   :: imat_cc(:,:,:) ! auxiliary
-        logical,          allocatable   :: msk(:)         ! For using function pixels_dist
+        integer, allocatable :: pos(:,:)       ! position of the pixels of a fixed cc
+        integer, allocatable :: imat_cc(:,:,:) ! auxiliary
+        logical, allocatable :: msk(:)         ! For using function pixels_dist
         real :: center_of_mass(3) ! geometrical center of mass
         real :: radius
         if(.not. any(self%bimat > 0)) then
@@ -445,12 +445,12 @@ contains
     end subroutine masscen_cc
 
     subroutine feret_minmax( self, min_feret, max_feret, ntheta )
-        class(image_bin), intent(inout)        :: self
-        real,             intent(out)          :: min_feret, max_feret
-        integer,          optional, intent(in) :: ntheta
-        integer :: ntheta_use, npix, i, j, k, itheta
+        class(image_bin),  intent(inout) :: self
+        real,              intent(out)   :: min_feret, max_feret
+        integer, optional, intent(in)    :: ntheta
         real, allocatable :: xpts(:), ypts(:)
-        real :: pi_v, theta, cth, sth, proj, pmin, pmax, width
+        integer :: ntheta_use, npix, i, j, k, itheta
+        real    :: pi_v, theta, cth, sth, proj, pmin, pmax, width
 
         if( .not. self%bimat_is_set ) call self%set_imat
         if( self%bldim(3) /= 1 ) THROW_HARD('2D images only: feret_minmax')
@@ -539,21 +539,21 @@ contains
     !! binarisation), near 1 for one object whatever specks or small splits come with it. The
     !! binarised volume and the components are written as vol_binarized<tag>.mrc and vol_cc<tag>.mrc.
     subroutine vol_shape_descr( self, vol, lp, msk, nccs, min_frac, tag, dominant_frac )
-        class(image_bin), intent(inout)         :: self
-        class(image),     intent(in)            :: vol
-        real,             intent(in)            :: lp, msk
-        integer,          intent(out)           :: nccs
-        real,             optional, intent(in)  :: min_frac
-        character(len=*), optional, intent(in)  :: tag
-        real,             optional, intent(out) :: dominant_frac
-        integer,          allocatable           :: cc_sz(:)
-        real,             allocatable           :: vals(:)
-        logical,          allocatable           :: l_in(:,:,:)
-        real,             pointer               :: rmat(:,:,:)
-        type(image_bin) :: vol_ccs
+        class(image_bin),           intent(inout) :: self
+        class(image),               intent(in)    :: vol
+        real,                       intent(in)    :: lp, msk
+        integer,                    intent(out)   :: nccs
+        real, optional,             intent(in)    :: min_frac
+        character(len=*), optional, intent(in)    :: tag
+        real, optional,             intent(out)   :: dominant_frac
+        integer,          allocatable :: cc_sz(:)
+        real,             allocatable :: vals(:)
+        logical,          allocatable :: l_in(:,:,:)
+        real,             pointer     :: rmat(:,:,:)
         character(len=:), allocatable :: suffix
-        real    :: ecc, aniso, asph, acyl, rg_sq, threshold, threshold_first, frac, cen(3)
-        integer :: ldim(3), i, j, k
+        type(image_bin) :: vol_ccs
+        real            :: ecc, aniso, asph, acyl, rg_sq, threshold, threshold_first, frac, cen(3)
+        integer         :: ldim(3), i, j, k
         frac = 0.
         if( present(min_frac) ) frac = min_frac
         suffix = ''
@@ -643,9 +643,9 @@ contains
 
     ! This subroutine implements the morphological operation erosion for 2D binary images
     subroutine erode( self, label )
-        class(image_bin), intent(inout)        :: self
-        integer,          optional, intent(in) :: label
-        logical,          allocatable          :: border(:,:,:)
+        class(image_bin),  intent(inout) :: self
+        integer, optional, intent(in)    :: label
+        logical, allocatable :: border(:,:,:)
         if( .not. self%bimat_is_set ) call self%set_imat
         if( present(label) ) then
             call self%border_mask(border,label, .true.)
@@ -671,11 +671,11 @@ contains
     ! useful in the case of very small objects, to make sure that the
     ! surface does not coincide with the volume itself.
     subroutine border_mask( self, border, label, four )
-        class(image_bin), intent(inout)              :: self
-        logical,          allocatable, intent(inout) :: border(:,:,:)
-        integer,          optional, intent(in)       :: label
-        logical,          optional, intent(in)       :: four
-        integer,          allocatable                :: neigh_8_pixs(:)
+        class(image_bin),     intent(inout) :: self
+        logical, allocatable, intent(inout) :: border(:,:,:)
+        integer, optional,    intent(in)    :: label
+        logical, optional,    intent(in)    :: four
+        integer, allocatable :: neigh_8_pixs(:)
         integer :: i, j, k, nsz, llabel
         logical :: ffour
         if( .not. self%bimat_is_set ) call self%set_imat
@@ -738,9 +738,9 @@ contains
     ! Everything else is set to foreground
     subroutine set_largestcc2background( self )
         class(image_bin), intent(inout) :: self
-        type (image_bin) :: img_cc ! connected component image
         integer, allocatable :: ccsizes(:)
-        integer :: ind_bg
+        type (image_bin) :: img_cc ! connected component image
+        integer          :: ind_bg
         if( self%bldim(3) > 1 ) then
             THROW_WARN('Not implemented for volumes; set_largest_cc2background')
             return
@@ -789,7 +789,7 @@ contains
     subroutine grow_bins( self, nlayers )
         class(image_bin), intent(inout) :: self
         integer,          intent(in)    :: nlayers
-        logical,          allocatable   :: add_pixels(:,:,:), template(:,:,:)
+        logical, allocatable :: add_pixels(:,:,:), template(:,:,:)
         integer :: i,j,k, tsz(3,2), win(3,2), pdsz(3,2)
         if( .not. self%bimat_is_set ) call self%set_imat
         tsz(:,1) = -nlayers
@@ -852,11 +852,11 @@ contains
 
     !>  \brief cos_edge applies cosine squared edge to a binary image
     subroutine cos_edge( self, falloff, cos_img )
-        class(image_bin), intent(inout)           :: self    ! input
-        integer,          intent(in)              :: falloff
-        class(image),     optional, intent(inout) :: cos_img ! output
-        real,             allocatable             :: rmat(:,:,:)
-        real,             pointer                 :: prmat(:,:,:)
+        class(image_bin),       intent(inout) :: self    ! input
+        integer,                intent(in)    :: falloff
+        class(image), optional, intent(inout) :: cos_img ! output
+        real, allocatable :: rmat(:,:,:)
+        real, pointer     :: prmat(:,:,:)
         real    :: rfalloff, scalefactor
         integer :: i, j, k, is, js, ks, ie, je, ke
         integer :: il, ir, jl, jr, kl, kr, falloff_sq

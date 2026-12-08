@@ -48,14 +48,14 @@ real(dp), parameter :: two          = 2.0d0,three=3.0d0
 
 type, extends(optimizer) :: opt_lbfgsb
     private
-    character(len=60)      :: task, csave
-    logical                :: lsave(4)
-    integer                :: isave(44)
-    real(dp)               :: f
-    real(dp)               :: dsave(24)
-    integer,  allocatable  :: nbd(:), iwa(:)
-    real(dp), allocatable  :: l(:), u(:), g(:), wa(:)
-    logical                :: exists=.false.
+    character(len=60)     :: task, csave
+    logical               :: lsave(4)
+    integer               :: isave(44)
+    real(dp)              :: f
+    real(dp)              :: dsave(24)
+    integer, allocatable  :: nbd(:), iwa(:)
+    real(dp), allocatable :: l(:), u(:), g(:), wa(:)
+    logical               :: exists = .false.
 contains
     procedure :: new      => new_opt_lbfgsb
     procedure :: minimize => lbfgsb_minimize

@@ -215,16 +215,16 @@ contains
         class(strategy3D_prob), intent(inout) :: self
         integer,                intent(in)    :: iptcl_map
         real,                   intent(inout) :: sh_rec(2), sdev_rec
-        type(prob_insert_pose) :: pose
         type(view_solve), allocatable :: vs(:)
-        type(view_solve) :: vs_c
-        type(ori)        :: o
-        real,    allocatable :: rmats(:,:,:), eulers(:,:), shifts(:,:), scores(:), w(:), shincs(:,:), sdevs(:)
-        integer, allocatable :: basin(:)
-        logical, allocatable :: valid(:), best(:)
-        real    :: euler(3), shvec(2), sh(2), corr, inpl_coord, wc
-        integer :: iloc, nextra, k, ipose, inpl, istate, nbasins, kbest, ninserted, nmerged
-        logical :: inpl_valid
+        real,             allocatable :: rmats(:,:,:), eulers(:,:), shifts(:,:), scores(:), w(:), shincs(:,:), sdevs(:)
+        integer,          allocatable :: basin(:)
+        logical,          allocatable :: valid(:), best(:)
+        type(prob_insert_pose) :: pose
+        type(view_solve)       :: vs_c
+        type(ori)              :: o
+        real                   :: euler(3), shvec(2), sh(2), corr, inpl_coord, wc
+        integer                :: iloc, nextra, k, ipose, inpl, istate, nbasins, kbest, ninserted, nmerged
+        logical                :: inpl_valid
         iloc   = self%spec%extra_poses%loc(self%s%iptcl)
         nextra = self%spec%extra_poses%nextra(iloc)
         allocate(vs(nextra), rmats(3,3,0:nextra), eulers(3,0:nextra), shifts(2,0:nextra), scores(0:nextra), w(0:nextra), &

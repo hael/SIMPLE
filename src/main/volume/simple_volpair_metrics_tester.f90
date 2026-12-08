@@ -77,8 +77,8 @@ contains
     end function blob_map
 
     function white_noise( n ) result( rmat )
-        integer, intent(in)  :: n
-        real,    allocatable :: rmat(:,:,:)
+        integer, intent(in) :: n
+        real, allocatable :: rmat(:,:,:)
         allocate(rmat(n,n,n))
         call random_number(rmat)
         rmat = rmat - 0.5

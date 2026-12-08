@@ -222,10 +222,10 @@ contains
     end subroutine reconstruction_cline
 
     subroutine reconstruct( projfile, pgrp, seed, trail )
-        class(string),    intent(in)  :: projfile
-        character(len=*), intent(in)  :: pgrp
-        logical,          intent(in)  :: seed, trail
-        class(cmdline),   allocatable :: cline
+        class(string),    intent(in) :: projfile
+        character(len=*), intent(in) :: pgrp
+        logical,          intent(in) :: seed, trail
+        class(cmdline), allocatable :: cline
         type(commander_rec3D) :: xrec3D
         allocate(cline)
         call reconstruction_cline(cline, projfile, pgrp, seed, trail)
@@ -235,12 +235,12 @@ contains
 
     !> Analytic C2 blobs about a rotated axis, offset from the box centre.
     subroutine write_turned_c2_map()
-        real, parameter :: POS(3,3) = reshape([14.,4.,3., -5.,12.,-10., 9.,-7.,14.], [3,3])
-        real, parameter :: AMPS(3)  = [1.,0.7,0.9], OFFSET(3) = [4.,-3.,2.], SIGMA = 3.
-        type(image) :: vol
+        real, parameter   :: POS(3,3) = reshape([14.,4.,3., -5.,12.,-10., 9.,-7.,14.], [3,3])
+        real, parameter   :: AMPS(3)  = [1.,0.7,0.9], OFFSET(3) = [4.,-3.,2.], SIGMA = 3.
         real, allocatable :: density(:,:,:)
-        real    :: rot(3,3), centers(3,6), point(3)
-        integer :: i, j, k, b, pair
+        type(image) :: vol
+        real        :: rot(3,3), centers(3,6), point(3)
+        integer     :: i, j, k, b, pair
         rot = axis_operator([1.,2.,3.] / norm2([1.,2.,3.]), 37.)
         do pair = 0, 1
             do b = 1, 3
@@ -270,8 +270,8 @@ contains
     !> largest voxel difference of two maps relative to the largest magnitude of the second
     real function map_reldiff( actual, expected ) result( reldiff )
         class(string), intent(in) :: actual, expected
-        type(image) :: a, b
         real, allocatable :: ra(:,:,:), rb(:,:,:)
+        type(image) :: a, b
         call a%new([BOX,BOX,BOX], SMPD, wthreads=.false.)
         call b%new([BOX,BOX,BOX], SMPD, wthreads=.false.)
         call a%read(actual)

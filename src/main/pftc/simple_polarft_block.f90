@@ -71,15 +71,15 @@ contains
     !! (the row's best at the stored shift, which the shift map path's cell refinement compares against:
     !! minimize_in_cell's origin_corr).
     module subroutine score_block_posterior( self, nb, iptcls, nr, irefs, temps, dists, irots, banks, l_bank, dmins )
-        class(polarft_calc), intent(inout)         :: self
-        integer,             intent(in)            :: nb, nr
-        integer,             intent(in)            :: iptcls(nb), irefs(nr)
-        real(sp),            intent(in)            :: temps(nb)
-        real(sp),            intent(out)           :: dists(nr,nb)
-        integer,             intent(out)           :: irots(nr,nb)
-        complex(sp),         optional, intent(in)  :: banks(:,:,:)
-        logical,             optional, intent(in)  :: l_bank(nb)
-        real(sp),            optional, intent(out) :: dmins(nr,nb)
+        class(polarft_calc),   intent(inout) :: self
+        integer,               intent(in)    :: nb, nr
+        integer,               intent(in)    :: iptcls(nb), irefs(nr)
+        real(sp),              intent(in)    :: temps(nb)
+        real(sp),              intent(out)   :: dists(nr,nb)
+        integer,               intent(out)   :: irots(nr,nb)
+        complex(sp), optional, intent(in)    :: banks(:,:,:)
+        logical, optional,     intent(in)    :: l_bank(nb)
+        real(sp), optional,    intent(out)   :: dmins(nr,nb)
         real(dp) :: u
         integer  :: ithr, i, i1, ieo, b, j, n1, n2k, r0, nt, ir, iref0, icol
         logical  :: l_banks, l_consec, l_b, l_mins

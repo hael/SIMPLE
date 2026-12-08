@@ -23,17 +23,17 @@ module simple_gui_metadata_stream_solve3D_multistate
   type, extends(gui_metadata_base) :: gui_metadata_stream_solve3D_multistate
     private
 
-    character(len=STDLEN)  :: stage                                            = 'unknown'
-    integer                :: solve3D_stage                                    = 0       ! internal solve3D progress: 0=not started, 1=running, 2=complete
-    integer                :: refine_iteration                                 = 0       ! solve3D_addon passes started
-    integer                :: nstates                                          = 0       ! number of states being resolved
-    integer                :: particles_imported                               = 0       ! particles selected now
-    integer                :: particles_at_last_refine                         = 0       ! particles the latest run (solve3D, addon or final) took
-    integer                :: last_import_time                                 = 0       ! Unix timestamp of most recent import event
-    real                   :: resolution                                       = 0.0     ! overall current low-pass/resolution estimate
-    integer                :: state_populations(MAX_STATES_SOLVE3D_MULTISTATE) = 0
-    real                   :: state_resolutions(MAX_STATES_SOLVE3D_MULTISTATE) = 0.0
-    logical                :: l_states                                         = .false. ! set_state_stats has set the per-state stats
+    character(len=STDLEN) :: stage                                            = 'unknown'
+    integer               :: solve3D_stage                                    = 0       ! internal solve3D progress: 0=not started, 1=running, 2=complete
+    integer               :: refine_iteration                                 = 0       ! solve3D_addon passes started
+    integer               :: nstates                                          = 0       ! number of states being resolved
+    integer               :: particles_imported                               = 0       ! particles selected now
+    integer               :: particles_at_last_refine                         = 0       ! particles the latest run (solve3D, addon or final) took
+    integer               :: last_import_time                                 = 0       ! Unix timestamp of most recent import event
+    real                  :: resolution                                       = 0.0     ! overall current low-pass/resolution estimate
+    integer               :: state_populations(MAX_STATES_SOLVE3D_MULTISTATE) = 0
+    real                  :: state_resolutions(MAX_STATES_SOLVE3D_MULTISTATE) = 0.0
+    logical               :: l_states                                         = .false. ! set_state_stats has set the per-state stats
   contains
     procedure :: kill    => kill_override
     procedure :: set
@@ -106,9 +106,9 @@ contains
   ! the object has not yet been assigned.
   function jsonise_override( self ) result( json_ptr )
     class(gui_metadata_stream_solve3D_multistate), intent(in) :: self
-    type(json_core) :: json
     type(json_value), pointer :: json_ptr, json_states_ptr => null(), json_state_ptr => null()
-    integer :: i_state
+    type(json_core) :: json
+    integer         :: i_state
     if( .not. self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
     if( self%l_assigned ) then
       call json%create_object(json_ptr, '')

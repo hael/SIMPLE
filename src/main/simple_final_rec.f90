@@ -37,14 +37,14 @@ contains
         class(commander_base), intent(inout) :: xrec3D
         logical,               intent(in)    :: l_postprocess, particle_final
         real,                  intent(in)    :: lp_snapshot  !< planned low-pass fallback for the diagnostic snapshot
+        integer, allocatable :: rec_rows(:)
         type(cmdline)          :: cline_final
         type(state_weight_set) :: wset
         type(string)           :: vol_name, stkname, automsk
-        integer, allocatable :: rec_rows(:)
-        integer(int64) :: wset_generation, wset_digest
-        real           :: smpd, mass, ess
-        integer        :: ldim(3), state, pop, stkind, ind_in_stk, nptcls, reg_box, iptcl
-        logical        :: l_nu_mask
+        integer(int64)         :: wset_generation, wset_digest
+        real                   :: smpd, mass, ess
+        integer                :: ldim(3), state, pop, stkind, ind_in_stk, nptcls, reg_box, iptcl
+        logical                :: l_nu_mask
         wset_generation = 0_int64
         wset_digest     = 0_int64
         write(logfhandle,'(A)') '>>>'
@@ -152,13 +152,13 @@ contains
         class(string),         intent(in)    :: frozen_rec, frozen_carry
         integer,               intent(in)    :: stage_box
         procedure(addon_membership_switch)   :: switch_membership
-        real,             intent(in)  :: lp_snapshot
+        real,                  intent(in)    :: lp_snapshot
         type(sp_project), allocatable :: spproj !< read from projfile after every membership switch
+        type(string),     allocatable :: seed_vols(:)
         type(cmdline) :: cline_rec, cline_sigma
-        type(string), allocatable :: seed_vols(:)
-        type(string) :: stkname
-        real         :: smpd
-        integer      :: ldim(3), nptcls, stkind, ind_in_stk, iter, state, pop
+        type(string)  :: stkname
+        real          :: smpd
+        integer       :: ldim(3), nptcls, stkind, ind_in_stk, iter, state, pop
         if( params%l_m_estimator_flex ) THROW_HARD('solve3D_addon carries hard-label sums only; no state weight set')
         if( .not. final_stage_uses_ml_reg(cline_refine) ) &
             &THROW_HARD('solve3D_addon carries euclid ML-regularized sums; the stage is not')
@@ -236,9 +236,9 @@ contains
 
         !> a euclid ML-regularized reconstruct3D with the frozen term, and the carried sums
         subroutine set_addon_rec_cline( cline_here, iter_here, l_carry )
-            class(cmdline), intent(inout)        :: cline_here
-            integer,        intent(in)           :: iter_here
-            logical,        optional, intent(in) :: l_carry
+            class(cmdline),    intent(inout) :: cline_here
+            integer,           intent(in)    :: iter_here
+            logical, optional, intent(in)    :: l_carry
             call cline_here%set('prg',         'reconstruct3D')
             call cline_here%set('oritype',     'ptcl3D')
             call cline_here%set('nstates',     params%nstates)
@@ -389,9 +389,9 @@ contains
     !! from alone (under solve3D the last stage's), never from the caller's parameters: automsk (no when
     !! absent) and the NU filter mode required by automsk=nu|order.
     subroutine final_rec_mask_settings( cline_refine, automsk, l_nu_mask )
-        class(cmdline), intent(in)            :: cline_refine
-        type(string),   intent(out)           :: automsk
-        logical,        optional, intent(out) :: l_nu_mask
+        class(cmdline),    intent(in)  :: cline_refine
+        type(string),      intent(out) :: automsk
+        logical, optional, intent(out) :: l_nu_mask
         logical :: needs_nu
         automsk = 'no'
         if( cline_refine%defined('automsk') ) automsk = cline_refine%get_carg('automsk')

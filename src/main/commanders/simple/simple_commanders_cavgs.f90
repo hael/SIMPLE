@@ -79,8 +79,8 @@ contains
     subroutine exec_rank_cavgs( self, cline )
         class(commander_rank_cavgs), intent(inout) :: self
         class(cmdline),              intent(inout) :: cline
-        type(sp_project),            target        :: spproj
-        class(oris),                 pointer       :: os_ptr => null()
+        type(sp_project), target  :: spproj
+        class(oris),      pointer :: os_ptr => null()
         type(parameters) :: params
         if( .not. cline%defined('oritype') ) call cline%set('oritype', 'cls2D')
         if( .not. cline%defined('flag') )    call cline%set('flag',    'res')
@@ -104,15 +104,15 @@ contains
         use simple_clustering_utils, only: cluster_dmat
         class(commander_cluster_cavgs), intent(inout) :: self
         class(cmdline),                 intent(inout) :: cline
-        logical,                        parameter     :: DEBUG            = .true.
-        real,                           parameter     :: SCORE_THRES_INCL = 75.
-        integer,                        parameter     :: NCLUST_MAX       = 65
-        type(image),                    allocatable   :: cavg_imgs(:)
-        real,                           allocatable   :: mm(:,:), dmat(:,:), resvals_tmp(:), resvals(:)
-        logical,                        allocatable   :: l_non_junk(:)
-        integer,                        allocatable   :: labels(:), clsinds(:), i_medoids(:), inds(:), tmp(:)
-        integer,                        allocatable   :: clspops(:), states(:), labels4write(:), inds_glob(:)
-        type(clust_info),               allocatable   :: clust_info_arr(:)
+        logical,          parameter   :: DEBUG            = .true.
+        real,             parameter   :: SCORE_THRES_INCL = 75.
+        integer,          parameter   :: NCLUST_MAX       = 65
+        type(image),      allocatable :: cavg_imgs(:)
+        real,             allocatable :: mm(:,:), dmat(:,:), resvals_tmp(:), resvals(:)
+        logical,          allocatable :: l_non_junk(:)
+        integer,          allocatable :: labels(:), clsinds(:), i_medoids(:), inds(:), tmp(:)
+        integer,          allocatable :: clspops(:), states(:), labels4write(:), inds_glob(:)
+        type(clust_info), allocatable :: clust_info_arr(:)
         type(clust_info) :: clust_info_junk
         type(parameters) :: params
         type(sp_project) :: spproj
@@ -359,9 +359,9 @@ contains
 
         subroutine prep_stack4clust(cavg_imgs_out, clspops_out, clsinds_out, l_non_junk_out, mm_out, resvals_out)
             type(image), allocatable, intent(inout) :: cavg_imgs_out(:)
-            integer,     allocatable, intent(inout) :: clspops_out(:), clsinds_out(:)
-            logical,     allocatable, intent(inout) :: l_non_junk_out(:)
-            real,        allocatable, intent(inout) :: mm_out(:,:), resvals_out(:)
+            integer, allocatable,     intent(inout) :: clspops_out(:), clsinds_out(:)
+            logical, allocatable,     intent(inout) :: l_non_junk_out(:)
+            real, allocatable,        intent(inout) :: mm_out(:,:), resvals_out(:)
             integer :: nimgs, j, ldim_here(3), box
             real    :: smpd_here, mskrad
             call dealloc_imgarr(cavg_imgs_out)
@@ -423,27 +423,27 @@ contains
     subroutine exec_model_cavgs_rejection( self, cline )
         class(commander_model_cavgs_rejection), intent(inout) :: self
         class(cmdline),                         intent(inout) :: cline
-        type(parameters) :: params
-        type(sp_project) :: spproj
-        type(image), allocatable :: cavg_imgs(:)
+        type(image),  allocatable :: cavg_imgs(:)
+        type(string), allocatable :: analysis_files(:)
+        integer,      allocatable :: reference_states(:)
+        integer,      parameter   :: QUALITY_MODE_APPLY    = 1
+        integer,      parameter   :: QUALITY_MODE_ANALYZE  = 2
+        integer,      parameter   :: QUALITY_MODE_LEARN    = 3
+        integer,      parameter   :: QUALITY_MODE_EVALUATE = 4
+        integer,      parameter   :: QUALITY_MODE_PROMOTE  = 5
+        type(parameters)                     :: params
+        type(sp_project)                     :: spproj
         type(cavg_quality_model)             :: model
         type(cavg_quality_result)            :: quality
         type(cavg_quality_relation_analysis) :: relation_analysis
         type(string)                         :: stkname
-        type(string), allocatable :: analysis_files(:)
-        integer,      allocatable :: reference_states(:)
-        integer :: ncls, nsel, nrej
-        integer, parameter :: QUALITY_MODE_APPLY    = 1
-        integer, parameter :: QUALITY_MODE_ANALYZE  = 2
-        integer, parameter :: QUALITY_MODE_LEARN    = 3
-        integer, parameter :: QUALITY_MODE_EVALUATE = 4
-        integer, parameter :: QUALITY_MODE_PROMOTE  = 5
-        integer                   :: quality_mode
-        real                      :: smpd
-        character(len=LONGSTRLEN) :: model_fname, report_fname, out_fname, model_source
-        character(len=16)         :: thres_str
-        character(len=32)         :: quality_context, context_source
-        logical                   :: l_nano
+        integer                              :: ncls, nsel, nrej
+        integer                              :: quality_mode
+        real                                 :: smpd
+        character(len=LONGSTRLEN)            :: model_fname, report_fname, out_fname, model_source
+        character(len=16)                    :: thres_str
+        character(len=32)                    :: quality_context, context_source
+        logical                              :: l_nano
         call cline%set('oritype', 'cls2D')
         call cline%set('ctf',      'no')
         call cline%set('objfun',   'cc')
@@ -622,14 +622,14 @@ contains
     contains
 
         subroutine score_cls3d_state_groups()
+            integer,          allocatable :: cls3d_states(:)
+            real,             allocatable :: state_scores(:)
+            character(len=*), parameter   :: STATE_SCORE_FNAME = 'cavgs_quality_state_scores.txt'
             type(cavg_quality_model)             :: state_model
             type(cavg_quality_result)            :: state_quality
             type(cavg_quality_relation_analysis) :: state_relation
             type(stats_struct)                   :: score_stats
-            integer, allocatable :: cls3d_states(:)
-            real,    allocatable :: state_scores(:)
-            integer :: imodel, istate, icls, ncls3d, nstates, nstate_cls, nscored, nhard_rejected, funit
-            character(len=*), parameter :: STATE_SCORE_FNAME = 'cavgs_quality_state_scores.txt'
+            integer                              :: imodel, istate, icls, ncls3d, nstates, nstate_cls, nscored, nhard_rejected, funit
 
             if( trim(params%projfile%to_char()) == '' ) &
                 THROW_HARD('model_cavgs_rejection score_states=yes requires projfile')
@@ -810,10 +810,10 @@ contains
         end subroutine write_hard_gate_stack
 
         subroutine write_ranked_quality_stack( fname, rank_fname )
-            type(string),     intent(in)  :: fname
-            character(len=*), intent(in)  :: rank_fname
-            real,             allocatable :: sorted_scores(:)
-            integer,          allocatable :: order(:)
+            type(string),     intent(in) :: fname
+            character(len=*), intent(in) :: rank_fname
+            real,    allocatable :: sorted_scores(:)
+            integer, allocatable :: order(:)
             integer :: i, icls, istk, funit
             if( .not. allocated(quality%scores)      ) THROW_HARD('write_ranked_quality_stack: missing quality scores')
             if( .not. allocated(quality%states)      ) THROW_HARD('write_ranked_quality_stack: missing quality states')
@@ -873,15 +873,15 @@ contains
         use simple_clustering_utils, only: cluster_dmat
         class(commander_cluster_cavgs_selection), intent(inout) :: self
         class(cmdline),                           intent(inout) :: cline
-        real,                                     parameter     :: LP_BIN = 20.
-        logical,                                  parameter     :: DEBUG  = .true.
-        type(image),                              allocatable   :: cavg_imgs_state1(:), cavg_imgs_state0(:)
-        real,                                     allocatable   :: mm_state1(:,:), mm_state0(:,:), dmat_state1(:,:), dmat_state0(:,:)
-        integer,                                  allocatable   :: labels_state1(:), clsinds_state1(:), i_medoids_state1(:), clspops_state1(:)
-        integer,                                  allocatable   :: labels_state0(:), clsinds_state0(:), i_medoids_state0(:), clspops_state0(:)
-        integer,                                  allocatable   :: labels(:), clsinds(:), labels_state0_copy(:)
-        integer,                                  allocatable   :: states(:), states_junk_filtered(:)
-        logical,                                  allocatable   :: l_non_junk(:)
+        real,        parameter   :: LP_BIN = 20.
+        logical,     parameter   :: DEBUG  = .true.
+        type(image), allocatable :: cavg_imgs_state1(:), cavg_imgs_state0(:)
+        real,        allocatable :: mm_state1(:,:), mm_state0(:,:), dmat_state1(:,:), dmat_state0(:,:)
+        integer,     allocatable :: labels_state1(:), clsinds_state1(:), i_medoids_state1(:), clspops_state1(:)
+        integer,     allocatable :: labels_state0(:), clsinds_state0(:), i_medoids_state0(:), clspops_state0(:)
+        integer,     allocatable :: labels(:), clsinds(:), labels_state0_copy(:)
+        integer,     allocatable :: states(:), states_junk_filtered(:)
+        logical,     allocatable :: l_non_junk(:)
         type(parameters) :: params
         type(sp_project) :: spproj
         integer          :: ncls, ncls_state1, ncls_state0, icls
@@ -991,11 +991,11 @@ contains
     subroutine exec_select_clusters( self, cline )
         class(commander_select_clusters), intent(inout) :: self
         class(cmdline),                   intent(inout) :: cline
+        integer, allocatable :: clustinds(:)
         type(parameters) :: params
         type(sp_project) :: spproj
-        integer, allocatable :: clustinds(:)
-        type(string) :: selflag
-        integer      :: iclust, nclust_sel, nclust_max
+        type(string)     :: selflag
+        integer          :: iclust, nclust_sel, nclust_max
         if( .not. cline%defined('mkdir')       ) call cline%set('mkdir',           'yes')
         if( .not. cline%defined('prune')       ) call cline%set('prune',           'yes')
         if( .not. cline%defined('select_flag') ) call cline%set('select_flag', 'cluster')
@@ -1054,18 +1054,18 @@ contains
         use simple_srch_sort_loc,    only: unique
         class(commander_match_cavgs), intent(inout) :: self
         class(cmdline),               intent(inout) :: cline
-        integer,                      parameter     :: NCLUST_MAX = 65
-        type(parameters) :: params
-        type(sp_project) :: spproj_match, spprojfile_ref
-        type(cmdline)    :: cline_cluster_cavgs
+        integer,     parameter   :: NCLUST_MAX = 65
         type(image), allocatable :: cavg_imgs_ref(:), cavg_imgs_match(:), medoid_imgs_ref(:), medoid_imgs_match(:)
         integer,     allocatable :: clspops_ref(:), clsinds_ref(:), clspops_match(:), clsinds_match(:), labels(:)
         integer,     allocatable :: i_medoids_match(:), states(:), labels_match(:), labels_med(:), labels_map(:)
         integer,     allocatable :: inds(:), medoid_inds(:), medoid_map(:), medoid_inds_unique(:), states_match(:)
         logical,     allocatable :: l_non_junk_ref(:), l_non_junk_match(:)
         real,        allocatable :: mm_ref(:,:), mm_match(:,:), dmat(:,:), dmat_med(:,:)
-        integer :: nmatch, nrefs, ldim(3), i, nclust_match, nclust, icls, iclust, iclust_match
-        real    :: smpd, oa_minmax(2), oa_minmax_match(2)
+        type(parameters) :: params
+        type(sp_project) :: spproj_match, spprojfile_ref
+        type(cmdline)    :: cline_cluster_cavgs
+        integer          :: nmatch, nrefs, ldim(3), i, nclust_match, nclust, icls, iclust, iclust_match
+        real             :: smpd, oa_minmax(2), oa_minmax_match(2)
         ! defaults
         call cline%set('oritype', 'cls2D')
         call cline%set('ctf',        'no')
@@ -1200,14 +1200,14 @@ contains
         use simple_corrmat, only: calc_cartesian_corrmat
         class(commander_map_cavgs_selection), intent(inout) :: self
         class(cmdline),                       intent(inout) :: cline
-        type(parameters) :: params
-        type(builder)    :: build
         type(image), allocatable :: imgs_sel(:), imgs_all(:)
         integer,     allocatable :: states(:)
         real,        allocatable :: correlations(:,:)
-        type(string) :: cavgstk
-        integer      :: iimg, isel, nall, nsel, loc(1), lfoo(3)
-        real         :: smpd
+        type(parameters) :: params
+        type(builder)    :: build
+        type(string)     :: cavgstk
+        integer          :: iimg, isel, nall, nsel, loc(1), lfoo(3)
+        real             :: smpd
         call cline%set('dir_exec', 'selection')
         call cline%set('mkdir',    'yes')
         if( .not.cline%defined('prune')   ) call cline%set('prune',   'no')
@@ -1254,15 +1254,15 @@ contains
         use simple_corrmat, only: calc_cartesian_corrmat
         class(commander_map_cavgs_states), intent(inout) :: self
         class(cmdline),                    intent(inout) :: cline !< command line input
-        type(parameters) :: params
-        type(builder)    :: build
         type(image),  allocatable :: imgs_sel(:), imgs_all(:)
         integer,      allocatable :: states(:)
         real,         allocatable :: correlations(:,:)
         type(string), allocatable :: stkfnames(:)
-        type(string) :: cavgstk, fname
-        integer      :: iimg, isel, nall, nsel, loc(1), lfoo(3), s
-        real         :: smpd
+        type(parameters) :: params
+        type(builder)    :: build
+        type(string)     :: cavgstk, fname
+        integer          :: iimg, isel, nall, nsel, loc(1), lfoo(3), s
+        real             :: smpd
         call cline%set('dir_exec', 'state_mapping')
         call cline%set('mkdir',    'yes')
         call build%init_params_and_build_spproj(cline,params)
@@ -1319,15 +1319,15 @@ contains
         use simple_cavgs_state_match, only: match_cavgs_to_states
         class(commander_assign_cavgs_states), intent(inout) :: self
         class(cmdline),                       intent(inout) :: cline
-        real,                                 parameter     :: LP_DEFAULT     = 15. ! the matching low-pass limit (A)
-        real,                                 parameter     :: TRS_DEFAULT    = 10. ! the shift limit (pixels)
-        integer,                              parameter     :: NSPACE_DEFAULT = 1000
-        type(parameters) :: params
-        type(sp_project) :: spproj
+        real,        parameter   :: LP_DEFAULT     = 15. ! the matching low-pass limit (A)
+        real,        parameter   :: TRS_DEFAULT    = 10. ! the shift limit (pixels)
+        integer,     parameter   :: NSPACE_DEFAULT = 1000
         type(image), allocatable :: cavg_imgs(:), vols(:)
         integer,     allocatable :: states(:), cls_states(:), counts(:)
         real,        allocatable :: eulers(:,:), shifts(:,:), corrs(:), margins(:)
-        integer :: ncls, s, icls, ldim(3), nimgs
+        type(parameters) :: params
+        type(sp_project) :: spproj
+        integer          :: ncls, s, icls, ldim(3), nimgs
         call cline%set('oritype', 'cls2D')
         if( .not. cline%defined('mkdir')  ) call cline%set('mkdir',  'no')
         if( .not. cline%defined('lp')     ) call cline%set('lp',     LP_DEFAULT)
@@ -1382,15 +1382,15 @@ contains
     subroutine exec_shape_rank_cavgs( self, cline )
         class(commander_shape_rank_cavgs), intent(inout) :: self
         class(cmdline),                    intent(inout) :: cline
-        real,                              parameter     :: LP_BIN = 20.
-        type(parameters) :: params
-        type(sp_project) :: spproj
+        real,        parameter   :: LP_BIN = 20.
         type(image), allocatable :: cavg_imgs(:), mask_imgs(:), masked_imgs(:)
         logical,     allocatable :: l_non_junk(:)
         real,        allocatable :: diams(:), shifts(:,:), ints(:)
         integer,     allocatable :: pops(:), order(:), clsinds(:), cavg_inds(:)
-        integer :: ncls_sel, icls, ldim(3), i, irank, xtiles, ytiles
-        real    :: mskrad
+        type(parameters) :: params
+        type(sp_project) :: spproj
+        integer          :: ncls_sel, icls, ldim(3), i, irank, xtiles, ytiles
+        real             :: mskrad
         if( .not.cline%defined('mkdir') ) call cline%set('mkdir', 'no')
         ! set defaults
         call set_automask2D_defaults(cline)

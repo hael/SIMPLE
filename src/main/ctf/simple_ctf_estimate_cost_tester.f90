@@ -28,12 +28,12 @@ contains
     !> the fit's pixel set and a synthetic spectrum of the model at (dfx, dfy, angast, phshift): zero_residual gives
     !! the model scaled to the norm sqrt(n), else the fit's normalisation (zero mean, unit variance over the pixels)
     subroutine build_spectrum( pspec, inds, dfx, dfy, angast, phshift, zero_residual )
-        class(image), intent(inout)              :: pspec
-        integer,      allocatable, intent(inout) :: inds(:,:)
-        real,         intent(in)                 :: dfx, dfy, angast, phshift
-        logical,      intent(in)                 :: zero_residual
-        real,         pointer                    :: prmat(:,:,:)
-        real(dp),     allocatable                :: vals(:)
+        class(image),         intent(inout) :: pspec
+        integer, allocatable, intent(inout) :: inds(:,:)
+        real,                 intent(in)    :: dfx, dfy, angast, phshift
+        logical,              intent(in)    :: zero_residual
+        real,     pointer     :: prmat(:,:,:)
+        real(dp), allocatable :: vals(:)
         real(dp) :: wl, cs, amp, df_eff, phi, s2, ang, mean, sdev
         integer  :: h, k, l, n, sh, kfrom, kto
         call memoize_ft_maps([CBOX,CBOX,1], CSMPD)
@@ -120,15 +120,15 @@ contains
     !> at a zero residual (3 and 4 parameters) the curvature equals the central-difference Hessian of the
     !! analytic gradient within ORACLE_RTOL, and it is symmetric positive semi-definite
     subroutine test_cont_curvature_oracle()
-        class(image), allocatable, target :: pspec
-        type(ctf_estimate_cost4Dcont) :: cost
+        class(image),    allocatable, target :: pspec
         type(ctfparams), target              :: parms
         integer,         allocatable, target :: inds(:,:)
         real(dp),        allocatable         :: vec(:), g(:), gp(:), gm(:), curv(:,:), hfd(:,:), chol(:,:), ridge(:,:)
-        real(dp) :: f, err, step
-        real     :: limits(2,4), phshift
-        integer  :: ndim, d, j
-        logical  :: ok
+        type(ctf_estimate_cost4Dcont) :: cost
+        real(dp)                      :: f, err, step
+        real                          :: limits(2,4), phshift
+        integer                       :: ndim, d, j
+        logical                       :: ok
         write(*,'(A)') 'test_cont_curvature_oracle'
         allocate(pspec)
         do ndim = 3, 4
@@ -170,11 +170,11 @@ contains
     !> isotropic truth and start (dfx = dfy): the angle has no gradient or curvature; under 'lm' the defocus improves
     !! and the angle does not move (ANGLE_KEEP_TOL)
     subroutine test_cont_isotropic_start()
-        class(image), allocatable, target :: pspec
-        type(ctf_estimate_cost4Dcont) :: cost
+        class(image),    allocatable, target :: pspec
         type(ctfparams), target              :: parms
         integer,         allocatable, target :: inds(:,:)
-        real :: limits(2,3), cc, err_before, err_after
+        type(ctf_estimate_cost4Dcont) :: cost
+        real                          :: limits(2,3), cc, err_before, err_after
         write(*,'(A)') 'test_cont_isotropic_start'
         allocate(pspec)
         call build_spectrum(pspec, inds, TRUE_DFX, TRUE_DFX, TRUE_ANGAST, 0., .false.)
@@ -203,13 +203,13 @@ contains
             &-0.01,0.015, 0.015,-0.005, -0.02,0.005], [2,8])
         real,             parameter           :: ASTART(8)  = [4., -5., 2., -3., 5., -4., 1., 3.]
         class(image),     allocatable, target :: pspec
+        type(ctfparams),  target              :: parms
+        integer,          allocatable, target :: inds(:,:)
         type(ctf_estimate_cost4Dcont) :: cost
-        type(ctfparams), target              :: parms
-        integer,         allocatable, target :: inds(:,:)
-        real            :: limits(2,3), cc, err_df, err_ang, sum_df, max_df, sum_ang
-        integer         :: isolver, istart, nevals, niter, irep, ntimed
-        integer(kind=8) :: c0, c1, crate, csum
-        real(kind=8)    :: times(NTIME*size(ASTART))
+        real                          :: limits(2,3), cc, err_df, err_ang, sum_df, max_df, sum_ang
+        integer                       :: isolver, istart, nevals, niter, irep, ntimed
+        integer(kind=8)               :: c0, c1, crate, csum
+        real(kind=8)                  :: times(NTIME*size(ASTART))
         write(*,'(A)') 'test_cont_solver_comparison'
         allocate(pspec)
         call build_spectrum(pspec, inds, TRUE_DFX, TRUE_DFY, TRUE_ANGAST, 0., .false.)

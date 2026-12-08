@@ -36,13 +36,13 @@ type :: final_measurement
     private
     type(image)       :: mask
     real, allocatable :: u(:), t(:), n(:), c(:)
-    character(len=16) :: origin = 'none'
+    character(len=16) :: origin      = 'none'
     integer           :: state = 0, box = 0, onset = 0, status = -1, shell_read = 0
     real              :: smpd = 0., envmsklp = 0., mskdiam = 0.
     logical           :: l_mask = .false., l_warning = .false.
     integer(int64)    :: average_digest = 0_int64, mask_digest = 0_int64
     real              :: bfac = 0., bfac_from = 0., bfac_to = 0. !< the displays' B and its fit range (A)
-    character(len=32) :: bfac_source = ''                         !< empty: no display (B fields NA)
+    character(len=32) :: bfac_source = ''                        !< empty: no display (B fields NA)
   contains
     procedure :: measure
     procedure :: has_mask
@@ -69,8 +69,8 @@ contains
     !! and for the file it is written to
     integer(int64) function final_voxel_digest( vol ) result( digest )
         use simple_file_digest, only: digest_begin, digest_integer
-        class(image), intent(in)  :: vol
-        real,         allocatable :: vals(:,:,:)
+        class(image), intent(in) :: vol
+        real, allocatable :: vals(:,:,:)
         integer :: i, j, k
         vals   = vol%get_rmat()
         digest = digest_begin()
@@ -90,8 +90,8 @@ contains
         class(image),      intent(in)    :: avg
         class(image),      intent(inout) :: mask
         character(len=*),  intent(out)   :: origin
-        type(image_msk) :: envelope
         real, allocatable :: vals(:,:,:)
+        type(image_msk) :: envelope
         if( .not. params%mskfile%is_blank() )then
             call mask%new(avg%get_ldim(), avg%get_smpd())
             call mask%read_and_crop(params%mskfile, params%smpd, avg%get_box(), avg%get_smpd())
@@ -184,16 +184,16 @@ contains
     end subroutine get_mask
 
     function get_corrected( self ) result( c )
-        class(final_measurement), intent(in)  :: self
-        real,                     allocatable :: c(:)
+        class(final_measurement), intent(in) :: self
+        real, allocatable :: c(:)
         c = self%c
     end function get_corrected
 
     !> decision 15: an operator's window equals M voxel for voxel (a sphere's never does when M is usable)
     logical function window_is_mask( self, window )
-        class(final_measurement), intent(in)              :: self
-        real,                     allocatable, intent(in) :: window(:,:,:)
-        real,                     allocatable             :: vals(:,:,:)
+        class(final_measurement), intent(in) :: self
+        real, allocatable,        intent(in) :: window(:,:,:)
+        real, allocatable :: vals(:,:,:)
         window_is_mask = .false.
         if( .not. self%l_mask .or. .not. allocated(window) ) return
         vals = self%mask%get_rmat()
@@ -236,12 +236,12 @@ contains
     !> FINAL FSC CHECK: the base pair's direct crossings and cisTEM's analytic curve from the unmasked one with
     !! f the share of box voxels where M > 0.5; reported, never a gate
     subroutine log_check( self, base_fsc )
-        class(final_measurement), intent(in)  :: self
-        real,                     intent(in)  :: base_fsc(:)
-        real,                     allocatable :: analytic(:)
+        class(final_measurement), intent(in) :: self
+        real,                     intent(in) :: base_fsc(:)
+        real,             allocatable :: analytic(:)
+        character(len=:), allocatable :: line
         real    :: f
         integer :: k05, k0143
-        character(len=:), allocatable :: line
         call crossing_shells(base_fsc, k05, k0143)
         line = 'state '//int2str(self%state)//': base pair direct FSC=0.5/0.143 at shells '//int2str(k05)//'/'// &
             &int2str(k0143)//' ('//fmt_dec(shell_res(k05),2)//'/'//fmt_dec(shell_res(k0143),2)//' A)'
@@ -404,7 +404,7 @@ contains
     subroutine crossing_shells( curve, k05, k0143 )
         real,    intent(in)  :: curve(:)
         integer, intent(out) :: k05, k0143
-        real,    allocatable :: shell_nos(:)
+        real, allocatable :: shell_nos(:)
         real    :: s05, s0143
         integer :: k
         shell_nos = [(real(k), k = 1,size(curve))]
@@ -415,8 +415,8 @@ contains
 
     !> the earlier generation of every state's final measurement, before the master writes this one's
     subroutine reset_final_halfmaps( nstates )
-        integer,           intent(in) :: nstates
-        character(len=30), parameter  :: suffixes(*) = [character(len=30) :: FINAL_FSC_SUFFIX, FINAL_FSC_SUFFIX//'.pending', &
+        integer, intent(in) :: nstates
+        character(len=30), parameter :: suffixes(*) = [character(len=30) :: FINAL_FSC_SUFFIX, FINAL_FSC_SUFFIX//'.pending', &
             &MRC_EXT, EVEN_SUFFIX, ODD_SUFFIX, FINAL_MASK_SUFFIX]
         type(string) :: stem
         integer      :: s, i
@@ -433,8 +433,8 @@ contains
     !! document of a class-average final are removed; with l_written false (no products this pass) the whole set goes
     subroutine remove_stale_final_names( state, l_written )
         use simple_syslib, only: simple_list_files
-        integer,          intent(in)  :: state
-        logical,          intent(in)  :: l_written
+        integer, intent(in) :: state
+        logical, intent(in) :: l_written
         character(len=*), parameter   :: SET_SUFFIXES(6) = [character(len=24) :: MRC_EXT, EVEN_SUFFIX, ODD_SUFFIX, &
             &FINAL_MASK_SUFFIX, FINAL_FSC_SUFFIX, FINAL_FSC_SUFFIX//'.pending']
         type(string),     allocatable :: names(:)
@@ -464,14 +464,14 @@ contains
     !! digest of vol, 0 when no record binds it
     integer function find_final_record( dir, vol ) result( state )
         use simple_syslib, only: simple_list_files
-        class(string), intent(in)  :: dir
-        class(image),  intent(in)  :: vol
-        type(string),  allocatable :: reports(:)
+        class(string), intent(in) :: dir
+        class(image),  intent(in) :: vol
+        type(string),     allocatable :: reports(:)
+        character(len=:), allocatable :: base
         type(string)      :: name
         character(len=24) :: digest
-        character(len=:), allocatable :: base
-        integer :: i, s, box, ios
-        real    :: smpd
+        integer           :: i, s, box, ios
+        real              :: smpd
         state = 0
         box   = vol%get_box()
         smpd  = vol%get_smpd()
@@ -496,13 +496,13 @@ contains
     !> a valid record's displays inputs (decision 22): the pair, M, the corrected curve, the NU sphere's diameter
     !! and the record's B when it came from the command line
     subroutine read_final_record( dir, state, box, smpd, even, odd, mask, l_mask, fsc, mskdiam, l_explicit, bfac )
-        class(string), intent(in)               :: dir
-        integer,       intent(in)               :: state, box
-        real,          intent(in)               :: smpd
-        class(image),  intent(inout)            :: even, odd, mask
-        logical,       intent(out)              :: l_mask, l_explicit
-        real,          allocatable, intent(out) :: fsc(:)
-        real,          intent(out)              :: mskdiam, bfac
+        class(string),     intent(in)    :: dir
+        integer,           intent(in)    :: state, box
+        real,              intent(in)    :: smpd
+        class(image),      intent(inout) :: even, odd, mask
+        logical,           intent(out)   :: l_mask, l_explicit
+        real, allocatable, intent(out)   :: fsc(:)
+        real,              intent(out)   :: mskdiam, bfac
         type(string)       :: report, stem
         character(len=512) :: line, fields(6)
         integer            :: u, io, k, i, first, last
@@ -591,17 +591,17 @@ contains
         use simple_fsc,      only: correct_phase_rand_fsc, fsc_correction_name, phase_rand_onset
         use simple_defs_fsc, only: FSC_CORR_NONE_NO_MASK, FSC_CORR_NONE_NO_ONSET, FSC_CORR_PHASE_RANDOMIZATION, &
             &FSC_CORR_NONE_UNMASKED_FINER
-        class(string), intent(in)           :: dir
-        integer,       intent(in)           :: state, box
-        real,          intent(in)           :: smpd
-        logical,       optional, intent(in) :: pending
-        integer,       parameter            :: MAXHEAD = 64
+        class(string),     intent(in) :: dir
+        integer,           intent(in) :: state, box
+        real,              intent(in) :: smpd
+        logical, optional, intent(in) :: pending
+        integer, parameter   :: MAXHEAD = 64
+        real,    allocatable :: cols(:,:), corrected(:)
+        logical, allocatable :: na(:,:)
         character(len=512) :: keys(MAXHEAD), values(MAXHEAD), line
         character(len=512) :: correction
         type(string)       :: stem, report, even_file, odd_file, mask_file
         type(image)        :: even, odd, mask
-        real,    allocatable :: cols(:,:), corrected(:)
-        logical, allocatable :: na(:,:)
         integer            :: u, io, nhead, status, onset, k, expected_status, shell_read, k05, k0143
         logical            :: l_mask, l_phases, warning
         character(len=512) :: onset_text, value_text
@@ -823,8 +823,8 @@ contains
         end function parse_row
 
         function pair_fsc( e, o ) result( curve )
-            type(image), intent(in)  :: e, o
-            real,        allocatable :: curve(:)
+            type(image), intent(in) :: e, o
+            real, allocatable :: curve(:)
             type(image) :: ef, of
             call ef%copy(e)
             call of%copy(o)

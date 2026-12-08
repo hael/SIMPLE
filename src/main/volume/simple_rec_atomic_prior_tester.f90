@@ -54,10 +54,10 @@ contains
 
     !> deterministic atom positions (3-D additive recurrence, no RNG) within rad of the box centre, dmin apart
     subroutine build_atoms( n, rad, dmin, nbox, pos )
-        integer,  intent(in)               :: n, nbox
-        real,     intent(in)               :: rad, dmin
-        real,     allocatable, intent(out) :: pos(:,:)
-        real(dp), parameter                :: G = 1.2207440846057595_dp ! the root of x**4 = x + 1
+        integer,           intent(in)  :: n, nbox
+        real,              intent(in)  :: rad, dmin
+        real, allocatable, intent(out) :: pos(:,:)
+        real(dp), parameter :: G = 1.2207440846057595_dp ! the root of x**4 = x + 1
         real(dp) :: a(3), u(3)
         real     :: p(3), acc(3,n)
         integer  :: it, na
@@ -80,9 +80,9 @@ contains
 
     !> 1 inside a sphere about the box centre
     function sphere_support( nbox, rad ) result( supp )
-        integer, intent(in)  :: nbox
-        real,    intent(in)  :: rad
-        real,    allocatable :: supp(:,:,:)
+        integer, intent(in) :: nbox
+        real,    intent(in) :: rad
+        real, allocatable :: supp(:,:,:)
         real    :: c
         integer :: i, j, k
         c = real(nbox/2 + 1)
@@ -98,8 +98,8 @@ contains
 
     !> a deterministic map with content everywhere, seed selects the pattern
     function probe_map( nbox, seed ) result( x )
-        integer, intent(in)  :: nbox, seed
-        real,    allocatable :: x(:,:,:)
+        integer, intent(in) :: nbox, seed
+        real, allocatable :: x(:,:,:)
         integer :: i, j, k
         allocate(x(nbox,nbox,nbox))
         do k = 1, nbox
@@ -129,10 +129,10 @@ contains
 
     !> the prior on the BOX fixture with kernels of width sigma_vox, optional column scales
     subroutine new_fixture_prior( prior, sigma_vox, amps )
-        class(rec_atomic_prior), intent(inout)        :: prior
-        real,                    intent(in)           :: sigma_vox
-        real,                    optional, intent(in) :: amps(:)
-        real,                    allocatable          :: pos(:,:)
+        class(rec_atomic_prior), intent(inout) :: prior
+        real,                    intent(in)    :: sigma_vox
+        real, optional,          intent(in)    :: amps(:)
+        real, allocatable :: pos(:,:)
         call build_atoms(NATOMS, ATOM_RAD, ATOM_DMIN, BOX, pos)
         if( present(amps) )then
             call prior%new(BOX, SMPD, pos, sphere_support(BOX, SUPPORT_RAD), amps)
@@ -144,8 +144,8 @@ contains
 
     !> deterministic amplitudes in [lo, hi]
     function varied( n, lo, hi ) result( c )
-        integer,  intent(in)  :: n
-        real,     intent(in)  :: lo, hi
+        integer, intent(in) :: n
+        real,    intent(in) :: lo, hi
         real(dp), allocatable :: c(:)
         integer :: i
         allocate(c(n))
@@ -233,13 +233,13 @@ contains
     !> fitted B shapes the kernels, while occupancy times model intensity fixes their relative weights up to one scale
     subroutine test_fitted_model_projector()
         class(rec_atomic_prior), allocatable :: p1, p2, p3, p4
-        type(rec_atomic_prior_stats) :: stats
-        real,     allocatable :: pos(:,:), supp(:,:,:), q(:), q2(:), inten(:), inten2(:), b(:), b2(:)
-        real,     allocatable :: model(:,:,:), pmodel(:,:,:), probe(:,:,:), pp1(:,:,:), pp2(:,:,:), pp3(:,:,:), pp4(:,:,:),&
+        real,                    allocatable :: pos(:,:), supp(:,:,:), q(:), q2(:), inten(:), inten2(:), b(:), b2(:)
+        real,                    allocatable :: model(:,:,:), pmodel(:,:,:), probe(:,:,:), pp1(:,:,:), pp2(:,:,:), pp3(:,:,:), pp4(:,:,:),&
             &amodel(:,:,:)
-        real(dp), allocatable :: coeff(:)
-        real(dp) :: err_model, err_q, err_i, err_b, err_null
-        integer  :: i
+        real(dp),                allocatable :: coeff(:)
+        type(rec_atomic_prior_stats) :: stats
+        real(dp)                     :: err_model, err_q, err_i, err_b, err_null
+        integer                      :: i
         write(*,'(A)') 'test_fitted_model_projector'
         allocate(p1, p2, p3, p4)
         call build_atoms(NATOMS, ATOM_RAD, ATOM_DMIN, BOX, pos)
@@ -293,12 +293,12 @@ contains
     !! subspace, and equal B factors give the position-only prior built at that B
     subroutine test_atom_widths_projector()
         class(rec_atomic_prior), allocatable :: pw, pw2, pfit, pu, pref
+        real,                    allocatable :: pos(:,:), supp(:,:,:), b(:), b2(:), bu(:), q(:), inten(:)
+        real,                    allocatable :: model(:,:,:), amodel(:,:,:), probe(:,:,:), pp1(:,:,:), pp2(:,:,:), ppu(:,:,:), ppr(:,:,:)
+        real(dp),                allocatable :: c(:)
         type(rec_atomic_prior_stats) :: stats
-        real,     allocatable :: pos(:,:), supp(:,:,:), b(:), b2(:), bu(:), q(:), inten(:)
-        real,     allocatable :: model(:,:,:), amodel(:,:,:), probe(:,:,:), pp1(:,:,:), pp2(:,:,:), ppu(:,:,:), ppr(:,:,:)
-        real(dp), allocatable :: c(:)
-        real(dp) :: err_span, err_null, err_fit, err_b, err_uniform
-        integer  :: i
+        real(dp)                     :: err_span, err_null, err_fit, err_b, err_uniform
+        integer                      :: i
         write(*,'(A)') 'test_atom_widths_projector'
         allocate(pw, pw2, pfit, pu, pref)
         call build_atoms(NATOMS, ATOM_RAD, ATOM_DMIN, BOX, pos)
@@ -356,10 +356,10 @@ contains
     subroutine test_transfer_columns()
         real,                    parameter   :: HAMP = 0.6, HBFAC = 200., DS_FINE = 0.005
         class(rec_atomic_prior), allocatable :: pt
+        real,                    allocatable :: pos(:,:), supp(:,:,:), b(:), t(:)
         type(rec_atomic_prior_stats) :: stats
-        real, allocatable :: pos(:,:), supp(:,:,:), b(:), t(:)
-        real    :: err, d2, peak
-        integer :: i, a, di, dj, dk, ii, jj, kk, l, nsh
+        real                         :: err, d2, peak
+        integer                      :: i, a, di, dj, dk, ii, jj, kk, l, nsh
         write(*,'(A)') 'test_transfer_columns'
         allocate(pt)
         call build_atoms(NATOMS, ATOM_RAD, ATOM_DMIN, BOX, pos)
@@ -464,7 +464,7 @@ contains
         real,     intent(in)  :: pos(:,:), rot(3,3)
         real(dp), intent(in)  :: c(:)
         real,     intent(out) :: img(RBOX,RBOX)
-        real,     allocatable :: xy(:,:), p0(:,:)
+        real, allocatable :: xy(:,:), p0(:,:)
         real    :: ctr, amp
         integer :: i, j, ia
         ctr = real(RBOX/2 + 1)
@@ -487,15 +487,15 @@ contains
     !> an accumulated reconstructor on the RBOX fixture (kernel built, sphere support) from views of kind
     !! tilt (single-axis, -60 to +60) or dense (spiral), and the fixture's atom positions
     subroutine new_fixture_reconstructor( kind, recop, pos, c_true )
-        character(len=*),     intent(in)               :: kind
-        class(reconstructor), intent(inout)            :: recop
-        real,                 allocatable, intent(out) :: pos(:,:)
-        real(dp),             allocatable, intent(out) :: c_true(:)
+        character(len=*),      intent(in)    :: kind
+        class(reconstructor),  intent(inout) :: recop
+        real, allocatable,     intent(out)   :: pos(:,:)
+        real(dp), allocatable, intent(out)   :: c_true(:)
+        complex, allocatable :: planes(:,:,:)
         type(oris)  :: os
         type(image) :: proj
-        complex, allocatable :: planes(:,:,:)
-        real    :: img(RBOX,RBOX,1)
-        integer :: i, n, lims2(2,2)
+        real        :: img(RBOX,RBOX,1)
+        integer     :: i, n, lims2(2,2)
         call build_atoms(R_NATOMS, R_ATOM_RAD, ATOM_DMIN, RBOX, pos)
         c_true = varied(size(pos,2), 0.5, 1.5)
         select case( kind )
@@ -534,7 +534,7 @@ contains
         class(reconstructor),    intent(in)    :: recop
         real,                    intent(in)    :: pos(:,:)
         class(rec_atomic_prior), intent(inout) :: prior
-        real,                    allocatable   :: supp(:,:,:)
+        real, allocatable :: supp(:,:,:)
         call recop%get_solve_support(supp)
         call prior%new(RBOX, RSMPD, pos, supp)
         call prior%build(bfac_of_sigma(R_SIGMA_VOX, RSMPD))

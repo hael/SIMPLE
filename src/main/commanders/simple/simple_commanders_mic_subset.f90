@@ -25,14 +25,14 @@ contains
         use simple_jiffys,     only: simple_end
         class(commander_select_micrographs), intent(inout) :: self
         class(cmdline),                      intent(inout) :: cline
-        class(parameters),                   allocatable   :: params
-        class(sp_project),                   allocatable   :: project
-        real(dp),                            allocatable   :: support(:,:), before(:), after(:)
-        real,                                allocatable   :: bin_eulers(:,:)
-        integer,                             allocatable   :: populations(:), particle_mic(:)
-        logical,                             allocatable   :: eligible(:), chosen(:)
-        type(string) :: output, mic_report, coverage_report, name, source_dir
-        character(len=:), allocatable :: source_name
+        class(parameters), allocatable :: params
+        class(sp_project), allocatable :: project
+        real(dp),          allocatable :: support(:,:), before(:), after(:)
+        real,              allocatable :: bin_eulers(:,:)
+        integer,           allocatable :: populations(:), particle_mic(:)
+        logical,           allocatable :: eligible(:), chosen(:)
+        character(len=:),  allocatable :: source_name
+        type(string)       :: output, mic_report, coverage_report, name, source_dir
         character(len=512) :: message
         integer            :: status, nodes, i, unit, bin, half, particle_target
         real(dp)           :: value, upper_bound, scale
@@ -137,9 +137,9 @@ contains
         use simple_string, only: string
         use simple_syslib, only: simple_abspath
         use simple_fileio, only: filepath
-        class(oris),      intent(inout) :: records
-        class(string),    intent(in)    :: source_dir
-        character(len=7), parameter     :: keys(4) = [character(len=7) :: 'stk','movie','intg','boxfile']
+        class(oris),   intent(inout) :: records
+        class(string), intent(in)    :: source_dir
+        character(len=7), parameter :: keys(4) = [character(len=7) :: 'stk','movie','intg','boxfile']
         type(string) :: path
         integer      :: i, j
         do i = 1,records%get_noris()
@@ -156,7 +156,7 @@ contains
     end subroutine absolute_data_paths
 
     function csv_field(text) result(quoted)
-        character(len=*), intent(in)  :: text
+        character(len=*), intent(in) :: text
         character(len=:), allocatable :: quoted
         integer :: i
         quoted = '"'

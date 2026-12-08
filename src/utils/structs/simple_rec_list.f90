@@ -161,9 +161,9 @@ contains
     end subroutine iter_replace
 
     subroutine iter_get_rec(self, x)
-        class(rec_iterator), intent(in)               :: self
-        class(rec),          allocatable, intent(out) :: x
-        class(*),            allocatable              :: tmp
+        class(rec_iterator),     intent(in)  :: self
+        class(rec), allocatable, intent(out) :: x
+        class(*), allocatable :: tmp
         call self%it%getter(tmp)
         select type(tmp)
         class is(rec)
@@ -177,7 +177,7 @@ contains
     subroutine iter_get_project_rec(self, x)
         class(rec_iterator), intent(in)  :: self
         type(project_rec),   intent(out) :: x
-        class(rec),          allocatable :: tmp
+        class(rec), allocatable :: tmp
         call self%iter_get_rec(tmp)
         select type(t => tmp)
         type is (project_rec)
@@ -191,7 +191,7 @@ contains
     subroutine iter_get_process_rec(self, x)
         class(rec_iterator), intent(in)  :: self
         type(process_rec),   intent(out) :: x
-        class(rec),          allocatable :: tmp
+        class(rec), allocatable :: tmp
         call self%iter_get_rec(tmp)
         select type(t => tmp)
         type is (process_rec)
@@ -205,7 +205,7 @@ contains
     subroutine iter_get_chunk_rec(self, x)
         class(rec_iterator), intent(in)  :: self
         type(chunk_rec),     intent(out) :: x
-        class(rec),          allocatable :: tmp
+        class(rec), allocatable :: tmp
         call self%iter_get_rec(tmp)
         select type(t => tmp)
         type is (chunk_rec)
@@ -278,10 +278,10 @@ contains
     end function size
 
     subroutine at_rec(self, idx, x)
-        class(rec_list), intent(in)               :: self
-        integer,         intent(in)               :: idx
-        class(rec),      allocatable, intent(out) :: x
-        class(*),        allocatable              :: tmp
+        class(rec_list),         intent(in)  :: self
+        integer,                 intent(in)  :: idx
+        class(rec), allocatable, intent(out) :: x
+        class(*), allocatable :: tmp
         call self%list%at(idx, tmp)
         select type(tmp)
         class is(rec)
@@ -296,7 +296,7 @@ contains
         class(rec_list),   intent(in)  :: self
         integer,           intent(in)  :: idx
         type(project_rec), intent(out) :: x
-        class(rec),        allocatable :: tmp
+        class(rec), allocatable :: tmp
         call self%at_rec(idx, tmp)
         select type(t => tmp)
         type is (project_rec)
@@ -311,7 +311,7 @@ contains
         class(rec_list),   intent(in)  :: self
         integer,           intent(in)  :: idx
         type(process_rec), intent(out) :: x
-        class(rec),        allocatable :: tmp
+        class(rec), allocatable :: tmp
         call self%at_rec(idx, tmp)
         select type(t => tmp)
         type is (process_rec)
@@ -326,7 +326,7 @@ contains
         class(rec_list), intent(in)  :: self
         integer,         intent(in)  :: idx
         type(chunk_rec), intent(out) :: x
-        class(rec),      allocatable :: tmp
+        class(rec), allocatable :: tmp
         call self%at_rec(idx, tmp)
         select type(t => tmp)
         type is (chunk_rec)
@@ -404,9 +404,9 @@ contains
     ! ---------------- Specialized methods ----------------
     
     function get_ids( self ) result( ids )
-        class(rec_list), intent(in)  :: self
-        integer,         allocatable :: ids(:)
-        class(rec),      allocatable :: r
+        class(rec_list), intent(in) :: self
+        integer,    allocatable :: ids(:)
+        class(rec), allocatable :: r
         type(rec_iterator) :: it
         integer            :: n, i
         n = self%size()
@@ -423,11 +423,11 @@ contains
     end function get_ids 
 
     function get_nptcls( self ) result( nptcls )
-        class(rec_list), intent(in)  :: self
-        integer,         allocatable :: nptcls(:)
-        type(rec_iterator) :: it
+        class(rec_list), intent(in) :: self
+        integer,    allocatable :: nptcls(:)
         class(rec), allocatable :: r
-        integer :: n, i
+        type(rec_iterator) :: it
+        integer            :: n, i
         n = self%size()
         if (self%size() == 0) return
         allocate(nptcls(n), source=0)
@@ -451,11 +451,11 @@ contains
     ! stored records. When empty, the mask is allocated size zero
     !=====================================================================
     function get_included_flags(self) result(mask)
-        class(rec_list), intent(in)  :: self
-        logical,         allocatable :: mask(:)
-        type(rec_iterator) :: it
+        class(rec_list), intent(in) :: self
+        logical,    allocatable :: mask(:)
         class(rec), allocatable :: r
-        integer :: n, i
+        type(rec_iterator) :: it
+        integer            :: n, i
         n = self%size()
         allocate(mask(n))
         if (n == 0) return
@@ -479,11 +479,11 @@ contains
     end function get_included_flags
 
     function get_processed_flags(self) result(mask)
-        class(rec_list), intent(in)  :: self
-        logical,         allocatable :: mask(:)
-        type(rec_iterator) :: it
+        class(rec_list), intent(in) :: self
+        logical,    allocatable :: mask(:)
         class(rec), allocatable :: r
-        integer :: n, i
+        type(rec_iterator) :: it
+        integer            :: n, i
         n = self%size()
         allocate(mask(n))
         if (n == 0) return
@@ -503,11 +503,11 @@ contains
     end function get_processed_flags
 
     function get_busy_flags(self) result(mask)
-        class(rec_list), intent(in)  :: self
-        logical,         allocatable :: mask(:)
-        type(rec_iterator) :: it
+        class(rec_list), intent(in) :: self
+        logical,    allocatable :: mask(:)
         class(rec), allocatable :: r
-        integer :: n, i
+        type(rec_iterator) :: it
+        integer            :: n, i
         n = self%size()
         allocate(mask(n))
         if (n == 0) return
@@ -531,11 +531,11 @@ contains
     ! Uses iterator replacement mechanics.
     !=====================================================================
     subroutine set_included_flags(self, fromto)
-        class(rec_list), intent(inout)        :: self
-        integer,         optional, intent(in) :: fromto(2)
-        type(rec_iterator) :: it
+        class(rec_list),   intent(inout) :: self
+        integer, optional, intent(in)    :: fromto(2)
         class(rec), allocatable :: r
-        integer :: i, stop_idx
+        type(rec_iterator) :: it
+        integer            :: i, stop_idx
         if (self%size() == 0) return
         it = self%begin()
         i = 1
@@ -568,11 +568,11 @@ contains
     ! Sum total particles, optionally only count NOT included ones
     !=====================================================================
     integer function get_nptcls_tot(self, l_not_included) result(total)
-        class(rec_list), intent(in)           :: self
-        logical,         optional, intent(in) :: l_not_included
-        type(rec_iterator) :: it
+        class(rec_list),   intent(in) :: self
+        logical, optional, intent(in) :: l_not_included
         class(rec), allocatable :: r
-        logical :: not_include_flag
+        type(rec_iterator) :: it
+        logical            :: not_include_flag
         total = 0
         if (self%size() == 0) return
         not_include_flag = .false.
@@ -599,8 +599,8 @@ contains
     !=====================================================================
     integer function get_nptcls_sel_tot(self) result(total)
         class(rec_list), intent(in) :: self
-        type(rec_iterator) :: it
         class(rec), allocatable :: r
+        type(rec_iterator) :: it
         total = 0
         if (self%size() == 0) return
         it = self%begin()
@@ -617,10 +617,10 @@ contains
     end function get_nptcls_sel_tot
 
     function get_projfiles(self, fromto) result( projfiles )
-        class(rec_list), intent(in)  :: self
-        integer,         intent(in)  :: fromto(2)
-        type(string),    allocatable :: projfiles(:)
-        class(rec),      allocatable :: r
+        class(rec_list), intent(in) :: self
+        integer,         intent(in) :: fromto(2)
+        type(string), allocatable :: projfiles(:)
+        class(rec),   allocatable :: r
         type(rec_list)     :: tmplst
         type(rec_iterator) :: it
         integer            :: n, i
@@ -644,11 +644,11 @@ contains
     end function get_projfiles
 
     function get_projnames( self ) result( projnames )
-        class(rec_list), intent(in)  :: self
-        type(string),    allocatable :: projnames(:)
+        class(rec_list), intent(in) :: self
+        type(string), allocatable :: projnames(:)
+        class(rec),   allocatable :: r
         type(rec_iterator) :: it
-        class(rec), allocatable :: r
-        integer :: n, i
+        integer            :: n, i
         n = self%size()
         if (self%size() == 0) return
         allocate(projnames(n))

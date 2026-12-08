@@ -15,12 +15,12 @@ implicit none
 
 ! payload handed to the worker thread through c_pthread_create's arg pointer
 type, bind(c) :: gui_comm_args
-    integer(c_int)           :: procid
-    character(kind=c_char)   :: url(STDLEN)
-    type(c_pthread_mutex_t)  :: terminate_mutex
-    type(c_pthread_mutex_t)  :: metadata_mutex
-    logical(c_bool)          :: l_terminate
-    type(c_ptr)              :: metadata_project ! points at gui_project_metadata_inst
+    integer(c_int)          :: procid
+    character(kind=c_char)  :: url(STDLEN)
+    type(c_pthread_mutex_t) :: terminate_mutex
+    type(c_pthread_mutex_t) :: metadata_mutex
+    logical(c_bool)         :: l_terminate
+    type(c_ptr)             :: metadata_project ! points at gui_project_metadata_inst
 end type gui_comm_args
 
 ! The communication state is the process's: one metadata store, its mutexes and at most one worker
@@ -54,9 +54,9 @@ contains
     subroutine new( self, params )
         class(gui_communicator), intent(inout) :: self
         type(parameters),        intent(inout) :: params
-        integer(c_int) :: stat
         character(len=:), allocatable :: niceserver_url
-        integer :: url_len
+        integer(c_int) :: stat
+        integer        :: url_len
         if( self%is_active ) return
         self%is_active = .true.
         ncomms_active  = ncomms_active + 1
@@ -123,12 +123,12 @@ contains
     end subroutine kill_gui_communicator
 
     subroutine add_metadata_spproj( self, spproj, oritype, stage, selection, vol_kind )
-        class(gui_communicator), intent(inout)        :: self
-        type(sp_project),        intent(inout)        :: spproj
-        character(len=*),        optional, intent(in) :: oritype
-        integer,                 optional, intent(in) :: stage
-        logical,                 optional, intent(in) :: selection
-        character(len=*),        optional, intent(in) :: vol_kind
+        class(gui_communicator),    intent(inout) :: self
+        type(sp_project),           intent(inout) :: spproj
+        character(len=*), optional, intent(in)    :: oritype
+        integer, optional,          intent(in)    :: stage
+        logical, optional,          intent(in)    :: selection
+        character(len=*), optional, intent(in)    :: vol_kind
         type(gui_project_builder)  :: builder
         character(len=SHORTSTRLEN) :: md_oritype
         integer                    :: i_stage
@@ -149,11 +149,11 @@ contains
     end subroutine add_metadata_spproj
 
     subroutine add_metadata_projfile( self, projfile, oritype, stage, selection )
-        class(gui_communicator), intent(inout)        :: self
-        type(string),            intent(in)           :: projfile
-        character(len=*),        optional, intent(in) :: oritype
-        integer,                 optional, intent(in) :: stage
-        logical,                 optional, intent(in) :: selection
+        class(gui_communicator),    intent(inout) :: self
+        type(string),               intent(in)    :: projfile
+        character(len=*), optional, intent(in)    :: oritype
+        integer, optional,          intent(in)    :: stage
+        logical, optional,          intent(in)    :: selection
         type(sp_project)           :: spproj
         type(gui_project_builder)  :: builder
         character(len=SHORTSTRLEN) :: md_oritype

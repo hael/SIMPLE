@@ -15,8 +15,8 @@ type :: cavg_cnn_input
     private
     integer               :: n          = 0, m = 0, box = 0
     logical               :: l_resample = .false.
-    real(dp), allocatable :: rr(:,:), ri(:,:)       !< (m, n) the operator R's real and imaginary parts
-    real(dp), allocatable :: rrt(:,:), rit(:,:)     !< (n, m) their transposes
+    real(dp), allocatable :: rr(:,:), ri(:,:)   !< (m, n) the operator R's real and imaginary parts
+    real(dp), allocatable :: rrt(:,:), rit(:,:) !< (n, m) their transposes
     logical               :: exists     = .false.
   contains
     procedure          :: new
@@ -84,7 +84,7 @@ contains
         real(sp),              intent(in)  :: raw(:,:,:)
         real(sp),              intent(out) :: x(:,:,:)
         logical,               intent(out) :: empty
-        real(dp),              allocatable :: t(:,:,:)
+        real(dp), allocatable :: t(:,:,:)
         real(dp) :: mean, sdev, r2, c
         integer  :: ch, i, j, nin
         if( .not. self%exists ) THROW_HARD('not constructed; cavg_cnn_input%prepare')
@@ -144,7 +144,7 @@ contains
         class(cavg_cnn_input), intent(in)  :: self
         real(dp),              intent(in)  :: img(:,:)
         real(dp),              intent(out) :: out(:,:)
-        real(dp),              allocatable :: t(:,:)
+        real(dp), allocatable :: t(:,:)
         integer :: mm, a
         if( self%l_resample )then
             t = matmul(matmul(self%rr, img), self%rrt) - matmul(matmul(self%ri, img), self%rit)

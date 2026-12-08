@@ -151,9 +151,9 @@ contains
     end subroutine test_shift_prior_angstrom_units
 
     subroutine test_invalid_prior_width()
-        type(invalid_prior_width_child) :: child
         class(cmdline), allocatable :: cline
-        integer :: i
+        type(invalid_prior_width_child) :: child
+        integer                         :: i
         allocate(cline)
         do i = 1, 3
             call cline%set('which_iter', i)
@@ -190,12 +190,12 @@ contains
     !> Relay a real invalid-width worker exit through the production queue status boundary.
     !! The master must stop before merge; a watchdog makes a missed failure a bounded test.
     subroutine test_prior_master_failure()
+        class(cmdline), allocatable :: cline
         type(invalid_prior_width_child)  :: worker
         type(prior_failure_master_child) :: master
         type(string)                     :: saved, root
-        class(cmdline), allocatable :: cline
-        integer :: nfail0, unit, i, state
-        logical :: merged, timed_out
+        integer                          :: nfail0, unit, i, state
+        logical                          :: merged, timed_out
         nfail0 = tests_failed
         call enter_fixture('prior_master_failure', saved, root)
         allocate(cline)
@@ -231,12 +231,12 @@ contains
     subroutine reject_failed_prior_part( self, cline )
         use simple_qsys_ctrl, only: qsys_ctrl
         use simple_qsys_local, only: qsys_local
-        class(prior_failure_master_child), intent(inout)       :: self
-        class(cmdline),                    intent(inout)       :: cline
-        class(qsys_ctrl),                  allocatable         :: ctrl
-        class(qsys_local),                 allocatable, target :: queue
-        integer,                           allocatable, target :: parts(:,:)
-        logical,                           allocatable         :: done(:), submitted(:)
+        class(prior_failure_master_child), intent(inout) :: self
+        class(cmdline),                    intent(inout) :: cline
+        class(qsys_ctrl),  allocatable         :: ctrl
+        class(qsys_local), allocatable, target :: queue
+        integer,           allocatable, target :: parts(:,:)
+        logical,           allocatable         :: done(:), submitted(:)
         integer :: unit
         allocate(ctrl, queue, parts(1,2))
         parts(1,:) = [1,1]
@@ -301,14 +301,14 @@ contains
     !! Cartesian calculator with every particle's slot: particle i in slot NPTCLS+1-i, holding
     !! the truth prediction centred on the stored shift. Particle 2 has state zero.
     subroutine build_fixture( b, p, objfun )
-        class(builder),    target, intent(inout) :: b
+        class(builder), target,    intent(inout) :: b
         class(parameters), target, intent(inout) :: p
-        integer,           intent(in)            :: objfun
-        type(ctfparams) :: no_ctf
+        integer,                   intent(in)    :: objfun
         real,    allocatable :: volume(:,:,:)
         complex, allocatable :: observed(:,:)
-        real    :: seed_shift(2), truth_shift(2)
-        integer :: i, pinds(NPTCLS)
+        type(ctfparams) :: no_ctf
+        real            :: seed_shift(2), truth_shift(2)
+        integer         :: i, pinds(NPTCLS)
         p%oritype          = 'ptcl3D'
         p%cc_objfun        = objfun
         p%inpl_cont        = 'no'
@@ -372,10 +372,10 @@ contains
 
     !> One particle through a class(strategy3D) pointer, as the matcher runs it.
     subroutine run_particle( b, p, iptcl )
-        class(builder),    target, intent(inout) :: b
+        class(builder), target,    intent(inout) :: b
         class(parameters), target, intent(inout) :: p
-        integer,           intent(in)            :: iptcl
-        class(strategy3D), pointer               :: strat
+        integer,                   intent(in)    :: iptcl
+        class(strategy3D), pointer :: strat
         type(strategy3D_spec) :: spec
         spec%iptcl     = iptcl
         spec%iptcl_map = iptcl
@@ -521,14 +521,14 @@ contains
     subroutine test_commit_contract()
         class(builder),    allocatable, target :: b
         class(parameters), allocatable, target :: p
-        type(ori) :: before, after
-        real(dp)  :: objective, gradient(5), truth(3,3), expected_score
-        real      :: native_before(2), sigma_shells_sum
-        real,    allocatable :: stored(:)
-        complex, allocatable :: observed(:,:)
+        real,              allocatable         :: stored(:)
+        complex,           allocatable         :: observed(:,:)
+        integer,           parameter           :: objfuns(2) = [OBJFUN_CC, OBJFUN_EUCLID]
+        type(ori)       :: before, after
+        real(dp)        :: objective, gradient(5), truth(3,3), expected_score
+        real            :: native_before(2), sigma_shells_sum
         type(ctfparams) :: no_ctf
         integer         :: islot, iobj
-        integer, parameter :: objfuns(2) = [OBJFUN_CC, OBJFUN_EUCLID]
         allocate(b, p)
         do iobj = 1, 2
             call build_fixture(b, p, objfuns(iobj))

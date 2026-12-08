@@ -48,8 +48,8 @@ contains
         use simple_type_defs,    only: ctfparams, CTFFLAG_YES
         use simple_eo_partition, only: eo_transaction
         class(sp_project), intent(inout) :: project
-        class(image),      allocatable   :: img
-        class(oris),       allocatable   :: directions
+        class(image), allocatable :: img
+        class(oris),  allocatable :: directions
         type(sym)       :: symmetry
         type(ctfparams) :: ctfvars
         type(string)    :: filename
@@ -113,7 +113,7 @@ contains
     subroutine test_selection(project)
         use, intrinsic :: ieee_arithmetic, only: ieee_value, ieee_quiet_nan
         class(sp_project), intent(inout) :: project
-        logical,           allocatable   :: selected(:)
+        logical, allocatable :: selected(:)
         character(len=512) :: message
         integer            :: status
         call select_ptcl_subset(project,4,8,'c1','corr',2,selected,status,message)
@@ -168,15 +168,15 @@ contains
         use simple_eo_partition, only: eo_partition_status, EO_COMPLETE
         class(sp_project), intent(inout) :: project
         logical,           intent(in)    :: rebalance_eo
-        class(sp_project), allocatable   :: restored, source
-        class(oris),       allocatable   :: table
-        class(image),      allocatable   :: img
-        type(string) :: stackfile, tablefile, mappedfile
-        logical, allocatable :: selected(:)
-        real,    allocatable :: pixels(:,:,:)
-        real    :: eulers(3,4), shifts(2,4)
-        integer :: halves(4), old_halves(4), status, row, original, stack, physical_index, dims(3), nimages
-        integer, parameter :: ORIGINALS(4) = [1,2,7,8], PIXEL_VALUES(4) = [104,103,202,201]
+        class(sp_project), allocatable :: restored, source
+        class(oris),       allocatable :: table
+        class(image),      allocatable :: img
+        logical,           allocatable :: selected(:)
+        real,              allocatable :: pixels(:,:,:)
+        integer,           parameter   :: ORIGINALS(4) = [1,2,7,8], PIXEL_VALUES(4) = [104,103,202,201]
+        type(string)       :: stackfile, tablefile, mappedfile
+        real               :: eulers(3,4), shifts(2,4)
+        integer            :: halves(4), old_halves(4), status, row, original, stack, physical_index, dims(3), nimages
         character(len=512) :: message
         allocate(restored,source,table,img)
         do row = 1,4

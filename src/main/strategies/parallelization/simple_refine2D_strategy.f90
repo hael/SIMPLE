@@ -43,24 +43,24 @@ type :: refine2D_bench_state
     integer(timer_int_kind) :: t_tot         = 0
     integer(timer_int_kind) :: t_sigma_prep  = 0
     integer(timer_int_kind) :: t_sigma       = 0
-    integer(timer_int_kind) :: t             = 0   !< start of the phase being timed
+    integer(timer_int_kind) :: t             = 0  !< start of the phase being timed
     real(timer_int_kind)    :: rt_tot        = 0.
     real(timer_int_kind)    :: rt_sigma_prep = 0.
     real(timer_int_kind)    :: rt_sigma      = 0.
-    real(timer_int_kind)    :: rt_setup      = 0.  !< job description, stale artifacts, the carried-sums check
-    real(timer_int_kind)    :: rt_prestep    = 0.  !< the master's sample draw (the probabilistic modes)
-    real(timer_int_kind)    :: rt_search     = 0.  !< shared memory: the matcher; distributed: scheduling and search
-    real(timer_int_kind)    :: rt_merge      = 0.  !< merging the partitions' alignment documents
-    real(timer_int_kind)    :: rt_cavg       = 0.  !< distributed class-average assembly
-    real(timer_int_kind)    :: rt_proj_io    = 0.  !< the master's project segment writes and rereads
-    real(timer_int_kind)    :: rt_conv       = 0.  !< convergence
-    real(timer_int_kind)    :: rt_star       = 0.  !< the cls2D star file
-    real(timer_int_kind)    :: rt_jpeg       = 0.  !< the class-average JPEG
+    real(timer_int_kind)    :: rt_setup      = 0. !< job description, stale artifacts, the carried-sums check
+    real(timer_int_kind)    :: rt_prestep    = 0. !< the master's sample draw (the probabilistic modes)
+    real(timer_int_kind)    :: rt_search     = 0. !< shared memory: the matcher; distributed: scheduling and search
+    real(timer_int_kind)    :: rt_merge      = 0. !< merging the partitions' alignment documents
+    real(timer_int_kind)    :: rt_cavg       = 0. !< distributed class-average assembly
+    real(timer_int_kind)    :: rt_proj_io    = 0. !< the master's project segment writes and rereads
+    real(timer_int_kind)    :: rt_conv       = 0. !< convergence
+    real(timer_int_kind)    :: rt_star       = 0. !< the cls2D star file
+    real(timer_int_kind)    :: rt_jpeg       = 0. !< the class-average JPEG
     ! the canonical sigma2 store this iteration updated, and the rows its update replaced
-    integer                 :: sigma2_nptcls        = 0
-    integer                 :: sigma2_nshells       = 0
-    integer(int64)          :: sigma2_nbytes        = 0_int64
-    integer                 :: sigma2_nrows_updated = 0
+    integer        :: sigma2_nptcls        = 0
+    integer        :: sigma2_nshells       = 0
+    integer(int64) :: sigma2_nbytes        = 0_int64
+    integer        :: sigma2_nrows_updated = 0
 end type refine2D_bench_state
 
 type, extends(refine2D_strategy) :: refine2D_inmem_strategy
@@ -143,7 +143,7 @@ contains
 
     !> Strategy selection based on command-line shape.
     function create_refine2D_strategy(cline) result(strategy)
-        class(cmdline),           intent(in)  :: cline
+        class(cmdline), intent(in) :: cline
         class(refine2D_strategy), allocatable :: strategy
         if( cline%defined('nparts') .and. (.not.cline%defined('part')) )then
             allocate(refine2D_distr_strategy :: strategy)
@@ -348,12 +348,12 @@ contains
         type(builder),                  intent(inout) :: build
         type(cmdline),                  intent(inout) :: cline
         logical,                        intent(out)   :: converged
+        integer, allocatable :: pinds_smpl(:)
         integer      :: nthr_here, nthr_glob_here
         type(string) :: update_frac_req
-        integer, allocatable :: pinds_smpl(:)
-        real    :: frac_srch_space
-        integer :: nptcls_smpl
-        logical :: l_full_update, l_update_frac_key
+        real         :: frac_srch_space
+        integer      :: nptcls_smpl
+        logical      :: l_full_update, l_update_frac_key
         if( L_BENCH_GLOB )then
             self%bench    = refine2D_bench_state()
             self%bench%t_tot = tic()
@@ -547,7 +547,7 @@ contains
         type(builder),    intent(inout) :: build
         type(cmdline),    intent(inout) :: cline
         logical,          intent(in)    :: l_frac
-        real,             allocatable   :: states(:)
+        real, allocatable :: states(:)
         if( trim(params%restore_cavgs) /= 'yes' ) return
         if( cline%defined('which_iter') )then
             params%refs      = refine2D_cavgs_fname(params%which_iter, MRC_EXT)

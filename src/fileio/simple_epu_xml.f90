@@ -35,7 +35,7 @@ contains
 
     !> the whole file as one string
     logical function read_text( fname, txt )
-        character(len=*), intent(in)               :: fname
+        character(len=*),              intent(in)  :: fname
         character(len=:), allocatable, intent(out) :: txt
         integer :: funit, fsize, ios
         read_text = .false.
@@ -52,9 +52,9 @@ contains
 
     !> the text between the first <name> (or <name attributes>) start tag of txt and the next </name>
     logical function element_content( txt, name, content )
-        character(len=*), intent(in)               :: txt, name
+        character(len=*),              intent(in)  :: txt, name
         character(len=:), allocatable, intent(out) :: content
-        character(len=*), parameter                :: AFTER_NAME = '>/ '//achar(9)//achar(10)//achar(13)
+        character(len=*), parameter :: AFTER_NAME = '>/ '//achar(9)//achar(10)//achar(13)
         integer :: from, start, past_name, gt, endtag
         element_content = .false.
         from = 1

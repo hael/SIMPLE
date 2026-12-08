@@ -29,18 +29,18 @@ type flex_cls_kernel
     private
     integer                  :: n      = 0, nk = 0, nn = 0, nsig = 0, nrep = 0, ncv = 0
     real(dp)                 :: tau_cv = -1.d0, tau = -1.d0, zscore = 0.d0, overlap = 0.d0
-    logical                  :: l_pre  = .false.         !< the representatives are pre-images (else the class mean)
+    logical                  :: l_pre  = .false.       !< the representatives are pre-images (else the class mean)
     logical                  :: exists = .false.
-    real(dp),    allocatable :: cv(:), cv_rank(:)        !< CV error per bandwidth at the chosen rank; best per rank
-    logical,     allocatable :: info(:)                  !< (n) the members with a latent
-    real(dp),    allocatable :: cov(:,:,:), snz(:,:,:)   !< full-model latent covariance and nuisance-latent block
-    real(dp),    allocatable :: wsig(:,:)                !< (nk,nsig) the chosen directions, zr = z wsig
-    real(dp),    allocatable :: zr(:,:), covr(:,:,:)     !< latents and covariances in them
-    real(dp),    allocatable :: covc(:,:)                !< a pre-image centre's covariance, the members' mean
-    integer,     allocatable :: fitidx(:)                !< the model's band, basis and nuisance columns (the Stein term)
+    real(dp), allocatable    :: cv(:), cv_rank(:)      !< CV error per bandwidth at the chosen rank; best per rank
+    logical, allocatable     :: info(:)                !< (n) the members with a latent
+    real(dp), allocatable    :: cov(:,:,:), snz(:,:,:) !< full-model latent covariance and nuisance-latent block
+    real(dp), allocatable    :: wsig(:,:)              !< (nk,nsig) the chosen directions, zr = z wsig
+    real(dp), allocatable    :: zr(:,:), covr(:,:,:)   !< latents and covariances in them
+    real(dp), allocatable    :: covc(:,:)              !< a pre-image centre's covariance, the members' mean
+    integer, allocatable     :: fitidx(:)              !< the model's band, basis and nuisance columns (the Stein term)
     complex(dp), allocatable :: basis(:,:), nuisance(:,:)
-    integer,     allocatable :: imem(:), lab(:)          !< (nrep) whose pre-image; (n) hard labels
-    real(dp),    allocatable :: kw(:,:)                  !< (n,nrep) weights, a representative's largest 1
+    integer, allocatable     :: imem(:), lab(:)        !< (nrep) whose pre-image; (n) hard labels
+    real(dp), allocatable    :: kw(:,:)                !< (n,nrep) weights, a representative's largest 1
   contains
     procedure :: new
     procedure :: select
@@ -80,11 +80,11 @@ contains
         real(sp),               intent(in)    :: c(:,:), w(:,:) !< (ncoeff,nptcls) CTF, inverse noise variance
         real(sp),               intent(in)    :: wq(:)          !< (ncoeff) half-plane quadrature weight
         integer,                intent(in)    :: hidx(:), kidx(:), seed
-        type(flex_cls_model) :: moda, modb
         real(dp), allocatable :: z(:,:), wall(:,:)
         logical,  allocatable :: fitmask(:), seta(:), setb(:)
-        integer :: ncoeff, kcv
-        logical :: ok
+        type(flex_cls_model) :: moda, modb
+        integer              :: ncoeff, kcv
+        logical              :: ok
         call self%kill
         if( .not. model%exists ) THROW_HARD('flex_cls_kernel%new: no model')
         ncoeff  = size(y,1)
@@ -127,10 +127,10 @@ contains
     subroutine select( self, nsub, minpop )
         class(flex_cls_kernel), intent(inout) :: self
         integer,                intent(in)    :: nsub, minpop
-        real(dp),               allocatable   :: prec(:,:,:), logdet(:), kc(:,:), ne(:), kn(:), lmax(:), sc(:), cover(:), gain(:)
-        real(dp),               allocatable   :: lw(:,:)
-        integer,                allocatable   :: cinds(:), pick(:)
-        logical,                allocatable   :: okp(:), l_tier(:), l_used(:), okl(:)
+        real(dp), allocatable :: prec(:,:,:), logdet(:), kc(:,:), ne(:), kn(:), lmax(:), sc(:), cover(:), gain(:)
+        real(dp), allocatable :: lw(:,:)
+        integer,  allocatable :: cinds(:), pick(:)
+        logical,  allocatable :: okp(:), l_tier(:), l_used(:), okl(:)
         real(dp) :: lwj(self%n), d(max(self%nsig,1)), lwmax
         integer  :: n, nc, ntake, t, i, j, r
         if( .not. self%exists ) THROW_HARD('flex_cls_kernel%select: no kernel')
@@ -226,8 +226,8 @@ contains
         real(sp),               intent(in)  :: c(:,:), w(:,:)
         logical,                intent(in)  :: members(:)
         complex(sp),            intent(out) :: avg(:)
-        real(dp),               allocatable :: lw(:,:), wts(:)
-        logical,                allocatable :: okl(:)
+        real(dp), allocatable :: lw(:,:), wts(:)
+        logical,  allocatable :: okl(:)
         real(dp) :: cen(max(self%nsig,1)), lwmax
         if( i < 1 .or. i > self%n ) THROW_HARD('flex_cls_kernel%preimage: member index')
         allocate(wts(self%n), source=1.d0)
@@ -245,16 +245,16 @@ contains
 
     !> every member's hard label
     function labels( self ) result( lab )
-        class(flex_cls_kernel), intent(in)  :: self
-        integer,                allocatable :: lab(:)
+        class(flex_cls_kernel), intent(in) :: self
+        integer, allocatable :: lab(:)
         lab = self%lab
     end function labels
 
     !> Kish effective population of representative irep's weights, over the members in sel when present
     real(dp) function neff( self, irep, sel )
-        class(flex_cls_kernel), intent(in)           :: self
-        integer,                intent(in)           :: irep
-        logical,                optional, intent(in) :: sel(:)
+        class(flex_cls_kernel), intent(in) :: self
+        integer,                intent(in) :: irep
+        logical, optional,      intent(in) :: sel(:)
         if( present(sel) )then
             neff = kish_ess(pack(self%kw(:,irep), sel))
         else
@@ -333,11 +333,11 @@ contains
         complex(sp),            intent(in)    :: y(:,:)
         real(sp),               intent(in)    :: c(:,:), w(:,:), wq(:)
         logical,                intent(in)    :: seta(:), setb(:)
-        real(dp),               allocatable   :: za(:,:), cova(:,:,:), zb(:,:), covb(:,:,:), wa(:,:), wb(:,:), zra(:,:), covra(:,:,:)
-        real(dp),               allocatable   :: zrb(:,:), covrb(:,:,:), erra(:,:), errb(:,:), err(:,:), errbest(:,:), emean(:), cvr(:)
-        real(dp),               allocatable   :: g(:)
-        logical,                allocatable   :: infa(:), infb(:)
-        integer,                allocatable   :: vinds(:)
+        real(dp), allocatable :: za(:,:), cova(:,:,:), zb(:,:), covb(:,:,:), wa(:,:), wb(:,:), zra(:,:), covra(:,:,:)
+        real(dp), allocatable :: zrb(:,:), covrb(:,:,:), erra(:,:), errb(:,:), err(:,:), errbest(:,:), emean(:), cvr(:)
+        real(dp), allocatable :: g(:)
+        logical,  allocatable :: infa(:), infb(:)
+        integer,  allocatable :: vinds(:)
         real(dp) :: wnorm, best, gmean, gsd
         integer  :: n, nv, ntau, ir, r, itau, i
         logical  :: oka, okb
@@ -389,11 +389,11 @@ contains
     !> log N(zr_j; cen_l, covr_j + covc + tau^2 I) of every member for the locations cen, the constant dropped;
     !! ok is false for a member without a latent or a positive-definite kernel covariance
     subroutine logweights( self, cen, lw, ok )
-        class(flex_cls_kernel), intent(in)               :: self
-        real(dp),               intent(in)               :: cen(:,:) !< (nsig,nloc)
-        real(dp),               intent(out)              :: lw(:,:)  !< (n,nloc)
-        logical,                allocatable, intent(out) :: ok(:)
-        real(dp),               allocatable              :: prec(:,:,:), logdet(:)
+        class(flex_cls_kernel), intent(in)  :: self
+        real(dp),               intent(in)  :: cen(:,:) !< (nsig,nloc)
+        real(dp),               intent(out) :: lw(:,:)  !< (n,nloc)
+        logical, allocatable,   intent(out) :: ok(:)
+        real(dp), allocatable :: prec(:,:,:), logdet(:)
         real(dp) :: d(self%nsig)
         integer  :: j, l
         allocate(prec(self%nsig,self%nsig,self%n), logdet(self%n))
@@ -422,10 +422,10 @@ contains
         logical,                intent(in)  :: members(:)
         complex(sp),            intent(out) :: avg(:)
         logical,                intent(in)  :: l_stein
-        integer,                parameter   :: CHUNK = 2048
-        real(dp),               allocatable :: wk(:), ga(:,:), gb(:,:), prec(:,:,:), logdet(:), sa(:), sb(:)
-        logical,                allocatable :: okp(:)
-        complex(dp),            allocatable :: num(:)
+        integer,     parameter   :: CHUNK = 2048
+        real(dp),    allocatable :: wk(:), ga(:,:), gb(:,:), prec(:,:,:), logdet(:), sa(:), sb(:)
+        logical,     allocatable :: okp(:)
+        complex(dp), allocatable :: num(:)
         real(dp) :: den, cw, g(self%nk)
         integer  :: ncoeff, n, nk, nn, ic, j0, j1, i, j, jj
         ncoeff = size(y,1)
@@ -493,15 +493,15 @@ contains
     !> every member's ML latent under a model (no latent prior, the nuisance profiled out), its covariance and the
     !! nuisance-latent block of the inverse; info is false where the joint system is not positive definite
     subroutine ml_latents( model, y, c, w, wq, z, cov, info, snz )
-        type(flex_cls_model), intent(in)               :: model
-        complex(sp),          intent(in)               :: y(:,:)
-        real(sp),             intent(in)               :: c(:,:), w(:,:), wq(:)
-        real(dp),             intent(out)              :: z(:,:)     !< (nptcls,ncomp)
-        real(dp),             intent(out)              :: cov(:,:,:) !< (ncomp,ncomp,nptcls)
-        logical,              allocatable, intent(out) :: info(:)    !< (nptcls)
-        real(dp),             optional, intent(out)    :: snz(:,:,:) !< (nnuis,ncomp,nptcls)
-        real(dp),             allocatable              :: A(:,:), S(:,:), b(:)
-        complex(dp),          allocatable              :: col(:)
+        type(flex_cls_model), intent(in)  :: model
+        complex(sp),          intent(in)  :: y(:,:)
+        real(sp),             intent(in)  :: c(:,:), w(:,:), wq(:)
+        real(dp),             intent(out) :: z(:,:)     !< (nptcls,ncomp)
+        real(dp),             intent(out) :: cov(:,:,:) !< (ncomp,ncomp,nptcls)
+        logical, allocatable, intent(out) :: info(:)    !< (nptcls)
+        real(dp), optional,   intent(out) :: snz(:,:,:) !< (nnuis,ncomp,nptcls)
+        real(dp),    allocatable :: A(:,:), S(:,:), b(:)
+        complex(dp), allocatable :: col(:)
         complex(dp) :: res
         real(dp)    :: wc, cc, ridge_abs
         integer     :: nptcls, nk, nt, i, jj, j, q, r
@@ -568,11 +568,11 @@ contains
     !> the latent directions by scatter over noise: generalised eigenvectors of the informative members' latent
     !! scatter against their mean covariance, normalised to whiten it, by decreasing eigenvalue
     subroutine signal_space( z, cov, info, wall, ok )
-        real(dp), intent(in)               :: z(:,:), cov(:,:,:)
-        logical,  intent(in)               :: info(:)
+        real(dp),              intent(in)  :: z(:,:), cov(:,:,:)
+        logical,               intent(in)  :: info(:)
         real(dp), allocatable, intent(out) :: wall(:,:) !< (k,k) the directions, by column
-        logical,  intent(out)              :: ok
-        real(dp), allocatable              :: cbar(:,:), scat(:,:), l(:,:), linv(:,:), m(:,:), v(:,:), d(:), zbar(:), e(:)
+        logical,               intent(out) :: ok
+        real(dp), allocatable :: cbar(:,:), scat(:,:), l(:,:), linv(:,:), m(:,:), v(:,:), d(:), zbar(:), e(:)
         integer :: k, j, q, nrot, ninfo
         k     = size(z,2)
         ninfo = count(info)
@@ -609,7 +609,7 @@ contains
 
     !> the latents and their covariances in the directions wsig
     subroutine project( z, cov, wsig, zr, covr )
-        real(dp), intent(in)               :: z(:,:), cov(:,:,:), wsig(:,:)
+        real(dp),              intent(in)  :: z(:,:), cov(:,:,:), wsig(:,:)
         real(dp), allocatable, intent(out) :: zr(:,:), covr(:,:,:)
         integer :: j
         zr = matmul(z, wsig)
@@ -632,10 +632,10 @@ contains
         integer,     intent(in)  :: vinds(:)
         real(dp),    intent(out) :: err(:,:) !< (size(vinds),size(TAUS))
         logical,     intent(in)  :: l_mean
-        real(dp),    allocatable :: are(:,:), aim(:,:), aden(:,:), eps(:), prec(:,:,:), logdet(:), lw(:), kw(:)
-        real(dp),    allocatable :: nre(:), nim(:), nden(:), covbar(:,:)
-        integer,     allocatable :: qidx(:)
-        logical,     allocatable :: okp(:)
+        real(dp), allocatable :: are(:,:), aim(:,:), aden(:,:), eps(:), prec(:,:,:), logdet(:), lw(:), kw(:)
+        real(dp), allocatable :: nre(:), nim(:), nden(:), covbar(:,:)
+        integer,  allocatable :: qidx(:)
+        logical,  allocatable :: okp(:)
         real(dp)    :: d(size(zs,2)), tau, lwmax, e
         complex(dp) :: xhat
         integer     :: n, nq, qq, q, j, t, i, itau
@@ -718,9 +718,9 @@ contains
 
     !> (cov_j + add + tau^2 I)^-1 and its log determinant for every member; ok is false where not positive definite
     subroutine precisions( cov, tau, add, prec, logdet, ok )
-        real(dp), intent(in)               :: cov(:,:,:), tau, add(:,:)
-        real(dp), intent(out)              :: prec(:,:,:), logdet(:)
-        logical,  allocatable, intent(out) :: ok(:)
+        real(dp),             intent(in)  :: cov(:,:,:), tau, add(:,:)
+        real(dp),             intent(out) :: prec(:,:,:), logdet(:)
+        logical, allocatable, intent(out) :: ok(:)
         real(dp) :: m(size(cov,1),size(cov,1))
         integer  :: j, p, k
         k = size(cov,1)

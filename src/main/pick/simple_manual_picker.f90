@@ -11,8 +11,8 @@ public :: manual_picker
 type :: manual_picker
     private
     real(dp), allocatable :: centres(:,:)
-    integer :: dims(2) = 0, box = 0, selected = 0
-    real(dp) :: scale = 1._dp, origin(2) = 0._dp
+    integer               :: dims(2) = 0, box = 0, selected = 0
+    real(dp)              :: scale = 1._dp, origin(2) = 0._dp
   contains
     procedure :: new
     procedure :: kill
@@ -83,8 +83,8 @@ contains
     end subroutine set_box
 
     function get_centres( self ) result( xy )
-        class(manual_picker), intent(in)  :: self
-        real(dp),             allocatable :: xy(:,:)
+        class(manual_picker), intent(in) :: self
+        real(dp), allocatable :: xy(:,:)
         xy = self%centres
     end function get_centres
 
@@ -92,8 +92,8 @@ contains
     subroutine click( self, xy )
         class(manual_picker), intent(inout) :: self
         real(dp),             intent(in)    :: xy(2)
-        integer :: i, n
         real(dp), allocatable :: grown(:,:)
+        integer :: i, n
         if( .not. all(ieee_is_finite(xy)) ) return
         if( any(xy < 0._dp) .or. any(xy > real(self%dims,dp)) ) return
         do i = self%count_boxes(),1,-1

@@ -22,12 +22,12 @@ contains
 
     !> Owns one project read and mic-segment write; original frame inputs are read-only.
     subroutine tseries_prep4tracking_exec( params )
-        class(parameters), intent(in)  :: params
-        real,              parameter   :: SMPD_TARGET = 1.0
-        integer,           parameter   :: GRPFREQ     = 10, NFRAMESGRP = 5, BATCHSZ = 100
-        character(len=*),  parameter   :: FILT_DIR    = 'filtered/'
-        type(string),      allocatable :: framenames(:)
-        type(image),       allocatable :: frames(:), frames_sc(:), denoised_frames_sc(:)
+        class(parameters), intent(in) :: params
+        real,             parameter   :: SMPD_TARGET = 1.0
+        integer,          parameter   :: GRPFREQ     = 10, NFRAMESGRP = 5, BATCHSZ = 100
+        character(len=*), parameter   :: FILT_DIR    = 'filtered/'
+        type(string),     allocatable :: framenames(:)
+        type(image),      allocatable :: frames(:), frames_sc(:), denoised_frames_sc(:)
         type(string)     :: fname
         type(image)      :: avgimg, global_avgimg
         type(sp_project) :: spproj

@@ -90,15 +90,19 @@ contains
         use simple_eul_prob_tab_utils,      only: disk_radius_px
         class(commander_validate_class_student), intent(inout) :: self
         class(cmdline),                          intent(inout) :: cline
-        integer,                                 parameter     :: NPHASES              = 9                           !< the validation's timed phases
-        integer,                                 parameter     :: NARM                 = 6                           !< arm_stats' reads
-        integer,                                 parameter     :: NALN                 = 6                           !< aln_stats' reads
-        character(len=*),                        parameter     :: PHASE_NAMES(NPHASES) = [character(len=48) :: &
+        integer,          parameter   :: NPHASES              = 9                           !< the validation's timed phases
+        integer,          parameter   :: NARM                 = 6                           !< arm_stats' reads
+        integer,          parameter   :: NALN                 = 6                           !< aln_stats' reads
+        character(len=*), parameter   :: PHASE_NAMES(NPHASES) = [character(len=48) :: &
             &'Drawing the training set', 'Teacher: solve2D on the training set', &
             &'Training the student (learn_class_student)', 'Prediction and alignment (predict_classes)', &
             &'Reference: the physical posterior''s best class', 'Class averages of the student''s alignment', &
             &'Statistics', 'Project copies and bookkeeping', 'Prediction at the reference''s shifts (details)']
-        integer,                                 parameter     :: PHASE_ORDER(NPHASES) = [1, 2, 3, 4, 5, 9, 6, 7, 8] !< the run's order
+        integer,          parameter   :: PHASE_ORDER(NPHASES) = [1, 2, 3, 4, 5, 9, 6, 7, 8] !< the run's order
+        integer,          allocatable :: pinds(:), cls_s(:), cls_d(:), ncand(:), route(:), cands(:,:)
+        integer,          allocatable :: cls_i(:), ncand_i(:), route_i(:), cands_i(:,:)
+        logical,          allocatable :: active(:), train(:), unseen(:)
+        real,             allocatable :: sh_s(:,:), sh_d(:,:), e3_s(:), e3_d(:)
         type(commander_solve2D)             :: xsolve2D
         type(commander_make_cavgs)          :: xmkcavgs
         type(commander_learn_class_student) :: xlearn
@@ -108,15 +112,11 @@ contains
         type(cmdline)                       :: cline_entry, cl
         type(ran_tabu)                      :: rt
         type(string)                        :: edir, result_proj, cavgs, sigma2_abs, model_abs, fname, dense_cavgs, student_cavgs
-        integer, allocatable :: pinds(:), cls_s(:), cls_d(:), ncand(:), route(:), cands(:,:)
-        integer, allocatable :: cls_i(:), ncand_i(:), route_i(:), cands_i(:,:)
-        logical, allocatable :: active(:), train(:), unseen(:)
-        real,    allocatable :: sh_s(:,:), sh_d(:,:), e3_s(:), e3_d(:)
-        real(timer_int_kind)    :: rt_ph(NPHASES), rt_all
-        integer(timer_int_kind) :: t0, t_all
-        real                    :: smpd_cavgs, t_pred, t_aln
-        integer                 :: nptcls, nactive, ntrain, nunseen, ncls_t, i, funit, dunit, io_stat
-        logical                 :: l_sigma2, l_times
+        real(timer_int_kind)                :: rt_ph(NPHASES), rt_all
+        integer(timer_int_kind)             :: t0, t_all
+        real                                :: smpd_cavgs, t_pred, t_aln
+        integer                             :: nptcls, nactive, ntrain, nunseen, ncls_t, i, funit, dunit, io_stat
+        logical                             :: l_sigma2, l_times
         t_all = tic()
         rt_ph = 0.
         ! ---- the command line: an execution directory, the training sample's size, the classes
@@ -435,8 +435,8 @@ contains
         !! log; the diagnostics to unit ud (doc/algorithms/class_student.md, section Validation)
         subroutine report_statistics( u, ud )
             use simple_class_student, only: class_student
-            integer,           intent(in) :: u, ud
-            character(len=96), parameter  :: RULE = repeat('-', 96)
+            integer, intent(in) :: u, ud
+            character(len=96), parameter :: RULE = repeat('-', 96)
             type(class_student) :: stu
             real                :: thr, target, hs, hr, cost_p, cost_a, cost_r, cost_d, rdisk, va(NARM), vi(NARM)
             real                :: av(NALN), frc(3,2), pick(2)
@@ -570,7 +570,7 @@ contains
 
         !> a goal's verdict
         function met( l_met ) result( str )
-            logical,          intent(in)  :: l_met
+            logical, intent(in) :: l_met
             character(len=:), allocatable :: str
             str = 'NOT MET'
             if( l_met ) str = 'met'
@@ -578,8 +578,8 @@ contains
 
         !> x with nd decimals (1 to 3) and its leading zero, without blanks (f0.d drops the zero)
         function r2s( x, nd ) result( str )
-            real,             intent(in)  :: x
-            integer,          intent(in)  :: nd
+            real,    intent(in) :: x
+            integer, intent(in) :: nd
             character(len=:), allocatable :: str
             character(len=32) :: buf
             select case(nd)
@@ -699,11 +699,11 @@ contains
             use simple_image, only: image
             real,    intent(out) :: frc_o(3,2)
             integer, intent(out) :: ncmp
+            real, allocatable :: corrs(:), res_k(:), r05(:,:), r05i(:,:), band(:,:)
             type(image)  :: t, a
             type(string) :: stks(2)
-            real, allocatable :: corrs(:), res_k(:), r05(:,:), r05i(:,:), band(:,:)
-            integer :: ldim(3), ldim_a(3), n, ic, k, nf, iside, ires
-            real    :: r0143, mskrad
+            integer      :: ldim(3), ldim_a(3), n, ic, k, nf, iside, ires
+            real         :: r0143, mskrad
             frc_o = -1.
             ncmp  = 0
             stks  = [student_cavgs, dense_cavgs]

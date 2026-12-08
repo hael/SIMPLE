@@ -33,11 +33,11 @@ contains
     !> Interaction constant sigma (rad / (V A)) at kv: the phase a potential of one volt imparts
     !! over one angstrom, 2 pi m e lambda / h^2 with the relativistic mass (Kirkland, eq. 5.6)
     elemental real function electron_interaction_constant( kv ) result( sigma )
-        real,         intent(in) :: kv
-        real(kind=8), parameter  :: PLANCK            = 6.62607015d-34
-        real(kind=8), parameter  :: ELECTRON_MASS     = 9.1093837139d-31
-        real(kind=8), parameter  :: ELEMENTARY_CHARGE = 1.602176634d-19
-        real(kind=8), parameter  :: LIGHT_SPEED       = 2.99792458d8
+        real, intent(in) :: kv
+        real(kind=8), parameter :: PLANCK            = 6.62607015d-34
+        real(kind=8), parameter :: ELECTRON_MASS     = 9.1093837139d-31
+        real(kind=8), parameter :: ELEMENTARY_CHARGE = 1.602176634d-19
+        real(kind=8), parameter :: LIGHT_SPEED       = 2.99792458d8
         real(kind=8) :: voltage, wavelength_m, relativistic_mass
         voltage           = 1000.0d0 * real(kv, kind=8)
         wavelength_m      = 1.0d-10 * real(electron_wavelength(kv), kind=8)

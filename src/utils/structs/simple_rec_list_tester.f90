@@ -40,9 +40,9 @@ contains
     ! Push_back + at() + polymorphic safety
     !----------------------------------------------------------
     subroutine test_push_back_and_at()
+        class(rec), allocatable :: r
         type(rec_list)    :: lst
         type(project_rec) :: pr
-        class(rec), allocatable :: r
         write(*,'(A)') 'test_push_back_and_at'
         pr%id = 11
         pr%projname = string("alpha")
@@ -85,9 +85,9 @@ contains
     ! replace_at()
     !----------------------------------------------------------
     subroutine test_replace_at()
+        class(rec), allocatable :: r
         type(rec_list)    :: lst
         type(project_rec) :: pr1, pr2
-        class(rec), allocatable :: r
         write(*,'(A)') 'test_replace_at'
         pr1%id = 10
         pr2%id = 20
@@ -106,10 +106,10 @@ contains
     ! Iterator-based replacement
     !----------------------------------------------------------
     subroutine test_iterator_replace()
+        class(rec), allocatable :: r
         type(rec_list)     :: lst
         type(process_rec)  :: p1, p2
         type(rec_iterator) :: it
-        class(rec), allocatable :: r
         write(*,'(A)') 'test_iterator_replace'
         p1%id = 100
         p2%id = 200
@@ -126,9 +126,9 @@ contains
     end subroutine test_iterator_replace
 
     subroutine test_included_mask()
+        logical, allocatable :: m(:), m2(:)
         type(rec_list)    :: lst, lst2
         type(project_rec) :: r(3)
-        logical, allocatable :: m(:), m2(:)
         write(*,'(A)') 'test_included_mask'
         m = lst%get_included_flags()
         call assert_true(size(m)==0,  'included() logical array empty size correct')
@@ -149,9 +149,9 @@ contains
     end subroutine test_included_mask
 
     subroutine test_flag_included()
+        logical, allocatable :: m(:)
         type(rec_list)    :: lst
         type(project_rec) :: r(3)
-        logical, allocatable :: m(:)
         write(*,'(A)') 'test_flag_included'
         r(1)%included=.false.; r(2)%included=.false.; r(3)%included=.false.
         call lst%push_back(r(1))

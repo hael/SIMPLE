@@ -127,9 +127,9 @@ contains
     !> The particle's copies at every distinct shift of map imap's lattice into the calling thread's work: the origin's
     !! the memoised terms, the others memoize_shifted_ptcl's, each kept on the band's rows
     module subroutine shiftrows_copies( self, imap, iptcl )
-        class(polarft_calc),  target, intent(inout) :: self
-        integer,              intent(in)            :: imap, iptcl
-        type(shiftrows_work), pointer               :: wk
+        class(polarft_calc), target, intent(inout) :: self
+        integer,                     intent(in)    :: imap, iptcl
+        type(shiftrows_work), pointer :: wk
         real(dp) :: t0
         integer  :: ithr, i, j, m, nkb, n1
         call check_shiftrows(self, imap)
@@ -163,13 +163,13 @@ contains
     !! imap's (shift, rotation) cells under the prior prior_w (irot, xy in the reference's frame at irot as shiftmap_shift
     !! gives a cell's, loss) and the shift's width at temp_phys; a pair's values depend on its column, not its neighbours
     module subroutine shiftrows_screen( self, imap, iptcl, nr, irefs, temp, prior_w, temp_phys, irot, xy, loss, sdev )
-        class(polarft_calc),  target, intent(inout) :: self
-        integer,              intent(in)            :: imap, iptcl, nr
-        integer,              intent(in)            :: irefs(nr)
-        real(dp),             intent(in)            :: temp, prior_w, temp_phys
-        integer,              intent(out)           :: irot(nr)
-        real(sp),             intent(out)           :: xy(2,nr), loss(nr), sdev(nr)
-        type(shiftrows_work), pointer               :: wk
+        class(polarft_calc), target, intent(inout) :: self
+        integer,                     intent(in)    :: imap, iptcl, nr
+        integer,                     intent(in)    :: irefs(nr)
+        real(dp),                    intent(in)    :: temp, prior_w, temp_phys
+        integer,                     intent(out)   :: irot(nr)
+        real(sp),                    intent(out)   :: xy(2,nr), loss(nr), sdev(nr)
+        type(shiftrows_work), pointer :: wk
         real(sp) :: rnorm
         real(dp) :: mw, mx, my
         integer  :: ithr, ieo, r0, nt, ir, m, r
@@ -215,12 +215,12 @@ contains
     !! every cell of map imap at those rotations against its copy's row (maxdiff the largest difference of the losses,
     !! ncells the cells compared, nrots_coin the rotations). Builds the pair's map and the particle's copies
     module subroutine shiftrows_agreement( self, imap, iref, iptcl, maxdiff, ncells, nrots_coin )
-        class(polarft_calc),  target, intent(inout) :: self
-        integer,              intent(in)            :: imap, iref, iptcl
-        real(dp),             intent(out)           :: maxdiff
-        integer,              intent(out)           :: ncells, nrots_coin
-        type(shiftrows_work), pointer               :: wk
-        real(sp),             allocatable           :: vals(:,:,:), rows(:,:)
+        class(polarft_calc), target, intent(inout) :: self
+        integer,                     intent(in)    :: imap, iref, iptcl
+        real(dp),                    intent(out)   :: maxdiff
+        integer,                     intent(out)   :: ncells, nrots_coin
+        type(shiftrows_work), pointer     :: wk
+        real(sp),             allocatable :: vals(:,:,:), rows(:,:)
         real(sp) :: rnorm, u(2), cellsh(2)
         integer  :: ithr, ieo, nalpha, nrho, p, ir, ia, m, mbest, c0, b, nb, icol
         maxdiff    = 0.d0
@@ -273,10 +273,10 @@ contains
     !> thread-seconds and counts over the calculator's lifetime: copies, products, transforms and reductions; copies
     !! made, rows reduced, pairs screened, and the pairs of each map
     module subroutine get_shiftrows_profile( self, times, counts, map_pairs )
-        class(polarft_calc), intent(in)            :: self
-        real(dp),            intent(out)           :: times(4)
-        integer(int64),      intent(out)           :: counts(3)
-        integer(int64),      optional, intent(out) :: map_pairs(NSHIFTMAPS)
+        class(polarft_calc),      intent(in)  :: self
+        real(dp),                 intent(out) :: times(4)
+        integer(int64),           intent(out) :: counts(3)
+        integer(int64), optional, intent(out) :: map_pairs(NSHIFTMAPS)
         integer(int64) :: tot(3+NSHIFTMAPS)
         times = 0.d0
         tot   = 0_int64
@@ -317,8 +317,8 @@ contains
     !> nt references' band terms gathered bin by bin into the thread's tile, zero columns past nt in its width
     subroutine gather_tile( self, imap, ithr, ieo, nt, irefs )
         class(polarft_calc), target, intent(inout) :: self
-        integer,             intent(in)            :: imap, ithr, ieo, nt
-        integer,             intent(in)            :: irefs(nt)
+        integer,                     intent(in)    :: imap, ithr, ieo, nt
+        integer,                     intent(in)    :: irefs(nt)
         integer :: j, ir, nkb, ncol
         nkb  = self%srgeom(imap)%nkb
         ncol = tile_width(nt)
@@ -337,7 +337,7 @@ contains
     !! product of every bin (PFTC_BLOCK_NB by the tile's width, the padding zero), then each copy's inverse transforms
     subroutine tile_rows( self, imap, ithr, c0, nb, nt )
         class(polarft_calc), target, intent(inout) :: self
-        integer,             intent(in)            :: imap, ithr, c0, nb, nt
+        integer,                     intent(in)    :: imap, ithr, c0, nb, nt
         real(dp) :: t0, t1
         integer  :: j, b, ir, icol, n1, n2kb, ncol
         n1   = self%pftsz + 1
@@ -372,10 +372,10 @@ contains
     !> one tile of nt pooled references: every row of the particle's copies reduced into each pair's accumulators
     subroutine rows_tile( self, imap, ithr, ieo, nt, irefs, rnorm, temp, prior_w, temp_phys )
         class(polarft_calc), target, intent(inout) :: self
-        integer,             intent(in)            :: imap, ithr, ieo, nt
-        integer,             intent(in)            :: irefs(nt)
-        real(sp),            intent(in)            :: rnorm
-        real(dp),            intent(in)            :: temp, prior_w, temp_phys
+        integer,                     intent(in)    :: imap, ithr, ieo, nt
+        integer,                     intent(in)    :: irefs(nt)
+        real(sp),                    intent(in)    :: rnorm
+        real(dp),                    intent(in)    :: temp, prior_w, temp_phys
         real(dp) :: t0, ct
         integer  :: c0, nb, b, m, ir, icol
         t0 = omp_get_wtime()

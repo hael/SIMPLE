@@ -17,18 +17,19 @@ contains
 
     subroutine merge_chunk_projfiles( chunk_fnames, folder, merged_proj, projname_out, write_proj, cavgs_out, &
             &cavgs_replace, update_classno )
-        class(string),     intent(in)           :: chunk_fnames(:) ! List of project files
-        class(string),     intent(in)           :: folder          ! output folder
-        class(sp_project), intent(inout)        :: merged_proj     ! output project, assumed to have compuational env info
-        class(string),     optional, intent(in) :: projname_out    ! name for output project file
-        logical,           optional, intent(in) :: write_proj      ! write project file
-        logical,           optional, intent(in) :: cavgs_replace   ! replace cavgs
-        logical,           optional, intent(in) :: update_classno  ! update the ptcl class numbers
-        class(string),     optional, intent(in) :: cavgs_out       ! name for output cls2D stack
-        type(sp_project),  allocatable          :: chunks(:)
-        type(string),      allocatable          :: chunks_sigma2_state(:)
-        real,              allocatable          :: states(:)
-        integer,           allocatable          :: clsmap(:)
+        class(string),           intent(in)    :: chunk_fnames(:) ! List of project files
+        class(string),           intent(in)    :: folder          ! output folder
+        class(sp_project),       intent(inout) :: merged_proj     ! output project, assumed to have compuational env info
+        class(string), optional, intent(in)    :: projname_out    ! name for output project file
+        logical, optional,       intent(in)    :: write_proj      ! write project file
+        logical, optional,       intent(in)    :: cavgs_replace   ! replace cavgs
+        logical, optional,       intent(in)    :: update_classno  ! update the ptcl class numbers
+        class(string), optional, intent(in)    :: cavgs_out       ! name for output cls2D stack
+        type(sp_project), allocatable :: chunks(:)
+        type(string),     allocatable :: chunks_sigma2_state(:)
+        real,             allocatable :: states(:)
+        integer,          allocatable :: clsmap(:)
+        logical,          allocatable :: chunks_have_canonical(:)
         type(class_frcs) :: frcs, frcs_chunk
         type(image)      :: img
         type(string)     :: projname, stkname, evenname, oddname, frc_fname, projfile_out, dir, cavgs
@@ -36,10 +37,9 @@ contains
         real             :: smpd
         integer          :: ldim(3), i, ic, icls, ncls, nchunks, nallmics, nallstks, nallptcls, ncls_tot, box4frc
         integer          :: fromp, fromp_glob, top, top_glob, j, iptcl_glob, nstks, nmics, nptcls, istk
-        logical, allocatable :: chunks_have_canonical(:)
-        logical :: l_write_proj, l_cavgs_replace, l_update_classno, l_merge_evenodd, l_merge_frcs
-        logical :: l_merge_canonical
-        logical :: frcs_initialised
+        logical          :: l_write_proj, l_cavgs_replace, l_update_classno, l_merge_evenodd, l_merge_frcs
+        logical          :: l_merge_canonical
+        logical          :: frcs_initialised
         l_write_proj     = .true.
         l_cavgs_replace  = .false.
         l_update_classno = .true.
@@ -250,13 +250,13 @@ contains
       contains
 
         subroutine concatenate_canonical_states
-            type(sigma2_state_header) :: source_header, target_header
-            type(string)              :: target_path, candidate_path
             logical, allocatable :: active(:)
             integer, allocatable :: eo_ids(:)
-            integer(int64)        :: layout_digest, generation
-            integer               :: irow, offset, status
-            character(len=STDLEN) :: message
+            type(sigma2_state_header) :: source_header, target_header
+            type(string)              :: target_path, candidate_path
+            integer(int64)            :: layout_digest, generation
+            integer                   :: irow, offset, status
+            character(len=STDLEN)     :: message
             generation = 1_int64
             offset = 0
             do irow = 1, nchunks
@@ -324,17 +324,17 @@ contains
         class(string),     intent(in)    :: chunk_fnames(:) ! List of project files
         class(string),     intent(in)    :: folder          ! output folder
         class(sp_project), intent(inout) :: merged_proj     ! output project, assumed to have compuational env info
-        type(sp_project),  allocatable   :: chunks(:)
-        real,              allocatable   :: states(:)
-        integer,           allocatable   :: clsmap(:)
+        type(sp_project), allocatable :: chunks(:)
+        real,             allocatable :: states(:)
+        integer,          allocatable :: clsmap(:)
+        logical,          allocatable :: chunks_have2D(:)
         type(class_frcs) :: frcs, frcs_chunk
         type(image)      :: img
         type(string)     :: projname, stkname, evenname, oddname, frc_fname, projfile_out, dir, cavgs
-        logical, allocatable :: chunks_have2D(:)
-        real    :: smpd
-        integer :: ldim(3), i, ic, icls, ncls, nchunks, nallmics, nallstks, nallptcls, ncls_tot, box4frc
-        integer :: fromp, fromp_glob, top, top_glob, j, iptcl_glob, nstks, nmics, nptcls, istk
-        logical :: l_merge_evenodd, l_merge_frcs, frcs_initialised
+        real             :: smpd
+        integer          :: ldim(3), i, ic, icls, ncls, nchunks, nallmics, nallstks, nallptcls, ncls_tot, box4frc
+        integer          :: fromp, fromp_glob, top, top_glob, j, iptcl_glob, nstks, nmics, nptcls, istk
+        logical          :: l_merge_evenodd, l_merge_frcs, frcs_initialised
         frcs_initialised = .false.
         nchunks = size(chunk_fnames)
         if( nchunks < 1 ) THROW_HARD('merge_chunk_projfiles requires at least one chunk project')
@@ -511,30 +511,30 @@ contains
     end subroutine merge_chunk_projfiles_without_sigma2
 
     subroutine merge_selected_project_files( project_fnames, projfile_out, merged_proj, write_proj )
-        class(string),     intent(in)           :: project_fnames(:) ! SIMPLE project files to merge
-        class(string),     intent(in)           :: projfile_out      ! output project file
-        class(sp_project), intent(inout)        :: merged_proj       ! output project
-        logical,           optional, intent(in) :: write_proj        ! write project file
-        real,              parameter            :: SMPD_TOL = 0.001
-        type(sp_project),  allocatable          :: projects(:)
-        type(string),      allocatable          :: project_sigma2_states(:)
-        type(string) :: projfile_abs, projdir, stage_dir, projfile_stage
+        class(string),     intent(in)    :: project_fnames(:) ! SIMPLE project files to merge
+        class(string),     intent(in)    :: projfile_out      ! output project file
+        class(sp_project), intent(inout) :: merged_proj       ! output project
+        logical, optional, intent(in)    :: write_proj        ! write project file
+        real,                  parameter   :: SMPD_TOL = 0.001
+        type(sp_project),      allocatable :: projects(:)
+        type(string),          allocatable :: project_sigma2_states(:)
         type(binoris_seginfo), allocatable :: seginfos(:), hint_infos(:)
         integer,               allocatable :: nmics(:), nstks(:), nptcl2Ds(:), nptcl3Ds(:), noptics(:)
         integer,               allocatable :: mic_offsets(:), stk_offsets(:), ptcl2D_offsets(:), ptcl3D_offsets(:)
         integer,               allocatable :: opt_offsets(:)
         integer,               allocatable :: src_ogid_maxs(:), ogid_offsets(:)
         integer,               allocatable :: seginds(:), hint_inds(:)
-        integer :: nprojs, iproj, imic, istk, iptcl, iopt, iseg, idir_dummy
-        integer :: imic_glob, istk_glob, iptcl2D_glob, iptcl3D_glob
-        integer :: iopt_glob
-        integer :: stk_offset, ptcl2D_offset, ptcl3D_offset
-        integer :: fromp, top, range_offset
-        integer :: ogid_offset, ogid_glob_max, ogid
-        logical, allocatable :: projects_have_canonical(:)
-        logical :: l_write_proj, l_has_mics, l_has_stks, l_has_ptcl2D, l_has_ptcl3D
-        logical :: l_has_optics, l_has_any_data
-        logical :: l_merge_canonical_sigma
+        logical,               allocatable :: projects_have_canonical(:)
+        type(string) :: projfile_abs, projdir, stage_dir, projfile_stage
+        integer      :: nprojs, iproj, imic, istk, iptcl, iopt, iseg, idir_dummy
+        integer      :: imic_glob, istk_glob, iptcl2D_glob, iptcl3D_glob
+        integer      :: iopt_glob
+        integer      :: stk_offset, ptcl2D_offset, ptcl3D_offset
+        integer      :: fromp, top, range_offset
+        integer      :: ogid_offset, ogid_glob_max, ogid
+        logical      :: l_write_proj, l_has_mics, l_has_stks, l_has_ptcl2D, l_has_ptcl3D
+        logical      :: l_has_optics, l_has_any_data
+        logical      :: l_merge_canonical_sigma
         nprojs = size(project_fnames)
         if( nprojs < 2 ) THROW_HARD('merge_selected_project_files requires at least two input projects')
         if( fname2format(projfile_out) /= 'O' )then
@@ -786,13 +786,13 @@ contains
 
             subroutine merge_selected_canonical_field( target_particles )
                 class(oris), intent(in) :: target_particles
-                type(sigma2_state_header) :: source_header, target_header
-                type(string)              :: target_dir, target_path, candidate_path
                 logical, allocatable :: active(:)
                 integer, allocatable :: eo_ids(:)
-                integer(int64)        :: layout_digest, generation
-                integer               :: ip, irow, offset, nrows, status
-                character(len=STDLEN) :: message
+                type(sigma2_state_header) :: source_header, target_header
+                type(string)              :: target_dir, target_path, candidate_path
+                integer(int64)            :: layout_digest, generation
+                integer                   :: ip, irow, offset, nrows, status
+                character(len=STDLEN)     :: message
                 nrows = target_particles%get_noris(consider_state=.false.)
                 generation = 1_int64
                 offset = 0
@@ -934,11 +934,11 @@ contains
                 class(sp_project), intent(inout) :: proj
                 integer,           intent(in)    :: iproj
                 character(len=*),  intent(in)    :: segment
-                integer,           parameter     :: NO_BAD = huge(1)
+                integer, parameter   :: NO_BAD = huge(1)
+                logical, allocatable :: stack_ctf(:)
                 integer :: iptcl, stkind, nptcls, nstks_here
                 integer :: bad_stkind_missing, bad_stkind_range
                 integer :: bad_dfx, bad_angast, bad_phshift
-                logical, allocatable :: stack_ctf(:)
                 nptcls = os%get_noris()
                 bad_phshift = NO_BAD
                 !$omp parallel do default(shared) private(iptcl) schedule(static) &
@@ -1273,15 +1273,15 @@ contains
     !! the particle records to the current width. With nerrors_out present, an
     !! unfixable project returns its error count instead of stopping.
     subroutine fix_project_file( projfile_in, projfile_out, nerrors_out )
-        class(string), intent(in)            :: projfile_in
-        type(string),  intent(out)           :: projfile_out
-        integer,       optional, intent(out) :: nerrors_out
-        type(sp_project) :: proj
+        class(string),     intent(in)  :: projfile_in
+        type(string),      intent(out) :: projfile_out
+        integer, optional, intent(out) :: nerrors_out
         character(len=:), allocatable :: errmsg
         integer,          allocatable :: stack_counts(:)
         logical,          allocatable :: derive_indstk(:)
-        integer :: nstks, nptcls_ref, nptcls2D, nptcls3D
-        integer :: nwarns, nerrors, nrepairs
+        type(sp_project) :: proj
+        integer          :: nstks, nptcls_ref, nptcls2D, nptcls3D
+        integer          :: nwarns, nerrors, nrepairs
         if( fname2format(projfile_in) /= 'O' )then
             THROW_HARD('fix_projfile requires a SIMPLE project file (*.simple)')
         endif
@@ -1384,7 +1384,7 @@ contains
                 class(oris),      intent(inout) :: os
                 character(len=*), intent(in)    :: segment
                 integer,          intent(in)    :: nptcls
-                integer,          allocatable   :: stkind_counts(:)
+                integer, allocatable :: stkind_counts(:)
                 integer :: istk, iptcl, stkind, fromp, top, nptcls_stk, total_counts, expected_fromp
                 integer :: count_from_range, count_from_nptcls, excess, trim_now
                 allocate(stkind_counts(nstks))
@@ -1625,12 +1625,12 @@ contains
     !> The routine validates every target in the selected scope before changing
     !> any project field. Paths must match old_root on a path-component boundary.
     subroutine remap_project_paths( proj, old_root, new_root, nremapped, scope, require_match )
-        class(sp_project), intent(inout)        :: proj
-        class(string),     intent(in)           :: old_root, new_root
-        integer,           intent(out)          :: nremapped
-        character(len=*),  optional, intent(in) :: scope
-        logical,           optional, intent(in) :: require_match
-        character(len=:),  allocatable          :: old_root_norm, new_root_norm
+        class(sp_project),          intent(inout) :: proj
+        class(string),              intent(in)    :: old_root, new_root
+        integer,                    intent(out)   :: nremapped
+        character(len=*), optional, intent(in)    :: scope
+        logical, optional,          intent(in)    :: require_match
+        character(len=:), allocatable :: old_root_norm, new_root_norm
         character(len=5) :: scope_here
         integer          :: nmatched, nmissing
         logical          :: require_match_here
@@ -1736,12 +1736,12 @@ contains
         end subroutine process_vol_fields
 
         subroutine process_field( os, segment, key, apply_changes, nfound, nbad, path_is_dir, required_imgkind )
-            class(oris),      intent(inout)        :: os
-            character(len=*), intent(in)           :: segment, key
-            logical,          intent(in)           :: apply_changes
-            integer,          intent(inout)        :: nfound, nbad
-            logical,          optional, intent(in) :: path_is_dir
-            character(len=*), optional, intent(in) :: required_imgkind
+            class(oris),                intent(inout) :: os
+            character(len=*),           intent(in)    :: segment, key
+            logical,                    intent(in)    :: apply_changes
+            integer,                    intent(inout) :: nfound, nbad
+            logical, optional,          intent(in)    :: path_is_dir
+            character(len=*), optional, intent(in)    :: required_imgkind
             type(string) :: path_old, path_new
             logical      :: matched, is_directory
             integer      :: i
@@ -1811,7 +1811,7 @@ contains
         end subroutine remap_one_path
 
         function normalize_root( path ) result( normalized )
-            character(len=*), intent(in)  :: path
+            character(len=*), intent(in) :: path
             character(len=:), allocatable :: normalized
             integer :: n
             normalized = normalize_separators(trim(adjustl(path)))
@@ -1824,7 +1824,7 @@ contains
         end function normalize_root
 
         function normalize_separators( path ) result( normalized )
-            character(len=*), intent(in)  :: path
+            character(len=*), intent(in) :: path
             character(len=:), allocatable :: normalized
             integer :: i
             normalized = trim(adjustl(path))

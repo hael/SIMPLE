@@ -70,7 +70,7 @@ contains
         use simple_sigma2_state_file, only: SIGMA2_STATE_COMMITTED
         use simple_sp_project,        only: sp_project
         use simple_syslib,            only: file_exists
-        class(string),     intent(in)  :: projfile
+        class(string), intent(in) :: projfile
         class(sp_project), allocatable :: spproj
         type(sigma2_state_header) :: header
         type(string)              :: state_path
@@ -117,12 +117,12 @@ contains
         type(builder),  intent(inout) :: build
         integer,        intent(inout) :: nptcls, nshells, nrows_updated
         integer(int64), intent(inout) :: nbytes
+        integer, allocatable :: rep_rows(:), smp_rows(:), rec_rows(:)
         type(sigma2_state_header) :: header
         type(string)              :: state_path
-        integer, allocatable :: rep_rows(:), smp_rows(:), rec_rows(:)
-        integer               :: status
-        logical               :: found
-        character(len=STDLEN) :: message
+        integer                   :: status
+        logical                   :: found
+        character(len=STDLEN)     :: message
         call build%spproj%get_sigma2_state_path(state_path, found)
         if( .not. found ) return
         call sigma2_state_read_header(state_path%to_char(), header, status, message)
@@ -175,17 +175,17 @@ contains
         !> the streaming commit: a fresh candidate assembled from the workers' ranges in one pass that
         !! also forms the global spectra, then published; the ranges are deleted only after publication
         subroutine consolidate_canonical
-            type(string) :: state_path, candidate_path
             type(string), allocatable :: range_paths(:)
+            logical,      allocatable :: scheduled(:), active(:)
+            integer,      allocatable :: eo_ids(:)
+            type(string)              :: state_path, candidate_path
             type(sigma2_state_header) :: header
-            logical, allocatable :: scheduled(:), active(:)
-            integer, allocatable :: eo_ids(:)
-            integer(int64)          :: next_gen
-            integer(timer_int_kind) :: t_assemble, t_publish, t_tot
-            real(timer_int_kind)    :: rt_assemble, rt_publish, rt_tot
-            integer                 :: ipart, iptcl, status
-            logical                 :: found
-            character(len=STDLEN)   :: message
+            integer(int64)            :: next_gen
+            integer(timer_int_kind)   :: t_assemble, t_publish, t_tot
+            real(timer_int_kind)      :: rt_assemble, rt_publish, rt_tot
+            integer                   :: ipart, iptcl, status
+            logical                   :: found
+            character(len=STDLEN)     :: message
             if( L_BENCH_GLOB ) t_tot = tic()
             call build%spproj%get_sigma2_state_path(state_path, found)
             if( .not. found ) THROW_HARD('particle project has no canonical sigma2 state path')

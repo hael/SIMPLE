@@ -50,16 +50,16 @@ end type s2d_delegate
 
 ! one window run, shared with the GTK handlers through their user data
 type :: s2d_window
-    type(cls2D_selection), pointer :: sel  => null()
-    type(stack_display),   pointer :: disp => null()
+    type(cls2D_selection), pointer :: sel     => null()
+    type(stack_display), pointer   :: disp    => null()
     character(len=:), allocatable  :: projname, projfile
-    type(s2d_delegate)        :: dlg
-    type(gtkui_image_grid)    :: grid
-    type(gtkui_display_panel) :: panel
-    type(c_ptr) :: window = c_null_ptr, path_label = c_null_ptr, footer = c_null_ptr, popover = c_null_ptr
-    type(c_ptr) :: radio(3) = c_null_ptr, btn_select = c_null_ptr, btn_deselect = c_null_ptr
-    integer     :: nfields = 0, fields(2) = 0
-    logical     :: syncing = .false.     ! radio buttons set from the model, not by the user
+    type(s2d_delegate)             :: dlg
+    type(gtkui_image_grid)         :: grid
+    type(gtkui_display_panel)      :: panel
+    type(c_ptr)                    :: window = c_null_ptr, path_label = c_null_ptr, footer = c_null_ptr, popover = c_null_ptr
+    type(c_ptr)                    :: radio(3) = c_null_ptr, btn_select = c_null_ptr, btn_deselect = c_null_ptr
+    integer                        :: nfields = 0, fields(2) = 0
+    logical                        :: syncing = .false. ! radio buttons set from the model, not by the user
 end type s2d_window
 
 contains
@@ -67,9 +67,9 @@ contains
     ! runs the window until it closes; the selection is written only by Save (or on closing, when asked)
     subroutine run_select2D_window( sel, disp, projname, projfile )
         type(cls2D_selection), target, intent(inout) :: sel
-        type(stack_display),   target, intent(inout) :: disp
-        character(len=*),      intent(in)            :: projname, projfile
-        type(s2d_window),      target                :: w
+        type(stack_display), target,   intent(inout) :: disp
+        character(len=*),              intent(in)    :: projname, projfile
+        type(s2d_window), target :: w
         integer :: status
         w%sel      => sel
         w%disp     => disp
@@ -93,10 +93,10 @@ contains
     ! ---- the window --------------------------------------------------------
 
     subroutine on_activate( app, data ) bind(c)
-        type(c_ptr),      value   :: app, data
-        type(s2d_window), pointer :: w
-        type(c_ptr) :: vbox, bar, button, foot, hint
+        type(c_ptr),      value       :: app, data
+        type(s2d_window), pointer     :: w
         character(len=:), allocatable :: modifier
+        type(c_ptr) :: vbox, bar, button, foot, hint
         call c_f_pointer(data, w)
         w%window = gtk_application_window_new(app)
         call gtk_window_set_default_size(w%window, 800_c_int, 600_c_int)
@@ -147,7 +147,7 @@ contains
     ! the popover: sort, select all/none and the display panel
     subroutine build_popover( w, data )
         type(s2d_window), target, intent(inout) :: w
-        type(c_ptr),      intent(in)            :: data
+        type(c_ptr),              intent(in)    :: data
         type(c_ptr) :: pg, label
         integer     :: k
         w%popover = gtk_popover_new(w%grid%get_area())
@@ -180,9 +180,9 @@ contains
 
     ! the popover at (x, y) of the grid, its controls set from the models; when it is already up it moves there
     subroutine show_popover( w, x, y )
-        type(s2d_window),   intent(inout) :: w
-        real(dp),           intent(in)    :: x, y
-        type(GdkRectangle), target        :: rect
+        type(s2d_window), intent(inout) :: w
+        real(dp),         intent(in)    :: x, y
+        type(GdkRectangle), target :: rect
         integer(kind=8) :: psel, ptot
         integer         :: nsel, nvis, k
         call w%sel%counts(nsel, nvis, psel, ptot)
@@ -206,9 +206,9 @@ contains
     ! footer counts and the window title (a leading * while the selection is not saved)
     subroutine update_status( w )
         type(s2d_window), intent(inout) :: w
+        character(len=:), allocatable :: title
         integer(kind=8) :: psel, ptot
         integer         :: nsel, nvis
-        character(len=:), allocatable :: title
         call w%sel%counts(nsel, nvis, psel, ptot)
         call gtk_label_set_text(w%footer, 'Selected: '//int2str(nsel)//'/'//int2str(nvis)//' classes  '//&
             &int2str_sep(psel)//'/'//int2str_sep(ptot)//' particles'//c_null_char)
@@ -220,10 +220,10 @@ contains
     ! ---- window handlers (user data: the s2d_window) -----------------------
 
     function on_delete( widget, event, data ) bind(c) result( keep_open )
-        type(c_ptr), value :: widget, event, data
-        integer(c_int) :: keep_open
+        type(c_ptr),      value   :: widget, event, data
         type(s2d_window), pointer :: w
-        type(string) :: saved
+        integer(c_int) :: keep_open
+        type(string)   :: saved
         call c_f_pointer(data, w)
         keep_open = FALSE
         if( .not. w%sel%is_dirty() ) return
@@ -253,9 +253,9 @@ contains
 
     ! Shift+F10 or the Menu key opens the popover at the grid's corner
     function on_window_key( widget, event, data ) bind(c) result( handled )
-        type(c_ptr), value :: widget, event, data
-        integer(c_int) :: handled
+        type(c_ptr),      value   :: widget, event, data
         type(s2d_window), pointer :: w
+        integer(c_int) :: handled
         integer(c_int) :: keyval
         call c_f_pointer(data, w)
         handled = FALSE
@@ -363,9 +363,9 @@ contains
 
     ! population and resolution; for item 0 the widest values the captions should fit
     subroutine s2d_caption( self, k, item, label, short, value )
-        class(s2d_delegate), intent(in)               :: self
-        integer,             intent(in)               :: k, item
-        character(len=:),    allocatable, intent(out) :: label, short, value
+        class(s2d_delegate),           intent(in)  :: self
+        integer,                       intent(in)  :: k, item
+        character(len=:), allocatable, intent(out) :: label, short, value
         real(dp) :: pop
         value = '-'
         select case( self%w%fields(k) )

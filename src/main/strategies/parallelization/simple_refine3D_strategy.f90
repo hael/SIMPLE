@@ -67,12 +67,12 @@ type :: refine3D_bench_state
     real(timer_int_kind)    :: rt_assemble   = 0.
     real(timer_int_kind)    :: rt_tot        = 0.
     ! the canonical sigma2 store this iteration updated, and the rows its update replaced
-    integer                 :: sigma2_nptcls        = 0
-    integer                 :: sigma2_nshells       = 0
-    integer(int64)          :: sigma2_nbytes        = 0_int64
-    integer                 :: sigma2_nrows_updated = 0
+    integer        :: sigma2_nptcls        = 0
+    integer        :: sigma2_nshells       = 0
+    integer(int64) :: sigma2_nbytes        = 0_int64
+    integer        :: sigma2_nrows_updated = 0
     ! mean % of the search space scanned, as the convergence check reports it; negative without a check
-    real                    :: frac_srch = -1.
+    real :: frac_srch = -1.
 end type refine3D_bench_state
 
 ! ======================================================================
@@ -80,12 +80,12 @@ end type refine3D_bench_state
 ! ======================================================================
 
 type, extends(refine3D_strategy) :: refine3D_inmem_strategy
-    type(refine3D_bench_state), private     :: bench
-    type(convergence)                       :: conv
-    type(parameters),           allocatable :: params_followup !< the parameters of the continuous followup pass (pose_cont=yes)
-    real,                       private     :: requested_trs     = 0.
-    logical,                    private     :: requested_doshift = .false.
-    logical                                 :: l_sigma
+    type(refine3D_bench_state), private :: bench
+    type(convergence)                   :: conv
+    type(parameters), allocatable       :: params_followup !< the parameters of the continuous followup pass (pose_cont=yes)
+    real, private                       :: requested_trs     = 0.
+    logical, private                    :: requested_doshift = .false.
+    logical                             :: l_sigma
 contains
     procedure :: initialize         => inmem_initialize
     procedure :: execute_iteration  => inmem_execute_iteration
@@ -206,12 +206,12 @@ contains
         use simple_state_weight_set,       only: state_weight_set
         use simple_sp_project,             only: sp_project
         use simple_error,                  only: simple_exception
-        class(sp_project),       intent(in)               :: project
-        integer,                 intent(in)               :: state
-        logical,                 intent(in)               :: use_flex
-        logical,                 allocatable, intent(out) :: selected(:)
-        class(state_weight_set), intent(inout)            :: weights
-        real(real32),            allocatable              :: column(:)
+        class(sp_project),       intent(in)    :: project
+        integer,                 intent(in)    :: state
+        logical,                 intent(in)    :: use_flex
+        logical, allocatable,    intent(out)   :: selected(:)
+        class(state_weight_set), intent(inout) :: weights
+        real(real32), allocatable :: column(:)
         integer :: i
         allocate(selected(project%os_ptcl3D%get_noris()))
         if( use_flex )then
@@ -238,8 +238,8 @@ contains
         class(parameters), intent(in)    :: params
         class(string),     intent(in)    :: source_sigma_state
         class(sp_project), intent(inout) :: project
-        type(string) :: state_path, staged_path, source_record, staged_record
         class(oris), pointer :: os
+        type(string)          :: state_path, staged_path, source_record, staged_record
         logical               :: valid
         character(len=STDLEN) :: message
 
@@ -297,7 +297,7 @@ contains
         logical,                    intent(in)    :: support_verified
         type(string),               intent(out)   :: staged_vol
         logical,                    intent(out)   :: reused_derivatives
-        character(len=6),           parameter     :: PRIOR_FREE_SUFFIXES(2) = ['_unfil', '_base ']
+        character(len=6), parameter :: PRIOR_FREE_SUFFIXES(2) = ['_unfil', '_base ']
         type(string)          :: source_vol, source_even, source_odd, staged_even, staged_odd
         type(string)          :: staged_fsc, stale, bases(3)
         real                  :: source_smpd, align_lp
@@ -480,13 +480,13 @@ contains
         use simple_state_weight_set,       only: state_weight_set
         use simple_refine3D_provenance,    only: reuse_provenance_matches, provenance_file, provenance_pending_file
         use, intrinsic :: iso_fortran_env, only: int64
-        class(parameters),       intent(in)            :: params
-        class(sp_project),       target, intent(inout) :: project
-        type(string),            intent(in)            :: source_vol
-        integer,                 intent(in)            :: box_crop
-        real,                    intent(in)            :: smpd_crop
-        class(oris),             pointer               :: os
-        class(state_weight_set), allocatable           :: weights
+        class(parameters),         intent(in)    :: params
+        class(sp_project), target, intent(inout) :: project
+        type(string),              intent(in)    :: source_vol
+        integer,                   intent(in)    :: box_crop
+        real,                      intent(in)    :: smpd_crop
+        class(oris),             pointer     :: os
+        class(state_weight_set), allocatable :: weights
         type(trail_chain_manifest) :: manifest
         type(string)               :: source_dir, src_manifest, dst_manifest, source_file
         type(string)               :: components(2), files(3), src_record, dst_record
@@ -612,13 +612,13 @@ contains
         class(sp_project), intent(inout) :: project
         integer,           intent(in)    :: box
         real,              intent(in)    :: smpd
+        logical, optional, intent(in)    :: require_curve
         type(cmdline)         :: child
         type(commander_rec3D) :: rec
         integer               :: s
         real                  :: radius
-        logical, optional, intent(in) :: require_curve
-        logical      :: rebuild,rebuilt_sigma,need_curve
-        type(string) :: curve
+        logical               :: rebuild,rebuilt_sigma,need_curve
+        type(string)          :: curve
         if( params%oritype /= 'ptcl3D' ) return
         need_curve = .not. cline%defined('lp') .or. params%continue == 'yes'
         if( present(require_curve) ) need_curve = need_curve .or. require_curve
@@ -680,8 +680,8 @@ contains
 
     !> Strategy selection based on command-line shape.
     function create_refine3D_strategy(cline) result(strategy)
-        class(cmdline),           intent(inout) :: cline
-        class(refine3D_strategy), allocatable   :: strategy
+        class(cmdline), intent(inout) :: cline
+        class(refine3D_strategy), allocatable :: strategy
         if( cline%defined('nparts') .and. (.not. cline%defined('part')) )then
             allocate(refine3D_distr_strategy :: strategy)
             if( L_VERBOSE_GLOB ) write(logfhandle,'(A)') '>>> DISTRIBUTED EXECUTION'
@@ -695,10 +695,10 @@ contains
     !> write: the NU matching low-pass handoff goes to the project file as well{.true.}
     subroutine assemble_refine3D_rec( cline, params, build, write )
         use simple_rec3D_exec, only: filter_rec_nonuniform_maps
-        type(cmdline),    intent(inout)        :: cline
-        type(parameters), intent(inout)        :: params
-        type(builder),    intent(inout)        :: build
-        logical,          optional, intent(in) :: write
+        type(cmdline),     intent(inout) :: cline
+        type(parameters),  intent(inout) :: params
+        type(builder),     intent(inout) :: build
+        logical, optional, intent(in)    :: write
         type(rec_assemble_bench) :: bench
         integer(timer_int_kind)  :: t_tot, t_handoff
         real                     :: nu_align_lps(params%nstates)
@@ -731,8 +731,8 @@ contains
         use simple_fsc, only: plot_fsc
         type(parameters), intent(in) :: params
         integer,          intent(in) :: state, iter
-        type(string) :: fsc_file, fsc_templ
         real, allocatable :: res(:), fsc(:)
+        type(string) :: fsc_file, fsc_templ
         fsc_file = refine3D_fsc_fname(state)
         if( .not. file_exists(fsc_file) ) return
         if( params%oritype == 'ptcl3D' )then
@@ -751,11 +751,11 @@ contains
     subroutine refresh_resolution_fields_from_fsc( params, build )
         type(parameters), intent(in)    :: params
         type(builder),    intent(inout) :: build
-        type(string) :: fsc_file
         real,    allocatable :: fsc(:), res(:), res0143s(:), res05s(:)
         logical, allocatable :: has_fsc(:)
-        real    :: fsc05, fsc0143
-        integer :: state, iptcl, istate
+        type(string) :: fsc_file
+        real         :: fsc05, fsc0143
+        integer      :: state, iptcl, istate
         allocate(res0143s(params%nstates), source=0.)
         allocate(res05s(params%nstates),   source=0.)
         allocate(has_fsc(params%nstates), source=.false.)
@@ -801,10 +801,10 @@ contains
 
     !> l_memory: the builder's project holds what volume assembly wrote (its own), read instead of the file
     subroutine refresh_matching_lp_from_project( params, build, cline, l_memory )
-        type(parameters), intent(inout)        :: params
-        type(builder),    intent(inout)        :: build
-        type(cmdline),    intent(inout)        :: cline
-        logical,          optional, intent(in) :: l_memory
+        type(parameters),  intent(inout) :: params
+        type(builder),     intent(inout) :: build
+        type(cmdline),     intent(inout) :: cline
+        logical, optional, intent(in)    :: l_memory
         type(sp_project) :: lp_project
         type(binoris)    :: bos
         type(oris)       :: os_rec
@@ -1114,7 +1114,7 @@ contains
         use simple_eul_prob_tab_utils, only: prob_readout, PROB_NEFF_MIN_ROWS
         type(convergence),  intent(inout) :: conv
         type(prob_readout), intent(in)    :: rec
-        real,               allocatable   :: share(:)
+        real, allocatable :: share(:)
         integer :: s
         if( rec%states%nstates < 2 .or. rec%states%nrows < PROB_NEFF_MIN_ROWS ) return
         allocate(share(rec%states%nstates))
@@ -1414,9 +1414,9 @@ contains
         type(parameters),               intent(in)    :: params
         type(builder),                  intent(inout) :: build
         type(cmdline),                  intent(inout) :: cline
-        type(string) :: fsc_file, vol, vol_iter
         integer, allocatable :: state_pops(:)
-        integer :: state
+        type(string) :: fsc_file, vol, vol_iter
+        integer      :: state
         ! report last iteration
         call cline%delete( 'startit' )
         call cline%set('endit', real(params%which_iter))
@@ -1466,9 +1466,9 @@ contains
     !! sample size, at least 1
     subroutine get_state_pops( params, build, state_pops )
         use simple_state_weight_set, only: state_weight_set
-        class(parameters), intent(in)                 :: params
-        class(builder),    intent(inout)              :: build
-        integer,           allocatable, intent(inout) :: state_pops(:)
+        class(parameters),    intent(in)    :: params
+        class(builder),       intent(inout) :: build
+        integer, allocatable, intent(inout) :: state_pops(:)
         type(state_weight_set) :: wset
         integer                :: state
         if( allocated(state_pops) ) deallocate(state_pops)
@@ -1723,18 +1723,18 @@ contains
         type(builder),                  intent(inout) :: build
         type(cmdline),                  intent(inout) :: cline
         logical,                        intent(out)   :: converged
+        integer, allocatable :: state_pops(:), pinds_smpl(:)
+        logical, allocatable :: l_no_new_map(:)
         type(string)            :: str
         integer(timer_int_kind) :: t_recphase
         type(string)            :: vol, vol_iter, fsc_file
         type(string)            :: fname_vol
-        integer, allocatable :: state_pops(:), pinds_smpl(:)
-        logical, allocatable :: l_no_new_map(:)
-        type(chash)            :: job_descr_pass
-        type(prob_insert_cone) :: insert_cone
-        type(prob_readout)     :: readout
-        real                   :: lp_cone
-        integer                :: state, iter, nptcls_smpl, nthr_here, nthr_glob_here, nthr_commit
-        logical                :: l_followup, l_force_full_first
+        type(chash)             :: job_descr_pass
+        type(prob_insert_cone)  :: insert_cone
+        type(prob_readout)      :: readout
+        real                    :: lp_cone
+        integer                 :: state, iter, nptcls_smpl, nthr_here, nthr_glob_here, nthr_commit
+        logical                 :: l_followup, l_force_full_first
         if( L_BENCH_GLOB )then
             call reset_refine3D_bench(self%bench)
             self%bench%t_init = tic()

@@ -64,8 +64,8 @@ contains
     end function angular_field
 
     subroutine check_memo_banks(pgrp,nstates,nmodels,nteam)
-        character(len=*),    intent(in)          :: pgrp
-        integer,             intent(in)          :: nstates,nmodels,nteam
+        character(len=*), intent(in) :: pgrp
+        integer,          intent(in) :: nstates,nmodels,nteam
         integer,             parameter           :: NSPACE=12, KS(2)=[2,6], NP=12, NR=2*NP
         class(parameters),   allocatable, target :: p
         class(cmdline),      allocatable         :: cline
@@ -194,9 +194,9 @@ contains
         class(polarft_calc), intent(inout) :: calc
         complex(sp),         intent(in)    :: refs(:,:,:,:),particles(:,:,:)
         real(sp),            intent(in)    :: ctfs(:,:,:),sigma2(:,:),factor
-        integer,             parameter     :: NP  = 12, NR=2*NP, NREFS_CHECK=3, IREFS(NREFS_CHECK)=[1,7,13]
-        real(sp),            parameter     :: TOL = 5.e-5
-        complex(sp),         allocatable   :: bank(:,:)
+        integer,     parameter   :: NP  = 12, NR=2*NP, NREFS_CHECK=3, IREFS(NREFS_CHECK)=[1,7,13]
+        real(sp),    parameter   :: TOL = 5.e-5
+        complex(sp), allocatable :: bank(:,:)
         real(sp) :: us(2,2),u(2),row(NR),rowref(NR),sref(2),mat(2,2),worst_oracle,worst_frame,dang
         real(dp) :: oracle(NR)
         integer  :: half,iref,ius,r,kfromto(2)
@@ -318,7 +318,7 @@ contains
 
     !> General-angle resampling agrees with closed forms without changing the source directions.
     subroutine check_frame_angles(np,nteam)
-        integer,             intent(in)          :: np,nteam
+        integer, intent(in) :: np,nteam
         integer,             parameter           :: NSPACE      = 12, KS(2)=[2,6]
         integer,             parameter           :: PARTNERS(6) = [12,10,8,11,7,9]
         real,                parameter           :: ANGLES(6)   = [0.,180.,17.3,73.7429,273.5132,359.95]
@@ -362,8 +362,8 @@ contains
 
     subroutine check_projections(pgrp,nteam)
         use simple_projector, only: projector
-        character(len=*),    intent(in)          :: pgrp
-        integer,             intent(in)          :: nteam
+        character(len=*), intent(in) :: pgrp
+        integer,          intent(in) :: nteam
         integer,             parameter           :: BOX=32, NSPACE=12, NSTATES=3, KS(2)=[2,7]
         class(parameters),   allocatable, target :: p
         class(cmdline),      allocatable         :: cline

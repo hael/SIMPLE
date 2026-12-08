@@ -112,62 +112,62 @@ integer, parameter :: NPUBLICATIONS_KEPT    = 2   ! the newest publications kept
 ! Components and steps are public so simple_stream_stage_pool2D_tester can assemble a stage and
 ! run one step at a time; production code uses new/iterate/finished/finalize/kill.
 type :: stream_stage_pool2D
-    type(parameters),    allocatable          :: params
-    type(cmdline),       pointer              :: cline => null() ! the stage's command line, which starts the pool
-    type(sp_project),    allocatable          :: spproj          ! the stage's project (init_params..kill)
-    type(stream_pool2D), allocatable          :: pool            ! the pool: empty from init_params, started at the first import
-    type(stream_watcher)                      :: project_buff    ! the sets the sieve hands off
-    type(rec_list)                            :: setslist        ! one record per set; included once in the pool
-    type(stream_pipe)                         :: pipe            ! to and from the master
-    type(gui_metadata_stream_pool2D)          :: meta_status
-    type(gui_metadata_cavg2D)                 :: meta_cavgs
-    type(gui_metadata_stream_snapshot)        :: meta_snapshot
-    type(gui_metadata_cavg2D)                 :: meta_snapshot_cavgs
+    type(parameters), allocatable      :: params
+    type(cmdline), pointer             :: cline => null() ! the stage's command line, which starts the pool
+    type(sp_project), allocatable      :: spproj          ! the stage's project (init_params..kill)
+    type(stream_pool2D), allocatable   :: pool            ! the pool: empty from init_params, started at the first import
+    type(stream_watcher)               :: project_buff    ! the sets the sieve hands off
+    type(rec_list)                     :: setslist        ! one record per set; included once in the pool
+    type(stream_pipe)                  :: pipe            ! to and from the master
+    type(gui_metadata_stream_pool2D)   :: meta_status
+    type(gui_metadata_cavg2D)          :: meta_cavgs
+    type(gui_metadata_stream_snapshot) :: meta_snapshot
+    type(gui_metadata_cavg2D)          :: meta_snapshot_cavgs
     ! the latest snapshot, as the pool's write_snapshot reports it
-    type(string)              :: snapshot_dir, snapshot_filename, snapshot_jpeg, snapshot_mrc
-    integer,      allocatable :: snapshot_idx(:), snapshot_pop(:)
-    real,         allocatable :: snapshot_res(:)
-    integer                   :: snapshot_ntilesx          = 0
-    integer                   :: snapshot_ntilesy          = 0
-    integer                   :: snapshot_nptcls           = 0 ! selected particles of the last snapshot; 0 when it could not be written
-    integer                   :: last_snapshot_id          = 0
+    type(string)         :: snapshot_dir, snapshot_filename, snapshot_jpeg, snapshot_mrc
+    integer, allocatable :: snapshot_idx(:), snapshot_pop(:)
+    real, allocatable    :: snapshot_res(:)
+    integer              :: snapshot_ntilesx = 0
+    integer              :: snapshot_ntilesy = 0
+    integer              :: snapshot_nptcls  = 0 ! selected particles of the last snapshot; 0 when it could not be written
+    integer              :: last_snapshot_id = 0
     ! particle counts and the pause rule
-    integer :: nptcls_glob               = 0       ! selected particles imported
-    integer :: nptcls_glob_state_1       = 0       ! particles of the pool with state > 0
-    integer :: nmics                     = 0       ! micrographs of the pool
-    integer :: state_1_particle_rate     = 0       ! selected particles per micrograph
-    integer :: nptcls_threshold          = 0       ! particles before the first iteration runs
-    integer :: nptcls_dynamic_threshold  = 0       ! particles a paused pool waits for
-    integer :: iter_last_import          = -1      ! pool iteration of the last import
-    integer :: last_sent_iter            = 0       ! iteration whose class averages the GUI has
-    integer :: last_export_iteration     = 0       ! pool iteration of the last publication attempt
-    integer :: last_export_id            = 1
-    integer :: optics_id_offset          = 0
-    real    :: final_mskdiam             = 0.      ! the sieve's mask diameter (A), applied from MSKDIAM_SWITCH_ITER
-    real    :: sieve_mskdiam             = 0.      ! the sieve's mask diameter (A) for the first publication
-    real    :: sieve_smpd                = 0.      ! the pixel size (A) of the sieve's class averages
-    integer :: nptcls_sieved             = 0       ! accepted particles of the sets handed off, until the first publication
-    integer :: nmics_sieved              = 0       ! micrographs of the sets handed off, until the first publication
-    real    :: mskdiam                   = 0.      ! the pool's mask diameter (A): given, the default, or updated
-    real    :: smpd                      = 0.      ! the pool's native pixel size (A), from the first set imported
-    integer :: box                       = 0       ! the pool's native box (px), from the first set imported
-    logical :: l_pause                   = .false.
-    logical :: l_sieve_final             = .false. ! the sieve's final set is in the pool
-    logical :: l_final_published         = .false. ! a publication with the final flag has been attempted since the final set
-    logical :: l_sieve_final_seen        = .false. ! the sieve has handed off its final set
-    logical :: l_sieve_first_failed      = .false. ! the first publication could not be built from the sieve's 2D
-    logical :: l_stepwise                = .false. ! import only enough sets to reach the threshold
-    logical :: l_mskdiam_read            = .false. ! final_mskdiam has been read from the first set
-    logical :: l_mskdiam_given           = .false. ! a mask diameter on the command line: the sieve's does not replace it
-    logical :: l_restart                 = .false.
-    logical :: l_pool_started            = .false. ! the pool has started (on the first import)
-    logical :: l_attached                = .false. ! the sieve's completed folder exists and is watched
-    logical :: l_waiting_logged          = .false.
-    logical :: l_exists                  = .false.
+    integer :: nptcls_glob              = 0       ! selected particles imported
+    integer :: nptcls_glob_state_1      = 0       ! particles of the pool with state > 0
+    integer :: nmics                    = 0       ! micrographs of the pool
+    integer :: state_1_particle_rate    = 0       ! selected particles per micrograph
+    integer :: nptcls_threshold         = 0       ! particles before the first iteration runs
+    integer :: nptcls_dynamic_threshold = 0       ! particles a paused pool waits for
+    integer :: iter_last_import         = -1      ! pool iteration of the last import
+    integer :: last_sent_iter           = 0       ! iteration whose class averages the GUI has
+    integer :: last_export_iteration    = 0       ! pool iteration of the last publication attempt
+    integer :: last_export_id           = 1
+    integer :: optics_id_offset         = 0
+    real    :: final_mskdiam            = 0.      ! the sieve's mask diameter (A), applied from MSKDIAM_SWITCH_ITER
+    real    :: sieve_mskdiam            = 0.      ! the sieve's mask diameter (A) for the first publication
+    real    :: sieve_smpd               = 0.      ! the pixel size (A) of the sieve's class averages
+    integer :: nptcls_sieved            = 0       ! accepted particles of the sets handed off, until the first publication
+    integer :: nmics_sieved             = 0       ! micrographs of the sets handed off, until the first publication
+    real    :: mskdiam                  = 0.      ! the pool's mask diameter (A): given, the default, or updated
+    real    :: smpd                     = 0.      ! the pool's native pixel size (A), from the first set imported
+    integer :: box                      = 0       ! the pool's native box (px), from the first set imported
+    logical :: l_pause                  = .false.
+    logical :: l_sieve_final            = .false. ! the sieve's final set is in the pool
+    logical :: l_final_published        = .false. ! a publication with the final flag has been attempted since the final set
+    logical :: l_sieve_final_seen       = .false. ! the sieve has handed off its final set
+    logical :: l_sieve_first_failed     = .false. ! the first publication could not be built from the sieve's 2D
+    logical :: l_stepwise               = .false. ! import only enough sets to reach the threshold
+    logical :: l_mskdiam_read           = .false. ! final_mskdiam has been read from the first set
+    logical :: l_mskdiam_given          = .false. ! a mask diameter on the command line: the sieve's does not replace it
+    logical :: l_restart                = .false.
+    logical :: l_pool_started           = .false. ! the pool has started (on the first import)
+    logical :: l_attached               = .false. ! the sieve's completed folder exists and is watched
+    logical :: l_waiting_logged         = .false.
+    logical :: l_exists                 = .false.
     ! waits (s); tests set them to 0, and settle_s to -1 to take files written in the same second
-    integer :: settle_s                  = SHORTWAIT ! a set is taken once untouched longer than this;
+    integer :: settle_s = SHORTWAIT ! a set is taken once untouched longer than this;
                                                      ! the sieve hands sets off with a rename
-    integer :: wait_s                    = WAITTIME  ! pause at the end of a pass
+    integer :: wait_s = WAITTIME ! pause at the end of a pass
 contains
     procedure :: new
     procedure :: iterate
@@ -300,7 +300,7 @@ contains
     !! the sequence continues instead of overwriting a publication 3D may be reading.
     subroutine restore_export_id( self )
         class(stream_stage_pool2D), intent(inout) :: self
-        type(string),               allocatable   :: exports(:)
+        type(string), allocatable :: exports(:)
         type(string) :: fbody
         integer      :: i, id, iostat
         self%last_export_id = 1
@@ -477,7 +477,7 @@ contains
     ! mask diameter.
     subroutine watch_sets( self )
         class(stream_stage_pool2D), intent(inout) :: self
-        type(string),               allocatable   :: projects(:)
+        type(string), allocatable :: projects(:)
         type(sp_project) :: set
         integer          :: nprojects, i
         call self%project_buff%watch(nprojects, projects)
@@ -558,8 +558,8 @@ contains
     subroutine transfer_sets( self, nimported )
         class(stream_stage_pool2D), intent(inout) :: self
         integer,                    intent(out)   :: nimported
-        type(sp_project),           allocatable   :: sets(:)
-        logical,                    allocatable   :: l_included(:)
+        type(sp_project), allocatable :: sets(:)
+        logical,          allocatable :: l_included(:)
         type(rec_iterator) :: it
         type(chunk_rec)    :: crec
         integer            :: nsets, iset, irec, nmics_new, nptcls_new, nsel, nsel_tot, nsel_cum, target_sel
@@ -668,9 +668,9 @@ contains
     ! (SIEVE_FINAL_SET_FBODY) after every other; ties by name.
     subroutine sort_sets( projects )
         type(string), allocatable, intent(inout) :: projects(:)
-        type(string), allocatable                :: sorted(:)
-        integer,      allocatable                :: order(:), keys(:)
-        logical,      allocatable                :: l_final(:)
+        type(string), allocatable :: sorted(:)
+        integer,      allocatable :: order(:), keys(:)
+        logical,      allocatable :: l_final(:)
         type(string) :: fbody
         integer      :: n, i
         n = size(projects)
@@ -824,9 +824,9 @@ contains
     ! before the pool starts, answered at once as not written.
     subroutine apply_gui_updates( self )
         class(stream_stage_pool2D), intent(inout) :: self
-        type(gui_metadata_stream_update) :: update
         character(len=:), allocatable :: buffer
-        integer :: mskdiam
+        type(gui_metadata_stream_update) :: update
+        integer                          :: mskdiam
         do while( self%pipe%receive(buffer) )
             update  = transfer(buffer, update)
             mskdiam = nint(update%get_mskdiam2D_update())
@@ -846,7 +846,7 @@ contains
     subroutine write_snapshot( self, update )
         class(stream_stage_pool2D),       intent(inout) :: self
         type(gui_metadata_stream_update), intent(in)    :: update
-        integer,                          allocatable   :: selection(:)
+        integer, allocatable :: selection(:)
         type(string) :: cwd, stem
         integer      :: snapshot_id, iteration
         call update%get_snapshot2D_update(snapshot_id, iteration, selection, self%snapshot_filename)
@@ -982,9 +982,9 @@ contains
         class(stream_stage_pool2D), intent(inout) :: self
         class(string),              intent(in)    :: projfile
         integer,                    intent(out)   :: nstks
-        type(sp_project),           allocatable   :: sets(:)
-        type(string),               allocatable   :: stks(:), frcs(:)
-        integer,                    allocatable   :: ncls_sets(:)
+        type(sp_project), allocatable :: sets(:)
+        type(string),     allocatable :: stks(:), frcs(:)
+        integer,          allocatable :: ncls_sets(:)
         type(sp_project)   :: pub
         type(rec_iterator) :: it
         type(chunk_rec)    :: crec

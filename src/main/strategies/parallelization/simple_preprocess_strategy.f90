@@ -88,8 +88,8 @@ abstract interface
 
     function endmsg_interface(self) result(msg)
         import :: preprocess_strategy
-        class(preprocess_strategy), intent(in)  :: self
-        character(len=:),           allocatable :: msg
+        class(preprocess_strategy), intent(in) :: self
+        character(len=:), allocatable :: msg
     end function endmsg_interface
 end interface
 
@@ -100,7 +100,7 @@ contains
     ! --------------------------------------------------------------------
 
     function create_preprocess_strategy(cline) result(strategy)
-        class(cmdline),             intent(in)  :: cline
+        class(cmdline), intent(in) :: cline
         class(preprocess_strategy), allocatable :: strategy
         logical :: is_master
         ! Master heuristic: nparts is defined, but no explicit worker range/part.
@@ -359,8 +359,8 @@ contains
     end subroutine inmem_cleanup
 
     function inmem_end_message(self) result(msg)
-        class(preprocess_inmem_strategy), intent(in)  :: self
-        character(len=:),                 allocatable :: msg
+        class(preprocess_inmem_strategy), intent(in) :: self
+        character(len=:), allocatable :: msg
         msg = '**** SIMPLE_PREPROCESS NORMAL STOP ****'
     end function inmem_end_message
 
@@ -444,8 +444,8 @@ contains
     end subroutine distr_cleanup
 
     function distr_end_message(self) result(msg)
-        class(preprocess_distr_strategy), intent(in)  :: self
-        character(len=:),                 allocatable :: msg
+        class(preprocess_distr_strategy), intent(in) :: self
+        character(len=:), allocatable :: msg
         msg = '**** SIMPLE_DISTR_PREPROCESS NORMAL STOP ****'
     end function distr_end_message
 

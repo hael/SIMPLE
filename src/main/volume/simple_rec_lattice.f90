@@ -51,9 +51,9 @@ type :: rec_lattice
     integer, allocatable :: wrap(:)          !< cyci_1d over every index a KB window can reach
     integer              :: hlims(2)   = 0   !< first-index bounds of a half accumulator: margin rows, h >= 0, mate, sink
     integer, allocatable :: hrow(:)          !< a tap's h (wrap's domain) -> its row in a half accumulator, see new_lattice
-    real,    allocatable :: dep1d(:)         !< 1D deposition envelope of the padded lattice
-    real,    allocatable :: mask(:,:,:)      !< hard solve support P (window > 0)
-    real,    allocatable :: window(:,:,:)    !< soft output window; the shipped map is window*u
+    real, allocatable    :: dep1d(:)         !< 1D deposition envelope of the padded lattice
+    real, allocatable    :: mask(:,:,:)      !< hard solve support P (window > 0)
+    real, allocatable    :: window(:,:,:)    !< soft output window; the shipped map is window*u
     logical              :: l_mask     = .false.
   contains
     procedure :: new_lattice
@@ -81,7 +81,7 @@ contains
     !! plans well by estimate, and measuring it costs more than it gains
     pure logical function rec_fft_measured( boxpd )
         integer, intent(in) :: boxpd
-        integer, parameter  :: SMALL_PRIMES(3) = [2, 3, 5]
+        integer, parameter :: SMALL_PRIMES(3) = [2, 3, 5]
         integer :: n, ip
         rec_fft_measured = .false.
         if( boxpd < REC_FFT_MEASURE_MIN_BOXPD ) return
@@ -98,10 +98,10 @@ contains
     !! wrap table and deposition envelope. winsz is the KB window's half-width (KBWINSZ, three taps,
     !! unless a caller needs a more accurate gather)
     subroutine new_lattice( self, box, smpd, winsz )
-        class(rec_lattice), intent(inout)        :: self
-        integer,            intent(in)           :: box
-        real,               intent(in)           :: smpd
-        real,               optional, intent(in) :: winsz
+        class(rec_lattice), intent(inout) :: self
+        integer,            intent(in)    :: box
+        real,               intent(in)    :: smpd
+        real, optional,     intent(in)    :: winsz
         type(ftiter) :: fit
         integer      :: lo, hi, i
         real         :: rlim
@@ -178,8 +178,8 @@ contains
     subroutine set_window_sphere( self, mskrad )
         class(rec_lattice), intent(inout) :: self
         real,               intent(in)    :: mskrad
-        type(image) :: mimg
         real, allocatable :: ones(:,:,:)
+        type(image) :: mimg
         if( allocated(self%mask)   ) deallocate(self%mask)
         if( allocated(self%window) ) deallocate(self%window)
         self%l_mask = .false.
@@ -212,8 +212,8 @@ contains
 
     !> The soft output window installed, unallocated on the full box (no support)
     pure function get_window(self) result(window)
-        class(rec_lattice), intent(in)  :: self
-        real,               allocatable :: window(:,:,:)
+        class(rec_lattice), intent(in) :: self
+        real, allocatable :: window(:,:,:)
         if( allocated(self%window) ) window = self%window
     end function get_window
 
@@ -247,8 +247,8 @@ contains
 
     !> The deposition envelope of the padded lattice cropped to the native box, unnormalized
     function native_deposition_envelope( self ) result( env )
-        class(rec_lattice), intent(in)  :: self
-        real,               allocatable :: env(:,:,:)
+        class(rec_lattice), intent(in) :: self
+        real, allocatable :: env(:,:,:)
         integer :: i, j, k, o
         o = self%pad_off
         allocate(env(self%box,self%box,self%box))
@@ -271,7 +271,7 @@ contains
         class(rec_lattice), intent(in)    :: self
         real,               intent(inout) :: r(:,:,:)
         integer,            intent(in)    :: k
-        real,               parameter     :: EPS_D = 1.0e-8
+        real, parameter :: EPS_D = 1.0e-8
         real    :: depval
         integer :: i, j
         do j = 1, self%boxpd
@@ -568,15 +568,15 @@ contains
     !! transform, as the two-cap planes of a curved wave model need. A caller that extends the lattice
     !! passes its parent component as self and its own work image, disjoint subobjects
     function fold_lattice_accum( self, vol_accum, wimg, l_hermitian ) result( z )
-        class(rec_lattice),       intent(in)    :: self
-        complex,                  intent(in)    :: vol_accum(self%lims3(1,1):self%lims3(1,2),&
+        class(rec_lattice), intent(in)    :: self
+        complex,            intent(in)    :: vol_accum(self%lims3(1,1):self%lims3(1,2),&
                                                       &self%lims3(2,1):self%lims3(2,2),&
                                                       &self%lims3(3,1):self%lims3(3,2))
-        class(image),             intent(inout) :: wimg
-        logical,                  intent(in)    :: l_hermitian
-        real,                     allocatable   :: z(:,:,:)
-        complex(c_float_complex), pointer       :: cptr(:,:,:)
-        real(c_float),            pointer       :: rptr(:,:,:)
+        class(image),       intent(inout) :: wimg
+        logical,            intent(in)    :: l_hermitian
+        real,                     allocatable :: z(:,:,:)
+        complex(c_float_complex), pointer     :: cptr(:,:,:)
+        real(c_float),            pointer     :: rptr(:,:,:)
         integer :: h, hh, k, m, pk, pm, n2, n3, o, j
         ! every packed element (h >= 0, all k and m) is written in place through the image's pointer
         ! (get_cmat_ptr states the contract): a set_cmat_at call per element and the copies of
@@ -622,14 +622,14 @@ contains
     !> fold_lattice_accum without l_hermitian for a half accumulator (hlims, the mate at h = lims3(1,2)): its rows
     !! h = 0 to lims3(1,2) as they are, the same values the full accumulator's fold lays
     function fold_half_accum( self, half, wimg ) result( z )
-        class(rec_lattice),       intent(in)    :: self
-        complex,                  intent(in)    :: half(self%hlims(1):self%hlims(2),&
+        class(rec_lattice), intent(in)    :: self
+        complex,            intent(in)    :: half(self%hlims(1):self%hlims(2),&
                                                  &self%lims3(2,1):self%lims3(2,2),&
                                                  &self%lims3(3,1):self%lims3(3,2))
-        class(image),             intent(inout) :: wimg
-        real,                     allocatable   :: z(:,:,:)
-        complex(c_float_complex), pointer       :: cptr(:,:,:)
-        real(c_float),            pointer       :: rptr(:,:,:)
+        class(image),       intent(inout) :: wimg
+        real,                     allocatable :: z(:,:,:)
+        complex(c_float_complex), pointer     :: cptr(:,:,:)
+        real(c_float),            pointer     :: rptr(:,:,:)
         integer :: h, k, m, pk, pm, n2, n3, o, j
         call wimg%get_cmat_ptr(cptr)
         call wimg%set_ft(.true.)

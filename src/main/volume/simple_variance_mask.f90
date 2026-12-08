@@ -19,11 +19,11 @@ contains
         real(dp),         intent(in) :: w(:)
         real,             intent(in) :: mskdiam
         character(len=*), intent(in) :: fname
-        type(image) :: img
         real,    allocatable :: vs(:,:,:), m(:,:,:)
         logical, allocatable :: sph(:,:,:), sup(:,:,:), core(:,:,:)
-        integer :: n
-        real    :: smpd
+        type(image) :: img
+        integer     :: n
+        real        :: smpd
         call half_variance(evens, odds, w, mskdiam, n, smpd, sph, sup, vs)
         core = vs > VARMASK_FRAC * maxval(vs)
         if( .not. any(core) )then
@@ -47,7 +47,7 @@ contains
     end subroutine write_variance_mask
 
     function variance_mask_groups( z, dirs ) result( labels )
-        real,    intent(in)  :: z(:,:), dirs(:,:)
+        real, intent(in) :: z(:,:), dirs(:,:)
         integer, allocatable :: labels(:)
         real,    allocatable :: zc(:,:), y(:), cen(:,:), bm(:,:), cov(:,:), vals(:), evec(:,:), acc(:,:)
         integer, allocatable :: lab(:), bins(:), nbin(:), inds(:), sel(:), cnt(:)
@@ -126,15 +126,15 @@ contains
     end function variance_mask_groups
 
     subroutine half_variance( evens, odds, w, mskdiam, n, smpd, sph, sup, vs )
-        type(string), intent(in)               :: evens(:), odds(:)
-        real(dp),     intent(in)               :: w(:)
-        real,         intent(in)               :: mskdiam
-        integer,      intent(out)              :: n
-        real,         intent(out)              :: smpd
-        logical,      allocatable, intent(out) :: sph(:,:,:), sup(:,:,:)
-        real,         allocatable, intent(out) :: vs(:,:,:)
-        real,         allocatable              :: e(:,:,:,:), o(:,:,:,:), em(:,:,:), om(:,:,:), v(:,:,:)
-        real(dp),     allocatable              :: wn(:)
+        type(string),         intent(in)  :: evens(:), odds(:)
+        real(dp),             intent(in)  :: w(:)
+        real,                 intent(in)  :: mskdiam
+        integer,              intent(out) :: n
+        real,                 intent(out) :: smpd
+        logical, allocatable, intent(out) :: sph(:,:,:), sup(:,:,:)
+        real, allocatable,    intent(out) :: vs(:,:,:)
+        real,     allocatable :: e(:,:,:,:), o(:,:,:,:), em(:,:,:), om(:,:,:), v(:,:,:)
+        real(dp), allocatable :: wn(:)
         integer :: ldim(3), nm, j, ifoo
         real    :: sc, fwhm
         call find_ldim_nptcls(evens(1), ldim, ifoo)
@@ -170,7 +170,7 @@ contains
     contains
 
         function wsum( x ) result( s )
-            real, intent(in)  :: x(:,:,:,:)
+            real, intent(in) :: x(:,:,:,:)
             real, allocatable :: s(:,:,:)
             integer :: jj
             allocate(s(n,n,n), source=0.)
@@ -182,10 +182,10 @@ contains
     end subroutine half_variance
 
     function read_smoothed( fname, n, smpd, fwhm ) result( x )
-        type(string), intent(in)  :: fname
-        integer,      intent(in)  :: n
-        real,         intent(in)  :: smpd, fwhm
-        real,         allocatable :: x(:,:,:)
+        type(string), intent(in) :: fname
+        integer,      intent(in) :: n
+        real,         intent(in) :: smpd, fwhm
+        real, allocatable :: x(:,:,:)
         type(image) :: vol
         call vol%new([n,n,n], smpd)
         call vol%read(fname)
@@ -197,9 +197,9 @@ contains
     end function read_smoothed
 
     function smoothed( x, n, smpd, fwhm ) result( y )
-        real,    intent(in)  :: x(:,:,:), smpd, fwhm
-        integer, intent(in)  :: n
-        real,    allocatable :: y(:,:,:)
+        real,    intent(in) :: x(:,:,:), smpd, fwhm
+        integer, intent(in) :: n
+        real, allocatable :: y(:,:,:)
         type(image) :: vol
         call vol%new([n,n,n], smpd)
         call vol%set_rmat(x, .false.)
@@ -211,10 +211,10 @@ contains
     end function smoothed
 
     function dist_vox( mk, n, smpd ) result( d )
-        logical, intent(in)  :: mk(:,:,:)
-        integer, intent(in)  :: n
-        real,    intent(in)  :: smpd
-        real,    allocatable :: d(:,:,:)
+        logical, intent(in) :: mk(:,:,:)
+        integer, intent(in) :: n
+        real,    intent(in) :: smpd
+        real, allocatable :: d(:,:,:)
         type(image) :: vol
         call vol%new([n,n,n], smpd)
         call vol%set_rmat(merge(0., 1., mk), .false.)
@@ -224,8 +224,8 @@ contains
     end function dist_vox
 
     function sphere( n, rad ) result( sph )
-        integer, intent(in)  :: n
-        real,    intent(in)  :: rad
+        integer, intent(in) :: n
+        real,    intent(in) :: rad
         logical, allocatable :: sph(:,:,:)
         integer :: i, j, k, c
         c = n / 2 + 1

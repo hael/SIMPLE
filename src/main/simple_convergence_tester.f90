@@ -526,12 +526,12 @@ contains
     !! count; a new startit starts new bests
     subroutine test_stage_plateau_exit()
         class(parameters), allocatable :: params
+        real,              parameter   :: MI_RISE(6) = [0.1, 0.2, 0.3, 0.31, 0.32, 0.33]
         type(convergence) :: conv_flat, conv_gain05, conv_gain143, conv_mi
-        real, parameter :: MI_RISE(6) = [0.1, 0.2, 0.3, 0.31, 0.32, 0.33]
-        type(cmdline) :: cline
-        type(oris)    :: os
-        logical       :: at(6)
-        integer       :: it
+        type(cmdline)     :: cline
+        type(oris)        :: os
+        logical           :: at(6)
+        integer           :: it
         allocate(params)
         params%nstates           = 1
         params%trs               = 5.
@@ -601,10 +601,10 @@ contains
         class(parameters), allocatable :: params
         class(cmdline),    allocatable :: cline
         class(oris),       allocatable :: os
+        real,              parameter   :: MI_RISE(10) = [0.100, 0.111, 0.122, 0.133, 0.144, 0.155, 0.166, 0.177, 0.177, 0.177]
         type(convergence) :: conv_res, conv_pose, conv_tail, conv_plateau, conv_rebound, conv_budget
-        real, parameter :: MI_RISE(10) = [0.100, 0.111, 0.122, 0.133, 0.144, 0.155, 0.166, 0.177, 0.177, 0.177]
-        logical :: at(10)
-        integer :: it, saved_log, scratch_log
+        logical           :: at(10)
+        integer           :: it, saved_log, scratch_log
         allocate(params, cline, os)
         saved_log = logfhandle
         open(newunit=scratch_log, status='scratch')
@@ -982,12 +982,12 @@ contains
     !! 7.5 A, iteration which_iter of a stage from startit, with the refine mode, lpexit and, for prob_neigh, the
     !! neighbourhood mode as given, at the cline overlap 0.99 or overlap
     logical function frozen_converged( refine, lpexit, which_iter, startit, neigh_mode, mi, frac, overlap ) result( converged )
-        character(len=*),  intent(in)           :: refine
-        real,              intent(in)           :: lpexit
-        integer,           intent(in)           :: which_iter, startit
-        character(len=*),  optional, intent(in) :: neigh_mode
-        real,              optional, intent(in) :: mi, frac, overlap
-        class(parameters), allocatable          :: params
+        character(len=*),           intent(in) :: refine
+        real,                       intent(in) :: lpexit
+        integer,                    intent(in) :: which_iter, startit
+        character(len=*), optional, intent(in) :: neigh_mode
+        real, optional,             intent(in) :: mi, frac, overlap
+        class(parameters), allocatable :: params
         type(convergence) :: conv
         type(cmdline)     :: cline
         type(oris)        :: os
@@ -1167,10 +1167,10 @@ contains
 
     !> check_conv3D of a three-state shc pass on os with the stage's fracsrch, with or without scan_exit
     logical function multistate_converged( os, fracsrch, l_scan_exit ) result( converged )
-        type(oris),        intent(inout) :: os
-        real,              intent(in)    :: fracsrch
-        logical,           intent(in)    :: l_scan_exit
-        class(parameters), allocatable   :: params
+        type(oris), intent(inout) :: os
+        real,       intent(in)    :: fracsrch
+        logical,    intent(in)    :: l_scan_exit
+        class(parameters), allocatable :: params
         type(convergence) :: conv
         type(cmdline)     :: cline
         allocate(params)
@@ -1212,8 +1212,8 @@ contains
     !! split evenly over size(res05) states at FSC=0.5 resolutions res05; a 50% scan with overlap 0.5
     !! holds the regular rule, so only the lpexit rule can converge
     logical function lpexit_converged( res05, which_iter, startit, lpexit ) result( converged )
-        real,              intent(in)  :: res05(:), lpexit
-        integer,           intent(in)  :: which_iter, startit
+        real,    intent(in) :: res05(:), lpexit
+        integer, intent(in) :: which_iter, startit
         class(parameters), allocatable :: params
         type(convergence) :: conv
         type(cmdline)     :: cline
@@ -1367,8 +1367,8 @@ contains
 
     !> check_conv3D of a refine=cont pass at smpd 1 with a fresh history and optional bounds
     logical function fresh_cont_converged( os, rot_lim, shift_lim, frac_lim ) result( converged )
-        type(oris), intent(inout)        :: os
-        real,       optional, intent(in) :: rot_lim, shift_lim, frac_lim
+        type(oris),     intent(inout) :: os
+        real, optional, intent(in)    :: rot_lim, shift_lim, frac_lim
         type(convergence) :: conv
         converged = cont_converged(conv, os, 1., 1, .false., rot_lim=rot_lim, shift_lim=shift_lim, frac_lim=frac_lim)
     end function fresh_cont_converged
@@ -1376,9 +1376,9 @@ contains
     !> NCONT particles of state 1, all sampled in generation 1, every transaction ending with status
     !! (default accepted), rotation rot/2 + rot/2 deg (default 0.2 + 0.2) and shift sh px (default 0.5)
     subroutine make_cont_field( os, status, rot, sh )
-        type(oris), intent(inout)        :: os
-        integer,    optional, intent(in) :: status
-        real,       optional, intent(in) :: rot, sh
+        type(oris),        intent(inout) :: os
+        integer, optional, intent(in)    :: status
+        real, optional,    intent(in)    :: rot, sh
         integer :: i, istatus
         real    :: rot_here, sh_here
         istatus  = CARTFT_ACCEPTED
@@ -1426,14 +1426,14 @@ contains
 
     !> check_conv3D of a refine=cont pass on os, with the history conv carries
     logical function cont_converged( conv, os, smpd, nstates, l_frac, minits, rot_lim, shift_lim, frac_lim ) result( converged )
-        type(convergence), intent(inout)        :: conv
-        type(oris),        intent(inout)        :: os
-        real,              intent(in)           :: smpd
-        integer,           intent(in)           :: nstates
-        logical,           intent(in)           :: l_frac
-        integer,           optional, intent(in) :: minits
-        real,              optional, intent(in) :: rot_lim, shift_lim, frac_lim
-        class(parameters), allocatable          :: params
+        type(convergence), intent(inout) :: conv
+        type(oris),        intent(inout) :: os
+        real,              intent(in)    :: smpd
+        integer,           intent(in)    :: nstates
+        logical,           intent(in)    :: l_frac
+        integer, optional, intent(in)    :: minits
+        real, optional,    intent(in)    :: rot_lim, shift_lim, frac_lim
+        class(parameters), allocatable :: params
         type(cmdline) :: cline
         allocate(params)
         params%nstates       = nstates

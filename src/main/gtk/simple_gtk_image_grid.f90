@@ -74,9 +74,9 @@ abstract interface
     end subroutine grid_render
     subroutine grid_caption( self, k, item, label, short, value )
         import :: gtkui_grid_delegate
-        class(gtkui_grid_delegate), intent(in)               :: self
-        integer,                    intent(in)               :: k, item
-        character(len=:),           allocatable, intent(out) :: label, short, value
+        class(gtkui_grid_delegate),    intent(in)  :: self
+        integer,                       intent(in)  :: k, item
+        character(len=:), allocatable, intent(out) :: label, short, value
     end subroutine grid_caption
     subroutine grid_click( self, item, shift )
         import :: gtkui_grid_delegate
@@ -100,7 +100,7 @@ end type tile_cache
 
 ! caption geometry for the current tile size
 type :: caption_layout
-    logical  :: rows     = .false.       ! label and value side by side, one field per row
+    logical  :: rows     = .false. ! label and value side by side, one field per row
     real(dp) :: label_px = 10._dp
     real(dp) :: value_px = 12.5_dp
     integer  :: pad = 10, vpad = 6, gap = 6, row_h = 0, height = 0
@@ -108,13 +108,13 @@ end type caption_layout
 
 type :: gtkui_image_grid
     private
-    class(gtkui_grid_delegate), pointer :: dlg => null()
-    type(c_ptr) :: root = c_null_ptr, area = c_null_ptr, vadj = c_null_ptr, font = c_null_ptr
-    type(tile_cache), allocatable :: cache(:)
-    type(caption_layout) :: cap
-    integer  :: tile = GTKUI_TILE_START, cols = 1, card_h = 0, width = 0, height = 0
-    integer  :: hover = 0                ! item under the pointer
-    real(dp) :: zoom_acc = 0._dp         ! smooth-scroll steps not yet applied as zoom
+    class(gtkui_grid_delegate), pointer :: dlg      => null()
+    type(c_ptr)                         :: root = c_null_ptr, area = c_null_ptr, vadj = c_null_ptr, font = c_null_ptr
+    type(tile_cache), allocatable       :: cache(:)
+    type(caption_layout)                :: cap
+    integer                             :: tile = GTKUI_TILE_START, cols = 1, card_h = 0, width = 0, height = 0
+    integer                             :: hover    = 0     ! item under the pointer
+    real(dp)                            :: zoom_acc = 0._dp ! smooth-scroll steps not yet applied as zoom
   contains
     procedure :: new
     procedure :: attach_popover
@@ -129,7 +129,7 @@ contains
 
     ! the widgets; the grid object must stay at its address while they live (its GTK handlers keep it)
     subroutine new( self, dlg )
-        class(gtkui_image_grid),    target, intent(inout) :: self
+        class(gtkui_image_grid), target,    intent(inout) :: self
         class(gtkui_grid_delegate), target, intent(inout) :: dlg
         type(c_ptr) :: data, sbar
         call self%kill
@@ -159,7 +159,7 @@ contains
     ! so the grid's clicks go to the popover, not to on_press: they are taken there by on_popover_press
     subroutine attach_popover( self, popover )
         class(gtkui_image_grid), target, intent(inout) :: self
-        type(c_ptr),             intent(in)            :: popover
+        type(c_ptr),                     intent(in)    :: popover
         type(c_ptr) :: data
         data = grid_cptr(self)
         call g_signal_connect(popover, 'button-press-event'//c_null_char,   c_funloc(on_popover_press),   data)
@@ -260,7 +260,7 @@ contains
     subroutine caption_metrics( gr, layout )
         type(gtkui_image_grid), intent(inout) :: gr
         type(c_ptr),            intent(in)    :: layout
-        character(len=:),       allocatable   :: label, short, sample
+        character(len=:), allocatable :: label, short, sample
         logical :: compact, tiny, fits
         integer :: tinyfs, label_fs, value_fs, fs, tw, lw, vw, lh, vh, k, ncap
         ncap     = gr%dlg%ncaptions()
@@ -375,10 +375,10 @@ contains
         type(gtkui_image_grid), intent(inout) :: gr
         integer,                intent(in)    :: item
         integer,                intent(out)   :: ow, oh
-        type(c_ptr) :: surf
         integer, allocatable :: gray(:,:)
-        integer  :: box(2), inner
-        real(dp) :: scale
+        type(c_ptr) :: surf
+        integer     :: box(2), inner
+        real(dp)    :: scale
         box   = gr%dlg%image_box()
         inner = max(1, gr%tile - 2 * GTKUI_GRID_BORDER)
         scale = min(real(inner, dp) / real(box(1), dp), real(inner, dp) / real(box(2), dp))
@@ -403,7 +403,7 @@ contains
         type(c_ptr),            intent(in)    :: cr, layout
         integer,                intent(in)    :: item
         real(dp),               intent(in)    :: x, y
-        character(len=:),       allocatable   :: label, short, value, txt
+        character(len=:), allocatable :: label, short, value, txt
         integer  :: k, ncap, lw, th
         real(dp) :: top, yk, fw, cx
         ncap = gr%dlg%ncaptions()
@@ -431,12 +431,12 @@ contains
     ! ---- GTK handlers (user data: the grid) --------------------------------
 
     function on_draw( widget, cr, data ) bind(c) result( ret )
-        type(c_ptr), value :: widget, cr, data
-        integer(c_int) :: ret
+        type(c_ptr),            value   :: widget, cr, data
         type(gtkui_image_grid), pointer :: gr
-        type(c_ptr) :: layout
-        real(dp)    :: offset, x, y
-        integer     :: nitems, pitch_y, r0, r1, pos, row, col
+        integer(c_int) :: ret
+        type(c_ptr)    :: layout
+        real(dp)       :: offset, x, y
+        integer        :: nitems, pitch_y, r0, r1, pos, row, col
         call c_f_pointer(data, gr)
         ret = FALSE
         if( gr%card_h == 0 ) call update_layout(gr)
@@ -483,11 +483,11 @@ contains
     ! a left click goes to the delegate's click, a context-menu press to its context (while an attached popover
     ! is up, on_popover_press gets them instead)
     function on_press( widget, event, data ) bind(c) result( handled )
-        type(c_ptr), value :: widget, event, data
-        integer(c_int) :: handled
+        type(c_ptr),            value   :: widget, event, data
         type(gtkui_image_grid), pointer :: gr
-        real(dp) :: x, y
-        integer  :: pos
+        integer(c_int) :: handled
+        real(dp)       :: x, y
+        integer        :: pos
         call c_f_pointer(data, gr)
         handled = TRUE
         call gtk_widget_grab_focus(widget)
@@ -508,10 +508,10 @@ contains
     ! delegate's context), any other press only closes it, the extra events of a double or triple click are
     ! dropped; presses inside the popover go on to its own handlers
     function on_popover_press( popover, event, data ) bind(c) result( handled )
-        type(c_ptr), value :: popover, event, data
-        integer(c_int) :: handled
+        type(c_ptr),            value   :: popover, event, data
         type(gtkui_image_grid), pointer :: gr
-        real(dp) :: x, y
+        integer(c_int) :: handled
+        real(dp)       :: x, y
         call c_f_pointer(data, gr)
         handled = FALSE
         if( .not. c_associated(gtk_get_event_widget(event), gr%area) ) return
@@ -527,19 +527,19 @@ contains
     ! the release of a grid click taken by on_popover_press, kept from the popover's own release handler, which
     ! would close a popover that has just been moved
     function on_popover_release( popover, event, data ) bind(c) result( handled )
-        type(c_ptr), value :: popover, event, data
-        integer(c_int) :: handled
+        type(c_ptr),            value   :: popover, event, data
         type(gtkui_image_grid), pointer :: gr
+        integer(c_int) :: handled
         call c_f_pointer(data, gr)
         handled = gtkui_bool(c_associated(gtk_get_event_widget(event), gr%area))
     end function on_popover_release
 
     function on_motion( widget, event, data ) bind(c) result( handled )
-        type(c_ptr), value :: widget, event, data
-        integer(c_int) :: handled
+        type(c_ptr),            value   :: widget, event, data
         type(gtkui_image_grid), pointer :: gr
-        real(dp) :: x, y
-        integer  :: pos, item
+        integer(c_int) :: handled
+        real(dp)       :: x, y
+        integer        :: pos, item
         call c_f_pointer(data, gr)
         handled = FALSE
         if( .not. gtkui_event_xy(event, x, y) ) return
@@ -553,9 +553,9 @@ contains
     end function on_motion
 
     function on_leave( widget, event, data ) bind(c) result( handled )
-        type(c_ptr), value :: widget, event, data
-        integer(c_int) :: handled
+        type(c_ptr),            value   :: widget, event, data
         type(gtkui_image_grid), pointer :: gr
+        integer(c_int) :: handled
         call c_f_pointer(data, gr)
         handled = FALSE
         if( gr%hover /= 0 )then
@@ -566,9 +566,9 @@ contains
 
     ! Ctrl (Cmd on macOS) with the wheel zooms by GTKUI_ZOOM_FACTOR per step; the wheel alone scrolls
     function on_scroll( widget, event, data ) bind(c) result( handled )
-        type(c_ptr), value :: widget, event, data
-        integer(c_int) :: handled
+        type(c_ptr),            value   :: widget, event, data
         type(gtkui_image_grid), pointer :: gr
+        integer(c_int) :: handled
         integer(c_int) :: zoom_mask
         real(dp)       :: dy, page, value
         integer        :: steps

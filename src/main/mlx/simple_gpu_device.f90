@@ -12,17 +12,17 @@ private
 ! a size or count the library does not report is -1, a name it does not report empty
 type :: gpu_device
     private
-    character(len=:), allocatable :: backend            ! 'Metal', 'CUDA', 'CPU only' or 'none'
+    character(len=:), allocatable :: backend                     ! 'Metal', 'CUDA', 'CPU only' or 'none'
     character(len=:), allocatable :: name, architecture
-    character(len=:), allocatable :: library, runtime   ! mlx-fortran's build and MLX's runtime, for the log
-    character(len=:), allocatable :: why                ! what the probe found missing, empty when nothing
-    integer(int64) :: memory_size       = -1
-    integer(int64) :: max_buffer_length = -1
-    integer(int64) :: max_working_set   = -1
-    integer        :: ndevices          = 0
-    logical        :: usable            = .false.       ! opens, takes an upload and evaluates
-    logical        :: kernels           = .false.       ! compiles and runs a custom kernel
-    logical        :: exists            = .false.
+    character(len=:), allocatable :: library, runtime            ! mlx-fortran's build and MLX's runtime, for the log
+    character(len=:), allocatable :: why                         ! what the probe found missing, empty when nothing
+    integer(int64)                :: memory_size       = -1
+    integer(int64)                :: max_buffer_length = -1
+    integer(int64)                :: max_working_set   = -1
+    integer                       :: ndevices          = 0
+    logical                       :: usable            = .false. ! opens, takes an upload and evaluates
+    logical                       :: kernels           = .false. ! compiles and runs a custom kernel
+    logical                       :: exists            = .false.
   contains
     procedure          :: new
     procedure          :: describe
@@ -56,9 +56,9 @@ contains
     !> the device as label and value pairs, in the order a log prints them
     subroutine describe( self, labels, values )
         use simple_string_utils, only: int2str, bytes2str
-        class(gpu_device), intent(in)               :: self
-        type(string),      allocatable, intent(out) :: labels(:), values(:)
-        integer,           parameter                :: NMAX = 11
+        class(gpu_device),         intent(in)  :: self
+        type(string), allocatable, intent(out) :: labels(:), values(:)
+        integer, parameter :: NMAX = 11
         type(string) :: lab(NMAX), val(NMAX)
         integer      :: n, i
         n = 0
@@ -105,7 +105,7 @@ contains
         end subroutine add
 
         function known( str ) result( out )
-            character(len=*), intent(in)  :: str
+            character(len=*), intent(in) :: str
             character(len=:), allocatable :: out
             if( len_trim(str) > 0 )then
                 out = trim(str)

@@ -141,7 +141,7 @@ contains
     ! three micrographs with import indices 1-3 in groups 1, 2, 2, and the two optics rows
     subroutine make_grouped_mics( spproj )
         type(sp_project), intent(inout) :: spproj
-        integer,          parameter     :: OGIDS(3) = [1, 2, 2]
+        integer, parameter :: OGIDS(3) = [1, 2, 2]
         integer :: imic
         call spproj%os_mic%new(3, is_ptcl=.false.)
         do imic = 1,3

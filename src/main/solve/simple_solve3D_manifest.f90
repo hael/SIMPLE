@@ -64,43 +64,43 @@ character(len=KLEN), parameter :: MANIFEST_OVERRIDABLE_KEYS(3) = [character(len=
 type :: solve3D_stage_record
     real    :: lp_planned  = 0., lp_emitted = 0., lpstop_emitted = 0.
     real    :: smpd_crop   = 0., scale = 1., trslim = 0., frc_crit = 0.
-    integer :: box_crop    = 0
+    integer :: box_crop = 0
     logical :: l_autoscale = .false., l_lpset = .false.
 end type solve3D_stage_record
 
 !> the manifest of one completed solve3D or solve3D_addon run
 type :: solve3D_manifest
     private
-    type(string)       :: fname              !< the file it was read from
-    character(len=64)  :: run_id   = ''
-    character(len=32)  :: program  = ''
-    logical            :: complete = .false.
-    logical            :: eligible = .false. !< may serve as a frozen input of solve3D_addon
+    type(string)      :: fname              !< the file it was read from
+    character(len=64) :: run_id   = ''
+    character(len=32) :: program  = ''
+    logical           :: complete = .false.
+    logical           :: eligible = .false. !< may serve as a frozen input of solve3D_addon
     ! project and particle-layout identity
-    integer            :: nrows         = 0
-    integer(int64)     :: layout_digest = 0_int64, stack_digest = 0_int64, optics_digest = 0_int64
+    integer        :: nrows = 0
+    integer(int64) :: layout_digest = 0_int64, stack_digest = 0_int64, optics_digest = 0_int64
     ! the solution
-    integer            :: nstates = 0, box = 0
-    real               :: smpd    = 0., mskdiam = 0.
-    character(len=16)  :: pgrp    = ''
+    integer           :: nstates = 0, box = 0
+    real              :: smpd    = 0., mskdiam = 0.
+    character(len=16) :: pgrp = ''
     ! effective and provenance values of the base population
-    integer            :: nsample       = 0, nptcls_eff = 0
-    real               :: update_frac   = 1.
-    logical            :: full_sampling = .false.
+    integer :: nsample       = 0, nptcls_eff = 0
+    real    :: update_frac   = 1.
+    logical :: full_sampling = .false.
     ! stage command-line shape at planning time
-    logical            :: lp_on_line = .false., lpstop_on_line = .false.
-    real               :: lp_line    = 0., lpstop_line = 0.
+    logical :: lp_on_line = .false., lpstop_on_line = .false.
+    real    :: lp_line    = 0., lpstop_line = 0.
     ! the ladder
     integer                                 :: first_stage = 0, last_stage = 0
     type(solve3D_stage_record), allocatable :: stages(:)
     ! inputs as given
     character(len=KLEN), allocatable :: input_keys(:)
-    type(string),        allocatable :: input_vals(:)
+    type(string), allocatable        :: input_vals(:)
     ! artifacts: kind, state, digest, path
-    character(len=16),   allocatable :: artifact_kind(:)
-    integer,             allocatable :: artifact_state(:)
-    integer(int64),      allocatable :: artifact_digest(:)
-    type(string),        allocatable :: artifact_path(:)
+    character(len=16), allocatable :: artifact_kind(:)
+    integer, allocatable           :: artifact_state(:)
+    integer(int64), allocatable    :: artifact_digest(:)
+    type(string), allocatable      :: artifact_path(:)
     ! a record the text format cannot hold; write refuses to publish
     character(len=STDLEN) :: defect = ''
   contains
@@ -231,10 +231,10 @@ contains
     subroutine record_inputs( self, cline )
         class(solve3D_manifest), intent(inout) :: self
         class(cmdline),          intent(in)    :: cline
+        character(len=:), allocatable :: key, raw
         type(chash)  :: descr
         type(string) :: val
-        character(len=:), allocatable :: key, raw
-        integer :: i
+        integer      :: i
         call cline%gen_job_descr(descr)
         do i = 1, size(MANIFEST_INPUT_KEYS)
             key = trim(MANIFEST_INPUT_KEYS(i))
@@ -257,9 +257,9 @@ contains
     !! small manifest (its sets' manifests hold their sizes): the sums
     !! themselves are never read for a digest.
     subroutine record_artifacts( self, spproj, carried_bundle )
-        class(solve3D_manifest), intent(inout)        :: self
-        class(sp_project),       intent(inout)        :: spproj
-        class(string),           optional, intent(in) :: carried_bundle
+        class(solve3D_manifest), intent(inout) :: self
+        class(sp_project),       intent(inout) :: spproj
+        class(string), optional, intent(in)    :: carried_bundle
         type(string)   :: fname, halfvol
         integer(int64) :: sigma_signature
         integer        :: state, box_vol
@@ -300,8 +300,8 @@ contains
     subroutine add_input( self, key, val )
         class(solve3D_manifest), intent(inout) :: self
         character(len=*),        intent(in)    :: key, val
-        character(len=KLEN),     allocatable   :: keys(:)
-        type(string),            allocatable   :: vals(:)
+        character(len=KLEN), allocatable :: keys(:)
+        type(string),        allocatable :: vals(:)
         integer :: n
         if( .not. allocated(self%input_keys) )then
             allocate(self%input_keys(0), self%input_vals(0))
@@ -322,10 +322,10 @@ contains
         integer,                 intent(in)    :: state
         integer(int64),          intent(in)    :: digest
         class(string),           intent(in)    :: path
-        character(len=16),       allocatable   :: kinds(:)
-        integer,                 allocatable   :: states(:)
-        integer(int64),          allocatable   :: digests(:)
-        type(string),            allocatable   :: paths(:)
+        character(len=16), allocatable :: kinds(:)
+        integer,           allocatable :: states(:)
+        integer(int64),    allocatable :: digests(:)
+        type(string),      allocatable :: paths(:)
         integer :: n
         if( .not. allocated(self%artifact_kind) )then
             allocate(self%artifact_kind(0), self%artifact_state(0), self%artifact_digest(0), self%artifact_path(0))
@@ -351,7 +351,7 @@ contains
         class(string),           intent(in)  :: fname
         integer,                 intent(out) :: status
         character(len=*),        intent(out) :: msg
-        type(string),            allocatable :: lines(:)
+        type(string), allocatable :: lines(:)
         type(string)   :: tmpname
         integer(int64) :: checksum
         integer        :: funit, io_stat, i, n
@@ -396,9 +396,9 @@ contains
 
     !> the records of the manifest
     subroutine build_lines( self, lines )
-        class(solve3D_manifest), intent(in)               :: self
-        type(string),            allocatable, intent(out) :: lines(:)
-        type(string),            allocatable              :: buf(:)
+        class(solve3D_manifest),   intent(in)  :: self
+        type(string), allocatable, intent(out) :: lines(:)
+        type(string), allocatable :: buf(:)
         integer                    :: n, i
         type(solve3D_stage_record) :: st
         n = 0
@@ -455,8 +455,8 @@ contains
     contains
 
         subroutine push( line )
-            character(len=*), intent(in)  :: line
-            type(string),     allocatable :: grown(:)
+            character(len=*), intent(in) :: line
+            type(string), allocatable :: grown(:)
             if( n >= size(buf) )then
                 allocate(grown(2*size(buf)))
                 grown(1:n) = buf(1:n)
@@ -478,8 +478,8 @@ contains
         class(string),           intent(in)    :: fname
         integer,                 intent(out)   :: status
         character(len=*),        intent(out)   :: msg
-        type(string) :: rec
         character(len=:), allocatable :: line, rest, val
+        type(string)      :: rec
         character(len=64) :: key, word, word2
         character(len=24) :: flag
         integer(int64)    :: checksum, checksum_file
@@ -686,8 +686,8 @@ contains
         class(string),           intent(in)    :: projfile
         integer,                 intent(out)   :: status
         character(len=*),        intent(out)   :: msg
-        type(string) :: registered, projdir, path
         character(len=:), allocatable :: raw
+        type(string)      :: registered, projdir, path
         character(len=64) :: run_id_reg
         logical           :: l_registered
         call self%kill

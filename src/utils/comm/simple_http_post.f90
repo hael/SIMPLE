@@ -28,9 +28,9 @@ module simple_http_post
 
   ! Holds the server's reply after a successful request.
   type :: http_response
-    type(string) :: content       ! response body (accumulated across callbacks)
-    type(string) :: content_type  ! Content-Type header value
-    integer      :: code          ! HTTP status code (e.g. 200, 404)
+    type(string) :: content      ! response body (accumulated across callbacks)
+    type(string) :: content_type ! Content-Type header value
+    integer      :: code         ! HTTP status code (e.g. 200, 404)
   end type http_response
 
   ! Bound to a single URL; no curl handle persists between requests.
@@ -82,11 +82,11 @@ contains
   ! response holds the HTTP status code, content-type, and accumulated body.
   ! Returns .true. on success, .false. if any curl operation failed.
   function request( self, response, request_str ) result( l_success )
-    class(http_post),    intent(inout)         :: self
+    class(http_post),            intent(inout) :: self
     type(http_response), target, intent(inout) :: response
-    type(string),        optional, intent(in)  :: request_str
-    character(len=:),    allocatable           :: content_type
-    character(len=:),    allocatable           :: request_body
+    type(string), optional,      intent(in)    :: request_str
+    character(len=:), allocatable :: content_type
+    character(len=:), allocatable :: request_body
     integer :: rc
     logical :: l_success
     l_success     = .true.
@@ -165,9 +165,9 @@ contains
     integer(kind=c_size_t), intent(in), value :: size
     integer(kind=c_size_t), intent(in), value :: nmemb
     type(c_ptr),            intent(in), value :: client_data
-    integer(kind=c_size_t) :: response_callback
     type(http_response), pointer     :: response_ptr
     character(len=:),    allocatable :: buf
+    integer(kind=c_size_t) :: response_callback
     response_callback = int(0, kind=c_size_t)
     ! Guard against null C pointers before dereferencing
     if( .not. c_associated(ptr) )         return

@@ -92,9 +92,9 @@ contains
     end subroutine test_two_state_arms
 
     subroutine run_application_arm( nbins, box_crop, truth_mean, result )
-        integer,                   intent(in)  :: nbins, box_crop
-        class(string),             intent(in)  :: truth_mean
-        type(arm_result),          intent(out) :: result
+        integer,          intent(in)  :: nbins, box_crop
+        class(string),    intent(in)  :: truth_mean
+        type(arm_result), intent(out) :: result
         class(cmdline),            allocatable :: cline
         class(commander_flex_pca), allocatable :: flex_pca
         integer(timer_int_kind) :: started
@@ -116,15 +116,15 @@ contains
     end subroutine run_application_arm
 
     subroutine validate_arm( tag, truth_a, truth_b, truth_diff, result )
-        character(len=*),  intent(in)    :: tag
-        class(string),     intent(in)    :: truth_a, truth_b, truth_diff
-        type(arm_result),  intent(inout) :: result
-        class(sp_project), allocatable   :: project
-        class(oris),       allocatable   :: field
-        real(real32),      allocatable   :: weights(:,:)
-        integer,           allocatable   :: labels(:)
-        integer,           allocatable   :: truth_counts(:,:)
-        real,              allocatable   :: corr(:,:)
+        character(len=*), intent(in)    :: tag
+        class(string),    intent(in)    :: truth_a, truth_b, truth_diff
+        type(arm_result), intent(inout) :: result
+        class(sp_project), allocatable :: project
+        class(oris),       allocatable :: field
+        real(real32),      allocatable :: weights(:,:)
+        integer,           allocatable :: labels(:)
+        integer,           allocatable :: truth_counts(:,:)
+        real,              allocatable :: corr(:,:)
         integer               :: status, i, state, state_a, state_b, matched_a, matched_b, truth_label, predicted
         integer               :: nlabel_mismatch, nweight_mismatch, nselection_mismatch
         character(len=STDLEN) :: message

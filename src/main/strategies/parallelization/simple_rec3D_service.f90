@@ -36,38 +36,38 @@ character(len=*), parameter :: PINDS_FNAME            = 'rec3D_service_pinds.txt
 
 !> What to reconstruct and how
 type :: rec3D_request
-    integer, allocatable :: pinds(:)                         !< particle rows of the field, increasing
-    real,    allocatable :: weights_table(:,:)               !< REC3D_WEIGHTS_TABLE: (size(pinds), nstates)
+    integer, allocatable :: pinds(:)           !< particle rows of the field, increasing
+    real, allocatable    :: weights_table(:,:) !< REC3D_WEIGHTS_TABLE: (size(pinds), nstates)
     integer              :: weights  = REC3D_WEIGHTS_HARD
     integer              :: output   = REC3D_OUTPUT_DELIVERED
-    type(string)         :: prefix                           !< blank: the canonical recvol_stateNN names
-    logical              :: register = .false.               !< state maps and FSCs into the project out segment
+    type(string)         :: prefix             !< blank: the canonical recvol_stateNN names
+    logical              :: register = .false. !< state maps and FSCs into the project out segment
     integer              :: dispatch = REC3D_DISPATCH_INPROC
     ! settings the reconstruction takes instead of the caller's parameters, which execute restores after
-    integer              :: nstates       = 0                !< states (weight columns); 0: params%nstates
-    logical              :: one_part      = .false.          !< a single part (nparts, part, numlen 1)
-    logical              :: no_nonuniform = .false.          !< no nonuniform filter
-    logical              :: no_trail_rec  = .false.          !< no trailing reconstruction
-    logical              :: all_states    = .false.          !< every state, whatever state= says
-    logical              :: no_automsk    = .false.          !< no automask (automsk=no)
+    integer :: nstates       = 0       !< states (weight columns); 0: params%nstates
+    logical :: one_part      = .false. !< a single part (nparts, part, numlen 1)
+    logical :: no_nonuniform = .false. !< no nonuniform filter
+    logical :: no_trail_rec  = .false. !< no trailing reconstruction
+    logical :: all_states    = .false. !< every state, whatever state= says
+    logical :: no_automsk    = .false. !< no automask (automsk=no)
 end type rec3D_request
 
 !> The caller's values of the parameters a request overrides
 type :: rec3D_saved_params
     type(string), allocatable :: vols(:)
-    character(len=STDLEN)     :: automsk      = ''
+    character(len=STDLEN)     :: automsk = ''
     integer                   :: nstates      = 0, nparts = 0, part = 0, numlen = 0
     logical                   :: l_nonuniform = .false., l_trail_rec = .false., l_state_defined = .false.
-    logical                   :: active       = .false.
+    logical                   :: active  = .false.
 end type rec3D_saved_params
 
 !> The service; the queue environment lives here when the dispatch is the queue
 type :: rec3D_service
     private
     type(qsys_env), allocatable :: qenv
-    type(chash),    allocatable :: job_descr
-    integer                     :: dispatch    = REC3D_DISPATCH_INPROC
-    logical                     :: exists      = .false.
+    type(chash), allocatable    :: job_descr
+    integer                     :: dispatch = REC3D_DISPATCH_INPROC
+    logical                     :: exists   = .false.
   contains
     procedure :: new
     procedure :: execute
@@ -254,9 +254,9 @@ contains
         type(builder),    intent(inout) :: build
         class(cmdline),   intent(inout) :: cline
         logical,          intent(in)    :: delivered
+        real, allocatable :: nu_align_lps(:)
         type(rec_assemble_bench) :: bench
         integer(timer_int_kind)  :: t_tot, t_handoff
-        real, allocatable :: nu_align_lps(:)
         if( L_BENCH_GLOB ) t_tot = tic()
         if( params%l_nonuniform )then
             allocate(nu_align_lps(params%nstates), source=0.0)
@@ -327,9 +327,9 @@ contains
     subroutine rename_outputs( params, prefix )
         type(parameters), intent(in) :: params
         class(string),    intent(in) :: prefix
+        character(len=11), parameter :: SUFFIXES(5) = [character(len=11) :: '', '_even', '_odd', '_even_unfil', '_odd_unfil']
         type(string) :: src, dst, stem, fsc_src, fsc_dst
         integer      :: state, i
-        character(len=11), parameter :: SUFFIXES(5) = [character(len=11) :: '', '_even', '_odd', '_even_unfil', '_odd_unfil']
         do state = 1, params%nstates
             stem = prefix//'_state'//int2str_pad(state,2)
             do i = 1, size(SUFFIXES)

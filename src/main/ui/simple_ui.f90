@@ -62,7 +62,7 @@ contains
     end subroutine make_test_ui
 
     subroutine get_prg_ptr( which_program, ptr2prg )
-        class(string),    intent(in)             :: which_program
+        class(string),             intent(in)    :: which_program
         type(ui_program), pointer, intent(inout) :: ptr2prg
         ptr2prg => null()
         call prgtab%get_ui_program(which_program, ptr2prg)
@@ -94,8 +94,8 @@ contains
     contains
         subroutine validate_input_list( list )
             type(linked_list), intent(in) :: list
-            type(list_iterator) :: iterator
             class(*), allocatable :: item
+            type(list_iterator) :: iterator
             iterator = list%begin()
             do while( iterator%has_value() )
                 call iterator%getter(item)
@@ -115,9 +115,9 @@ contains
     end subroutine validate_ui_presentation
 
     subroutine validate_category_metadata( program_table, program_names )
-        class(ui_hash),   intent(in) :: program_table
-        type(string),     intent(in) :: program_names(:)
-        type(ui_program), pointer    :: first_program, second_program
+        class(ui_hash), intent(in) :: program_table
+        type(string),   intent(in) :: program_names(:)
+        type(ui_program), pointer :: first_program, second_program
         type(string) :: errmsg
         integer      :: ifirst, isecond
         do ifirst = 1, size(program_names)
@@ -149,7 +149,7 @@ contains
     end subroutine validate_category_metadata
 
     subroutine get_test_prg_ptr( which_program, ptr2prg )
-        class(string),    intent(in)             :: which_program
+        class(string),             intent(in)    :: which_program
         type(ui_program), pointer, intent(inout) :: ptr2prg
         ptr2prg => null()
         call tsttab%get_ui_program(which_program, ptr2prg)
@@ -176,11 +176,11 @@ contains
     end subroutine list_viewer_prgs_in_ui
 
     subroutine print_registered_programs( program_table, program_names, executable )
-        class(ui_hash),            intent(in)           :: program_table
-        type(string),              intent(in)           :: program_names(:)
-        character(len=*),          optional, intent(in) :: executable
-        type(ui_program),          pointer              :: program
-        type(category_descriptor), allocatable          :: categories(:)
+        class(ui_hash),             intent(in) :: program_table
+        type(string),               intent(in) :: program_names(:)
+        character(len=*), optional, intent(in) :: executable
+        type(ui_program),          pointer     :: program
+        type(category_descriptor), allocatable :: categories(:)
         type(category_descriptor) :: category
         integer                   :: icategory, iprogram, jcategory
         logical                   :: found
@@ -244,10 +244,10 @@ contains
 
     subroutine print_ui_json
         use json_module
-        type(json_core) :: json
         type(json_value), pointer :: all_programs, program_entry
         type(ui_program), pointer :: ptr2prg
-        integer :: iprg
+        type(json_core) :: json
+        integer         :: iprg
         ! JSON init
         call json%initialize(real_format=UI_JSON_REAL_FORMAT)
         ! create object of program entries
@@ -268,10 +268,10 @@ contains
     subroutine write_ui_json
         use json_module
         implicit none
-        type(json_core) :: json
         type(json_value), pointer :: all_programs, program_entry
         type(ui_program), pointer :: ptr2prg
-        integer :: iprg
+        type(json_core) :: json
+        integer         :: iprg
         ! JSON init
         call json%initialize(real_format=UI_JSON_REAL_FORMAT)
         ! create array of program entries
@@ -295,9 +295,9 @@ contains
     !! (scripts/check_cli_chain.py)
     subroutine print_stream_ui_json
         use json_module
-        type(json_core) :: json
         type(json_value), pointer :: input, user_inputs, ui
         type(json_value), pointer :: processes, process, process_inputs
+        type(json_core) :: json
         ! JSON init
         call json%initialize(real_format=UI_JSON_REAL_FORMAT)
         ! create object of program entries
@@ -506,9 +506,9 @@ contains
         use json_module
         use json_kinds
         use json_file_module
-        type(json_core) :: json
         type(json_value),         pointer     :: p
         character(kind=CK,len=:), allocatable :: fname
+        type(json_core) :: json
         ! Builds & writes UI
         call make_ui
         write(*,*)'Constructed UI'

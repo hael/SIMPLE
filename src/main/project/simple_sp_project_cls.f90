@@ -5,12 +5,12 @@ implicit none
 contains 
 
     module subroutine shape_ranked_cavgs2jpg( self, cavg_inds, jpgname, xtiles, ytiles, mskdiam_px )
-        class(sp_project), intent(inout)              :: self
-        integer,           allocatable, intent(inout) :: cavg_inds(:)
-        class(string),     intent(in)                 :: jpgname
-        integer,           intent(out)                :: xtiles, ytiles
-        integer,           optional, intent(in)       :: mskdiam_px
-        integer,           allocatable                :: shape_ranks(:)
+        class(sp_project),    intent(inout) :: self
+        integer, allocatable, intent(inout) :: cavg_inds(:)
+        class(string),        intent(in)    :: jpgname
+        integer,              intent(out)   :: xtiles, ytiles
+        integer, optional,    intent(in)    :: mskdiam_px
+        integer, allocatable :: shape_ranks(:)
         type(string)   :: cavgsstk
         type(image)    :: img, jpegimg
         type(stack_io) :: stkio_r
@@ -72,12 +72,12 @@ contains
     end subroutine shape_ranked_cavgs2jpg
 
     module subroutine cavgs2jpg( self, cavg_inds, jpgname, xtiles, ytiles, ignore_states, invert_states )
-        class(sp_project), intent(inout)              :: self
-        integer,           allocatable, intent(inout) :: cavg_inds(:)
-        class(string),     intent(in)                 :: jpgname
-        integer,           intent(out)                :: xtiles, ytiles
-        logical,           optional, intent(in)       :: ignore_states, invert_states
-        logical,           allocatable                :: cls_mask(:)
+        class(sp_project),    intent(inout) :: self
+        integer, allocatable, intent(inout) :: cavg_inds(:)
+        class(string),        intent(in)    :: jpgname
+        integer,              intent(out)   :: xtiles, ytiles
+        logical, optional,    intent(in)    :: ignore_states, invert_states
+        logical, allocatable :: cls_mask(:)
         type(string)   :: cavgsstk
         type(image)    :: img, jpegimg
         type(stack_io) :: stkio_r
@@ -161,7 +161,7 @@ contains
 
     module subroutine cavgs2mrc( self )
         class(sp_project), intent(inout) :: self
-        logical,           allocatable   :: cls_mask(:)
+        logical, allocatable :: cls_mask(:)
         type(string)   :: cavgsstk
         type(image)    :: img
         type(stack_io) :: stkio_r, stkio_w
@@ -213,7 +213,7 @@ contains
 
     module function get_selected_clsinds( self ) result( clsinds )
         class(sp_project), intent(inout) :: self
-        integer,           allocatable   :: tmpinds(:), states_cavgs(:), clsinds(:)
+        integer, allocatable :: tmpinds(:), states_cavgs(:), clsinds(:)
         integer :: ncls, icls
         ncls         = self%os_cls2D%get_noris()
         if( ncls == 0 ) THROW_HARD('no entries in cls2D field of project')
@@ -229,14 +229,14 @@ contains
     end function get_selected_clsinds
 
     module subroutine get_cavgs_stk( self, stkname, ncls, smpd, imgkind, fail, out_ind, box )
-        class(sp_project), intent(inout)           :: self
-        class(string),     intent(inout)           :: stkname
-        integer,           intent(out)             :: ncls
-        real,              intent(out)             :: smpd
-        character(len=*),  optional, intent(in)    :: imgkind
-        logical,           optional, intent(in)    :: fail
-        integer,           optional, intent(inout) :: out_ind
-        real,              optional, intent(inout) :: box
+        class(sp_project),          intent(inout) :: self
+        class(string),              intent(inout) :: stkname
+        integer,                    intent(out)   :: ncls
+        real,                       intent(out)   :: smpd
+        character(len=*), optional, intent(in)    :: imgkind
+        logical, optional,          intent(in)    :: fail
+        integer, optional,          intent(inout) :: out_ind
+        real, optional,             intent(inout) :: box
         type(string) :: ikind, iimgkind, stkpath
         integer      :: n_os_out, ind, i, cnt
         logical      :: fail_here
@@ -297,8 +297,8 @@ contains
     module subroutine set_cavgs_thumb( self, projfile )
         class(sp_project), intent(inout) :: self
         class(string),     intent(in)    :: projfile
-        integer,           allocatable   :: clsinds(:)
-        logical,           allocatable   :: clsmsk(:)
+        integer, allocatable :: clsinds(:)
+        logical, allocatable :: clsmsk(:)
         type(string) :: cavgsstk
         integer      :: ncls, n_thumbnails, out_ind, iori, ithumb, nxtiles, nytiles
         real         :: smpd, thumbnail_scale

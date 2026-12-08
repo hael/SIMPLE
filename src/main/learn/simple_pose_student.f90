@@ -42,14 +42,14 @@ type :: pose_student
     private
     type(polar_student), allocatable :: core            !< the network, the features, the band, the training, the common model file
     integer                          :: nspace     = 0
-    character(len=:),    allocatable :: pgrp
-    type(oris),          allocatable :: grid
-    integer,             allocatable :: mirr(:)         !< the grid's mirror partner per direction (the antipode's class)
-    integer,             allocatable :: rep(:)          !< (nspace/2) the network's classes: the unmirrored direction of each mirror pair
-    integer,             allocatable :: pair_of(:)      !< (nspace) the class of each direction, the pair it belongs to
-    real(sp),            allocatable :: frame(:)        !< (nspace/2) each pair's mirror frame angle (the partner's psi, degrees)
+    character(len=:), allocatable    :: pgrp
+    type(oris), allocatable          :: grid
+    integer, allocatable             :: mirr(:)         !< the grid's mirror partner per direction (the antipode's class)
+    integer, allocatable             :: rep(:)          !< (nspace/2) the network's classes: the unmirrored direction of each mirror pair
+    integer, allocatable             :: pair_of(:)      !< (nspace) the class of each direction, the pair it belongs to
+    real(sp), allocatable            :: frame(:)        !< (nspace/2) each pair's mirror frame angle (the partner's psi, degrees)
     integer                          :: nclass     = 0
-    type(sym),           allocatable :: symop
+    type(sym), allocatable           :: symop
     real(sp)                         :: cone_bound = 0. !< the route's bound on the folded cone's radius (degrees; ruling R1: the dense search's cell), recorded with the threshold it was calibrated with
     integer(int64)                   :: vol1_hash  = 0_int64
     logical                          :: exists     = .false.
@@ -114,9 +114,9 @@ contains
         real(sp),            intent(in)    :: wk(kfromto(1):kfromto(2),2)
         logical,             intent(in)    :: with_ctf
         integer(int64),      intent(in)    :: seed
-        integer :: k
         integer, allocatable :: half_partners(:)
         real,    allocatable :: half_frames(:)
+        integer :: k
         call self%kill
         self%pgrp   = trim(pgrp)
         self%nspace = nspace
@@ -167,7 +167,7 @@ contains
         real(sp),            intent(in)    :: x(:,:,:,:), ctf2(:,:), side(n)
         logical,             intent(in)    :: held(n)
         real(sp),            intent(in)    :: dists(self%nspace, n), temps(n), prob_beta, shift_aug_px
-        real(sp),            allocatable   :: targets(:,:)
+        real(sp), allocatable :: targets(:,:)
         real(sp) :: tdir(self%nspace)
         integer  :: isample, idir
         if( .not. self%exists ) THROW_HARD('student not constructed; pose_student%train')
@@ -378,15 +378,15 @@ contains
     !> the header fname (key=value) and the weights beside it (the core's model file), with the grid's keys and the
     !! caller's after the core's
     subroutine write( self, fname, extra_keys, extra_vals )
-        class(pose_student), intent(in)           :: self
-        class(string),       intent(in)           :: fname
-        character(len=*),    optional, intent(in) :: extra_keys(:), extra_vals(:)
-        integer,             parameter            :: NOWN = 6
-        character(len=64)   :: keys(NOWN)
-        character(len=1024) :: vals(NOWN)
+        class(pose_student),        intent(in) :: self
+        class(string),              intent(in) :: fname
+        character(len=*), optional, intent(in) :: extra_keys(:), extra_vals(:)
+        integer,             parameter   :: NOWN = 6
         character(len=64),   allocatable :: allkeys(:)
         character(len=1024), allocatable :: allvals(:)
-        integer :: nextra
+        character(len=64)   :: keys(NOWN)
+        character(len=1024) :: vals(NOWN)
+        integer             :: nextra
         if( .not. self%exists ) THROW_HARD('student not constructed; pose_student%write')
         keys(1) = 'nspace';         write(vals(1),'(I0)')    self%nspace
         keys(2) = 'pgrp';           vals(2) = self%pgrp
@@ -412,11 +412,11 @@ contains
     subroutine read( self, fname )
         class(pose_student), intent(inout) :: self
         class(string),       intent(in)    :: fname
-        type(polar_student_header) :: hdr
         character(len=:), allocatable :: pgrp, key, val
-        real(sp)       :: cone_bound
-        integer(int64) :: vol1_hash
-        integer        :: nspace, i
+        type(polar_student_header) :: hdr
+        real(sp)                   :: cone_bound
+        integer(int64)             :: vol1_hash
+        integer                    :: nspace, i
         call hdr%read(fname)
         if( hdr%version /= POSE_STUDENT_VERSION ) THROW_HARD('model_version mismatch; pose_student%read')
         nspace     = 0
@@ -467,8 +467,8 @@ contains
     end function get_lp
 
     function get_pgrp( self ) result( pgrp )
-        class(pose_student), intent(in)  :: self
-        character(len=:),    allocatable :: pgrp
+        class(pose_student), intent(in) :: self
+        character(len=:), allocatable :: pgrp
         pgrp = self%pgrp
     end function get_pgrp
 
@@ -498,8 +498,8 @@ contains
     end function get_with_ctf
 
     subroutine get_weights( self, wk )
-        class(pose_student), intent(in)               :: self
-        real(sp),            allocatable, intent(out) :: wk(:,:)
+        class(pose_student),   intent(in)  :: self
+        real(sp), allocatable, intent(out) :: wk(:,:)
         call self%core%get_weights(wk)
     end subroutine get_weights
 

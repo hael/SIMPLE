@@ -196,12 +196,12 @@ module subroutine exec_test_multistate_workflows( self, cline )
     use simple_ui, only: make_ui
     class(commander_test_multistate_workflows), intent(inout) :: self
     class(cmdline),                             intent(inout) :: cline
-    class(parameters),                          allocatable   :: params
+    class(parameters), allocatable :: params
+    character(len=:),  allocatable :: suite
     type(test_gate) :: gate
     type(string)    :: cwd_saved, root, suite_arg
-    character(len=:), allocatable :: suite
-    integer :: nthr, status
-    logical :: all_ok
+    integer         :: nthr, status
+    logical         :: all_ok
     suite_arg = ''
     if( cline%defined('suite') ) suite_arg = cline%get_carg('suite')
     suite = suite_arg%to_char()
@@ -273,21 +273,21 @@ subroutine run_assignment_gate( root, nthr, gate )
     use simple_syslib,              only: simple_abspath
     use simple_oris,                only: oris
     use simple_fileio,              only: simple_copy_file
-    class(string),    intent(in)    :: root
-    integer,          intent(in)    :: nthr
-    type(test_gate),  intent(inout) :: gate
-    character(len=*), parameter     :: RUN_DIRS(2) = [character(len=11) :: 'shared', 'distributed']
-    type(state_fixture) :: fix
+    class(string),   intent(in)    :: root
+    integer,         intent(in)    :: nthr
+    type(test_gate), intent(inout) :: gate
+    character(len=*),          parameter   :: RUN_DIRS(2) = [character(len=11) :: 'shared', 'distributed']
     class(commander_rec3D),    allocatable :: xrec
     class(commander_refine3D), allocatable :: xrefine
     class(sp_project),         allocatable :: baseline, result
     class(cmdline),            allocatable :: cl
-    type(cmdline) :: cl_sigma
-    type(oris)    :: truth
-    type(string)  :: dir, here, projfile, vols(NSTATES)
-    integer, allocatable :: shared_states(:), distributed_states(:)
-    integer :: irun, iptcl, s, status
-    logical :: assignments_agree
+    integer,                   allocatable :: shared_states(:), distributed_states(:)
+    type(state_fixture) :: fix
+    type(cmdline)       :: cl_sigma
+    type(oris)          :: truth
+    type(string)        :: dir, here, projfile, vols(NSTATES)
+    integer             :: irun, iptcl, s, status
+    logical             :: assignments_agree
     write(logfhandle,'(a)') '>>> TEST_MULTISTATE_ASSIGNMENT: fixed maps and planted poses'
     dir = root//'/assignment'
     call simple_mkdir(dir)
@@ -536,20 +536,20 @@ subroutine run_cavgs_route( fix, projfile, nstates_run, nthr, tag, l_control, ga
     use simple_commanders_solve3D,   only: commander_solve3D_cavgs
     use simple_sp_project,           only: sp_project
     use simple_test_utils,           only: set_fixed_seed
-    class(state_fixture),                intent(in)    :: fix
-    class(string),                       intent(in)    :: projfile
-    integer,                             intent(in)    :: nstates_run, nthr
-    character(len=*),                    intent(in)    :: tag
-    logical,                             intent(in)    :: l_control
-    type(test_gate),                     intent(inout) :: gate
-    logical,                             intent(in)    :: l_as_particles
-    character(len=*),                    parameter     :: TRUTH_DOC = 'cavgs_truth.txt', HALVES_DOC = 'halves_truth.txt'
-    class(commander_simulate_particles), allocatable   :: xsim
-    class(commander_import_cavgs),       allocatable   :: ximport
-    class(commander_solve3D_cavgs),      allocatable   :: xcavgs
-    class(cmdline),                      allocatable   :: cl
-    class(sp_project),                   allocatable   :: proj
-    class(cmdline),                      allocatable   :: cline_env
+    class(state_fixture), intent(in)    :: fix
+    class(string),        intent(in)    :: projfile
+    integer,              intent(in)    :: nstates_run, nthr
+    character(len=*),     intent(in)    :: tag
+    logical,              intent(in)    :: l_control
+    type(test_gate),      intent(inout) :: gate
+    logical,              intent(in)    :: l_as_particles
+    character(len=*),                    parameter   :: TRUTH_DOC = 'cavgs_truth.txt', HALVES_DOC = 'halves_truth.txt'
+    class(commander_simulate_particles), allocatable :: xsim
+    class(commander_import_cavgs),       allocatable :: ximport
+    class(commander_solve3D_cavgs),      allocatable :: xcavgs
+    class(cmdline),                      allocatable :: cl
+    class(sp_project),                   allocatable :: proj
+    class(cmdline),                      allocatable :: cline_env
     type(image)        :: even, odd
     character(len=256) :: pops
     character(len=16)  :: buf
@@ -706,10 +706,10 @@ end subroutine run_cavgs_route
 !! the class-average solution in the project
 subroutine run_solve3D( fix, projfile, nstates_run, nthr, l_cavg_ini_ext )
     use simple_commanders_solve3D, only: commander_solve3D
-    class(state_fixture),     intent(in)  :: fix
-    class(string),            intent(in)  :: projfile
-    integer,                  intent(in)  :: nstates_run, nthr
-    logical,                  intent(in)  :: l_cavg_ini_ext
+    class(state_fixture), intent(in) :: fix
+    class(string),        intent(in) :: projfile
+    integer,              intent(in) :: nstates_run, nthr
+    logical,              intent(in) :: l_cavg_ini_ext
     class(commander_solve3D), allocatable :: xsolve
     class(cmdline),           allocatable :: cl
     allocate(xsolve, cl)
@@ -737,9 +737,9 @@ subroutine run_states_route( fix, projfile, nstates_run, nthr )
     use simple_refine3D_fnames,     only: refine3D_state_vol_fname, refine3D_fsc_fname
     use simple_sp_project,          only: sp_project
     use simple_syslib,              only: simple_abspath
-    class(state_fixture),   intent(in)  :: fix
-    class(string),          intent(in)  :: projfile
-    integer,                intent(in)  :: nstates_run, nthr
+    class(state_fixture), intent(in) :: fix
+    class(string),        intent(in) :: projfile
+    integer,              intent(in) :: nstates_run, nthr
     class(commander_rec3D), allocatable :: xrec
     class(cmdline),         allocatable :: cl
     class(sp_project),      allocatable :: proj
@@ -773,9 +773,9 @@ end subroutine run_states_route
 !! particles carry no state labels, so flex_pca initializes the states
 subroutine run_refine3D_states( fix, projfile, nstates_run, nthr )
     use simple_commanders_refine3D, only: commander_refine3D_states
-    class(state_fixture),             intent(in)  :: fix
-    class(string),                    intent(in)  :: projfile
-    integer,                          intent(in)  :: nstates_run, nthr
+    class(state_fixture), intent(in) :: fix
+    class(string),        intent(in) :: projfile
+    integer,              intent(in) :: nstates_run, nthr
     class(commander_refine3D_states), allocatable :: xstates
     class(cmdline),                   allocatable :: cl
     allocate(xstates, cl)
@@ -805,9 +805,9 @@ subroutine run_labels_route( fix, projfile, nstates_run, nthr )
     use simple_cluster_seed,        only: gen_labelling
     use simple_halfmap_diagnostics, only: rename_support_provenance
     use simple_test_utils,          only: set_fixed_seed
-    class(state_fixture),      intent(in)  :: fix
-    class(string),             intent(in)  :: projfile
-    integer,                   intent(in)  :: nstates_run, nthr
+    class(state_fixture), intent(in) :: fix
+    class(string),        intent(in) :: projfile
+    integer,              intent(in) :: nstates_run, nthr
     class(commander_rec3D),    allocatable :: xrec
     class(commander_refine3D), allocatable :: xrefine
     class(cmdline),            allocatable :: cl
@@ -898,9 +898,9 @@ subroutine report_label_trajectory( fix, tag, gate )
     class(state_fixture), intent(in)    :: fix
     character(len=*),     intent(in)    :: tag
     type(test_gate),      intent(inout) :: gate
-    type(oris)   :: truth, itstats
-    type(string) :: fname
     integer, allocatable :: tstates(:), estates(:), map(:)
+    type(oris)         :: truth, itstats
+    type(string)       :: fname
     character(len=256) :: line
     character(len=16)  :: buf
     integer            :: iter, funit, ios, ipind, iupd, nest, e, nrows, nits, k
@@ -974,8 +974,8 @@ subroutine report_label_maps( fix, projfile, tag, nstates_run, gate )
     character(len=*),     intent(in)    :: tag
     integer,              intent(in)    :: nstates_run
     type(test_gate),      intent(inout) :: gate
-    class(sp_project),    allocatable   :: proj
-    integer,              allocatable   :: estates(:)
+    class(sp_project), allocatable :: proj
+    integer,           allocatable :: estates(:)
     type(string) :: fi, fj
     real         :: corr, fsc05, fsc0143
     integer      :: i, j
@@ -1007,12 +1007,12 @@ end subroutine report_label_maps
 !! (-n: at least n) and no more than the multi-state cap of 2 500 directions
 subroutine check_path( tag, modes, nspaces, nstates_exp, gate )
     use simple_bench_io, only: bench_report_fname
-    character(len=*),  intent(in)    :: tag
-    character(len=*),  intent(in)    :: modes(:)
-    integer,           intent(in)    :: nspaces(:), nstates_exp
-    type(test_gate),   intent(inout) :: gate
-    character(len=32), allocatable   :: bmodes(:)
-    integer,           allocatable   :: bnspaces(:)
+    character(len=*), intent(in)    :: tag
+    character(len=*), intent(in)    :: modes(:)
+    integer,          intent(in)    :: nspaces(:), nstates_exp
+    type(test_gate),  intent(inout) :: gate
+    character(len=32), allocatable :: bmodes(:)
+    integer,           allocatable :: bnspaces(:)
     character(len=512) :: line
     character(len=32)  :: mode
     type(string)       :: fname
@@ -1084,44 +1084,44 @@ subroutine evaluate( fix, projfile, tag, l_control, gate, gated, images_truth, n
         &collapsed_accuracy, population_errors, match_maps, discrimination, group_errors, group_operators, &
         &compare_to_truth, dock_both_hands, carry_pose, finite_min, offdiag, maps_distinct, state_recalls
     use simple_oris,               only: oris
-    class(state_fixture), intent(in)           :: fix
-    class(string),        intent(in)           :: projfile
-    character(len=*),     intent(in)           :: tag
-    logical,              intent(in)           :: l_control
-    type(test_gate),      intent(inout)        :: gate
-    logical,              optional, intent(in) :: gated !< the poses and shifts held to their ceilings
+    class(state_fixture), intent(in)    :: fix
+    class(string),        intent(in)    :: projfile
+    character(len=*),     intent(in)    :: tag
+    logical,              intent(in)    :: l_control
+    type(test_gate),      intent(inout) :: gate
+    logical, optional,    intent(in)    :: gated !< the poses and shifts held to their ceilings
     !> imported images judged instead of particles: their truth document and their number (the
     !! states and poses are those of the class-average segment cls3D)
     character(len=*), optional, intent(in) :: images_truth
-    integer,          optional, intent(in) :: nimages
-    logical,          optional, intent(in) :: images_are_particles    !< the judged images are the particle segment
-    real,             optional, intent(in) :: max_rot_err, max_sh_err !< the ceilings when gated (the shc route's by default)
-    logical,          optional, intent(in) :: labels_gated            !< the labels and the discrimination held to the states route's floors
+    integer, optional,          intent(in) :: nimages
+    logical, optional,          intent(in) :: images_are_particles    !< the judged images are the particle segment
+    real, optional,             intent(in) :: max_rot_err, max_sh_err !< the ceilings when gated (the shc route's by default)
+    logical, optional,          intent(in) :: labels_gated            !< the labels and the discrimination held to the states route's floors
     !> a route whose labels start at random (the de novo routes and labels): whether every true state is
     !! resolved is a success, held by test=profile to the fraction resolved_floor of its runs, not a
     !! check of the run
     logical, optional, intent(in) :: de_novo
-    real,    optional, intent(in) :: resolved_floor
+    real, optional,    intent(in) :: resolved_floor
     !> the floors of gated labels: adjusted Rand index, accuracy, smallest recall (negative: reported),
     !! the ceiling of the population error and the floor of the discrimination margin (negative:
     !! report the margin and check that the map differences agree with the truth); the states route's
     !! by default
-    real,              optional, intent(in) :: label_floors(5)
-    class(sp_project), allocatable, target  :: proj
-    class(oris),       pointer              :: os => null()
+    real, optional, intent(in) :: label_floors(5)
+    class(sp_project), allocatable, target :: proj
+    class(oris),       pointer             :: os => null()
+    type(image),       allocatable         :: docked(:), truths(:)
+    integer,           allocatable         :: tstates(:), estates(:), map(:), mapmaps(:), shuffled(:), mapctrl(:)
+    real,              allocatable         :: cc(:,:), eul(:,:,:), sh3(:,:,:), margins(:), diffcorr(:,:), ops(:,:,:)
+    real,              allocatable         :: roterr(:), sherr(:), rt(:,:,:), rc(:,:,:)
+    logical,           allocatable         :: mirrored(:,:), has_map(:), l_mapped(:)
     type(string) :: truth_doc
     type(oris)   :: truth
-    type(image), allocatable :: docked(:), truths(:)
     type(image)  :: mean
     type(string) :: fname
-    integer, allocatable :: tstates(:), estates(:), map(:), mapmaps(:), shuffled(:), mapctrl(:)
-    real,    allocatable :: cc(:,:), eul(:,:,:), sh3(:,:,:), margins(:), diffcorr(:,:), ops(:,:,:)
-    real,    allocatable :: roterr(:), sherr(:), rt(:,:,:), rc(:,:,:)
-    logical, allocatable :: mirrored(:,:), has_map(:), l_mapped(:)
-    real    :: ari, acc, med_null, p999, poperr, ccd, ccm, corr, fsc05, fsc0143, shc(2), r(3,3), d(2)
-    integer :: ntrue, nest, k, e, i, n, nmask, ldim(3), nobs
-    logical :: l_gated, l_labels, l_de_novo
-    real    :: rot_ceil, sh_ceil, recall, margin, lf(5)
+    real         :: ari, acc, med_null, p999, poperr, ccd, ccm, corr, fsc05, fsc0143, shc(2), r(3,3), d(2)
+    integer      :: ntrue, nest, k, e, i, n, nmask, ldim(3), nobs
+    logical      :: l_gated, l_labels, l_de_novo
+    real         :: rot_ceil, sh_ceil, recall, margin, lf(5)
     l_gated = .false.
     if( present(gated) ) l_gated = gated
     l_de_novo = .false.
@@ -1353,7 +1353,7 @@ subroutine evaluate( fix, projfile, tag, l_control, gate, gated, images_truth, n
   contains
 
     function docked_fname( ie, ik ) result( f )
-        integer,          intent(in)  :: ie, ik
+        integer, intent(in) :: ie, ik
         character(len=:), allocatable :: f
         f = 'docked_e'//int2str(ie)//'_t'//int2str(ik)//'.mrc'
     end function docked_fname

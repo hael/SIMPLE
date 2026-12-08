@@ -56,7 +56,7 @@ type, extends(rec_lattice) :: flex_coupled_op
     integer :: ncomp = 0, npairs = 0
     ! persistent apply_operator scratch: this runs once per CG iteration, so allocating it per
     ! call made the solve mmap- and page-fault-bound rather than arithmetic-bound
-    complex, allocatable :: op_cq(:,:,:,:)  !< per-component transforms on the padded lattice
+    complex, allocatable :: op_cq(:,:,:,:) !< per-component transforms on the padded lattice
     ! ---- band-ball index lists (memory): the accumulators and the packed kernels live only on the
     ! lattice points the band can reach. nband is the plane band in native units (set_band); the
     ! expanded list holds every expanded-lattice point within R = pf*(nband+1/2) + sqrt(3)*iwinsz + 1
@@ -64,35 +64,35 @@ type, extends(rec_lattice) :: flex_coupled_op
     ! Slot maps are 0 outside the lists. eorder/efold replay fold_accum's (m,k,h>=0) loop order, so
     ! the fold is bitwise the fold of the dense arrays.
     integer              :: nband    = 0, nexp = 0, npk = 0, nfold = 0
-    integer, allocatable :: emap(:,:,:)                            !< (expanded index triple) -> expanded slot
-    integer, allocatable :: pmap(:,:,:)                            !< (physical i,j,k) -> physical slot
-    integer, allocatable :: eijk(:,:)                              !< (3,nexp) expanded slot -> index triple
-    integer, allocatable :: pijk(:,:)                              !< (3,npk)  physical slot -> (i,j,k)
-    integer, allocatable :: eorder(:), efold(:)                    !< (nfold) fold pairs: kpk(:,efold(t)) += kacc(:,eorder(t))
-    logical              :: l_lists  = .false.
-    real,    allocatable :: dep_c(:,:,:)                           !< the 2x-lattice deposition envelope cropped to the native box (RHS deapodization)
-    real,    allocatable :: khat(:,:,:,:)                          !< (npairs, cdim) finalized pair kernels
-    real,    allocatable :: ridge(:,:)                             !< (ncomp, nshell) optional Fourier shell ridge in the operator
-    real,    allocatable :: rhofl(:,:)                             !< (ncomp, 0:padf*Rnat) preconditioner floors per padded shell
-    real,    allocatable :: rhothr(:,:)                            !< (ncomp, 0:padf*Rnat) measured thresholds per padded shell
-    real,    allocatable :: pdens(:,:)                             !< (npairs, npk) the preconditioner density, kpk x FLEX_MSTEP_KSCALE
-    real,    allocatable :: pinv(:,:)                              !< (npairs, npk) packed per-slot inverses of the preconditioner
-    real,    allocatable :: lam(:)                                 !< (ncomp) Tikhonov term of the operator and preconditioner
-    real                 :: lam_rel  = FLEX_MSTEP_LAMBDA_REL_DEFAULT !< lam = lam_rel x low-band mean of the diagonal density
-    integer              :: verbose  = 0                           !< CG iteration log level (set_verbose; 0 = outcome lines only)
+    integer, allocatable :: emap(:,:,:)                             !< (expanded index triple) -> expanded slot
+    integer, allocatable :: pmap(:,:,:)                             !< (physical i,j,k) -> physical slot
+    integer, allocatable :: eijk(:,:)                               !< (3,nexp) expanded slot -> index triple
+    integer, allocatable :: pijk(:,:)                               !< (3,npk)  physical slot -> (i,j,k)
+    integer, allocatable :: eorder(:), efold(:)                     !< (nfold) fold pairs: kpk(:,efold(t)) += kacc(:,eorder(t))
+    logical              :: l_lists = .false.
+    real, allocatable    :: dep_c(:,:,:)                            !< the 2x-lattice deposition envelope cropped to the native box (RHS deapodization)
+    real, allocatable    :: khat(:,:,:,:)                           !< (npairs, cdim) finalized pair kernels
+    real, allocatable    :: ridge(:,:)                              !< (ncomp, nshell) optional Fourier shell ridge in the operator
+    real, allocatable    :: rhofl(:,:)                              !< (ncomp, 0:padf*Rnat) preconditioner floors per padded shell
+    real, allocatable    :: rhothr(:,:)                             !< (ncomp, 0:padf*Rnat) measured thresholds per padded shell
+    real, allocatable    :: pdens(:,:)                              !< (npairs, npk) the preconditioner density, kpk x FLEX_MSTEP_KSCALE
+    real, allocatable    :: pinv(:,:)                               !< (npairs, npk) packed per-slot inverses of the preconditioner
+    real, allocatable    :: lam(:)                                  !< (ncomp) Tikhonov term of the operator and preconditioner
+    real                 :: lam_rel = FLEX_MSTEP_LAMBDA_REL_DEFAULT !< lam = lam_rel x low-band mean of the diagonal density
+    integer              :: verbose = 0                             !< CG iteration log level (set_verbose; 0 = outcome lines only)
     logical              :: l_kernel = .false., l_ridge = .false., l_floor = .false.
-    type(image)          :: wimg                                   !< persistent boxpd^3 work image (keeps its plans)
-    type(image)          :: nimg                                   !< persistent box^3 work image (band limit, ridge, precond)
+    type(image)          :: wimg                                    !< persistent boxpd^3 work image (keeps its plans)
+    type(image)          :: nimg                                    !< persistent box^3 work image (band limit, ridge, precond)
     ! Per-thread transform pool: independent transforms run one per thread on single-threaded FFTW plans
     ! (the image%construct_thread_safe_tmp_imgs idiom); threaded plans stalled in os_sem_down. Width nthr.
     type(image), allocatable :: wpool(:)         !< per-thread boxpd^3 images
     type(image), allocatable :: npool(:)         !< per-thread box^3 images (band limit)
-    real,        allocatable :: tp_work(:,:,:,:) !< (box,box,box,nthr_pool)
-    real,        allocatable :: tp_emb(:,:,:,:)  !< (boxpd,boxpd,boxpd,nthr_pool)
-    complex,     allocatable :: tp_acc(:,:,:,:)  !< (cdim,nthr_pool)
+    real, allocatable        :: tp_work(:,:,:,:) !< (box,box,box,nthr_pool)
+    real, allocatable        :: tp_emb(:,:,:,:)  !< (boxpd,boxpd,boxpd,nthr_pool)
+    complex, allocatable     :: tp_acc(:,:,:,:)  !< (cdim,nthr_pool)
     integer                  :: nthr_pool = 0
-    complex,     allocatable :: op_hq(:,:,:,:)   !< coupled-multiply output, one plane set per component
-    integer,     allocatable :: pidx(:,:)        !< pair_index(min(q,r),max(q,r)) lookup, built once
+    complex, allocatable     :: op_hq(:,:,:,:)   !< coupled-multiply output, one plane set per component
+    integer, allocatable     :: pidx(:,:)        !< pair_index(min(q,r),max(q,r)) lookup, built once
     logical                  :: exists    = .false.
   contains
     procedure          :: new
@@ -156,8 +156,8 @@ interface
     !> White-box self-test of the operator, checks (A)-(F) (submodule simple_flex_pca_coupled_op_tester, built
     !! only with BUILD_TESTS=ON)
     module subroutine test_flex_coupled_operator( box, nsamples, l_pass, passes, sweep )
-        integer, intent(in)            :: box, nsamples
-        logical, intent(out)           :: l_pass
+        integer,           intent(in)  :: box, nsamples
+        logical,           intent(out) :: l_pass
         logical, optional, intent(out) :: passes(6)
         logical, optional, intent(in)  :: sweep
     end subroutine test_flex_coupled_operator
@@ -319,32 +319,32 @@ contains
     !! 1-based on every axis (index = logical - lims3(:,1) + 1): the scatter sees it through an
     !! assumed-shape dummy and fold_accum through an allocatable one, and the two must agree
     subroutine alloc_accum( self, kacc )
-        class(flex_coupled_op), intent(in)               :: self
-        real,                   allocatable, intent(out) :: kacc(:,:)
+        class(flex_coupled_op), intent(in)  :: self
+        real, allocatable,      intent(out) :: kacc(:,:)
         call self%require_lists('alloc_accum')
         allocate(kacc(self%npairs, self%nexp), source=0.0)
     end subroutine alloc_accum
 
     !> packed (h >= 0, real) kernel set: the transport and reduction form
     subroutine alloc_packed( self, kpk )
-        class(flex_coupled_op), intent(in)               :: self
-        real,                   allocatable, intent(out) :: kpk(:,:)
+        class(flex_coupled_op), intent(in)  :: self
+        real, allocatable,      intent(out) :: kpk(:,:)
         call self%require_lists('alloc_packed')
         allocate(kpk(self%npairs, self%npk), source=0.0)
     end subroutine alloc_packed
 
     !> full-range accumulator of the doubled-coordinate right-hand-side scatter, one row per component
     subroutine alloc_rhs_accum( self, racc )
-        class(flex_coupled_op), intent(in)               :: self
-        complex,                allocatable, intent(out) :: racc(:,:)
+        class(flex_coupled_op), intent(in)  :: self
+        complex, allocatable,   intent(out) :: racc(:,:)
         call self%require_lists('alloc_rhs_accum')
         allocate(racc(self%ncomp, self%nexp), source=cmplx(0.,0.))
     end subroutine alloc_rhs_accum
 
     !> packed (h >= 0, complex) right-hand-side set: the transport and reduction form
     subroutine alloc_rhs_packed( self, rpk )
-        class(flex_coupled_op), intent(in)               :: self
-        complex,                allocatable, intent(out) :: rpk(:,:)
+        class(flex_coupled_op), intent(in)  :: self
+        complex, allocatable,   intent(out) :: rpk(:,:)
         call self%require_lists('alloc_rhs_packed')
         allocate(rpk(self%ncomp, self%npk), source=cmplx(0.,0.))
     end subroutine alloc_rhs_packed
@@ -481,12 +481,12 @@ contains
         real(dp),               intent(in)    :: density_scales(:,:,:)
         logical,                intent(in)    :: valid(:)
         integer,                intent(in)    :: nrecords
-        type(ori) :: o_sym
         real,    allocatable :: rotmats(:,:,:,:), dpack(:,:)
         integer, allocatable :: fpllims(:,:,:), nyq_disks(:)
-        real    :: loc(3), w(self%wdim,self%wdim,self%wdim), rot(3,3), ctfsq_raw
-        integer :: i, isym, nsym, l, h, k, q, r, pf, i0(3), nyq_eff, fpllims_pd(3,2)
-        integer :: h_sq, k_max_h, k_lo, k_hi
+        type(ori) :: o_sym
+        real      :: loc(3), w(self%wdim,self%wdim,self%wdim), rot(3,3), ctfsq_raw
+        integer   :: i, isym, nsym, l, h, k, q, r, pf, i0(3), nyq_eff, fpllims_pd(3,2)
+        integer   :: h_sq, k_max_h, k_lo, k_hi
         if( nrecords < 1 ) return
         if( size(kacc,1) /= self%npairs ) THROW_HARD('pair kernel accumulator has the wrong leading extent; accumulate')
         call self%require_lists('accumulate')
@@ -593,13 +593,13 @@ contains
         real(dp),               intent(in)    :: data_scales(:,:)
         logical,                intent(in)    :: valid(:)
         integer,                intent(in)    :: nrecords
-        type(ori) :: o_sym
         real,    allocatable :: rotmats(:,:,:,:), dsc(:,:)
         integer, allocatable :: fpllims(:,:,:), nyq_disks(:)
-        complex :: cmplx_raw, vals(self%ncomp)
-        real    :: loc(3), w(self%wdim,self%wdim,self%wdim), rot(3,3), pf2
-        integer :: i, isym, nsym, l, h, k, pf, i0(3), nyq_eff, fpllims_pd(3,2)
-        integer :: h_sq, k_max_h, k_lo, k_hi
+        type(ori) :: o_sym
+        complex   :: cmplx_raw, vals(self%ncomp)
+        real      :: loc(3), w(self%wdim,self%wdim,self%wdim), rot(3,3), pf2
+        integer   :: i, isym, nsym, l, h, k, pf, i0(3), nyq_eff, fpllims_pd(3,2)
+        integer   :: h_sq, k_max_h, k_lo, k_hi
         if( nrecords < 1 ) return
         if( size(racc,1) /= self%ncomp ) THROW_HARD('rhs accumulator has the wrong leading extent; accumulate_rhs')
         call self%require_lists('accumulate_rhs')
@@ -791,9 +791,9 @@ contains
     !> fold the band-list accumulator into the packed kernels: the same (m, k, h >= 0) visits as the
     !! dense fold, replayed from eorder/efold, so the sums are bitwise those of the dense arrays
     subroutine fold_accum( self, kacc, kpk )
-        class(flex_coupled_op), intent(inout)              :: self
-        real,                   allocatable, intent(inout) :: kacc(:,:)
-        real,                   intent(inout)              :: kpk(:,:)
+        class(flex_coupled_op), intent(inout) :: self
+        real, allocatable,      intent(inout) :: kacc(:,:)
+        real,                   intent(inout) :: kpk(:,:)
         integer :: t
         if( .not. allocated(kacc) ) return
         if( size(kpk,1) /= self%npairs ) THROW_HARD('packed kernel set has the wrong leading extent; fold_accum')
@@ -806,9 +806,9 @@ contains
     
     !> the same fold for the complex right-hand-side accumulator
     subroutine fold_rhs( self, racc, rpk )
-        class(flex_coupled_op), intent(inout)              :: self
-        complex,                allocatable, intent(inout) :: racc(:,:)
-        complex,                intent(inout)              :: rpk(:,:)
+        class(flex_coupled_op), intent(inout) :: self
+        complex, allocatable,   intent(inout) :: racc(:,:)
+        complex,                intent(inout) :: rpk(:,:)
         integer :: t
         if( .not. allocated(racc) ) return
         if( size(rpk,1) /= self%ncomp ) THROW_HARD('packed rhs set has the wrong leading extent; fold_rhs')
@@ -824,9 +824,9 @@ contains
     subroutine finalize( self, kpk )
         class(flex_coupled_op), intent(inout) :: self
         real,                   intent(in)    :: kpk(:,:)
-        real,                   pointer       :: rp(:,:,:)
-        integer,                parameter     :: IBLK = 16
-        real,                   allocatable   :: kt(:,:,:,:) !< (cdim, npairs): each pair's kernel, written contiguously by its thread
+        real,    pointer     :: rp(:,:,:)
+        integer, parameter   :: IBLK = 16
+        real,    allocatable :: kt(:,:,:,:) !< (cdim, npairs): each pair's kernel, written contiguously by its thread
         integer                 :: ipair, i, j, k, tid, t, ib, i2
         integer(timer_int_kind) :: t_fold
         if( size(kpk,1) /= self%npairs ) THROW_HARD('packed kernel set has the wrong leading extent; finalize')
@@ -900,7 +900,7 @@ contains
         class(flex_coupled_op), intent(inout) :: self
         complex,                intent(in)    :: rpk(:,:)
         real,                   intent(out)   :: b(:,:,:,:)
-        real,                   pointer       :: rp(:,:,:)
+        real, pointer :: rp(:,:,:)
         integer :: q, i, j, k, tid, off, t
         if( size(rpk,1) /= self%ncomp ) THROW_HARD('packed rhs set has the wrong leading extent; finalize_rhs')
         if( size(rpk,2) /= self%npk ) THROW_HARD('packed rhs set is not on the band list; finalize_rhs')
@@ -977,7 +977,7 @@ contains
         class(flex_coupled_op), intent(inout) :: self
         real,                   intent(inout) :: work(:,:,:)
         class(image),           intent(inout) :: img
-        real,                   pointer       :: rp(:,:,:)
+        real, pointer :: rp(:,:,:)
         integer :: lims(3,2), h, k, m, phys(3)
         call img%set_rmat(work, .false.)
         call img%fft()
@@ -1003,7 +1003,7 @@ contains
         class(flex_coupled_op), intent(inout) :: self
         real,                   intent(in)    :: x(:,:,:,:)
         real,                   intent(out)   :: hx(:,:,:,:)
-        real,                   pointer       :: rp(:,:,:)
+        real, pointer :: rp(:,:,:)
         complex :: acc
         integer :: q, r, i, j, k, sh, h, kk, m, phys(3), nsh, off, tid
         if( .not. self%l_kernel ) THROW_HARD('kernels are not finalized; apply_operator')
@@ -1144,8 +1144,8 @@ contains
     !! lam_rel x the mean diagonal density over every voxel of native shells 1..max(4,Rnat/4)
     subroutine prep_floor( self )
         class(flex_coupled_op), intent(inout) :: self
-        real(dp),               allocatable   :: ssum(:,:), lsum(:)
-        integer,                allocatable   :: scnt(:,:)
+        real(dp), allocatable :: ssum(:,:), lsum(:)
+        integer,  allocatable :: scnt(:,:)
         integer :: i, j, k, sp, sh, q, t, shi, lcnt, splim, d2
         real    :: dq
         if( .not. allocated(self%pdens) ) THROW_HARD('no preconditioner density; finalize first; prep_floor')
@@ -1279,7 +1279,7 @@ contains
         class(flex_coupled_op), intent(inout) :: self
         real,                   intent(in)    :: r(:,:,:,:)
         real,                   intent(out)   :: z(:,:,:,:)
-        real,                   pointer       :: rp(:,:,:)
+        real, pointer :: rp(:,:,:)
         complex :: acc
         integer :: i, j, k, q, rr, t, off, tid
         if( .not. allocated(self%pinv) ) THROW_HARD('preconditioner not prepared; apply_precond')
@@ -1381,14 +1381,14 @@ contains
     !> preconditioned CG on B x = b from the initial guess x, true-residual bookkeeping, periodic residual
     !! replacement, dx/x diminishing-returns stop, one cold restart on indefiniteness
     subroutine cg_core( self, b, x, maxits, rtol, outcome, tag )
-        class(flex_coupled_op),     target, intent(inout)             :: self
-        real,                       contiguous, target, intent(in)    :: b(:,:,:,:)
-        real,                       contiguous, target, intent(inout) :: x(:,:,:,:)
-        integer,                    intent(in)                        :: maxits
-        real,                       intent(in)                        :: rtol
-        type(flex_mstep_outcome_t), intent(inout)                     :: outcome
-        character(len=*),           intent(in)                        :: tag
-        real,                       pointer                           :: b_flat(:), x_flat(:)
+        class(flex_coupled_op), target, intent(inout) :: self
+        real, contiguous, target,       intent(in)    :: b(:,:,:,:)
+        real, contiguous, target,       intent(inout) :: x(:,:,:,:)
+        integer,                        intent(in)    :: maxits
+        real,                           intent(in)    :: rtol
+        type(flex_mstep_outcome_t),     intent(inout) :: outcome
+        character(len=*),               intent(in)    :: tag
+        real, pointer :: b_flat(:), x_flat(:)
         type(flex_coupled_adapter) :: op
         type(pcg_solver_options)   :: options
         if( maxits > 0 .and. .not. self%l_kernel ) THROW_HARD('kernels are not finalized; cg_core')
@@ -1458,29 +1458,29 @@ contains
     end function flex_vector_size
 
     subroutine flex_vector_apply( self, x, y )
-        class(flex_coupled_adapter), intent(inout)                   :: self
-        real,                        contiguous, target, intent(in)  :: x(:)
-        real,                        contiguous, target, intent(out) :: y(:)
-        real,                        pointer                         :: x4(:,:,:,:), y4(:,:,:,:)
+        class(flex_coupled_adapter), intent(inout) :: self
+        real, contiguous, target,    intent(in)    :: x(:)
+        real, contiguous, target,    intent(out)   :: y(:)
+        real, pointer :: x4(:,:,:,:), y4(:,:,:,:)
         x4(1:self%client%box,1:self%client%box,1:self%client%box,1:self%client%ncomp) => x
         y4(1:self%client%box,1:self%client%box,1:self%client%box,1:self%client%ncomp) => y
         call self%client%apply_operator(x4, y4)
     end subroutine flex_vector_apply
 
     subroutine flex_vector_precond( self, r, z )
-        class(flex_coupled_adapter), intent(inout)                   :: self
-        real,                        contiguous, target, intent(in)  :: r(:)
-        real,                        contiguous, target, intent(out) :: z(:)
-        real,                        pointer                         :: r4(:,:,:,:), z4(:,:,:,:)
+        class(flex_coupled_adapter), intent(inout) :: self
+        real, contiguous, target,    intent(in)    :: r(:)
+        real, contiguous, target,    intent(out)   :: z(:)
+        real, pointer :: r4(:,:,:,:), z4(:,:,:,:)
         r4(1:self%client%box,1:self%client%box,1:self%client%box,1:self%client%ncomp) => r
         z4(1:self%client%box,1:self%client%box,1:self%client%box,1:self%client%ncomp) => z
         call self%client%apply_precond(r4, z4)
     end subroutine flex_vector_precond
 
     real(dp) function flex_vector_dot( self, a, b ) result(value)
-        class(flex_coupled_adapter), intent(in)                     :: self
-        real,                        contiguous, target, intent(in) :: a(:), b(:)
-        real,                        pointer                        :: a4(:,:,:,:), b4(:,:,:,:)
+        class(flex_coupled_adapter), intent(in) :: self
+        real, contiguous, target,    intent(in) :: a(:), b(:)
+        real, pointer :: a4(:,:,:,:), b4(:,:,:,:)
         a4(1:self%client%box,1:self%client%box,1:self%client%box,1:self%client%ncomp) => a
         b4(1:self%client%box,1:self%client%box,1:self%client%box,1:self%client%ncomp) => b
         value = self%client%dot_all(a4,b4)
@@ -1489,17 +1489,17 @@ contains
     !> M-step solve on one half: CG on the 2x right-hand sides rpk from zero, maxits iterations at most (the
     !! kernels are finalized from the half's kpk first). Returns u, the native-lattice basis volumes.
     subroutine solve( self, rpk, maxits, rtol, u, outcome, tag )
-        class(flex_coupled_op),     intent(inout)        :: self
-        complex,                    intent(in)           :: rpk(:,:)
-        integer,                    intent(in)           :: maxits
-        real,                       intent(in)           :: rtol
-        real,                       intent(out)          :: u(:,:,:,:)
-        type(flex_mstep_outcome_t), intent(out)          :: outcome
-        character(len=*),           optional, intent(in) :: tag
-        real,                       allocatable          :: b(:,:,:,:)
-        real,                       allocatable          :: x(:,:,:,:)
-        integer(timer_int_kind) :: t0
+        class(flex_coupled_op),     intent(inout) :: self
+        complex,                    intent(in)    :: rpk(:,:)
+        integer,                    intent(in)    :: maxits
+        real,                       intent(in)    :: rtol
+        real,                       intent(out)   :: u(:,:,:,:)
+        type(flex_mstep_outcome_t), intent(out)   :: outcome
+        character(len=*), optional, intent(in)    :: tag
+        real,             allocatable :: b(:,:,:,:)
+        real,             allocatable :: x(:,:,:,:)
         character(len=:), allocatable :: ttag
+        integer(timer_int_kind) :: t0
         ttag = 'FLEX_PCA PCG MSTEP'
         if( present(tag) ) ttag = trim(tag)
         if( maxits < 1 ) THROW_HARD('the M-step solve needs at least one iteration; solve')
@@ -1527,10 +1527,10 @@ contains
         real,             intent(in)    :: smpd, mskdiam, smpd_t
         type(image),      intent(inout) :: img
         character(len=*), intent(in)    :: tag
-        type(image) :: nat, rc
         real, pointer :: rp(:,:,:)
-        real    :: vmin, vmax, frac_out, occ_box_n, occ_sph_n, occ_box_t, occ_sph_t
-        integer :: ldim(3), ifoo, n
+        type(image) :: nat, rc
+        real        :: vmin, vmax, frac_out, occ_box_n, occ_sph_n, occ_box_t, occ_sph_t
+        integer     :: ldim(3), ifoo, n
         if( .not. flex_mskfile_set(mskfile) ) THROW_HARD('mskfile is not set; flex_support_volume')
         call find_ldim_nptcls(mskfile, ldim, ifoo)
         if( ldim(1) /= ldim(2) .or. ldim(1) /= ldim(3) ) THROW_HARD('mskfile must be a cubic volume')
@@ -1646,7 +1646,7 @@ contains
         type(image),                     intent(inout) :: img !< at the covariance box
         integer,                         intent(in)    :: box_crop
         real,                            intent(in)    :: msk_crop
-        real,                            pointer       :: rp(:,:,:)
+        real, pointer :: rp(:,:,:)
         if( .not. self%l_initialized ) THROW_HARD('flex_window_apply: flex environment is not initialized')
         if( self%l_active )then
             if( any(img%get_ldim() /= box_crop) ) THROW_HARD('flex_window_apply: volume is not at the covariance box')
@@ -1660,10 +1660,10 @@ contains
 
     !> elementwise product with the envelope on the logical box (loops: no array temporary)
     subroutine window_product( self, rp, b )
-        class(flex_support_environment), intent(inout)          :: self
-        real,                            pointer, intent(inout) :: rp(:,:,:)
-        integer,                         intent(in)             :: b
-        real,                            pointer                :: wp(:,:,:)
+        class(flex_support_environment), intent(inout) :: self
+        real, pointer,                   intent(inout) :: rp(:,:,:)
+        integer,                         intent(in)    :: b
+        real, pointer :: wp(:,:,:)
         integer :: i, j, k
         if( .not. self%envelope%exists() ) THROW_HARD('window_product: the envelope window is not loaded')
         call self%envelope%get_rmat_ptr(wp)

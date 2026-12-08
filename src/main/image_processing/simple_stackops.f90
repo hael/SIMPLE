@@ -15,14 +15,14 @@ contains
     !>  \brief  is for making a stack of vectors for PCA analysis
     !! \param fnameStack,fnamePCAvecs filenames for stack and pattern
     subroutine make_pcavec_stack( fnameStack, fnamePCAvecs, D, recsz, avg, l_mask )
-        class(string), intent(in)               :: fnameStack, fnamePCAvecs
-        integer,       intent(out)              :: D, recsz      !< record size
-        real,          allocatable, intent(out) :: avg(:)        !< frame stack average
-        logical,       optional, intent(in)     :: l_mask(:,:,:) !< true for pixels to extract
-        type(image) :: img
+        class(string),     intent(in)  :: fnameStack, fnamePCAvecs
+        integer,           intent(out) :: D, recsz      !< record size
+        real, allocatable, intent(out) :: avg(:)        !< frame stack average
+        logical, optional, intent(in)  :: l_mask(:,:,:) !< true for pixels to extract
         real,    allocatable :: pcavec(:)
         logical, allocatable :: ll_mask(:,:,:)
-        integer :: n, fnum, ier, i, ldim(3), ldim_mask(3)
+        type(image) :: img
+        integer     :: n, fnum, ier, i, ldim(3), ldim_mask(3)
         call find_ldim_nptcls(fnameStack, ldim, n)
         ldim(3) = 1
         call check_stack_dims( n, ldim, 'make_pcavec_stack' )
@@ -156,11 +156,11 @@ contains
 
     !>  \brief  is for calculating image statistics
     subroutine stats_imgfile( fname, os, msk )
-        class(string), intent(in)           :: fname
-        class(oris),   intent(out)          :: os
-        real,          optional, intent(in) :: msk
-        real :: ave, sdev, med, minv, maxv, spec
+        class(string),  intent(in)  :: fname
+        class(oris),    intent(out) :: os
+        real, optional, intent(in)  :: msk
         real, allocatable :: spectrum(:)
+        real        :: ave, sdev, med, minv, maxv, spec
         type(image) :: img
         integer     :: i, n, ldim(3)
         call find_ldim_nptcls(fname, ldim, n)

@@ -56,11 +56,11 @@ contains
         class(oris),          intent(inout) :: all_oris
         integer,              intent(in)    :: ifrom, ito, eo
         integer,              intent(out)   :: n
-        type(oris) :: os
-        type(ori)  :: o
         complex, allocatable :: y(:,:,:)
         real,    allocatable :: re(:,:), im(:,:)
-        integer :: i, j, lims2(2,2)
+        type(oris) :: os
+        type(ori)  :: o
+        integer    :: i, j, lims2(2,2)
         call op%new(BOX, SMPD)
         n = 0
         do i = ifrom, ito
@@ -96,11 +96,11 @@ contains
     !> the persisted rows of op's open reduction (h >= 0 and the wrapped mate at the lower h bound) equal
     !! base's plus add's, every other row base's: word for word
     logical function is_raw_sum( op, b_base, d_base, b_add, d_add ) result( l_sum )
-        class(reconstructor), intent(in)  :: op
-        complex,              intent(in)  :: b_base(:,:,:), b_add(:,:,:)
-        real,                 intent(in)  :: d_base(:,:,:), d_add(:,:,:)
-        complex,              allocatable :: b(:,:,:), b_exp(:,:,:)
-        real,                 allocatable :: d(:,:,:), d_exp(:,:,:)
+        class(reconstructor), intent(in) :: op
+        complex,              intent(in) :: b_base(:,:,:), b_add(:,:,:)
+        real,                 intent(in) :: d_base(:,:,:), d_add(:,:,:)
+        complex, allocatable :: b(:,:,:), b_exp(:,:,:)
+        real,    allocatable :: d(:,:,:), d_exp(:,:,:)
         integer :: h0
         call op%get_raw_accum(b, d)
         h0 = 1 - lbound(b,1)  ! the index of h = 0 in the 1-based dummies; index 1 is the lower h bound
@@ -261,10 +261,10 @@ contains
 
     subroutine test_union_equals_sum()
         class(reconstructor), allocatable :: f_even, f_odd, c_even, c_odd, u_even, u_odd, z_even, z_odd
-        type(frozen_accum) :: ctx, other, weighted, recount
-        type(oris)         :: all_oris
-        complex, allocatable :: bc(:,:,:), bf(:,:,:)
-        real,    allocatable :: dc(:,:,:), df(:,:,:)
+        complex,              allocatable :: bc(:,:,:), bf(:,:,:)
+        real,                 allocatable :: dc(:,:,:), df(:,:,:)
+        type(frozen_accum)    :: ctx, other, weighted, recount
+        type(oris)            :: all_oris
         character(len=STDLEN) :: msg
         type(string)          :: fname
         real                  :: b_relerr, d_relerr
@@ -340,10 +340,10 @@ contains
     !! manifest is wrong.
     subroutine test_carried_chain()
         class(reconstructor), allocatable :: g1_e, g1_o, g2_e, g2_o, g3_e, g3_o, u_e, u_o
-        type(frozen_accum)   :: ctx_a, carrier, ctx_c, store
-        type(carried_bundle) :: bundle, back
-        type(oris)           :: all_oris
-        integer, allocatable :: members(:), back_members(:)
+        integer,              allocatable :: members(:), back_members(:)
+        type(frozen_accum)    :: ctx_a, carrier, ctx_c, store
+        type(carried_bundle)  :: bundle, back
+        type(oris)            :: all_oris
         character(len=STDLEN) :: msg
         type(string)          :: dir, bundle_fname, members_fname, fname
         real                  :: b_relerr, d_relerr

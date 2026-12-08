@@ -30,8 +30,8 @@ contains
     !! shells nearest each band (a resolution in Angstrom, e.g. the graphene bands) and .true.
     !! elsewhere. A band finer than Nyquist (2*smpd) is not in the spectrum and masks nothing.
     function calc_graphene_mask( box, smpd, bands ) result( mask )
-        integer, intent(in)  :: box
-        real,    intent(in)  :: smpd, bands(:)
+        integer, intent(in) :: box
+        real,    intent(in) :: smpd, bands(:)
         integer, parameter   :: NSHELLS = 3
         real,    allocatable :: res(:), sqdiff(:)
         logical, allocatable :: mask(:)
@@ -272,9 +272,9 @@ contains
 
     !>  \brief get array of resolution steps
     function get_resarr( box, smpd ) result( res )
-        integer, intent(in)  :: box
-        real,    intent(in)  :: smpd
-        real,    allocatable :: res(:)
+        integer, intent(in) :: box
+        real,    intent(in) :: smpd
+        real, allocatable :: res(:)
         integer :: n, k
         n = fdim(box) - 1
         allocate( res(n) )

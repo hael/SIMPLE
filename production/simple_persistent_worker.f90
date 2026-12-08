@@ -45,13 +45,13 @@ program simple_persistent_worker
     ! Per-thread state: task description + pthread bookkeeping
     ! ------------------------------------------------------------------
     type :: worker_thread_args
-        type(qsys_persistent_worker_message_task) :: task_msg           !< task being executed
-        type(c_pthread_mutex_t)        :: mutex              !< guards all mutable fields below
-        type(c_pthread_t)              :: thread             !< pthread handle
-        logical                        :: started   = .false.!< true after successful pthread_create
-        logical                        :: complete  = .false.!< set by thread on exit
-        integer                        :: nthr      = 0      !< >0 while slot is occupied
-        integer                        :: exit_code = 0      !< script exit status
+        type(qsys_persistent_worker_message_task) :: task_msg            !< task being executed
+        type(c_pthread_mutex_t)                   :: mutex               !< guards all mutable fields below
+        type(c_pthread_t)                         :: thread              !< pthread handle
+        logical                                   :: started   = .false. !< true after successful pthread_create
+        logical                                   :: complete  = .false. !< set by thread on exit
+        integer                                   :: nthr      = 0       !< >0 while slot is occupied
+        integer                                   :: exit_code = 0       !< script exit status
     end type worker_thread_args
 
     ! ------------------------------------------------------------------
@@ -391,8 +391,8 @@ contains
     !> Runs in its own OS thread; communicates with the main thread via
     !> the mutex-protected fields of worker_thread_args.
     subroutine worker_task_thread( arg_ptr ) bind(c)
-        type(c_ptr),              value, intent(in) :: arg_ptr
-        type(worker_thread_args), pointer           :: thread_args
+        type(c_ptr), value, intent(in) :: arg_ptr
+        type(worker_thread_args), pointer :: thread_args
         integer(kind=c_int) :: cancel_old_state, cancel_old_type
         integer             :: lock_rc, exitstat
         call c_f_pointer(arg_ptr, thread_args)
@@ -503,7 +503,7 @@ contains
     !> Validate script path from server before execution.
     !> Rules: absolute path, file exists, and only safe ASCII path chars.
     logical function is_safe_script_path( script_path )
-        character(len=*), intent(in)  :: script_path
+        character(len=*), intent(in) :: script_path
         character(len=*), parameter   :: allowed = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/._-'
         character(len=:), allocatable :: path_trim
         logical :: exists

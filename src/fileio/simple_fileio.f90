@@ -65,9 +65,9 @@ end interface get_fbody
 contains
 
     subroutine fileiochk( message, iostat , die )
-        character(len=*), intent(in)           :: message !< error message
-        integer,          intent(in)           :: iostat  !< error status
-        logical,          optional, intent(in) :: die     !< do you want to terminate or not
+        character(len=*),  intent(in) :: message !< error message
+        integer,           intent(in) :: iostat  !< error status
+        logical, optional, intent(in) :: die     !< do you want to terminate or not
         logical :: die_this
         if( iostat == 0 ) return
         die_this=.true.
@@ -84,10 +84,10 @@ contains
 
     subroutine fopen(funit, file, status, action, iostat, access, form, recl, async, pad,&
         &decimal, round, delim, blank, convert, iomsg, position, errmsg)
-        integer,          intent(inout)           :: funit
-        class(string),    intent(in)              :: file
-        integer,          optional, intent(inout) :: iostat
-        integer,          optional, intent(inout) :: recl
+        integer,                    intent(inout) :: funit
+        class(string),              intent(in)    :: file
+        integer, optional,          intent(inout) :: iostat
+        integer, optional,          intent(inout) :: recl
         character(len=*), optional, intent(in)    :: status, access, async, action, &
             &blank, pad, form, decimal, round, delim, convert, iomsg, position, errmsg
         integer                           :: iostat_this,  recl_this
@@ -404,8 +404,8 @@ contains
     end subroutine get_open_funits
 
     function add2fbody_str( fname, suffix, str ) result( newname )
-        class(*),         intent(in)  :: fname
-        class(string),    intent(in)  :: suffix, str
+        class(*),      intent(in) :: fname
+        class(string), intent(in) :: suffix, str
         character(len=:), allocatable :: fname_tmp
         type(string) :: newname
         integer      :: pos
@@ -416,8 +416,8 @@ contains
     end function add2fbody_str
 
     function add2fbody_char( fname, suffix, str ) result( newname )
-        class(*),         intent(in)  :: fname
-        character(len=*), intent(in)  :: suffix, str
+        class(*),         intent(in) :: fname
+        character(len=*), intent(in) :: suffix, str
         character(len=:), allocatable :: fname_tmp
         type(string) :: newname
         integer      :: pos
@@ -428,9 +428,9 @@ contains
     end function add2fbody_char
 
     function add2fbody_str_char( fname, suffix, str ) result( newname )
-        class(*),         intent(in)  :: fname
-        class(string),    intent(in)  :: suffix
-        character(len=*), intent(in)  :: str
+        class(*),         intent(in) :: fname
+        class(string),    intent(in) :: suffix
+        character(len=*), intent(in) :: str
         character(len=:), allocatable :: fname_tmp
         type(string) :: newname
         integer      :: pos
@@ -462,8 +462,8 @@ contains
     end function append2basename_char
 
     function rm_from_fbody( fname, suffix, str ) result( newname )
-        class(*),         intent(in)  :: fname
-        class(string),    intent(in)  :: suffix, str
+        class(*),      intent(in) :: fname
+        class(string), intent(in) :: suffix, str
         character(len=:), allocatable :: fname_tmp
         type(string) :: newname
         integer      :: pos
@@ -474,8 +474,8 @@ contains
     end function rm_from_fbody
 
     function swap_suffix_str( fname, suffix, old_suffix ) result( newname )
-        class(*),         intent(in)  :: fname
-        class(string),    intent(in)  :: suffix, old_suffix
+        class(*),      intent(in) :: fname
+        class(string), intent(in) :: suffix, old_suffix
         character(len=:), allocatable :: fname_tmp
         type(string) :: newname
         integer      :: pos
@@ -486,8 +486,8 @@ contains
     end function swap_suffix_str
 
     function swap_suffix_char( fname, suffix, old_suffix ) result( newname )
-        class(*),         intent(in)  :: fname
-        character(len=*), intent(in)  :: suffix, old_suffix
+        class(*),         intent(in) :: fname
+        character(len=*), intent(in) :: suffix, old_suffix
         character(len=:), allocatable :: fname_tmp
         type(string) :: newname
         integer      :: pos
@@ -498,10 +498,10 @@ contains
     end function swap_suffix_char
 
     function get_fbody_str( fname, suffix, separator ) result( fbody )
-        class(*),         intent(in)           :: fname
-        class(string),    intent(in)           :: suffix
-        logical,          optional, intent(in) :: separator
-        character(len=:), allocatable          :: fname_tmp
+        class(*),          intent(in) :: fname
+        class(string),     intent(in) :: suffix
+        logical, optional, intent(in) :: separator
+        character(len=:), allocatable :: fname_tmp
         type(string) :: fbody
         integer      :: pos
         logical      :: l_separator
@@ -518,10 +518,10 @@ contains
     end function get_fbody_str
 
     function get_fbody_char( fname, suffix, separator ) result( fbody )
-        class(*),         intent(in)           :: fname
-        character(len=*), intent(in)           :: suffix
-        logical,          optional, intent(in) :: separator
-        character(len=:), allocatable          :: fname_tmp
+        class(*),          intent(in) :: fname
+        character(len=*),  intent(in) :: suffix
+        logical, optional, intent(in) :: separator
+        character(len=:), allocatable :: fname_tmp
         type(string) :: fbody
         integer      :: pos
         logical      :: l_separator
@@ -555,7 +555,7 @@ contains
     end function fname_new_ext_char
 
     function fname2ext( fname ) result( ext )
-        class(string),    intent(in)  :: fname
+        class(string), intent(in) :: fname
         character(len=:), allocatable :: fname_tmp
         type(string) :: ext
         integer      :: length, pos
@@ -574,9 +574,9 @@ contains
     !! dots in the directory part are left as they are
     function strip_fext( fname ) result( body )
         class(string), intent(in) :: fname
-        type(string) :: body
         character(len=:), allocatable :: txt
-        integer :: pos
+        type(string) :: body
+        integer      :: pos
         txt = fname%to_char()
         pos = index(txt, '.', back=.true.)
         if( pos > 1 .and. pos > index(txt, '/', back=.true.) + 1 )then
@@ -587,7 +587,7 @@ contains
     end function strip_fext
 
     integer function fname2iter( fname )
-        class(string),    intent(in)  :: fname
+        class(string), intent(in) :: fname
         character(len=:), allocatable :: iter_num_ext, nrstr, fname_tmp
         logical,          allocatable :: lnrs(:)
         integer :: ind, i
@@ -609,7 +609,7 @@ contains
 
     ! thread-safe version of basename
     function basename( fname ) result( new_fname)
-        class(string),    intent(in)  :: fname
+        class(string), intent(in) :: fname
         character(len=:), allocatable :: fname_tmp
         type(string) :: new_fname
         integer      :: length, pos
@@ -636,7 +636,7 @@ contains
     end function executable_name
 
     function stemname( fname ) result( new_fname)
-        class(string),    intent(in)  :: fname
+        class(string), intent(in) :: fname
         character(len=:), allocatable :: fname_tmp
         type(string) :: new_fname
         integer      :: length, pos
@@ -655,7 +655,7 @@ contains
     end function stemname
 
     function get_fpath( fname ) result( path )
-        class(string),    intent(in)  :: fname
+        class(string), intent(in) :: fname
         character(len=:), allocatable :: fname_tmp
         type(string) :: path
         integer      :: pos
@@ -671,10 +671,10 @@ contains
 
     !>  \brief  returns numbered names (body) with 0-padded integer strings
     function make_dirnames( body, n, numlen ) result( names )
-        character(len=*), intent(in)           :: body
-        integer,          intent(in)           :: n
-        integer,          optional, intent(in) :: numlen
-        type(string),     allocatable          :: names(:)
+        character(len=*),  intent(in) :: body
+        integer,           intent(in) :: n
+        integer, optional, intent(in) :: numlen
+        type(string), allocatable :: names(:)
         integer :: nnumlen, i
         nnumlen = len(int2str(n))
         if( present(numlen) ) nnumlen = numlen
@@ -686,11 +686,11 @@ contains
 
     !>  \brief  returns numbered file-names with 0-padded integer strings
     function make_filenames( body, n, ext, numlen, suffix ) result( names )
-        character(len=*), intent(in)           :: body, ext
-        integer,          intent(in)           :: n
-        integer,          optional, intent(in) :: numlen
+        character(len=*),           intent(in) :: body, ext
+        integer,                    intent(in) :: n
+        integer, optional,          intent(in) :: numlen
         character(len=*), optional, intent(in) :: suffix
-        type(string),     allocatable          :: names(:)
+        type(string), allocatable :: names(:)
         integer :: nnumlen, i
         logical :: suffix_present
         nnumlen = len(int2str(n))
@@ -708,7 +708,7 @@ contains
 
     !> concatenate strings together to with '/' to create a filename
     function filepath_str(s1, s2, s3) result( fname )
-        class(string), intent(in)           :: s1, s2
+        class(string),           intent(in) :: s1, s2
         class(string), optional, intent(in) :: s3
         type(string) :: fname
         if( present(s3) )then
@@ -741,12 +741,12 @@ contains
 
     !> \brief  is for deleting consecutively numbered files with padded number strings
     subroutine del_files_numbered( body, n, ext, numlen, suffix )
-        character(len=*), intent(in)           :: body   !< input filename body
-        integer,          intent(in)           :: n      !< total num for del, formatted as body[n].ext
+        character(len=*),           intent(in) :: body   !< input filename body
+        integer,                    intent(in) :: n      !< total num for del, formatted as body[n].ext
         character(len=*), optional, intent(in) :: ext    !< input filename extension
-        integer,          optional, intent(in) :: numlen !< number length
+        integer, optional,          intent(in) :: numlen !< number length
         character(len=*), optional, intent(in) :: suffix !< file suffix
-        type(string),     allocatable          :: names(:)
+        type(string), allocatable :: names(:)
         integer :: ifile
         if( present(ext) )then
             names = make_filenames( body, n, ext, numlen=numlen, suffix=suffix )
@@ -768,9 +768,9 @@ contains
     end subroutine del_files_list
 
     subroutine move_files_in_cwd( dir, files_that_stay )
-        class(string), intent(in)           :: dir
+        class(string),           intent(in) :: dir
         class(string), optional, intent(in) :: files_that_stay(:)
-        type(string),  allocatable          :: file_list(:)
+        type(string), allocatable :: file_list(:)
         integer :: n_stay, n_move, i, j
         logical :: l_move
         n_stay = 0
@@ -853,8 +853,8 @@ contains
     end function fname2format
 
     subroutine read_filetable( filetable, filenames )
-        class(string), intent(in)                 :: filetable    !< input table filename
-        type(string),  allocatable, intent(inout) :: filenames(:) !< array of filenames
+        class(string),             intent(in)    :: filetable    !< input table filename
+        type(string), allocatable, intent(inout) :: filenames(:) !< array of filenames
         integer :: nl, funit, iline, io_stat
         nl = nlines(filetable)
         if( nl == 0 ) return
@@ -981,8 +981,8 @@ contains
 
     !> \brief  for converting a file generated by arr2file_sp back to an array
     function file2rarr( fnam ) result( arr )
-        class(string), intent(in)  :: fnam !< input table filename
-        real,          allocatable :: arr(:)
+        class(string), intent(in) :: fnam !< input table filename
+        real, allocatable :: arr(:)
         real    :: rval
         integer :: recsz, i, n, funit,io_stat
         if( file_exists(fnam) )then
@@ -1003,8 +1003,8 @@ contains
 
     !> \brief  for converting a file generated by arr2file_dp back to an array
     function file2drarr( fnam ) result( arr )
-        class(string), intent(in)  :: fnam !< input table filename
-        real(dp),      allocatable :: arr(:)
+        class(string), intent(in) :: fnam !< input table filename
+        real(dp), allocatable :: arr(:)
         real(dp) :: rval
         integer  :: recsz, i, n, funit,io_stat
         if( file_exists(fnam) )then
@@ -1068,8 +1068,8 @@ contains
 
     !> \brief  for converting a file generated by rmat2file back to a matrix
     subroutine file2rmat( fname, rmat )
-        class(string), intent(in)                 :: fname     !< input filename
-        real,          allocatable, intent(inout) :: rmat(:,:) !< output matrix
+        class(string),     intent(in)    :: fname     !< input filename
+        real, allocatable, intent(inout) :: rmat(:,:) !< output matrix
         integer :: dims(2), funit,io_stat
         if( .not.file_exists(fname) ) THROW_HARD(fname%to_char()//' does not exist')
         call fopen(funit, fname, access='STREAM', action='READ', status='OLD', iostat=io_stat)
@@ -1083,8 +1083,8 @@ contains
 
     !> \brief  for converting a file generated by lmat2file back to a logical matrix
     subroutine file2lmat( fname, mat )
-        class(string), intent(in)                 :: fname    !< input filename
-        logical,       allocatable, intent(inout) :: mat(:,:) !< output matrix
+        class(string),        intent(in)    :: fname    !< input filename
+        logical, allocatable, intent(inout) :: mat(:,:) !< output matrix
         integer :: dims(2), funit,io_stat
         if( .not.file_exists(fname) ) THROW_HARD(fname%to_char()//' does not exist')
         call fopen(funit, fname, access='STREAM', action='READ', status='OLD', iostat=io_stat)
@@ -1098,8 +1098,8 @@ contains
 
     !> \brief  for converting a file generated by imat2file back to an integer matrix
     subroutine file2imat( fname, imat )
-        class(string), intent(in)                 :: fname     !< input filename
-        integer,       allocatable, intent(inout) :: imat(:,:) !< output matrix
+        class(string),        intent(in)    :: fname     !< input filename
+        integer, allocatable, intent(inout) :: imat(:,:) !< output matrix
         integer :: dims(2), funit, io_stat
 
         if( .not. file_exists(fname) ) THROW_HARD(fname%to_char()//' does not exist')
@@ -1113,10 +1113,10 @@ contains
     end subroutine file2imat
 
     subroutine simple_copy_file(fname1, fname2, status)
-        class(string),    intent(in)            :: fname1, fname2       !< input filenames
-        integer,          optional, intent(out) :: status
-        integer(dp),      parameter             :: MAXBUFSZ = nint(1e8) ! 100 MB max buffer size
-        character(len=1), allocatable           :: byte_buffer(:)
+        class(string),     intent(in)  :: fname1, fname2 !< input filenames
+        integer, optional, intent(out) :: status
+        integer(dp),      parameter   :: MAXBUFSZ = nint(1e8) ! 100 MB max buffer size
+        character(len=1), allocatable :: byte_buffer(:)
         integer(dp) :: sz, nchunks, leftover, bufsz, bytepos, in, out, ichunk
         integer     :: ioerr
         if( present(status) )status = 0
@@ -1171,7 +1171,7 @@ contains
 
     ! byte-for-byte comparison of two files; false when either is missing or unreadable
     logical function files_identical( fname1, fname2 )
-        class(string),    intent(in)  :: fname1, fname2       !< input filenames
+        class(string), intent(in) :: fname1, fname2 !< input filenames
         integer(dp),      parameter   :: MAXBUFSZ = nint(1e8) ! 100 MB max buffer size
         character(len=1), allocatable :: buf1(:), buf2(:)
         integer(dp) :: sz1, sz2, bufsz, bytepos, nleft
@@ -1225,8 +1225,8 @@ contains
     !! @p root. @p trimlength caches that position across calls with paths of the same layout: 0 on
     !! entry locates it, and it is returned (0 when not found).
     function get_relative_path_str( path, root, trimlength ) result( newpath )
-        class(string), intent(in)              :: path, root
-        integer,       optional, intent(inout) :: trimlength
+        class(string),     intent(in)    :: path, root
+        integer, optional, intent(inout) :: trimlength
         integer      :: l_trimlength
         type(string) :: newpath
         l_trimlength = 0
@@ -1243,8 +1243,8 @@ contains
     !> get_relative_path on character paths, into a fixed XLONGSTRLEN buffer: no string temporaries,
     !! for the STAR writers' per-row loops (@p trimlength thread-private in parallel ones)
     function get_relative_path_char( path, root, trimlength ) result( newpath )
-        character(len=*), intent(in)              :: path, root
-        integer,          optional, intent(inout) :: trimlength
+        character(len=*),  intent(in)    :: path, root
+        integer, optional, intent(inout) :: trimlength
         character(len=XLONGSTRLEN) :: newpath
         integer                    :: l_trimlength
         l_trimlength = 0

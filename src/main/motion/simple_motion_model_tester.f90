@@ -46,10 +46,10 @@ contains
 
     subroutine correct_grouped_movie( self, cline )
         use simple_motion_correct_iter, only: motion_correct_iter
-        class(grouped_movie),       intent(inout) :: self
-        class(cmdline),             intent(inout) :: cline
-        class(motion_correct_iter), allocatable   :: mciter
-        class(parameters),          allocatable   :: params
+        class(grouped_movie), intent(inout) :: self
+        class(cmdline),       intent(inout) :: cline
+        class(motion_correct_iter), allocatable :: mciter
+        class(parameters),          allocatable :: params
         type(ctfparams) :: ctfp
         type(ori)       :: orientation
         integer         :: frame_counter
@@ -316,8 +316,8 @@ contains
     end subroutine test_binary_roundtrip_without_optional_arrays
 
     subroutine test_binary_roundtrip( input_bin, output_bin, output_star, with_optional_arrays, patch_accepted )
-        type(string),        intent(in)          :: input_bin, output_bin, output_star
-        logical,             intent(in)          :: with_optional_arrays, patch_accepted
+        type(string), intent(in) :: input_bin, output_bin, output_star
+        logical,      intent(in) :: with_optional_arrays, patch_accepted
         class(motion_model), allocatable         :: model
         class(parameters),   allocatable, target :: params
         class(cmdline),      allocatable         :: cline
@@ -364,20 +364,20 @@ contains
         type(string),     intent(in) :: fname
         logical,          intent(in) :: with_optional_arrays, patch_accepted
         character(len=*), intent(in) :: flipgain
+        integer,          allocatable :: patch_bounds(:,:,:,:), outlier_coords(:,:)
+        real,             allocatable :: drift_x(:), drift_y(:), frameweights(:)
+        real,             allocatable :: patch_coords(:,:,:), local_x(:,:,:), local_y(:,:,:)
+        character(len=:), allocatable :: gain
         integer(int8) :: flag
         integer       :: funit, ios, i, noutliers
         integer       :: file_version, model_version
         integer       :: ldim_movie(2), ldim(2), ldim_patch(2)
         integer       :: nframes, total_nframes, npatch, nx_patch, ny_patch
         integer       :: fixed_frame, eer_fraction, eer_upsampling
-        integer, allocatable :: patch_bounds(:,:,:,:), outlier_coords(:,:)
-        real :: smpd_movie, smpd, binning
-        real :: voltage, dose_per_frame, target_dose_per_frame
-        real :: total_dose, accumulated_dose, rmsd_fit(2)
-        real, allocatable :: drift_x(:), drift_y(:), frameweights(:)
-        real, allocatable :: patch_coords(:,:,:), local_x(:,:,:), local_y(:,:,:)
-        real(dp) :: coeffs_x(18), coeffs_y(18)
-        character(len=:), allocatable :: gain
+        real          :: smpd_movie, smpd, binning
+        real          :: voltage, dose_per_frame, target_dose_per_frame
+        real          :: total_dose, accumulated_dose, rmsd_fit(2)
+        real(dp)      :: coeffs_x(18), coeffs_y(18)
         file_version         = 1
         model_version        = 0
         smpd_movie           = 1.5
@@ -473,9 +473,9 @@ contains
 
     logical function binary_files_equal( fname1, fname2 )
         type(string), intent(in) :: fname1, fname2
+        integer(int8), allocatable :: bytes1(:), bytes2(:)
         integer(int64) :: nbytes1, nbytes2
         integer        :: unit1, unit2, ios
-        integer(int8), allocatable :: bytes1(:), bytes2(:)
         binary_files_equal = .false.
         inquire(file=fname1%to_char(), size=nbytes1, iostat=ios)
         if( ios /= 0 ) return

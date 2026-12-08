@@ -17,9 +17,9 @@ contains
     end subroutine run_all_trail_chain_manifest_tests
 
     subroutine test_compatibility()
-        type(trail_chain_manifest) :: man
         integer(kind=8), parameter :: sizes(4) = [10_8,20_8,30_8,40_8], weights(2) = [2_8,3_8]
-        character(len=256) :: message
+        type(trail_chain_manifest) :: man
+        character(len=256)         :: message
         write(*,'(A)') 'test_compatibility'
         call man%new(16, 2., 100, 3, 2, 1, sizes, 80., 80, weights)
         call assert_true(man%compatible(100,3,2,16,2.,sizes,weights,message), 'chain: identical identity is reusable')

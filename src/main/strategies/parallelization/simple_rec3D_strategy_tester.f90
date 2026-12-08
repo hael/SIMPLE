@@ -26,17 +26,17 @@ contains
     !! particle's observation. Extras at the committed pose with weights summing to one reproduce the plain
     !! accumulation, in one batch and in two; an extra moved off the committed pose changes it
     subroutine test_rec_extra_entries()
-        integer, parameter :: NP   = 4, BOX = 32
-        real,    parameter :: SMPD = 2.
+        integer, parameter   :: NP   = 4, BOX = 32
+        real,    parameter   :: SMPD = 2.
+        complex, allocatable :: planes(:,:,:), y_x(:,:,:), b(:,:,:), b0(:,:,:), b2(:,:,:)
+        real,    allocatable :: d(:,:,:), d0(:,:,:), d2(:,:,:), wts(:)
+        integer, allocatable :: xptcl(:), xfirst(:)
         type(reconstructor)     :: op
         type(oris)              :: sel, entries
         type(ori)               :: o
         type(ctfparams)         :: ctfp
         type(prob_insert_poses) :: extra
-        complex, allocatable :: planes(:,:,:), y_x(:,:,:), b(:,:,:), b0(:,:,:), b2(:,:,:)
-        real,    allocatable :: d(:,:,:), d0(:,:,:), d2(:,:,:), wts(:)
-        integer, allocatable :: xptcl(:), xfirst(:)
-        integer :: pinds(NP), lims2(2,2), i, h, k
+        integer                 :: pinds(NP), lims2(2,2), i, h, k
         write(*,'(A)') 'test_rec_extra_entries'
         call seed_rnd_fixed(20261103)
         pinds        = [11, 12, 13, 14]
@@ -108,7 +108,7 @@ contains
 
         subroutine accumulate_plain( bp, dp_ )
             complex, allocatable, intent(out) :: bp(:,:,:)
-            real,    allocatable, intent(out) :: dp_(:,:,:)
+            real, allocatable,    intent(out) :: dp_(:,:,:)
             call op%new(BOX, SMPD, REC_LAMBDA)
             call op%prep_particles(sel, use_ctf=.true.)
             call op%begin_accum
@@ -119,9 +119,9 @@ contains
 
         !> the committed and the extra entries in batches of the given size (bsz(1)) over the NP particles
         subroutine accumulate_entries( bsz, be, de )
-            integer, intent(in)               :: bsz(2)
+            integer,              intent(in)  :: bsz(2)
             complex, allocatable, intent(out) :: be(:,:,:)
-            real,    allocatable, intent(out) :: de(:,:,:)
+            real, allocatable,    intent(out) :: de(:,:,:)
             integer :: ib, ie
             call op%new(BOX, SMPD, REC_LAMBDA)
             call op%prep_particles(entries, use_ctf=.true., weights=wts)
@@ -158,8 +158,8 @@ contains
     end subroutine test_defaults
 
     subroutine test_factory_branches()
-        type(cmdline) :: cline
         class(rec3D_strategy), allocatable :: strategy
+        type(cmdline) :: cline
         write(*,'(A)') 'test_factory_branches'
         ! bare command line: shared memory
         strategy = create_rec3D_strategy(cline)

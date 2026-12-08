@@ -55,12 +55,12 @@ contains
     !! carried: the frozen run's carried membership (state label per frozen-project row, 0 outside the
     !! sums), absent for a frozen run without carried sums; every frozen row must lie inside the sums.
     subroutine new( self, cur, frozen, nstates, status, msg, carried )
-        class(project_superset), intent(inout)        :: self
-        class(sp_project),       intent(inout)        :: cur, frozen
-        integer,                 intent(in)           :: nstates
-        integer,                 intent(out)          :: status
-        character(len=*),        intent(out)          :: msg
-        integer,                 optional, intent(in) :: carried(:)
+        class(project_superset), intent(inout) :: self
+        class(sp_project),       intent(inout) :: cur, frozen
+        integer,                 intent(in)    :: nstates
+        integer,                 intent(out)   :: status
+        character(len=*),        intent(out)   :: msg
+        integer, optional,       intent(in)    :: carried(:)
         logical :: l_inside
         integer :: n, i, s, nper_state
         call self%kill
@@ -250,8 +250,8 @@ contains
 
     !> the membership per row of the current project: frozen, cohort and retired rows
     subroutine get_masks( self, l_frozen, l_cohort, l_retired )
-        class(project_superset), intent(in)               :: self
-        logical,                 allocatable, intent(out) :: l_frozen(:), l_cohort(:), l_retired(:)
+        class(project_superset), intent(in)  :: self
+        logical, allocatable,    intent(out) :: l_frozen(:), l_cohort(:), l_retired(:)
         if( .not. allocated(self%l_frozen) ) THROW_HARD('the superset relation is not defined; get_masks')
         l_frozen  = self%l_frozen
         l_cohort  = self%l_cohort
@@ -390,9 +390,9 @@ contains
         !> appended rows come from stacks the frozen project does not hold: an
         !! appended copy of a frozen-project image would enter the union twice
         subroutine check_appended_stacks
-            type(string) :: stk_cur, stk_frz
             logical, allocatable :: l_app(:)
-            integer :: j, k, istk, stkind, ind
+            type(string) :: stk_cur, stk_frz
+            integer      :: j, k, istk, stkind, ind
             allocate(l_app(cur%os_stk%get_noris()), source=.false.)
             do j = nf + 1, n
                 call cur%map_ptcl_ind2stk_ind('ptcl3D', j, stkind, ind)
@@ -434,7 +434,7 @@ contains
         class(sp_project), intent(inout) :: p
         character(len=*),  intent(in)    :: seg
         integer,           intent(in)    :: i
-        character(len=:),  allocatable   :: id
+        character(len=:), allocatable :: id
         type(string) :: stk
         integer      :: stkind, ind
         call p%map_ptcl_ind2stk_ind(seg, i, stkind, ind)

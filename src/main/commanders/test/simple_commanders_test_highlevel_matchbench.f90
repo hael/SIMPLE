@@ -62,8 +62,8 @@ module subroutine exec_test_polar_matching_bench( self, cline )
     !$ use omp_lib, only: omp_get_num_procs
     class(commander_test_polar_matching_bench), intent(inout) :: self
     class(cmdline),                             intent(inout) :: cline
-    integer,                                    parameter     :: NSPACE_ALL(2) = [1000, 2500], NSTATES_ALL(3) = [1, 2, 4]
-    integer,                                    allocatable   :: nspaces(:), nstates_list(:), nthrs(:), layouts(:)
+    integer, parameter   :: NSPACE_ALL(2) = [1000, 2500], NSTATES_ALL(3) = [1, 2, 4]
+    integer, allocatable :: nspaces(:), nstates_list(:), nthrs(:), layouts(:)
     type(string) :: suite, fftw_plans
     integer      :: nptcls, nthr_max, ispace, istate
     logical      :: l_check, l_identity, l_fills, l_neigh, l_maps, l_measure, l_planner, l_rows
@@ -197,8 +197,8 @@ end subroutine exec_test_polar_matching_bench
 !! are swept at the full team and the fastest is timed at the others
 subroutine time_case( nspace, nstates, nptcls, nthrs, layouts, l_measure )
     use simple_rnd, only: has_global_seed
-    integer,                     intent(in)          :: nspace, nstates, nptcls, nthrs(:), layouts(:)
-    logical,                     intent(in)          :: l_measure
+    integer, intent(in) :: nspace, nstates, nptcls, nthrs(:), layouts(:)
+    logical, intent(in) :: l_measure
     class(polar_matching_bench), allocatable, target :: bench
     character(len=:),            allocatable         :: plans
     integer,                     allocatable         :: bszs(:), rszs(:)
@@ -272,13 +272,13 @@ function time_one( bench, layout, nspace, nstates, nptcls, nthr, bsz, rsz, plans
     class(polar_matching_bench), intent(inout) :: bench
     integer,                     intent(in)    :: layout, nspace, nstates, nptcls, nthr, bsz, rsz
     character(len=*),            intent(in)    :: plans
+    real(sp), allocatable :: dists(:,:)
+    integer,  allocatable :: irots(:,:)
+    real(dp), allocatable :: shres(:,:,:)
     real(dp) :: wall_best, walls(NREPS), pairs, us_pair, pairs_per_s, ref_gbps, parts(3)
     real     :: load1
     integer  :: nptcls_use, nwarm, irep, funit, pftsz, nrots, kfromto(2), nrefs
     logical  :: l_new
-    real(sp), allocatable :: dists(:,:)
-    integer,  allocatable :: irots(:,:)
-    real(dp), allocatable :: shres(:,:,:)
     call bench%get_sizes(pftsz, nrots, kfromto, nrefs)
     nptcls_use = nptcls
     if( nthr == 1 ) nptcls_use = min(nptcls, NPTCLS_ONE_THREAD)
@@ -335,8 +335,8 @@ end function time_one
 !! map's results on NCHECK_MAPS particles at one thread, held to the full team's and, under estimated plans, written
 !! for comparing builds
 subroutine shiftmap_case( nspace, nstates, nptcls, nthrs, l_measure )
-    integer,                     intent(in)          :: nspace, nstates, nptcls, nthrs(:)
-    logical,                     intent(in)          :: l_measure
+    integer, intent(in) :: nspace, nstates, nptcls, nthrs(:)
+    logical, intent(in) :: l_measure
     class(polar_matching_bench), allocatable, target :: bench
     integer,                     parameter           :: MAPS(2)     = [SHIFTMAP_WINDOW, SHIFTMAP_SCREEN]
     character(len=6),            parameter           :: MAPNAMES(2) = ['window', 'screen']
@@ -385,7 +385,7 @@ subroutine time_maps( bench, imap, nspace, nstates, nptcls, nthr, l_measure )
     class(polar_matching_bench), intent(inout) :: bench
     integer,                     intent(in)    :: imap, nspace, nstates, nptcls, nthr
     logical,                     intent(in)    :: l_measure
-    character(len=:),            allocatable   :: mapname, plans
+    character(len=:), allocatable :: mapname, plans
     real(dp) :: walls(NREPS), wall_best, nmaps, us_map, maps_per_s, parts(3), rho_max, prior_w
     real     :: load1
     integer  :: nptcls_use, nwarm, ncand, irep, funit, pftsz, nrots, kfromto(2), nrefs, geom(4)
@@ -438,8 +438,8 @@ end subroutine time_maps
 !! the agreement at whole direction steps, the rows' team identity and the refinement's outcome under either screen
 subroutine rows_case( nspace, nstates, nptcls, nthrs, l_measure )
     use simple_rnd, only: has_global_seed
-    integer,                     intent(in)          :: nspace, nstates, nptcls, nthrs(:)
-    logical,                     intent(in)          :: l_measure
+    integer, intent(in) :: nspace, nstates, nptcls, nthrs(:)
+    logical, intent(in) :: l_measure
     class(polar_matching_bench), allocatable, target :: bench
     integer,                     parameter           :: MAPS(2)     = [SHIFTMAP_WINDOW, SHIFTMAP_SCREEN]
     character(len=6),            parameter           :: MAPNAMES(2) = ['window', 'screen']
@@ -577,7 +577,7 @@ end subroutine write_rows_check
 !! replica at one thread a second reference for layouts 2-4, and each layout's own one-thread run its thread identity.
 !! Production's block kernel is held to production's per-pair draws (rows of polar_block_check.tsv).
 subroutine check_case( nspace, nstates, nthr_max )
-    integer,                     intent(in)          :: nspace, nstates, nthr_max
+    integer, intent(in) :: nspace, nstates, nthr_max
     class(polar_matching_bench), allocatable, target :: bench
     real(sp),                    allocatable         :: vecs_prod(:,:,:), vecs_ref(:,:,:), vecs_one(:,:,:), dists_pp(:,:), dists_first(:,:), temps(:)
     integer,                     allocatable         :: irots_pp(:,:), irots_first(:,:)
@@ -651,8 +651,8 @@ subroutine check_case( nspace, nstates, nthr_max )
 
     ! one scoring of the kept particles, compared with the references (or made the reference)
     subroutine check_run( layout, nthr, irep, bsz, rsz, l_make_ref )
-        integer,  intent(in)  :: layout, nthr, irep, bsz, rsz
-        logical,  intent(in)  :: l_make_ref
+        integer, intent(in) :: layout, nthr, irep, bsz, rsz
+        logical, intent(in) :: l_make_ref
         real(sp), allocatable :: vecs(:,:,:)
         real(dp) :: wall, max_abs, max_rel, d, max_prod_abs
         integer  :: nrefs, p, iref, i, n_vec_diff, n_argmin_diff, n_prod_diff, n_prod_ptcls, n_vec_diff_one, funit
@@ -739,8 +739,8 @@ subroutine check_case( nspace, nstates, nthr_max )
     ! the largest relative difference of the drawn loss where the rotation agrees, and the entries against the first
     ! one-thread block run (thread identity; independence of the block size)
     subroutine block_run( nthr, irep, bsz, tscale )
-        integer,  intent(in)  :: nthr, irep, bsz
-        real,     intent(in)  :: tscale
+        integer, intent(in) :: nthr, irep, bsz
+        real,    intent(in) :: tscale
         real(sp), allocatable :: dists(:,:)
         integer,  allocatable :: irots(:,:)
         real(dp) :: wall, max_rel, d
@@ -798,7 +798,7 @@ end subroutine check_case
 !! runs at the full team are compared with it byte for byte (rows of polar_kernel_identity.tsv)
 subroutine identity_case( nspace, nstates, nkeep, nthr_max )
     !$ use omp_lib, only: omp_get_wtime
-    integer,                     intent(in)          :: nspace, nstates, nkeep, nthr_max
+    integer, intent(in) :: nspace, nstates, nkeep, nthr_max
     character(len=*),            parameter           :: OBJFUNS(2) = ['euclid', 'cc    ']
     class(polar_matching_bench), allocatable, target :: bench
     real(sp),                    allocatable         :: v1(:,:,:,:), bd1(:,:), v(:,:,:,:), bd(:,:)
@@ -868,16 +868,16 @@ end subroutine identity_case
 !! fails on any differing entry.
 subroutine fills_case( nspace, nstates, nptcls, nthr_max )
     !$ use omp_lib, only: omp_get_wtime
-    integer,                     intent(in)          :: nspace, nstates, nptcls, nthr_max
+    integer, intent(in) :: nspace, nstates, nptcls, nthr_max
     integer,                     parameter           :: NCONF = 6
     class(polar_matching_bench), allocatable, target :: bench
+    character(len=:),            allocatable         :: route
     type(pmb_fill_result) :: ref, res
-    character(len=:), allocatable :: route
-    integer  :: conf_nthr(NCONF), conf_bsz(NCONF), conf_nparts(NCONF)
-    logical  :: conf_pert(NCONF)
-    integer  :: iroute, iconf, ndiff(PMB_NDIFF), nfail, funit, bsz3, nparts3, idiff
-    real(dp) :: wall
-    logical  :: l_new
+    integer               :: conf_nthr(NCONF), conf_bsz(NCONF), conf_nparts(NCONF)
+    logical               :: conf_pert(NCONF)
+    integer               :: iroute, iconf, ndiff(PMB_NDIFF), nfail, funit, bsz3, nparts3, idiff
+    real(dp)              :: wall
+    logical               :: l_new
     bsz3        = max(1, (nptcls + 2) / 3)
     nparts3     = min(3, nptcls)
     ! the pipeline at one and nthr_max threads, two batch sizes, one and three parts, the earlier parts perturbed
@@ -978,8 +978,8 @@ end subroutine check_dense_refinement
 !! within BLOCK_RTOL where they agree; the drawn rotations' differences at the particles' temperatures are reported
 subroutine neigh_case( nspace, nstates, pgrp, nptcls, nthr_max )
     use, intrinsic :: iso_fortran_env, only: int64
-    integer,                  intent(in)  :: nspace, nstates, nptcls, nthr_max
-    character(len=*),         intent(in)  :: pgrp
+    integer,          intent(in) :: nspace, nstates, nptcls, nthr_max
+    character(len=*), intent(in) :: pgrp
     class(polar_neigh_bench), allocatable :: bench
     type(pnb_pass),           allocatable :: pp, bk, po, pp_first, bk_first, bk_team, pp_best, bk_best
     integer,                  allocatable :: teams(:)
@@ -1114,7 +1114,7 @@ contains
     end subroutine compare_pass
 
     function path_name( path_here ) result( name )
-        integer,          intent(in)  :: path_here
+        integer, intent(in) :: path_here
         character(len=:), allocatable :: name
         select case(path_here)
             case(PNB_PATH_REPS)
@@ -1141,7 +1141,7 @@ subroutine report_case( bench, nspace, nstates )
 end subroutine report_case
 
 function layout_name( layout ) result( name )
-    integer,          intent(in)  :: layout
+    integer, intent(in) :: layout
     character(len=:), allocatable :: name
     select case(layout)
         case(PMB_PER_PAIR)

@@ -65,10 +65,10 @@ contains
     !! candidates, never a class that is no candidate) and the ambiguity flag
     subroutine test_fit_rules()
         logical, allocatable :: l_rej(:), l_cand(:)
+        real,    parameter   :: CORRS_TWO(10)  = [0.50, 0.52, 0.48, 0.51, 0.49, 0.50, 0.53, 0.47, 0.10, 0.20]
+        real,    parameter   :: CORRS_FOUR(10) = [0.50, 0.51, 0.49, 0.50, 0.52, 0.48, 0.10, 0.12, 0.11, 0.13]
         real    :: med, mad, thres
         integer :: nmax
-        real, parameter :: CORRS_TWO(10)  = [0.50, 0.52, 0.48, 0.51, 0.49, 0.50, 0.53, 0.47, 0.10, 0.20]
-        real, parameter :: CORRS_FOUR(10) = [0.50, 0.51, 0.49, 0.50, 0.52, 0.48, 0.10, 0.12, 0.11, 0.13]
         write(*,'(A)') 'test_fit_rules'
         allocate(l_cand(10), source=.true.)
         ! two outliers, under the cap; the statistics for the log
@@ -108,11 +108,11 @@ contains
     subroutine test_state_cavgs()
         type(image), allocatable :: cavgs(:)
         real,        allocatable :: rmat(:,:,:)
+        integer,     parameter   :: STATES(5) = [1, 2, 1, 0, 2]
+        logical,     parameter   :: L_REJ(5)  = [.false., .false., .false., .true., .false.]
+        logical,     parameter   :: L_AMB(5)  = [.false., .true., .false., .false., .false.]
         type(string) :: cwd_saved, root
-        integer, parameter :: STATES(5) = [1, 2, 1, 0, 2]
-        logical, parameter :: L_REJ(5)  = [.false., .false., .false., .true., .false.]
-        logical, parameter :: L_AMB(5)  = [.false., .true., .false., .false., .false.]
-        integer :: nfail0, i, x, y, ldim(3), n
+        integer      :: nfail0, i, x, y, ldim(3), n
         write(*,'(A)') 'test_state_cavgs'
         nfail0 = tests_failed
         call enter_fixture('state_assignment_cavgs', cwd_saved, root)

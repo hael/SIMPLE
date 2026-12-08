@@ -71,16 +71,16 @@ contains
         use simple_memoize_ft_maps,     only: memoize_ft_maps
         class(commander_simulate_particles), intent(inout) :: self
         class(cmdline),                      intent(inout) :: cline
+        type(projector), allocatable :: vol_pads(:)
+        integer,         allocatable :: states(:)
         type(parameters) :: params
         type(builder)    :: build
         type(ori)        :: orientation, o_thres, o_mirr
         type(oris)       :: packed_oris
         type(ctf)        :: tfun
-        type(projector), allocatable :: vol_pads(:)
-        integer,         allocatable :: states(:)
-        real    :: bfac, bfacerr, euls(3), euls_mirr(3)
-        integer :: i, cnt, ntot, nstates, istate, ldim_vol(3), nsec
-        logical :: apply_ctf, l_oritab_states, l_wave
+        real             :: bfac, bfacerr, euls(3), euls_mirr(3)
+        integer          :: i, cnt, ntot, nstates, istate, ldim_vol(3), nsec
+        logical          :: apply_ctf, l_oritab_states, l_wave
         if( .not. cline%defined('mkdir')    ) call cline%set('mkdir',   'no')
         ! wave mode: the keys and defaults of reconstruct3D_wave
         l_wave = cline%defined('wave_model')
@@ -258,19 +258,19 @@ contains
         use simple_wave_projector,       only: wave_projector
         class(commander_simulate_scattering), intent(inout) :: self
         class(cmdline),                       intent(inout) :: cline
-        integer,                              parameter     :: BATCH = 64
+        integer,               parameter   :: BATCH = 64
+        class(wave_projector), allocatable :: wproj
+        complex,               allocatable :: planes(:,:,:)
         type(parameters) :: params
         type(builder)    :: build
         type(atoms)      :: molecule
         type(ori)        :: orientation
         type(oris)       :: selection
         type(ctfparams)  :: ctfparms
-        class(wave_projector), allocatable :: wproj
-        type(string) :: pdb_arg, pdb_source, potential_file
-        complex, allocatable :: planes(:,:,:)
-        integer :: i, ib, nb, ldim(3), nptcls_arg, nsec, vol_dim(3), model, kappa, R
-        real    :: smpd
-        logical :: from_pdb, has_angast, has_dfy, has_phshift
+        type(string)     :: pdb_arg, pdb_source, potential_file
+        integer          :: i, ib, nb, ldim(3), nptcls_arg, nsec, vol_dim(3), model, kappa, R
+        real             :: smpd
+        logical          :: from_pdb, has_angast, has_dfy, has_phshift
         if( .not. cline%defined('mkdir')      ) call cline%set('mkdir', 'no')
         if( .not. cline%defined('wave_model') ) call cline%set('wave_model', 'multislice')
         if( .not. cline%defined('ewald')      )then
@@ -401,14 +401,14 @@ contains
         use simple_fileio,          only: fopen, fclose
         class(commander_simulate_movie), intent(inout) :: self
         class(cmdline),                  intent(inout) :: cline
+        integer, allocatable :: ptcl_positions(:,:)
+        real,    allocatable :: shifts(:,:)
         type(parameters) :: params
         type(builder)    :: build
         type(image)      :: base_image, shifted_base_image
         type(ctf)        :: tfun
         real             :: snr_pink, snr_detector, fracarea, x, y, sherr, dfx, dfy, deferr, angast
         integer          :: i, ptclarea, mgrapharea, fixed_frame, funit
-        integer, allocatable :: ptcl_positions(:,:)
-        real,    allocatable :: shifts(:,:)
         if( .not. cline%defined('mkdir')   ) call cline%set('mkdir', 'yes')
         if( .not. cline%defined('trs')     ) call cline%set('trs',      3.)
         if( .not. cline%defined('ctf')     ) call cline%set('ctf',   'yes')
@@ -559,7 +559,7 @@ contains
             function gen_ptcl_pos( npos, xdim, ydim, box ) result( pos )
                 integer, intent(in)           :: npos, xdim, ydim
                 integer, intent(in), optional :: box
-                integer, allocatable          :: pos(:,:)
+                integer, allocatable :: pos(:,:)
                 logical :: occupied(xdim,ydim), skip
                 integer :: ix, iy, cnt, ntries, max_tries
                 integer :: x_min, x_max, y_min, y_max, b_half
@@ -640,7 +640,7 @@ contains
         use simple_atoms, only: atoms
         class(commander_simulate_nanoparticle), intent(inout) :: self
         class(cmdline),                         intent(inout) :: cline
-        real,                                   parameter     :: NPIX_CUTOFF = 12.
+        real, parameter :: NPIX_CUTOFF = 12.
         type(parameters)  :: params
         type(image)       :: vol
         type(atoms)       :: atoms_obj
@@ -1088,9 +1088,9 @@ contains
     !! blank; they are non-negative and sum to 1 (within 1e-3)
     function state_fractions( pops, nstates ) result( fracs )
         use simple_string_utils, only: parsestr
-        character(len=*), intent(in)  :: pops
-        integer,          intent(in)  :: nstates
-        real,             allocatable :: fracs(:)
+        character(len=*), intent(in) :: pops
+        integer,          intent(in) :: nstates
+        real, allocatable :: fracs(:)
         character(len=STDLEN) :: list
         character(len=32)     :: items(MAXS)
         integer               :: n, i, ios
@@ -1112,8 +1112,8 @@ contains
     !! shuffled with the seeded generator
     function draw_states( n, fracs ) result( states )
         use simple_rnd, only: shuffle
-        integer, intent(in)  :: n
-        real,    intent(in)  :: fracs(:)
+        integer, intent(in) :: n
+        real,    intent(in) :: fracs(:)
         integer, allocatable :: states(:)
         integer :: counts(size(fracs)), order(size(fracs)), k, i, j, nleft
         logical :: taken(size(fracs))
@@ -1154,17 +1154,17 @@ contains
         use simple_wave_imaging,   only: WAVE_PROJECTION, WAVE_FIRST_BORN, WAVE_RYTOV, WAVE_MSLICE
         use simple_wave_projector, only: wave_projector
         use simple_math_ctf,       only: electron_scale_link
-        class(parameters),    intent(inout) :: params
-        class(builder),       intent(inout) :: build
-        class(cmdline),       intent(inout) :: cline
-        class(ori),           intent(in)    :: o_thres, o_mirr
-        integer,              intent(out)   :: cnt
-        integer,              parameter     :: BATCH = 64
-        type(wave_projector), allocatable   :: wprojs(:)
-        type(oris),           allocatable   :: sels(:)
-        complex,              allocatable   :: planes(:,:,:), buf(:,:,:)
-        real,                 allocatable   :: bfacs(:), vol_volts(:,:,:)
-        integer,              allocatable   :: inds(:), states(:), isel(:), nsel(:)
+        class(parameters), intent(inout) :: params
+        class(builder),    intent(inout) :: build
+        class(cmdline),    intent(inout) :: cline
+        class(ori),        intent(in)    :: o_thres, o_mirr
+        integer,           intent(out)   :: cnt
+        integer,              parameter   :: BATCH = 64
+        type(wave_projector), allocatable :: wprojs(:)
+        type(oris),           allocatable :: sels(:)
+        complex,              allocatable :: planes(:,:,:), buf(:,:,:)
+        real,                 allocatable :: bfacs(:), vol_volts(:,:,:)
+        integer,              allocatable :: inds(:), states(:), isel(:), nsel(:)
         type(ori)       :: orientation
         type(ctfparams) :: ctfparms
         type(string)    :: fname

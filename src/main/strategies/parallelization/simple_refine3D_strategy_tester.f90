@@ -50,17 +50,17 @@ contains
         use simple_halfmap_diagnostics,    only: certify_spherical_fsc, spherical_fsc_valid
         use simple_refine3D_provenance,    only: refine3D_provenance
         use simple_sigma2_state_file,      only: sigma2_state_digest_file
-        type(refine3D_provenance) :: reference_record
         class(parameters), allocatable :: params
         class(sp_project), allocatable :: project
         class(image),      allocatable :: volume
-        type(string)   :: source(3), target, target_path, fsc_file, missing_fsc, registered
-        integer(int64) :: digests(3)
-        real, allocatable :: fsc(:)
-        real               :: registered_smpd
-        integer            :: i, registered_box
-        character(len=256) :: message
-        logical            :: reused
+        real,              allocatable :: fsc(:)
+        type(refine3D_provenance) :: reference_record
+        type(string)              :: source(3), target, target_path, fsc_file, missing_fsc, registered
+        integer(int64)            :: digests(3)
+        real                      :: registered_smpd
+        integer                   :: i, registered_box
+        character(len=256)        :: message
+        logical                   :: reused
         write(*,'(A)') 'test_startup_staging'
         allocate(params, project, volume)
         params%projfile = 'ownership_not_written.simple'
@@ -132,14 +132,14 @@ contains
         use simple_sigma2_state_file,      only: sigma2_state_digest_file
         class(parameters), intent(inout) :: params
         class(sp_project), intent(in)    :: project
+        real, allocatable :: values(:)
         type(refine3D_provenance) :: reference_record
         type(string)              :: merged, halves(2), fsc, source(6), staged(6), target, name
         integer(int64)            :: digests(6)
-        real, allocatable :: values(:)
-        real               :: align_lp
-        integer            :: i
-        logical            :: reused
-        character(len=256) :: message
+        real                      :: align_lp
+        integer                   :: i
+        logical                   :: reused
+        character(len=256)        :: message
         write(*,'(A)') 'test_reference_derivatives'
         merged = 'nu_reference.mrc'
         halves = [string('nu_reference_even.mrc'), string('nu_reference_odd.mrc')]

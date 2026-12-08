@@ -24,7 +24,7 @@ contains
         use simple_flex_pca_strategy, only: flex_pca_strategy, create_flex_pca_strategy
         class(commander_flex_pca), intent(inout) :: self
         class(cmdline),            intent(inout) :: cline
-        class(flex_pca_strategy),  allocatable   :: strategy
+        class(flex_pca_strategy), allocatable :: strategy
         type(parameters) :: params
         type(builder)    :: build
         ! defaults are the commander's; role logic is the strategy's (nparts>1 -> master, else shared
@@ -120,8 +120,8 @@ contains
     ! passed explicitly; a class-average map at a crop is Fourier-padded to the native box (same field
     ! of view required) and written to the current directory.
     subroutine pickup_project_consensus_volume( cline )
-        class(cmdline),   intent(inout) :: cline
-        character(len=*), parameter     :: NATIVE_MEAN_FNAME = 'flex_pca_consensus_native.mrc'
+        class(cmdline), intent(inout) :: cline
+        character(len=*), parameter :: NATIVE_MEAN_FNAME = 'flex_pca_consensus_native.mrc'
         type(sp_project) :: spproj
         type(image)      :: img
         type(string)     :: projfile, vol1
@@ -173,11 +173,11 @@ contains
     subroutine derive_flex_pca_sampling( cline )
         use simple_magic_boxes, only: autoscale
         class(cmdline), intent(inout) :: cline
+        character(len=:), allocatable :: src
         type(sp_project) :: spproj
         type(string)     :: projfile
         real             :: smpd, smpd_target, smpd_crop, scale
         integer          :: box, box_crop
-        character(len=:), allocatable :: src
         if( cline%defined('box_crop') )then
             write(logfhandle,'(A,I0,A)') '>>> FLEX_PCA working box: explicit box_crop=', &
                 &cline%get_iarg('box_crop'), ' (override; smpd_target ignored)'

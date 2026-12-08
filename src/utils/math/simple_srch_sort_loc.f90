@@ -493,7 +493,7 @@ contains
     end function minnloc
 
     function peakfinder( vals ) result( peakpos )
-        real,    intent(in)  :: vals(:)
+        real, intent(in) :: vals(:)
         logical, allocatable :: peakpos(:)
         integer :: n, i
         n = size(vals)
@@ -735,7 +735,7 @@ contains
 
     ! Returns the sorted unique values of input vector
     subroutine unique( vec, vec_unique )
-        integer, intent(in)                 :: vec(:)
+        integer,              intent(in)    :: vec(:)
         integer, allocatable, intent(inout) :: vec_unique(:)
         integer :: sorted(size(vec))
         logical :: mask(size(vec))
@@ -753,7 +753,7 @@ contains
     end subroutine unique
 
     function scores2order( scores ) result( order )
-        real,    intent(in)  :: scores(:)
+        real, intent(in) :: scores(:)
         integer, allocatable :: order(:)
         real,    allocatable :: tmp(:)
         integer :: i, n
@@ -765,7 +765,7 @@ contains
     end function scores2order
 
     function dists2order( dists ) result( order )
-        real,    intent(in)  :: dists(:)
+        real, intent(in) :: dists(:)
         integer, allocatable :: order(:)
         real,    allocatable :: tmp(:)
         integer :: i, n
@@ -814,7 +814,7 @@ contains
     end function scores2order_stable
 
     pure function mask2inds( mask ) result( inds )
-        logical, intent(in)  :: mask(:)
+        logical, intent(in) :: mask(:)
         integer, allocatable :: inds(:)
         integer :: i, n
         n = size(mask)
@@ -825,7 +825,7 @@ contains
     subroutine reorder_real( arr, order )
         real,    intent(inout) :: arr(:)
         integer, intent(in)    :: order(:)
-        real,    allocatable   :: tmp(:)
+        real, allocatable :: tmp(:)
         integer :: sz, i
         sz = size(arr)
         if( size(order) /= sz )&
@@ -841,7 +841,7 @@ contains
     subroutine reorder_int( arr, order )
         integer, intent(inout) :: arr(:)
         integer, intent(in)    :: order(:)
-        integer, allocatable   :: tmp(:)
+        integer, allocatable :: tmp(:)
         integer :: sz, i
         sz = size(arr)
         if( size(order) /= sz )&

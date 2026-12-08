@@ -15,15 +15,15 @@ contains
         logical,              intent(in)  :: dense(:,:,:)
         real,                 intent(out) :: factor(:,:,:)
         type(nu_order_stats), intent(out) :: st
-        type(image_msk) :: envmask
         real(kind=c_float), pointer     :: penv(:,:,:)
         real,               allocatable :: vals(:)
         real(dp),           allocatable :: sig(:), above(:)
         integer,            allocatable :: inds(:)
         logical,            allocatable :: ordered(:,:,:)
-        real(dp) :: total, running, kept, kept_ordered, dens, dens_kept, m2, sd
-        real     :: threshold
-        integer  :: nd, ifr, it, i, j, k, grow_px, edge_px, n_ccs, bdim(3)
+        type(image_msk) :: envmask
+        real(dp)        :: total, running, kept, kept_ordered, dens, dens_kept, m2, sd
+        real            :: threshold
+        integer         :: nd, ifr, it, i, j, k, grow_px, edge_px, n_ccs, bdim(3)
         st = nu_order_stats()
         factor = 1.
         if( any(shape(margin) /= shape(dense)) .or. any(shape(fine_even) /= shape(dense)) .or. &
@@ -133,10 +133,10 @@ contains
         real,                 intent(in)    :: lp_smooth
         type(image),          intent(inout) :: factor
         type(nu_order_stats), intent(out)   :: st
-        type(image) :: evmap, fine_even, fine_odd
         real(c_float), pointer     :: ev(:,:,:), c(:,:,:), e(:,:,:), o(:,:,:), fe(:,:,:), fo(:,:,:), f(:,:,:)
         logical,       allocatable :: dense(:,:,:)
-        integer :: imask, i, j, k, omitted
+        type(image) :: evmap, fine_even, fine_odd
+        integer     :: imask, i, j, k, omitted
         call get_nu_evidence_map(evmap, lp_smooth, NU_ENVMASK_RELATIVE)
         call fine_part(even, fine_even)
         call fine_part(odd, fine_odd)
@@ -177,8 +177,8 @@ contains
         subroutine fine_part( half, fine )
             class(image), intent(in)    :: half
             type(image),  intent(inout) :: fine
-            type(image) :: coarse
             real, allocatable :: bwfilter(:)
+            type(image) :: coarse
             allocate(bwfilter(box), source=0.)
             call butterworth_filter(cutoff_finds(1), bwfilter)
             call coarse%copy(half)

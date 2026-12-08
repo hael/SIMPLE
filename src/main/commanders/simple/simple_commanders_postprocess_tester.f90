@@ -49,8 +49,8 @@ contains
 
     subroutine make_pair( curve )
         real, intent(in) :: curve(:)
-        type(image) :: half, avg
         real, allocatable :: signal(:,:,:)
+        type(image) :: half, avg
         call rec_bench_phantom('atoms', BOX, signal)
         call half%new([BOX,BOX,BOX], SMPD)
         call half%set_rmat(signal, .false.)
@@ -68,7 +68,7 @@ contains
     subroutine test_fsc_fallback( project, curve )
         class(sp_project), intent(inout) :: project
         real,              intent(in)    :: curve(:)
-        real,              allocatable   :: ref(:,:,:), actual(:,:,:)
+        real, allocatable :: ref(:,:,:), actual(:,:,:)
         real :: peak
         print *, 'test_fsc_fallback'
         ! An unrelated state's registered curve cannot supply this state's missing FSC.
@@ -107,17 +107,17 @@ contains
         use simple_parameters, only: parameters
         class(sp_project), intent(inout) :: project
         real,              intent(in)    :: curve(:)
-        class(parameters), allocatable   :: params
+        class(parameters), allocatable :: params
+        real,              allocatable :: density(:,:,:), actual(:,:,:), zero_b(:,:,:), classical_fit(:,:,:)
+        real,              allocatable :: legacy_plot(:,:)
+        integer,           parameter   :: CENTER = BOX/2+1
         type(image_msk) :: envelope
         type(image)     :: mask, avg
         type(string)    :: fit_source
-        real, allocatable :: density(:,:,:), actual(:,:,:), zero_b(:,:,:), classical_fit(:,:,:)
-        real :: coarse_curve(size(curve))
-        real :: reference_b
-        real, allocatable :: legacy_plot(:,:)
-        real    :: slope, intercept, corr
-        integer :: first, last
-        integer, parameter :: CENTER = BOX/2+1
+        real            :: coarse_curve(size(curve))
+        real            :: reference_b
+        real            :: slope, intercept, corr
+        integer         :: first, last
         print *, 'test_density_guinier_fit'
         call arr2file(curve, string('state.bin'))
         call project%add_fsc2os_out(string('state.bin'), STATE, BOX)
@@ -187,14 +187,14 @@ contains
         use simple_parameters, only: parameters
         class(sp_project), intent(inout) :: project
         real,              intent(in)    :: curve(:)
-        class(parameters), allocatable   :: params
+        class(parameters), allocatable :: params
+        character(len=16), parameter   :: tails(*) = [character(len=16) :: '.mrc','_even_unfil.mrc','_odd_unfil.mrc']
+        real,              allocatable :: ref(:,:,:), actual(:,:,:), classic(:,:,:), classic_ref(:,:,:)
         type(image)     :: vol
         type(image_msk) :: envelope
         type(string)    :: prefix, product
-        character(len=16), parameter   :: tails(*) = [character(len=16) :: '.mrc','_even_unfil.mrc','_odd_unfil.mrc']
-        real,              allocatable :: ref(:,:,:), actual(:,:,:), classic(:,:,:), classic_ref(:,:,:)
-        real    :: b(2)
-        integer :: i, state_here, owner
+        real            :: b(2)
+        integer         :: i, state_here, owner
         allocate(params)
         call vol%new([BOX,BOX,BOX],SMPD)
         do i=1,size(tails)
@@ -231,11 +231,11 @@ contains
     subroutine test_single_map(project,curve)
         class(sp_project), intent(inout) :: project
         real,              intent(in)    :: curve(:)
-        class(cmdline),    allocatable   :: cline
+        class(cmdline), allocatable :: cline
+        real,           allocatable :: expected(:,:,:), actual(:,:,:)
         type(image) :: vol
-        real, allocatable :: expected(:,:,:), actual(:,:,:)
-        logical :: silent, executed
-        integer :: i
+        logical     :: silent, executed
+        integer     :: i
         call vol%new([BOX,BOX,BOX],SMPD)
         call vol%read(string('pair.mrc'))
         call vol%write(string('single.mrc'))
@@ -298,9 +298,9 @@ contains
 
     subroutine test_composite_mask()
         use simple_vol_pproc_policy, only: mask_display
+        real, allocatable :: actual(:,:,:)
         type(image) :: density, mask, skirt
         real        :: d(4,1,1), o(4,1,1)
-        real, allocatable :: actual(:,:,:)
         d(:,1,1) = [0.,1.e-12,0.25,1.]
         o(:,1,1) = [0.5,0.75,0.5,1.]
         call density%new([4,1,1],SMPD)
@@ -327,12 +327,12 @@ contains
     subroutine test_final_bfac_fit()
         use simple_vol_pproc_policy, only: final_bfac_fit
         use simple_defs,             only: dp
-        real, parameter :: B_PLANTED = -100., REL_TOL = 1.e-3
-        type(image) :: vol, noise
+        real, parameter   :: B_PLANTED = -100., REL_TOL = 1.e-3
         real, allocatable :: signal(:,:,:)
-        real    :: ones(BOX/2), c(BOX/2), bfac, fit_from, fit_to, b_rep, b_unw, b_d
-        complex :: comp
-        integer :: h, k, l, py, pz, sh, kd
+        type(image) :: vol, noise
+        real        :: ones(BOX/2), c(BOX/2), bfac, fit_from, fit_to, b_rep, b_unw, b_d
+        complex     :: comp
+        integer     :: h, k, l, py, pz, sh, kd
         print *, 'test_final_bfac_fit'
         ! (a) the amplitude of every coefficient exp(B/4 s^2) at its shell, the phases of noise
         call vol%new([BOX,BOX,BOX], SMPD)
@@ -443,11 +443,11 @@ contains
     !! write the classical displays only (without a mask the unmasked one alone)
     subroutine test_final_recipe()
         use simple_vol_pproc_policy, only: write_final_displays
-        integer, parameter :: BOX2 = 64
+        integer, parameter   :: BOX2 = 64
+        real,    allocatable :: signal(:,:,:), unmasked(:,:,:), masked(:,:,:), weights(:,:,:), locres(:,:,:)
         type(image)  :: even, odd, mask, noise
         type(string) :: source
-        real, allocatable :: signal(:,:,:), unmasked(:,:,:), masked(:,:,:), weights(:,:,:), locres(:,:,:)
-        real :: c2(BOX2/2), c3(BOX2/2), bfac, fit_from, fit_to
+        real         :: c2(BOX2/2), c3(BOX2/2), bfac, fit_from, fit_to
         print *, 'test_final_recipe'
         call rec_bench_phantom('atoms', BOX2, signal)
         call even%new([BOX2,BOX2,BOX2], SMPD)
@@ -504,8 +504,8 @@ contains
         call noise%kill
     contains
         subroutine read_vol( name, values )
-            character(len=*), intent(in)               :: name
-            real,             allocatable, intent(out) :: values(:,:,:)
+            character(len=*),  intent(in)  :: name
+            real, allocatable, intent(out) :: values(:,:,:)
             type(image) :: v
             call v%new([BOX2,BOX2,BOX2], SMPD)
             call v%read(string(name))
@@ -515,8 +515,8 @@ contains
     end subroutine test_final_recipe
 
     subroutine read_product(name, values)
-        character(len=*), intent(in)               :: name
-        real,             allocatable, intent(out) :: values(:,:,:)
+        character(len=*),  intent(in)  :: name
+        real, allocatable, intent(out) :: values(:,:,:)
         type(image) :: product
         call product%new([BOX,BOX,BOX],SMPD)
         call product%read(string(name))
@@ -529,7 +529,7 @@ contains
     subroutine test_class_average_lowpass( curve )
         use simple_math_ft,       only: get_resarr
         use simple_estimate_ssnr, only: get_resolution
-        real,              intent(in)  :: curve(:)
+        real, intent(in) :: curve(:)
         class(sp_project), allocatable :: cavg_project
         real,              allocatable :: res(:)
         real :: fsc05, fsc0143
@@ -551,16 +551,16 @@ contains
         call del_file('cavg_fsc.bin')
     contains
         subroutine check_lowpass( name, key, val, lp_expected, lp )
-            character(len=*),  intent(in)           :: name, key, val
-            real,              intent(in)           :: lp_expected
-            real,              optional, intent(in) :: lp
-            character(len=24), parameter            :: PPROC_NAMES(4) = [character(len=24) :: 'pair_pproc.mrc', &
+            character(len=*), intent(in) :: name, key, val
+            real,             intent(in) :: lp_expected
+            real, optional,   intent(in) :: lp
+            character(len=24), parameter   :: PPROC_NAMES(4) = [character(len=24) :: 'pair_pproc.mrc', &
                 &'pair_pproc_nu.mrc', 'pair_pproc_unmasked.mrc', 'pair_pproc_nu_locres.mrc']
-            class(cmdline),    allocatable          :: cline
+            class(cmdline),    allocatable :: cline
+            real,              allocatable :: expected(:,:,:), actual(:,:,:)
             type(image) :: ref
-            real, allocatable :: expected(:,:,:), actual(:,:,:)
-            integer :: i
-            logical :: silent, executed
+            integer     :: i
+            logical     :: silent, executed
             do i = 1,size(PPROC_NAMES)
                 call del_file(trim(PPROC_NAMES(i)))
             enddo
@@ -596,16 +596,16 @@ contains
     end subroutine test_class_average_lowpass
 
     subroutine run_map( project, name, values, bfac, state_here, prefix, mirror, expect_nu, edge )
-        class(sp_project), intent(inout)            :: project
-        character(len=*),  intent(in)               :: name
-        real,              allocatable, intent(out) :: values(:,:,:)
-        real,              optional, intent(in)     :: bfac
-        integer,           optional, intent(in)     :: state_here, edge
-        character(len=*),  optional, intent(in)     :: prefix
-        logical,           optional, intent(in)     :: mirror, expect_nu
-        type(string) :: stem
+        class(sp_project),          intent(inout) :: project
+        character(len=*),           intent(in)    :: name
+        real, allocatable,          intent(out)   :: values(:,:,:)
+        real, optional,             intent(in)    :: bfac
+        integer, optional,          intent(in)    :: state_here, edge
+        character(len=*), optional, intent(in)    :: prefix
+        logical, optional,          intent(in)    :: mirror, expect_nu
         class(cmdline), allocatable :: cline
-        logical :: silent, executed
+        type(string) :: stem
+        logical      :: silent, executed
         call project%write(string('pair.simple'))
         allocate(cline)
         call cline%set('prg', 'postprocess')

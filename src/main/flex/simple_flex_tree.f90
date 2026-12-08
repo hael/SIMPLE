@@ -37,17 +37,17 @@ type :: flex_tree_decision
     type(string), allocatable :: reports(:)
     logical                   :: has_merge_stats = .false.
     real(dp)                  :: merge_d2        = 0._dp, merge_z = 0._dp
-    real(dp),     allocatable :: child_populations(:) ! get_children() order
+    real(dp), allocatable     :: child_populations(:) ! get_children() order
 end type flex_tree_decision
 
 ! Copyable payload: absent fields describe results that have not been produced.
 ! Explicit maps describe this node's result (including an aggregate); otherwise use the project registry.
 type :: flex_tree_node
     type(string)                          :: name, project_file
-    integer,                  allocatable :: project_states(:)     ! absent/empty selects the whole node project
+    integer, allocatable                  :: project_states(:)     ! absent/empty selects the whole node project
     type(string)                          :: map_file, even_file, odd_file, mask_file, fsc_file
-    type(string),             allocatable :: map_metadata_files(:) ! support/provenance sidecars
-    type(flex_tree_model),    allocatable :: models(:)
+    type(string), allocatable             :: map_metadata_files(:) ! support/provenance sidecars
+    type(flex_tree_model), allocatable    :: models(:)
     type(flex_tree_decision), allocatable :: decision
 end type flex_tree_node
 
@@ -144,10 +144,10 @@ contains
 
     subroutine validate_node( self, inode, data )
         use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
-        class(flex_tree),     intent(in)  :: self
-        integer,              intent(in)  :: inode
-        type(flex_tree_node), intent(in)  :: data
-        integer,              allocatable :: children(:)
+        class(flex_tree),     intent(in) :: self
+        integer,              intent(in) :: inode
+        type(flex_tree_node), intent(in) :: data
+        integer, allocatable :: children(:)
         integer :: i, j
         if( allocated(data%project_states) )then
             if( size(data%project_states) > 0 )then
@@ -234,9 +234,9 @@ contains
     end subroutine check_payload_node
 
     subroutine reserve_nodes( self, needed )
-        class(flex_tree),     intent(inout) :: self
-        integer,              intent(in)    :: needed
-        type(flex_tree_node), allocatable   :: tmp(:)
+        class(flex_tree), intent(inout) :: self
+        integer,          intent(in)    :: needed
+        type(flex_tree_node), allocatable :: tmp(:)
         integer :: capacity, newcap
         capacity = 0
         if( allocated(self%nodes) ) capacity = size(self%nodes)

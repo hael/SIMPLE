@@ -47,11 +47,11 @@ end type extract_inmem_strategy
 
 ! Distributed-master strategy
 type, extends(extract_strategy) :: extract_distr_strategy
-    type(sp_project)            :: spproj
-    type(qsys_env)              :: qenv
-    type(chash)                 :: job_descr
-    type(string), allocatable   :: boxfiles(:)
-    integer                     :: nmics_tot = 0
+    type(sp_project)          :: spproj
+    type(qsys_env)            :: qenv
+    type(chash)               :: job_descr
+    type(string), allocatable :: boxfiles(:)
+    integer                   :: nmics_tot = 0
 contains
     procedure :: apply_defaults => distr_apply_defaults
     procedure :: initialize     => distr_initialize
@@ -98,8 +98,8 @@ abstract interface
 
     function endmsg_interface(self) result(msg)
         import :: extract_strategy
-        class(extract_strategy), intent(in)  :: self
-        character(len=:),        allocatable :: msg
+        class(extract_strategy), intent(in) :: self
+        character(len=:), allocatable :: msg
     end function endmsg_interface
 end interface
 
@@ -109,7 +109,7 @@ contains
     ! Factory
     ! --------------------------------------------------------------------
     function create_extract_strategy(cline) result(strategy)
-        class(cmdline),          intent(in)  :: cline
+        class(cmdline), intent(in) :: cline
         class(extract_strategy), allocatable :: strategy
         logical :: is_master
         ! Same heuristic as other refactors:
@@ -187,7 +187,10 @@ contains
         class(extract_inmem_strategy), intent(inout) :: self
         type(parameters),              intent(inout) :: params
         class(cmdline),                intent(inout) :: cline
-        type(image),                   allocatable   :: imgs(:)
+        type(image), allocatable :: imgs(:)
+        real,        allocatable :: boxdata(:,:)
+        integer,     allocatable :: ptcl_inds(:)
+        logical,     allocatable :: oris_mask(:), mics_mask(:)
         type(ptcl_extractor)   :: extractor
         type(sp_project)       :: spproj_in, spproj
         type(nrtxtfile)        :: boxfile
@@ -198,15 +201,12 @@ contains
         type(ctf_estimate_fit) :: ctffit
         type(stack_io)         :: stkio_w
         type(string)           :: output_dir, mic_name, imgkind
-        real,    allocatable :: boxdata(:,:)
-        integer, allocatable :: ptcl_inds(:)
-        logical, allocatable :: oris_mask(:), mics_mask(:)
-        type(string) :: stack, boxfile_name, box_fname, ctfdoc, ext
-        real         :: ptcl_pos(2), stk_mean,stk_sdev,stk_max,stk_min,dfx,dfy,prog
-        integer      :: ldim(3), lfoo(3), fromto(2)
-        integer      :: nframes, imic, iptcl, nptcls,nmics,nmics_here,box, i, iptcl_g
-        integer      :: cnt, nmics_tot, ifoo, state, iptcl_glob, nptcls2extract
-        logical      :: l_ctfpatch, l_gid_present, l_ogid_present, prog_write
+        type(string)           :: stack, boxfile_name, box_fname, ctfdoc, ext
+        real                   :: ptcl_pos(2), stk_mean,stk_sdev,stk_max,stk_min,dfx,dfy,prog
+        integer                :: ldim(3), lfoo(3), fromto(2)
+        integer                :: nframes, imic, iptcl, nptcls,nmics,nmics_here,box, i, iptcl_g
+        integer                :: cnt, nmics_tot, ifoo, state, iptcl_glob, nptcls2extract
+        logical                :: l_ctfpatch, l_gid_present, l_ogid_present, prog_write
         ! init
         output_dir = PATH_HERE
         fromto(:)  = [params%fromp, params%top]
@@ -513,8 +513,8 @@ contains
     end subroutine inmem_cleanup
 
     function inmem_end_message(self) result(msg)
-        class(extract_inmem_strategy), intent(in)  :: self
-        character(len=:),              allocatable :: msg
+        class(extract_inmem_strategy), intent(in) :: self
+        character(len=:), allocatable :: msg
         msg = '**** SIMPLE_EXTRACT NORMAL STOP ****'
     end function inmem_end_message
 
@@ -611,14 +611,14 @@ contains
         class(extract_distr_strategy), intent(inout) :: self
         type(parameters),              intent(inout) :: params
         class(cmdline),                intent(inout) :: cline
+        type(string), allocatable :: stktab(:), parts_fname(:)
         type(sp_project) :: spproj_part
         type(ori)        :: o_mic, o_tmp
         type(oris)       :: os_stk
-        type(string), allocatable :: stktab(:), parts_fname(:)
-        integer      :: boxcoords(2)
-        type(string) :: partsfile
-        real         :: dfx, dfy, angast, phshift, ogid, gid
-        integer      :: imic, i, nmics_tot, cnt, istk, nstks, ipart, numlen
+        integer          :: boxcoords(2)
+        type(string)     :: partsfile
+        real             :: dfx, dfy, angast, phshift, ogid, gid
+        integer          :: imic, i, nmics_tot, cnt, istk, nstks, ipart, numlen
         ! schedule jobs
         call self%qenv%gen_scripts_and_schedule_jobs( self%job_descr, algnfbody=string(ALGN_FBODY), &
             &array=L_USE_SLURM_ARR, extra_params=params)
@@ -731,8 +731,8 @@ contains
     end subroutine distr_cleanup
 
     function distr_end_message(self) result(msg)
-        class(extract_distr_strategy), intent(in)  :: self
-        character(len=:),              allocatable :: msg
+        class(extract_distr_strategy), intent(in) :: self
+        character(len=:), allocatable :: msg
         msg = '**** SIMPLE_EXTRACT_DISTR NORMAL STOP ****'
     end function distr_end_message
 

@@ -21,8 +21,8 @@ module simple_ipc_tcp_socket_helpers
   ! POSIX struct pollfd — one entry per fd passed to poll(2).
   type, bind(c) :: c_pollfd
     integer(kind=c_int)   :: fd      = -1
-    integer(kind=c_short) :: events  = 0_c_short   ! events to watch (e.g. POLLIN)
-    integer(kind=c_short) :: revents = 0_c_short   ! events returned by poll()
+    integer(kind=c_short) :: events  = 0_c_short ! events to watch (e.g. POLLIN)
+    integer(kind=c_short) :: revents = 0_c_short ! events returned by poll()
   end type c_pollfd
 
   private
@@ -35,9 +35,9 @@ module simple_ipc_tcp_socket_helpers
 
     function c_poll(fds, nfds, timeout) result(rc) bind(c, name='poll')
       import :: c_int, c_long, c_pollfd
-      type(c_pollfd),       intent(inout) :: fds(*)
-      integer(kind=c_long), value         :: nfds    ! nfds_t = unsigned long on Linux
-      integer(kind=c_int),  value         :: timeout ! milliseconds; -1 = block, 0 = nowait
+      type(c_pollfd), intent(inout) :: fds(*)
+      integer(kind=c_long), value :: nfds    ! nfds_t = unsigned long on Linux
+      integer(kind=c_int),  value :: timeout ! milliseconds; -1 = block, 0 = nowait
       integer(kind=c_int) :: rc
     end function c_poll
 
@@ -63,8 +63,8 @@ module simple_ipc_tcp_socket_helpers
   !> This routine never consumes payload bytes from the socket.
   logical function fd_is_healthy( fd )
     integer(kind=c_int), intent(in) :: fd
-    type(c_pollfd) :: pfd(1)
     character(kind=c_char), target :: peek_buf(1)
+    type(c_pollfd)         :: pfd(1)
     integer(kind=c_int)    :: rc
     integer(kind=c_size_t) :: nr
     fd_is_healthy = .false.

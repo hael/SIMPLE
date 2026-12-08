@@ -23,37 +23,37 @@ type :: motion_model
     type(string)          :: gain
     character(len=STDLEN) :: flipgain = 'no'
     ! Decoded movie geometry and scaled motion-correction geometry
-    real                 :: smpd_movie
-    integer              :: ldim_movie(2)
-    real                 :: smpd
-    integer              :: ldim(2)
-    real                 :: binning
-    integer              :: nframes
-    integer              :: total_nframes
+    real    :: smpd_movie
+    integer :: ldim_movie(2)
+    real    :: smpd
+    integer :: ldim(2)
+    real    :: binning
+    integer :: nframes
+    integer :: total_nframes
     ! Dose
-    real                 :: voltage
-    real                 :: dose_per_frame
-    real                 :: target_dose_per_frame
-    real                 :: total_dose, accumulated_dose
-    logical              :: dw
+    real    :: voltage
+    real    :: dose_per_frame
+    real    :: target_dose_per_frame
+    real    :: total_dose, accumulated_dose
+    logical :: dw
     ! EER
-    logical              :: eer
-    integer              :: eer_fraction
-    integer              :: eer_upsampling = 1
+    logical :: eer
+    integer :: eer_fraction
+    integer :: eer_upsampling = 1
     ! Stage drift
-    real,    allocatable :: drift_offsets_x(:), drift_offsets_y(:)
-    real,    allocatable :: frameweights(:)
+    real, allocatable :: drift_offsets_x(:), drift_offsets_y(:)
+    real, allocatable :: frameweights(:)
     ! Local motion & patches
     integer              :: npatch         = 0, nx_patch=0, ny_patch=0
     integer              :: ldim_patch(2)  = 0
-    integer, allocatable :: patch_bounds(:,:,:,:)                               ! Patch boundaries
-    real,    allocatable :: patch_coords(:,:,:)                                 ! Patch center coordinates
-    real,    allocatable :: local_offsets_x(:,:,:), local_offsets_y(:,:,:)      ! Local offsets
+    integer, allocatable :: patch_bounds(:,:,:,:)                          ! Patch boundaries
+    real, allocatable    :: patch_coords(:,:,:)                            ! Patch center coordinates
+    real, allocatable    :: local_offsets_x(:,:,:), local_offsets_y(:,:,:) ! Local offsets
     real                 :: rmsd_fit(2)    = 0.0
     logical              :: patch_accepted = .true.
     ! Polynomial models
-    integer              :: fixed_frame                                         ! Index of reference frame
-    real(dp)             :: model_coeffs_x(MODELSZ), model_coeffs_y(MODELSZ)    ! Polynomial model coefficients
+    integer  :: fixed_frame                                      ! Index of reference frame
+    real(dp) :: model_coeffs_x(MODELSZ), model_coeffs_y(MODELSZ) ! Polynomial model coefficients
     ! outliers
     integer, allocatable :: outlier_coords(:,:)
     logical              :: exists = .false.
@@ -82,18 +82,18 @@ contains
     subroutine new( self, params, movie, ldim_movie, smpd_movie, scaled_frames,&
             &total_nframes, fixed_frame, voltage, dose_per_frame, eer_fraction, gain )
         use simple_motion_correct_utils, only: eer_scale_movie_convention
-        class(motion_model), intent(inout)        :: self
-        class(parameters),   target, intent(in)   :: params
-        class(string),       intent(in)           :: movie
-        integer,             intent(in)           :: ldim_movie(2)
-        real,                intent(in)           :: smpd_movie
-        class(image),        pointer, intent(in)  :: scaled_frames(:)
-        integer,             intent(in)           :: total_nframes
-        integer,             intent(in)           :: fixed_frame
-        real,                intent(in)           :: voltage
-        real,                intent(in)           :: dose_per_frame
-        integer,             intent(in)           :: eer_fraction
-        class(string),       optional, intent(in) :: gain
+        class(motion_model),       intent(inout) :: self
+        class(parameters), target, intent(in)    :: params
+        class(string),             intent(in)    :: movie
+        integer,                   intent(in)    :: ldim_movie(2)
+        real,                      intent(in)    :: smpd_movie
+        class(image), pointer,     intent(in)    :: scaled_frames(:)
+        integer,                   intent(in)    :: total_nframes
+        integer,                   intent(in)    :: fixed_frame
+        real,                      intent(in)    :: voltage
+        real,                      intent(in)    :: dose_per_frame
+        integer,                   intent(in)    :: eer_fraction
+        class(string), optional,   intent(in)    :: gain
         integer :: ldim(3)
         call self%kill
         self%p_ptr => params
@@ -209,7 +209,7 @@ contains
     subroutine set_drift_offsets( self, drift_x, drift_y )
         class(motion_model), intent(inout) :: self
         real,                intent(in)    :: drift_x(:), drift_y(:)
-        character(len=:),    allocatable   :: error_message
+        character(len=:), allocatable :: error_message
         logical :: valid_dimensions
         valid_dimensions = size(drift_x) == self%nframes .and. size(drift_y) == self%nframes
         if( .not.valid_dimensions )then
@@ -250,8 +250,8 @@ contains
     end subroutine set_frameweights
 
     subroutine set_outlier_coords( self, coords )
-        class(motion_model), intent(inout)           :: self
-        integer,             allocatable, intent(in) :: coords(:,:)
+        class(motion_model),  intent(inout) :: self
+        integer, allocatable, intent(in)    :: coords(:,:)
         if( allocated(coords) )then
             if( size(coords,1) /= 2 ) THROW_HARD('motion model outlier coordinates must have two rows')
             if( allocated(self%outlier_coords) ) deallocate(self%outlier_coords)
@@ -380,7 +380,7 @@ contains
         use simple_starfile_wrappers
         class(motion_model), intent(inout) :: self
         class(string),       intent(in)    :: star_fname
-        real(dp),            allocatable   :: poly_coeffs(:)
+        real(dp), allocatable :: poly_coeffs(:)
         type(starfile_table_type) :: table
         real(dp)                  :: shift(2), scale
         integer                   :: i,iframe, ncoeffs, ndeadpixels, motion_model_version
@@ -538,9 +538,9 @@ contains
     end subroutine write_bin
 
     subroutine read( self, bin_fname, params )
-        class(motion_model), intent(inout)      :: self
-        class(string),       intent(in)         :: bin_fname
-        class(parameters),   target, intent(in) :: params
+        class(motion_model),       intent(inout) :: self
+        class(string),             intent(in)    :: bin_fname
+        class(parameters), target, intent(in)    :: params
         type(string)  :: stored_flipgain
         integer(int8) :: flag
         integer       :: funit, ios, stored_file_version, stored_model_version, noutliers
@@ -726,8 +726,8 @@ contains
     ! PRIVATE TYPE UNBOUND HELPERS
 
     subroutine write_string(funit, value)
-        integer,          intent(in)  :: funit
-        class(string),    intent(in)  :: value
+        integer,       intent(in) :: funit
+        class(string), intent(in) :: value
         character(len=:), allocatable :: text
         integer(int32) :: n
         text = value%to_char()
@@ -737,9 +737,9 @@ contains
     end subroutine write_string
 
     subroutine read_string(funit, value)
-        integer,          intent(in)    :: funit
-        class(string),    intent(inout) :: value
-        character(len=:), allocatable   :: text
+        integer,       intent(in)    :: funit
+        class(string), intent(inout) :: value
+        character(len=:), allocatable :: text
         integer(int32) :: n
         read(funit) n
         if( n < 0 ) THROW_HARD('invalid motion model string length')

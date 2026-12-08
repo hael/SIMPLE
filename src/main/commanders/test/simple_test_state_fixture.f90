@@ -73,15 +73,15 @@ contains
     !> describes the dataset to build; the rest keeps its defaults, and build sets dir, pgrps and reused
     subroutine new( self, family, mode, nstates, nptcls, snr, nthr, kind, pops, nviews, state_classes, sherr, &
         &conf_angle, seed )
-        class(state_fixture), intent(inout)        :: self
-        character(len=*),     intent(in)           :: family
-        integer,              intent(in)           :: mode, nstates, nptcls, nthr
-        real,                 intent(in)           :: snr
-        character(len=*),     optional, intent(in) :: kind
-        real,                 optional, intent(in) :: pops(:)
-        integer,              optional, intent(in) :: nviews, seed
-        logical,              optional, intent(in) :: state_classes
-        real,                 optional, intent(in) :: sherr, conf_angle
+        class(state_fixture),       intent(inout) :: self
+        character(len=*),           intent(in)    :: family
+        integer,                    intent(in)    :: mode, nstates, nptcls, nthr
+        real,                       intent(in)    :: snr
+        character(len=*), optional, intent(in)    :: kind
+        real, optional,             intent(in)    :: pops(:)
+        integer, optional,          intent(in)    :: nviews, seed
+        logical, optional,          intent(in)    :: state_classes
+        real, optional,             intent(in)    :: sherr, conf_angle
         call self%kill
         self%family  = family
         self%mode    = mode
@@ -155,8 +155,8 @@ contains
     function key_text( self ) result( key )
         use simple_test_utils, only: offset_seed
         use simple_defs,       only: SIMPLE_GIT_VERSION
-        class(state_fixture), intent(in)  :: self
-        character(len=:),     allocatable :: key
+        class(state_fixture), intent(in) :: self
+        character(len=:), allocatable :: key
         character(len=512) :: buf
         integer            :: k
         write(buf,'(a,i0,1x,a,1x,a,1x,a,i0,1x,a,i0,1x,a,i0,1x,a,5(1x,es12.5),1x,a,es12.5,1x,a,i0,1x,a,i0,1x,a)') &
@@ -179,7 +179,7 @@ contains
     subroutine build( self )
         use simple_test_utils, only: fix_test_seed
         class(state_fixture), intent(inout) :: self
-        character(len=:),     allocatable   :: key, root, tmp
+        character(len=:), allocatable :: key, root, tmp
         character(len=4096) :: path
         type(string)        :: cwd, keystr, hash
         integer             :: status
@@ -241,7 +241,7 @@ contains
     subroutine make_truths( self )
         use simple_test_flex_phantom_fixture, only: write_phantom_truths
         class(state_fixture), intent(inout) :: self
-        type(string),         allocatable   :: truths(:)
+        type(string), allocatable :: truths(:)
         type(string) :: tmean, tdiff, cwd
         integer      :: k
         select case(trim(self%family))
@@ -278,8 +278,8 @@ contains
         use simple_molecule_data, only: molecule_data
         type(molecule_data), intent(in)  :: mol
         real,                intent(out) :: o(3), f(3,3)
-        character(len=1),    parameter   :: CHAINS(4) = ['A','B','C','D']
-        logical,             allocatable :: ca(:,:)
+        character(len=1), parameter   :: CHAINS(4) = ['A','B','C','D']
+        logical,          allocatable :: ca(:,:)
         real    :: c(3,4), x(3), y(3), z(3)
         integer :: ichain, ires
         logical :: common
@@ -329,12 +329,12 @@ contains
         use simple_test_molecule_fixture, only: betagal_1jyx
         use simple_atoms,         only: atoms
         class(state_fixture), intent(inout) :: self
+        logical, allocatable :: keep(:), dmask(:)
         type(molecule_data) :: mol, sub
         type(atoms)         :: molecule
         type(image)         :: vol
         real                :: o(3), f(3,3), ctr(3), com(3), axis(3), r(3,3), dc(3), extent(3)
         integer             :: k, i, ilong
-        logical, allocatable :: keep(:), dmask(:)
         mol = betagal_1jyx()
         keep = .not. mol%het
         mol  = subset(mol, keep)
@@ -439,12 +439,12 @@ contains
         use simple_commanders_sim, only: commander_simulate_particles
         use simple_test_utils,     only: set_fixed_seed
         class(state_fixture), intent(in) :: self
-        type(commander_simulate_particles) :: xsim
         class(cmdline), allocatable :: cl
-        type(oris)         :: views, poses
-        character(len=256) :: pops
-        character(len=16)  :: buf
-        integer            :: k, i, nrep
+        type(commander_simulate_particles) :: xsim
+        type(oris)                         :: views, poses
+        character(len=256)                 :: pops
+        character(len=16)                  :: buf
+        integer                            :: k, i, nrep
         allocate(cl)
         do k = 1, self%nstates
             call cl%set('vol'//int2str(k), 'truth_state'//int2str(k)//'.mrc')
@@ -509,12 +509,12 @@ contains
     subroutine write_project( self )
         use simple_sp_project, only: sp_project
         use simple_type_defs,  only: CTFFLAG_YES, ctfparams
-        class(state_fixture), intent(in)  :: self
-        class(sp_project),    allocatable :: proj
+        class(state_fixture), intent(in) :: self
+        class(sp_project), allocatable :: proj
+        class(cmdline),    allocatable :: cline_compenv
         type(oris)      :: truth
         type(ctfparams) :: ctf
-        class(cmdline), allocatable :: cline_compenv
-        integer :: i, nrep
+        integer         :: i, nrep
         allocate(cline_compenv)
         allocate(proj)
         call truth%new(self%nptcls, is_ptcl=.true.)

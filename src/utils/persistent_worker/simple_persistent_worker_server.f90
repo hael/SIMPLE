@@ -42,11 +42,11 @@ module simple_persistent_worker_server
     !> Module-level singleton tracking the persistent worker pool.
     !! Only accessed from the main (non-listener) thread; no mutex needed.
     type persistent_worker_runtime
-        integer                                 :: n_workers       = 0  !< number of worker slots launched
-        integer                                 :: nthr_per_worker = 0  !< thread count per worker process; for a client of
+        integer :: n_workers       = 0 !< number of worker slots launched
+        integer :: nthr_per_worker = 0 !< thread count per worker process; for a client of
                                                                         !! another process's server, that server's (0: not given)
-        type(string)                            :: launch_backend       !< base scheduler used to launch workers
-        type(persistent_worker_server), pointer :: server => null()     !< owning server object
+        type(string)                            :: launch_backend   !< base scheduler used to launch workers
+        type(persistent_worker_server), pointer :: server => null() !< owning server object
     end type persistent_worker_runtime
 
     type(persistent_worker_runtime) :: persistent_worker
@@ -72,15 +72,15 @@ module simple_persistent_worker_server
     !> tasks to workers.  Owns the mutex in listener_args; start with new(),
     !> stop with kill().
     type persistent_worker_server
-        integer                               :: port          = 0        !< TCP listen port; 0 when not running
+        integer                               :: port          = 0       !< TCP listen port; 0 when not running
         integer                               :: n_workers     = 0
-        integer                               :: nthr_workers  = 0        !< total worker thread slots to support
-        integer                               :: job_count     = 0        !< unused; job_ids come from the listener-local job_count
-        type(string)                          :: host_ips                 !< comma-separated local IP addresses
-        type(ipc_tcp_socket_server)           :: ipc_socket_server        !< underlying TCP socket and listener thread
+        integer                               :: nthr_workers  = 0       !< total worker thread slots to support
+        integer                               :: job_count     = 0       !< unused; job_ids come from the listener-local job_count
+        type(string)                          :: host_ips                !< comma-separated local IP addresses
+        type(ipc_tcp_socket_server)           :: ipc_socket_server       !< underlying TCP socket and listener thread
         type(ipc_tcp_socket_client)           :: ipc_socket_client
-        type(listener_args),          pointer :: listener_args => null()  !< C-struct forwarded to the listener pthread
-        type(persistent_worker_data), pointer :: worker_data   => null()  !< shared state (workers + queues); mutex-protected
+        type(listener_args), pointer          :: listener_args => null() !< C-struct forwarded to the listener pthread
+        type(persistent_worker_data), pointer :: worker_data   => null() !< shared state (workers + queues); mutex-protected
     contains
         procedure :: new                                 !< initialise server, bind socket, start listener thread
         procedure :: kill                                !< signal workers, join thread, destroy mutex, free memory
@@ -117,11 +117,11 @@ contains
     !> ("host:port") only connect to an existing server. n_workers = worker slots, nthr_workers = threads
     !> per worker (both > 0). No-op if already running.
     subroutine new( self, n_workers, nthr_workers, client_only, enable_warmup_cooldown )
-        class(persistent_worker_server), intent(inout)        :: self
-        integer,                         intent(in)           :: n_workers
-        integer,                         intent(in)           :: nthr_workers
-        type(string),                    optional, intent(in) :: client_only
-        logical,                         optional, intent(in) :: enable_warmup_cooldown
+        class(persistent_worker_server), intent(inout) :: self
+        integer,                         intent(in)    :: n_workers
+        integer,                         intent(in)    :: nthr_workers
+        type(string), optional,          intent(in)    :: client_only
+        logical, optional,               intent(in)    :: enable_warmup_cooldown
         integer(kind=c_int)   :: rc
         character(len=STDLEN) :: addr_char, host_part, port_part
         integer               :: sep, ios
@@ -260,12 +260,12 @@ contains
         class(persistent_worker_server),           intent(inout) :: self
         type(qsys_persistent_worker_message_task), intent(inout) :: task
         type(string),                              intent(in)    :: priority
-        logical                                     :: queued
-        type(qsys_persistent_worker_message_status) :: status_reply
         character(len=:),       allocatable :: snd_buffer
         character(kind=c_char), target      :: rcv_buffer(TCP_BUFSZ)
-        integer :: nread, expected_status_bytes
-        logical :: sent
+        logical                                     :: queued
+        type(qsys_persistent_worker_message_status) :: status_reply
+        integer                                     :: nread, expected_status_bytes
+        logical                                     :: sent
         queued        = .false.
         task%msg_type = WORKER_NEW_TASK_MSG  ! set the message type for the listener to identify this as a new task submission from the master
         if( DEBUG ) write(logfhandle,'(A,A)') '>>> PERSISTENT_WORKER_SERVER queue_task: requested priority ', priority%to_char()
@@ -369,9 +369,9 @@ contains
     !> Claim and clear pending warm-up slot requests generated by the listener.
     !> Returns the requested worker slot ids in \\p worker_ids and count in \\p n_claimed.
     subroutine claim_warmup_worker_ids( self, worker_ids, n_claimed )
-        class(persistent_worker_server), intent(inout)              :: self
-        integer,                         allocatable, intent(inout) :: worker_ids(:)
-        integer,                         intent(out)                :: n_claimed
+        class(persistent_worker_server), intent(inout) :: self
+        integer, allocatable,            intent(inout) :: worker_ids(:)
+        integer,                         intent(out)   :: n_claimed
         integer             :: i_claim
         integer(kind=c_int) :: rc
         n_claimed = 0
@@ -447,25 +447,25 @@ contains
     !>   - Unlock BEFORE calling repl_msg so the mutex is never held
     !>     during a blocking network write.
     subroutine worker_listener_thread( arg_ptr ) bind(c)
-        type(c_ptr),                  value, intent(in) :: arg_ptr
-        type(listener_args),          pointer           :: args
-        type(persistent_worker_data), pointer           :: status
-        type(qsys_persistent_worker_message_heartbeat) :: heartbeat_msg
+        type(c_ptr), value, intent(in) :: arg_ptr
+        type(listener_args),                            pointer     :: args
+        type(persistent_worker_data),                   pointer     :: status
         type(qsys_persistent_worker_message_heartbeat), allocatable :: workers(:)
+        character(kind=c_char, len=TCP_BUFSZ),          target      :: buf
+        character(len=:),                               allocatable :: send_buffer
+        type(c_pollfd),                                 allocatable :: fds(:), fds_tmp(:)
+        type(qsys_persistent_worker_message_heartbeat) :: heartbeat_msg
         type(qsys_persistent_worker_message_status)    :: status_msg
         type(qsys_persistent_worker_message_task)      :: dispatch_task
         type(qsys_persistent_worker_message_task)      :: tasks_priority_high(TASK_QUEUE_SIZE)
         type(qsys_persistent_worker_message_task)      :: tasks_priority_norm(TASK_QUEUE_SIZE)
         type(qsys_persistent_worker_message_task)      :: tasks_priority_low(TASK_QUEUE_SIZE)
         type(qsys_persistent_worker_message_terminate) :: terminate_msg
-        character(kind=c_char, len=TCP_BUFSZ), target      :: buf
-        character(len=:),                      allocatable :: send_buffer
-        type(c_pollfd),                        allocatable :: fds(:), fds_tmp(:)
-        integer(kind=c_int)    :: rc, conn_fd
-        integer(kind=c_size_t) :: nr
-        integer                :: nread, buffer_type, i, j, worker_id, nready, nfds
-        integer                :: n_high, n_norm, n_low, nthr_avail, sweep_counter, job_count
-        logical                :: ok, replied, shutdown, has_task, send_terminate
+        integer(kind=c_int)                            :: rc, conn_fd
+        integer(kind=c_size_t)                         :: nr
+        integer                                        :: nread, buffer_type, i, j, worker_id, nready, nfds
+        integer                                        :: n_high, n_norm, n_low, nthr_avail, sweep_counter, job_count
+        logical                                        :: ok, replied, shutdown, has_task, send_terminate
 
         ! ------------------------------------------------------------------
         ! Initialise Fortran pointers from C void* arguments

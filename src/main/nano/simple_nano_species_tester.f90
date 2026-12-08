@@ -351,9 +351,9 @@ contains
 
     ! samples of A exp(-4 pi**2 r**2 / B) on the 0.358 A grid within 1.38 A of a voxel centre
     subroutine gauss_samples( amp, bfac, y, r2 )
-        real, intent(in)               :: amp, bfac
+        real,              intent(in)  :: amp, bfac
         real, allocatable, intent(out) :: y(:), r2(:)
-        real, parameter                :: SMPD = 0.358, RAD = 1.38
+        real, parameter :: SMPD = 0.358, RAD = 1.38
         real    :: d2(15**3)
         integer :: i, j, k, n
         n = 0

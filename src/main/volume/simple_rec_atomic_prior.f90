@@ -66,28 +66,28 @@ end type rec_atomic_prior_stats
 
 type :: rec_atomic_prior
     private
-    integer                      :: box         = 0
-    integer                      :: natoms      = 0
-    integer                      :: rad         = 0     !< footprint half-width
-    integer                      :: nside       = 0     !< footprint cube side, 2*rad+1
-    real                         :: smpd        = 1.
-    real                         :: bfac        = 0.    !< B of the current kernels (A^2)
-    real                         :: sigma       = 0.    !< width of the current kernels (voxels)
-    real,     allocatable        :: pos(:,:)            !< (3,natoms) atom positions, voxels (1-based)
-    real,     allocatable        :: amp(:)              !< column scale of each kernel
-    real,     allocatable        :: bfac_atom(:)        !< fitted B of each retained atom (A^2)
-    real(dp), allocatable        :: model_coeff(:)      !< fitted integrated intensity converted to Gaussian peak coefficient
-    type(transfer_kernels), allocatable :: tk           !< the measured transfer's kernel table of the density model
-    integer,  allocatable        :: corner(:,:)         !< (3,natoms) lowest voxel of each footprint cube
-    real,     allocatable        :: fval(:,:)           !< (nside**3,natoms) kernel values, zero off the support and box
-    logical,  allocatable        :: support(:,:,:)      !< the solve support
-    integer,  allocatable        :: gptr(:)             !< CSR row pointers of G^T G
-    integer,  allocatable        :: gcol(:)             !< CSR columns
-    real(dp), allocatable        :: gval(:)             !< CSR values
-    real(dp), allocatable        :: gdiag(:)            !< diagonal of G^T G
-    real(dp)                     :: model_norm2 = 0._dp !< |G model_coeff|^2
-    type(rec_atomic_prior_stats) :: stats
-    logical                      :: exists      = .false.
+    integer                             :: box         = 0
+    integer                             :: natoms      = 0
+    integer                             :: rad         = 0     !< footprint half-width
+    integer                             :: nside       = 0     !< footprint cube side, 2*rad+1
+    real                                :: smpd        = 1.
+    real                                :: bfac        = 0.    !< B of the current kernels (A^2)
+    real                                :: sigma       = 0.    !< width of the current kernels (voxels)
+    real, allocatable                   :: pos(:,:)            !< (3,natoms) atom positions, voxels (1-based)
+    real, allocatable                   :: amp(:)              !< column scale of each kernel
+    real, allocatable                   :: bfac_atom(:)        !< fitted B of each retained atom (A^2)
+    real(dp), allocatable               :: model_coeff(:)      !< fitted integrated intensity converted to Gaussian peak coefficient
+    type(transfer_kernels), allocatable :: tk                  !< the measured transfer's kernel table of the density model
+    integer, allocatable                :: corner(:,:)         !< (3,natoms) lowest voxel of each footprint cube
+    real, allocatable                   :: fval(:,:)           !< (nside**3,natoms) kernel values, zero off the support and box
+    logical, allocatable                :: support(:,:,:)      !< the solve support
+    integer, allocatable                :: gptr(:)             !< CSR row pointers of G^T G
+    integer, allocatable                :: gcol(:)             !< CSR columns
+    real(dp), allocatable               :: gval(:)             !< CSR values
+    real(dp), allocatable               :: gdiag(:)            !< diagonal of G^T G
+    real(dp)                            :: model_norm2 = 0._dp !< |G model_coeff|^2
+    type(rec_atomic_prior_stats)        :: stats
+    logical                             :: exists      = .false.
   contains
     procedure          :: new
     procedure          :: build
@@ -127,14 +127,14 @@ contains
     !! model's atoms: each atom's B (bfacs) through the measured transfer (t_shells per Fourier shell of width t_ds);
     !! alone, the amplitudes stay free; with occupancies and intensities, the fitted model fixes them up to one scale
     subroutine new( self, box, smpd, pos_vox, support, amps, bfacs, t_ds, t_shells, occupancies, intensities )
-        class(rec_atomic_prior), intent(inout)        :: self
-        integer,                 intent(in)           :: box
-        real,                    intent(in)           :: smpd
-        real,                    intent(in)           :: pos_vox(:,:)
-        real,                    intent(in)           :: support(:,:,:)
-        real,                    optional, intent(in) :: amps(:)
-        real,                    optional, intent(in) :: bfacs(:), t_ds, t_shells(:), occupancies(:), intensities(:)
-        logical,                 allocatable          :: keep(:)
+        class(rec_atomic_prior), intent(inout) :: self
+        integer,                 intent(in)    :: box
+        real,                    intent(in)    :: smpd
+        real,                    intent(in)    :: pos_vox(:,:)
+        real,                    intent(in)    :: support(:,:,:)
+        real, optional,          intent(in)    :: amps(:)
+        real, optional,          intent(in)    :: bfacs(:), t_ds, t_shells(:), occupancies(:), intensities(:)
+        logical, allocatable :: keep(:)
         integer :: n, a, b, iv(3)
         real    :: minsep2
         logical :: l_widths, l_model_fields
@@ -359,7 +359,7 @@ contains
     !> G^T G in CSR from a cell grid of the footprint side: footprints of atoms more than one cell apart are disjoint
     subroutine build_gram( self )
         class(rec_atomic_prior), intent(inout) :: self
-        integer,                 allocatable   :: head(:,:,:), next(:), cnt(:)
+        integer, allocatable :: head(:,:,:), next(:), cnt(:)
         integer :: a, b, c(3), ncell, i, j, k, nz
         ncell = self%box / self%nside + 3
         allocate(head(-1:ncell,-1:ncell,-1:ncell), source=0)
@@ -456,9 +456,9 @@ contains
 
     !> G^T x
     function gather( self, x ) result( y )
-        class(rec_atomic_prior), intent(in)  :: self
-        real,                    intent(in)  :: x(:,:,:)
-        real(dp),                allocatable :: y(:)
+        class(rec_atomic_prior), intent(in) :: self
+        real,                    intent(in) :: x(:,:,:)
+        real(dp), allocatable :: y(:)
         real(dp) :: s
         integer  :: a, di, dj, dk, i, j, k
         allocate(y(self%natoms))
@@ -512,9 +512,9 @@ contains
 
     !> G c on the box
     function scatter( self, c ) result( x )
-        class(rec_atomic_prior), intent(in)  :: self
-        real(dp),                intent(in)  :: c(:)
-        real,                    allocatable :: x(:,:,:)
+        class(rec_atomic_prior), intent(in) :: self
+        real(dp),                intent(in) :: c(:)
+        real, allocatable :: x(:,:,:)
         allocate(x(self%box,self%box,self%box), source=0.)
         call self%scatter_add(c, 1., x)
     end function scatter
@@ -539,12 +539,12 @@ contains
 
     !> c = (G^T G + eps D)^-1 y by Jacobi-preconditioned CG in double precision, serial dots (reproducible)
     subroutine solve_gram( self, y, c, niters, rel_resid )
-        class(rec_atomic_prior), intent(in)               :: self
-        real(dp),                intent(in)               :: y(:)
-        real(dp),                allocatable, intent(out) :: c(:)
-        integer,                 optional, intent(out)    :: niters
-        real(dp),                optional, intent(out)    :: rel_resid
-        real(dp),                allocatable              :: r(:), z(:), p(:), q(:), dg(:)
+        class(rec_atomic_prior), intent(in)  :: self
+        real(dp),                intent(in)  :: y(:)
+        real(dp), allocatable,   intent(out) :: c(:)
+        integer, optional,       intent(out) :: niters
+        real(dp), optional,      intent(out) :: rel_resid
+        real(dp), allocatable :: r(:), z(:), p(:), q(:), dg(:)
         real(dp) :: rz, rz_new, alpha, ynorm, rnorm
         integer  :: it
         allocate(c(self%natoms), source=0._dp)
@@ -577,10 +577,10 @@ contains
 
     !> Active projection: onto all free atom amplitudes, or onto the global scale of the fitted B/q/intensity model
     function project( self, x ) result( px )
-        class(rec_atomic_prior), intent(in)  :: self
-        real,                    intent(in)  :: x(:,:,:)
-        real,                    allocatable :: px(:,:,:)
-        real(dp),                allocatable :: c(:), gx(:)
+        class(rec_atomic_prior), intent(in) :: self
+        real,                    intent(in) :: x(:,:,:)
+        real,     allocatable :: px(:,:,:)
+        real(dp), allocatable :: c(:), gx(:)
         real(dp) :: scale
         gx = self%gather(x)
         if( allocated(self%model_coeff) )then
@@ -598,7 +598,7 @@ contains
         real,                    intent(in)    :: lambda
         real,                    intent(in)    :: p(:,:,:)
         real,                    intent(inout) :: hp(:,:,:)
-        real(dp),                allocatable   :: c(:), gp(:)
+        real(dp), allocatable :: c(:), gp(:)
         real(dp) :: scale
         integer  :: i, j, k
         gp = self%gather(p)
@@ -623,17 +623,17 @@ contains
     !> Amplitudes fitted to the data, c = argmin |A G c - b|^2: CG in atom space on G^T H G c = G^T b with the
     !! reconstructor's normal operator H (op) and gathered right-hand side gb = G^T b; Jacobi on diag(G^T G)
     subroutine amplitudes( self, op, gb, c, maxits, rtol, niters, rel_resid )
-        class(rec_atomic_prior), intent(in)               :: self
-        class(pcg_operator),     intent(inout)            :: op
-        real(dp),                intent(in)               :: gb(:)
-        real(dp),                allocatable, intent(out) :: c(:)
-        integer,                 intent(in)               :: maxits
-        real,                    intent(in)               :: rtol
-        integer,                 intent(out)              :: niters
-        real,                    intent(out)              :: rel_resid
-        real,                    allocatable, target      :: vin(:), vout(:)
-        real,                    pointer                  :: v3(:,:,:), w3(:,:,:)
-        real(dp),                allocatable              :: r(:), z(:), p(:), q(:), dg(:)
+        class(rec_atomic_prior), intent(in)    :: self
+        class(pcg_operator),     intent(inout) :: op
+        real(dp),                intent(in)    :: gb(:)
+        real(dp), allocatable,   intent(out)   :: c(:)
+        integer,                 intent(in)    :: maxits
+        real,                    intent(in)    :: rtol
+        integer,                 intent(out)   :: niters
+        real,                    intent(out)   :: rel_resid
+        real,     allocatable, target :: vin(:), vout(:)
+        real,     pointer             :: v3(:,:,:), w3(:,:,:)
+        real(dp), allocatable         :: r(:), z(:), p(:), q(:), dg(:)
         real(dp) :: rz, rz_new, alpha, bnorm, rnorm, pq
         integer  :: it, n3
         if( size(gb) /= self%natoms ) THROW_HARD('one right-hand side entry per atom; amplitudes')
@@ -686,13 +686,13 @@ contains
         real,                    intent(in)    :: x(:,:,:)
         real,                    intent(out)   :: bfac_data
         integer,                 intent(out)   :: nshells
-        type(image) :: mimg, ximg
         complex,  allocatable :: mc(:,:,:), xc(:,:,:)
         real,     allocatable :: m(:,:,:)
         real(dp), allocatable :: smx(:), smm(:), sxx(:), s2arr(:), yarr(:)
-        real(dp) :: w, s2, sx, sy, sxy, sxx_fit, ys, slope, nfit
-        real     :: bfac_fit
-        integer  :: cdim(3), logi(3), i, j, k, sh, nyq
+        type(image) :: mimg, ximg
+        real(dp)    :: w, s2, sx, sy, sxy, sxx_fit, ys, slope, nfit
+        real        :: bfac_fit
+        integer     :: cdim(3), logi(3), i, j, k, sh, nyq
         if( any(shape(x) /= self%box) ) THROW_HARD('map dimensions differ from the box; fit_width')
         nyq = self%box / 2
         call self%model_map(FIT_SIGMA_VOX, ceiling(FIT_NSIGMA * FIT_SIGMA_VOX), m)
@@ -751,10 +751,10 @@ contains
 
     !> sum of unit Gaussians of width sigma_vox at the atoms, footprint half-width rad, on the support
     subroutine model_map( self, sigma_vox, rad, m )
-        class(rec_atomic_prior), intent(in)               :: self
-        real,                    intent(in)               :: sigma_vox
-        integer,                 intent(in)               :: rad
-        real,                    allocatable, intent(out) :: m(:,:,:)
+        class(rec_atomic_prior), intent(in)  :: self
+        real,                    intent(in)  :: sigma_vox
+        integer,                 intent(in)  :: rad
+        real, allocatable,       intent(out) :: m(:,:,:)
         real    :: two_sig2, d2
         integer :: a, c(3), i, j, k
         allocate(m(self%box,self%box,self%box), source=0.)
@@ -779,7 +779,7 @@ contains
     real function estimate_lambda( self, xb, xe, xo ) result( lambda_rel )
         class(rec_atomic_prior), intent(inout) :: self
         real,                    intent(in)    :: xb(:,:,:), xe(:,:,:), xo(:,:,:)
-        real,                    allocatable   :: pgx(:,:,:)
+        real, allocatable :: pgx(:,:,:)
         real(dp) :: nv, dmean, d2, xb2, e2, n_noise, s_sig, e_exp, ep, c2
         integer  :: i, j, k, model_dof
         if( any(shape(xb) /= self%box) .or. any(shape(xe) /= self%box) .or. any(shape(xo) /= self%box) ) &

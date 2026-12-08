@@ -259,10 +259,10 @@ contains
     end subroutine test_nlines_and_filelength
 
     subroutine test_arr2file_sp_dp_roundtrip()
-        type(string) :: fsp, fdp
         real,     allocatable :: arr_sp(:), arr_sp_back(:)
         real(dp), allocatable :: arr_dp(:), arr_dp_back(:)
-        integer :: i
+        type(string) :: fsp, fdp
+        integer      :: i
         write(*,'(A)') 'test_arr2file_sp_dp_roundtrip'
         allocate(arr_sp(3))
         arr_sp = [1.0, 2.0, 3.5]
@@ -288,10 +288,10 @@ contains
     end subroutine test_arr2file_sp_dp_roundtrip
 
     subroutine test_arr2txtfile_roundtrip()
-        type(string) :: fsp, fint
         real,    allocatable :: arr_sp(:), arr_sp_back(:)
         integer, allocatable :: arr_i(:), arr_i_back(:)
-        integer :: i, funit, ios
+        type(string) :: fsp, fint
+        integer      :: i, funit, ios
         write(*,'(A)') 'test_arr2txtfile_roundtrip'
         allocate(arr_sp(3))
         arr_sp = [1.0, 2.5, -3.0]
@@ -331,10 +331,10 @@ contains
     end subroutine test_arr2txtfile_roundtrip
 
     subroutine test_rmat_lmat_roundtrip()
-        type(string) :: fR, fL
         real,    allocatable :: rmat(:,:), rback(:,:)
         logical, allocatable :: lmat(:,:), lback(:,:)
-        integer :: i,j
+        type(string) :: fR, fL
+        integer      :: i,j
         write(*,'(A)') 'test_rmat_lmat_roundtrip'
         allocate(rmat(2,3))
         rmat = reshape([1.0,2.0,3.0,4.0,5.0,6.0], shape(rmat))
@@ -368,9 +368,9 @@ contains
     end subroutine test_rmat_lmat_roundtrip
 
     subroutine test_read_write_filetable()
-        type(string) :: table, a, b, c, a_read, c_read
         type(string), allocatable :: names_out(:), names_in(:)
-        integer :: i
+        type(string) :: table, a, b, c, a_read, c_read
+        integer      :: i
         write(*,'(A)') 'test_read_write_filetable'
         table = string('tmp_filetable.txt')
         a = string('fileA.mrc')
@@ -578,10 +578,10 @@ contains
     end subroutine test_simple_touch_rename_abspath
 
     subroutine test_simple_list_files_and_regexp()
-        type(string) :: f1, f2, f3, dir
         type(string), allocatable :: list(:)
-        integer :: funit, ios, i
-        logical :: found1, found2, found3
+        type(string) :: f1, f2, f3, dir
+        integer      :: funit, ios, i
+        logical      :: found1, found2, found3
         write(*,'(A)') 'test_simple_list_files_and_regexp'
         dir = string('.')
         f1  = string('a1.txt')

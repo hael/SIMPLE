@@ -22,9 +22,9 @@ contains
 
     subroutine plan_refine3D_frequency_stages( box, smpd, lpstart, lpstop, total_nits, block_nits, &
         &first_iter, master_lpinfo, stages )
-        integer,                         intent(in)               :: box, total_nits, block_nits, first_iter
-        real,                            intent(in)               :: smpd, lpstart, lpstop
-        type(lp_crop_inf),               intent(in)               :: master_lpinfo
+        integer,                                      intent(in)  :: box, total_nits, block_nits, first_iter
+        real,                                         intent(in)  :: smpd, lpstart, lpstop
+        type(lp_crop_inf),                            intent(in)  :: master_lpinfo
         type(refine3D_stage_plan_entry), allocatable, intent(out) :: stages(:)
         integer           :: find_start, find_stop, istage, nstages, nits_remaining
         real              :: rfind, rfind_incr

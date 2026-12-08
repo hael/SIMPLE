@@ -67,7 +67,7 @@ contains
         integer,                     intent(in)    :: a, b
         real(dp),                    intent(in)    :: dlo, dhi
         class(string),               intent(in)    :: even, odd
-        type(dose_window),           allocatable   :: grown(:)
+        type(dose_window), allocatable :: grown(:)
         integer :: n
         n = self%get_nwindows()
         allocate(grown(n+1))
@@ -86,11 +86,11 @@ contains
         class(dose_series_manifest), intent(inout) :: self
         class(string),               intent(in)    :: fname
         type(string),                intent(out)   :: message
-        type(string) :: directory, line, tokens(6), even, odd
         character(len=:), allocatable :: txt, key, val
-        logical  :: seen(10), first, parsed
-        integer  :: unit, ios, ntok, slot, a, b
-        real(dp) :: dlo, dhi
+        type(string) :: directory, line, tokens(6), even, odd
+        logical      :: seen(10), first, parsed
+        integer      :: unit, ios, ntok, slot, a, b
+        real(dp)     :: dlo, dhi
         call self%kill
         ok = .false.
         message = 'Cannot open dose series manifest: '//fname%to_char()
@@ -265,7 +265,7 @@ contains
     logical function select_windows(self, message) result(ok)
         class(dose_series_manifest), intent(inout) :: self
         type(string),                intent(out)   :: message
-        type(dose_window),           allocatable   :: selected(:)
+        type(dose_window), allocatable :: selected(:)
         integer :: n, drop
         ok = self%validate(message)
         if( .not. ok ) return
@@ -333,7 +333,7 @@ contains
     logical function validate(self, message) result(ok)
         class(dose_series_manifest), intent(in)  :: self
         type(string),                intent(out) :: message
-        character(len=:),            allocatable :: hash
+        character(len=:), allocatable :: hash
         real(dp) :: lo, hi
         integer  :: i, n, drop, previous
         ok = .false.
@@ -406,7 +406,7 @@ contains
         class(dose_series_manifest), intent(in)  :: self
         class(string),               intent(in)  :: directory
         type(string),                intent(out) :: message
-        type(string),                allocatable :: paths(:)
+        type(string), allocatable :: paths(:)
         integer :: i, j, coords(6), reference(6)
         ok = .false.
         allocate(paths(2*self%get_nwindows()))
@@ -523,10 +523,10 @@ contains
         use simple_halfmap_diagnostics, only: support_provenance_fname
         class(string), intent(in)  :: fname
         type(string),  intent(out) :: message
-        type(string) :: sidecar, line
         character(len=:), allocatable :: txt
-        logical :: support, kind
-        integer :: unit, ios
+        type(string) :: sidecar, line
+        logical      :: support, kind
+        integer      :: unit, ios
         ok = .true.
         sidecar = support_provenance_fname(fname)
         if( .not. file_exists(sidecar) ) return
@@ -572,9 +572,9 @@ contains
     !> Resolve existing paths canonically so aliases cannot reuse one file as several independent halves.
     function resolve_path(directory, path) result(resolved)
         class(string), intent(in) :: directory, path
-        type(string) :: resolved
         character(len=:), allocatable :: text
-        integer :: status
+        type(string) :: resolved
+        integer      :: status
         text = path%to_char()
         resolved = path
         if( len(text) == 0 ) return
@@ -586,8 +586,8 @@ contains
     !> Make paths beneath the manifest directory portable; preserve external absolute paths.
     function portable_path(directory, path) result(portable)
         class(string), intent(in) :: directory, path
-        type(string) :: portable, absolute
         character(len=:), allocatable :: root, text
+        type(string) :: portable, absolute
         absolute = resolve_path(directory, path)
         root = directory%to_char()
         text = absolute%to_char()
@@ -598,9 +598,9 @@ contains
     !> Obtain an absolute directory with a trailing separator before the consumer changes directory.
     function parent_directory(fname) result(directory)
         class(string), intent(in) :: fname
-        type(string) :: directory, absolute
         character(len=:), allocatable :: text
-        integer :: pos, status
+        type(string) :: directory, absolute
+        integer      :: pos, status
         absolute = simple_abspath(fname, status=status, check_exists=.false.)
         text = absolute%to_char()
         pos = index(text,'/',back=.true.)
@@ -609,7 +609,7 @@ contains
 
     !> Enforce version-1 path tokens without silently truncating or interpreting quoted whitespace.
     logical function valid_path(path) result(valid)
-        class(string),    intent(in)  :: path
+        class(string), intent(in) :: path
         character(len=:), allocatable :: text
         text = path%to_char()
         valid = len(text) > 0 .and. len(text) <= MAX_PATH
@@ -621,9 +621,9 @@ contains
         integer,      intent(in)  :: unit
         type(string), intent(out) :: line
         integer,      intent(out) :: ios
-        character(len=LINE_CHUNK) :: chunk
         character(len=:), allocatable :: text
-        integer :: got
+        character(len=LINE_CHUNK) :: chunk
+        integer                   :: got
         text = ''
         do
             read(unit,'(A)',advance='no',size=got,iostat=ios) chunk

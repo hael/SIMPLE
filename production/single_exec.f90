@@ -6,14 +6,14 @@ use simple_persistent_worker_server, only: persistent_worker
 use simple_memory_monitor,          only: mem_monitor_init, mem_monitor_finish
 implicit none
 #include "simple_local_flags.inc"
+type(ui_program), pointer :: ptr2prg
 character(len=STDLEN)      :: args, prg
 character(len=XLONGSTRLEN) :: entire_line
 type(cmdline)              :: cline
-type(ui_program), pointer :: ptr2prg
-integer                 :: cmdstat, cmdlen, pos
-integer(timer_int_kind) :: t0
-real(timer_int_kind)    :: rt_exec
-logical                 :: l_silent, l_did_execute
+integer                    :: cmdstat, cmdlen, pos
+integer(timer_int_kind)    :: t0
+real(timer_int_kind)       :: rt_exec
+logical                    :: l_silent, l_did_execute
 ! start timer
 t0 = tic()
 ! parse command line

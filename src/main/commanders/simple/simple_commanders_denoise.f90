@@ -19,7 +19,7 @@ contains
         use simple_cls_expansion_strategy
         class(commander_cls_expansion), intent(inout) :: self
         class(cmdline),                 intent(inout) :: cline
-        class(cls_expansion_strategy),  allocatable   :: strategy
+        class(cls_expansion_strategy), allocatable :: strategy
         type(parameters) :: params
         type(builder)    :: build
         strategy = create_cls_expansion_strategy(cline)

@@ -21,9 +21,16 @@ contains
     module subroutine run_hhcnn_bench( pftsz, nks, widths, nclasses, nthr_team, nrep, funit, ok_identity )
         integer, intent(in)  :: pftsz, nks(:), widths(:), nclasses, nthr_team, nrep, funit
         logical, intent(out) :: ok_identity
-        type(hhcnn) :: net, net1
         real(sp),           allocatable :: x(:,:,:,:), g(:,:), side(:), t(:,:), xr(:,:,:,:)
         character(len=256), allocatable :: rate_rows(:), other_rows(:)
+        character(len=*),   parameter   :: HEAD = '# nk width weights | fwd_us blocks_us readout_us bwd_us | '//&
+            &'step1_ms stepN_ms steps_per_s_N samples_per_s_N | predN_us_per_ptcl | identity'
+        character(len=*),   parameter   :: HEAD_OTHER = '# nk width | forward: im2col gate pool rest | backward: '//&
+            &'pool gate col2im rest (rest: the first block''s normalisation, the copies, the readout''s backward)'
+        character(len=*),   parameter   :: HEAD_RATES = '# nk width | MFLOP per sample: blocks_fwd blocks_bwd products '//&
+            &'rotations; per step: step | GFLOP/s at one thread: blocks_gemm_fwd blocks_gemm_bwd blocks_fwd products '//&
+            &'rotations fwd bwd step1; at the team: stepN | step: chunks threads_busy occupancy'
+        type(hhcnn)             :: net, net1
         real(sp)                :: loss, fm
         real(dp)                :: rt_fwd, rt_rd, rt_bwd, rt_step1, rt_stepn, rt_predn, us_fwd, us_rd, us_bwd
         real(dp)                :: us_gemm_f, us_gemm_b, us_spec, us_prod, us_rot
@@ -31,15 +38,8 @@ contains
         integer(timer_int_kind) :: t0
         integer                 :: ik, iw, nk, width, ns, i, irep, ic, nch, b, nchunk_step, nbusy, nrow
         logical                 :: l_id
-        character(len=*), parameter :: HEAD = '# nk width weights | fwd_us blocks_us readout_us bwd_us | '//&
-            &'step1_ms stepN_ms steps_per_s_N samples_per_s_N | predN_us_per_ptcl | identity'
-        character(len=*), parameter :: HEAD_OTHER = '# nk width | forward: im2col gate pool rest | backward: '//&
-            &'pool gate col2im rest (rest: the first block''s normalisation, the copies, the readout''s backward)'
-        real(dp) :: us_k(6)
-        integer  :: ik_k
-        character(len=*), parameter :: HEAD_RATES = '# nk width | MFLOP per sample: blocks_fwd blocks_bwd products '//&
-            &'rotations; per step: step | GFLOP/s at one thread: blocks_gemm_fwd blocks_gemm_bwd blocks_fwd products '//&
-            &'rotations fwd bwd step1; at the team: stepN | step: chunks threads_busy occupancy'
+        real(dp)                :: us_k(6)
+        integer                 :: ik_k
         ok_identity = .true.
         write(funit,'(A)') HEAD
         write(logfhandle,'(A)') HEAD

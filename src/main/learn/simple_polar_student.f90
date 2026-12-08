@@ -45,10 +45,10 @@ type :: polar_student_header
     real(sp)                      :: loss_train     = 0., loss_held = 0., mode_held = 0., time_train_s = 0.
     real(sp)                      :: conf_threshold = 0., conf_fraction = 0., heldout_seeded = 0., heldout_recovered = 0.
     integer(int64)                :: seed           = 0_int64, selection_hash = 0_int64
-    logical                       :: with_ctf       = .true.
+    logical                       :: with_ctf = .true.
     character(len=:), allocatable :: weights_file, holdout_rule, teacher_project, readout
-    real(sp),         allocatable :: wk(:,:)
-    type(string),     allocatable :: keys(:), vals(:)
+    real(sp), allocatable         :: wk(:,:)
+    type(string), allocatable     :: keys(:), vals(:)
   contains
     procedure :: read => header_read
     procedure :: kill => header_kill
@@ -63,17 +63,17 @@ type :: polar_student
     logical                  :: with_ctf = .true.
     logical                  :: l_refl   = .true.  !< the classes score the reflected map too (the pose student's mirror pairs)
     logical                  :: l_lse    = .false. !< the log-sum-exp readout: a class's logit is its in-plane marginal
-    real(sp),    allocatable :: wk(:,:)            !< (kfromto(1):kfromto(2), 2) the frozen shell weights per half
+    real(sp), allocatable    :: wk(:,:)            !< (kfromto(1):kfromto(2), 2) the frozen shell weights per half
     type(polar_feats)        :: feats
     type(hhcnn), allocatable :: net
     ! the teacher and the training record
     real(sp)                      :: prob_beta      = 0.
     real(sp)                      :: shift_aug_px   = 0.
-    real(sp)                      :: side_mean      = 0., side_sd = 1. !< the side scalar's standardisation over the training rows
+    real(sp)                      :: side_mean      = 0., side_sd = 1.                                                    !< the side scalar's standardisation over the training rows
     integer(int64)                :: seed           = 0_int64
     integer                       :: nptcls_train   = 0, nheldout = 0, batch_size = 0, epochs_run = 0, best_epoch = 0
     real(sp)                      :: loss_train     = 0., loss_held = 0., mode_held = 0., time_train_s = 0.
-    real(dp)                      :: rt_assemble    = 0.d0 !< the last training's batch assembly (wall seconds)
+    real(dp)                      :: rt_assemble    = 0.d0                                                                !< the last training's batch assembly (wall seconds)
     real(sp)                      :: conf_threshold = 0., conf_fraction = 0., heldout_seeded = 0., heldout_recovered = 0. !< the confidence threshold (0: none), the declared fraction above it, the held-out fraction seeded and, of the seeded, recovered
     integer(int64)                :: selection_hash = 0_int64
     character(len=:), allocatable :: teacher_project, holdout_rule
@@ -127,13 +127,13 @@ contains
     !! frozen shell weights wk, the CTF treatment, the classes, whether they score the reflected map, the network's width
     !! and seed, and the readout the owner chooses (lse: the log-sum-exp over the rotations; the maximum without it)
     subroutine new( self, pftsz, kfromto, box, box_crop, smpd, mskdiam, lp, wk, with_ctf, nclass, reflect, width, seed, lse )
-        class(polar_student), intent(inout)        :: self
-        integer,              intent(in)           :: pftsz, kfromto(2), box, box_crop, nclass, width
-        real(sp),             intent(in)           :: smpd, mskdiam, lp
-        real(sp),             intent(in)           :: wk(kfromto(1):kfromto(2),2)
-        logical,              intent(in)           :: with_ctf, reflect
-        integer(int64),       intent(in)           :: seed
-        logical,              optional, intent(in) :: lse
+        class(polar_student), intent(inout) :: self
+        integer,              intent(in)    :: pftsz, kfromto(2), box, box_crop, nclass, width
+        real(sp),             intent(in)    :: smpd, mskdiam, lp
+        real(sp),             intent(in)    :: wk(kfromto(1):kfromto(2),2)
+        logical,              intent(in)    :: with_ctf, reflect
+        integer(int64),       intent(in)    :: seed
+        logical, optional,    intent(in)    :: lse
         call self%kill
         self%pftsz    = pftsz
         self%kfromto  = kfromto
@@ -231,7 +231,7 @@ contains
         integer(int64), intent(in)  :: seed
         integer,        intent(in)  :: epoch, isample
         real(dp),       intent(out) :: u1, u2
-        integer(int64), parameter   :: M = 2147483647_int64, A = 48271_int64
+        integer(int64), parameter :: M = 2147483647_int64, A = 48271_int64
         integer(int64) :: s
         integer        :: k
         s = modulo(seed + 7919_int64 * int(epoch,int64) + 104729_int64 * int(isample,int64), M - 1_int64) + 1_int64
@@ -263,7 +263,7 @@ contains
         integer(int64), intent(in)  :: seed
         integer,        intent(in)  :: epoch, n
         integer,        intent(out) :: perm(n)
-        integer(int64), parameter   :: M = 2147483647_int64, A = 48271_int64
+        integer(int64), parameter :: M = 2147483647_int64, A = 48271_int64
         integer(int64) :: s
         integer        :: i, j, tmp
         s = modulo(seed + 15485863_int64 * int(epoch,int64), M - 1_int64) + 1_int64
@@ -288,18 +288,18 @@ contains
     !! rot_classes(kq, n) (0 for none) add their cross-entropy to the training loss
     subroutine train( self, n, x, ctf2, side, targets, held, prob_beta, shift_aug_px, max_epochs, patience, nthr, &
         &log_unit, rot_targets, rot_classes )
-        class(polar_student), intent(inout)        :: self
-        integer,              intent(in)           :: n, max_epochs, patience, nthr, log_unit
-        real(sp),             intent(in)           :: x(self%pftsz_net, self%nk, 2, n), ctf2(self%nk, n), side(n)
-        real(sp),             intent(in)           :: targets(self%nclass, n), prob_beta, shift_aug_px
-        logical,              intent(in)           :: held(n)
-        real(sp),             optional, intent(in) :: rot_targets(:,:,:)
-        integer,              optional, intent(in) :: rot_classes(:,:)
-        type(hhcnn),          allocatable          :: best
-        real(sp),             allocatable          :: xb(:,:,:,:), gb(:,:), sb(:), tb(:,:), tqb(:,:,:)
-        integer,              allocatable          :: tcb(:,:)
-        logical :: l_rot
-        integer, allocatable :: train_inds(:), held_inds(:), perm(:)
+        class(polar_student), intent(inout) :: self
+        integer,              intent(in)    :: n, max_epochs, patience, nthr, log_unit
+        real(sp),             intent(in)    :: x(self%pftsz_net, self%nk, 2, n), ctf2(self%nk, n), side(n)
+        real(sp),             intent(in)    :: targets(self%nclass, n), prob_beta, shift_aug_px
+        logical,              intent(in)    :: held(n)
+        real(sp), optional,   intent(in)    :: rot_targets(:,:,:)
+        integer, optional,    intent(in)    :: rot_classes(:,:)
+        type(hhcnn), allocatable :: best
+        real(sp),    allocatable :: xb(:,:,:,:), gb(:,:), sb(:), tb(:,:), tqb(:,:,:)
+        integer,     allocatable :: tcb(:,:)
+        integer,     allocatable :: train_inds(:), held_inds(:), perm(:)
+        logical                 :: l_rot
         real(sp)                :: loss, fm, loss_held, fm_held, best_loss
         real(dp)                :: loss_sum, fm_sum
         integer                 :: ntr, nhe, epoch, ib, nb, i0, i1, nbatch, i, j, since_best, nthr_here, bsz
@@ -508,11 +508,11 @@ contains
     !> the header fname (key=value) and the weights beside it (<base>_weights.bin), named in the header by their file
     !! name alone: the title line, the version, the core's keys and shell weights, then the owner's keys
     subroutine write( self, fname, title, version, extra_keys, extra_vals )
-        class(polar_student), intent(in)           :: self
-        class(string),        intent(in)           :: fname
-        character(len=*),     intent(in)           :: title
-        integer,              intent(in)           :: version
-        character(len=*),     optional, intent(in) :: extra_keys(:), extra_vals(:)
+        class(polar_student),       intent(in) :: self
+        class(string),              intent(in) :: fname
+        character(len=*),           intent(in) :: title
+        integer,                    intent(in) :: version
+        character(len=*), optional, intent(in) :: extra_keys(:), extra_vals(:)
         type(string) :: wfile, wname
         integer      :: funit, io_stat, k, i
         if( .not. self%exists ) THROW_HARD('student not constructed; polar_student%write')
@@ -582,9 +582,9 @@ contains
     !> the weights file's name beside the header: <base>_weights.bin
     function weights_fname( fname ) result( wfile )
         class(string), intent(in) :: fname
-        type(string) :: wfile
         character(len=:), allocatable :: s
-        integer :: n
+        type(string) :: wfile
+        integer      :: n
         s = fname%to_char()
         n = len_trim(s)
         if( n > 4 )then
@@ -596,9 +596,9 @@ contains
     !> the weights file a header fname names (wname, a file name without a directory), in the header's directory;
     !! msg says why the name is refused, empty otherwise
     subroutine header_weights_path( fname, wname, wfile, msg )
-        class(string),    intent(in)               :: fname
-        character(len=*), intent(in)               :: wname
-        type(string),     intent(out)              :: wfile
+        class(string),                 intent(in)  :: fname
+        character(len=*),              intent(in)  :: wname
+        type(string),                  intent(out) :: wfile
         character(len=:), allocatable, intent(out) :: msg
         type(string) :: dir
         msg = ''
@@ -616,9 +616,9 @@ contains
     !> empty when the network read from a weights file is the one a header describes (its half ring, rings, classes,
     !! width, seed and weight count), else what differs
     function weights_header_mismatch( net, pftsz, nk, nclass, width, seed, nweights ) result( msg )
-        type(hhcnn),      intent(in)  :: net
-        integer,          intent(in)  :: pftsz, nk, nclass, width, nweights
-        integer(int64),   intent(in)  :: seed
+        type(hhcnn),    intent(in) :: net
+        integer,        intent(in) :: pftsz, nk, nclass, width, nweights
+        integer(int64), intent(in) :: seed
         character(len=:), allocatable :: msg
         integer :: pftsz_w, nk_w, nclass_w, width_w, nfeat_w
         call net%get_shape(pftsz_w, nk_w, nclass_w, width_w, nfeat_w)
@@ -634,9 +634,9 @@ contains
 
     !> one record of a text file, of any length (the header's shell weights grow with the band)
     subroutine read_record( funit, line, io_stat )
-        integer,          intent(in)               :: funit
+        integer,                       intent(in)  :: funit
         character(len=:), allocatable, intent(out) :: line
-        integer,          intent(out)              :: io_stat
+        integer,                       intent(out) :: io_stat
         character(len=RECORD_CHUNK) :: chunk
         integer                     :: got
         line = ''
@@ -654,7 +654,7 @@ contains
     subroutine header_read( self, fname )
         class(polar_student_header), intent(inout) :: self
         class(string),               intent(in)    :: fname
-        character(len=:),            allocatable   :: line, key, val
+        character(len=:), allocatable :: line, key, val
         integer :: funit, io_stat, ieq, k, pass
         logical :: l_wk_even, l_wk_odd
         call self%kill
@@ -762,7 +762,7 @@ contains
         class(polar_student),       intent(inout) :: self
         type(polar_student_header), intent(in)    :: hdr
         class(string),              intent(in)    :: fname
-        character(len=:),           allocatable   :: msg
+        character(len=:), allocatable :: msg
         type(string) :: wfile
         if( .not. self%exists ) THROW_HARD('student not constructed; polar_student%load')
         if( (hdr%readout == 'lse') .neqv. self%l_lse ) THROW_HARD('the model was trained with another readout; polar_student%load')
@@ -864,8 +864,8 @@ contains
     end function get_with_ctf
 
     subroutine get_weights( self, wk )
-        class(polar_student), intent(in)               :: self
-        real(sp),             allocatable, intent(out) :: wk(:,:)
+        class(polar_student),  intent(in)  :: self
+        real(sp), allocatable, intent(out) :: wk(:,:)
         allocate(wk(self%kfromto(1):self%kfromto(2),2), source=self%wk)
     end subroutine get_weights
 

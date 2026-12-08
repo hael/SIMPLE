@@ -159,8 +159,8 @@ contains
     ! get_keys / get_str
     !---------------------------
     subroutine test_get_keys_and_get_str()
-        type(hash) :: h
         type(string), allocatable :: ks(:)
+        type(hash)   :: h
         integer      :: n, idx
         type(string) :: s
         h = hash()

@@ -566,8 +566,8 @@ contains
     ! evaluated again there and counted in nevals; the solve continues on the changed objective
     subroutine test_lm_callback()
         class(optimizer), pointer :: opt => null()
+        type(opt_spec),   target  :: spec
         type(opt_factory) :: ofac
-        type(opt_spec), target :: spec
         type(lm_recorder) :: rec
         real              :: lowest_cost
         write(*,'(A)') 'test_lm_callback'
@@ -611,12 +611,12 @@ contains
     end subroutine test_lm_callback_unchanged
 
     subroutine run_moving( clear_unchanged, ncb, nevals, nreeval, x )
-        logical,          intent(in)  :: clear_unchanged
-        integer,          intent(out) :: ncb, nevals, nreeval
-        real(dp),         intent(out) :: x(2)
-        class(optimizer), pointer     :: opt => null()
+        logical,  intent(in)  :: clear_unchanged
+        integer,  intent(out) :: ncb, nevals, nreeval
+        real(dp), intent(out) :: x(2)
+        class(optimizer), pointer :: opt => null()
+        type(opt_spec),   target  :: spec
         type(opt_factory) :: ofac
-        type(opt_spec), target :: spec
         type(lm_recorder) :: rec
         real              :: lowest_cost
         call spec%specify('lm', 2, limits=LIMS2, factr=1.d7, pgtol=1.d-8)
@@ -698,8 +698,8 @@ contains
     ! so that the non-finite trials, not the prediction, end the solve.
     subroutine test_lm_nonfinite_trial()
         class(optimizer), pointer :: opt => null()
-        type(opt_factory) :: ofac
-        type(opt_spec), target :: spec
+        type(opt_spec),   target  :: spec
+        type(opt_factory)       :: ofac
         type(lm_recorder)       :: rec
         type(clip_only_problem) :: problem
         type(lm_options)        :: options
@@ -878,13 +878,13 @@ contains
 
     ! an all-zero x is a start (the origin); nostart says there is none
     subroutine test_start_at_origin()
-        class(optimizer), pointer :: opt => null()
+        class(optimizer), pointer   :: opt     => null()
+        character(len=7), parameter :: OPTS(2) = ['simplex', 'de     ']
         type(opt_factory)   :: ofac
         type(opt_spec)      :: spec
         type(eval_recorder) :: rec
-        character(len=7), parameter :: OPTS(2) = ['simplex', 'de     ']
-        real    :: lowest_cost
-        integer :: iopt
+        real                :: lowest_cost
+        integer             :: iopt
         write(*,'(A)') 'test_start_at_origin'
         call set_fixed_seed(20261105)
         do iopt = 1,2
@@ -1015,9 +1015,9 @@ contains
     end function dense_pcg_size
 
     subroutine dense_pcg_apply( self, x, y )
-        class(dense_pcg_operator), intent(inout)                   :: self
-        real,                      contiguous, target, intent(in)  :: x(:)
-        real,                      contiguous, target, intent(out) :: y(:)
+        class(dense_pcg_operator), intent(inout) :: self
+        real, contiguous, target,  intent(in)    :: x(:)
+        real, contiguous, target,  intent(out)   :: y(:)
         self%apply_count = self%apply_count + 1
         if( self%fail_warm_once .and. self%apply_count == 2 )then
             y = -x
@@ -1027,15 +1027,15 @@ contains
     end subroutine dense_pcg_apply
 
     subroutine dense_pcg_precond( self, r, z )
-        class(dense_pcg_operator), intent(inout)                   :: self
-        real,                      contiguous, target, intent(in)  :: r(:)
-        real,                      contiguous, target, intent(out) :: z(:)
+        class(dense_pcg_operator), intent(inout) :: self
+        real, contiguous, target,  intent(in)    :: r(:)
+        real, contiguous, target,  intent(out)   :: z(:)
         z = self%minv * r
     end subroutine dense_pcg_precond
 
     real(dp) function dense_pcg_dot( self, a, b ) result(value)
-        class(dense_pcg_operator), intent(in)                     :: self
-        real,                      contiguous, target, intent(in) :: a(:), b(:)
+        class(dense_pcg_operator), intent(in) :: self
+        real, contiguous, target,  intent(in) :: a(:), b(:)
         value = sum(real(a,dp) * real(b,dp))
     end function dense_pcg_dot
 

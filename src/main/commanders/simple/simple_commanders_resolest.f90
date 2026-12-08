@@ -59,21 +59,21 @@ contains
             integer      :: ffrom   = 0, fto = 0
             real(dp)     :: dose_lo = 0._dp, dose_hi = 0._dp
         end type dose_window
-        type(parameters)           :: params
-        type(dose_series)          :: series
-        type(dose_curve)           :: curve
-        type(dose_series_manifest) :: input_series
         type(dose_window), allocatable :: win(:)
         complex(sp),       allocatable :: em(:,:), om(:,:), ae(:), ao(:), s0(:)
         integer,           allocatable :: shell(:)
         real(dp),          allocatable :: kfreq(:)
         real,              allocatable :: fsc(:), fsc_msk(:), res(:), fsc_tab(:,:)
-        type(image)  :: vol
-        type(image)  :: mskimg
-        type(string) :: outbody, manifest, message
-        real(dp)     :: mask_frac, shell_corr, hdr_smpd, hdr_kv
-        real         :: fsc05(4), fsc0143(4), mfsc05(4), mfsc0143(4)
-        integer      :: hdr_box, nwin, w, nsh, ncoeff, lp_shell, hp_shell, klo, khi
+        type(parameters)           :: params
+        type(dose_series)          :: series
+        type(dose_curve)           :: curve
+        type(dose_series_manifest) :: input_series
+        type(image)                :: vol
+        type(image)                :: mskimg
+        type(string)               :: outbody, manifest, message
+        real(dp)                   :: mask_frac, shell_corr, hdr_smpd, hdr_kv
+        real                       :: fsc05(4), fsc0143(4), mfsc05(4), mfsc0143(4)
+        integer                    :: hdr_box, nwin, w, nsh, ncoeff, lp_shell, hp_shell, klo, khi
         if( .not. cline%defined('mkdir') ) call cline%set('mkdir', 'yes')
         if( .not. cline%defined('bfac_model') ) call cline%set('bfac_model', 'line')
         if( .not. cline%defined('outvol')     ) call cline%set('outvol', 'dose_series.mrc')
@@ -202,10 +202,10 @@ contains
 
             !> shell index of every coefficient of the half-volume lattice, in a fixed traversal order
             subroutine lattice_shells( vol, nsh, shell, ncoeff )
-                class(image), intent(in)                 :: vol
-                integer,      intent(in)                 :: nsh
-                integer,      allocatable, intent(inout) :: shell(:)
-                integer,      intent(out)                :: ncoeff
+                class(image),         intent(in)    :: vol
+                integer,              intent(in)    :: nsh
+                integer, allocatable, intent(inout) :: shell(:)
+                integer,              intent(out)   :: ncoeff
                 integer :: lims(3,2), h, k, l, s, i
                 lims   = vol%loop_lims(2)
                 ncoeff = 0
@@ -234,11 +234,11 @@ contains
 
             !> read every window's halves and gather their coefficients; l_mask selects the statistics copy
             subroutine gather_series( win, params, ncoeff, l_mask, em, om )
-                type(dose_window), intent(in)                 :: win(:)
-                class(parameters), intent(in)                 :: params
-                integer,           intent(in)                 :: ncoeff
-                logical,           intent(in)                 :: l_mask
-                complex(sp),       allocatable, intent(inout) :: em(:,:), om(:,:)
+                type(dose_window),        intent(in)    :: win(:)
+                class(parameters),        intent(in)    :: params
+                integer,                  intent(in)    :: ncoeff
+                logical,                  intent(in)    :: l_mask
+                complex(sp), allocatable, intent(inout) :: em(:,:), om(:,:)
                 type(image) :: vol
                 integer     :: w, nwin
                 nwin = size(win)
@@ -353,7 +353,7 @@ contains
             subroutine write_fsc_table( fname, res, tab )
                 class(string), intent(in) :: fname
                 real,          intent(in) :: res(:), tab(:,:)
-                character,     parameter  :: TAB_CHAR = achar(9)
+                character, parameter :: TAB_CHAR = achar(9)
                 integer :: funit, s, io_stat
                 call fopen(funit, file=fname, status='replace', action='write', form='formatted')
                 write(funit,'(A)',iostat=io_stat) '# FSC of the even and odd accumulations; masked under the soft mask of mskdiam'
@@ -384,7 +384,7 @@ contains
             !! all against Grant and Grigorieff) and the weights at DOSE_PLOT_RES, rendered by gnuplot from the tables
             !! beside them; a failure warns and keeps the tables.
             subroutine plot_decay( body )
-                class(string),    intent(in)  :: body
+                class(string), intent(in) :: body
                 character(len=:), allocatable :: b, gpfile, logfile, line, msg
                 integer :: unit, ios, i, j, s, w, ib, nsel, sel(5), cmdstat, exitstat
                 logical :: l_decay, l_weights
@@ -488,7 +488,7 @@ contains
 
             !> text as a gnuplot single-quoted string
             function gq( text ) result( quoted )
-                character(len=*), intent(in)  :: text
+                character(len=*), intent(in) :: text
                 character(len=:), allocatable :: quoted
                 quoted = trim(fortran_quote(text))
             end function gq
@@ -500,7 +500,7 @@ contains
         use simple_defs_fsc, only: FSC_PHASE_SEED
         class(commander_fsc), intent(inout) :: self
         class(cmdline),       intent(inout) :: cline
-        real,                 allocatable   :: res(:), fsc(:), fsc_u(:), fsc_t(:), fsc_n(:)
+        real, allocatable :: res(:), fsc(:), fsc_u(:), fsc_t(:), fsc_n(:)
         type(parameters) :: params
         type(image)      :: even, odd, merged
         type(image_msk)  :: mskvol
@@ -662,6 +662,7 @@ contains
         use simple_halfmap_diagnostics, only: halfmap_diagnostics_result, evaluate_halfmap_pair
         class(commander_nu_filt3D), intent(inout) :: self
         class(cmdline),             intent(inout) :: cline
+        logical, allocatable :: l_env(:,:,:)
         type(parameters)                 :: params
         type(image)                      :: even, odd, even_nu, odd_nu, average, density_core, order_mask
         type(image_msk)                  :: nu_envelope, density_envelope
@@ -670,9 +671,8 @@ contains
         type(nu_envmask_params)          :: envp
         type(nu_envmask_stats)           :: envstats
         type(string)                     :: even_out, odd_out, avg_out, locres_out, evid_out, envmsk_out, order_out
-        logical, allocatable :: l_env(:,:,:)
-        integer :: n_ccs, n_ccs_kept, grow_px, edge_px
-        logical :: l_envmask, l_order
+        integer                          :: n_ccs, n_ccs_kept, grow_px, edge_px
+        logical                          :: l_envmask, l_order
         if( .not. cline%defined('mkdir') ) call cline%set('mkdir', 'yes')
         l_order = .false.
         if( cline%defined('automsk') )then
@@ -794,8 +794,8 @@ contains
         use simple_opt_filter, only: estimate_lplims2D
         class(commander_uniform_filter2D), intent(inout) :: self
         class(cmdline),                    intent(inout) :: cline
-        type(image),                       allocatable   :: odd(:), even(:), odd_filt(:)
-        real,                              allocatable   :: lpsopt(:)
+        type(image), allocatable :: odd(:), even(:), odd_filt(:)
+        real,        allocatable :: lpsopt(:)
         type(parameters) :: params
         integer          :: iptcl
         ! init

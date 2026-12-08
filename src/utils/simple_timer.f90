@@ -65,8 +65,8 @@ integer function simple_gettime ()
 end function simple_gettime
 
 function cast_time_char (arg)
-    character(len=24) :: cast_time_char
     integer, intent(in) :: arg
+    character(len=24) :: cast_time_char
     cast_time_char = ctime(arg)
 end function cast_time_char
 
@@ -230,10 +230,10 @@ end function cast_time_char
    !< Setup profiling
    subroutine timer_profile_setup(nLoops, nVars, vin)
       use simple_string_utils
-      integer,           intent(in)    :: nLoops
-      integer,           intent(in)    :: nVars
-      character(len=*),  intent(inout) :: vin
-      character(len=20), allocatable   :: v(:)
+      integer,          intent(in)    :: nLoops
+      integer,          intent(in)    :: nVars
+      character(len=*), intent(inout) :: vin
+      character(len=20), allocatable :: v(:)
       integer :: nargs_parse, ind, tmp_nargs=0
       ! define number of tokens
       if(nVars .le. 0)then
@@ -411,9 +411,9 @@ end function cast_time_char
    subroutine timer_profile_report(COMMENT, totaltime)
       character(len=*),     intent(in) :: COMMENT
       real(timer_int_kind), intent(in) :: totaltime
-      real(timer_int_kind) :: total_avg
       real(timer_int_kind), allocatable :: avgtime_token(:)
-      integer :: ival
+      real(timer_int_kind) :: total_avg
+      integer              :: ival
 
       if (allocated(profile_matrix)) then
          total_avg = totaltime/REAL(num_profile_loops, timer_int_kind)

@@ -85,9 +85,9 @@ contains
     ! ---- tests ----------------------------------------------------------------
 
     subroutine test_fsc_verdicts()
-        type(solve3D_addon_report) :: report
         real, allocatable :: res(:), base(:)
-        integer :: n
+        type(solve3D_addon_report) :: report
+        integer                    :: n
         write(logfhandle,'(A)') '-- test_fsc_verdicts'
         res  = get_resarr(BOX_FSC, SMPD)
         n    = size(res)
@@ -110,8 +110,8 @@ contains
     end subroutine test_fsc_verdicts
 
     subroutine test_map_comparison()
-        type(solve3D_addon_report) :: report
         real, allocatable :: res(:)
+        type(solve3D_addon_report) :: report
         write(logfhandle,'(A)') '-- test_map_comparison'
         res = get_resarr(BOX_FSC, SMPD)
         call report%new(1, 8, SMPD, MSKDIAM)
@@ -126,8 +126,8 @@ contains
     end subroutine test_map_comparison
 
     subroutine test_round_trip()
-        type(solve3D_addon_report) :: report, back
         real, allocatable :: res(:)
+        type(solve3D_addon_report) :: report, back
         write(logfhandle,'(A)') '-- test_round_trip'
         res = get_resarr(BOX_FSC, SMPD)
         call report%new(2, 8, SMPD, MSKDIAM)

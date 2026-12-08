@@ -54,10 +54,10 @@ contains
     end subroutine test_append_accepted_only
 
     subroutine test_append_to_existing_and_empty_list()
+        type(string), allocatable :: none(:)
         type(oris)   :: os_mic
         type(string) :: fnames(2)
-        type(string), allocatable :: none(:)
-        integer :: nappended
+        integer      :: nappended
         write(*,'(A)') 'test_append_to_existing_and_empty_list'
         call write_fixtures(fnames)
         call append_mics_from_projects(os_mic, fnames(1:1), .false., nappended)
@@ -78,7 +78,7 @@ contains
     ! two projects of three micrographs, import indices 1-3 and 4-6; micrographs 2 and 6 rejected
     subroutine write_fixtures( fnames )
         type(string), intent(inout) :: fnames(2)
-        integer,      parameter     :: STATES(6) = [1, 0, 1, 1, 1, 0]
+        integer, parameter :: STATES(6) = [1, 0, 1, 1, 1, 0]
         type(sp_project) :: proj
         integer          :: ifile, imic, iglob
         do ifile = 1,2

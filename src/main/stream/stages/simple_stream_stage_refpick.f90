@@ -98,12 +98,12 @@ character(len=*), parameter :: PICKREFS_JOB_DIR    = 'make_pickrefs'    ! the fo
 ! Components and steps are public so simple_stream_stage_refpick_tester can assemble a stage
 ! and run one step at a time; production code uses new/iterate/finished/finalize/kill.
 type :: stream_stage_refpick
-    type(parameters), allocatable     :: params
+    type(parameters), allocatable :: params
     ! allocatable (compile-time policy), allocated in init_params and released in kill
-    type(cmdline),    allocatable     :: cline_exec                    ! command line of the pick_extract worker jobs
-    type(cmdline),    allocatable     :: cline_pickrefs                ! make_pickrefs, run once the pixel size is known
-    type(qsys_env),   allocatable     :: qenv
-    type(qsys_env),   allocatable     :: qenv_local                    ! jobs that run on this machine (make_pickrefs)
+    type(cmdline), allocatable        :: cline_exec                    ! command line of the pick_extract worker jobs
+    type(cmdline), allocatable        :: cline_pickrefs                ! make_pickrefs, run once the pixel size is known
+    type(qsys_env), allocatable       :: qenv
+    type(qsys_env), allocatable       :: qenv_local                    ! jobs that run on this machine (make_pickrefs)
     type(qsys_async_job)              :: pickrefs_job                  ! make_pickrefs, once
     type(sp_project), allocatable     :: spproj                        ! every imported micrograph; stacks and particles when written
     type(stream_job_sets)             :: sets                          ! one per upstream project, picked and extracted by one job
@@ -113,8 +113,8 @@ type :: stream_stage_refpick
     type(gui_metadata_stream_picking) :: meta_status
     type(gui_metadata_micrograph)     :: meta_micrograph
     type(gui_metadata_cavg2D)         :: meta_pickrefs
-    type(string),     allocatable     :: set_projects(:)               ! imported sets (completed folder), in import order
-    type(string),     allocatable     :: restored_sources(:)           ! restart: upstream projects for the watcher history
+    type(string), allocatable         :: set_projects(:)               ! imported sets (completed folder), in import order
+    type(string), allocatable         :: restored_sources(:)           ! restart: upstream projects for the watcher history
     type(string)                      :: cwd                           ! absolute stage directory
     integer                           :: n_mics_submitted    = 0       ! micrographs sent to picking
     integer                           :: nptcls_glob         = 0       ! particles of the imported micrographs
@@ -134,8 +134,8 @@ type :: stream_stage_refpick
     logical                           :: l_restart           = .false.
     logical                           :: l_exists            = .false.
     ! waits (s); tests set them to 0, and settle_s to -1 to take files written in the same second
-    integer :: settle_s         = SHORTWAIT ! an upstream project is taken once untouched longer than this
-    integer :: wait_s           = WAITTIME  ! pause at the end of a pass
+    integer :: settle_s = SHORTWAIT ! an upstream project is taken once untouched longer than this
+    integer :: wait_s   = WAITTIME  ! pause at the end of a pass
 contains
     procedure :: new
     procedure :: iterate
@@ -492,7 +492,7 @@ contains
     ! references are ready).
     subroutine submit_new_projects( self )
         class(stream_stage_refpick), intent(inout) :: self
-        type(string),                allocatable   :: projects(:)
+        type(string), allocatable :: projects(:)
         integer :: nprojects, iproj, nselected, nmics
         self%l_projects_left = .false.
         self%last_watch      = simple_gettime()
@@ -523,7 +523,7 @@ contains
         class(stream_stage_refpick), intent(inout) :: self
         class(string),               intent(in)    :: upstream_fname
         integer,                     intent(out)   :: nselected
-        character(len=*),            parameter     :: PICK_PREP_KEYS(4) = [character(len=8) :: 'mic_den', 'mic_topo', 'mic_bin', 'mic_diam']
+        character(len=*), parameter :: PICK_PREP_KEYS(4) = [character(len=8) :: 'mic_den', 'mic_topo', 'mic_bin', 'mic_diam']
         type(sp_project) :: upstream, set_proj
         integer          :: imic, cnt, ikey
         call upstream%read_segment('mic', upstream_fname)
@@ -586,7 +586,7 @@ contains
     ! none waits. Projects without one go into the watcher history, as submit_new_projects does.
     real function first_mics_smpd( self ) result( smpd )
         class(stream_stage_refpick), intent(inout) :: self
-        type(string),                allocatable   :: projects(:)
+        type(string), allocatable :: projects(:)
         type(sp_project) :: upstream
         integer          :: nprojects, iproj, imic
         smpd = 0.
@@ -609,10 +609,10 @@ contains
     ! are pointed at them, they go to the GUI, and the box decided with them is the extraction box.
     subroutine install_pickrefs( self )
         class(stream_stage_refpick), intent(inout) :: self
+        integer, allocatable :: ref_inds(:)
         type(oris)   :: moldiam
         type(string) :: jobdir, refs_stk, refs_jpg, job_refs
-        integer, allocatable :: ref_inds(:)
-        integer :: nrefs, xtiles, ytiles, i
+        integer      :: nrefs, xtiles, ytiles, i
         jobdir   = self%pickrefs_job%get_dir()
         job_refs = jobdir//'/'//PICKREFS_FBODY//self%params%ext%to_char()
         refs_stk = self%cwd//'/'//PICKREFS_FBODY//self%params%ext%to_char()
@@ -653,7 +653,7 @@ contains
     subroutine collect_jobs( self, n_imported )
         class(stream_stage_refpick), intent(inout) :: self
         integer,                     intent(out)   :: n_imported
-        type(string),                allocatable   :: done(:)
+        type(string), allocatable :: done(:)
         integer :: n_failed
         ! the micrographs of the failed jobs
         call self%sets%collect(self%qenv, done, n_failed)
@@ -668,10 +668,10 @@ contains
         class(stream_stage_refpick), intent(inout) :: self
         type(string),                intent(in)    :: job_fnames(:)
         integer,                     intent(out)   :: n_imported
-        type(sp_project) :: job
         type(string), allocatable :: completed(:)
-        type(string) :: completed_fname
-        integer      :: iset
+        type(sp_project) :: job
+        type(string)     :: completed_fname
+        integer          :: iset
         n_imported = 0
         allocate(completed(0))
         do iset = 1,size(job_fnames)
@@ -704,7 +704,7 @@ contains
     ! projects are kept for the watcher history (attach_upstream).
     subroutine import_previous_sets( self )
         class(stream_stage_refpick), intent(inout) :: self
-        type(string),                allocatable   :: completed(:), sources(:)
+        type(string), allocatable :: completed(:), sources(:)
         integer :: nmics
         call self%sets%restore(completed, sources)
         if( size(completed) == 0 ) return
@@ -801,10 +801,10 @@ contains
     ! with the optics groups of the newest map, when there is one.
     subroutine write_project( self )
         class(stream_stage_refpick), intent(inout) :: self
-        type(sp_project) :: set_proj
         integer, allocatable :: fromps(:), nptcls_mic(:)
-        integer :: nmics, nptcls, iset, istk, imic, iptcl, i
-        logical :: l_optics
+        type(sp_project) :: set_proj
+        integer          :: nmics, nptcls, iset, istk, imic, iptcl, i
+        logical          :: l_optics
         write(logfhandle,'(A)') '>>> PROJECT UPDATE'
         nmics = self%spproj%os_mic%get_noris()
         ! stacks

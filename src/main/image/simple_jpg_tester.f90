@@ -18,9 +18,9 @@ interface
     function stbi_load(filename, width, height, components, desired_components) result(result) &
         &bind(C, name='stbi_load')
         import :: c_char, c_int, c_ptr
-        character(c_char), intent(in)        :: filename(*)
-        integer(c_int),    intent(out)       :: width, height, components
-        integer(c_int),    value, intent(in) :: desired_components
+        character(c_char),     intent(in)  :: filename(*)
+        integer(c_int),        intent(out) :: width, height, components
+        integer(c_int), value, intent(in)  :: desired_components
         type(c_ptr) :: result
     end function stbi_load
 
@@ -61,10 +61,10 @@ contains
     subroutine test_framed_tiles()
         use simple_defs,      only: JPEG_DIM
         use simple_gui_utils, only: mrc2jpeg_tiled
-        character(len=*), parameter :: STK = 'tmp_mrc2jpeg_framed.mrc', JPG = 'tmp_mrc2jpeg_framed.jpg'
-        type(image) :: img
+        character(len=*),              parameter   :: STK = 'tmp_mrc2jpeg_framed.mrc', JPG = 'tmp_mrc2jpeg_framed.jpg'
         character(kind=c_char, len=:), allocatable :: c_filename
         integer(c_signed_char),        pointer     :: pixels(:)
+        type(image)    :: img
         type(c_ptr)    :: buffer
         integer(c_int) :: w, h, comps
         integer        :: k, x, y, rgb_red(3), rgb_orange(3), rgb_none(3)
@@ -131,14 +131,14 @@ contains
     end subroutine write_source_stack
 
     subroutine verify_jpeg(section)
-        integer,                       intent(in)  :: section
+        integer, intent(in) :: section
         character(kind=c_char, len=:), allocatable :: c_filename
         integer(c_signed_char),        pointer     :: pixels(:)
+        character(len=:),              allocatable :: filename
         type(c_ptr)    :: buffer
         integer(c_int) :: width_read, height_read, components
         integer        :: x, y, channel, idx, actual, expected, max_error, max_channel_delta, rgb(3)
         real           :: mean_abs_error
-        character(len=:), allocatable :: filename
         filename = jpeg_name(section)
         call assert_true(file_exists(string(filename)), 'mrc2jpeg writes section '//section_name(section))
         if( .not. file_exists(string(filename)) ) return

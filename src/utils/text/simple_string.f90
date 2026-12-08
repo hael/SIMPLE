@@ -86,9 +86,9 @@ contains
     end function dble2str
 
     subroutine assign(self, rhs)
-        class(string),    intent(inout) :: self
-        class(*),         intent(in)    :: rhs
-        character(len=:), allocatable   :: tmp
+        class(string), intent(inout) :: self
+        class(*),      intent(in)    :: rhs
+        character(len=:), allocatable :: tmp
         call self%kill
         select type (rhs)
             type is (string)
@@ -104,8 +104,8 @@ contains
     function append(lhs, rhs) result(res)
         class(string), intent(in) :: lhs
         class(*),      intent(in) :: rhs
-        type(string) :: res
         character(len=:), allocatable :: tmp
+        type(string) :: res
         select type (rhs)
             type is (string)
                 tmp = lhs%buffer // rhs%buffer
@@ -130,8 +130,8 @@ contains
     end function strlen_trim
 
     pure function raw(self) result(c)
-        class(string), intent(in)  :: self
-        character(:),  allocatable :: c
+        class(string), intent(in) :: self
+        character(:), allocatable :: c
         if (allocated(self%buffer)) then
             allocate(character(len(self%buffer)) :: c)
             if (len(c) > 0) c = self%buffer
@@ -141,8 +141,8 @@ contains
     end function raw
 
     pure function to_char_full(self) result(c)
-        class(string), intent(in)  :: self
-        character(:),  allocatable :: c
+        class(string), intent(in) :: self
+        character(:), allocatable :: c
         if (.not. allocated(self%buffer)) then
             c = ''
         else
@@ -152,9 +152,9 @@ contains
     end function to_char_full
 
     pure function to_char_range(self, fromto) result(c)
-        class(string), intent(in)  :: self
-        integer,       intent(in)  :: fromto(2)
-        character(:),  allocatable :: c
+        class(string), intent(in) :: self
+        integer,       intent(in) :: fromto(2)
+        character(:), allocatable :: c
         integer :: i1, i2
         i1 = fromto(1)
         i2 = fromto(2)
@@ -193,8 +193,8 @@ contains
     end subroutine to_static_range
 
     integer function to_int( self, io_stat )
-        class(string), intent(in)            :: self
-        integer,       optional, intent(out) :: io_stat
+        class(string),     intent(in)  :: self
+        integer, optional, intent(out) :: io_stat
         integer :: ios
         to_int = 0
         if( allocated(self%buffer) )then
@@ -206,8 +206,8 @@ contains
     end function to_int
 
     real function to_real( self, io_stat )
-        class(string), intent(in)            :: self
-        integer,       optional, intent(out) :: io_stat
+        class(string),     intent(in)  :: self
+        integer, optional, intent(out) :: io_stat
         integer :: ios
         to_real = 0.
         if( allocated(self%buffer) )then
@@ -219,8 +219,8 @@ contains
     end function to_real
 
     real(dp) function to_dble( self, io_stat )
-        class(string), intent(in)            :: self
-        integer,       optional, intent(out) :: io_stat
+        class(string),     intent(in)  :: self
+        integer, optional, intent(out) :: io_stat
         integer :: ios
         to_dble = 0.d0
         if( allocated(self%buffer) )then
@@ -234,11 +234,11 @@ contains
     !> The 64-bit FNV-1a hash of the trimmed string, as 16 hexadecimal digits. The product by the
     !! prime 2**40 + 435 is taken modulo 2**64 in 32-bit halves, so no signed integer overflows.
     function to_fnv1a_hash64(self) result( hash )
-        class(string),   intent(in) :: self
-        integer(kind=8), parameter  :: FNV_OFFSET = int(z'CBF29CE484222325', 8)
-        integer(kind=8), parameter  :: PRIME_LO   = int(z'000001B3', 8) ! the prime's low 32 bits
-        integer(kind=8), parameter  :: PRIME_HI   = int(z'00000100', 8) ! and its high 32 bits
-        integer(kind=8), parameter  :: MASK32     = int(z'00000000FFFFFFFF', 8)
+        class(string), intent(in) :: self
+        integer(kind=8), parameter :: FNV_OFFSET = int(z'CBF29CE484222325', 8)
+        integer(kind=8), parameter :: PRIME_LO   = int(z'000001B3', 8) ! the prime's low 32 bits
+        integer(kind=8), parameter :: PRIME_HI   = int(z'00000100', 8) ! and its high 32 bits
+        integer(kind=8), parameter :: MASK32     = int(z'00000000FFFFFFFF', 8)
         type(string)      :: hash
         character(len=16) :: hash_hex
         integer(kind=8)   :: hash_val, lo, hi, prod_lo, prod_hi
@@ -283,7 +283,7 @@ contains
         contains
 
             subroutine rm_substr( str, substr, str_out )
-                character(len=*), intent(in)                 :: str, substr
+                character(len=*),              intent(in)    :: str, substr
                 character(len=:), allocatable, intent(inout) :: str_out
                 integer :: l, lout, pos
                 str_out = str
@@ -339,9 +339,9 @@ contains
     end function ends_with_substr_char
 
     elemental integer function substr_ind_char( self, substr, back )
-        class(string),    intent(in)           :: self
-        character(len=*), intent(in)           :: substr
-        logical,          optional, intent(in) :: back
+        class(string),     intent(in) :: self
+        character(len=*),  intent(in) :: substr
+        logical, optional, intent(in) :: back
         substr_ind_char = 0
         if( allocated(self%buffer) )then
             if( present(back) )then
@@ -353,8 +353,8 @@ contains
     end function substr_ind_char
 
     integer function substr_ind_str( self, substr, back )
-        class(string), intent(in)           :: self, substr
-        logical,       optional, intent(in) :: back
+        class(string),     intent(in) :: self, substr
+        logical, optional, intent(in) :: back
         substr_ind_str = 0
         if( allocated(self%buffer) .and. allocated(substr%buffer) )then
             if( present(back) )then
@@ -366,9 +366,9 @@ contains
     end function substr_ind_str
 
     pure subroutine substr_replace( self, s1, s2, one, back )
-        class(string),    intent(inout)        :: self
-        character(len=*), intent(in)           :: s1, s2
-        logical,          optional, intent(in) :: one, back
+        class(string),     intent(inout) :: self
+        character(len=*),  intent(in)    :: s1, s2
+        logical, optional, intent(in)    :: one, back
         if( allocated(self%buffer) )then
             call rpl_substr(self%buffer, s1, s2, one, back)
         endif
@@ -380,9 +380,9 @@ contains
         !!  optionally starting from end of string (back=.true.)
         pure subroutine rpl_substr( str, s1, s2, one, back )
             character(len=:), allocatable, intent(inout) :: str
-            character(len=*), intent(in)                 :: s1, s2
-            logical,          optional, intent(in)       :: one, back
-            character(len=:), allocatable                :: tmp
+            character(len=*),              intent(in)    :: s1, s2
+            logical, optional,             intent(in)    :: one, back
+            character(len=:), allocatable :: tmp
             integer :: i, n, ilen, ilen1
             logical :: l_one, l_back
             l_one  = .false.

@@ -16,16 +16,16 @@ contains
 
     subroutine build_mic_support(project, mode, score_key, state, nspace, pgrp, support, populations, &
                                  eligible, particle_mic, status, message, bin_eulers)
-        class(sp_project), intent(inout)                      :: project
-        character(len=*),  intent(in)                         :: mode, score_key, pgrp
-        integer,           intent(in)                         :: state, nspace
-        real(dp),          allocatable, intent(out)           :: support(:,:)
-        integer,           allocatable, intent(out)           :: populations(:), particle_mic(:)
-        logical,           allocatable, intent(out)           :: eligible(:)
-        integer,           intent(out)                        :: status
-        character(len=*),  intent(out)                        :: message
-        real,              allocatable, optional, intent(out) :: bin_eulers(:,:)
-        integer,           allocatable                        :: mic2stk(:), stk2mic(:)
+        class(sp_project),           intent(inout) :: project
+        character(len=*),            intent(in)    :: mode, score_key, pgrp
+        integer,                     intent(in)    :: state, nspace
+        real(dp), allocatable,       intent(out)   :: support(:,:)
+        integer, allocatable,        intent(out)   :: populations(:), particle_mic(:)
+        logical, allocatable,        intent(out)   :: eligible(:)
+        integer,                     intent(out)   :: status
+        character(len=*),            intent(out)   :: message
+        real, allocatable, optional, intent(out)   :: bin_eulers(:,:)
+        integer, allocatable :: mic2stk(:), stk2mic(:)
         type(oris)         :: directions
         type(sym)          :: symmetry
         type(ori)          :: orientation
@@ -161,11 +161,11 @@ contains
         real(dp),          intent(inout) :: support(:,:)
         integer,           intent(out)   :: particle_target, status
         character(len=*),  intent(out)   :: message
-        class(sp_project), allocatable   :: candidates
-        class(oris),       allocatable   :: directions
-        type(sym) :: symmetry
-        type(ori) :: orientation
-        logical, allocatable :: selected(:), recommended(:)
+        class(sp_project), allocatable :: candidates
+        class(oris),       allocatable :: directions
+        logical,           allocatable :: selected(:), recommended(:)
+        type(sym)        :: symmetry
+        type(ori)        :: orientation
         character(len=9) :: engine_score
         integer          :: np, ncandidates, i, half, cell, half_pop(0:1), requests(0:1)
         real             :: weight
@@ -259,16 +259,16 @@ contains
 
     subroutine select_mic_support(support, nselect, count_only, max_nodes, chosen, value, upper_bound, &
                                   proven, nodes, status, candidate_mask)
-        real(dp), intent(in)               :: support(:,:)
-        integer,  intent(in)               :: nselect, max_nodes
-        logical,  intent(in)               :: count_only
-        logical,  allocatable, intent(out) :: chosen(:)
-        real(dp), intent(out)              :: value, upper_bound
-        logical,  intent(out)              :: proven
-        integer,  intent(out)              :: nodes, status
-        logical,  optional, intent(in)     :: candidate_mask(:)
-        integer,  allocatable              :: indices(:), selected(:), best(:)
-        real(dp), allocatable              :: h(:,:), suffix(:,:), largest(:,:), total(:), masses(:)
+        real(dp),             intent(in)  :: support(:,:)
+        integer,              intent(in)  :: nselect, max_nodes
+        logical,              intent(in)  :: count_only
+        logical, allocatable, intent(out) :: chosen(:)
+        real(dp),             intent(out) :: value, upper_bound
+        logical,              intent(out) :: proven
+        integer,              intent(out) :: nodes, status
+        logical, optional,    intent(in)  :: candidate_mask(:)
+        integer,  allocatable :: indices(:), selected(:), best(:)
+        real(dp), allocatable :: h(:,:), suffix(:,:), largest(:,:), total(:), masses(:)
         real(dp) :: scale, gain, best_gain, tolerance
         integer  :: n, nc, m, k, pick
         logical  :: limited
@@ -366,7 +366,7 @@ contains
         class(sp_project), intent(inout) :: project
         logical,           intent(in)    :: chosen(:), eligible(:)
         integer,           intent(in)    :: particle_mic(:)
-        integer,           allocatable   :: mic2stk(:), stk2mic(:)
+        integer, allocatable :: mic2stk(:), stk2mic(:)
         integer :: i, m
         logical :: keep
         call project%get_mic2stk_inds(mic2stk,stk2mic)

@@ -47,9 +47,9 @@ contains
     !---------------- test environment helpers ----------------
 
     subroutine test_project_discovery()
-        type(string) :: saved, fixture, previous
         type(string), allocatable :: projects(:)
-        integer :: next_dir, nfail0
+        type(string) :: saved, fixture, previous
+        integer      :: next_dir, nfail0
         write(*,'(A)') 'test_project_discovery'
         nfail0 = tests_failed
         call enter_fixture('project_discovery', saved, fixture)
@@ -293,9 +293,9 @@ contains
     !---------------- simple_file_stat ----------------
 
     subroutine test_simple_file_stat()
-        type(string) :: fname
         integer, allocatable :: buf(:)
-        integer :: istat
+        type(string) :: fname
+        integer      :: istat
         write(*,'(A)') 'test_simple_file_stat'
         fname = 'stat_test.txt'
         call simple_touch(fname)
@@ -363,9 +363,9 @@ contains
     !---------------- simple_list_dirs ----------------
 
     subroutine test_simple_list_dirs()
-        type(string) :: d1, d2
         type(string), allocatable :: dirs(:)
-        integer :: i, stat
+        type(string) :: d1, d2
+        integer      :: i, stat
         write(*,'(A)') 'test_simple_list_dirs'
         d1 = 'ldir_1'
         d2 = 'ldir_2'

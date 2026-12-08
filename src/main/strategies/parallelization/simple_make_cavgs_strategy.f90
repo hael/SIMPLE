@@ -126,8 +126,8 @@ abstract interface
 
     function endmsg_interface(self) result(msg)
         import :: make_cavgs_strategy
-        class(make_cavgs_strategy), intent(in)  :: self
-        character(len=:),           allocatable :: msg
+        class(make_cavgs_strategy), intent(in) :: self
+        character(len=:), allocatable :: msg
     end function endmsg_interface
 end interface
 
@@ -149,10 +149,10 @@ contains
     ! Factory
     ! ====================================================================
     function create_make_cavgs_strategy(cline, hooks, from_distr_cmd) result(strategy)
-        class(cmdline),             intent(in)           :: cline
-        type(make_cavgs_hooks),     intent(in)           :: hooks
-        logical,                    optional, intent(in) :: from_distr_cmd
-        class(make_cavgs_strategy), allocatable          :: strategy
+        class(cmdline),         intent(in) :: cline
+        type(make_cavgs_hooks), intent(in) :: hooks
+        logical, optional,      intent(in) :: from_distr_cmd
+        class(make_cavgs_strategy), allocatable :: strategy
         integer :: nparts
         logical :: is_worker, is_master, l_from
         l_from = .false.
@@ -353,8 +353,8 @@ contains
     end subroutine shmem_cleanup
 
     function shmem_end_message(self) result(msg)
-        class(make_cavgs_shmem_strategy), intent(in)  :: self
-        character(len=:),                 allocatable :: msg
+        class(make_cavgs_shmem_strategy), intent(in) :: self
+        character(len=:), allocatable :: msg
         msg = '**** SIMPLE_MAKE_CAVGS NORMAL STOP ****'
     end function shmem_end_message
 
@@ -404,8 +404,8 @@ contains
     end subroutine worker_cleanup
 
     function worker_end_message(self) result(msg)
-        class(make_cavgs_worker_strategy), intent(in)  :: self
-        character(len=:),                  allocatable :: msg
+        class(make_cavgs_worker_strategy), intent(in) :: self
+        character(len=:), allocatable :: msg
         msg = '**** SIMPLE_MAKE_CAVGS NORMAL STOP ****'
     end function worker_end_message
 
@@ -480,8 +480,8 @@ contains
     end subroutine master_cleanup
 
     function master_end_message(self) result(msg)
-        class(make_cavgs_master_strategy), intent(in)  :: self
-        character(len=:),                  allocatable :: msg
+        class(make_cavgs_master_strategy), intent(in) :: self
+        character(len=:), allocatable :: msg
         msg = '**** SIMPLE_DISTR_MAKE_CAVGS NORMAL STOP ****'
     end function master_end_message
 

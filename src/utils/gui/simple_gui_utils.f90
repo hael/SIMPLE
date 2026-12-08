@@ -8,14 +8,14 @@ use simple_stack_io,   only: stack_io
 contains
 
     subroutine mic2thumb( mic, jpgname, l_neg )
-        class(image),  intent(inout)        :: mic
-        class(string), intent(in)           :: jpgname
-        logical,       optional, intent(in) :: l_neg
-        type(image) :: thumb, padded
+        class(image),      intent(inout) :: mic
+        class(string),     intent(in)    :: jpgname
+        logical, optional, intent(in)    :: l_neg
         real, parameter :: BACKGR = 128. ! taken as centre of [0.255] for jpegs
-        integer :: ldim(3), ldim_thumb(3), ldim_pad(3)
-        real    :: scale, smpd_thumb
-        logical :: ll_neg
+        type(image) :: thumb, padded
+        integer     :: ldim(3), ldim_thumb(3), ldim_pad(3)
+        real        :: scale, smpd_thumb
+        logical     :: ll_neg
         ll_neg = .false.
         if( present(l_neg) ) ll_neg = l_neg
         ldim            = mic%get_ldim()
@@ -47,18 +47,18 @@ contains
     !> write tiled jpeg of mrc file; frames (one code per image: 0 none, 1 red, 2 orange) writes it in colour with a
     !! frame around each tile of a coded image
     subroutine mrc2jpeg_tiled(mrcfile, outfile, scale, ntiles, msk, n_xtiles, n_ytiles, mskdiam_px, frames)
-        class(string), intent(in)                        :: mrcfile, outfile
-        real,          optional, intent(out)             :: scale
-        integer,       optional, intent(out)             :: ntiles, n_xtiles, n_ytiles
-        logical,       optional, allocatable, intent(in) :: msk(:)
-        integer,       optional, intent(in)              :: mskdiam_px
-        integer,       optional, intent(in)              :: frames(:)
+        class(string),                  intent(in)  :: mrcfile, outfile
+        real, optional,                 intent(out) :: scale
+        integer, optional,              intent(out) :: ntiles, n_xtiles, n_ytiles
+        logical, optional, allocatable, intent(in)  :: msk(:)
+        integer, optional,              intent(in)  :: mskdiam_px
+        integer, optional,              intent(in)  :: frames(:)
+        integer, allocatable :: tile_xy(:,:)
         type(image)    :: img, img_pad, img_jpeg
         type(stack_io) :: stkio_r
-        integer, allocatable :: tile_xy(:,:)
-        integer :: ldim_stk(3)
-        integer :: ncls_here, xtiles, ytiles, icls, ix, iy, l_ntiles
-        real    :: smpd
+        integer        :: ldim_stk(3)
+        integer        :: ncls_here, xtiles, ytiles, icls, ix, iy, l_ntiles
+        real           :: smpd
         smpd = 1.0
         if(.not. file_exists(mrcfile)) return
         call find_ldim_nptcls(mrcfile, ldim_stk, ncls_here)
@@ -119,10 +119,10 @@ contains
         !! each placed tile whose image has a code
         subroutine write_framed( fname )
             use simple_jpg, only: write_rgb_jpeg
-            class(string), intent(in)  :: fname
-            integer,       parameter   :: FRAME_PX = 3
-            real,          parameter   :: RGB_RED(3) = [230., 40., 40.] / 255., RGB_ORANGE(3) = [255., 160., 0.] / 255.
-            real,          allocatable :: rmat(:,:,:), rgb(:,:,:)
+            class(string), intent(in) :: fname
+            integer, parameter   :: FRAME_PX = 3
+            real,    parameter   :: RGB_RED(3) = [230., 40., 40.] / 255., RGB_ORANGE(3) = [255., 160., 0.] / 255.
+            real,    allocatable :: rmat(:,:,:), rgb(:,:,:)
             real    :: lo, hi, col(3)
             integer :: w, h, i, j, k, x0, y0, d
             if( size(frames) /= ncls_here ) THROW_HARD('one frame code per image; mrc2jpeg_tiled')

@@ -123,15 +123,15 @@ logical :: NU_DEV_OUTPUT = .false.
 ! Controls for NU-evidence-driven envelope masking. beta regularizes boundary
 ! area only; connectivity and hole filling are the caller's responsibility.
 type :: nu_envmask_params
-    real    :: nsigma      = 3.0   ! threshold, in null MADs above the null median
+    real :: nsigma = 3.0 ! threshold, in null MADs above the null median
     ! Binary MRF boundary smoothness; higher values give smoother boundaries.
-    real    :: beta        = NU_ENVMASK_BETA
+    real :: beta = NU_ENVMASK_BETA
     ! Local density weight; positive values retain strong but poorly ordered density.
-    real    :: dens_weight = NU_ENVMASK_DENS_WEIGHT
-    real    :: lp_smooth   = 8.0   ! scale, in Angstrom, at which the envelope is defined
+    real :: dens_weight = NU_ENVMASK_DENS_WEIGHT
+    real :: lp_smooth   = 8.0 ! scale, in Angstrom, at which the envelope is defined
     ! Use a scale-free baseline-to-best ratio so weak ordered density is not outvoted.
-    logical :: l_relative  = NU_ENVMASK_RELATIVE
-    integer :: maxits      = 6     ! ICM sweeps
+    logical :: l_relative = NU_ENVMASK_RELATIVE
+    integer :: maxits     = 6 ! ICM sweeps
 end type nu_envmask_params
 
 type :: nu_order_stats
@@ -193,8 +193,8 @@ interface
     end subroutine get_nu_filter_timings
 
     module subroutine init_nu_filter( vol_even, vol_odd, fsc_res )
-        class(image), intent(in)           :: vol_even, vol_odd
-        real,         optional, intent(in) :: fsc_res
+        class(image),   intent(in) :: vol_even, vol_odd
+        real, optional, intent(in) :: fsc_res
     end subroutine init_nu_filter
 
     module subroutine set_nu_filter_report( l_report )
@@ -216,13 +216,13 @@ interface
     end subroutine cleanup_nu_filter
 
     module subroutine set_nu_solvent_envelope( envmask, source )
-        class(image),     intent(in)           :: envmask
+        class(image),               intent(in) :: envmask
         character(len=*), optional, intent(in) :: source
     end subroutine set_nu_solvent_envelope
 
     module subroutine nu_solvent_region( envmask, solvent )
-        class(image), intent(in)               :: envmask
-        logical,      allocatable, intent(out) :: solvent(:,:,:)
+        class(image),         intent(in)  :: envmask
+        logical, allocatable, intent(out) :: solvent(:,:,:)
     end subroutine nu_solvent_region
 
     module subroutine clear_nu_solvent_envelope
@@ -236,9 +236,9 @@ interface
     end subroutine clear_nu_evidence_null_shell
 
     module subroutine apply_nu_solvent_clamp( labels, solvent, n_clamped )
-        integer(kind=NU_LABEL_KIND), intent(inout)         :: labels(:,:,:)
-        logical,                     intent(in)            :: solvent(:,:,:)
-        integer,                     optional, intent(out) :: n_clamped
+        integer(kind=NU_LABEL_KIND), intent(inout) :: labels(:,:,:)
+        logical,                     intent(in)    :: solvent(:,:,:)
+        integer, optional,           intent(out)   :: n_clamped
     end subroutine apply_nu_solvent_clamp
 
     module subroutine cleanup_aux_bank
@@ -307,11 +307,11 @@ interface
 
     ! In submodule: simple_nu_filter_bank.f90
     module subroutine setup_nu_dmats( vol_even, vol_odd, mskdiam, aux_resolutions, aux_even, aux_odd, fsc_res )
-        class(image), intent(in)           :: vol_even, vol_odd
-        real,         intent(in)           :: mskdiam
-        real,         intent(in)           :: aux_resolutions(:)
-        type(image),  optional, intent(in) :: aux_even(:), aux_odd(:)
-        real,         optional, intent(in) :: fsc_res !< pair FSC=0.143 resolution in A; caps the bank
+        class(image),          intent(in) :: vol_even, vol_odd
+        real,                  intent(in) :: mskdiam
+        real,                  intent(in) :: aux_resolutions(:)
+        type(image), optional, intent(in) :: aux_even(:), aux_odd(:)
+        real, optional,        intent(in) :: fsc_res !< pair FSC=0.143 resolution in A; caps the bank
     end subroutine setup_nu_dmats
 
     module subroutine setup_nu_candidate_coords( n_candidates )
@@ -331,7 +331,7 @@ interface
 
     module subroutine optimize_nu_cutoff_finds( display, density_envelope )
         type(nu_display_field), optional, intent(out) :: display
-        class(image),           optional, intent(in)  :: density_envelope
+        class(image), optional,           intent(in)  :: density_envelope
     end subroutine optimize_nu_cutoff_finds
 
     module subroutine clamp_nu_filtmap_labels( n_base )
@@ -417,25 +417,25 @@ interface
 
     ! In submodule: simple_nu_filter_stats.f90
     module subroutine pack_filtmap_lowpass_limits( lowpass_vals, mask )
-        real,    allocatable, intent(inout) :: lowpass_vals(:)
-        logical, optional, intent(in)       :: mask(:,:,:)
+        real, allocatable, intent(inout) :: lowpass_vals(:)
+        logical, optional, intent(in)    :: mask(:,:,:)
     end subroutine pack_filtmap_lowpass_limits
 
     module subroutine calc_filtmap_lowpass_stats( statvars, mask )
-        type(stats_struct), intent(out)          :: statvars
-        logical,            optional, intent(in) :: mask(:,:,:)
+        type(stats_struct), intent(out) :: statvars
+        logical, optional,  intent(in)  :: mask(:,:,:)
     end subroutine calc_filtmap_lowpass_stats
 
     module subroutine calc_filtmap_lowpass_histogram( counts, percentages, mask )
-        integer, intent(out)          :: counts(:)
-        real,    intent(out)          :: percentages(:)
-        logical, optional, intent(in) :: mask(:,:,:)
+        integer,           intent(out) :: counts(:)
+        real,              intent(out) :: percentages(:)
+        logical, optional, intent(in)  :: mask(:,:,:)
     end subroutine calc_filtmap_lowpass_histogram
 
     module real function get_nu_filtmap_finest_selected_lp( mask, min_assigned_pct, min_signal_pct, n_signal )
         logical, optional, intent(in)  :: mask(:,:,:)
-        real,    optional, intent(in)  :: min_assigned_pct
-        real,    optional, intent(in)  :: min_signal_pct
+        real, optional,    intent(in)  :: min_assigned_pct
+        real, optional,    intent(in)  :: min_signal_pct
         integer, optional, intent(out) :: n_signal
     end function get_nu_filtmap_finest_selected_lp
 
@@ -457,8 +457,8 @@ interface
     end subroutine get_nu_local_resolution_map
 
     module subroutine write_nu_local_resolution_map( fname, mask )
-        class(string), intent(in)           :: fname
-        logical,       optional, intent(in) :: mask(:,:,:)
+        class(string),     intent(in) :: fname
+        logical, optional, intent(in) :: mask(:,:,:)
     end subroutine write_nu_local_resolution_map
 
     module subroutine accumulate_nu_evidence_raw( dmat_full, icand )
@@ -468,9 +468,9 @@ interface
 
     ! In submodule: simple_nu_filter_envmask.f90
     module subroutine calc_nu_evidence_margin( margin, lp_smooth, l_relative )
-        real,    allocatable, intent(inout) :: margin(:)
-        real,    optional, intent(in)       :: lp_smooth
-        logical, optional, intent(in)       :: l_relative
+        real, allocatable, intent(inout) :: margin(:)
+        real, optional,    intent(in)    :: lp_smooth
+        logical, optional, intent(in)    :: l_relative
     end subroutine calc_nu_evidence_margin
 
     module real function nu_evidence_baseline_floor( base_full ) result( floor_val )
@@ -478,31 +478,31 @@ interface
     end function nu_evidence_baseline_floor
 
     module subroutine calc_nu_evidence_score( margin, nsigma, score, stats )
-        real,                   intent(in)                 :: margin(:)
-        real,                   intent(in)                 :: nsigma
-        real,                   allocatable, intent(inout) :: score(:)
-        type(nu_envmask_stats), intent(inout)              :: stats
+        real,                   intent(in)    :: margin(:)
+        real,                   intent(in)    :: nsigma
+        real, allocatable,      intent(inout) :: score(:)
+        type(nu_envmask_stats), intent(inout) :: stats
     end subroutine calc_nu_evidence_score
 
     module subroutine add_nu_evidence_density( vol_dens, weight, score, stats )
-        class(image),           target, intent(in)         :: vol_dens
-        real,                   intent(in)                 :: weight
-        real,                   allocatable, intent(inout) :: score(:)
-        type(nu_envmask_stats), intent(inout)              :: stats
+        class(image), target,   intent(in)    :: vol_dens
+        real,                   intent(in)    :: weight
+        real, allocatable,      intent(inout) :: score(:)
+        type(nu_envmask_stats), intent(inout) :: stats
     end subroutine add_nu_evidence_density
 
     module subroutine segment_nu_evidence( score, p, lmask, stats )
-        real,                    intent(in)                 :: score(:)
-        type(nu_envmask_params), intent(in)                 :: p
-        logical,                 allocatable, intent(inout) :: lmask(:,:,:)
-        type(nu_envmask_stats),  intent(inout)              :: stats
+        real,                    intent(in)    :: score(:)
+        type(nu_envmask_params), intent(in)    :: p
+        logical, allocatable,    intent(inout) :: lmask(:,:,:)
+        type(nu_envmask_stats),  intent(inout) :: stats
     end subroutine segment_nu_evidence
 
     module subroutine nu_evidence_envelope( p, lmask, stats, vol_dens )
-        type(nu_envmask_params), intent(in)                   :: p
-        logical,                 allocatable, intent(inout)   :: lmask(:,:,:)
-        type(nu_envmask_stats),  intent(inout)                :: stats
-        class(image),            optional, target, intent(in) :: vol_dens
+        type(nu_envmask_params),        intent(in)    :: p
+        logical, allocatable,           intent(inout) :: lmask(:,:,:)
+        type(nu_envmask_stats),         intent(inout) :: stats
+        class(image), optional, target, intent(in)    :: vol_dens
     end subroutine nu_evidence_envelope
 
     ! In submodule: simple_nu_filter_ordermask.f90
@@ -546,11 +546,11 @@ interface
     end subroutine write_nu_evidence_map
 
     module subroutine write_nu_evidence_envmask( nsigma, lp_smooth, smpd, state, fname, mask_out, l_valid )
-        real,          intent(in)              :: nsigma, lp_smooth, smpd
-        integer,       intent(in)              :: state
-        class(string), intent(in)              :: fname
-        class(image),  optional, intent(inout) :: mask_out
-        logical,       optional, intent(out)   :: l_valid
+        real,                   intent(in)    :: nsigma, lp_smooth, smpd
+        integer,                intent(in)    :: state
+        class(string),          intent(in)    :: fname
+        class(image), optional, intent(inout) :: mask_out
+        logical, optional,      intent(out)   :: l_valid
     end subroutine write_nu_evidence_envmask
 
     module subroutine print_nu_envmask_stats( stats )

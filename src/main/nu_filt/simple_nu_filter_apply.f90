@@ -8,10 +8,10 @@ contains
     !> the filtered pair of the label field: each half of the source pair (the competition pair itself, or another
     !! pair the field is applied to) Butterworth-filtered per label and scattered by the field, then the auxiliary label
     module subroutine nu_filter_vols( vol_even, vol_odd, vol_src_even, vol_src_odd )
-        class(image),       intent(out) :: vol_even, vol_odd
-        class(image),       intent(in)  :: vol_src_even, vol_src_odd
-        real(kind=c_float), pointer     :: rmat_even_out(:,:,:),  rmat_odd_out(:,:,:)
-        real(kind=c_float), pointer     :: rmat_aux_even(:,:,:), rmat_aux_odd(:,:,:)
+        class(image), intent(out) :: vol_even, vol_odd
+        class(image), intent(in)  :: vol_src_even, vol_src_odd
+        real(kind=c_float), pointer :: rmat_even_out(:,:,:),  rmat_odd_out(:,:,:)
+        real(kind=c_float), pointer :: rmat_aux_even(:,:,:), rmat_aux_odd(:,:,:)
         integer(timer_int_kind) :: t0
         integer                 :: i, j, k, imask
         if( L_BENCH_GLOB ) t0 = tic()
@@ -79,11 +79,11 @@ contains
         class(image),                intent(in)  :: vol_in
         class(image),                intent(out) :: vol_out
         integer(kind=NU_LABEL_KIND), intent(in)  :: labels(:,:,:)
-        type(image) :: vol_in_ft, vol_filt
         real(kind=c_float), pointer     :: rmat_filt(:,:,:), rmat_out(:,:,:)
         real,               allocatable :: bwfilter(:)
-        integer :: i, j, k, icut, imask, winsz
-        real    :: edge_mean
+        type(image) :: vol_in_ft, vol_filt
+        integer     :: i, j, k, icut, imask, winsz
+        real        :: edge_mean
         if( any(vol_in%get_ldim() /= ldim)       ) THROW_HARD('apply volume dimensions differ; compose_nu_labels_from_volume')
         if( abs(vol_in%get_smpd() - smpd) > TINY ) THROW_HARD('apply volume smpd differs; compose_nu_labels_from_volume')
         call vol_in_ft%copy(vol_in)

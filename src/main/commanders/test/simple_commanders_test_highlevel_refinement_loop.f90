@@ -21,11 +21,11 @@ module subroutine run_polar_refinement_loop( cline )
     use simple_type_defs,                  only: ctfparams, CTFFLAG_YES
     use simple_sigma2_state_file,          only: sigma2_state_header, sigma2_state_read_header, SIGMA2_STATE_COMMITTED
     use, intrinsic :: ieee_arithmetic,     only: ieee_is_finite
-    class(cmdline),    intent(inout) :: cline
-    integer,           parameter     :: BOX = 64, NSPACE = 128, NPTCLS = 512, NITER = 5, ROOT_SEED = 20261201
-    real,              parameter     :: SMPD = 2., MSKDIAM = 100., LP = 8., SHIFT_ERROR = 2., ANGLE_ERROR = 12.
-    integer,           parameter     :: CROPS(2) = [BOX, 44]
-    character(len=13), parameter     :: CASES(5) = [character(len=13) :: &
+    class(cmdline), intent(inout) :: cline
+    integer,           parameter :: BOX = 64, NSPACE = 128, NPTCLS = 512, NITER = 5, ROOT_SEED = 20261201
+    real,              parameter :: SMPD = 2., MSKDIAM = 100., LP = 8., SHIFT_ERROR = 2., ANGLE_ERROR = 12.
+    integer,           parameter :: CROPS(2) = [BOX, 44]
+    character(len=13), parameter :: CASES(5) = [character(len=13) :: &
         &'shifts', 'orientations', 'coupled', 'coupled_state', 'orient_state']
     ! 20 seeds, four threads, 2026-12-01 (polar_refinement_loop_isolation.md):
     ! worst shift median .11360 px, required ceiling .11920; worst rotation median
@@ -39,6 +39,10 @@ module subroutine run_polar_refinement_loop( cline )
     class(cmdline),           allocatable :: cl
     class(sp_project),        allocatable :: base, seeded
     class(refine3D_strategy), allocatable :: strategy
+    real,                     allocatable :: planted_shift(:,:), planted_euler(:,:), prev_shift(:,:)
+    real,                     allocatable :: frozen_shift(:,:), frozen_euler(:,:)
+    real,                     allocatable :: shifts(:), rotations(:), moves(:), shuffled(:), shuffled_shifts(:)
+    character(len=:),         allocatable :: tag, row
     type(commander_simulate_particles) :: simulator
     type(test_gate)                    :: gate
     type(oris)                         :: truth, views, poses
@@ -49,15 +53,11 @@ module subroutine run_polar_refinement_loop( cline )
     type(string)                       :: cwd, root, case_dir, project_file, stack_file, truth_file, mean_file, diff_file
     type(string)                       :: truth_files(1)
     type(string)                       :: sigma_path, trace_file
-    real, allocatable :: planted_shift(:,:), planted_euler(:,:), prev_shift(:,:)
-    real, allocatable :: frozen_shift(:,:), frozen_euler(:,:)
-    real, allocatable :: shifts(:), rotations(:), moves(:), shuffled(:), shuffled_shifts(:)
-    real               :: u(3), euler(3), axis(3), rot(3,3), rel(3,3), angle, score, seed_shift, seed_rot
-    real(dp)           :: perturbed(3,3)
-    integer            :: i, icase, icrop, iter, nthr, status, trace_unit, previous_generation
-    character(len=512) :: sigma_message
-    logical            :: converged, ok, frozen, fixed_shifts, found
-    character(len=:), allocatable :: tag, row
+    real                               :: u(3), euler(3), axis(3), rot(3,3), rel(3,3), angle, score, seed_shift, seed_rot
+    real(dp)                           :: perturbed(3,3)
+    integer                            :: i, icase, icrop, iter, nthr, status, trace_unit, previous_generation
+    character(len=512)                 :: sigma_message
+    logical                            :: converged, ok, frozen, fixed_shifts, found
 
     allocate(p, b, cl, base, seeded)
     nthr = 1

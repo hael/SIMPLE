@@ -68,12 +68,12 @@ contains
         ! command lines
         type(cmdline) :: cline_refine2D, cline_calc_pspec
         ! other
-        type(parameters)       :: params
-        type(sp_project)       :: spproj
-        type(gui_communicator) :: gui_comm
         class(oris), pointer     :: spproj_field
         integer,     allocatable :: seed_parent(:), seed_pops(:)
         real,        allocatable :: res05_hist(:) !< the class FRC=0.5 particle quantile at the ends of the executed stages
+        type(parameters)        :: params
+        type(sp_project)        :: spproj
+        type(gui_communicator)  :: gui_comm
         integer                 :: maxits, istage, last_iter, nptcls_eff, nstages, nsample_target_2D
         integer                 :: start_stage, stop_stage, it_pass, nhist
         integer(timer_int_kind) :: t_tot, t_phase
@@ -469,12 +469,12 @@ contains
         ! hard error is the absence of a previous clustering; everything else
         ! is repaired with a warning. Seed references are made from the labels.
         subroutine seed_from_previous_clustering
+            integer, allocatable :: cls_states(:), pops(:), clsinds(:), tmpinds(:)
             type(commander_make_cavgs_distr) :: xmake_cavgs_distr
             type(commander_make_cavgs)       :: xmake_cavgs
             type(cmdline)                    :: cline_make_cavgs
-            integer, allocatable :: cls_states(:), pops(:), clsinds(:), tmpinds(:)
-            integer :: nptcls, iptcl, icls, ncls_prev, ncls_sel, nactive, nlabelled, ndropped
-            integer :: nrej, nfloor, nunassigned
+            integer                          :: nptcls, iptcl, icls, ncls_prev, ncls_sel, nactive, nlabelled, ndropped
+            integer                          :: nrej, nfloor, nunassigned
             nptcls    = spproj_field%get_noris()
             nactive   = 0
             nlabelled = 0
@@ -552,9 +552,9 @@ contains
         ! after the final class generation, the final population
         subroutine write_seed_lineage( with_final_pops )
             logical, intent(in) :: with_final_pops
-            type(sp_project) :: lineage_proj
             integer, allocatable :: final_pops(:)
-            integer :: fnr, iseed
+            type(sp_project) :: lineage_proj
+            integer          :: fnr, iseed
             if( .not. allocated(seed_parent) ) return
             if( with_final_pops )then
                 call lineage_proj%read_segment(params%oritype, params%projfile)
@@ -576,12 +576,12 @@ contains
         ! seed references at the limit of the first probabilistic stage; the
         ! stages from PROBREFINE_STAGE on then run exactly as on an unseeded run
         subroutine execute_seed_pass
+            integer, allocatable :: nretained(:)
             type(cmdline)    :: cline_pass
             type(sp_project) :: pass_proj
             type(oris)       :: os_before, os_after
-            integer, allocatable :: nretained(:)
-            real    :: sh_before(2), sh_after(2)
-            integer :: iptcl, nptcls, n_active, n_class, n_shift, n_seed_ok, cls_b, cls_a
+            real             :: sh_before(2), sh_after(2)
+            integer          :: iptcl, nptcls, n_active, n_class, n_shift, n_seed_ok, cls_b, cls_a
             write(logfhandle,'(A)') '>>>'
             if( stage_parms(PROBREFINE_STAGE)%l_lpset )then
                 write(logfhandle,'(A,I0,A,F5.1)') '>>> SOLVE2D SEED PASS: refine=prob, all particles, iteration ',&
@@ -707,8 +707,8 @@ contains
 
         subroutine execute_refine2D( bench_phase, bench_stage )
             character(len=*), optional, intent(in) :: bench_phase
-            integer,          optional, intent(in) :: bench_stage
-            character(len=:), allocatable          :: phase_label
+            integer, optional,          intent(in) :: bench_stage
+            character(len=:), allocatable :: phase_label
             integer :: stage_label
             if( L_BENCH_GLOB )then
                 rt_calc_pspec = 0.
@@ -785,8 +785,8 @@ contains
         end subroutine execute_terminal_pass
 
         subroutine output_stats( prefix )
-            character(len=*) :: prefix
             real, allocatable :: M(:,:)
+            character(len=*) :: prefix
             allocate(M(nptcls_eff,2))
             M(:,1) = spproj_field%get_all('class', nonzero=.true.)
             M(:,2) = spproj_field%get_all('corr',  nonzero=.true.)
@@ -886,11 +886,11 @@ contains
         use simple_solve2D_chunk, only: solve2D_chunk
         class(commander_solve2D_chunks), intent(inout) :: self
         class(cmdline),                  intent(inout) :: cline
-        character(len=*),                parameter     :: DIR_PROJS             = trim(PATH_HERE)//'spprojs/'
-        integer,                         parameter     :: WAITTIME              = 5
-        integer,                         parameter     :: TARGET_NCLS_PER_CHUNK = 100
-        integer,                         allocatable   :: nptcls_per_chunk_vec(:), chunk_rec_fromto(:,:)
-        type(solve2D_chunk),             allocatable   :: chunks(:)
+        character(len=*),    parameter   :: DIR_PROJS             = trim(PATH_HERE)//'spprojs/'
+        integer,             parameter   :: WAITTIME              = 5
+        integer,             parameter   :: TARGET_NCLS_PER_CHUNK = 100
+        integer,             allocatable :: nptcls_per_chunk_vec(:), chunk_rec_fromto(:,:)
+        type(solve2D_chunk), allocatable :: chunks(:)
         type(cmdline)    :: cline_refine2D_chunk ! the chunks' solve2D command line
         type(rec_list)   :: project_list
         type(string)     :: fname
@@ -1030,14 +1030,14 @@ contains
         end subroutine flag_converged_chunks
 
         subroutine generate_chunk_projects
+            integer, allocatable :: stk_nptcls(:), stk_all_nptcls(:), active_stks(:), active_sel(:), chunks_map(:,:)
             type(sp_project)  :: spproj
             type(project_rec) :: prec
-            integer, allocatable :: stk_nptcls(:), stk_all_nptcls(:), active_stks(:), active_sel(:), chunks_map(:,:)
-            type(string) :: fname, absfname, path, projname, projfile
-            integer      :: active_count, assigned, cnt, end_active, end_limit, iactive, ichunk
-            integer      :: istk, iptcl, jptcl, kptcl, fromp, top, cfromp, ctop, n, nstks_chunk
-            integer      :: remaining_chunks, start_active, target, next_sel
-            logical      :: has_mic
+            type(string)      :: fname, absfname, path, projname, projfile
+            integer           :: active_count, assigned, cnt, end_active, end_limit, iactive, ichunk
+            integer           :: istk, iptcl, jptcl, kptcl, fromp, top, cfromp, ctop, n, nstks_chunk
+            integer           :: remaining_chunks, start_active, target, next_sel
+            logical           :: has_mic
             call simple_mkdir(DIR_PROJS)
             allocate(stk_all_nptcls(nstks), stk_nptcls(nstks), source=0)
             active_count = 0
@@ -1198,10 +1198,10 @@ contains
     subroutine init_chunk_clustering( params, cline, spproj, cline_refine2D_chunk, chunks )
         use simple_defs_environment, only: SIMPLE_STREAM_CHUNK_NTHR
         use simple_solve2D_chunk,    only: solve2D_chunk
-        class(parameters),   intent(inout)              :: params
-        class(cmdline),      intent(inout)              :: cline
-        class(sp_project),   intent(inout)              :: spproj
-        type(cmdline),       intent(inout)              :: cline_refine2D_chunk
+        class(parameters),                intent(inout) :: params
+        class(cmdline),                   intent(inout) :: cline
+        class(sp_project),                intent(inout) :: spproj
+        type(cmdline),                    intent(inout) :: cline_refine2D_chunk
         type(solve2D_chunk), allocatable, intent(inout) :: chunks(:)
         type(sp_project)      :: template ! the computing environment the chunks copy
         character(len=STDLEN) :: chunk_nthr_env

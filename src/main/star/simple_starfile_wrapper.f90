@@ -34,94 +34,94 @@ interface
 
     subroutine C_starfile_table__setIsList(this, is_list) bind(C,name="StarFileTable__setIsList")
         import
-        type(C_ptr),     value             :: this
         logical(C_bool), intent(in), value :: is_list
+        type(C_ptr), value :: this
     end subroutine C_starfile_table__setIsList
 
     subroutine C_starfile_table__setValue_double(this, EMDL_id, avalue, object_id) bind(C,name="StarFileTable__setValue_double")
         import
-        type(C_ptr),     value             :: this
         integer(C_int),  intent(in), value :: EMDL_id
         real(C_double),  intent(in), value :: avalue
         integer(C_long), intent(in), value :: object_id
+        type(C_ptr), value :: this
     end subroutine C_starfile_table__setValue_double
 
     subroutine C_starfile_table__setValue_float(this, EMDL_id, avalue, object_id) bind(C,name="StarFileTable__setValue_float")
         import
-        type(C_ptr),     value             :: this
         integer(C_int),  intent(in), value :: EMDL_id
         real(C_float),   intent(in), value :: avalue
         integer(C_long), intent(in), value :: object_id
+        type(C_ptr), value :: this
     end subroutine C_starfile_table__setValue_float
 
     subroutine C_starfile_table__setValue_int(this, EMDL_id, avalue, object_id) bind(C,name="StarFileTable__setValue_int")
         import
-        type(C_ptr),     value             :: this
         integer(C_int),  intent(in), value :: EMDL_id
         integer(C_int),  intent(in), value :: avalue
         integer(C_long), intent(in), value :: object_id
+        type(C_ptr), value :: this
     end subroutine C_starfile_table__setValue_int
 
     subroutine C_starfile_table__setValue_bool(this, EMDL_id, avalue, object_id) bind(C,name="StarFileTable__setValue_bool")
         import
-        type(C_ptr),     value             :: this
         integer(C_int),  intent(in), value :: EMDL_id
         logical(C_bool), intent(in), value :: avalue
         integer(C_long), intent(in), value :: object_id
+        type(C_ptr), value :: this
     end subroutine C_starfile_table__setValue_bool
 
     subroutine C_starfile_table__setValue_string(this, EMDL_id, avalue, object_id) bind(C,name="StarFileTable__setValue_string")
         import
-        type(C_ptr),       value             :: this
         integer(C_int),    intent(in), value :: EMDL_id
         character(C_char), intent(in)        :: avalue
         integer(C_long),   intent(in), value :: object_id
+        type(C_ptr), value :: this
     end subroutine C_starfile_table__setValue_string
 
     function   C_starfile_table__getValue_double(this, EMDL_id, avalue, object_id) result(aresult) bind(C,name="StarFileTable__getValue_double")
         import
-        type(C_ptr),     value             :: this
         integer(C_int),  intent(in), value :: EMDL_id
         real(C_double),  intent(out)       :: avalue
         integer(C_long), intent(in), value :: object_id
+        type(C_ptr), value :: this
         logical(C_bool) :: aresult
     end function C_starfile_table__getValue_double
 
     function   C_starfile_table__getValue_float(this, EMDL_id, avalue, object_id) result(aresult) bind(C,name="StarFileTable__getValue_float")
         import
-        type(C_ptr),     value             :: this
         integer(C_int),  intent(in), value :: EMDL_id
         real(C_float),   intent(out)       :: avalue
         integer(C_long), intent(in), value :: object_id
+        type(C_ptr), value :: this
         logical(C_bool) :: aresult
     end function C_starfile_table__getValue_float
 
     function   C_starfile_table__getValue_int(this, EMDL_id, avalue, object_id) result(aresult) bind(C,name="StarFileTable__getValue_int")
         import
-        type(C_ptr),     value             :: this
         integer(C_int),  intent(in), value :: EMDL_id
         integer(C_int),  intent(out)       :: avalue
         integer(C_long), intent(in), value :: object_id
+        type(C_ptr), value :: this
         logical(C_bool) :: aresult
     end function C_starfile_table__getValue_int
 
     function   C_starfile_table__getValue_bool(this, EMDL_id, avalue, object_id) result(aresult) bind(C,name="StarFileTable__getValue_bool")
         import
-        type(C_ptr),     value             :: this
         integer(C_int),  intent(in), value :: EMDL_id
         logical(C_bool), intent(out)       :: avalue
         integer(C_long), intent(in), value :: object_id
+        type(C_ptr), value :: this
         logical(C_bool) :: aresult
     end function C_starfile_table__getValue_bool
 
     subroutine C_starfile_table__getValue_string(this, EMDL_id, str, object_id, alen, aresult) bind(C,name="StarFileTable__getValue_string")
         import
-        type(C_ptr),     value             :: this
         integer(C_int),  intent(in), value :: EMDL_id
         type(C_ptr),     intent(out)       :: str
         integer(C_long), intent(in), value :: object_id
         integer(C_int),  intent(out)       :: alen
         logical(C_bool), intent(out)       :: aresult
+        type(C_ptr), value :: this
     end subroutine C_starfile_table__getValue_string
 
     subroutine C_dealloc_str(c_str) bind(C,name="dealloc_str")
@@ -136,23 +136,23 @@ interface
 
     subroutine C_starfile_table__open_ofile(this, fname, mode) bind(C,name="StarFileTable__open_ofile")
         import
-        type(C_ptr),       value             :: this
-        character(C_char), intent(in)        :: fname
-        integer(C_int),    value, intent(in) :: mode
+        character(C_char),     intent(in) :: fname
+        integer(C_int), value, intent(in) :: mode
+        type(C_ptr), value :: this
     end subroutine C_starfile_table__open_ofile
 
     subroutine C_starfile_table__write_ofile(this, ignoreheader, tableend) bind(C,name="StarFileTable__write_ofile")
         import
-        type(C_ptr),     value             :: this
         logical(C_bool), value, intent(in) :: ignoreheader, tableend
+        type(C_ptr), value :: this
     end subroutine C_starfile_table__write_ofile
 
     subroutine C_starfile_table__write_omem(this, str, partlength, ignoreheader) bind(C,name="StarFileTable__write_omem")
         import
-        type(C_ptr),     value             :: this
-        type(C_ptr),     intent(out)       :: str
-        integer(C_long), intent(out)       :: partlength
-        logical(C_bool), value, intent(in) :: ignoreheader
+        type(C_ptr),            intent(out) :: str
+        integer(C_long),        intent(out) :: partlength
+        logical(C_bool), value, intent(in)  :: ignoreheader
+        type(C_ptr), value :: this
     end subroutine C_starfile_table__write_omem
 
     subroutine C_starfile_table__close_ofile(this) bind(C,name="StarFileTable__close_ofile")
@@ -162,28 +162,28 @@ interface
 
     subroutine C_starfile_table__read(this, fname, name) bind(C,name="StarFileTable__read")
         import
-        type(C_ptr),       value      :: this
         character(C_char), intent(in) :: fname
         character(C_char), intent(in) :: name
+        type(C_ptr), value :: this
     end subroutine C_starfile_table__read
 
     subroutine C_starfile_table__setname(this, aname) bind(C, name="StarFileTable__setName")
         import
-        type(C_ptr),       value      :: this
         character(C_char), intent(in) :: aname
+        type(C_ptr), value :: this
     end subroutine C_starfile_table__setname
 
     subroutine C_starfile_table__setcomment(this, acomment) bind(C, name="StarFileTable__setComment")
         import
-        type(C_ptr),       value      :: this
         character(C_char), intent(in) :: acomment
+        type(C_ptr), value :: this
     end subroutine C_starfile_table__setcomment
 
     subroutine C_starfile_table__getcomment(this, str, alen) bind(C, name="StarFileTable__getComment")
         import
-        type(C_ptr),    value       :: this
         type(C_ptr),    intent(out) :: str
         integer(C_int), intent(out) :: alen
+        type(C_ptr), value :: this
     end subroutine C_starfile_table__getcomment
 
     function C_starfile_table__hascomment(this) result(ares) bind(C, name="StarFileTable__hasComment")
@@ -194,8 +194,8 @@ interface
 
     function C_starfile_table__hasLabel(this, EMDL_id) result(ares) bind(C, name="StarFileTable__hasLabel")
         import
-        type(C_ptr),    value             :: this
         integer(C_int), intent(in), value :: EMDL_id
+        type(C_ptr), value :: this
         logical(C_bool) :: ares
     end function C_starfile_table__haslabel
 
@@ -219,17 +219,17 @@ interface
 
     subroutine C_starfile_table__getnames_cnt(this, fname, count) bind(C, name="StarFileTable__getnames_cnt")
         import
-        type(C_ptr),       value      :: this
         character(C_char), intent(in) :: fname
+        type(C_ptr), value :: this
         integer(C_int) :: count
     end subroutine C_starfile_table__getnames_cnt
 
     subroutine C_starfile_table__getnames_nr(this, nr, str, alen) bind(C, name="StarFileTable__getnames_nr")
         import
-        type(C_ptr),    value       :: this
-        integer(C_int), value       :: nr
         type(C_ptr),    intent(out) :: str
         integer(C_int), intent(out) :: alen
+        type(C_ptr),    value :: this
+        integer(C_int), value :: nr
     end subroutine C_starfile_table__getnames_nr
 
     subroutine C_starfile_table__append(this, mdt) bind(C, name="StarFileTable__append")
@@ -267,10 +267,10 @@ contains
     end subroutine starfile_table__setIsList
 
     subroutine starfile_table__setValue_double(this, EMDL_id, avalue, object_id)
-        type(starfile_table_type), intent(inout)        :: this
-        integer(C_int),            intent(in)           :: EMDL_id
-        real(C_double),            intent(in)           :: avalue
-        integer(C_long),           optional, intent(in) :: object_id
+        type(starfile_table_type), intent(inout) :: this
+        integer(C_int),            intent(in)    :: EMDL_id
+        real(C_double),            intent(in)    :: avalue
+        integer(C_long), optional, intent(in)    :: object_id
         integer(C_long) :: object_id_here
         if( present(object_id) ) then
             object_id_here = object_id
@@ -281,10 +281,10 @@ contains
     end subroutine starfile_table__setValue_double
 
     subroutine starfile_table__setValue_float(this, EMDL_id, avalue, object_id)
-        type(starfile_table_type), intent(inout)        :: this
-        integer(C_int),            intent(in)           :: EMDL_id
-        real(C_float),             intent(in)           :: avalue
-        integer(C_long),           optional, intent(in) :: object_id
+        type(starfile_table_type), intent(inout) :: this
+        integer(C_int),            intent(in)    :: EMDL_id
+        real(C_float),             intent(in)    :: avalue
+        integer(C_long), optional, intent(in)    :: object_id
         integer(C_long) :: object_id_here
         if( present(object_id) ) then
             object_id_here = object_id
@@ -295,10 +295,10 @@ contains
     end subroutine starfile_table__setValue_float
 
     subroutine starfile_table__setValue_int(this, EMDL_id, avalue, object_id)
-        type(starfile_table_type), intent(inout)        :: this
-        integer(C_int),            intent(in)           :: EMDL_id
-        integer(C_int),            intent(in)           :: avalue
-        integer(C_long),           optional, intent(in) :: object_id
+        type(starfile_table_type), intent(inout) :: this
+        integer(C_int),            intent(in)    :: EMDL_id
+        integer(C_int),            intent(in)    :: avalue
+        integer(C_long), optional, intent(in)    :: object_id
         integer(C_long) :: object_id_here
         if( present(object_id) ) then
             object_id_here = object_id
@@ -312,8 +312,8 @@ contains
         type(starfile_table_type), intent(inout) :: this
         integer(C_int),            intent(in)    :: EMDL_id
         logical,                   intent(in)    :: avalue
+        integer(C_long), optional, intent(in)    :: object_id
         logical(C_bool) :: avalue2
-        integer(C_long), optional, intent(in) :: object_id
         integer(C_long) :: object_id_here
         if( present(object_id) ) then
             object_id_here = object_id
@@ -325,11 +325,11 @@ contains
     end subroutine starfile_table__setValue_bool
 
     subroutine starfile_table__setValue_string(this, EMDL_id, avalue, object_id)
-        type(starfile_table_type), intent(inout)        :: this
-        integer(C_int),            intent(in)           :: EMDL_id
-        character(len=*),          intent(in)           :: avalue
-        character(len=:),          allocatable          :: str
-        integer(C_long),           optional, intent(in) :: object_id
+        type(starfile_table_type), intent(inout) :: this
+        integer(C_int),            intent(in)    :: EMDL_id
+        character(len=*),          intent(in)    :: avalue
+        integer(C_long), optional, intent(in)    :: object_id
+        character(len=:), allocatable :: str
         integer(C_long) :: object_id_here
         if( present(object_id) ) then
             object_id_here = object_id
@@ -344,8 +344,8 @@ contains
         type(starfile_table_type), intent(inout) :: this
         integer(C_int),            intent(in)    :: EMDL_id
         real(C_double),            intent(out)   :: avalue
+        integer(C_long), optional, intent(in)    :: object_id
         logical(C_bool) :: aresult
-        integer(C_long), optional, intent(in) :: object_id
         integer(C_long) :: object_id_here
         if( present(object_id) ) then
             object_id_here = object_id
@@ -359,8 +359,8 @@ contains
         type(starfile_table_type), intent(inout) :: this
         integer(C_int),            intent(in)    :: EMDL_id
         real(C_float),             intent(out)   :: avalue
+        integer(C_long), optional, intent(in)    :: object_id
         logical(C_bool) :: aresult
-        integer(C_long), optional, intent(in) :: object_id
         integer(C_long) :: object_id_here
         if( present(object_id) ) then
             object_id_here = object_id
@@ -374,8 +374,8 @@ contains
         type(starfile_table_type), intent(inout) :: this
         integer(C_int),            intent(in)    :: EMDL_id
         integer(C_int),            intent(out)   :: avalue
+        integer(C_long), optional, intent(in)    :: object_id
         logical(C_bool) :: aresult
-        integer(C_long), optional, intent(in) :: object_id
         integer(C_long) :: object_id_here
         if( present(object_id) ) then
             object_id_here = object_id
@@ -389,8 +389,8 @@ contains
         type(starfile_table_type), intent(inout) :: this
         integer(C_int),            intent(in)    :: EMDL_id
         logical(C_bool),           intent(out)   :: avalue
+        integer(C_long), optional, intent(in)    :: object_id
         logical(C_bool) :: aresult
-        integer(C_long), optional, intent(in) :: object_id
         integer(C_long) :: object_id_here
         if( present(object_id) ) then
             object_id_here = object_id
@@ -401,16 +401,16 @@ contains
     end function starfile_table__getValue_bool
 
     function starfile_table__getValue_string(this, EMDL_id, str, object_id) result(aresult)
-      type(starfile_table_type), intent(inout)            :: this
-      integer(C_int),            intent(in)               :: EMDL_id
-      character(len=:),          allocatable, intent(out) :: str
-      logical     :: aresult
-      type(C_ptr) :: c_str
+      type(starfile_table_type),     intent(inout) :: this
+      integer(C_int),                intent(in)    :: EMDL_id
+      character(len=:), allocatable, intent(out)   :: str
+      integer(C_long), optional,     intent(in)    :: object_id
       character(len=1,kind=C_char), dimension(:), pointer :: f_str
+      logical         :: aresult
+      type(C_ptr)     :: c_str
       integer(c_int)  :: alen
       integer         :: i
       logical(C_bool) :: aresult2
-      integer(C_long), optional, intent(in) :: object_id
       integer(C_long) :: object_id_here
       if( present(object_id) ) then
           object_id_here = object_id
@@ -436,10 +436,10 @@ contains
     end subroutine starfile_table__clear
 
     subroutine starfile_table__open_ofile(this, fname, mode_)
-        type(starfile_table_type), intent(inout)        :: this
-        character(len=*),          intent(in)           :: fname
-        character(len=:),          allocatable          :: fname2
-        integer,                   optional, intent(in) :: mode_ ! 0: NEW, 1: APPEND
+        type(starfile_table_type), intent(inout) :: this
+        character(len=*),          intent(in)    :: fname
+        integer, optional,         intent(in)    :: mode_ ! 0: NEW, 1: APPEND
+        character(len=:), allocatable :: fname2
         integer :: mode
         if (present(mode_)) then
             mode = mode_
@@ -451,8 +451,8 @@ contains
     end subroutine starfile_table__open_ofile
 
     subroutine starfile_table__write_ofile(this, ignoreheader, tableend)
-        type(starfile_table_type), intent(inout)        :: this
-        logical,                   optional, intent(in) :: ignoreheader, tableend
+        type(starfile_table_type), intent(inout) :: this
+        logical, optional,         intent(in)    :: ignoreheader, tableend
         logical(C_bool) :: l_ignoreheader, l_tableend
         l_ignoreheader = .false.
         l_tableend     = .true.
@@ -462,11 +462,11 @@ contains
     end subroutine starfile_table__write_ofile
 
     subroutine starfile_table__write_omem(this, str, length, ignoreheader)
-        type(starfile_table_type),    intent(inout)              :: this
-        character(len=:),             allocatable, intent(inout) :: str
-        integer,                      intent(inout)              :: length
-        logical,                      optional, intent(in)       :: ignoreheader
-        character(len=1,kind=C_char), dimension(:), pointer      :: f_str
+        type(starfile_table_type),     intent(inout) :: this
+        character(len=:), allocatable, intent(inout) :: str
+        integer,                       intent(inout) :: length
+        logical, optional,             intent(in)    :: ignoreheader
+        character(len=1,kind=C_char), dimension(:), pointer :: f_str
         type(C_ptr)     :: c_str
         integer(C_long) :: partlength
         integer         :: i
@@ -499,11 +499,11 @@ contains
     end subroutine starfile_table__append
 
     subroutine starfile_table__read(this, fname, name)
-        type(starfile_table_type), intent(inout)        :: this
-        class(string),             intent(in)           :: fname
-        character(len=*),          optional, intent(in) :: name
-        character(len=:),          allocatable          :: str_fname
-        character(len=:),          allocatable          :: str_name
+        type(starfile_table_type),  intent(inout) :: this
+        class(string),              intent(in)    :: fname
+        character(len=*), optional, intent(in)    :: name
+        character(len=:), allocatable :: str_fname
+        character(len=:), allocatable :: str_name
         str_fname = fname%to_char() // C_NULL_CHAR
         if( present(name) ) then
             str_name = name // C_NULL_CHAR
@@ -516,7 +516,7 @@ contains
     subroutine starfile_table__setname(this, aname)
         type(starfile_table_type), intent(inout) :: this
         character(len=*),          intent(in)    :: aname
-        character(len=:),          allocatable   :: aname2
+        character(len=:), allocatable :: aname2
         aname2 = aname // C_NULL_CHAR
         call C_starfile_table__setname(this%object, aname2)
     end subroutine starfile_table__setname
@@ -524,16 +524,16 @@ contains
     subroutine starfile_table__setcomment(this, acomment)
         type(starfile_table_type), intent(inout) :: this
         character(len=*),          intent(in)    :: acomment
-        character(len=:),          allocatable   :: acomment2
+        character(len=:), allocatable :: acomment2
         acomment2 = acomment // C_NULL_CHAR
         call C_starfile_table__setcomment(this%object, acomment2)
     end subroutine starfile_table__setcomment
 
     subroutine starfile_table__getcomment(this, str)
-        type(starfile_table_type), intent(inout)            :: this
-        character(len=:),          allocatable, intent(out) :: str
-        type(C_ptr) :: c_str
+        type(starfile_table_type),     intent(inout) :: this
+        character(len=:), allocatable, intent(out)   :: str
         character(len=1,kind=C_char), dimension(:), pointer :: f_str
+        type(C_ptr)    :: c_str
         integer(C_int) :: alen
         integer        :: i
         call C_starfile_table__getcomment(this%object, c_str, alen)
@@ -581,16 +581,16 @@ contains
     end function starfile_table__nextobject
 
     subroutine starfile_table__getnames(this, fname, names)
-        type(starfile_table_type), intent(inout)            :: this
-        class(string),             intent(in)               :: fname
-        type(string),              allocatable, intent(out) :: names(:)
-        character(len=:),          allocatable              :: fname2, buffer
+        type(starfile_table_type), intent(inout) :: this
+        class(string),             intent(in)    :: fname
+        type(string), allocatable, intent(out)   :: names(:)
+        character(len=:),             allocatable           :: fname2, buffer
+        character(len=1,kind=C_char), dimension(:), pointer :: f_str
         integer(C_int) :: count
         integer(C_int) :: nr
         integer(C_int) :: alen
         type(C_ptr)    :: c_str
         integer        :: i
-        character(len=1,kind=C_char), dimension(:), pointer :: f_str
         ! first determine number of names
         fname2 = fname%to_char() // C_NULL_CHAR
         call C_starfile_table__getnames_cnt(this%object, fname2, count)

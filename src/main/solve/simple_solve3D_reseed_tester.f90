@@ -164,15 +164,15 @@ contains
         logical                 :: saved_flags(10), l_final_nu_mask
         real                    :: saved_update_frac, planned_lp(8)
         ! the first five rungs of the eight-stage size ladder for these masks (A)
-        real, parameter :: START_DIAMS(6) = [50., 80., 155., 160., 170., 400.]
-        real, parameter :: P1_LPS(6)      = [10.,       10.,       19.375,  20., 21.25,     30.]
-        real, parameter :: P2_LPS(6)      = [9.214286,  9.214286,  17.4375, 18., 19.071429, 26.571429]
-        real, parameter :: P3_LPS(6)      = [8.428571,  8.428571,  15.5,    16., 16.892857, 23.142857]
-        real, parameter :: P4_LPS(6)      = [7.642857,  7.642857,  13.5625, 14., 14.714286, 19.714286]
-        real, parameter :: P5_LPS(6)      = [6.857143,  6.857143,  11.625,  12., 12.535714, 16.285714]
+        real,             parameter :: START_DIAMS(6) = [50., 80., 155., 160., 170., 400.]
+        real,             parameter :: P1_LPS(6)      = [10.,       10.,       19.375,  20., 21.25,     30.]
+        real,             parameter :: P2_LPS(6)      = [9.214286,  9.214286,  17.4375, 18., 19.071429, 26.571429]
+        real,             parameter :: P3_LPS(6)      = [8.428571,  8.428571,  15.5,    16., 16.892857, 23.142857]
+        real,             parameter :: P4_LPS(6)      = [7.642857,  7.642857,  13.5625, 14., 14.714286, 19.714286]
+        real,             parameter :: P5_LPS(6)      = [6.857143,  6.857143,  11.625,  12., 12.535714, 16.285714]
+        character(len=7), parameter :: mask_modes(4)  = [character(len=7) :: 'no', 'density', 'nu', 'order']
         integer :: saved_nptcls_eff, saved_nstages, nfail0, istage, imode, i
         integer :: saved_logfhandle, log_unit
-        character(len=7), parameter :: mask_modes(4) = [character(len=7) :: 'no', 'density', 'nu', 'order']
         write(*,'(A)') 'test_gold_standard_stages'
         nfail0 = tests_failed
         call enter_fixture('solve3D_gold_standard', cwd, root)
@@ -676,14 +676,14 @@ contains
         use simple_parameters,              only: parameters
         use simple_builder,                 only: builder
         use simple_string,                  only: string
-        class(parameters), intent(in)          :: params
-        integer,           intent(in)          :: last_stage, first_stage
+        class(parameters), intent(in) :: params
+        integer,           intent(in) :: last_stage, first_stage
         integer,           parameter           :: NPTCLS = 16, NITER = 6
         class(builder),    allocatable, target :: build
         class(parameters), allocatable         :: sampling
+        integer,           allocatable         :: inds(:), expected(:)
         type(string) :: balance
-        integer, allocatable :: inds(:), expected(:)
-        integer :: istage, iter, nsamp, nround, i
+        integer      :: istage, iter, nsamp, nround, i
         write(*,'(A,2I3)') 'check_early_stage_sticky', first_stage, last_stage
         allocate(build, sampling)
         call build%spproj%os_ptcl3D%new(NPTCLS, is_ptcl=.true.)
@@ -743,17 +743,17 @@ contains
         use simple_class_sample_io,         only: write_class_samples, deallocate_class_samples
         use simple_defs_fname,              only: CLASS_SAMPLING_FILE
         use simple_oris,                    only: class_sample_sweep
-        class(parameters),  intent(in)          :: params
-        character(len=*),   intent(in)          :: mode
-        logical,            intent(in)          :: l_release
+        class(parameters), intent(in) :: params
+        character(len=*),  intent(in) :: mode
+        logical,           intent(in) :: l_release
         integer,            parameter           :: NPTCLS = 16, NITER = 3, NSTICKY = 4
         class(builder),     allocatable, target :: build
         class(parameters),  allocatable         :: sampling
         type(class_sample), allocatable         :: units(:)
+        integer,            allocatable         :: inds(:), sticky(:), best(:)
         type(string) :: projfile
-        integer, allocatable :: inds(:), sticky(:), best(:)
-        logical :: drawn(NPTCLS), l_sticky(NPTCLS), l_sticky_prev
-        integer :: istage, iter, nsamp, nits, nupdated, i
+        logical      :: drawn(NPTCLS), l_sticky(NPTCLS), l_sticky_prev
+        integer      :: istage, iter, nsamp, nits, nupdated, i
         write(*,'(A,A,L2)') 'check_sticky_release ', mode, l_release
         allocate(build, sampling)
         call build%spproj%os_ptcl3D%new(NPTCLS, is_ptcl=.true.)

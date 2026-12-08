@@ -84,15 +84,15 @@ contains
         !$ use omp_lib, only: omp_get_max_threads, omp_set_num_threads, omp_get_num_threads, &
         !$     omp_get_dynamic, omp_set_dynamic
         class(image), allocatable :: a,b,c,legacy,source
+        complex,      pointer     :: pixels(:,:,:)
+        complex,      allocatable :: original(:,:,:),first(:,:,:)
+        real,         pointer     :: real_pixels(:,:,:)
+        integer,      parameter   :: FIXED_SEED=20261124, TEST_THREADS=3
         type(rnd_key) :: key
-        complex, pointer     :: pixels(:,:,:)
-        complex, allocatable :: original(:,:,:),first(:,:,:)
-        real,    pointer     :: real_pixels(:,:,:)
-        logical :: previous_dynamic
-        integer, parameter :: FIXED_SEED=20261124, TEST_THREADS=3
-        complex :: low
-        real    :: amplitude
-        integer :: address(3),previous,actual
+        logical       :: previous_dynamic
+        complex       :: low
+        real          :: amplitude
+        integer       :: address(3),previous,actual
         write(*,'(A)') 'test_keyed_image_phase'
         previous_dynamic=.false.
         !$ previous_dynamic=omp_get_dynamic()
@@ -288,12 +288,12 @@ contains
 
     ! Copying clones the source policy; fast copies and in-place replacements keep the receiver policy.
     subroutine test_copy_and_inplace_threading()
-        integer, parameter :: COPY_DIMS(3)    = [8,6,1]
-        logical, parameter :: THREAD_MODES(2) = [.false., .true.]
-        type(image) :: threaded, serial, dest, assigned, padded, filtered, upsampled
+        integer, parameter   :: COPY_DIMS(3)    = [8,6,1]
+        logical, parameter   :: THREAD_MODES(2) = [.false., .true.]
         real,    allocatable :: input(:,:,:), output(:,:,:)
         complex, allocatable :: source_ft(:,:,:), dest_ft(:,:,:)
-        integer :: i, imode, nthr_saved
+        type(image) :: threaded, serial, dest, assigned, padded, filtered, upsampled
+        integer     :: i, imode, nthr_saved
         write(*,'(A)') 'test_copy_and_inplace_threading'
         nthr_saved = nthr_glob
         nthr_glob  = 2
@@ -398,8 +398,8 @@ contains
     !---------------- FFT round trip, Nyquist ----------------
 
     subroutine test_fft_roundtrip_and_nyquist()
-        type(image) :: img, odd
         real, allocatable :: before(:,:,:), after(:,:,:)
+        type(image) :: img, odd
         write(*,'(A)') 'test_fft_roundtrip_and_nyquist'
         call img%new([BOX,BOX,1], SMPD, wthreads=.false.)
         call odd%new([BOX-1,BOX-1,1], SMPD, wthreads=.false.)
@@ -452,12 +452,12 @@ contains
 
     ! every component 1, filtered by 1/shell: DC stays 1, shell s becomes 1/s, beyond the filter 0
     subroutine test_apply_filter()
-        integer, parameter :: B3 = 32
+        integer, parameter   :: B3 = 32
+        real,    allocatable :: filter(:)
         type(image) :: vol
-        real, allocatable :: filter(:)
-        integer :: h, k, l, sh, sz, lims(3,2), phys(3)
-        complex :: expected
-        logical :: ok
+        integer     :: h, k, l, sh, sz, lims(3,2), phys(3)
+        complex     :: expected
+        logical     :: ok
         write(*,'(A)') 'test_apply_filter'
         call vol%new([B3,B3,B3], SMPD, wthreads=.false.)
         call vol%set_ft(.true.)
@@ -670,11 +670,11 @@ contains
 
     ! a plane wave cos(2 pi K0 x / box) has its power in shell K0 only
     subroutine test_power_spectrum()
-        integer, parameter :: K0 = 5
+        integer, parameter   :: K0 = 5
+        real,    allocatable :: rmat(:,:,:)
         type(image) :: img
-        real, allocatable :: rmat(:,:,:)
-        real    :: spec(BOX/2)
-        integer :: i
+        real        :: spec(BOX/2)
+        integer     :: i
         write(*,'(A)') 'test_power_spectrum'
         call img%new([BOX,BOX,1], SMPD, wthreads=.false.)
         allocate(rmat(BOX,BOX,1))
@@ -695,10 +695,10 @@ contains
     ! the in-place and out-of-place serial Fourier shifts agree with the general image%shift; an
     ! integer shift is an exact circular shift of the pixels
     subroutine test_shifts()
-        real, parameter :: SH(2) = [2.5, -1.25]
-        type(image) :: orig, a, b, c
+        real, parameter   :: SH(2) = [2.5, -1.25]
         real, allocatable :: r0(:,:,:), ra(:,:,:), rb(:,:,:), rc(:,:,:)
-        real :: err_plus, err_minus, amax
+        type(image) :: orig, a, b, c
+        real        :: err_plus, err_minus, amax
         write(*,'(A)') 'test_shifts'
         call smooth_noise(orig, 20260925)
         r0    = orig%get_rmat()
@@ -807,9 +807,9 @@ contains
 
     ! the autocorrelation peaks at the origin, the centre pixel, and does not see a circular shift
     subroutine test_acf()
-        type(image) :: a, b
         real, allocatable :: ra(:,:,:), rb(:,:,:)
-        integer :: loc(3)
+        type(image) :: a, b
+        integer     :: loc(3)
         write(*,'(A)') 'test_acf'
         call a%new([BOX,BOX,1], SMPD, wthreads=.false.)
         call draw_square(a, 10)
@@ -830,13 +830,13 @@ contains
     ! Exact array sections are the oracle; copying integer-valued pixels needs no tolerance.
     subroutine test_flip()
         !$ use omp_lib, only: omp_get_max_threads, omp_set_num_threads
-        integer,          parameter :: NDIMS         = 5
-        integer,          parameter :: DIMS(3,NDIMS) = reshape([6,4,1, 4,6,1, 2,2,1, 2,6,1, 6,2,1], [3,NDIMS])
-        character(len=2), parameter :: MODES(8)      = ['X ', 'Y ', 'XY', 'YX', 'x ', 'y ', 'xy', 'yx']
-        type(image) :: img
+        integer,          parameter   :: NDIMS         = 5
+        integer,          parameter   :: DIMS(3,NDIMS) = reshape([6,4,1, 4,6,1, 2,2,1, 2,6,1, 6,2,1], [3,NDIMS])
+        character(len=2), parameter   :: MODES(8)      = ['X ', 'Y ', 'XY', 'YX', 'x ', 'y ', 'xy', 'yx']
         real,             allocatable :: original(:,:,:), expected(:,:,:)
         character(len=:), allocatable :: tag
-        integer :: id, imode, i, nx, ny
+        type(image) :: img
+        integer     :: id, imode, i, nx, ny
         !$ integer :: nthr_saved
         write(*,'(A)') 'test_flip'
         !$ nthr_saved = omp_get_max_threads()
@@ -871,12 +871,12 @@ contains
     !---------------- rotations, rotational average ----------------
 
     subroutine test_rotations_and_roavg()
-        integer, parameter :: C = BOX/2 + 1, RAD = 24
+        integer, parameter   :: C = BOX/2 + 1, RAD = 24
+        real,    allocatable :: r0(:,:,:), r1(:,:,:), r2(:,:,:)
         type(image) :: orig, rot, back, gau, avg, sq
-        real, allocatable :: r0(:,:,:), r1(:,:,:), r2(:,:,:)
-        real    :: err_ccw, err_cw, amax
-        integer :: i, j, r
-        logical :: sym_ok
+        real        :: err_ccw, err_cw, amax
+        integer     :: i, j, r
+        logical     :: sym_ok
         write(*,'(A)') 'test_rotations_and_roavg'
         ! a smooth image confined to a disc, so that a rotation keeps it inside the box
         call smooth_noise(orig, 20260926)
@@ -963,11 +963,11 @@ contains
 
     ! masscen reports positions relative to the centre pixel box/2+1: pixel i sits at i-1-box/2
     subroutine test_masscen()
-        integer, parameter :: B3 = 24
-        type(image) :: img, vol
+        integer, parameter   :: B3 = 24
         real,    allocatable :: rmat(:,:,:), vmat(:,:,:)
         logical, allocatable :: msk(:,:,:)
-        real :: xyz(3)
+        type(image) :: img, vol
+        real        :: xyz(3)
         write(*,'(A)') 'test_masscen'
         call img%new([BOX,BOX,1], SMPD, wthreads=.false.)
         allocate(rmat(BOX,BOX,1), source=0.)
@@ -1029,11 +1029,11 @@ contains
     ! counting), the values are the image's, and nothing of an earlier call leaks in. Before 2026-10-26 the count was
     ! one too many, so every per-atom valid_corr of detect_atoms carried one stale pixel
     subroutine test_win2arr_rad()
-        integer, parameter :: B3     = 16, C = B3/2 + 1, WINSZ = 3
-        real,    parameter :: MAXRAD = 2.5
+        integer, parameter   :: B3     = 16, C = B3/2 + 1, WINSZ = 3
+        real,    parameter   :: MAXRAD = 2.5
+        real,    allocatable :: vmat(:,:,:), pix(:)
         type(image) :: vol, img
-        real, allocatable :: vmat(:,:,:), pix(:)
-        integer :: i, j, k, npix_in, npix_out, nball, ndisc, nmismatch
+        integer     :: i, j, k, npix_in, npix_out, nball, ndisc, nmismatch
         write(*,'(A)') 'test_win2arr_rad'
         ! every voxel its own value, so a wrong pixel is seen
         allocate(vmat(B3,B3,B3))
@@ -1104,11 +1104,11 @@ contains
     ! five images through SPIDER and MRC stacks and their conversions, and a volume through both
     ! formats, come back bit for bit
     subroutine test_file_roundtrip()
-        integer, parameter :: NIMGS = 5, B3 = 32
+        integer, parameter   :: NIMGS = 5, B3 = 32
+        real,    allocatable :: ref(:,:,:), got(:,:,:)
         type(image) :: img, back, vol, vback
-        real, allocatable :: ref(:,:,:), got(:,:,:)
-        integer :: i
-        logical :: ok
+        integer     :: i
+        logical     :: ok
         write(*,'(A)') 'test_file_roundtrip'
         call img%new([BOX,BOX,1], SMPD, wthreads=.false.)
         call back%new([BOX,BOX,1], SMPD, wthreads=.false.)
@@ -1180,14 +1180,14 @@ contains
     ! The pixel values are integers below 2**24, exact in single precision and distinct per pixel
     ! and per image, so a transposition or a swapped image shows
     subroutine test_file_roundtrip_sizes()
-        integer,          parameter :: N2          = 6, N3 = 3, NSTK = 3
-        integer,          parameter :: DIMS2(2,N2) = reshape([5,5, 13,13, 42,42, 43,43, 43,17, 257,9], [2,N2])
-        integer,          parameter :: DIMS3(3,N3) = reshape([5,5,5, 13,17,5, 43,43,43], [3,N3])
-        character(len=4), parameter :: EXTS(2)     = ['.mrc', '.spi']
-        type(image) :: img, back
+        integer,          parameter   :: N2          = 6, N3 = 3, NSTK = 3
+        integer,          parameter   :: DIMS2(2,N2) = reshape([5,5, 13,13, 42,42, 43,43, 43,17, 257,9], [2,N2])
+        integer,          parameter   :: DIMS3(3,N3) = reshape([5,5,5, 13,17,5, 43,43,43], [3,N3])
+        character(len=4), parameter   :: EXTS(2)     = ['.mrc', '.spi']
         character(len=:), allocatable :: fname, tag
-        integer :: id, ie, i, ldim(3)
-        logical :: ok
+        type(image) :: img, back
+        integer     :: id, ie, i, ldim(3)
+        logical     :: ok
         write(*,'(A)') 'test_file_roundtrip_sizes'
         do ie = 1,size(EXTS)
             fname = 'tmp_image_tester_sizes'//EXTS(ie)
@@ -1246,15 +1246,15 @@ contains
     ! projections of a centred isotropic Gaussian: the threaded fproject and fproject_serial give the
     ! same plane, every orientation gives the same projection, and the projection is centred
     subroutine test_fproject()
-        integer, parameter :: B3    = 32, NORIS = 4
-        real,    parameter :: SIGMA = 3., EULS(3,NORIS) = reshape([0.,0.,0., 30.,40.,50., 123.,77.,200., 250.,160.,15.], [3,NORIS])
+        integer, parameter   :: B3    = 32, NORIS = 4
+        real,    parameter   :: SIGMA = 3., EULS(3,NORIS) = reshape([0.,0.,0., 30.,40.,50., 123.,77.,200., 250.,160.,15.], [3,NORIS])
+        real,    allocatable :: vmat(:,:,:), p0(:,:,:), p(:,:,:)
         type(image)     :: vol, plane_ser, plane_par, proj2d
         type(projector) :: vproj
         type(ori)       :: e
-        real, allocatable :: vmat(:,:,:), p0(:,:,:), p(:,:,:)
-        real    :: xyz(3), dsq
-        integer :: i, j, k, iori, c
-        logical :: same_plane
+        real            :: xyz(3), dsq
+        integer         :: i, j, k, iori, c
+        logical         :: same_plane
         write(*,'(A)') 'test_fproject'
         c = B3/2 + 1
         allocate(vmat(B3,B3,B3))
@@ -1311,11 +1311,11 @@ contains
 
     ! max_abs_padding on a planted value (set_rmat_at is not box-bounded) and, as a control, in Fourier space
     subroutine test_padding_query()
-        real, parameter :: PLANTED = -3.
-        type(image) :: img
+        real,             parameter   :: PLANTED = -3.
         character(len=:), allocatable :: tag
-        integer :: id, ldim(3), ilast
-        real    :: val
+        type(image) :: img
+        integer     :: id, ldim(3), ilast
+        real        :: val
         write(*,'(A)') 'test_padding_query'
         do id = 1,NPAD2D + NPAD3D
             ldim = pad_dims(id)
@@ -1341,10 +1341,10 @@ contains
     ! complex-to-real output undefined, so ifft (even boxes, 2D and 3D) and ifft_mask_pad_fft
     ! (for self; 2D, even and odd: it shifts the origin itself) clear it
     subroutine test_padding_after_transforms()
-        real, parameter :: MSKRAD = 20.
-        type(image) :: img, img_pd
+        real,             parameter   :: MSKRAD = 20.
         character(len=:), allocatable :: tag
-        integer :: id, ldim(3)
+        type(image) :: img, img_pd
+        integer     :: id, ldim(3)
         write(*,'(A)') 'test_padding_after_transforms'
         do id = 1,NPAD2D + NPAD3D
             ldim = pad_dims(id)
@@ -1379,11 +1379,11 @@ contains
     ! into real space without a transform: a read fills the box, and ran, gauran and gauimg write
     ! the box, of a buffer that held Fourier coefficients
     subroutine test_padding_after_entering_real_space()
-        character(len=4), parameter :: EXTS(2) = ['.mrc', '.spi']
-        type(image) :: img, back
+        character(len=4), parameter   :: EXTS(2) = ['.mrc', '.spi']
         character(len=:), allocatable :: tag, fname
         real,             allocatable :: ref(:,:,:)
-        integer :: id, ie, ldim(3)
+        type(image) :: img, back
+        integer     :: id, ie, ldim(3)
         write(*,'(A)') 'test_padding_after_entering_real_space'
         do id = 1,NPAD2D + NPAD3D
             ldim = pad_dims(id)
@@ -1433,9 +1433,9 @@ contains
     ! subtracting a constant, the mean subtraction of norm, and an image division (0/0 in the
     ! padding when the whole buffer is divided)
     subroutine test_padding_after_arithmetic()
-        type(image) :: img, img2, img3
         character(len=:), allocatable :: tag
-        integer :: id, ldim(3)
+        type(image) :: img, img2, img3
+        integer     :: id, ldim(3)
         write(*,'(A)') 'test_padding_after_arithmetic'
         do id = 1,NPAD2D + NPAD3D
             ldim = pad_dims(id)
@@ -1473,12 +1473,12 @@ contains
     ! binarize at a threshold of zero and ring with an inner radius of zero. The number of pixels
     ! of the ring is counted here by brute force over the box, with the centre n/2+1 of cendist
     subroutine test_padding_after_binary_ops()
-        real, parameter :: OUTER_RADIUS = 10., INNER_RADIUS = 0.
-        type(image) :: img, img2
+        real,             parameter   :: OUTER_RADIUS = 10., INNER_RADIUS = 0.
         character(len=:), allocatable :: tag
         real,             allocatable :: rmat(:,:,:)
-        integer :: id, ldim(3), npix, npix_expected, i, j, k
-        real    :: centre(3), d
+        type(image) :: img, img2
+        integer     :: id, ldim(3), npix, npix_expected, i, j, k
+        real        :: centre(3), d
         write(*,'(A)') 'test_padding_after_binary_ops'
         do id = 1,NPAD2D + NPAD3D
             ldim = pad_dims(id)
@@ -1523,10 +1523,10 @@ contains
 
     ! background fills: pad with a background value, and collage, which fills with 128
     subroutine test_padding_after_pad_and_collage()
-        real, parameter :: BACKGR = 5.
-        type(image) :: img, img2, img_pd, img_col
+        real,             parameter   :: BACKGR = 5.
         character(len=:), allocatable :: tag
-        integer :: id, ldim(3), ldim_pd(3)
+        type(image) :: img, img2, img_pd, img_col
+        integer     :: id, ldim(3), ldim_pd(3)
         write(*,'(A)') 'test_padding_after_pad_and_collage'
         do id = 1,NPAD2D + NPAD3D
             ldim    = pad_dims(id)
@@ -1565,12 +1565,12 @@ contains
     ! box and leaves the padding at zero, a whole-array sum over it is the sum over the box
     ! (2 x the number of pixels here, exact in single precision), and it is the image, not a copy
     subroutine test_rmat_ptr_is_box()
-        real, parameter :: FILL = 2., MARK = 7.
-        type(image) :: img
+        real,             parameter   :: FILL = 2., MARK = 7.
         real,             pointer     :: rmat(:,:,:)
         real,             allocatable :: ref(:,:,:)
         character(len=:), allocatable :: tag
-        integer :: id, ldim(3)
+        type(image) :: img
+        integer     :: id, ldim(3)
         write(*,'(A)') 'test_rmat_ptr_is_box'
         do id = 1,NPAD2D + NPAD3D
             ldim = pad_dims(id)
@@ -1608,7 +1608,7 @@ contains
     end function pad_dims
 
     function pad_tag( ldim ) result( tag )
-        integer,          intent(in)  :: ldim(3)
+        integer, intent(in) :: ldim(3)
         character(len=:), allocatable :: tag
         tag = int2str(ldim(1))//'x'//int2str(ldim(2))//'x'//int2str(ldim(3))
     end function pad_tag

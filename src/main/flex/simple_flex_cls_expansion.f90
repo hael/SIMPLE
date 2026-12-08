@@ -25,16 +25,16 @@ real(dp), parameter :: FLEX_CLS_GROUP_ALPHA = 0.5d0  !< a group's subclass total
 
 type flex_cls_model
     integer                  :: nfit   = 0, ncomp = 0, nptcls = 0
-    integer,     allocatable :: fitidx(:)   !< (nfit) indices of the fitted coefficients in the caller's arrays
+    integer, allocatable     :: fitidx(:)   !< (nfit) indices of the fitted coefficients in the caller's arrays
     complex(dp), allocatable :: mu(:)       !< (nfit) mean
     complex(dp), allocatable :: U(:,:)      !< (nfit,ncomp) basis
-    real(dp),    allocatable :: z(:,:)      !< (nptcls,ncomp) MAP latent of every member
-    real(dp),    allocatable :: prec(:,:,:) !< (ncomp,ncomp,nptcls) posterior precision
+    real(dp), allocatable    :: z(:,:)      !< (nptcls,ncomp) MAP latent of every member
+    real(dp), allocatable    :: prec(:,:,:) !< (ncomp,ncomp,nptcls) posterior precision
     integer                  :: nnuis  = 0  !< fixed nuisance columns (pose-residual tangents), fitted jointly, never placed on
     complex(dp), allocatable :: N(:,:)      !< (nfit,nnuis) orthonormalised nuisance columns
-    real(dp),    allocatable :: nu(:,:)     !< (nptcls,nnuis) nuisance coefficients of every member
-    real(dp),    allocatable :: resid(:)    !< (nptcls) weighted fit residual per coefficient (1 = noise level)
-    real(dp),    allocatable :: cpow(:)     !< (nptcls) log of the member's weighted CTF power over the fit band
+    real(dp), allocatable    :: nu(:,:)     !< (nptcls,nnuis) nuisance coefficients of every member
+    real(dp), allocatable    :: resid(:)    !< (nptcls) weighted fit residual per coefficient (1 = noise level)
+    real(dp), allocatable    :: cpow(:)     !< (nptcls) log of the member's weighted CTF power over the fit band
     logical                  :: exists = .false.
   contains
     procedure :: new  => model_new
@@ -78,19 +78,19 @@ contains
 
     !> fits mean and basis on the coefficients in fitmask; leaves every member's latent and precision in the model
     subroutine flex_cls_fit( model, y, c, w, wq, fitmask, ncomp, verbose, nuis )
-        type(flex_cls_model), intent(inout)        :: model
-        complex(sp),          intent(in)           :: y(:,:)     !< (ncoeff,nptcls) coefficients in the class frame
-        real(sp),             intent(in)           :: c(:,:)     !< (ncoeff,nptcls) CTF in the class frame
-        real(sp),             intent(in)           :: w(:,:)     !< (ncoeff,nptcls) inverse noise variance
-        real(sp),             intent(in)           :: wq(:)      !< (ncoeff) half-plane quadrature weight
-        logical,              intent(in)           :: fitmask(:) !< (ncoeff) coefficient enters the fit
-        integer,              intent(in)           :: ncomp
-        logical,              optional, intent(in) :: verbose
-        complex(sp),          optional, intent(in) :: nuis(:,:)  !< (ncoeff,nnuis) nuisance columns, fitted jointly, never placed on
-        complex(sp),          allocatable          :: yf(:,:)
-        real(sp),             allocatable          :: cf(:,:), wf(:,:), wqf(:)
-        real(dp),             allocatable          :: ea(:,:), eaa(:,:,:), zprev(:,:), ubest(:,:), zbest(:,:)
-        complex(dp),          allocatable          :: mubest(:)
+        type(flex_cls_model),  intent(inout) :: model
+        complex(sp),           intent(in)    :: y(:,:)     !< (ncoeff,nptcls) coefficients in the class frame
+        real(sp),              intent(in)    :: c(:,:)     !< (ncoeff,nptcls) CTF in the class frame
+        real(sp),              intent(in)    :: w(:,:)     !< (ncoeff,nptcls) inverse noise variance
+        real(sp),              intent(in)    :: wq(:)      !< (ncoeff) half-plane quadrature weight
+        logical,               intent(in)    :: fitmask(:) !< (ncoeff) coefficient enters the fit
+        integer,               intent(in)    :: ncomp
+        logical, optional,     intent(in)    :: verbose
+        complex(sp), optional, intent(in)    :: nuis(:,:)  !< (ncoeff,nnuis) nuisance columns, fitted jointly, never placed on
+        complex(sp), allocatable :: yf(:,:)
+        real(sp),    allocatable :: cf(:,:), wf(:,:), wqf(:)
+        real(dp),    allocatable :: ea(:,:), eaa(:,:,:), zprev(:,:), ubest(:,:), zbest(:,:)
+        complex(dp), allocatable :: mubest(:)
         real(dp) :: dz, znorm, sq, gsum, resid, resid_best
         integer  :: nptcls, ncoeff, nfit, i, j, q, it, nals, nppca, nit, nrs, irs
         logical  :: l_prior, l_verb
@@ -198,12 +198,12 @@ contains
 
     !> one member's weighted fit residual per coefficient (1 at the noise level); nuisance from row inu or nu
     function member_residual( basis, yf, cf, wf, wqf, nfit, z, inu, nu ) result( r )
-        type(flex_cls_model), intent(in)           :: basis
-        integer,              intent(in)           :: nfit, inu
-        complex(sp),          intent(in)           :: yf(nfit)
-        real(sp),             intent(in)           :: cf(nfit), wf(nfit), wqf(nfit)
-        real(dp),             intent(in)           :: z(:)
-        real(dp),             optional, intent(in) :: nu(:)
+        type(flex_cls_model), intent(in) :: basis
+        integer,              intent(in) :: nfit, inu
+        complex(sp),          intent(in) :: yf(nfit)
+        real(sp),             intent(in) :: cf(nfit), wf(nfit), wqf(nfit)
+        real(dp),             intent(in) :: z(:)
+        real(dp), optional,   intent(in) :: nu(:)
         real(dp)    :: r
         complex(dp) :: pred(nfit)
         integer     :: q
@@ -248,10 +248,10 @@ contains
     !! then per class by highest averages on pop; a class of at least minsplit members holds up to pop/minpop, any
     !! other class one. ngot < ntot when the capacities run out, ngot > ntot when ntot is below the class count.
     pure subroutine flex_cls_allocate_subclasses( pops, groups, ntot, minpop, minsplit, nsub, ngot )
-        integer,  intent(in)  :: pops(:)   !< class populations
-        integer,  intent(in)  :: groups(:) !< group label of every class (any positive integers)
-        integer,  intent(in)  :: ntot, minpop, minsplit
-        integer,  intent(out) :: nsub(size(pops)), ngot
+        integer, intent(in)  :: pops(:)   !< class populations
+        integer, intent(in)  :: groups(:) !< group label of every class (any positive integers)
+        integer, intent(in)  :: ntot, minpop, minsplit
+        integer, intent(out) :: nsub(size(pops)), ngot
         integer,  allocatable :: cap(:), gind(:), glab(:), gk(:), gcap(:), gtot(:)
         real(dp), allocatable :: gpow(:)
         real(dp) :: q, qbest
@@ -329,7 +329,7 @@ contains
         complex(dp), intent(in)  :: mu(:)     !< (ncoeff)
         integer,     intent(in)  :: hidx(:), kidx(:), box
         complex(sp), intent(out) :: nuis(:,:) !< (ncoeff,3)
-        integer,     allocatable :: lookup(:,:)
+        integer, allocatable :: lookup(:,:)
         complex(dp) :: dh, dk, mp, mm
         integer     :: ncoeff, j, hmax, kmin, kmax
         ncoeff = size(mu)
@@ -364,9 +364,9 @@ contains
 
     !> per-class noise spectrum when no canonical sigma2 is available: residual power to the CTF-weighted mean, per shell
     subroutine flex_cls_shell_noise( y, c, shell, nsh, s2 )
-        complex(sp), intent(in)  :: y(:,:)       !< (ncoeff,nptcls)
-        real(sp),    intent(in)  :: c(:,:)       !< (ncoeff,nptcls)
-        integer,     intent(in)  :: shell(:)     !< (ncoeff) shell index in 1..nsh
+        complex(sp), intent(in)  :: y(:,:)   !< (ncoeff,nptcls)
+        real(sp),    intent(in)  :: c(:,:)   !< (ncoeff,nptcls)
+        integer,     intent(in)  :: shell(:) !< (ncoeff) shell index in 1..nsh
         integer,     intent(in)  :: nsh
         real(sp),    intent(out) :: s2(nsh)
         integer,     parameter   :: CHUNK = 2048 !< coefficients per thread block
@@ -443,11 +443,11 @@ contains
     !> the CTF-corrected mean of the members, sum_i w_i c_i y_i / sum_i w_i c_i^2 per coefficient (no regularisation:
     !! the averages are filtered afterwards by the FRC of their independent halves), blockwise
     subroutine flex_cls_ctf_mean( y, c, w, avg )
-        complex(sp), intent(in)  :: y(:,:)       !< (ncoeff,nptcls)
-        real(sp),    intent(in)  :: c(:,:)       !< (ncoeff,nptcls)
-        real(sp),    intent(in)  :: w(:,:)       !< (ncoeff,nptcls)
-        complex(sp), intent(out) :: avg(:)       !< (ncoeff)
-        integer,     parameter   :: CHUNK = 2048 !< coefficients per thread block
+        complex(sp), intent(in)  :: y(:,:) !< (ncoeff,nptcls)
+        real(sp),    intent(in)  :: c(:,:) !< (ncoeff,nptcls)
+        real(sp),    intent(in)  :: w(:,:) !< (ncoeff,nptcls)
+        complex(sp), intent(out) :: avg(:) !< (ncoeff)
+        integer, parameter :: CHUNK = 2048 !< coefficients per thread block
         real(dp)    :: den, wc
         complex(dp) :: num
         integer     :: ncoeff, nptcls, i, j, ic, j0, j1
@@ -477,20 +477,20 @@ contains
     !! on all, the even and the odd members; above the fit band each shell is shrunk by 2F/(1+F), F the FRC of the
     !! half solutions, and the fitted coefficients keep the fitted basis. even: the halves (default: alternately)
     subroutine flex_cls_extend_basis( model, y, c, w, shell, uext, frc_basis, even )
-        type(flex_cls_model), intent(in)            :: model
-        complex(sp),          intent(in)            :: y(:,:)         !< (ncoeff,nptcls)
-        real(sp),             intent(in)            :: c(:,:), w(:,:) !< (ncoeff,nptcls)
-        integer,              intent(in)            :: shell(:)       !< (ncoeff)
-        complex(dp),          intent(out)           :: uext(:,:)      !< (ncoeff,ncomp)
-        real(dp),             optional, intent(out) :: frc_basis(:)   !< (nsh) even/odd FRC of the columns on every shell
-        logical,              optional, intent(in)  :: even(:)        !< (nptcls) the even half
-        integer,              allocatable           :: half(:)
-        integer,              parameter             :: CHUNK = 512
-        real(dp),             allocatable           :: cov(:,:), wsh(:), num(:), dee(:), doo(:)
-        real(dp),             allocatable           :: xm(:,:,:), exm(:,:,:), am(:,:), bre(:,:), bim(:,:), lpk(:,:,:), rre(:,:,:), rim(:,:,:)
-        complex(dp),          allocatable           :: ue(:,:), uo(:,:)
-        integer,              allocatable           :: hidx(:,:), pos(:)
-        logical,              allocatable           :: l_fit(:)
+        type(flex_cls_model), intent(in)  :: model
+        complex(sp),          intent(in)  :: y(:,:)         !< (ncoeff,nptcls)
+        real(sp),             intent(in)  :: c(:,:), w(:,:) !< (ncoeff,nptcls)
+        integer,              intent(in)  :: shell(:)       !< (ncoeff)
+        complex(dp),          intent(out) :: uext(:,:)      !< (ncoeff,ncomp)
+        real(dp), optional,   intent(out) :: frc_basis(:)   !< (nsh) even/odd FRC of the columns on every shell
+        logical, optional,    intent(in)  :: even(:)        !< (nptcls) the even half
+        integer,     allocatable :: half(:)
+        integer,     parameter   :: CHUNK = 512
+        real(dp),    allocatable :: cov(:,:), wsh(:), num(:), dee(:), doo(:)
+        real(dp),    allocatable :: xm(:,:,:), exm(:,:,:), am(:,:), bre(:,:), bim(:,:), lpk(:,:,:), rre(:,:,:), rim(:,:,:)
+        complex(dp), allocatable :: ue(:,:), uo(:,:)
+        integer,     allocatable :: hidx(:,:), pos(:)
+        logical,     allocatable :: l_fit(:)
         real(dp)    :: x(1+model%ncomp+model%nnuis), ex(1+model%ncomp+model%nnuis,1+model%ncomp+model%nnuis)
         real(dp)    :: a(1+model%ncomp+model%nnuis,1+model%ncomp+model%nnuis), cw, f
         complex(dp) :: b(1+model%ncomp+model%nnuis,3), th(1+model%ncomp+model%nnuis,3)
@@ -760,7 +760,7 @@ contains
         integer,              intent(in)    :: nfit, nptcls, ncomp
         complex(sp),          intent(in)    :: yf(nfit,nptcls)
         real(sp),             intent(in)    :: cf(nfit,nptcls), wf(nfit,nptcls), wqf(nfit)
-        real(dp),             allocatable   :: g(:,:)
+        real(dp), allocatable :: g(:,:)
         real(dp) :: u1, u2
         integer  :: i, j, q
         allocate(g(nptcls,ncomp))
@@ -835,8 +835,8 @@ contains
         real(sp),             intent(in)    :: cf(nfit,nptcls), wf(nfit,nptcls), wqf(nfit)
         logical,              intent(in)    :: l_prior
         real(dp),             intent(out)   :: ea(0:ncomp,nptcls), eaa(0:ncomp,0:ncomp,nptcls)
-        real(dp),             allocatable   :: A(:,:), S(:,:), b(:), m(:)
-        complex(dp),          allocatable   :: col(:,:), mui(:)
+        real(dp),    allocatable :: A(:,:), S(:,:), b(:), m(:)
+        complex(dp), allocatable :: col(:,:), mui(:)
         real(dp)    :: wc, cc, ridge
         complex(dp) :: res
         integer     :: i, j, q, r, nn, ntot

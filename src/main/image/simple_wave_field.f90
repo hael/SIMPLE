@@ -26,8 +26,8 @@ type :: wave_field
     ! an optional real field and its half spectrum, out of place (new with_real)
     type(c_ptr)                       :: rdata_ptr = c_null_ptr, hdata_ptr = c_null_ptr
     type(c_ptr)                       :: plan_r2c  = c_null_ptr, plan_c2r  = c_null_ptr
-    real(c_float),            pointer :: rmat(:,:) => null()  !< (n,n)
-    complex(c_float_complex), pointer :: hmat(:,:) => null()  !< (0:n/2,n), the half spectrum in FFT order along k
+    real(c_float), pointer            :: rmat(:,:) => null() !< (n,n)
+    complex(c_float_complex), pointer :: hmat(:,:) => null() !< (0:n/2,n), the half spectrum in FFT order along k
 contains
     procedure          :: new
     procedure          :: get_n
@@ -58,9 +58,9 @@ contains
 
     !> with_real adds the real field of rptr, fwd_real_crop and crop_t_real
     subroutine new( self, n, with_real )
-        class(wave_field), intent(inout)        :: self
-        integer,           intent(in)           :: n
-        logical,           optional, intent(in) :: with_real
+        class(wave_field), intent(inout) :: self
+        integer,           intent(in)    :: n
+        logical, optional, intent(in)    :: with_real
         if( n < 2 ) THROW_HARD('a wave field needs at least two points per side; new')
         call self%kill
         self%n        = n
@@ -105,15 +105,15 @@ contains
 
     !> the field's values, for the pointwise operations of its owner
     function ptr( self ) result( p )
-        class(wave_field),        intent(in) :: self
-        complex(c_float_complex), pointer    :: p(:,:)
+        class(wave_field), intent(in) :: self
+        complex(c_float_complex), pointer :: p(:,:)
         p => self%cmat
     end function ptr
 
     !> the real field, for the pointwise operations of its owner
     function rptr( self ) result( p )
         class(wave_field), intent(in) :: self
-        real(c_float),     pointer    :: p(:,:)
+        real(c_float), pointer :: p(:,:)
         p => self%rmat
     end function rptr
 

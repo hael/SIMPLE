@@ -17,8 +17,8 @@ integer, parameter :: NPROJ = 1000
 integer, parameter :: NBEST = 10
 
 type opt4openMP
-    type(opt_spec)            :: ospec              !< optimizer specification object
-    class(optimizer), pointer :: opt_obj => null()  !< optimizer object
+    type(opt_spec)            :: ospec             !< optimizer specification object
+    class(optimizer), pointer :: opt_obj => null() !< optimizer object
 end type opt4openMP
 
 type(opt4openMP), allocatable :: opt_symaxes(:)     !< parallel optimisation, symmetry axes
@@ -42,11 +42,11 @@ contains
         use simple_parameters,  only: parameters
         use simple_projector,   only: projector
         use simple_opt_factory, only: opt_factory
-        class(parameters), intent(in)           :: params
-        class(projector),  intent(in)           :: vol
-        character(len=*),  intent(in)           :: pgrp
-        real,              intent(in)           :: hp, lp
-        integer,           optional, intent(in) :: nrestarts_in
+        class(parameters), intent(in) :: params
+        class(projector),  intent(in) :: vol
+        character(len=*),  intent(in) :: pgrp
+        real,              intent(in) :: hp, lp
+        integer, optional, intent(in) :: nrestarts_in
         type(opt_factory) :: ofac
         type(ori)         :: o
         type(sym)         :: symobj
@@ -94,10 +94,10 @@ contains
 
     subroutine volpft_srch4symaxis( symaxis_best )
         class(ori), intent(inout) :: symaxis_best
-        real,       allocatable   :: rmats(:,:,:), corrs(:)
-        integer,    allocatable   :: order(:)
-        class(*),   pointer       :: fun_self => null()
-        type(ori),  target        :: dummyobject ! a dummy object for minimizer, could be any type
+        real,      allocatable :: rmats(:,:,:), corrs(:)
+        integer,   allocatable :: order(:)
+        class(*),  pointer     :: fun_self => null()
+        type(ori), target      :: dummyobject ! a dummy object for minimizer, could be any type
         type(oris) :: espace, cand_axes
         integer    :: fromto(2), ntot, iproj
         integer    :: istop, ithr, iloc
