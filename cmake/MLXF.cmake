@@ -1,0 +1,176 @@
+# cmake/MLXF.cmake
+#
+# mlx-fortran (MLX on the GPU from Fortran), built by SIMPLE's build with SIMPLE's compilers, as OpenBLAS is,
+# and linked as its installed package. Included by cmake/Dependencies.cmake when USE_MLX is ON (the default on
+# Apple silicon). Plan: doc/implementation_notes/planned/mlx_backend_polar_matching.md, decisions 9 to 12.
+#
+# The source follows mlx-fortran's main; nothing is pinned while the two repositories are developed together:
+#   - by default SIMPLE keeps its own clone in <SIMPLE_MLX_CACHE_ROOT>/src and moves it to the head of main at
+#     every configure (without a network it warns and builds the clone it has);
+#   - SIMPLE_MLXF_SOURCE_DIR names a local checkout instead, built as it is, uncommitted edits included
+#     (cmake -S . -B build -DSIMPLE_MLXF_SOURCE_DIR=$HOME/src/mlx-fortran, once per build tree).
+# The library's build tree and prefix lie in the cache, keyed by system, Fortran compiler and source, so that a
+# second build tree of SIMPLE builds nothing of it. Every make refreshes the library from its source before
+# SIMPLE's own files compile; with nothing changed that builds and installs nothing.
+#
+# mlx-c is the library's to find (mlx-fortran's cmake/Dependencies.cmake): on a Mac, Homebrew's (decision 12);
+# on Apple the library is told never to build MLX itself, so a Mac without Homebrew's mlx-c stops here with a
+# banner. On Linux, where USE_MLX is opt-in, the library builds MLX into the cache once when it finds no mlx-c.
+
+set(SIMPLE_MLXF_REPOSITORY "https://github.com/hael/mlx-fortran.git" CACHE STRING
+    "The repository whose main SIMPLE's clone of mlx-fortran follows")
+set(SIMPLE_MLXF_SOURCE_DIR "" CACHE PATH
+    "A local mlx-fortran checkout to build as it is, instead of SIMPLE's clone of main")
+set(SIMPLE_MLX_CACHE_ROOT "${CMAKE_SOURCE_DIR}/.deps/mlx" CACHE PATH
+    "Persistent cache of SIMPLE's mlx-fortran: its clone, its builds and the MLX it may build")
+
+if(USE_OPENMP_OFFLOAD)
+    message(FATAL_ERROR "USE_MLX and USE_OPENMP_OFFLOAD cannot both be ON; configure with -DUSE_MLX=OFF")
+endif()
+
+# simple_mlxf_stop(WHAT DETAIL): the configure stops, naming how to build without MLX
+function(simple_mlxf_stop what detail)
+    message(FATAL_ERROR
+        "================================================================================\n"
+        "  mlx-fortran: ${what}\n"
+        "================================================================================\n"
+        "${detail}\n"
+        "  On a Mac, MLX and mlx-c come from Homebrew:\n"
+        "    brew install mlx mlx-c\n"
+        "  Or build SIMPLE without MLX (no GPU route; everything else is unchanged):\n"
+        "    cmake -B build -DUSE_MLX=OFF\n"
+        "================================================================================\n"
+    )
+endfunction()
+
+# simple_mlxf_step(NAME COMMAND...): one step of the library's build, its output in ${_simple_mlxf_logs}/NAME.log
+function(simple_mlxf_step name)
+    execute_process(COMMAND ${ARGN} RESULT_VARIABLE _status
+        OUTPUT_FILE "${_simple_mlxf_logs}/${name}.log" ERROR_FILE "${_simple_mlxf_logs}/${name}.log")
+    if(NOT _status EQUAL 0)
+        execute_process(COMMAND tail -n 40 "${_simple_mlxf_logs}/${name}.log" OUTPUT_VARIABLE _tail ERROR_QUIET)
+        simple_mlxf_stop("the library's ${name} step failed (${_status})"
+            "  The end of ${_simple_mlxf_logs}/${name}.log:\n${_tail}")
+    endif()
+endfunction()
+
+find_package(Git QUIET)
+
+# ---- the source ----------------------------------------------------------------------------------------------
+if(SIMPLE_MLXF_SOURCE_DIR)
+    get_filename_component(_simple_mlxf_source "${SIMPLE_MLXF_SOURCE_DIR}" ABSOLUTE)
+    if(NOT EXISTS "${_simple_mlxf_source}/CMakeLists.txt")
+        simple_mlxf_stop("SIMPLE_MLXF_SOURCE_DIR holds no mlx-fortran"
+            "  ${_simple_mlxf_source} has no CMakeLists.txt.")
+    endif()
+    set(_simple_mlxf_origin "local checkout ${_simple_mlxf_source}")
+else()
+    set(_simple_mlxf_source "${SIMPLE_MLX_CACHE_ROOT}/src")
+    set(_simple_mlxf_origin "SIMPLE's clone of ${SIMPLE_MLXF_REPOSITORY} main")
+    if(NOT Git_FOUND)
+        if(EXISTS "${_simple_mlxf_source}/CMakeLists.txt")
+            message(WARNING "mlx-fortran: no git; building the clone it has (${_simple_mlxf_source})")
+        else()
+            simple_mlxf_stop("git is needed to clone it" "  No git was found and there is no clone yet.")
+        endif()
+    elseif(NOT EXISTS "${_simple_mlxf_source}/.git")
+        file(REMOVE_RECURSE "${_simple_mlxf_source}")
+        file(MAKE_DIRECTORY "${SIMPLE_MLX_CACHE_ROOT}")
+        message(STATUS "mlx-fortran: cloning ${SIMPLE_MLXF_REPOSITORY} (main) into ${_simple_mlxf_source}")
+        execute_process(
+            COMMAND "${GIT_EXECUTABLE}" clone --quiet --branch main --single-branch
+                    "${SIMPLE_MLXF_REPOSITORY}" "${_simple_mlxf_source}"
+            RESULT_VARIABLE _simple_mlxf_git_status ERROR_VARIABLE _simple_mlxf_git_err)
+        if(NOT _simple_mlxf_git_status EQUAL 0)
+            file(REMOVE_RECURSE "${_simple_mlxf_source}")
+            simple_mlxf_stop("the clone failed (no network?)" "  git: ${_simple_mlxf_git_err}")
+        endif()
+    else()
+        # the clone is SIMPLE's own and nobody edits it: it is moved to the head of main
+        execute_process(COMMAND "${GIT_EXECUTABLE}" -C "${_simple_mlxf_source}" fetch --quiet origin main
+            RESULT_VARIABLE _simple_mlxf_git_status ERROR_VARIABLE _simple_mlxf_git_err)
+        if(_simple_mlxf_git_status EQUAL 0)
+            execute_process(COMMAND "${GIT_EXECUTABLE}" -C "${_simple_mlxf_source}" checkout --quiet --detach FETCH_HEAD
+                RESULT_VARIABLE _simple_mlxf_git_status ERROR_VARIABLE _simple_mlxf_git_err)
+        endif()
+        if(NOT _simple_mlxf_git_status EQUAL 0)
+            string(STRIP "${_simple_mlxf_git_err}" _simple_mlxf_git_err)
+            message(WARNING "mlx-fortran: could not move the clone to the head of main; building the clone it has "
+                "(${_simple_mlxf_source}). git: ${_simple_mlxf_git_err}")
+        endif()
+    endif()
+endif()
+
+# ---- the library's build, in the cache -----------------------------------------------------------------------
+# one build per system, Fortran compiler (a module file is the compiler's: the package refuses another) and source
+string(MAKE_C_IDENTIFIER
+    "${CMAKE_SYSTEM_NAME}-${CMAKE_SYSTEM_PROCESSOR}-${CMAKE_Fortran_COMPILER_ID}-${CMAKE_Fortran_COMPILER_VERSION}"
+    _simple_mlxf_key)
+string(SHA1 _simple_mlxf_source_hash "${_simple_mlxf_source}")
+string(SUBSTRING "${_simple_mlxf_source_hash}" 0 10 _simple_mlxf_source_hash)
+set(_simple_mlxf_root    "${SIMPLE_MLX_CACHE_ROOT}/${_simple_mlxf_key}/${_simple_mlxf_source_hash}")
+set(_simple_mlxf_prefix  "${_simple_mlxf_root}/install")
+set(_simple_mlxf_build   "${_simple_mlxf_root}/build")
+set(_simple_mlxf_logs    "${_simple_mlxf_root}/logs")
+set(_simple_mlxf_deps    "${SIMPLE_MLX_CACHE_ROOT}/deps")
+set(_simple_mlxf_args
+    -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=OFF -DFORTLS=OFF
+    "-DMLXF_DEPS_ROOT=${_simple_mlxf_deps}"
+    "-DCMAKE_Fortran_COMPILER=${CMAKE_Fortran_COMPILER}" "-DCMAKE_C_COMPILER=${CMAKE_C_COMPILER}"
+    "-DCMAKE_INSTALL_PREFIX=${_simple_mlxf_prefix}" -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_INSTALL_MESSAGE=LAZY)
+if(APPLE)
+    # Homebrew's mlx-c (decision 12); a Mac without it stops with the banner instead of building MLX
+    list(APPEND _simple_mlxf_args -DMLXF_BUILD_MLX=OFF)
+endif()
+string(JOIN " " _simple_mlxf_recipe "source=${_simple_mlxf_source}" ${_simple_mlxf_args})
+set(_simple_mlxf_stamp "${_simple_mlxf_root}/simple-mlxf-recipe.txt")
+set(_simple_mlxf_current FALSE)
+if(EXISTS "${_simple_mlxf_stamp}")
+    file(READ "${_simple_mlxf_stamp}" _simple_mlxf_had)
+    string(STRIP "${_simple_mlxf_had}" _simple_mlxf_had)
+    if(_simple_mlxf_had STREQUAL _simple_mlxf_recipe)
+        set(_simple_mlxf_current TRUE)
+    endif()
+endif()
+if(NOT _simple_mlxf_current)
+    # another recipe (compilers, arguments): the library's build starts afresh
+    file(REMOVE_RECURSE "${_simple_mlxf_root}")
+endif()
+file(MAKE_DIRECTORY "${_simple_mlxf_logs}")
+cmake_host_system_information(RESULT _simple_mlxf_jobs QUERY NUMBER_OF_LOGICAL_CORES)
+if(NOT _simple_mlxf_jobs OR _simple_mlxf_jobs LESS 1)
+    set(_simple_mlxf_jobs 2)
+endif()
+message(STATUS "mlx-fortran: ${_simple_mlxf_origin}; building what changed into ${_simple_mlxf_prefix} "
+    "(logs: ${_simple_mlxf_logs})")
+simple_mlxf_step(configure "${CMAKE_COMMAND}" -S "${_simple_mlxf_source}" -B "${_simple_mlxf_build}"
+    ${_simple_mlxf_args})
+simple_mlxf_step(build "${CMAKE_COMMAND}" --build "${_simple_mlxf_build}" --parallel "${_simple_mlxf_jobs}")
+simple_mlxf_step(install "${CMAKE_COMMAND}" --install "${_simple_mlxf_build}" --component mlxf)
+file(WRITE "${_simple_mlxf_stamp}" "${_simple_mlxf_recipe}\n")
+
+# the package of that prefix and no other: it brings mlx-c, OpenMP and, with a CUDA MLX, what the toolkit needs
+find_package(mlxf CONFIG PATHS "${_simple_mlxf_prefix}" NO_DEFAULT_PATH)
+if(NOT mlxf_FOUND)
+    simple_mlxf_stop("no usable package in ${_simple_mlxf_prefix}" "  ${mlxf_NOT_FOUND_MESSAGE}")
+endif()
+set(SIMPLE_MLXF_STATUS "commit ${mlxf_SOURCE_COMMIT}")
+if(mlxf_SOURCE_DIRTY)
+    string(APPEND SIMPLE_MLXF_STATUS " with uncommitted edits")
+endif()
+string(APPEND SIMPLE_MLXF_STATUS ", mlx-c ${mlxf_MLXC_VERSION} (${MLXC_DIR})")
+message(STATUS "mlx-fortran: ${SIMPLE_MLXF_STATUS}")
+
+# The refresh: every make builds and installs what changed in the library's source before SIMPLE's own files
+# compile. With nothing changed no file of the prefix is touched and nothing of SIMPLE is rebuilt. The library's
+# build is a make of its own with its own jobs: handed the outer make's flags, make warns that it leaves the outer
+# job server.
+add_custom_target(simple_mlxf_refresh
+    COMMAND "${CMAKE_COMMAND}" -E env --unset=MAKEFLAGS --unset=MFLAGS --unset=MAKELEVEL
+            "${CMAKE_COMMAND}" --build "${_simple_mlxf_build}" --parallel "${_simple_mlxf_jobs}"
+    COMMAND "${CMAKE_COMMAND}" --install "${_simple_mlxf_build}" --component mlxf
+    COMMENT "mlx-fortran: refreshing from ${_simple_mlxf_source}"
+    VERBATIM)
+list(APPEND SIMPLE_DEPENDENCY_TARGETS simple_mlxf_refresh)
+list(APPEND SIMPLE_LIBRARIES mlxf::mlxf)
+add_compile_definitions(USE_MLX)

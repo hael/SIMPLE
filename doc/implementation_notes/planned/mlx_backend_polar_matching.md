@@ -11,7 +11,7 @@ session wrote in SIMPLE for it.
 Base: SIMPLE `5bc720ee1` (written as `df6812bd8`, the same commit before a rebase) with the map path's guard of a
 row without a valid distance (below; uncommitted when added on 2026-12-07); mlx-fortran `main` at `ac804e4` (the checked construction, the third visit's read; four
 commits ahead of GitHub's `main` when written, so the default clone of decision 10 has them only once they are
-pushed, and a `--mlx-source` build has them as they are). Nothing of mlx-fortran is pinned (decision 10): Phase 0
+pushed, and a build with `SIMPLE_MLXF_SOURCE_DIR` has them as they are). Nothing of mlx-fortran is pinned (decision 10): Phase 0
 records the commit the run builds from. Supersedes: none. It
 carries out the steps "Binding and memory", "Dense score in production" and "Shift screen" of
 `next_release/apple_silicon_gpu_port.md` in the form the work since has taken (the binding is a library; the
@@ -123,7 +123,7 @@ memory a part holds and the tiles its budget allows (decision 29).
 
 ## 2. Contract
 
-- **Two off-states.** With `USE_MLX=OFF` (the default) nothing of the library is fetched, compiled or linked, no
+- **Two off-states.** With `USE_MLX=OFF` (the default off Apple silicon, decision 9) nothing of the library is fetched, compiled or linked, no
   MLX name is compiled, and the glue files compile to stubs. With `USE_MLX=ON` and the key off (the default) the
   lines of today run: no library call is made (a counter proves it) and the fill's identity files are the
   base's byte for byte at one thread.
@@ -134,7 +134,7 @@ memory a part holds and the tiles its budget allows (decision 29).
 - **The seam.** Host files import no MLX name and do not test `USE_MLX`. Only glue submodules `<unit>_mlx.f90`
   test it: their body under `#ifdef USE_MLX`, stubs under `#else` that report `built without MLX`. Device modules
   are compiled only with `USE_MLX=ON`. A class holds its device state in one allocatable component of the
-  abstract type `device_work`, made in `new`, released in `kill`; a guarded call is
+  abstract type `gpu_workspace` (decision 17), made in `new`, released in `kill`; a guarded call is
   `if( self%l_mlx ) call <name>_mlx(self, ...)`.
 - **One submitting thread.** Library calls are made by one thread outside every OpenMP parallel region.
 - **One GPU state a part process.** A part's references stay on the GPU across the calls of an iteration, and a
@@ -151,7 +151,8 @@ memory a part holds and the tiles its budget allows (decision 29).
 - **Memory by budget.** A part's tiles and MLX's cache are sized from the part's share of the device, never from a
   constant chosen on unified memory (decision 29).
 - **BLAS.** Every BLAS and LAPACK call SIMPLE makes still reaches the bundled OpenBLAS (decision 13).
-- **No default changes** before a real-data read: `USE_MLX` stays OFF and the key stays off.
+- **No default route changes** before a real-data read: the key stays off. `USE_MLX` is ON by default on Apple
+  silicon (decision 9, ruled 2026-12-07), which builds and links the library and changes no route.
 
 ## 3. Decisions and rulings
 
@@ -186,18 +187,22 @@ Ruled:
 
 Recommended and open to the read, except where marked ruled:
 
-9. **The option.** `option(USE_MLX "..." OFF)` in `CMakeLists.txt`, with no detection: a build never becomes an
-   MLX build because a library was found. With it on, `add_compile_definitions(USE_MLX)` (global, as `USE_GTK`
-   is; the compile-time policy allows no per-file option). A failure to fetch or build stops the configure with
-   a banner that names `-DUSE_MLX=OFF`. All nine `compile_*.sh` take `--with-mlx` and `--mlx-source=<dir>`
-   (decision 10). `USE_MLX` and
-   `USE_OPENMP_OFFLOAD` together are refused at configure until someone needs both.
+9. **The option: ON by default on Apple silicon, no script flags. Ruled** (2026-12-07, Hans, asked why the
+   library could not be pulled in at every compile as OpenBLAS is: "Yes, go ahead" to ON by default on Apple
+   silicon, opt-in elsewhere, no new flag in any `compile_*.sh`). `option(USE_MLX ...)` in `CMakeLists.txt`,
+   defaulting to ON on Apple silicon and OFF elsewhere by the platform alone, never because a library was found.
+   With it on, `add_compile_definitions(USE_MLX)` (global, as `USE_GTK` is; the compile-time policy allows no
+   per-file option). A failure to fetch or build, a Mac without Homebrew's mlx-c included, stops the configure
+   with a banner that names `brew install mlx mlx-c` and `-DUSE_MLX=OFF`. Linux turns it on with
+   `-DUSE_MLX=ON` once the build there is proven inside SIMPLE (decision 26). `USE_MLX` and
+   `USE_OPENMP_OFFLOAD` together are refused at configure until someone needs both. The recipe is
+   `cmake/MLXF.cmake`, included by `cmake/Dependencies.cmake`.
 10. **The source follows mlx-fortran's `main`; nothing is pinned. Ruled** (2026-12-06, Hans: "The important
     thing is not to pin it to any particular commit because there will be a lot of back-and-forth development
     between mlxf and SIMPLE"; then, of the two ways to follow it, "Follow main, local override"). With nothing
     named the build clones `https://github.com/hael/mlx-fortran` into `.deps/mlx/src` and takes the head of
-    `main` each time a compile script runs from scratch; without a network it warns and builds the clone it
-    has. `--mlx-source=<dir>` (the cache variable `SIMPLE_MLXF_SOURCE_DIR`) builds a local checkout as it is,
+    `main` at every configure; without a network it warns and builds the clone it has. The cache variable
+    `SIMPLE_MLXF_SOURCE_DIR`, set once on a build tree (no script flag, decision 9), builds a local checkout as it is,
     uncommitted edits included. Every `make`, and so `recompile.sh`, refreshes the library from its source
     before SIMPLE's own files compile: the library's incremental build and install, which does nothing when
     no source changed. No hash is pinned: the configure, each part's log and the BENCH record name the commit
@@ -225,8 +230,10 @@ Recommended and open to the read, except where marked ruled:
     Xcode Metal toolchain is needed, and the numbers of mlx-fortran, all measured on Homebrew's MLX 0.32.4,
     carry over. This is not SIMPLE's rule for BLAS, and the policy page of Phase 5 says what follows from it: a
     `brew upgrade` changes the library under SIMPLE, mlx-fortran then stops at its first call with a message
-    that asks for a rebuild, and SIMPLE is rebuilt with `--with-mlx`.
-13. **The BLAS exception and its check.** `doc/policies/blas_policy.md` gains the exception: `libmlx` brings the
+    that asks for a rebuild, and SIMPLE is rebuilt.
+13. **The BLAS exception and its check; the check waits for Linux. Ruled** (2026-12-07, with decision 9: the
+    check is left until MLX is turned on on Linux; on macOS each library's symbols are bound in its own
+    namespace, so `libmlx`'s calls cannot reach SIMPLE's OpenBLAS nor SIMPLE's reach Accelerate). `doc/policies/blas_policy.md` gains the exception: `libmlx` brings the
     BLAS it was built with (Accelerate on macOS); SIMPLE's code never calls it, and the rules for SIMPLE's own
     calls are unchanged. A new check in the fast gate, run on a `USE_MLX=ON` build, proves that the BLAS and
     LAPACK symbols SIMPLE's executables use are their own (the bundled archive's), with a planted violation
@@ -250,10 +257,29 @@ Recommended and open to the read, except where marked ruled:
     `use mlxf` appear only in glue files and `mlx/` folders; every glue file has both branches; device modules
     are imported only by glue files. The library's installed checker of handle lifetimes
     (`share/mlxf/check_consumer.py`) is run on the glue and device files by the same gate in an ON build.
-17. **Two host modules.** `simple_device_work` (the abstract type with the deferred `kill`) and
-    `simple_mlx_backend` with its glue: whether the build has MLX and a GPU is visible, the runtime's
-    description for the log, the count of library calls, MLX's peak memory, and the counters of the bytes sent
-    and fetched by kind.
+    **The general controllers' folder `src/main/mlx/`. Ruled** (2026-12-07, Hans: "I thought we were going to
+    make an mlx folder in the src/main area with an *inf file etc. where we keep the general controllers").
+    `src/main/mlx/` (its `mlx.inf`) holds the host modules every class with a GPU route uses (decision 17) and
+    their glue. It is not a device folder: it compiles in both builds, its glue to stubs without `USE_MLX`, so
+    the `USE_MLX=OFF` filter leaves out the classes' folders `src/main/<class>/mlx/` and never `src/main/mlx/`.
+17. **The GPU domain's classes,** in `src/main/mlx/`, **named for what they are. Ruled** (2026-12-07, Hans: of
+    `simple_mlx_backend` and its glue `simple_mlx_backend_mlx`, "It says nothing about what these modules do";
+    then "We should create a neat domain-driven design", and "Yes, go ahead" to the model below). No module is
+    named after the library or "the backend". Each concept is one encapsulated class in a module of its name
+    (private components, `new` and `kill`, type-bound behaviour, getters only for what callers read); no public
+    name mentions MLX; a class's glue submodule `<unit>_mlx` (decision 16) is the only code that speaks
+    mlx-fortran and turns its answers into the class's own terms; commanders and strategies use the classes, the
+    classes their glue, the glue the library, and never the other way.
+
+    | Concept | Module, type | What it answers for | Phase |
+    | --- | --- | --- | --- |
+    | the device | `simple_gpu_device`, `gpu_device` | what the node's GPU is (backend, name, architecture, memory, largest buffer, working set), whether this process can use it (`gpu_usable`'s four checked calls), its description for a log | 1 (written) |
+    | the route | `simple_compute_route`, `compute_route` | CPU or GPU from the key (decision 15), the build and the device, with the reason; every step with two routes asks it and logs its name (decision 22) | 2 |
+    | the budget | `simple_gpu_budget`, `gpu_budget` | a part's share of the device's memory, and from it the tiles and the cap of MLX's cache (decision 29) | 2 |
+    | the traffic | `simple_gpu_traffic`, `gpu_traffic` | the count of library calls, the bytes sent and fetched by kind, MLX's peak memory, for the BENCH records | 2, 3, 4 |
+    | the workspace | `simple_gpu_workspace`, abstract `gpu_workspace` | the base of a class's state on the device, with the deferred `kill`; the concrete ones live with their class (`src/main/pftc/mlx/`) | 2 |
+
+    The node's processor is not of this domain: it stays `get_cpu_info` of `simple_syslib`.
 18. **Transcription.** The glue, the device modules, the kernel sources and the tests come from
     `src/test/toys/polar/` of the mlx-fortran commit Phase 0 records, under SIMPLE's names and rules:
     `mlxf_toy_polarft_core_mlx`, `_memo_mlx`, `_block_mlx`, `_shiftmap_mlx`; `mlxf_toy_polarft_workspace` with
@@ -320,7 +346,7 @@ Recommended and open to the read, except where marked ruled:
 27. **The patch's bar** (Phase 6): kept only if the table step's elapsed time on real data is at least 1.30
     times shorter than with the screen alone (*derived* from mlx-fortran's rule for a second form; frozen now).
 28. **Release 4. Ruled** (2026-12-06, Hans: "Phase by phase, after each read"). Master takes each phase once the
-    maintainer has read and committed it. With `USE_MLX` off by default, and both off-states gated, a release
+    maintainer has read and committed it. With the key off by default (and `USE_MLX` off except on Apple silicon), and both off-states gated, a release
     cut at any point is a CPU release that behaves as today.
 29. **A part's device budget sizes its tiles and caps MLX's cache; SIMPLE's calculator owns the budget. Owner
     ruled** (Hans, 2026-12-07, at mlx-fortran's third
@@ -351,9 +377,9 @@ Recommended and open to the read, except where marked ruled:
     the library grows only with a demonstrated need. Not taken: a procedure in mlx-fortran that returns a
     process's share of a device. A library call the budget turns out to lack is written under "For mlx-fortran".
 
-Defaults taken without a question: the names `USE_MLX`, `--with-mlx`, `--mlx-source`,
+Defaults taken without a question: the names `USE_MLX`,
 `SIMPLE_MLXF_SOURCE_DIR`, `.deps/mlx`, the repository's address and its branch `main`, the key's spelling `mlx`
-and its three values, `simple_device_work`, `simple_mlx_backend`,
+and its three values,
 `src/main/pftc/mlx/`, `scripts/check_mlx_seam.py`, `scripts/check_blas_binding.py`; the benchmark suite `mlx`;
 the testers' names; the BENCH lines' wording; decision 29's split of a budget (half for a tile's arrays).
 
@@ -484,20 +510,20 @@ records it as open).
   Exit: the commits built from recorded (SIMPLE's, mlx-fortran's), with MLX's and mlx-c's versions and the
   compilers; the before-profile and its control written; both sets' base runs count shift maps.
 - **Phase 1, the build.** Decisions 9 to 14: the option, the clone that follows `main` and the local source,
-  the configure-time build, the refresh at each `make`, the two flags of the nine scripts, the summary's line,
+  the configure-time build, the refresh at each `make`, the summary's line,
   the source filter (nothing to filter yet), the BLAS exception and its check, the run path.
   Exit: with the option off, a build from scratch leaves no `.deps/mlx`, and `otool -L` of
   `simple_private_exec` names no `libmlx`; with it on, the library is built once with SIMPLE's compilers and
   found in its prefix alone, `otool -L` names Homebrew's `libmlxc`, and a second build tree builds nothing of
-  the library; the configure names the commit built and the mlx-c taken; with `--mlx-source`, `recompile.sh`
+  the library; the configure names the commit built and the mlx-c taken; with `SIMPLE_MLXF_SOURCE_DIR`, `recompile.sh`
   after an edit of one library source rebuilds the library and what depends on it in SIMPLE, and after no edit
   rebuilds nothing; without a network a clone that exists is built with a warning, and with neither the
   configure stops with the banner; the BLAS check passes on the ON build and fails on its plant; an installed
   prefix runs with the build tree moved aside; the library's configure, build and install times recorded.
 - **Phase 2, the key and the calculator's device state.** The key with its three values through the chain
   (`simple_parameters.f90`, the parse, the consistency check, the UI of `refine3D` and `solve3D`); how
-  `solve3D`'s key reaches its stages and the parts' scripts, checked; decision 21's line. The two host modules
-  and the backend's glue, with the part's look at its node (`gpu_usable`'s four checked calls, decision 22): the
+  `solve3D`'s key reaches its stages and the parts' scripts, checked; decision 21's line. The host modules
+  of decision 17 and their glue, with the part's look at its node (`gpu_usable`'s four checked calls, decision 22): the
   route as a function of the key, the build and whether a GPU is usable; decision 29's budget, logged. In
   `polarft_calc`: the component, `l_mlx`, guarded calls in `new`, `kill` and `memoize_refs` (the resident
   reference tiles, uploaded with `mlx_from_checked`; a refusal under `mlx=auto` gives the CPU route, under `yes`
@@ -537,12 +563,11 @@ records it as open).
 
 | File | What | Phases |
 | --- | --- | --- |
-| `CMakeLists.txt` | the option, the summary's line, the refusal with offload | 1 |
-| `cmake/Dependencies.cmake` | the clone or the local source, the configure-time build, the refresh at each `make`, the package, the banners | 1 |
+| `CMakeLists.txt` | the option, the summary's line | 1 |
+| `cmake/MLXF.cmake` (new), `cmake/Dependencies.cmake` | the clone or the local source, the configure-time build, the refresh at each `make`, the package, the banners, the refusal with offload | 1 |
 | `cmake/CompilerConfig.cmake` | the run path, if needed | 1 |
-| `src/CMakeLists.txt` | the `mlx/` folders left out with the option off | 1, 2 |
+| `src/CMakeLists.txt` | the classes' `mlx/` folders left out with the option off (not `src/main/mlx/`) | 1, 2 |
 | `production/CMakeLists.txt` | the CTest entry `mlx` and the budget (decision 23) | 2 |
-| `compile_*.sh` (the nine) | `--with-mlx`, `--mlx-source=<dir>` | 1 |
 | `scripts/run_fast_gate.sh` | the two new checks | 1, 2 |
 | `scripts/check_blas_binding.py` | new: decision 13's check | 1 |
 | `scripts/check_mlx_seam.py` | new: decision 16's check | 2 |
@@ -551,9 +576,16 @@ records it as open).
 | `src/main/ui/simple_ui_params_common.f90`, `src/main/ui/simple/simple_ui_refine3D.f90`, `simple_ui_solve3D.f90` | the key's UI | 2 |
 | `scripts/simple_args_generator.pl` | the accepted keys, if needed | 2 |
 | `src/utils/qsys/simple_qsys_ctrl.f90` | decision 21's line | 2 |
-| `src/main/simple_device_work.f90` | new: the abstract device state | 2 |
-| `src/main/simple_mlx_backend.f90`, `simple_mlx_backend_mlx.f90` | new: the backend's inquiries and counters, and their glue | 2, 3, 4 |
-| `src/main/simple_mlx_backend_tester.f90` | new: its tester | 2 |
+| `src/main/mlx/mlx.inf` | new: the general controllers' folder (decision 16) | 1 |
+| `src/main/mlx/simple_gpu_device.f90`, `simple_gpu_device_mlx.f90` | new: the device and its glue (decision 17); used by `info_machine` in 1 and by a part's look at its node in 2 | 1, 2 |
+| `src/main/mlx/simple_compute_route.f90` | new: the route (decision 17) | 2 |
+| `src/main/mlx/simple_gpu_budget.f90`, `simple_gpu_budget_mlx.f90` | new: the budget and its glue (decisions 17 and 29) | 2 |
+| `src/main/mlx/simple_gpu_traffic.f90`, `simple_gpu_traffic_mlx.f90` | new: the traffic and its glue (decision 17) | 2, 3, 4 |
+| `src/main/mlx/simple_gpu_workspace.f90` | new: the abstract workspace (decision 17) | 2 |
+| `src/utils/text/simple_string_utils.f90` | `bytes2str`, a byte count in GiB for the logs | 1 |
+| `src/fileio/simple_posix.c`, `src/fileio/simple_syslib.f90` | the node's processor (`simple_cpu_info`, `get_cpu_info`) for `info_machine` | 1 |
+| `src/main/ui/simple/simple_ui_print.f90`, `src/main/exec/simple_exec_print.f90`, `src/main/commanders/simple/simple_commanders_checks.f90` | the program `info_machine` | 1 |
+| `src/main/mlx/simple_compute_route_tester.f90`, `simple_gpu_traffic_tester.f90` | new: the testers of the route's table and of the counters | 2 |
 | `src/main/pftc/simple_polarft_calc.f90` | the component, `l_mlx`, the MLX interface block | 2, 3, 4, 6 |
 | `src/main/pftc/simple_polarft_core.f90`, `simple_polarft_memo.f90` | guarded calls | 2 |
 | `src/main/pftc/simple_polarft_block.f90` | guarded calls | 3 |
@@ -579,3 +611,45 @@ records it as open).
 ## Progress
 
 (one entry per phase, written by the run)
+
+- 2026-12-07, Phase 1 in part, run interactively on the M5 Ultra at Hans's word ("get mlx-fortran compiling
+  jointly with SIMPLE and then implement an info_machine query"): decisions 9 and 13 ruled as written there; the
+  option, the clone of `main` and the local source, the configure-time build, the refresh at each `make`, the
+  package and the summary's line in `cmake/MLXF.cmake`. Brought forward from Phase 2: the glue's GPU inquiries
+  and `gpu_usable` in the class `gpu_device` (decision 17's model), used by the new program `simple_exec prg=info_machine`, which prints
+  the node's processor (model, packages, cores, core types, memory, OpenMP) and its GPU (backend, device, memory,
+  largest buffer, working set, whether this process can use it); the module and its glue in the new folder
+  `src/main/mlx/` (decision 16's ruling of the same day). A program without inputs now runs from `prg=`
+  alone (`ui_program%takes_no_inputs`, `simple_cmdline`). Checked on the M5 at SIMPLE `9c9a2b583` plus these
+  edits, mlx-fortran `c7f3058` (Homebrew's MLX 0.32.4, mlx-c 0.8.0, gfortran 16.2.0): the ON build (the clone,
+  configured in 6 s, SIMPLE rebuilt in 66 s) links `libmlxc`, `info_machine` reports Metal, `applegpu_g17d`,
+  96.0 GiB, usable with custom kernels, and a second `make` builds and installs nothing; an OFF build links
+  nothing of MLX and reports "built without MLX"; a tree with `SIMPLE_MLXF_SOURCE_DIR=~/src/mlx-fortran`
+  builds the checkout as it is and leaves it clean; the fast gate passes on the ON and the OFF build. Not done:
+  the seam check (decision 16), the run path's proof from a moved build tree (decision 14), the no-network
+  case, the BLAS check (decision 13, waits for Linux), Debug builds.
+- 2026-12-07, the OFF build on Linux, by Hans on dell2 (x86, gfortran 15.2.0, CMake 4.2.3) from a copy of the
+  working tree: it compiles and installs, and `info_machine` prints the processor from `/proc/cpuinfo` (Intel
+  Core Ultra 7 366H, 1 package, 16 physical and 16 logical cores, 61.1 GiB) and "built without MLX". Linux
+  reports no core types, although this processor has three kinds. Not run there: `-DUSE_MLX=ON` (decision 26).
+
+### The first check on a Blackwell host (not run)
+
+Part of decision 26's list, with SIMPLE as the parent: the ON build with a CUDA MLX and `info_machine` on the
+card. From a checkout of SIMPLE at the commit that holds this entry, in the shell mlx-fortran's sessions use
+there (the toolkit and cuDNN as its `scripts/cuda_session.sh` finds them):
+
+1. Configure a tree of its own; Linux is opt-in. The library's configure is the first step that can fail: its
+   banner shows the end of the log under `.deps/mlx/<key>/<source>/logs/`.
+   - Reusing the CUDA MLX that mlx-fortran's checkout built there (seconds):
+     `MLXC_ROOT=<mlx-fortran>/.deps/install-cuda cmake -S . -B build_mlx -DUSE_MLX=ON -DFORTLS=OFF`
+   - Or letting the library build its own into `.deps/mlx/deps` (about ten minutes, once):
+     `cmake -S . -B build_mlx -DUSE_MLX=ON -DFORTLS=OFF`
+2. `make -C build_mlx -j<n>`, then `scripts/run_fast_gate.sh build_mlx`.
+3. `build_mlx/production/simple_exec prg=info_machine`. Expected: GPU support yes; backend CUDA; one device
+   or more with its name and memory; usable yes, custom kernels included. The keys `max_buffer_length` and
+   `max_recommended_working_set_size` are Metal's; on CUDA they may read "unknown".
+4. To record: the configure's line of the commit built and the mlx-c taken; `info_machine`'s output; `ldd` of
+   `simple_exec` for `libmlx`, the toolkit's libraries and any BLAS or LAPACK that is not SIMPLE's own archive
+   (decision 13); whether the fast gate passes; and, on a node without NVIDIA's driver, whether the same binary
+   starts and `info_machine` says the GPU is not usable instead of stopping (decision 15).

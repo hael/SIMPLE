@@ -114,6 +114,7 @@ type :: ui_program
     procedure          :: get_required_keys
     procedure          :: requires_sp_project
     procedure          :: has_input
+    procedure          :: takes_no_inputs
     procedure          :: accepts
     procedure, private :: kill
 end type ui_program
@@ -736,6 +737,15 @@ contains
                &list_has_key(self%filt_ctrls, key) .or. list_has_key(self%mask_ctrls, key) .or. &
                &list_has_key(self%comp_ctrls, key)
     end function has_input
+
+    !> the program declares no input in any section: prg= alone runs it
+    logical function takes_no_inputs( self )
+        class(ui_program), intent(in) :: self
+        takes_no_inputs = self%img_ios%is_empty()    .and. self%file_ios%is_empty()   .and. &
+                         &self%parm_ios%is_empty()   .and. self%srch_ctrls%is_empty() .and. &
+                         &self%filt_ctrls%is_empty() .and. self%mask_ctrls%is_empty() .and. &
+                         &self%comp_ctrls%is_empty()
+    end function takes_no_inputs
 
     !> the program accepts key on its command line: a declared input or an
     !! execution-environment key (UI_ENVIRONMENT_KEYS)

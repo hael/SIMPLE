@@ -507,6 +507,19 @@ contains
         if( intg < 0_8 ) str = '-'//str
     end function int2str_sep
 
+    !> a byte count in GiB with one decimal (96.0 GiB); 'unknown' for a negative count, the queries' "not known"
+    function bytes2str( nbytes ) result( str )
+        integer(kind=8), intent(in) :: nbytes
+        character(len=:), allocatable :: str
+        character(len=32) :: buf
+        if( nbytes < 0_8 )then
+            str = 'unknown'
+        else
+            write(buf,'(F0.1)') real(nbytes, dp) / 1024._dp**3
+            str = trim(buf)//' GiB'
+        endif
+    end function bytes2str
+
     !> a real with nsig significant digits as Python's '%.<nsig>g': fixed notation for decimal exponents
     !! -4 .. nsig-1, else e-notation, trailing zeros dropped (8.5, 0.00123, 2.5e+05)
     function real2str_sig( rval, nsig ) result( str )

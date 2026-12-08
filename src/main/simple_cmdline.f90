@@ -151,7 +151,7 @@ contains
             call ptr2prg%print_cmdline()
             stop
         endif
-        if( self%argcnt == 1 .and. executable%to_char() /= 'simple_test_exec' )then
+        if( self%argcnt == 1 .and. executable%to_char() /= 'simple_test_exec' .and. .not. ptr2prg%takes_no_inputs() )then
             call ptr2prg%print_cmdline()
             stop
         endif

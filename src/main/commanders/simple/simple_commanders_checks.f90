@@ -34,6 +34,11 @@ type, extends(commander_base) :: commander_info_stktab
    procedure :: execute      => exec_info_stktab
 end type commander_info_stktab
 
+type, extends(commander_base) :: commander_info_machine
+ contains
+   procedure :: execute      => exec_info_machine
+end type commander_info_machine
+
 contains
 
     !> for checking the image dimensions of MRC and SPIDER stacks and volumes
@@ -203,5 +208,68 @@ contains
         write(logfhandle,*) 'box size       : ', params%box
         call simple_end('**** SIMPLE_INFO_STKTAB NORMAL STOP ****')
     end subroutine exec_info_stktab
+
+    !> for printing the node's CPU and GPU configuration
+    subroutine exec_info_machine( self, cline )
+        use simple_syslib,       only: get_cpu_info, get_node_mem_total_bytes
+        use simple_string_utils, only: bytes2str
+        use simple_gpu_device,   only: gpu_device
+        !$ use omp_lib,          only: omp_get_num_procs, omp_get_max_threads
+        class(commander_info_machine), intent(inout) :: self
+        class(cmdline),                intent(inout) :: cline
+        character(len=*), parameter   :: FMT = '(4x,a,t32,": ",a)'
+        type(string),     allocatable :: level_names(:), labels(:), values(:)
+        integer,          allocatable :: level_cores(:)
+        character(len=:), allocatable :: model
+        type(gpu_device) :: gpu
+        integer          :: nlogical, nphysical, npackages, i, nprocs, nthr
+        call get_cpu_info(model, nlogical, nphysical, npackages, level_names, level_cores)
+        nprocs = 1
+        nthr   = 1
+        !$ nprocs = omp_get_num_procs()
+        !$ nthr   = omp_get_max_threads()
+        write(logfhandle,'(a)') '>>> CPU'
+        write(logfhandle,FMT) 'model',             known(model)
+        write(logfhandle,FMT) 'packages',          count_str(npackages)
+        write(logfhandle,FMT) 'physical cores',    count_str(nphysical)
+        write(logfhandle,FMT) 'logical cores',     count_str(nlogical)
+        do i = 1, size(level_names)
+            write(logfhandle,FMT) known(level_names(i)%to_char())//' cores', count_str(level_cores(i))
+        end do
+        write(logfhandle,FMT) 'memory',            bytes2str(get_node_mem_total_bytes())
+        write(logfhandle,FMT) 'OpenMP processors', int2str(nprocs)
+        write(logfhandle,FMT) 'OpenMP threads',    int2str(nthr)
+        write(logfhandle,'(a)') '>>> GPU'
+        call gpu%new
+        call gpu%describe(labels, values)
+        do i = 1, size(labels)
+            write(logfhandle,FMT) labels(i)%to_char(), values(i)%to_char()
+        end do
+        call gpu%kill
+        call simple_end('**** SIMPLE_INFO_MACHINE NORMAL STOP ****', print_simple=.false.)
+
+    contains
+
+        function known( str ) result( out )
+            character(len=*), intent(in)  :: str
+            character(len=:), allocatable :: out
+            if( len_trim(str) > 0 )then
+                out = trim(str)
+            else
+                out = 'unknown'
+            endif
+        end function known
+
+        function count_str( n ) result( out )
+            integer, intent(in)           :: n
+            character(len=:), allocatable :: out
+            if( n < 0 )then
+                out = 'unknown'
+            else
+                out = int2str(n)
+            endif
+        end function count_str
+
+    end subroutine exec_info_machine
 
 end module simple_commanders_checks

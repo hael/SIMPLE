@@ -973,6 +973,120 @@ int64_t simple_node_mem_total_bytes(void)
 #endif
 }
 
+/* The node's processor, for info_machine: its model in model (NUL-terminated, at most model_len bytes), the
+ * logical and physical cores, the packages (sockets), and the core types (performance levels, macOS's
+ * hw.perflevel<i>): nlevels of them, each with its name (level_len bytes a name, NUL-terminated, in level_names)
+ * and its physical cores. A count that cannot be read is -1; nlevels is 0 where the platform has no levels.
+ * macOS: sysctl. Linux: /proc/cpuinfo (physical cores and packages from its distinct physical and core ids,
+ * -1 where it gives none, as on most ARM systems) and the online processors. */
+#define SIMPLE_CPU_MAX_PAIRS 8192
+void simple_cpu_info(char *model, int model_len, int *nlogical, int *nphysical, int *npackages,
+                     int *nlevels, int max_levels, char *level_names, int level_len, int *level_cores)
+{
+    int i;
+    if (model_len > 0) model[0] = '\0';
+    *nlogical = *nphysical = *npackages = -1;
+    *nlevels  = 0;
+    for (i = 0; i < max_levels; i++) {
+        if (level_len > 0) level_names[i * level_len] = '\0';
+        level_cores[i] = -1;
+    }
+#if defined(__APPLE__)
+    {
+        int    value, nperf = 0;
+        size_t length;
+        char   key[64];
+        length = (size_t)model_len;
+        if (model_len > 0 && sysctlbyname("machdep.cpu.brand_string", model, &length, NULL, 0) != 0) model[0] = '\0';
+        length = sizeof(value);
+        if (sysctlbyname("hw.logicalcpu", &value, &length, NULL, 0) == 0) *nlogical = value;
+        length = sizeof(value);
+        if (sysctlbyname("hw.physicalcpu", &value, &length, NULL, 0) == 0) *nphysical = value;
+        length = sizeof(value);
+        if (sysctlbyname("hw.packages", &value, &length, NULL, 0) == 0) *npackages = value;
+        length = sizeof(nperf);
+        if (sysctlbyname("hw.nperflevels", &nperf, &length, NULL, 0) != 0) nperf = 0;
+        if (nperf > max_levels) nperf = max_levels;
+        for (i = 0; i < nperf; i++) {
+            snprintf(key, sizeof(key), "hw.perflevel%d.name", i);
+            length = (size_t)level_len;
+            if (level_len > 0 && sysctlbyname(key, &level_names[i * level_len], &length, NULL, 0) != 0)
+                level_names[i * level_len] = '\0';
+            snprintf(key, sizeof(key), "hw.perflevel%d.physicalcpu", i);
+            length = sizeof(value);
+            if (sysctlbyname(key, &value, &length, NULL, 0) == 0) level_cores[i] = value;
+        }
+        *nlevels = nperf;
+        if (model_len > 0) model[model_len - 1] = '\0';
+        for (i = 0; i < nperf; i++) if (level_len > 0) level_names[i * level_len + level_len - 1] = '\0';
+    }
+#elif defined(__linux__)
+    {
+        FILE  *stream;
+        char   line[512], *colon, *value;
+        int    phys = -1, core = -1, npairs = 0, j, seen;
+        int    *pkg = NULL, *cid = NULL;
+        long   online = sysconf(_SC_NPROCESSORS_ONLN);
+        size_t n;
+        if (online > 0) *nlogical = (int)online;
+        stream = fopen("/proc/cpuinfo", "r");
+        if (stream == NULL) return;
+        pkg = (int *)malloc(SIMPLE_CPU_MAX_PAIRS * sizeof(int));
+        cid = (int *)malloc(SIMPLE_CPU_MAX_PAIRS * sizeof(int));
+        if (pkg == NULL || cid == NULL) {
+            free(pkg);
+            free(cid);
+            fclose(stream);
+            return;
+        }
+        while (fgets(line, sizeof(line), stream) != NULL) {
+            colon = strchr(line, ':');
+            if (colon == NULL) {
+                /* a blank line ends one processor's record */
+                if (phys >= 0 && core >= 0 && npairs < SIMPLE_CPU_MAX_PAIRS) {
+                    seen = 0;
+                    for (j = 0; j < npairs; j++) if (pkg[j] == phys && cid[j] == core) { seen = 1; break; }
+                    if (!seen) { pkg[npairs] = phys; cid[npairs] = core; npairs++; }
+                }
+                phys = core = -1;
+                continue;
+            }
+            value = colon + 1;
+            while (*value == ' ' || *value == '\t') value++;
+            n = strlen(value);
+            while (n > 0 && (value[n - 1] == '\n' || value[n - 1] == ' ')) value[--n] = '\0';
+            if (model_len > 0 && model[0] == '\0' &&
+                (strncmp(line, "model name", 10) == 0 || strncmp(line, "Model", 5) == 0 ||
+                 strncmp(line, "Hardware", 8) == 0)) {
+                strncpy(model, value, (size_t)model_len - 1);
+                model[model_len - 1] = '\0';
+            } else if (strncmp(line, "physical id", 11) == 0) {
+                phys = atoi(value);
+            } else if (strncmp(line, "core id", 7) == 0) {
+                core = atoi(value);
+            }
+        }
+        if (phys >= 0 && core >= 0 && npairs < SIMPLE_CPU_MAX_PAIRS) {
+            seen = 0;
+            for (j = 0; j < npairs; j++) if (pkg[j] == phys && cid[j] == core) { seen = 1; break; }
+            if (!seen) { pkg[npairs] = phys; cid[npairs] = core; npairs++; }
+        }
+        fclose(stream);
+        if (npairs > 0) {
+            *nphysical = npairs;
+            *npackages = 0;
+            for (i = 0; i < npairs; i++) {
+                seen = 0;
+                for (j = 0; j < i; j++) if (pkg[j] == pkg[i]) { seen = 1; break; }
+                if (!seen) (*npackages)++;
+            }
+        }
+        free(pkg);
+        free(cid);
+    }
+#endif
+}
+
 /* ---- Read-only particle stack I/O without Fortran units ------------------------------------
  * Policy: doc/policies/particle_read_path_policy.md. Opens,
  * positioned reads and closes on plain descriptors, safe to call from many threads at once; a

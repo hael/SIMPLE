@@ -205,6 +205,16 @@ interface
         integer(c_int64_t) :: get_node_mem_total_bytes
     end function get_node_mem_total_bytes
 
+    ! the node's processor (simple_posix.c); wrapped by get_cpu_info
+    subroutine c_cpu_info(model, model_len, nlogical, nphysical, npackages, nlevels, max_levels, level_names, &
+        &level_len, level_cores) bind(c,name="simple_cpu_info")
+        import :: c_char, c_int
+        character(kind=c_char), dimension(*), intent(inout) :: model, level_names
+        integer(c_int), value                               :: model_len, max_levels, level_len
+        integer(c_int),                       intent(out)   :: nlogical, nphysical, npackages, nlevels
+        integer(c_int),                       intent(out)   :: level_cores(*)
+    end subroutine c_cpu_info
+
     ! read-only particle stack I/O without Fortran units (simple_posix.c); failures return -errno
     function ro_open_c(path, len) bind(c,name="simple_ro_open")
         import :: c_char, c_int
@@ -1322,5 +1332,42 @@ contains
         endif
         deallocate(env_vars)
     end subroutine print_slurm_env
+
+    !> the node's processor: its model, logical and physical cores and packages (-1 where unknown), and its core
+    !> types (macOS performance levels; none elsewhere) with their physical cores
+    subroutine get_cpu_info( model, nlogical, nphysical, npackages, level_names, level_cores )
+        character(len=:), allocatable, intent(out) :: model
+        integer,                       intent(out) :: nlogical, nphysical, npackages
+        type(string),     allocatable, intent(out) :: level_names(:)
+        integer,          allocatable, intent(out) :: level_cores(:)
+        integer, parameter :: MODEL_LEN = 256, MAX_LEVELS = 8, LEVEL_LEN = 64
+        character(kind=c_char, len=MODEL_LEN) :: cmodel
+        character(kind=c_char, len=LEVEL_LEN) :: cnames(MAX_LEVELS)
+        integer(c_int) :: nl, np, npk, nlev, cores(MAX_LEVELS)
+        integer        :: i
+        call c_cpu_info(cmodel, int(MODEL_LEN, c_int), nl, np, npk, nlev, int(MAX_LEVELS, c_int), cnames, &
+            &int(LEVEL_LEN, c_int), cores)
+        model     = trim(cut_c_string(cmodel))
+        nlogical  = nl
+        nphysical = np
+        npackages = npk
+        allocate(level_names(nlev), level_cores(nlev))
+        do i = 1, nlev
+            level_names(i) = trim(cut_c_string(cnames(i)))
+            level_cores(i) = cores(i)
+        end do
+
+    contains
+
+        function cut_c_string( buf ) result( str )
+            character(len=*), intent(in)  :: buf
+            character(len=:), allocatable :: str
+            integer :: n
+            n = index(buf, c_null_char) - 1
+            if( n < 0 ) n = len(buf)
+            str = buf(1:n)
+        end function cut_c_string
+
+    end subroutine get_cpu_info
 
 end module simple_syslib

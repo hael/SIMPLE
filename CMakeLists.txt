@@ -34,6 +34,14 @@ option(NICE         "Install NICE" OFF)
 # OFF builds SIMPLE without GTK 3 (HPC hosts): no simple_viewer, no pkg-config, GTK 3 or gtk-fortran needed
 option(USE_GTK      "Build the GTK 3 viewer simple_viewer (needs GTK 3 and pkg-config; builds the pinned gtk-fortran)" ON)
 option(FORTLS       "Install the fortls Fortran language server and its Claude Code plugin in the build tree" ON)
+# mlx-fortran (MLX on the GPU), fetched and built with SIMPLE as OpenBLAS is (cmake/MLXF.cmake): ON by default on
+# Apple silicon, where Homebrew's MLX and mlx-c are taken; opt-in elsewhere
+if(APPLE AND CMAKE_SYSTEM_PROCESSOR MATCHES "arm64|aarch64")
+    set(_simple_use_mlx_default ON)
+else()
+    set(_simple_use_mlx_default OFF)
+endif()
+option(USE_MLX      "Build with mlx-fortran (MLX on the GPU); ON by default on Apple silicon" ${_simple_use_mlx_default})
 
 # Always build static library (faster compilation while developing)
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "Build as shared or static" FORCE)
@@ -172,6 +180,7 @@ message(STATUS "OpenMP:               ${USE_OPENMP}")
 message(STATUS "OpenMP offloading:    ${USE_OPENMP_OFFLOAD}")
 message(STATUS "NICE:                 ${NICE}")
 message(STATUS "GTK (simple_viewer):  ${USE_GTK}")
+message(STATUS "MLX (mlx-fortran):    ${USE_MLX}")
 message(STATUS "Coarrays:             ${USE_COARRAYS}")
 message(STATUS "MPI:                  ${USE_MPI}")
 message(STATUS "ARCHOPT:              ${USE_ARCHOPT}")

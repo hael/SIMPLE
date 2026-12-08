@@ -91,6 +91,13 @@ else()
 endif()
 
 # ------------------------------------------------------------------------------
+# mlx-fortran (USE_MLX; ON by default on Apple silicon): cmake/MLXF.cmake
+# ------------------------------------------------------------------------------
+if(USE_MLX)
+    include(MLXF)
+endif()
+
+# ------------------------------------------------------------------------------
 # Coarrays (optional, multi-image coarrays via GFortran)
 # ------------------------------------------------------------------------------
 if(USE_COARRAYS)
@@ -721,6 +728,11 @@ message(STATUS " JPEG_LIBRARY:        YES")
 message(STATUS " LAPACK:              YES (${SIMPLE_BLAS_STATUS})")
 message(STATUS " LIBCURL:             YES")
 message(STATUS " LIBTIFF:             YES")
+if(USE_MLX)
+    message(STATUS " MLX (mlx-fortran):   YES (${SIMPLE_MLXF_STATUS})")
+else()
+    message(STATUS " MLX (mlx-fortran):   NO")
+endif()
 if(USE_MPI)
     message(STATUS " MPI:                 YES")
 else()

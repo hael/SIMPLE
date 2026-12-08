@@ -6,6 +6,7 @@ implicit none
 type(category_descriptor), parameter :: UI_CATEGORY = category_descriptor('print', 'Print Information', 120)
 type(ui_program),          target    :: info_image
 type(ui_program),          target    :: info_stktab
+type(ui_program),          target    :: info_machine
 type(ui_program),          target    :: print_dose_weights
 type(ui_program),          target    :: print_fsc
 type(ui_program),          target    :: print_magic_boxes
@@ -16,6 +17,7 @@ contains
         class(ui_hash), intent(inout) :: prgtab
         call new_info_image(prgtab)
         call new_info_stktab(prgtab)
+        call new_info_machine(prgtab)
         call new_print_dose_weights(prgtab)
         call new_print_fsc(prgtab)
         call new_print_magic_boxes(prgtab)
@@ -88,6 +90,22 @@ subroutine new_info_image( prgtab )
         ! add to ui_hash
         call add_ui_program('info_stktab', info_stktab, prgtab, UI_CATEGORY)
     end subroutine new_info_stktab
+
+    subroutine new_info_machine( prgtab )
+        class(ui_hash), intent(inout) :: prgtab
+        ! PROGRAM SPECIFICATION
+        call info_machine%new(&
+        &'info_machine', &                                                         ! name
+        &'Display the CPU and GPU configuration of this machine',&                 ! summary
+        &'is a program for printing the processor, memory and GPU of the node it runs on, and whether SIMPLE can use the GPU',& ! help
+        &'simple_exec',&                                                           ! executable
+        &.false., &
+        &visibility=UI_VIS_STANDARD, display_name='Inspect Machine') ! requires sp_project
+        ! INPUT PARAMETER SPECIFICATIONS
+        ! <none>
+        ! add to ui_hash
+        call add_ui_program('info_machine', info_machine, prgtab, UI_CATEGORY)
+    end subroutine new_info_machine
 
     subroutine new_print_dose_weights( prgtab )
         class(ui_hash), intent(inout) :: prgtab
