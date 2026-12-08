@@ -37,20 +37,19 @@ option(FORTLS       "Install the fortls Fortran language server and its Claude C
 # SIMPLE_PYTHON3), not the python3 on PATH; the floor is the newest Python those scripts need.
 find_package(Python3 3.7 REQUIRED COMPONENTS Interpreter)
 set(SIMPLE_PYTHON3 "${Python3_EXECUTABLE}" CACHE INTERNAL "Python of the build scripts and the fast gate")
-# mlx-fortran (MLX on the GPU), fetched and built with SIMPLE as OpenBLAS is (cmake/MLXF.cmake): ON by default
-# where MLX has a GPU to run on, which is Apple silicon (Homebrew's MLX and mlx-c) and Linux with NVIDIA's
-# driver as the loader finds it (a CUDA MLX, mlx-fortran's own test of the host); OFF by default elsewhere
+# Enable the bundled MLX build on Apple silicon and on native Linux builds with a visible NVIDIA GPU.
+# A login node may have libcuda.so.1 even though CUDA cannot open a device there.
 set(_simple_use_mlx_default OFF)
 if(APPLE AND CMAKE_SYSTEM_PROCESSOR MATCHES "arm64|aarch64")
     set(_simple_use_mlx_default ON)
-elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-    execute_process(COMMAND "${Python3_EXECUTABLE}" -I -c "import ctypes; ctypes.CDLL('libcuda.so.1')"
-        RESULT_VARIABLE _simple_nvidia_driver_status OUTPUT_QUIET ERROR_QUIET)
-    if(_simple_nvidia_driver_status EQUAL 0)
+elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT CMAKE_CROSSCOMPILING AND NOT DEFINED USE_MLX)
+    execute_process(COMMAND "${SIMPLE_PYTHON3}" -I "${CMAKE_CURRENT_SOURCE_DIR}/scripts/mlx_cuda_preflight.py" --has-device
+        RESULT_VARIABLE _simple_cuda_device_status OUTPUT_QUIET ERROR_QUIET)
+    if(_simple_cuda_device_status STREQUAL "0")
         set(_simple_use_mlx_default ON)
     endif()
 endif()
-option(USE_MLX      "Build with mlx-fortran (MLX on the GPU); ON by default on Apple silicon and with NVIDIA's driver" ${_simple_use_mlx_default})
+option(USE_MLX "Build with mlx-fortran (default on Apple silicon and Linux with a visible NVIDIA GPU)" ${_simple_use_mlx_default})
 
 # Always build static library (faster compilation while developing)
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "Build as shared or static" FORCE)

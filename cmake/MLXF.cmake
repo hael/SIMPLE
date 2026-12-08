@@ -2,7 +2,7 @@
 #
 # mlx-fortran (MLX on the GPU from Fortran), built by SIMPLE's build with SIMPLE's compilers, as OpenBLAS is,
 # and linked as its installed package. Included by cmake/Dependencies.cmake when USE_MLX is ON (the default on
-# Apple silicon and on Linux with NVIDIA's driver). Plan: doc/implementation_notes/planned/mlx_backend_polar_matching.md, decisions 9 to 12.
+# Apple silicon and on Linux with a visible NVIDIA GPU). Plan: doc/implementation_notes/planned/mlx_backend_polar_matching.md, decisions 9 to 12.
 #
 # The source follows mlx-fortran's main; nothing is pinned while the two repositories are developed together:
 #   - by default SIMPLE keeps its own clone in <SIMPLE_MLX_CACHE_ROOT>/src and moves it to the head of main at
@@ -16,7 +16,8 @@
 # mlx-c is the library's to find (mlx-fortran's cmake/Dependencies.cmake): on a Mac, Homebrew's (decision 12);
 # on Apple the library is told never to build MLX itself, so a Mac without Homebrew's mlx-c stops here with a
 # banner. On Linux the library builds MLX into the cache once when it finds no mlx-c: a CUDA MLX with NVIDIA's
-# driver (it needs the CUDA toolkit and cuDNN 9), a CPU-only one without. MLXC_ROOT in the environment names an
+# driver (it needs the CUDA toolkit and cuDNN 9), a CPU-only one without. On a GPU host the preflight selects a
+# compatible toolchain and separates the CUDA caches by toolchain and GPU architecture. MLXC_ROOT names an
 # mlx-c already built instead.
 #
 # Off macOS the library's steps run with TMPDIR=<SIMPLE_MLX_CACHE_ROOT>/tmp unless the shell sets TMPDIR: the
@@ -67,6 +68,55 @@ function(simple_mlxf_step name)
         simple_mlxf_stop("${_what}" "${_full}  The end of ${_simple_mlxf_logs}/${name}.log:\n${_tail}")
     endif()
 endfunction()
+
+# Check before configuring the dependency, which can spend minutes compiling CUDA kernels.
+function(simple_mlxf_cuda_preflight output)
+    execute_process(COMMAND "${SIMPLE_PYTHON3}" -I "${CMAKE_SOURCE_DIR}/scripts/mlx_cuda_preflight.py" --json ${ARGN}
+        RESULT_VARIABLE _status OUTPUT_VARIABLE _selection ERROR_VARIABLE _diagnostic
+        OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_STRIP_TRAILING_WHITESPACE)
+    if(NOT _status STREQUAL "0")
+        message(FATAL_ERROR "MLX CUDA preflight failed\n${_diagnostic}\n"
+            "For a CPU-only build, use ./compile_clean.sh --exclude-mlx or -DUSE_MLX=OFF.")
+    elseif(NOT _diagnostic STREQUAL "")
+        message(NOTICE "${_diagnostic}")
+    endif()
+    set(${output} "${_selection}" PARENT_SCOPE)
+endfunction()
+
+set(_simple_mlxf_named_prefix "${MLXC_ROOT}")
+if(NOT _simple_mlxf_named_prefix)
+    set(_simple_mlxf_named_prefix "$ENV{MLXC_ROOT}")
+endif()
+if(_simple_mlxf_named_prefix)
+    get_filename_component(_simple_mlxf_named_prefix "${_simple_mlxf_named_prefix}" ABSOLUTE)
+endif()
+set(_simple_mlxf_deps "${SIMPLE_MLX_CACHE_ROOT}/deps")
+set(_simple_mlxf_cuda "")
+set(_simple_mlxf_cuda_key "")
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT CMAKE_CROSSCOMPILING)
+    if(_simple_mlxf_named_prefix)
+        simple_mlxf_cuda_preflight(_checked --package "${_simple_mlxf_named_prefix}")
+    else()
+        simple_mlxf_cuda_preflight(_selection)
+        if(NOT _selection STREQUAL "{}")
+            foreach(_field IN ITEMS cuda cuda_version arch driver cudnn_dir cudnn_version cxx cc gcc_version)
+                string(JSON _simple_mlxf_${_field} GET "${_selection}" "${_field}")
+            endforeach()
+            # Recheck the driver each time. Its release alone does not change the binaries we compile.
+            string(JSON _identity REMOVE "${_selection}" driver)
+            string(SHA256 _simple_mlxf_cuda_key "${_identity}")
+            string(SUBSTRING "${_simple_mlxf_cuda_key}" 0 16 _simple_mlxf_cuda_key)
+            set(_simple_mlxf_deps "${_simple_mlxf_deps}/cuda-${_simple_mlxf_cuda_key}")
+            math(EXPR _cudnn_major "${_simple_mlxf_cudnn_version} / 10000")
+            math(EXPR _cudnn_minor "${_simple_mlxf_cudnn_version} / 100 % 100")
+            math(EXPR _cudnn_patch "${_simple_mlxf_cudnn_version} % 100")
+            string(REGEX MATCH "^[0-9]+" _cuda_major "${_simple_mlxf_cuda_version}")
+            message(STATUS "mlx-fortran: selected CUDA ${_simple_mlxf_cuda_version} for ${_simple_mlxf_arch} "
+                "on NVIDIA driver ${_simple_mlxf_driver}, cuDNN ${_cudnn_major}.${_cudnn_minor}.${_cudnn_patch} "
+                "for CUDA ${_cuda_major}, host GCC ${_simple_mlxf_gcc_version}")
+        endif()
+    endif()
+endif()
 
 find_package(Git QUIET)
 
@@ -120,18 +170,24 @@ endif()
 string(MAKE_C_IDENTIFIER
     "${CMAKE_SYSTEM_NAME}-${CMAKE_SYSTEM_PROCESSOR}-${CMAKE_Fortran_COMPILER_ID}-${CMAKE_Fortran_COMPILER_VERSION}"
     _simple_mlxf_key)
-string(SHA1 _simple_mlxf_source_hash "${_simple_mlxf_source}")
+set(_simple_mlxf_source_key "${_simple_mlxf_source}")
+if(_simple_mlxf_cuda_key OR _simple_mlxf_named_prefix)
+    string(APPEND _simple_mlxf_source_key "|${_simple_mlxf_cuda_key}|${_simple_mlxf_named_prefix}")
+endif()
+string(SHA1 _simple_mlxf_source_hash "${_simple_mlxf_source_key}")
 string(SUBSTRING "${_simple_mlxf_source_hash}" 0 10 _simple_mlxf_source_hash)
 set(_simple_mlxf_root    "${SIMPLE_MLX_CACHE_ROOT}/${_simple_mlxf_key}/${_simple_mlxf_source_hash}")
 set(_simple_mlxf_prefix  "${_simple_mlxf_root}/install")
 set(_simple_mlxf_build   "${_simple_mlxf_root}/build")
 set(_simple_mlxf_logs    "${_simple_mlxf_root}/logs")
-set(_simple_mlxf_deps    "${SIMPLE_MLX_CACHE_ROOT}/deps")
 set(_simple_mlxf_args
     -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=OFF -DFORTLS=OFF
     "-DMLXF_DEPS_ROOT=${_simple_mlxf_deps}"
     "-DCMAKE_Fortran_COMPILER=${CMAKE_Fortran_COMPILER}" "-DCMAKE_C_COMPILER=${CMAKE_C_COMPILER}"
     "-DCMAKE_INSTALL_PREFIX=${_simple_mlxf_prefix}" -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_INSTALL_MESSAGE=LAZY)
+if(_simple_mlxf_named_prefix)
+    list(APPEND _simple_mlxf_args "-DMLXC_ROOT:PATH=${_simple_mlxf_named_prefix}")
+endif()
 if(APPLE)
     # Homebrew's mlx-c (decision 12); a Mac without it stops with the banner instead of building MLX
     list(APPEND _simple_mlxf_args -DMLXF_BUILD_MLX=OFF)
@@ -152,17 +208,36 @@ if(NOT _simple_mlxf_current)
 endif()
 file(MAKE_DIRECTORY "${_simple_mlxf_logs}")
 # the steps' environment: off macOS a temporary directory in the cache, unless the shell names one
-set(_simple_mlxf_env "")
+set(_simple_mlxf_env_vars "")
 set(_simple_mlxf_tmp_shown "TMPDIR of the shell, or /tmp")
 if(NOT APPLE)
     if("$ENV{TMPDIR}" STREQUAL "")
         set(_simple_mlxf_tmp "${SIMPLE_MLX_CACHE_ROOT}/tmp")
         file(MAKE_DIRECTORY "${_simple_mlxf_tmp}")
-        set(_simple_mlxf_env "${CMAKE_COMMAND}" -E env "TMPDIR=${_simple_mlxf_tmp}")
+        list(APPEND _simple_mlxf_env_vars "TMPDIR=${_simple_mlxf_tmp}")
         set(_simple_mlxf_tmp_shown "${_simple_mlxf_tmp}")
     else()
         set(_simple_mlxf_tmp_shown "$ENV{TMPDIR} (TMPDIR of the shell)")
     endif()
+endif()
+if(_simple_mlxf_cuda)
+    # mlx-fortran looks for matching g++-N/gcc-N on PATH. Expose the selected host compiler without
+    # replacing SIMPLE's own C and Fortran compilers or changing the caller's modules.
+    string(REGEX MATCH "^[0-9]+" _simple_mlxf_gcc_major "${_simple_mlxf_gcc_version}")
+    set(_host_bin "${_simple_mlxf_root}/cuda-host-bin")
+    file(MAKE_DIRECTORY "${_host_bin}")
+    file(CREATE_LINK "${_simple_mlxf_cc}" "${_host_bin}/gcc-${_simple_mlxf_gcc_major}" SYMBOLIC)
+    file(CREATE_LINK "${_simple_mlxf_cxx}" "${_host_bin}/g++-${_simple_mlxf_gcc_major}" SYMBOLIC)
+    set(_simple_mlxf_ld_path "${_simple_mlxf_cudnn_dir}:${_simple_mlxf_cuda}/lib64")
+    if(NOT "$ENV{LD_LIBRARY_PATH}" STREQUAL "")
+        string(APPEND _simple_mlxf_ld_path ":$ENV{LD_LIBRARY_PATH}")
+    endif()
+    list(APPEND _simple_mlxf_env_vars "CUDA_HOME=${_simple_mlxf_cuda}"
+        "PATH=${_host_bin}:${_simple_mlxf_cuda}/bin:$ENV{PATH}" "LD_LIBRARY_PATH=${_simple_mlxf_ld_path}")
+endif()
+set(_simple_mlxf_env "")
+if(_simple_mlxf_env_vars)
+    set(_simple_mlxf_env "${CMAKE_COMMAND}" -E env ${_simple_mlxf_env_vars})
 endif()
 cmake_host_system_information(RESULT _simple_mlxf_jobs QUERY NUMBER_OF_LOGICAL_CORES)
 if(NOT _simple_mlxf_jobs OR _simple_mlxf_jobs LESS 1)
@@ -172,11 +247,30 @@ message(STATUS "mlx-fortran: ${_simple_mlxf_origin}; building what changed into 
     "(logs: ${_simple_mlxf_logs})")
 simple_mlxf_step(configure "${CMAKE_COMMAND}" -S "${_simple_mlxf_source}" -B "${_simple_mlxf_build}"
     ${_simple_mlxf_args})
+# Keep the parent and child on the same mlx-c when a build switches prefixes.
+load_cache("${_simple_mlxf_build}" READ_WITH_PREFIX _simple_mlxf_cached_ MLXC_DIR)
+if(_simple_mlxf_cached_MLXC_DIR)
+    set(MLXC_DIR "${_simple_mlxf_cached_MLXC_DIR}")
+    if(_simple_mlxf_named_prefix)
+        get_filename_component(_named_real_path "${_simple_mlxf_named_prefix}" REALPATH)
+        get_filename_component(_mlxc_real_path "${MLXC_DIR}" REALPATH)
+        cmake_path(IS_PREFIX _named_real_path "${_mlxc_real_path}" NORMALIZE _uses_named_prefix)
+        if(NOT _uses_named_prefix)
+            simple_mlxf_stop("configured mlx-c is outside MLXC_ROOT"
+                "  Requested ${_simple_mlxf_named_prefix}; found ${MLXC_DIR}.")
+        endif()
+    elseif(_simple_mlxf_cuda)
+        get_filename_component(_selected_mlxc_prefix "${MLXC_DIR}/../../.." ABSOLUTE)
+        simple_mlxf_cuda_preflight(_checked --package "${_selected_mlxc_prefix}"
+            --expected-toolkit "${_simple_mlxf_cuda}" --expected-version "${_simple_mlxf_cuda_version}")
+    endif()
+endif()
 simple_mlxf_step(build "${CMAKE_COMMAND}" --build "${_simple_mlxf_build}" --parallel "${_simple_mlxf_jobs}")
 simple_mlxf_step(install "${CMAKE_COMMAND}" --install "${_simple_mlxf_build}" --component mlxf)
 file(WRITE "${_simple_mlxf_stamp}" "${_simple_mlxf_recipe}\n")
 
 # the package of that prefix and no other: it brings mlx-c, OpenMP and, with a CUDA MLX, what the toolkit needs
+set(mlxf_DIR "${_simple_mlxf_prefix}/lib/cmake/mlxf")
 find_package(mlxf CONFIG PATHS "${_simple_mlxf_prefix}" NO_DEFAULT_PATH)
 if(NOT mlxf_FOUND)
     simple_mlxf_stop("no usable package in ${_simple_mlxf_prefix}" "  ${mlxf_NOT_FOUND_MESSAGE}")
