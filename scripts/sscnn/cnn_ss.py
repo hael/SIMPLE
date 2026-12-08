@@ -249,6 +249,92 @@ def augment(xb, gen, a, r_out=None):
     return out
 
 
+def noise_statistics(xb):
+    n = xb.shape[-1]
+    ri, cnt, _ = (v.to(xb.device) for v in rings(n))
+    D = 0.5 * (xb[:, 1] - xb[:, 2])
+    sums = torch.zeros((len(xb), len(cnt)), device=xb.device)
+    sums.scatter_add_(1, ri.flatten().expand(len(xb), -1), D.square().flatten(1))
+    return (sums / cnt.clamp(min=1)).sqrt(), torch.fft.rfft2(D).abs()
+
+
+def cache_gpu_data(X, device, batch=256):
+    """Keep classes and their invariant noise statistics on the GPU."""
+    X = X.to(device)
+    n = X.shape[-1]
+    rms = torch.empty((len(X), len(rings(n)[1])), device=device)
+    mag = torch.empty((len(X), n, n // 2 + 1), device=device)
+    for i in range(0, len(X), batch):
+        rms[i:i + batch], mag[i:i + batch] = noise_statistics(X[i:i + batch].float())
+    return X, (rms, mag)
+
+
+def augment_gpu(xb, gen, a, common=False, stats=None):
+    """Batched CUDA augmentation, including the shared background radius of a pair batch."""
+    b, channels, n, _ = xb.shape
+    device = xb.device
+    ri, cnt, inner = (v.to(device) for v in rings(n))
+    if channels == 3 and (a.aug_noise > 0 or a.aug_bg > 0 or common):
+        rms, mag = noise_statistics(xb) if stats is None else stats
+        active = rms.amax(1) > 0
+        level = rms[:, 2:n // 4].median(dim=1).values
+        radii = torch.arange(len(cnt), device=device)
+        candidates = (rms < 0.25 * level[:, None]) & (radii > n // 8)
+        r_mask = torch.where(candidates, radii, len(cnt)).amin(1)
+        masked = r_mask < len(cnt)
+        rand = lambda: torch.rand(b, device=device, generator=gen)
+        if a.aug_noise > 0:
+            use_noise = (rand() < a.aug_noise) & active
+            fraction = torch.exp(math.log(a.aug_noise_min) * (1 - rand()))
+            amp = (2 * (1 / fraction - 1)).sqrt() * use_noise
+        else:
+            amp = torch.zeros(b, device=device)
+        use_bg = (rand() < a.aug_bg) & active & masked
+        if common:
+            has_mask = masked.any()
+            widest = torch.where(masked, r_mask, 0).amax()
+            shared = widest + 8 + (0.72 * n - widest - 8) * torch.rand((), device=device, generator=gen)
+            r_out = torch.where(has_mask, shared, r_mask + 8 + (0.72 * n - r_mask - 8) * rand())
+            use_bg = torch.where(has_mask, active & masked, use_bg)
+        else:
+            r_out = r_mask + 8 + (0.72 * n - r_mask - 8) * rand()
+        rf = ri.float()
+        window = ((rf[None] - r_mask[:, None, None]) / 4).clamp(0, 1)
+        window *= ((r_out[:, None, None] - rf[None]) / 4).clamp(0, 1)
+        env = amp[:, None, None] * rms[:, ri]
+        bg = (level * use_bg)[:, None, None] * window
+        phases = torch.rand((4, *mag.shape), device=device, generator=gen) * (2 * math.pi)
+        noise = torch.fft.irfft2(torch.polar(mag.unsqueeze(0).expand_as(phases), phases), s=(n, n))
+        noise = noise / (noise.flatten(2).std(dim=2)[:, :, None, None] + 1e-12)
+        add_e = env * noise[0] + bg * noise[2]
+        add_o = env * noise[1] + bg * noise[3]
+        avg = xb[:, 0] + 0.5 * (add_e + add_o)
+        ev, od = xb[:, 1] + add_e, xb[:, 2] + add_o
+        mean = avg[:, inner].mean(1)
+        std = avg[:, inner].std(1)
+        std = torch.where(std > 0, std, 1)
+        augmented = (torch.stack((avg, ev, od), 1) - mean[:, None, None, None]) / std[:, None, None, None]
+        if a.aug_noise == 0 and a.aug_bg == 0:
+            active = active & masked.any()
+        xb = torch.where(active[:, None, None, None], augmented, xb)
+
+    rotation = torch.randint(4, (b,), device=device, generator=gen)
+    flip = torch.rand(b, device=device, generator=gen) < 0.5
+    swap = torch.rand(b, device=device, generator=gen) < 0.5
+    shift = torch.randint(-SHIFT, SHIFT + 1, (b, 2), device=device, generator=gen)
+    y = (torch.arange(n, device=device)[None, :, None] - shift[:, 0, None, None]) % n
+    x = (torch.arange(n, device=device)[None, None, :] - shift[:, 1, None, None]) % n
+    x = torch.where(flip[:, None, None], n - 1 - x, x)
+    y, x = y.expand(-1, n, n), x.expand(-1, n, n)
+    k = rotation[:, None, None]
+    src_y = torch.where(k == 0, y, torch.where(k == 1, x, torch.where(k == 2, n - 1 - y, n - 1 - x)))
+    src_x = torch.where(k == 0, x, torch.where(k == 1, n - 1 - y, torch.where(k == 2, n - 1 - x, y)))
+    out = xb.flatten(2).gather(2, (src_y * n + src_x).flatten(1)[:, None].expand(-1, channels, -1)).reshape_as(xb)
+    if channels == 3:
+        out = torch.where(swap[:, None, None, None], out[:, [0, 2, 1]], out)
+    return out
+
+
 def d4(x):
     for k in range(4):
         r = torch.rot90(x, k, (2, 3))
@@ -355,17 +441,21 @@ def pair_loss(lq, obj, run):
     one object and the pairs of two objects weigh the same."""
     i, j = torch.triu_indices(len(obj), len(obj), 1, device=lq.device)
     ok = run[i] != run[j]
-    y, l = (obj[i] == obj[j]).float()[ok], lq[i, j][ok]
-    w = torch.where(y > 0, 0.5 / y.sum().clamp(min=1), 0.5 / (1 - y).sum().clamp(min=1))
+    y, l = (obj[i] == obj[j]).float(), lq[i, j]
+    positive = (y * ok).sum()
+    negative = ((1 - y) * ok).sum()
+    w = torch.where(y > 0, 0.5 / positive.clamp(min=1), 0.5 / negative.clamp(min=1)) * ok
     return (F.binary_cross_entropy_with_logits(l, y, reduction='none') * w).sum() / w.sum().clamp(min=1e-12)
 
 
-def train_model(X, lab, pf, tr, va, a, device, log, tag, pm=None):
+def train_model(X, lab, pf, tr, va, a, device, log, tag, pm=None, noise_cache=None):
     """One model trained on tr for a.epochs; validation loss per epoch on va (no augmentation, no averaging). With pm
     (pair_meta), the same-object head is trained as well, on a pair batch per step."""
     torch.manual_seed(a.seed)
     gen = torch.Generator().manual_seed(a.seed)
     gen_p = torch.Generator().manual_seed(a.seed + 1)       # the pair batches' augmentation: gen's draws stay as without them
+    gpu_gen = torch.Generator(device=device).manual_seed(a.seed) if a.gpu_augment else None
+    gpu_gen_p = torch.Generator(device=device).manual_seed(a.seed + 1) if a.gpu_augment else None
     sampler = PairSampler(pm, lab, tr, a) if pm is not None else None
     if sampler and len(sampler.runs) < 2:                   # too few objects among tr: a model without the head
         sampler = None
@@ -384,16 +474,23 @@ def train_model(X, lab, pf, tr, va, a, device, log, tag, pm=None):
         model.train()
         t0 = time.time()
         perm = tr[torch.randperm(len(tr), generator=gen).numpy()]
-        tot, totp, nb = 0.0, 0.0, 0
+        tot = torch.zeros((), dtype=torch.float64, device=device)
+        totp = torch.zeros_like(tot)
+        nb = 0
         for i in range(0, len(perm), a.batch):
             b = perm[i:i + a.batch]
             if len(b) < 2:
                 continue
-            xb = augment(X[b].float(), gen, a)[:, :nch].to(device)    # augmented on all 3 channels, then cut
+            batch_stats = tuple(v[b] for v in noise_cache) if noise_cache is not None else None
+            xb = (augment_gpu(X[b].to(device).float(), gpu_gen, a, stats=batch_stats) if a.gpu_augment
+                  else augment(X[b].float(), gen, a).to(device))[:, :nch]
             pb = sampler.batch() if sampler else None
             if pb is not None:                                        # the pair batch, behind the batch
-                xp = X[pb[0]].float()
-                xb = torch.cat([xb, augment(xp, gen_p, a, common_radius(xp, gen_p))[:, :nch].to(device)])
+                xp = X[pb[0]]
+                pair_stats = tuple(v[pb[0]] for v in noise_cache) if noise_cache is not None else None
+                xp = (augment_gpu(xp.to(device).float(), gpu_gen_p, a, common=True, stats=pair_stats) if a.gpu_augment
+                      else augment(xp.float(), gen_p, a, common_radius(xp.float(), gen_p)).to(device))
+                xb = torch.cat([xb, xp[:, :nch]])
             with autocast(device):
                 f = model.drop(model.features(xb))
                 lg = model.head(f[:len(b)])
@@ -404,13 +501,17 @@ def train_model(X, lab, pf, tr, va, a, device, log, tag, pm=None):
             (loss if lpair is None else loss + a.pair_weight * lpair).backward()
             opt.step()
             sched.step()
-            tot, totp, nb = tot + loss.item(), totp + (lpair.item() if lpair is not None else 0.0), nb + 1
+            tot += loss.detach()
+            if lpair is not None:
+                totp += lpair.detach()
+            nb += 1
         vl = float('nan')
         if len(va) and ((ep + 1) % a.eval_every == 0 or ep + 1 == a.epochs):
             vl = eval_loss(logits_of(model, X, va, device, a.batch * 2, False, nch), pf[va], lab[va], wva[va])
-        curve.append((tag, ep + 1, tot / max(nb, 1), vl))
-        log(f'{tag} epoch {ep + 1:3d}/{a.epochs}: train loss {tot / max(nb, 1):.4f}, '
-            + (f'same-object loss {totp / max(nb, 1):.4f}, ' if sampler else '')
+        train_loss, pair_loss_mean = (tot / max(nb, 1)).item(), (totp / max(nb, 1)).item()
+        curve.append((tag, ep + 1, train_loss, vl))
+        log(f'{tag} epoch {ep + 1:3d}/{a.epochs}: train loss {train_loss:.4f}, '
+            + (f'same-object loss {pair_loss_mean:.4f}, ' if sampler else '')
             + f'validation loss {vl:.4f}, {time.time() - t0:.1f} s')
     return model, curve, nch
 
@@ -430,6 +531,27 @@ def embeds_of(model, X, idx, device, bs, nch=None):
         with autocast(device):
             out.append(torch.stack([model.embed(model.features(v)) for v in d4(xb)]).float())
     return torch.cat(out, 1)
+
+
+@torch.no_grad()
+def logits_and_embeds_of(model, X, idx, keep, device, bs, nch=None):
+    """Eight-way logits for idx and embeddings for its selected rows, sharing the feature passes."""
+    model.eval()
+    logits, embeds = [], []
+    for i in range(0, len(idx), bs):
+        xb = X[idx[i:i + bs]].to(device).float()[:, :nch]
+        selected = torch.as_tensor(np.flatnonzero(keep[i:i + bs]), device=device)
+        lg, em = [], []
+        with autocast(device):
+            for v in d4(xb):
+                features = model.features(v)
+                lg.append(model.head(model.drop(features)))
+                if len(selected):
+                    em.append(model.embed(features.index_select(0, selected)))
+        logits.append(torch.stack(lg).mean(0).float().cpu())
+        if em:
+            embeds.append(torch.stack(em).float())
+    return torch.cat(logits).numpy(), torch.cat(embeds, 1)
 
 
 @torch.no_grad()
@@ -817,9 +939,20 @@ def cmd_train(a):
     if a.nthr > 0:
         torch.set_num_threads(a.nthr)
     device = pick_device(a.device)
+    if a.gpu_augment and device.type != 'cuda':
+        raise SystemExit('--gpu-augment requires a CUDA device')
+    if a.gpu_cache and not a.gpu_augment:
+        raise SystemExit('--gpu-cache requires --gpu-augment')
+    if a.gpu_augment and a.aug_noise > 0 and not 0 < a.aug_noise_min <= 1:
+        raise SystemExit('--aug-noise-min must be in (0, 1] with --gpu-augment')
     xm, meta, info = load_data(a.data)
     nch = 1 if a.channels == 'avg' else 3
     X = torch.from_numpy(np.array(xm))                     # float16, all 3 channels in memory (augmentation needs the halves)
+    noise_cache = None
+    if a.gpu_cache:
+        start = time.time()
+        X, noise_cache = cache_gpu_data(X, device)
+        log(f'cached classes and noise statistics on {device} in {time.time() - start:.1f} s')
     lab = np.array([int(m['label']) for m in meta])
     pf = np.array([float(m['protein_frac']) for m in meta], np.float32)
     real = is_real(meta)
@@ -830,7 +963,8 @@ def cmd_train(a):
     if pm is not None and len(PairSampler(pm, lab, np.arange(len(meta)), a).runs) < 2:
         log('WARNING: fewer than two objects with protein classes in two runs: no same-object head')
         pm = None
-    cfg = {'width': a.width, 'dropout': a.dropout, 'channels': a.channels, 'aug_noise': a.aug_noise,
+    cfg = {'width': a.width, 'dropout': a.dropout, 'channels': a.channels, 'gpu_augment': a.gpu_augment,
+           'gpu_cache': a.gpu_cache, 'share_eval': a.share_eval, 'aug_noise': a.aug_noise,
            'aug_noise_min': a.aug_noise_min, 'aug_bg': a.aug_bg, 'box': info['box'], 'smpd': info['smpd'],
            'groups': list(GROUPS), 'epochs': a.epochs, 'batch': a.batch, 'lr': a.lr, 'wd': a.wd, 'seed': a.seed,
            'embed': a.embed if pm is not None else 0, 'pair_weight': a.pair_weight if pm is not None else 0.0,
@@ -859,9 +993,15 @@ def cmd_train(a):
         mix_rng = np.random.default_rng(a.seed)
         for f in range(a.folds):
             tr, va = np.where(fold != f)[0], np.where(fold == f)[0]
-            model, curve, _ = train_model(X, lab, pf, tr, va, a, device, log, f'fold {f + 1}/{a.folds}', pm)
+            model, curve, _ = train_model(X, lab, pf, tr, va, a, device, log, f'fold {f + 1}/{a.folds}', pm, noise_cache)
             curves += curve
-            P[va] = group_probs(logits_of(model, X, va, device, a.batch * 2, True, nch))
+            keep = (lab[va] > 0) & ~real[va]
+            E = None
+            if a.share_eval and model.pair is not None and keep.any():
+                lg, E = logits_and_embeds_of(model, X, va, keep, device, a.batch * 2, nch)
+            else:
+                lg = logits_of(model, X, va, device, a.batch * 2, True, nch)
+            P[va] = group_probs(lg)
             mt_tr = metrics(group_probs(logits_of(model, X, tr, device, a.batch * 2, False, nch)), lab[tr])
             mt = metrics(P[va], lab[va])
             fold_metrics.append({'fold': f + 1, 'groups': sorted({meta[i][key] for i in va}), 'validation': mt,
@@ -873,9 +1013,11 @@ def cmd_train(a):
             if a.keep_folds:
                 torch.save({'state': {k: v.cpu() for k, v in model.state_dict().items()}, 'config': plain(dict(cfg, fold=f + 1))},
                            os.path.join(a.out, f'cv_fold{f + 1}.pt'))
-            if model.pair is not None and ((lab[va] > 0) & ~real[va]).any():   # the same-object head on the held-out
-                ix = va[(lab[va] > 0) & ~real[va]]                             # simulated protein classes
-                L = same_logits(model, embeds_of(model, X, ix, device, a.batch * 2, nch))
+            if model.pair is not None and keep.any():
+                ix = va[keep]                              # held-out simulated protein classes
+                if E is None:
+                    E = embeds_of(model, X, ix, device, a.batch * 2, nch)
+                L = same_logits(model, E)
                 if a.keep_folds:                              # ix: the classes' rows in the data; L their log-odds
                     np.savez_compressed(os.path.join(a.out, f'cv_same_fold{f + 1}.npz'), ix=ix, L=L.astype(np.float32))
                 pair_parts.append(pair_sets(L, pm, ix))
@@ -940,7 +1082,7 @@ def cmd_train(a):
             summary['same_object'] = so
         json.dump(summary, open(os.path.join(a.out, 'cv_metrics.json'), 'w'), indent=1)
     if not a.no_final:
-        model, _, _ = train_model(X, lab, pf, np.arange(len(meta)), np.array([], int), a, device, log, 'final', pm)
+        model, _, _ = train_model(X, lab, pf, np.arange(len(meta)), np.array([], int), a, device, log, 'final', pm, noise_cache)
         cfg['cv'] = {k: summary[k] for k in ('folds', 'split', 'out_of_fold', 'same_object') if k in summary} if summary else None
         cfg = plain(cfg)                     # plain Python values only, so that torch.load(weights_only=True) reads it
         torch.save({'state': {k: v.cpu() for k, v in model.state_dict().items()}, 'config': cfg}, os.path.join(a.out, 'model.pt'))
@@ -1095,7 +1237,8 @@ def cmd_summary(a):
     mp = os.path.join(md, 'model.pt')
     if os.path.exists(mp):
         cfg = torch.load(mp, map_location='cpu', weights_only=True)['config']
-        keys = ('epochs', 'width', 'channels', 'batch', 'lr', 'wd', 'aug_noise', 'aug_noise_min', 'aug_bg', 'box', 'smpd',
+        keys = ('epochs', 'width', 'channels', 'batch', 'lr', 'wd', 'gpu_augment', 'gpu_cache', 'share_eval',
+                'aug_noise', 'aug_noise_min', 'aug_bg', 'box', 'smpd',
                 'embed', 'pair_weight')
         body += '<h2>Model</h2><p>' + link(mp, 'model.pt') + ': ' + ', '.join(f'{k} {cfg[k]}' for k in keys if k in cfg) + '.</p>'
     # cross-validation
@@ -1169,6 +1312,10 @@ def main():
     t.add_argument('--aug-noise', type=float, default=0.5, help='share of classes given fewer particles\' noise {0.5}')
     t.add_argument('--aug-noise-min', type=float, default=0.05, help='least particle fraction of that augmentation {0.05}')
     t.add_argument('--aug-bg', type=float, default=0.5, help='share of classes given noise outside their mask {0.5}')
+    t.add_argument('--gpu-augment', action='store_true', help='prepare and augment training batches on CUDA')
+    t.add_argument('--gpu-cache', action='store_true', help='cache classes and noise statistics on CUDA; requires --gpu-augment')
+    t.add_argument('--share-eval', action='store_true',
+                   help='reuse cross-validation feature passes for pair embeddings; results may vary slightly with batch size')
     t.add_argument('--pair-weight', type=float, default=1.0,
                    help='weight of the same-object loss; 0: no same-object head, the model and training of before it {1}')
     t.add_argument('--embed', type=int, default=64, help='numbers of the same-object embedding {64}')

@@ -235,6 +235,9 @@ python3 sscnn.py report  --model-dir MODEL_DIR --set SET_DIR
 | `--channels` | `avg+halves` | or `avg` |
 | `--aug-noise`, `--aug-noise-min` | 0.5, 0.05 | share of classes given fewer particles' noise; the least particle fraction |
 | `--aug-bg` | 0.5 | share of classes given noise outside their mask |
+| `--gpu-augment` | off | prepare training batches on CUDA using batched noise and geometric augmentation; requires a CUDA device. Random draws differ from the CPU path, so models are not bit-identical. Collection of the set into `data/` remains on the CPU. |
+| `--gpu-cache` | off | with `--gpu-augment`, cache the collected classes and their noise statistics in GPU memory; requires enough GPU memory for the complete data set and training. |
+| `--share-eval` | off | reuse cross-validation feature passes for pair embeddings; batch-dependent numerical differences can slightly change pair scores and grouping. |
 | `--pair-weight` | 1 | weight of the same-object loss; 0: no same-object head |
 | `--embed` | 64 | numbers of the same-object embedding |
 | `--pair-objects`, `--pair-per` | 8, 4 | objects of a pair batch; classes of each |
