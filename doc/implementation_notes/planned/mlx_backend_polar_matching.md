@@ -1,13 +1,17 @@
 # The MLX backend, first class: the polar calculator's dense fill and shift screen on the GPU through mlx-fortran
 
-Status, 2026-12-06: planned, awaiting the maintainer's read. Decisions 1 to 8 are ruled, and so are 10, 11, 12,
-15, 22, 23 and 28 since the maintainer's walk-through of the reserved ones the same day; the others are
-recommended and open to that read. Drafted on the M5 Ultra from the mlx-fortran session on the maintainer's
-word, as rank 4 of mlx-fortran's roadmap (`mlxf_roadmap.md` there). This note is the only file that session
-wrote in SIMPLE for it.
-Base: SIMPLE `3a4dbfd95`; mlx-fortran `6db1f8a` with its working tree of 2026-12-06 (the joint search's result
-and the fetched build, not committed there yet). Nothing of mlx-fortran is pinned (decision 10): Phase 0 records
-the commit the run builds from. Supersedes: none. It
+Status, 2026-12-07: planned, updated, awaiting the maintainer's read. Decisions 1 to 8 are ruled, and so are 10,
+11, 12, 15, 22, 23 and 28 since the maintainer's walk-through of the reserved ones on 2026-12-06, and so is decision
+29's owner of the budget (2026-12-07); the others are recommended and open to that read. Drafted on the M5 Ultra
+from the mlx-fortran session on the maintainer's word, as rank 4 of mlx-fortran's roadmap (`mlxf_roadmap.md`
+there), and updated from it on 2026-12-07 (Hans: "Yes, update it") for what changed since: SIMPLE's CPU screen is
+now rows of shifted particles and the CPU patch was dropped (`de5630b5b`), mlx-fortran's checked construction
+exists, and the third Blackwell visit made memory per part a design input. This note is the only file that
+session wrote in SIMPLE for it.
+Base: SIMPLE `df6812bd8`; mlx-fortran `main` at `ac804e4` (the checked construction, the third visit's read; four
+commits ahead of GitHub's `main` when written, so the default clone of decision 10 has them only once they are
+pushed, and a `--mlx-source` build has them as they are). Nothing of mlx-fortran is pinned (decision 10): Phase 0
+records the commit the run builds from. Supersedes: none. It
 carries out the steps "Binding and memory", "Dense score in production" and "Shift screen" of
 `next_release/apple_silicon_gpu_port.md` in the form the work since has taken (the binding is a library; the
 screen is rows of shifted particles, not Fourier-Bessel sums on the device). That note's status and the status of
@@ -15,15 +19,17 @@ screen is rows of shifted particles, not Fourier-Bessel sums on the device). Tha
 Depends on:
 - the library fetched and built by a parent's build (`mlxf_fetched_build.md` there; validated: yes on the M5 by
   its `scripts/check_fetched.sh`, 2026-12-06, from an archive and from a source directory that moves and is
-  refreshed at each build, decision 10 (both on its `main`, not pushed yet); no on Linux; no with SIMPLE as
-  the parent);
+  refreshed at each build, decision 10; yes on Linux with a CUDA MLX on the Blackwell host, both ways, mlx-c found
+  without `MLXC_ROOT` (mlx-fortran's third visit, 2026-12-07); no with SIMPLE as the parent);
 - the toy's device forms of the dense rows, of the screen as rows and of the patch
-  (`mlxf_joint_search_report.md` there; validated: yes on synthetic particles on the M5's GPU; no on real data;
-  no in SIMPLE);
-- `polar_shift_rows_and_patch.md` (planned, not run; validated: no), whose CPU rows are this plan's reference of
-  the device's rows where that plan keeps them (decision 20);
-- construction errors of the library as statuses (mlx-fortran's `mlxf_checked_construction.md`, planned;
-  validated: no), which the second case of decision 22 under `mlx=auto` waits for;
+  (`mlxf_joint_search_report.md` there; validated: yes on synthetic particles on the M5's GPU, and their replays
+  bit for bit on CUDA on the Blackwell card (the third visit); no on real data; no in SIMPLE);
+- `polar_shift_rows_and_patch.md` (run and committed as `de5630b5b`, 2026-12-07; validated: yes on bgal and the
+  6vxx profile, the read on the M5 made): the rows are production's screen on the CPU route for both maps, and
+  this plan's reference of the device's rows (decision 20); its patch was measured on the CPU and dropped;
+- construction errors of the library as statuses (mlx-fortran's rank 2u, `mlxf_checked_construction_report.md`;
+  validated: yes on the M5's GPU and on MLX's CPU device, not on NVIDIA): `mlx_from_checked` and the start recipe
+  `gpu_usable`, which the second case of decision 22 under `mlx=auto` uses;
 - real data on the M5 (`~/data/README.md`; the frozen inputs and ten CPU `solve3D` runs a set under
   `~/data2/agent_runs/nightly_triage/scratch/keep/real`; validated: yes at `603c44490`, not at this base);
 - Homebrew's MLX 0.32.4 and mlx-c 0.8.0 on the M5 (decision 12; validated: yes, every number of mlx-fortran was
@@ -31,13 +37,11 @@ Depends on:
 Integration owner: `polarft_calc` (`src/main/pftc`) owns its device state; the dense table's fill
 (`fill_tab_range`, `simple_eul_prob_tab.f90`) owns the choice of route; the build owns the library beside OpenBLAS
 and gtk-fortran (`cmake/Dependencies.cmake`). The layering `pftc -> probabilistic table -> matcher` is unchanged.
-Queue: `polar_shift_rows_and_patch.md` edits `simple_polarft_calc.f90`, `simple_polarft_memo.f90`,
-`simple_polarft_shiftmap.f90`, `simple_pftc_shsrch_grad.f90` and `finish_particle_map`. Phases 2 to 4 of this
-plan start only after that plan's run is committed or dropped; Phase 1 (the build) edits none of its files and may
-run beside it. `polar_shift_laplace_width.md` owns what the width means and how `shsig` is recorded;
-`lm_optimizer.md` owns the solver's choice. At most two runs are in flight in SIMPLE (division note, decision 4).
-The run's machine is the M5 Ultra, the only one here with the GPU; it starts when mlx-fortran's batch on that
-machine is committed.
+Queue: `polar_shift_rows_and_patch.md`, which this plan's Phases 2 to 4 waited for, is committed (`de5630b5b`);
+nothing in SIMPLE's queue holds them now. `polar_shift_laplace_width.md` owns what the width means and how `shsig`
+is recorded; `lm_optimizer.md` owns the solver's choice. At most two runs are in flight in SIMPLE (division note,
+decision 4). The run's machine is the M5 Ultra, the only one here with the GPU; it starts when mlx-fortran's batch
+on that machine is committed.
 
 ## 1. Why
 
@@ -55,17 +59,29 @@ the patch after the screen's read on real data (decision 3). This plan puts the 
 gives the calculator a device state, runs the dense rows and the screen of the map path on the GPU behind a key
 that is off by default, and brings the first real-data comparison of the two routes to the maintainer's read.
 
+Since those numbers, the CPU route itself screens by rows (`de5630b5b`, `polar_shift_rows_and_patch_report.md`):
+on bgal a screened pair's thread-time fell from 94 to 102 µs to 32.7 µs, the dense fill takes 21 to 27 % fewer
+thread-seconds a particle and iteration, and of its thread-seconds the screen is now 14 % and the searches in the
+cells 47 % (32 % and 39 % before). The toy's gains above were against the maps on the host, so they overstate what
+the device's screen gains against today's CPU route; that gain is unmeasured, and Phase 4 measures it (not a gate,
+decision 7). The device's screen is now the CPU route's own rows on the GPU, float32-close to them, not another
+screen (decision 20). The CPU patch was measured and dropped (0.14 and 0.10 of the L-BFGS-B search's speed: on the
+CPU a node costs a scan of the full band); the toy's device patch rests on the GPU's parallel scans, and with the
+searches now the largest share of the CPU fill it is the stage that remains, held behind the screen's read
+(decision 3, Phase 6).
+
 What the toy does not tell, and this plan measures in SIMPLE: real particles; a part's start-up on the GPU (a
 part is a new process each iteration, section "What the code check found"); several states in the screen's
 pool; the row minima (`dmins`) on the device; layouts of 3 parts of 10 threads and 6 of 5 sharing one GPU inside
-`solve3D`; the bytes that cross between SIMPLE and the library per part per iteration (decision 1).
+`solve3D`; the bytes that cross between SIMPLE and the library per part per iteration (decision 1); the device
+memory a part holds and the tiles its budget allows (decision 29).
 
-## What the code check found (at `3a4dbfd95`)
+## What the code check found (at `3a4dbfd95`; the lines re-read at `df6812bd8`)
 
 - `rg -i 'use_mlx|l_mlx|mlxf'` finds nothing under `src/`, `cmake/`, `production/` or `scripts/`.
 - There is no table program. The fill runs inside `refine3D_exec`: `pipeline_batch` calls `fill_tab_range`
-  (`simple_strategy3D_matcher.f90:670`) in the batch loop (`:272-278`) for `refine=prob|prob_neigh`. The map path
-  is the default with shifts on (`l_centring`, `simple_parameters_phases.f90:1181`; `shift_sigma` defaults to 10).
+  (`simple_strategy3D_matcher.f90:669`) in the batch loop (`:272-278`) for `refine=prob|prob_neigh`. The map path
+  is the default with shifts on (`l_centring`, `simple_parameters_phases.f90:1183`; `shift_sigma` defaults to 10).
 - A distributed part is `simple_private_exec prg=refine3D`, started anew for each part of each iteration
   (`simple_qsys_env.f90:224`); persistent workers run the generated script with `bash`
   (`production/simple_persistent_worker.f90:411`). No process outlives an iteration, so a device state lives
@@ -78,11 +94,15 @@ pool; the row minima (`dmins`) on the device; layouts of 3 parts of 10 threads a
   boundaries depend on the team.
 - `score_block_posterior` (`simple_polarft_block.f90:73`): the Euclidean objective only, 1 to `PFTC_BLOCK_NB`
   (16) particles of one half, no parallel region of its own, keyed variates, the optional row minima `dmins`.
-  The fill calls it from inside `!$omp parallel do` over blocks (`simple_eul_prob_tab.f90:376`); the blocks are
-  cut by the team (`cut_blocks`, `:442-464`).
-- `finish_particle_map` (`simple_eul_prob_tab.f90:600-696`): the pool (`screen_pool_size`, split over the
-  states), one `gen_shiftmap` and `shiftmap_mode` a pooled reference with the running `width_cutoff`, then
-  `minimize_in_cell` for the best few with `origin_corr` from `dmins`.
+  The fill calls it from inside `!$omp parallel do` over blocks (`simple_eul_prob_tab.f90:385`); the blocks are
+  cut by the team (`cut_blocks`, `:451-473`).
+- `finish_particle_map` (`simple_eul_prob_tab.f90:609-718`; at `3a4dbfd95` one `gen_shiftmap` and
+  `shiftmap_mode` a pooled reference): the pool (`screen_pool_size`, split over the states); the particle's copies
+  at every shift of the map's grid (`shiftrows_copies`, `:662`) and the pool's rows reduced to each pair's mode,
+  loss, shift and width (`shiftrows_screen`, `:663`), both in the submodule `simple_polarft_shiftrows.f90`, whose
+  set-up (`setup_shiftrows`, called at `:365-366`) is kept while no map is rebuilt; the width budget in the pool's
+  order; then `minimize_in_cell` for the best few with `origin_corr` from `dmins` (`:703-705`). The dense fill
+  makes no Fourier-Bessel map; the neighbourhood and 2D tables still do.
 - The build: OpenBLAS is fetched by `simple_fetch_pinned_archive` and built by `ExternalProject_Add`
   (`cmake/Dependencies.cmake:122-289`); gtk-fortran is the precedent of an optional dependency (`USE_GTK`,
   `--exclude-gtk`, a filter in `src/CMakeLists.txt:158-165`, a platform CTest entry). Sources are found by a
@@ -119,8 +139,12 @@ pool; the row minima (`dmins`) on the device; layouts of 3 parts of 10 threads a
 - **Precision.** The device's dense rows are float32-close to the host kernel's; the draws use the host's keyed
   variates, made on the host and handed in. Matrix products are full float32 (`MLX_ENABLE_TF32=0` where the
   variable has a meaning); precision is never relaxed for speed.
-- **The screen is result-changing** against the Fourier-Bessel maps; its widths are the rows' (decision 4).
-- **No particle is rescaled.** The screen's band is the maps' own (`kscreen` of `setup_shiftmaps`).
+- **The screen is the CPU route's rows on the device**, float32-close to `simple_polarft_shiftrows.f90` and with
+  its definition (decision 20); its widths are the rows' (decision 4).
+- **No particle is rescaled.** The screen's band is the rows' own (`kscreen = max(kfrom + 1, kto / 2)` of
+  `setup_shiftrows`).
+- **Memory by budget.** A part's tiles and MLX's cache are sized from the part's share of the device, never from a
+  constant chosen on unified memory (decision 29).
 - **BLAS.** Every BLAS and LAPACK call SIMPLE makes still reaches the bundled OpenBLAS (decision 13).
 - **No default changes** before a real-data read: `USE_MLX` stays OFF and the key stays off.
 
@@ -231,18 +255,23 @@ Recommended and open to the read, except where marked ruled:
     `_lifecycle`, `_score`, `_tail` and `_shiftrows`; `mlxf_toy_device_work`. Not transcribed: the device's
     Fourier-Bessel maps, the neighbourhood lists, the classic reductions, the continuous evaluations, the
     projector's bank. After the transfer the code is SIMPLE's (decision 2); the report records the toy commit
-    and file of each SIMPLE file.
+    and file of each SIMPLE file. The toy's `_shiftmap_mlx` becomes `simple_polarft_shiftrows_mlx.f90`, the glue
+    of the submodule that holds the CPU rows. Where the toy's rows differ from `simple_polarft_shiftrows.f90` in
+    definition (the copies' grid, the band, the 40-nat cuts of points and rows, the running peak, the origin's
+    weight, the width budget in the pool's order), SIMPLE's CPU form is the definition, and each difference is
+    listed in Phase 0 and written under "For mlx-fortran".
 19. **The fill's MLX branch is a pipeline of tiles**, beside the OpenMP loop over blocks, chosen once a call by
-    `l_mlx`. A tile is a run of one half's particles of the batch whose rows fit 1 GiB (the toy's constant),
-    cut by bytes and by half and never by the team. For a tile: the seeds on the host's threads; the dense rows
-    on the device, which returns the drawn distance, the drawn rotation and the row minimum, 12 bytes a pair;
-    the pools on the host's threads (`screen_pool_size`, the split over the states); the screen as rows on the
-    device for the tile's pooled pairs, which returns each pair's mode, rotation, loss and width; then on the
-    host's threads the running `width_cutoff` replayed in the pool's order, `update_screen_best` and
-    `minimize_in_cell` as today. Phase 3 stops after the dense rows and runs `finish_particle_map` as it is.
-20. **The reference of the device's rows** is the CPU rows form of `polar_shift_rows_and_patch.md`
-    (`simple_polarft_shiftrows.f90`) if that plan kept it. If it did not, or has not run, the reference is
-    written here as test code in the new tester, never a production path.
+    `l_mlx`. A tile is a run of one half's particles of the batch whose rows fit the part's tile budget (decision
+    29; the toy's constant was 1 GiB), cut by bytes and by half and never by the team. For a tile: the seeds on the
+    host's threads; the dense rows on the device, which returns the drawn distance, the drawn rotation and the row
+    minimum, 12 bytes a pair; the pools on the host's threads (`screen_pool_size`, the split over the states); the
+    screen as rows on the device for the tile's pooled pairs, which returns each pair's mode, rotation, loss and
+    width; then on the host's threads the running `width_cutoff` replayed in the pool's order, `update_screen_best`
+    and `minimize_in_cell` as today. Phase 3 stops after the dense rows and runs `finish_particle_map` as it is.
+20. **The reference of the device's rows** is the CPU route's rows, production's screen since `de5630b5b`:
+    `shiftrows_copies` and `shiftrows_screen` of `simple_polarft_shiftrows.f90` on the same pooled pairs, with
+    its tester (`unit_pftc_align2D3D suite=polar_shift_rows`) and the benchmark's `suite=rows` as the CPU side of
+    every comparison. No reference is written here.
 21. **Full float32 products.** The part's job script exports `MLX_ENABLE_TF32=0` when the key is on, written as
     `write_seed_export` writes the seed's line (`simple_qsys_ctrl.f90:1306`); the part logs the runtime's
     description. On the Mac the variable has no effect; whether MLX honours it when set inside the process
@@ -252,8 +281,11 @@ Recommended and open to the read, except where marked ruled:
     `mlx=yes` the part stops with the library's message. Under `mlx=auto`: a node without a usable GPU, which
     the part learns from the library's inquiries when it starts, gives the CPU route for that part, named in its
     log and BENCH record; a GPU that is there but whose device state cannot be built (memory, a kernel the
-    driver refuses) gives the CPU route for that part once mlx-fortran's checked construction exists
-    (`mlxf_checked_construction.md` there), and a stop with the library's message until then. A failure in the
+    driver refuses) gives the CPU route for that part, with the library's message in its log. Both use
+    mlx-fortran's checked construction (rank 2u there): the part's look is the four checked calls of `gpu_usable`
+    (its `doc/how2s/how2use_from_simple.md`, "Whether a part can use the GPU"), and the calculator's device `new`
+    uploads its reference tiles with `mlx_from_checked` and compiles and evaluates the tail with checked calls,
+    returning a status in place of a stop. The uploads and submissions of a started block still stop. A failure in the
     middle of a step is a stop under either value: no step mixes routes. With `auto` the parts of one iteration
     may run different routes, and the routes differ in the screen, so `auto` is for production only after the
     real-data read; this plan's acceptance runs use `yes`.
@@ -270,18 +302,49 @@ Recommended and open to the read, except where marked ruled:
     branch: the build with a CUDA MLX, which the library builds itself there; the login node's stub directory
     (`MLXF_CUDA_STUB_DIR`); TF32; what `libmlx.so`'s BLAS calls bind to (`LD_DEBUG=bindings`); and whether a
     build with MLX starts and runs its CPU route on a node without NVIDIA's driver, which decision 15's one
-    binary needs.
+    binary needs; what an upload does when another process holds the card's memory (whether
+    `mlx_from_checked` returns a status there). mlx-fortran's third visit answered the library's half on the
+    Blackwell host (its own fetched build with a CUDA MLX, TF32 set off by its session script); the list is
+    SIMPLE's half: the same with SIMPLE as the parent.
 27. **The patch's bar** (Phase 6): kept only if the table step's elapsed time on real data is at least 1.30
     times shorter than with the screen alone (*derived* from mlx-fortran's rule for a second form; frozen now).
 28. **Release 4. Ruled** (2026-12-06, Hans: "Phase by phase, after each read"). Master takes each phase once the
     maintainer has read and committed it. With `USE_MLX` off by default, and both off-states gated, a release
     cut at any point is a CPU release that behaves as today.
+29. **A part's device budget sizes its tiles and caps MLX's cache; SIMPLE's calculator owns the budget. Owner
+    ruled** (Hans, 2026-12-07, at mlx-fortran's third
+    Blackwell visit: "we need to deal with the memory management correctly otherwise we will lose performance on
+    the NVIDIA chips"). What the card showed (*measured*, the toy at `size=bench`, 2,500 references a half, box
+    160): under the rows' forms a part held 11 to 17 GB of a 48 GB card, MLX's cache 8 to 13 GB of it where the
+    form did not release it, so the card took two parts on the window and three on the disk and the host's
+    searches ran on 16 or 24 of its 96 cores; the toy's tiles (1 GiB of rows, 64 searches a patch) were chosen on
+    the Mac's unified memory and know nothing of the parts. Recommended:
+    - *The budget.* At its start a part on the MLX route takes the device's memory as MLX reports it
+      (`mlx_device_info_size`, `memory_size`; on a Mac the recommended working set), less a reserve for the
+      runtime (a part's share of the card stood 0.5 to 3.7 GB above MLX's peak), divided by the parts that
+      share the device, and logs it with its BENCH record. Phase 2 finds how a part learns how many parts share
+      its device without a new key (on one machine `nparts`); if it cannot, the stop names what is missing.
+    - *The tiles.* Decision 19's tile of rows and the screen's tile of pooled pairs are cut from the budget (at
+      most half of it for the tile's arrays, the rest for the reference tiles and the cache) and capped at the
+      toy's measured sizes, with a few fixed shapes (the last tile padded) so that MLX's cache stays bounded.
+    - *The cache.* `mlx_set_cache_limit` to the budget's remainder at the part's start, and the cache released
+      between the dense rows and the screen when their tiles share no shape (`mlx_synchronize`, then
+      `mlx_clear_cache`), as the toy's joint search does.
+    - On the M5 the rule gives the toy's tiles (the cap binds); the run records the budget, the tiles it
+      gave and each part's peak, cache and footprint at 1, 3 and 6 parts (section 6). Memory stays no reason to
+      reject a faster kernel (decision 8): the budget changes the tiles, never the route.
+
+    **Who owns the budget: SIMPLE's calculator. Ruled** (2026-12-07, Hans, of the two ways laid out: "SIMPLE's
+    calculator"). The calculator computes a part's budget from the library's inquiries and limits as they are
+    (`mlx_device_info_size`, `mlx_set_cache_limit`, `mlx_clear_cache`): a budget is the application's policy, and
+    the library grows only with a demonstrated need. Not taken: a procedure in mlx-fortran that returns a
+    process's share of a device. A library call the budget turns out to lack is written under "For mlx-fortran".
 
 Defaults taken without a question: the names `USE_MLX`, `--with-mlx`, `--mlx-source`,
 `SIMPLE_MLXF_SOURCE_DIR`, `.deps/mlx`, the repository's address and its branch `main`, the key's spelling `mlx`
 and its three values, `simple_device_work`, `simple_mlx_backend`,
 `src/main/pftc/mlx/`, `scripts/check_mlx_seam.py`, `scripts/check_blas_binding.py`; the benchmark suite `mlx`;
-the testers' names; the BENCH lines' wording; the tile's budget of 1 GiB of rows.
+the testers' names; the BENCH lines' wording; decision 29's split of a budget (half for a tile's arrays).
 
 ## 4. Not in this plan
 
@@ -294,8 +357,8 @@ the testers' names; the BENCH lines' wording; the tile's budget of 1 GiB of rows
   costs; what to do about it is a later plan.
 - Loading MLX lazily, so that a build with MLX starts on a Linux node without NVIDIA's driver. Whether it
   starts there is on the work site's list (decision 26); what to do if it does not is a later plan.
-- The fall-back of a part whose GPU is there but cannot be used (decision 22): it waits for mlx-fortran's
-  checked construction.
+- A fall-back in the middle of a step (decision 22): a failure after a block has started stops the part.
+- A CPU patch: measured and dropped by `polar_shift_rows_and_patch.md`.
 - A CPU and GPU overlap beyond the tile pipeline of decision 19.
 - Any change to the CPU route's code or results: that is `polar_shift_rows_and_patch.md`'s.
 - Any toy or oracle; any edit in mlx-fortran. A library defect or a missing procedure is written under "For
@@ -340,10 +403,11 @@ The screen, the device's rows on the benchmark's particles at the real data's po
 - Against the reference of decision 20: every cell within 2e-6 in the measure above (guessed; frozen now), and
   the widths within 1e-3 px (guessed; frozen now).
 - Against the maps at the rotations the two forms share: every cell within 1e-4 of the row's loss (as
-  `polar_shift_rows_and_patch.md` froze it; the toy measured 1e-6).
-- What the refinement ends with, the same searches after either screen: the pairs whose final loss is worse
-  under the rows less those where it is better, beyond 0.01 of a log-probability, stays within twice the root of
-  their sum plus one (the toy's rule, as that plan froze it).
+  `polar_shift_rows_and_patch.md` froze it; the toy measured 1e-6, SIMPLE's CPU rows 4.8e-7).
+- What the refinement ends with, the same searches after either route's screen: the pairs whose final loss is
+  worse under the device's rows less those where it is better than under the CPU route's rows, beyond 0.01 of a
+  log-probability, stays within twice the root of their sum plus one (the toy's rule, as that plan froze it; the
+  reference was the maps when this was frozen, and is the CPU rows since they became production's screen).
 - One, two and four states.
 
 Real data (beta-galactosidase and streptavidin, 3 parts of 10 threads, seeds 1 to 10 and the commands of the
@@ -368,7 +432,8 @@ Reported, not gated (decisions 7 and 8), on the M5 with nothing else on the GPU,
   share of the part's wall time;
 - the bytes sent and fetched per part per iteration by kind (reference terms, particle terms, pooled pairs,
   variates; dense results, screen results);
-- MLX's peak memory and the process's footprint per part, and their sum over the parts.
+- MLX's peak memory and the process's footprint per part, and their sum over the parts;
+- decision 29's budget a part, the tiles it gave, and MLX's cache at each stage's end.
 
 ## 7. Common rules and stop conditions
 
@@ -397,10 +462,12 @@ records it as open).
 ## 8. Phases
 
 - **Phase 0, the base and the premises.** Release and Debug builds of the base and the fast gate, twice;
-  `unit_pftc_align2D3D`; `polar_matching_bench` with `suite=fills`, `suite=shiftmap` and `suite=block_prod`;
+  `unit_pftc_align2D3D`; `polar_matching_bench` with `suite=fills`, `suite=rows` and `suite=block_prod`;
   `test=identity` of `simulated_workflow_6vxx`. mlx-fortran exported at the head of its `main`: its
   `scripts/check_fetched.sh` passes on this machine with Homebrew's mlx-c. The section "What the code check
-  found" re-read at the commit the run starts from, each line confirmed or corrected in Progress. The real data
+  found" re-read at the commit the run starts from, each line confirmed or corrected in Progress. The toy's
+  device rows (`mlxf_toy_polarft_workspace_shiftrows` and its glue) read against `simple_polarft_shiftrows.f90`,
+  every difference of definition listed (decision 18) before any transcription. The real data
   copied and remapped; the before-profile of section 6, with the fill's records by stage and iteration and the
   whole wall times.
   Exit: the commits built from recorded (SIMPLE's, mlx-fortran's), with MLX's and mlx-c's versions and the
@@ -419,12 +486,15 @@ records it as open).
 - **Phase 2, the key and the calculator's device state.** The key with its three values through the chain
   (`simple_parameters.f90`, the parse, the consistency check, the UI of `refine3D` and `solve3D`); how
   `solve3D`'s key reaches its stages and the parts' scripts, checked; decision 21's line. The two host modules
-  and the backend's glue, with the part's look at its node: the route as a function of the key, the build and
-  whether a GPU is usable. In `polarft_calc`: the component, `l_mlx`, guarded calls in `new`, `kill` and
-  `memoize_refs` (the resident reference tiles). `scripts/check_mlx_seam.py` with its plants. The CTest entry
+  and the backend's glue, with the part's look at its node (`gpu_usable`'s four checked calls, decision 22): the
+  route as a function of the key, the build and whether a GPU is usable; decision 29's budget, logged. In
+  `polarft_calc`: the component, `l_mlx`, guarded calls in `new`, `kill` and `memoize_refs` (the resident
+  reference tiles, uploaded with `mlx_from_checked`; a refusal under `mlx=auto` gives the CPU route, under `yes`
+  the stop). `scripts/check_mlx_seam.py` with its plants. The CTest entry
   of decision 23. A tester of the backend and of the lifecycle: the route's table for every key, build and
   node; `mlx=auto` taking the CPU route and saying so when the look is made to find no GPU; `new` and `kill`
-  twice with MLX's active memory back at its start.
+  twice with MLX's active memory back at its start; a refused upload (a memory limit below the tiles, or tiles
+  beyond the allocator's maximum buffer) giving the CPU route under `auto` and the stop under `yes`.
   Exit: section 5's gates; in an OFF build `mlx=yes` refused with its message and `mlx=auto` on the CPU route
   with the base's bytes; a part's start-up measured on beta-galactosidase's references at the three layouts;
   the bytes of the reference tiles counted.
@@ -435,9 +505,10 @@ records it as open).
   Exit: section 6's dense acceptance; one `solve3D` of beta-galactosidase with the key on runs to its end at 3
   parts of 10 threads; the bytes per part per iteration recorded. The toy gained 2 % here: the phase proves the
   seam and is not judged by its speed.
-- **Phase 4, the screen as rows on the device.** The device's rows and reductions and their glue; the pooled
-  pairs of a tile sent, the modes and widths fetched, the cutoff replayed on the host; the benchmark's and the
-  tester's screen cases with the reference of decision 20.
+- **Phase 4, the screen as rows on the device.** The device's rows and reductions with SIMPLE's definition
+  (decision 18) and their glue beside `simple_polarft_shiftrows.f90`; the pooled pairs of a tile sent, the modes
+  and widths fetched, the cutoff replayed on the host; the screen's tiles and the cache by decision 29; the
+  benchmark's and the tester's screen cases with the reference of decision 20.
   Exit: section 6's screen acceptance; the ten `mlx=yes` runs a set and the verdict; decision 4's count; the
   timings, start-up, bytes and memory of section 6.
 - **Phase 5, the record for the read.** `doc/policies/mlx_backend_policy.md` (the contract as the living
@@ -474,13 +545,14 @@ records it as open).
 | `src/main/simple_mlx_backend_tester.f90` | new: its tester | 2 |
 | `src/main/pftc/simple_polarft_calc.f90` | the component, `l_mlx`, the MLX interface block | 2, 3, 4, 6 |
 | `src/main/pftc/simple_polarft_core.f90`, `simple_polarft_memo.f90` | guarded calls | 2 |
-| `src/main/pftc/simple_polarft_block.f90`, `simple_polarft_shiftmap.f90` | guarded calls | 3, 4 |
+| `src/main/pftc/simple_polarft_block.f90` | guarded calls | 3 |
+| `src/main/pftc/simple_polarft_shiftrows.f90` | guarded calls (the copies and the screen) | 4 |
 | `src/main/pftc/simple_polarft_core_mlx.f90`, `simple_polarft_memo_mlx.f90` | new: glue | 2 |
 | `src/main/pftc/simple_polarft_block_mlx.f90` | new: glue | 3 |
-| `src/main/pftc/simple_polarft_shiftmap_mlx.f90` | new: glue | 4 |
+| `src/main/pftc/simple_polarft_shiftrows_mlx.f90` | new: glue | 4 |
 | `src/main/pftc/mlx/` | new folder: its `.inf`, the workspace and its submodules (lifecycle, score, tail; shift rows in Phase 4; the rings and cell rows in Phase 6) | 2, 3, 4, 6 |
 | `src/main/pftc/simple_polarft_mlx_tester.f90` | new: the tester of the device forms | 3, 4, 6 |
-| `src/main/pftc/simple_polarft_shiftrows.f90` | read only (decision 20), if it exists | 4 |
+| `src/main/pftc/simple_polarft_shiftrows_tester.f90` | read only: the CPU side of decision 20's comparison | 4 |
 | `src/main/pftc/simple_pftc_shsrch_grad.f90`, `simple_pftc_shsrch_grad_mlx.f90` (new) | the patch's guarded call and glue | 6 |
 | `src/main/strategies/search/probabilistic/simple_eul_prob_tab.f90` | the fill's MLX branch | 3, 4, 6 |
 | `src/main/strategies/search/probabilistic/simple_eul_prob_tab_utils.f90` | the fill profile's lines: the route, the device stages, the bytes | 3, 4 |
