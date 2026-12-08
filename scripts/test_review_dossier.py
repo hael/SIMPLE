@@ -40,6 +40,8 @@ import re
 import subprocess
 import sys
 
+from fsrc import strip_comments
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 RE_USE = re.compile(r'^\s*use\s+(\w+)', re.I | re.M)
@@ -77,22 +79,6 @@ def read(path):
     with open(path, errors='replace') as fh:
         return fh.read()
 
-
-def strip_comments(text):
-    out = []
-    for ln in text.split('\n'):
-        q = None
-        for i, c in enumerate(ln):
-            if q:
-                if c == q:
-                    q = None
-            elif c in '\'"':
-                q = c
-            elif c == '!':
-                ln = ln[:i]
-                break
-        out.append(ln)
-    return '\n'.join(out)
 
 
 class Test:

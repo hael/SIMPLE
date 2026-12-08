@@ -374,8 +374,8 @@ green, and the `Test NICE` step's log shows `Ran 276 tests` and `OK`. This run i
   the two `uses:` steps, the two dependency steps, the Debug build, the GUI build and the new step.
   `test_environment_policy.md` section 6.3: one sentence ending the `ci_build.yml` bullet, with the command; the
   scope line is unchanged. The suite, run by section 7's recipe on the final tree (byte-identical to the working
-  tree's `nice/`): exit 0, `Ran 276 tests`, `OK`, 0.44 s. `scripts/check_guide_imports.py` and
-  `scripts/check_test_registry.py` exit 0. The step's exact command (a Linux venv with the real `pysqlite3`, a
+  tree's `nice/`): exit 0, `Ran 276 tests`, `OK`, 0.44 s. `scripts/simple_check.py guide_imports` and
+  `scripts/simple_check.py test_registry` exit 0. The step's exact command (a Linux venv with the real `pysqlite3`, a
   macOS venv) has not run anywhere yet: it first runs in the maintainer's dispatched run (section 6).
 - 2026-12-01, Phase 5, done. `nice_test_suite_repair_report.md` written beside this note in the order of
   `doc/how2s/how2write_agent_plans.md` section 8, with the old-to-new test-name map and a commit message. The

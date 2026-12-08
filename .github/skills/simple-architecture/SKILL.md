@@ -53,6 +53,13 @@ part. See `doc/policies/3D/refine3D_policy.md` (sections 4 and 8) and
 ## Build And Docs
 
 - Build shape: `CMakeLists.txt`, `src/CMakeLists.txt`, `production/CMakeLists.txt`, `cmake/CompilerConfig.cmake`
+- `scripts/`: the static checks are modules of `scripts/checks/` behind `scripts/simple_check.py`, sharing the
+  Fortran-source helpers of `scripts/fsrc.py`; a new check is a module there with `NAME`, `SUMMARY`,
+  `run(ctx)` and an entry in `GATE`, never a new top-level script. Source tools stay at the top
+  (`align_fortran_decls.py`, `fix_warnings.py`, `probe_entity_users.py`, `placeholder_audit.py`) and use
+  `fsrc`; the CMake-run generators (`default_audit.py`, `simple_args_generator.pl`, `insert_git_commit_hash.pl`,
+  `generate_codeoverview.pl`, `test_review_dossier.py`) keep their names; `scripts/tools/` holds the
+  user-facing utilities (file lists, plots, parsers), installed flat into `<prefix>/scripts` (already on `PATH`).
 - Generated at build time (never edit): `simple_args.f90` (accepted keys, from `simple_parameters.f90`), `simple_ui_default_values.f90` (`scripts/default_audit.py`), the git hash, and the untracked `doc/code_overview/code_base_map.md` / `test_inventory.md`.
 - Repo overview: `README.md`, `doc/code_overview/code_base_map.md`, `doc/code_overview/fortran-indexes/module_index.md`
 - Policy docs worth checking before refactors: `doc/policies/**/*.md` (including `compile_time_policy.md`, `test_environment_policy.md`, `ui_layer_policy.md`), `doc/refactoring_notes/{planned,completed}/`
@@ -78,10 +85,10 @@ part. See `doc/policies/3D/refine3D_policy.md` (sections 4 and 8) and
   number and configure fails on a mismatch; checks go into existing suites.
 - The 15 `fast` suites run on every `compile_*.sh` build (unless
   `--exclude-tests`) through `scripts/run_fast_gate.sh`, after
-  `scripts/check_test_registry.py`, `check_descr.py`, `check_flex_dag.py`,
-  `check_guide_imports.py`, `check_cli_chain.py` (UI inputs, accepted keys,
-  bindings, yes/no keys, private programs) and `check_submodule_linkage.py`, which run under the
-  build's Python (`SIMPLE_PYTHON3`, floor 3.7; policy section 4.5); a failed gate installs nothing. `library` runs nightly; `highlevel` only when
+  `scripts/simple_check.py all` (`--list` names the checks: test registry, `!@descr:` headers and one module
+  per source, FLEX dependency DAG, guide imports, final-reconstruction cleanup, command-line chain, submodule
+  linkage, declaration layout), which runs under the build's Python (`SIMPLE_PYTHON3`, floor 3.7; policy
+  section 4.5); a failed gate installs nothing. `library` runs nightly; `highlevel` only when
   selected, or as a whole with `simple_test_exec test=nightly` (also
   `test=profile` over seeds and `test=identity` between run directories).
 - A program that only runs commanders or prints results is not a test; keep it

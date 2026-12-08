@@ -33,7 +33,7 @@ The comparison separates cleanly along a few lines.
 | Pre-registered verdict thresholds with a measured calibration control (`multistate_posterior_state_draw`) | Verdicts on three to ten restarts without a decision rule (`pose_marginalization`: "three of seven against two of ten") |
 | A statement of what is reserved for the maintainer, with the artifact to collect (`nano_pipeline_pt`: "the maps are not judged here") | A gate the agent cannot judge left as a gate ("rounder atoms and a cleaner background", `single_rec_integration`) |
 | Code built and run before a phase is marked done | Phases written without a compiler (`flex_on_simple_machinery` 5-6, `prob_search_speedup`, the stream plans of 5-8 October: "nothing has been compiled or run") |
-| A new rule backed by a gate script (`check_cli_chain.py`, `check_guide_imports.py`) | A rule in a policy only: the compile-time rules were "widely violated with no check" four weeks later; dated comment lines regrew from 5 to about 90 |
+| A new rule backed by a gate script (`simple_check.py cli_chain`, `simple_check.py guide_imports`) | A rule in a policy only: the compile-time rules were "widely violated with no check" four weeks later; dated comment lines regrew from 5 to about 90 |
 
 Two things did not predict survival: the length of the plan and the weight of its
 process. The heaviest record in the set (a frozen contract with twelve acceptance
@@ -216,7 +216,7 @@ unachievable without changing single-state results. Write a metric as coverage a
 width, and ask at writing time what would pass it trivially.
 
 **Mutation-test the gates.** Plant each kind of violation and show the check fails,
-then remove the plant (`check_cli_chain.py` was accepted on nine plants; the
+then remove the plant (`simple_check.py cli_chain` was accepted on nine plants; the
 box-division gates were shown to fail on the restored division). A negative control
 per gate catches "checks that could not fail", which the nightly triage found in
 existing test code.
@@ -298,7 +298,7 @@ broad on real sets). Name the real set, where it is, and who reads it.
   documents still link to it; a Phase 4 "final runs and report" was never run and its
   numbers were never reused.
 - **Every new rule gets a check in the fast gate**, in the pattern of
-  `scripts/check_test_registry.py`, or it erodes within weeks (section 1).
+  `scripts/simple_check.py test_registry`, or it erodes within weeks (section 1).
 - **File, do not delete.** The notes of removed code move to `rejected/` in the commit
   that removes the code, with a one-line class in the banner: idea never pursued /
   negative result / superseded / rewritten / measured out. The largest removed

@@ -57,8 +57,8 @@ Branch-context files are local development memory and may describe work that is 
   failed entries fail it); every `compile_*.sh` builds the tests and runs the gate unless given
   `--exclude-tests`. Running it
   before a push to master is strongly recommended, not enforced: a push that only moves code to
-  another machine may skip it (policy, section 3.4). `python3 scripts/check_test_registry.py . --verbose`,
-  `python3 scripts/check_flex_dag.py . --verbose`, and `python3 scripts/check_descr.py .` check the
+  another machine may skip it (policy, section 3.4). `python3 scripts/simple_check.py --verbose test_registry`,
+  `python3 scripts/simple_check.py --verbose flex_dag`, and `python3 scripts/simple_check.py descr` check the
   registrations, FLEX dependency DAG, and Fortran file headers/source-unit boundaries without compiling.
 - Python the build or the fast gate runs uses the standard library and nothing newer than the
   floor in the top-level `CMakeLists.txt` (`find_package(Python3 3.7 ...)`); newer raises the floor

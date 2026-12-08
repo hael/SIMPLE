@@ -1,4 +1,4 @@
-S=~/src/SIMPLE/scripts/aet_mat2simple.py; D=~/Downloads/TomoFromPeter
+S=~/src/SIMPLE/scripts/tools/aet_mat2simple.py; D=~/Downloads/TomoFromPeter
 mkdir -p ~/fept_tomo && cd ~/fept_tomo
 python3 $S stack  $D/FePt_Denoised_Projections.mat Mproj projs.mrcs --smpd 0.3725 --pad 320
 python3 $S angles $D/FePt_raw_projections_and_angles.mat Angles tilts.txt

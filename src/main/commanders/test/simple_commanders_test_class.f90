@@ -1034,7 +1034,7 @@ contains
     !! commas and slashes dropped ('search, sort, locate' -> search_sort_locate, 'stack I/O' ->
     !! stack_io). Only the name up to its last non-blank counts: the stored names are character(32),
     !! and their padding must not become underscores, or suite= matches nothing;
-    !! scripts/check_test_registry.py applies the same rule to the lists in the test UI
+    !! scripts/simple_check.py test_registry applies the same rule to the lists in the test UI
     function suite_id( name ) result( id )
         character(len=*), intent(in) :: name
         character(len=len(name)) :: id, lname

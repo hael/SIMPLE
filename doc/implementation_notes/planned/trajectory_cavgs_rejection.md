@@ -231,7 +231,7 @@ labelled trajectories (`insitu.py`, read only) repeated for the new score.
   goto; no reliance on integer overflow; dead code met during the work is deleted; `use ..., only:` imports;
   large types never as plain components; new OpenMP code tested at 11 and 24 threads; `git diff --summary`
   checked for mode changes before a phase ends; no new CTest entries, `SIMPLE_CTEST_BUDGET` unchanged;
-  `python3 scripts/check_test_registry.py . --verbose` and `python3 scripts/check_descr.py .` whenever a suite
+  `python3 scripts/simple_check.py --verbose test_registry` and `python3 scripts/simple_check.py descr` whenever a suite
   table, a tester registration, a router, a test-UI help or a file header changes; a new program needs its UI
   entry, router case and commander together, and its checks are the commander's, on the command line before
   `params%new` — nothing program-specific goes into the parameter class.

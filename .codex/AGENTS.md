@@ -33,7 +33,7 @@ Regenerate navigation artifacts after relevant source changes:
 
 ```text
 perl scripts/generate_codeoverview.pl --root . --out doc/code_overview/code_base_map.md
-perl scripts/gen_fortran_indexes.pl --root src --out doc/code_overview/fortran-indexes
+perl scripts/tools/gen_fortran_indexes.pl --root src --out doc/code_overview/fortran-indexes
 ```
 
 Generated navigation is not source authority. Verify important claims against

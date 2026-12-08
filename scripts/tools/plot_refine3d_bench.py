@@ -2,7 +2,7 @@
 """Summarize the benchmark reports of a SIMPLE run: tables, a text report and a figure.
 
 Usage:
-    python3 scripts/plot_refine3d_bench.py RUN_OR_BENCH_DIRECTORY [OUTPUT_DIRECTORY]
+    python3 scripts/tools/plot_refine3d_bench.py RUN_OR_BENCH_DIRECTORY [OUTPUT_DIRECTORY]
 
 The input is a run directory holding BENCH/ (one file per benchmark family, and
 per partition for the partition families, one record appended per report), the

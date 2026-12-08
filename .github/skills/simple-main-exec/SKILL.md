@@ -44,7 +44,7 @@ Silent ones first: nothing reports these.
   `initial_analysis` and `opening2D` cases were dropped 2026-11-05).
   `l_silent` only drops the git version and timer lines.
 - Test routers (`simple_test_exec_class|highlevel|single|stream.f90`): each test UI program has
-  exactly one case, checked by `scripts/check_test_registry.py` in the fast gate.
+  exactly one case, checked by `scripts/simple_check.py test_registry` in the fast gate.
 
 ## Wiring
 
@@ -57,7 +57,7 @@ The whole chain: `.github/skills/simple-main-ui/references/cli_change_chain.md`.
 ## Tests
 
 - No unit suite covers the routers or `simple_exec_helpers`. The test routers are checked by
-  `scripts/check_test_registry.py` (`scripts/run_fast_gate.sh build` runs it).
+  `scripts/simple_check.py test_registry` (`scripts/run_fast_gate.sh build` runs it).
 - A routing change: run the program, or the high-level entry that runs it
   (`doc/policies/test_environment_policy.md` section 1.2). `simple_exec prg=<name>` alone prints the
   usage from the UI and stops before routing, so it shows registration, not the route.

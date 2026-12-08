@@ -8,7 +8,7 @@
 # rounded up. The long `highlevel` label is intentionally excluded and must be
 # requested explicitly. Tees
 # the output to BUILD_DIR/test_runs/ctest_fast.log and hands it to
-# scripts/ctest_budget.py. What is printed is ctest's own report;
+# `scripts/simple_check.py ctest_budget`. What is printed is ctest's own report;
 # the budget checker is silent when the gate passes within budget and speaks
 # only when an entry failed or the run went over budget (Phase 2 of
 # doc/refactoring_notes/completed/uniform_test_environment_refactoring.md, 2026-09-22).
@@ -17,9 +17,10 @@
 # build. Budget overruns only warn; failed entries still fail the gate.
 # Exit status is the budget checker's.
 #
-# Before ctest, the source-boundary/descriptor, registry, FLEX dependency-DAG,
-# guide-import, command-line-chain and tester-linkage checks run; a mismatch, multi-unit source, upward dependency or cycle fails
-# the gate before any test runs. Source files under src/ and production/ that
+# Before ctest, `scripts/simple_check.py all` runs the static checks (`--list` names them: source
+# boundary/descriptor, registry, FLEX dependency DAG, guide imports, cleanup, command-line chain,
+# submodule linkage, declaration layout); a mismatch, multi-unit source, upward dependency, cycle
+# or layout drift fails the gate before any test runs. Source files under src/ and production/ that
 # git does not track are listed as a warning: the library globs its sources, so
 # such a file builds here and is missing from a commit of the tree.
 #
@@ -39,13 +40,7 @@ jobs=$(( (ncpu + 1) / 2 )); [ "$jobs" -lt 1 ] && jobs=1
 # The build's interpreter (SIMPLE_PYTHON3, CMakeLists.txt): the python3 on PATH is 3.6 on the Linux build machines.
 PY=$(sed -n 's/^SIMPLE_PYTHON3:INTERNAL=//p' "$BUILD/CMakeCache.txt")
 [ -x "$PY" ] || { echo "run_fast_gate: no SIMPLE_PYTHON3 in $BUILD/CMakeCache.txt (reconfigure); using python3" >&2; PY=python3; }
-"$PY" "$ROOT/scripts/check_test_registry.py" "$ROOT" || exit 1
-"$PY" "$ROOT/scripts/check_descr.py" "$ROOT" || exit 1
-"$PY" "$ROOT/scripts/check_flex_dag.py" "$ROOT" || exit 1
-"$PY" "$ROOT/scripts/check_guide_imports.py" "$ROOT" || exit 1
-"$PY" "$ROOT/scripts/check_final_rec_cleanup.py" || exit 1
-"$PY" "$ROOT/scripts/check_cli_chain.py" "$ROOT" || exit 1
-"$PY" "$ROOT/scripts/check_submodule_linkage.py" "$ROOT" || exit 1
+"$PY" "$ROOT/scripts/simple_check.py" --root "$ROOT" all || exit 1
 # The nightly build broke twice on commits that left out a new source file
 # (2026-10-28, 2026-10-31). Untracked work in progress is normal: warn, never fail.
 if git -C "$ROOT" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
@@ -59,4 +54,4 @@ fi
 mkdir -p "$BUILD/test_runs"
 LOG="$BUILD/test_runs/ctest_fast.log"
 ( cd "$BUILD" && ctest -L fast --output-on-failure --parallel "$jobs" --timeout 600 2>&1 ) | tee "$LOG"
-"$PY" "$ROOT/scripts/ctest_budget.py" "$LOG" --budget 60 --quiet
+"$PY" "$ROOT/scripts/simple_check.py" --root "$ROOT" ctest_budget "$LOG" --budget 60 --quiet

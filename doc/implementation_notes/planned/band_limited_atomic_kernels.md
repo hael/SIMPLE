@@ -365,7 +365,7 @@ fit's thread identity holds. If it does not meet them either, stop.
 | `src/main/volume/simple_rec_atomic_prior.f90` and its tester, `src/main/strategies/parallelization/simple_rec3D_exec.f90`, `read_transfer_tsv` in `simple_nano_density.f90` | the prior on the same model (decision 16) | 16 |
 | `src/main/nano/simple_nano_density.f90`, `simple_nanoparticle.f90`, `simple_atoms.f90` and their testers, `src/main/commanders/test/simple_test_nano_density_fixture.f90`, `simple_commanders_test_single.f90`, `src/main/commanders/single/single_commanders_nano3D.f90`, `src/main/ui/single/single_ui_atom.f90` | one model (decision 15) | 15 |
 | `src/main/commanders/test/simple_commanders_test_single.f90` | `single_transfer_study`: truths, observations, fits, metrics | 1, 2, 3, 4 |
-| the registration files `scripts/check_test_registry.py` checks (registry row, `production/CMakeLists.txt`, test UI group, test router) | the entry; a row per file is added here before the edit | 1 |
+| the registration files `scripts/simple_check.py test_registry` checks (registry row, `production/CMakeLists.txt`, test UI group, test router) | the entry; a row per file is added here before the edit | 1 |
 | `src/main/commanders/single/single_commanders_nano3D.f90` | the loop hands the held curve to later detections | 3 |
 | `src/main/nano/simple_nanoparticle.f90` | `fit_density_at_sites`; the report's measurement on the held path, `transfer_held`, the new column and key | V, 3, 4 |
 | `src/main/nano/simple_nano_density.f90` | the covariance; the atom shape | 4, 6 |

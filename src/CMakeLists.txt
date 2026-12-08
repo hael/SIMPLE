@@ -51,6 +51,7 @@ add_custom_command(
             --output-fortran "${SIMPLE_UI_DEFAULTS_FILE}"
     DEPENDS
         "${CMAKE_SOURCE_DIR}/scripts/default_audit.py"
+        "${CMAKE_SOURCE_DIR}/scripts/fsrc.py"
         ${SIMPLE_UI_DEFAULTS_SOURCES}
     COMMENT "Generating UI display-default lookup"
     VERBATIM

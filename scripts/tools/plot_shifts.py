@@ -28,10 +28,10 @@ Needs numpy and matplotlib for the plots; the reading, the statistics and the th
 images are plain Python, and the statistics are printed before the plotting starts.
 
 Examples:
-  python scripts/plot_shifts.py particles.star
-  python scripts/plot_shifts.py project.simple --2d
-  python scripts/plot_shifts.py project.simple --3d --max-groups 100 --log2d
-  python scripts/plot_shifts.py project.simple --3d --vols sharp_state01.mrc sharp_state02.mrc
+  python scripts/tools/plot_shifts.py particles.star
+  python scripts/tools/plot_shifts.py project.simple --2d
+  python scripts/tools/plot_shifts.py project.simple --3d --max-groups 100 --log2d
+  python scripts/tools/plot_shifts.py project.simple --3d --vols sharp_state01.mrc sharp_state02.mrc
 """
 
 from __future__ import annotations

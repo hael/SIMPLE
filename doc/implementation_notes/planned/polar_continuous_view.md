@@ -410,7 +410,7 @@ it is applied to.
        supplied bank section reproduces `ft_ref2`; the view columns' power terms are 2 Re(conj(S) dS) by the same route.
     6. The new tester runs from `run_all_pftc_inplane_tests` (the "continuous in-plane" suite of
        `unit_pftc_align2D3D`), not as a suite of its own: a new suite name must also be listed in the test UI's
-       `suite=` help (`ui/simple_test/simple_test_ui_class.f90`, `check_test_registry`), a file outside the table. The
+       `suite=` help (`ui/simple_test/simple_test_ui_class.f90`, `test_registry`), a file outside the table. The
        precedent is `simple_ctf_tester`, which runs `run_all_ctf_estimate_cost_tests`. The report proposes the
        dedicated suite.
     7. The tester carries its own copy of the phantom and of the in-plane tester's FD constants (`FD_STEP`,

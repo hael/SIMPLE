@@ -19,6 +19,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable
 
+from fsrc import strip_comment
+
 
 SECTION_NAMES = (
     "image input/output",
@@ -96,26 +98,6 @@ class Procedure:
     path: Path
     start_line: int
     statements: tuple[Statement, ...]
-
-
-def strip_comment(line: str) -> str:
-    """Remove a Fortran comment without treating an exclamation in a string as one."""
-    quote = ""
-    index = 0
-    while index < len(line):
-        char = line[index]
-        if quote:
-            if char == quote:
-                if index + 1 < len(line) and line[index + 1] == quote:
-                    index += 2
-                    continue
-                quote = ""
-        elif char in "'\"":
-            quote = char
-        elif char == "!":
-            return line[:index]
-        index += 1
-    return line
 
 
 def logical_lines(path: Path) -> list[Statement]:

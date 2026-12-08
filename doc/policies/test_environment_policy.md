@@ -40,13 +40,13 @@ run overnight; high-level tests run only when explicitly selected with CTest.
 
 **The fast gate is part of the build.** Every `compile_*.sh` build
 runs `scripts/run_fast_gate.sh` between `make` and `make install`. It first
-runs `scripts/check_test_registry.py`, `scripts/check_descr.py`,
-`scripts/check_flex_dag.py`, `scripts/check_guide_imports.py`,
-`scripts/check_cli_chain.py` and `scripts/check_submodule_linkage.py` (section 4.5), then
+runs `scripts/simple_check.py test_registry`, `scripts/simple_check.py descr`,
+`scripts/simple_check.py flex_dag`, `scripts/simple_check.py guide_imports`,
+`scripts/simple_check.py cli_chain` and `scripts/simple_check.py submodule_linkage` (section 4.5), then
 `ctest -L fast` with half the cores rounded up, then
-`scripts/ctest_budget.py`, which
+`scripts/simple_check.py ctest_budget`, which
 fails the build when an entry fails and only warns when the gate takes more
-than 60 s of real time (`scripts/run_fast_gate.sh`, `scripts/ctest_budget.py`).
+than 60 s of real time (`scripts/run_fast_gate.sh`, `scripts/simple_check.py ctest_budget`).
 A budget warning allows installation to continue. A failed gate installs nothing. The per-entry timings are kept in
 `build/test_runs/ctest_fast.log.timing.txt`. The gate also lists, as a warning
 that never fails it, the source files under `src/` and `production/` that git
@@ -283,7 +283,7 @@ run them at one thread and at eight, each thread count against itself on the
 two builds; the keyed draws of the probabilistic routes make the drawn entries
 the same at every thread count, the preparations' and accumulators'
 floating-point order does not, so identity is never decided between thread
-counts). `scripts/check_test_registry.py`
+counts). `scripts/simple_check.py test_registry`
 holds the `highlevel` registrations of `production/CMakeLists.txt` to the
 registry: the same names, command lines, timeouts and thread counts, and a
 CTest `PROCESSORS` equal to the CPU reservation, so that `ctest -L highlevel -j
@@ -641,7 +641,7 @@ A unit test is a subroutine in a tester module next to the code it tests.
   with `BUILD_TESTS=ON`.
 - **The header** is a single `!@descr:` line naming what the module tests and
   the production modules it covers; more description goes below it in plain
-  `!` lines (`scripts/check_descr.py`, section 4.5).
+  `!` lines (`scripts/simple_check.py descr`, section 4.5).
 - **The module** (or the submodule of section 4.3) uses `simple_test_utils`,
   is `private`, and exports one entry, `run_all_<thing>_tests`, which prints
   `**** running all <thing> tests ****` and calls each test. Each
@@ -700,7 +700,7 @@ only the public interface stays a module (both forms are current, by need):
   (also when called by name, as `simple_flex_cls_kernel`'s `nopass` bindings
   are), private constants and variables, and separate module procedures whose
   body is in a production submodule (the `polarft_calc` test hooks) link.
-  `scripts/check_submodule_linkage.py` (fast gate) finds the case in every
+  `scripts/simple_check.py submodule_linkage` (fast gate) finds the case in every
   submodule, production code included (a production submodule broke the Linux
   link so on 2026-11-18).
 - The submodule sees everything the module sees. It does not `use` a name the
@@ -748,20 +748,20 @@ and the floor.
 
 Before asking for a build:
 
-- `python3 scripts/check_descr.py .` — every source file starts with a
+- `python3 scripts/simple_check.py descr` — every source file starts with a
   one-line `!@descr:` and declares at most one module or submodule.
-- `python3 scripts/check_test_registry.py . --verbose` — the CTest
+- `python3 scripts/simple_check.py --verbose test_registry` — the CTest
   registrations, the test UI programs, the router cases and the `suite=`
   lists agree. The fast gate runs it on every build.
-- `python3 scripts/check_flex_dag.py . --verbose` — each FLEX source declares
+- `python3 scripts/simple_check.py --verbose flex_dag` — each FLEX source declares
   one module or submodule, and the production graph follows its declared layers
   and remains acyclic. The fast gate runs it on every build.
-- `python3 scripts/check_guide_imports.py .` — every `@` import of a folder's
+- `python3 scripts/simple_check.py guide_imports` — every `@` import of a folder's
   `CLAUDE.md` names an existing guide. The fast gate runs it on every build.
-- `python3 scripts/check_cli_chain.py .` — the command-line chain (accepted
+- `python3 scripts/simple_check.py cli_chain` — the command-line chain (accepted
   keys, parameter bindings, UI inputs, stream launcher keys, private programs)
   is consistent. The fast gate runs it on every build.
-- `python3 scripts/check_submodule_linkage.py .` — no submodule, production or tester, calls a
+- `python3 scripts/simple_check.py submodule_linkage` — no submodule, production or tester, calls a
   private plain procedure of its module (section 4.3). The fast gate runs it
   on every build; a macOS build with gfortran 16 links such a call, so nothing
   else catches it before a Linux build.

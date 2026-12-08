@@ -151,7 +151,7 @@ stats_watch.sh, stage_proj_watch.sh, stop_rule_watch.sh); run names `dn_F05_Y_{1
 | Phase | Kind | Gate |
 | --- | --- | --- |
 | 0 | measurement, no edit | Release build of the export, fast gate 15/15, `unit_pftc_align2D3D suite=sigma2_anchor`; the entry and the nightly recorded (known failures classified, not judged) |
-| 1 | tests-only | fast gate (`check_test_registry.py` included); `multistate_workflows suite=states` once without the key and once with `sigma2_anneal=no`, both passing; the six profiles complete |
+| 1 | tests-only | fast gate (`simple_check.py test_registry` included); `multistate_workflows suite=states` once without the key and once with `sigma2_anneal=no`, both passing; the six profiles complete |
 | 2 | measurement | six F05 verdicts or stops by the rule; decision 5 read |
 | 3 | measurement | four refine3D_states verdicts or budget stops; decision 7 read |
 | 4 | result-changing, `nstates > 1` only | `simulated_workflow_6vxx` identity at one thread (base export against the tree, the test environment's seed); fast gate; the touched unit suites (`unit_reconstruction`, `unit_pftc_align2D3D suite=sigma2_anchor`); the entry; three F05 runs by decision 3 |

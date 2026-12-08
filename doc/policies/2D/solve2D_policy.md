@@ -648,7 +648,7 @@ thread-seconds and load balance of the search loop and of the class sums;
 class-average JPEG (the sample draw, matcher or scheduler, merge, class-average
 assembly, the master's project writes and rereads, sigma2, convergence, star
 file); `CAVGSUMS_BENCH_PARTppp.txt` with the class sums' load balance.
-`scripts/plot_refine3d_bench.py` turns them into the 2D critical path per
+`scripts/tools/plot_refine3d_bench.py` turns them into the 2D critical path per
 iteration.
 
 ### Project segments

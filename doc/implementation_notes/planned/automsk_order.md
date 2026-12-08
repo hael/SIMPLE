@@ -266,7 +266,7 @@ Defaults taken without a question:
 | 3 | identical without `automsk`; offline report under `order` | `nu_filt3D` byte identity without `automsk`; the six pairs reported, not gated |
 | 4 | identical (no run used `pcg_order` in the identity cases) | the Phase 0 identity cases; `pcg_recon` and `pcg_frac_update` pass; `rg` finds no retired symbol |
 | 5 | identical without `automsk`; result-changing with it | `solve3D_cavgs stage rules` sub-suite with the new assertions; one solve3D smoke run per backend |
-| 6 | docs and tests only | `check_guide_imports.py`, `check_test_registry.py`, `check_cli_chain.py` |
+| 6 | docs and tests only | `simple_check.py guide_imports`, `simple_check.py test_registry`, `simple_check.py cli_chain` |
 | 7 | science runs | reported, not gated |
 | 8 | close | the report |
 
@@ -350,12 +350,12 @@ Stop when:
   as outstanding and do not block implementation (user ruling, 2026-11-21).
 
 Gates no ruling waives: the off-state identity cases at one thread; the sub-suites `order mask` and
-`nonuniform filtering`; `scripts/run_fast_gate.sh`; `check_test_registry.py`; `check_cli_chain.py`.
+`nonuniform filtering`; `scripts/run_fast_gate.sh`; `simple_check.py test_registry`; `simple_check.py cli_chain`.
 
 ## 8. Phases
 
 **Phase 0, baseline (base `f9fd7ca21`).** Build Release and Debug; run `scripts/run_fast_gate.sh build`,
-`simple_test_exec test=unit_reconstruction`, `check_test_registry.py` and `check_cli_chain.py` (both pass at
+`simple_test_exec test=unit_reconstruction`, `simple_check.py test_registry` and `simple_check.py cli_chain` (both pass at
 the base, checked 2026-11-21). Run `cont_refine3D_1jxy` once and keep its project; build the six refine3D
 identity cases on it, each run twice; record which are deterministic. Run `pcg_recon` and `pcg_frac_update`
 and record their outcome. Record the two backends' agreement on the base (section 6: envelope and core
@@ -410,7 +410,7 @@ decision-log entry, `reconstruct3D_pcg_policy.md`, `nonuniform_filtering_policy.
 and the other policies that name the keys.
 Exit: `rg "pcg_order|order_prior|l_pcg_order|set_order_prior|get_shell_diagonal|PCG_ORDER_"` over `src/`
 finds nothing; the build passes with no new warning; the identity cases byte-identical; `pcg_recon` and
-`pcg_frac_update` pass; `check_test_registry.py` and `check_cli_chain.py` pass.
+`pcg_frac_update` pass; `simple_check.py test_registry` and `simple_check.py cli_chain` pass.
 
 **Phase 5, solve3D.** The commander keeps the user's `automsk` (default `no`), refuses `nu|order` with
 `nu_stage > 7`; the controller's mask policy forwards `automsk` from `AUTOMSK_START_STAGE`;
@@ -426,7 +426,7 @@ identical to the base's.
 **Phase 6, docs and tests.** The five skill files that name the order prior, `code_base_map.md` and the
 Fortran indexes, the implementation-notes README rows (order prior, NU masking), the status line of the
 cross-validated threshold note, the test policy's `unit_reconstruction` row, `simple_test_ui_class`'s suite
-list. Exit: `check_guide_imports.py`, `check_test_registry.py`, `check_cli_chain.py` and the fast gate pass.
+list. Exit: `simple_check.py guide_imports`, `simple_check.py test_registry`, `simple_check.py cli_chain` and the fast gate pass.
 
 **Phase 7, the loop test.** On each dataset: one common `solve3D_cavgs` start (kept), then solve3D with
 `cavg_ini_ext=yes` on copies of it, the dataset's command line plus `automsk=density` or `automsk=order`;
@@ -614,9 +614,9 @@ smokes above establish execution and artifact handoff, not alignment benefit.
 ### Review fixes (2026-11-21, interactive session, not built)
 
 Written in the desktop session on the working tree after the review; nothing was compiled
-or run there. Static checks run after the edits: `check_test_registry.py`,
-`check_cli_chain.py`, `check_guide_imports.py`, `check_submodule_linkage.py` and
-`check_descr.py` pass.
+or run there. Static checks run after the edits: `simple_check.py test_registry`,
+`simple_check.py cli_chain`, `simple_check.py guide_imports`, `simple_check.py submodule_linkage` and
+`simple_check.py descr` pass.
 
 - **Decision 15.** The final reconstruction had mixed the caller's mask and filter settings
   with the last stage's `automsk`. The fix made the last refinement command line authoritative

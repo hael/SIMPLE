@@ -270,7 +270,7 @@ where the student and the classes disagree, is the student right?
   - `THROW_HARD` never continued with `//&`;
   - new OpenMP code tested at 1, 11 and 24 threads;
   - the arithmetic of training and prediction is a property of the build and the shape, never of the team;
-  - `check_test_registry.py` and `check_descr.py` after any change to the registry, a router, the UI or a header;
+  - `simple_check.py test_registry` and `simple_check.py descr` after any change to the registry, a router, the UI or a header;
   - `git diff --summary` checked for mode changes;
   - nothing committed.
 - **Frozen numbers.**
@@ -371,7 +371,7 @@ byte for byte, apart from the declared exclusions; the fast gate passes.
 Exit:
 - Release and Debug builds pass, and so does the fast gate.
 - `unit_numerics` (including its new sub-suite `selection student`) and `unit_ui` pass.
-- `check_test_registry.py` and `check_descr.py` pass.
+- `simple_check.py test_registry` and `simple_check.py descr` pass.
 - The workflow test passes twice.
 - On every Phase 0 data set, the frame is built and the whitening and the rows are written.
 - One learn on all data sets runs, and its time is recorded: the estimate of a fold's cost, to be tested against

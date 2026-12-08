@@ -21,7 +21,7 @@ Three subfolders, dependencies pointing downward or acyclically within one layer
 own source file; the source glob is recursive.
 
 Shared cross-layer constants live in `src/defs/simple_defs_flex.f90`. The static
-`scripts/check_flex_dag.py` check enforces one module/submodule per source and
+`scripts/simple_check.py flex_dag` check enforces one module/submodule per source and
 the production-module layers, and runs before the fast test gate.
 
 - `run/`: the application and its session (`application`, `run_types`,
@@ -42,7 +42,7 @@ There are 47 source files: 33 production modules, the probe fit's four
 submodule files, the self-test submodules of the PCG operator and of the
 `cls_expansion` kernel route, five testers, `cls_expansion` with its kernel
 route (`simple_flex_cls_kernel`) and `trajectory_denoise`
-(`simple_flex_traj_denoise`), the last three outside the layering. `scripts/check_flex_dag.py`
+(`simple_flex_traj_denoise`), the last three outside the layering. `scripts/simple_check.py flex_dag`
 rejects multiple module units in one source as well as layering violations and
 cycles. CMake discovers `src/main` through a recursive glob without
 `CONFIGURE_DEPENDS`; reconfigure once before building after adding or restoring

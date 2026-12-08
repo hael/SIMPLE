@@ -125,7 +125,7 @@ mkdir -p ~/src && cd ~/src
 git clone https://github.com/hael/SIMPLE.git
 cd SIMPLE
 ls .claude/skills/ | head        # the link to .github/skills resolves
-python3 scripts/check_guide_imports.py .
+python3 scripts/simple_check.py guide_imports
 ```
 
 Put the checkout and its build on a disk with room. A Release build tree is
@@ -276,7 +276,7 @@ policies. This section only shows how the cycle maps onto them.
   build registered the plugin. Start a new one. If the build warned that
   `fortls-lsp` was not registered, set `CLAUDE_CLI` to the `claude`
   executable and run `make -C build fortls`.
-- **The fast gate fails on `check_guide_imports`.** A folder `CLAUDE.md`
+- **The fast gate fails on `guide_imports`.** A folder `CLAUDE.md`
   names a skill that does not exist. Claude Code silently drops a broken
   import, so the gate is what catches it.
 - **The gate reports untracked source files.** A new file under `src/` or

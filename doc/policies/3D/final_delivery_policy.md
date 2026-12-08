@@ -97,7 +97,7 @@ exactly its own set. Nothing is copied from the working set.
 The working set keeps its names and readers: `recvol_stateSS.mrc`, `_even`, `_odd`, `_even_unfil`, `_odd_unfil`,
 `_support.txt`, `.provenance`, `fsc_stateSS.bin` (now `c`), `automask3D_stateSS.mrc` (now `M`, under `automsk` other than `no`), the reprojection
 JPEG. The final leaves no `_nu_filt` triplet, `_nu_locres`, `nu_envmask3D` or `order_envmask3D` beside it, and no
-resolution document. `scripts/clean_solve3D_dirs.sh` keeps this set; `scripts/check_final_rec_cleanup.py` (fast
+resolution document. `scripts/tools/clean_solve3D_dirs.sh` keeps this set; `scripts/simple_check.py final_rec_cleanup` (fast
 gate) checks it.
 
 ## 7. The record

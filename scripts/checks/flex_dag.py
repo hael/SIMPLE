@@ -1,10 +1,12 @@
-#!/usr/bin/env python3
-"""Check FLEX source-unit boundaries, dependency layers and cycles."""
+"""flex_dag -- FLEX source-unit boundaries, dependency layers and cycles."""
 
 from pathlib import Path
 import re
-import sys
 
+from fsrc import fortran_statements, source_units
+
+NAME = "flex_dag"
+SUMMARY = "FLEX modules: one unit per source, layered and acyclic"
 
 LAYERS = {
     # L0: contracts and shared definitions.
@@ -58,77 +60,11 @@ IGNORED = {
     "simple_flex_traj_denoise",   # trajectory_denoise; outside the FLEX-PCA refactor.
 }
 
-MODULE_RE = re.compile(r"^\s*module\s+(?!procedure\b|subroutine\b|function\b)(\w+)", re.I)
-SUBMODULE_RE = re.compile(r"^\s*submodule\s*\(\s*(\w+)\s*\)", re.I)
 USE_RE = re.compile(
     r"^\s*use\b\s*(?:,\s*(?:intrinsic|non_intrinsic)\s*)?(?:::)?\s*([a-z]\w*)\b(.*)$",
     re.I,
 )
 ONLY_RE = re.compile(r"(?:^|,)\s*only\s*:", re.I)
-END_MODULE_RE = re.compile(r"^\s*end\s+(?:sub)?module\b", re.I)
-
-
-def strip_fortran_comment(line):
-    """Remove a free-form Fortran comment while preserving exclamation marks in strings."""
-    quote = None
-    i = 0
-    while i < len(line):
-        char = line[i]
-        if quote is None:
-            if char in ("'", '"'):
-                quote = char
-            elif char == "!":
-                return line[:i]
-        elif char == quote:
-            if i + 1 < len(line) and line[i + 1] == quote:
-                i += 1
-            else:
-                quote = None
-        i += 1
-    return line
-
-
-def fortran_statements(lines):
-    """Yield comment-free logical statements with free-form continuations joined."""
-    pending = ""
-    for line in lines:
-        code = strip_fortran_comment(line).strip()
-        if not code:
-            continue
-        if pending and code.startswith("&"):
-            code = code[1:].lstrip()
-        pending = f"{pending} {code}".strip()
-        if pending.endswith("&"):
-            pending = pending[:-1].rstrip()
-            continue
-        yield pending
-        pending = ""
-    if pending:
-        yield pending
-
-
-def source_units(lines):
-    """Return the module or submodule unit declared by one source file."""
-    units = []
-    owner = None
-    body = []
-    for line in lines:
-        code = line.split("!", 1)[0]
-        if owner is None:
-            match = SUBMODULE_RE.match(code) or MODULE_RE.match(code)
-            if not match:
-                continue
-            owner = match.group(1).lower()
-            body = [line]
-        else:
-            body.append(line)
-        if owner is not None and END_MODULE_RE.match(code):
-            units.append((owner, body))
-            owner = None
-            body = []
-    if owner is not None:
-        units.append((owner, body))
-    return units
 
 
 def module_imports(lines):
@@ -179,10 +115,9 @@ def find_cycle(edges):
     return None
 
 
-def main():
-    args = [arg for arg in sys.argv[1:] if not arg.startswith("--")]
-    verbose = "--verbose" in sys.argv[1:]
-    root = Path(args[0] if args else Path(__file__).resolve().parents[1]).resolve()
+def run(ctx):
+    verbose = ctx.verbose
+    root = Path(ctx.root)
     paths = sorted((root / "src/main/flex").rglob("*.f90"))
     paths += [
         root / "src/defs/simple_defs_flex.f90",
@@ -197,7 +132,7 @@ def main():
             problems.append(f"missing source: {path.relative_to(root)}")
             continue
         lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
-        units = source_units(lines)
+        units = [(parent or name, body) for name, parent, body in source_units(lines)]
         if not units:
             problems.append(f"cannot identify module owner: {path.relative_to(root)}")
             continue
@@ -236,17 +171,14 @@ def main():
     if cycle:
         problems.append("dependency cycle: " + " -> ".join(cycle))
     if problems:
-        print(f"check_flex_dag: {len(problems)} problem(s):")
+        print(f"flex_dag: {len(problems)} problem(s):")
         for problem in problems:
             print("   " + problem)
         return 1
     if verbose:
         print(
-            f"check_flex_dag: {len(seen)} production modules, "
+            f"flex_dag: {len(seen)} production modules, "
             f"{sum(map(len, edges.values()))} edges: one unit per source, layered and acyclic"
         )
     return 0
 
-
-if __name__ == "__main__":
-    sys.exit(main())

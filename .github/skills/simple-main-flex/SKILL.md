@@ -60,7 +60,7 @@ Silent ones first: nothing reports these.
 - The mod-4 split (`flex_pca_half_of`: rows {0,1} fit A, {2,3} fit B) is shared by master, workers
   and `check_flex_fits` in `commanders/simple/simple_commanders_refine3D.f90`, which repeats the
   100-row minimum per half (the paired run stops below it, or with `n_probe_iters < 2`).
-- A new production `simple_flex_*` module goes into `LAYERS` of `scripts/check_flex_dag.py` (one unit
+- A new production `simple_flex_*` module goes into `LAYERS` of `scripts/simple_check.py flex_dag` (one unit
   per source, no upward edge or cycle, `simple_core_module_api` with `only:`) or the fast gate fails;
   `cls_*`, `traj_denoise` and testers are exempt. `flex_pca` keeps no run state at module scope: the
   application owns the session, plane store and PCG environment.
@@ -80,7 +80,7 @@ Silent ones first: nothing reports these.
 ## Tests
 
 - `build/bin/simple_test_exec test=unit_heterogeneity` (2 s; `suite=` `flex_pca`, `flex_probe_fit`, `flex_coupled_operator`,
-  `flex_cls_expansion`, `flex_cls_expansion_kernel`); `python3 scripts/check_flex_dag.py . --verbose`.
+  `flex_cls_expansion`, `flex_cls_expansion_kernel`); `python3 scripts/simple_check.py --verbose flex_dag`.
 - `test=lib_heterogeneity` (nightly, 35 s; `suite=` `flex_pca_two_state_phantom`,
   `flex_pca_deconvolution_20k`, `flex_coupled_operator_64`, `flex_coupled_solve_sweep`); with a
   `rec_lattice` or `pcg_solver` change also `unit_reconstruction suite=rec_lattice`.

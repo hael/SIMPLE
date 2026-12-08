@@ -153,7 +153,7 @@ Mutation plants, each in a scratch copy and discarded (rerun on the final tree, 
 
 Other checks: `rg -n updateStats nice src` finds nothing; `api.index` is the only caller of
 `BatchJob.update_stats`; `yaml.safe_load` parses `ci_build.yml` and the new step follows the GUI build;
-`scripts/check_guide_imports.py` and `scripts/check_test_registry.py` exit 0; no `__pycache__` was written into
+`scripts/simple_check.py guide_imports` and `scripts/simple_check.py test_registry` exit 0; no `__pycache__` was written into
 the checkout.
 
 ## Left open for the maintainer

@@ -1,5 +1,4 @@
-#!/usr/bin/env python3
-"""check_submodule_linkage.py -- a submodule calls no private plain procedure of its module.
+"""submodule_linkage -- a submodule calls no private plain procedure of its module.
 
 gfortran before 16 gives a private module procedure internal linkage, so a submodule (another object
 file), production code or tester, that calls one by name compiles and then fails to link: on the Linux
@@ -7,14 +6,16 @@ builds, not on a macOS build with gfortran 16. Private type-bound procedures (al
 are bound), private constants and variables, and separate module procedures link. A procedure a
 submodule calls is its own, public, bound to a type, or a separate module procedure
 (doc/policies/test_environment_policy.md, section 4.3).
-usage: scripts/check_submodule_linkage.py [ROOT]
-exit status: 0 none found, 1 a submodule calls a private plain procedure
+Exit status: 0 none found, 1 a submodule calls a private plain procedure.
 """
 
 import os
 import re
-import sys
 
+from fsrc import fortran_files, strip_comment
+
+NAME = "submodule_linkage"
+SUMMARY = "a submodule calls no private plain procedure of its module"
 KEYWORDS = {"write", "read", "open", "close", "print", "inquire", "flush", "rewind", "backspace", "format"}
 # prefixes in any order: pure, elemental, recursive, impure, a type (real(dp), type(x)), module
 PROC_RE = re.compile(r"\s*(?:(?:pure|elemental|recursive|impure|non_recursive|integer|real|logical|complex|character"
@@ -28,7 +29,7 @@ def code_lines(path):
     with open(path, errors="replace") as fh:
         for line in fh:
             line = re.sub(r"'[^']*'|\"[^\"]*\"", "''", line)
-            out.append(re.sub(r"!.*", "", line).rstrip().lower())
+            out.append(strip_comment(line).rstrip().lower())
     return out
 
 
@@ -80,10 +81,9 @@ def private_plain_procedures(lines):
     return {n for n in plain if n not in public and n not in bound and n not in KEYWORDS}
 
 
-def main():
-    root = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), ".."))
-    files = sorted(os.path.relpath(os.path.join(d, n), root) for d, _, names in os.walk(os.path.join(root, "src"))
-                   for n in names if n.endswith(".f90"))
+def run(ctx):
+    root = ctx.root
+    files = fortran_files(root, ["src"], skip_extlibs=False)
     modfile = {}
     for f in files:
         for l in code_lines(os.path.join(root, f)):
@@ -106,13 +106,10 @@ def main():
                     bad.append("%s:%d calls %s, a private module procedure of %s" % (f, n, name, host))
                     break
     for b in bad:
-        print("check_submodule_linkage:", b)
+        print("submodule_linkage:", b)
     if bad:
-        print("check_submodule_linkage: move each into the submodule that calls it, make it public, bind it to a "
+        print("submodule_linkage: move each into the submodule that calls it, make it public, bind it to a "
               "type, or make it a separate module procedure (gfortran before 16 does not link it)")
         return 1
     return 0
 
-
-if __name__ == "__main__":
-    sys.exit(main())

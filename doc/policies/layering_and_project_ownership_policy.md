@@ -298,7 +298,7 @@ write-and-reread around the `prob_align` step) are gone from the list.
 ## 9. Checks
 
 Existing: the fast gate (`scripts/run_fast_gate.sh`) runs
-`check_test_registry.py`, `check_descr.py` and `check_flex_dag.py`; the
+`simple_check.py test_registry`, `simple_check.py descr` and `simple_check.py flex_dag`; the
 identity and truth suites (`test_environment_policy.md`) catch a moved step that
 changes results.
 

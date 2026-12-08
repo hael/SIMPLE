@@ -10,9 +10,9 @@ By default:
 - population variance is reported
 
 Examples:
-  python scripts/defocus_stats_by_cls2d.py my_project.simple
-  python scripts/defocus_stats_by_cls2d.py my_project.simple --defocus-field dfx
-  python scripts/defocus_stats_by_cls2d.py my_project.simple --include-rejected --sample-variance
+  python scripts/tools/defocus_stats_by_cls2d.py my_project.simple
+  python scripts/tools/defocus_stats_by_cls2d.py my_project.simple --defocus-field dfx
+  python scripts/tools/defocus_stats_by_cls2d.py my_project.simple --include-rejected --sample-variance
 """
 
 from __future__ import annotations

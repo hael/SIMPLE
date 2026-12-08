@@ -151,7 +151,7 @@ Run of [the plan](particle_sieving_2.md), 2026-11-23, interactive, on the develo
 | `cavg_cnn`, `cavg_cnn_input` | 41 of 41, 12 of 12 (Release and Debug) |
 | `unit_project suite=particle_sieve2` | 26 of 26 (Release; 22 of 22 in Debug before decision 21; 36 of 36 with decision 25's test); its first run caught the precision defect |
 | `unit_project suite=particle_sieve` (unchanged sieve) | 119 of 119 (Debug) |
-| `unit_ui`, `check_cli_chain.py`, `check_test_registry.py`, `check_submodule_linkage.py`, `check_guide_imports.py`, `check_descr.py` | pass |
+| `unit_ui`, `simple_check.py cli_chain`, `simple_check.py test_registry`, `simple_check.py submodule_linkage`, `simple_check.py guide_imports`, `simple_check.py descr` | pass |
 | fast gate, final code | 15 of 15 (Release); 15 of 15 in Debug (over its 60 s time budget, as Debug is) |
 | `particle_sieving_2_mini`, eight threads | 9 of 9 gates in four runs (Release, CTest included) and under Debug bounds checks; with decisions 21 and 22, 12 of 12 (the sigma2 records' and the two halves' gates added) |
 | identity, one thread | 14 of 14 declared outputs byte-identical, four times (before and after decisions 20, 21 and 22) |
@@ -168,12 +168,12 @@ Run of [the plan](particle_sieving_2.md), 2026-11-23, interactive, on the develo
 | decision 36, this tree | `particle_sieve2` 57 of 57; `particle_sieving_2_mini` 17 of 17 at eight threads and twice at one (frozen from round 2); identity 12 of 12; the fast gate 15 of 15 |
 | decision 35, this tree | `particle_sieve2` 51 of 51; `particle_sieving_2_mini` 16 of 16 at eight threads and twice at one; identity 15 of 15; the fast gate 15 of 15 |
 | decisions 33 and 34, this tree | `particle_sieve2` 50 of 50; `particle_sieving_2_mini` 16 of 16 at eight threads and twice at one; identity 15 of 15; the fast gate 15 of 15 |
-| decisions 31 and 32, this tree | `particle_sieve2` 44 of 44; `particle_sieving_2_mini` 15 of 15 at eight threads and twice at one, the agreement reported for every round; identity 14 of 14; `check_cli_chain.py` and the fast gate (15 of 15) pass; `retrain` with a single round fixed and checked by hand |
+| decisions 31 and 32, this tree | `particle_sieve2` 44 of 44; `particle_sieving_2_mini` 15 of 15 at eight threads and twice at one, the agreement reported for every round; identity 14 of 14; `simple_check.py cli_chain` and the fast gate (15 of 15) pass; `retrain` with a single round fixed and checked by hand |
 | thunder, runs 12 and 13 (this tree, batches of 1 000) | normal stops; 510 and 544 s; every round at 10 A; the student 58 % in all; retraining after round 5 about +3 points in the next two rounds |
 | thunder, run 14 (a variant: a greedy round on the seed before the training) | normal stop, 502 s; the student 57.4 % against 58.1 %: not taken |
 | thunder, runs 15 and 16 (variants: the freeze, then with new-only rounds) | normal stops, 520 and 483 s; frozen from round 5; 16 and 5 labels changed at the end; run 16's behaviour taken as decision 36 |
-| decision 30, this tree | `particle_sieve2` 38 of 38; `particle_sieving_2_mini` 14 of 14 at eight threads and twice at one, the rounds at 10 A (6.4 to 5.7 A from the FRCs before), the seed's e/o stage at 6.4 A as ruled; identity 14 of 14; `unit_ui`, `check_cli_chain.py` and the fast gate (15 of 15) pass |
-| decisions 27 and 28, this tree | `particle_sieve2` 39 of 39; `particle_sieving_2_mini` 13 of 13 at eight threads (27 s) and twice at one (82 s), retrained after round 1, the last round of the list ignored; identity 14 of 14; `unit_ui`, `unit_core suite=parameters` 66 of 66, `check_cli_chain.py` and the fast gate (15 of 15) pass; the refusals of a missing `mskdiam` and a bad `retrain` checked by hand |
+| decision 30, this tree | `particle_sieve2` 38 of 38; `particle_sieving_2_mini` 14 of 14 at eight threads and twice at one, the rounds at 10 A (6.4 to 5.7 A from the FRCs before), the seed's e/o stage at 6.4 A as ruled; identity 14 of 14; `unit_ui`, `simple_check.py cli_chain` and the fast gate (15 of 15) pass |
+| decisions 27 and 28, this tree | `particle_sieve2` 39 of 39; `particle_sieving_2_mini` 13 of 13 at eight threads (27 s) and twice at one (82 s), retrained after round 1, the last round of the list ignored; identity 14 of 14; `unit_ui`, `unit_core suite=parameters` 66 of 66, `simple_check.py cli_chain` and the fast gate (15 of 15) pass; the refusals of a missing `mskdiam` and a bad `retrain` checked by hand |
 
 ## 6. Left open for the maintainer
 

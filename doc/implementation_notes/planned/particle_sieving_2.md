@@ -332,7 +332,7 @@ Stop and report when:
 
 Gates no ruling may waive: the fast gate; `unit_project suite=particle_sieve` (the existing sieve, unchanged);
 `particle_sieve2`; `cavg_cnn`, `cavg_cnn_input`; `class_student`, `student_strategy`; `unit_ui`;
-`scripts/check_cli_chain.py`; the identity of section 6.
+`scripts/simple_check.py cli_chain`; the identity of section 6.
 
 ## 8. Phases
 
@@ -361,7 +361,7 @@ Gates no ruling may waive: the fast gate; `unit_project suite=particle_sieve` (t
   required `projfile` and `infile`), the constants. A unit suite for the steps that need no child: batch cutting
   at stack boundaries with a tail, the label and state rule, the `update_frac` of decision 10, the final check,
   the negative controls of section 6.
-  Exit: `test=unit_project suite=particle_sieve2` passes; `unit_ui` and `check_cli_chain.py` pass; the fast gate
+  Exit: `test=unit_project suite=particle_sieve2` passes; `unit_ui` and `simple_check.py cli_chain` pass; the fast gate
   passes; `rg` finds no use of `ptcl_sieve2` outside its module, tester and commander.
 - **Phase 3, the workflow test.** `test=particle_sieving_2` on the fixture with the sizes frozen in Phase 0,
   registered in the high-level test table.
@@ -371,7 +371,7 @@ Gates no ruling may waive: the fast gate; `unit_project suite=particle_sieve` (t
 - **Phase 5, close.** A section on `particle_sieving_2` in `ptcl_sieve_policy.md` (what it is, that it shares
   nothing with `ptcl_sieve`, its folder layout); the notes index; `<plan>_report.md` in the order of the how-to's
   section 8, with a proposed addition to the `simple-main-sieve` guide for Joe's approval (not applied).
-  Exit: `scripts/check_guide_imports.py` and the fast gate pass; the report exists.
+  Exit: `scripts/simple_check.py guide_imports` and the fast gate pass; the report exists.
 
 ### File table
 
@@ -423,7 +423,7 @@ the base's on MotAB's 100 averages with the fixture weights and with `cavg_cnn_v
 **Phase 2, 2026-11-23**, development machine. Files: `simple_ptcl_sieve2.f90` and its tester (new),
 `simple_defs_sieve2.f90` (new), the commander, the route, the UI descriptor, the suite row and `suite=` help.
 - Exit: `unit_project suite=particle_sieve2` 22 of 22 (both stops in forked children, each with its passing
-  control); `unit_ui` 1 042 of 1 042; `check_cli_chain.py`; the fast gate 15 of 15. `ptcl_sieve2` is used by its
+  control); `unit_ui` 1 042 of 1 042; `simple_check.py cli_chain`; the fast gate 15 of 15. `ptcl_sieve2` is used by its
   module, tester and commander, and by the suite table and the Phase 3 test.
 - The suite's first run caught a defect: the threshold was single precision, so 0.9 compared as 0.89999998 and a
   `p_junk` of exactly 0.9 was junk (decision 3 says strictly above). The threshold is double precision now.
@@ -470,7 +470,7 @@ side in `~/ps2_phase4/run1` and `run2`.
 
 **Phase 5, 2026-11-23**, development machine. Section 15 of `ptcl_sieve_policy.md`; the report
 `particle_sieving_2_report.md` beside this plan; the notes index; a proposed addition to the `simple-main-sieve` guide
-in the report (not applied). Exit: `check_guide_imports.py` and the fast gate (15 of 15) pass; the report exists.
+in the report (not applied). Exit: `simple_check.py guide_imports` and the fast gate (15 of 15) pass; the report exists.
 
 **Decisions 21 and 22, 2026-11-23** (Joe asked for the seeding; its first real run found the halves' defect).
 Files: `simple_ptcl_sieve2.f90` (`seed_sigma2`, `both_halves`, the halves before the seed), its tester, the
@@ -517,8 +517,8 @@ montages, `p_junk` > 0.9).
 - The module (decisions 25 and 26, this tree), development machine: `particle_sieve2` 36 of 36 (`test_plan_seed_cap`
   new); `particle_sieving_2_mini` 12 of 12 gates at eight threads (21 s) and twice at one (81 s; 933 of 2 000
   accepted; 7, 5, 5 junk classes after the rounds), its seed of five stacks ended by the cap of 450 before `nmics`
-  10, one training; `test=identity` 14 of 14 byte-identical; `unit_ui` 1 042 of 1 042; `check_cli_chain.py`,
-  `check_test_registry.py`, `check_submodule_linkage.py`, `check_guide_imports.py`, `check_descr.py`; the fast gate
+  10, one training; `test=identity` 14 of 14 byte-identical; `unit_ui` 1 042 of 1 042; `simple_check.py cli_chain`,
+  `simple_check.py test_registry`, `simple_check.py submodule_linkage`, `simple_check.py guide_imports`, `simple_check.py descr`; the fast gate
   15 of 15. Not rerun on thunder: run 10 took this path through its variant.
 - What it means, in short: one training on a 10,000-particle seed gives the same placement at a quarter of the
   time; which rule and mask select best is still open (report, section 6).
@@ -531,7 +531,7 @@ descriptor, section 15 of the policy, this plan and the report.
   training folders' gate new) at eight threads (27 s) and twice at one (82 s; 935 of 2 000 accepted): the student
   trained after the seed (400 of 500) and after round 1 (400 of 1 100), round 3 of the list ignored with its
   warning; `test=identity` 14 of 14 byte-identical; `unit_ui` 1 042 of 1 042; `unit_core suite=parameters` 66 of
-  66; `check_cli_chain.py` (595 accepted keys, 556 bindings, 1 823 UI inputs); the fast gate 15 of 15.
+  66; `simple_check.py cli_chain` (595 accepted keys, 556 bindings, 1 823 UI inputs); the fast gate 15 of 15.
 - By hand: without `mskdiam` the parse stops on the missing key; `retrain=a`, `retrain=0,2` and `retrain=,` stop in
   the commander before `params%new`, and no execution directory is made.
 
@@ -555,7 +555,7 @@ commits pulled after the base; none touches this plan's files).
 the report.
 - Exit: `particle_sieve2` 38 of 38 (`test_round_lowpass` new); `particle_sieving_2_mini` 14 of 14 gates at eight
   threads and twice at one (1 230 of 2 000 accepted at one thread), `test=identity` 14 of 14; `unit_ui` 1 042 of
-  1 042; `check_cli_chain.py`; the fast gate 15 of 15.
+  1 042; `simple_check.py cli_chain`; the fast gate 15 of 15.
 - The miniature's limits: the seed's stages 16.5, 13.25, 11.6, 10.8 and 10 A, its e/o stage and terminal pass
   6.4 A (from the class FRCs, not held, as ruled); the three rounds 10 A, where the class FRCs gave 6.4, 5.7 and
   5.9 A before. The new gate fails without the hold.
@@ -567,7 +567,7 @@ policies, this plan and the report; and the commander (`retrain` with a single r
 - Exit: `particle_sieve2` 44 of 44 (`test_greedy_frac` rewritten, `test_round_agreement` new);
   `particle_sieving_2_mini` 15 of 15 gates at eight threads and twice at one (1 227 of 2 000 accepted at one thread;
   the student kept 80.8, 77.0 and 82.3 % of the rounds' new particles, the search 100, 96.7 and 95.3 % of the
-  earlier ones it searched again), `test=identity` 14 of 14; `check_cli_chain.py`; the fast gate 15 of 15.
+  earlier ones it searched again), `test=identity` 14 of 14; `simple_check.py cli_chain`; the fast gate 15 of 15.
 - Found by run 13's first start: `retrain=5` stopped with "no greedy round given". A command-line value that reads
   as a number is stored as a real, which a character key does not take (`get_carg` and `add_char` see nothing);
   `retrain=2,5` stays text and worked, and the checks by hand had tried only lists. The commander now writes a single

@@ -2035,7 +2035,7 @@ writer uses it rather than opening a file of its own. SIMPLE never truncates
 these files, and a record does not identify its run: clear `BENCH/` before a
 second run in the same directory.
 
-`scripts/plot_refine3d_bench.py` reads a `BENCH/` directory, or a directory of
+`scripts/tools/plot_refine3d_bench.py` reads a `BENCH/` directory, or a directory of
 the per-iteration files of earlier builds, and writes the per-iteration
 summary table, a long table of every record, a text report and the figure;
 for refine2D iterations also their critical path (`bench_iterations2D.csv`,

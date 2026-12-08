@@ -178,6 +178,7 @@ add_custom_command(
   DEPENDS
     ${SIMPLE_PRIVATE_EXE}
     "${CMAKE_SOURCE_DIR}/scripts/default_audit.py"
+    "${CMAKE_SOURCE_DIR}/scripts/fsrc.py"
   COMMENT "Generating UI display-default audit report"
   VERBATIM
 )
@@ -199,7 +200,7 @@ add_custom_target(audit_ui_defaults
 # installed bin/). A CTest entry is an isolation unit, not an assertion:
 # checks grow inside existing suites, and a new process needs a reason here
 # and a raised SIMPLE_CTEST_BUDGET. The fast label as a whole must stay
-# under 60 s of real time (scripts/run_fast_gate.sh, scripts/ctest_budget.py); there is no per-entry
+# under 60 s of real time (scripts/run_fast_gate.sh, scripts/simple_check.py ctest_budget); there is no per-entry
 # time rule.
 if(BUILD_TESTS)
   enable_testing()
@@ -220,7 +221,7 @@ if(BUILD_TESTS)
   )
   # RUN_SERIAL: the entry runs alone; PROCESSORS <n>: it reserves n of the -j slots, so
   # ctest -L highlevel -j 24 packs the entries by their peak CPU reservations (the test registry's
-  # ncpu, which scripts/check_test_registry.py holds them to)
+  # ncpu, which scripts/simple_check.py test_registry holds them to)
   function(simple_add_test name label timeout nthr)
     cmake_parse_arguments(ARG "RUN_SERIAL" "PROCESSORS" "COMMAND" ${ARGN})
     file(MAKE_DIRECTORY "${SIMPLE_TEST_RUNS_DIR}/${name}")
@@ -315,7 +316,7 @@ if(BUILD_TESTS)
   # them explicitly with: ctest -L highlevel --output-on-failure
   # Each is a row of the test registry (src/main/commanders/test/
   # simple_test_registry.f90), which simple_test_exec test=nightly and
-  # test=profile run; scripts/check_test_registry.py keeps the name, command
+  # test=profile run; scripts/simple_check.py test_registry keeps the name, command
   # line, timeout and thread count of the two equal.
   simple_add_test(mini_stream_6vxx highlevel 7200 8 PROCESSORS 2
     COMMAND $<TARGET_FILE:${SIMPLE_TEST_EXE}> test=mini_stream suite=6vxx)

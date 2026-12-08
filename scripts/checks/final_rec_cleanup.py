@@ -1,13 +1,15 @@
-"""Exercise the solve3D cleanup allowlist on a disposable particle-final set.
+"""final_rec_cleanup -- exercise the solve3D cleanup allowlist on a disposable particle-final set.
 
 The set of doc/policies/3D/final_delivery_policy.md survives byte for byte; names it retired and replay
-scratch are removed. usage: check_final_rec_cleanup.py [cleaner]  (default: clean_solve3D_dirs.sh beside it)
+scratch are removed. Argument: the cleaner (default: scripts/tools/clean_solve3D_dirs.sh).
 """
 import hashlib
 import subprocess
-import sys
 import tempfile
 from pathlib import Path
+
+NAME = 'final_rec_cleanup'
+SUMMARY = 'the solve3D cleanup keeps the final set and removes retired names and scratch'
 
 # state 01 with a usable mask, postprocess=yes and an NU display; state 02 without a usable mask
 FULL_SET = ['.mrc', '_even.mrc', '_odd.mrc', '_mask.mrc', '_fsc.tsv', '_pproc_unmasked.mrc', '_pproc.mrc',
@@ -50,6 +52,11 @@ def check_cleanup(cleaner):
     print('Final reconstruction cleanup passed: the set kept, retired names and scratch removed.')
 
 
-if __name__ == '__main__':
-    default = Path(__file__).resolve().with_name('clean_solve3D_dirs.sh')
-    check_cleanup(Path(sys.argv[1]) if len(sys.argv) > 1 else default)
+def run(ctx):
+    default = Path(ctx.root) / 'scripts' / 'tools' / 'clean_solve3D_dirs.sh'
+    try:
+        check_cleanup(Path(ctx.args[0]) if ctx.args else default)
+    except (ValueError, subprocess.CalledProcessError, OSError) as err:
+        print('final_rec_cleanup: %s' % err)
+        return 1
+    return 0

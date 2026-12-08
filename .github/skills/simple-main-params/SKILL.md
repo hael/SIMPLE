@@ -23,7 +23,7 @@ Silent ones first: nothing reports these.
   in turn), and ask Hans before adding any parameter. The `internal:` keys in the type (controller-to-child
   settings) are ruled to be retired: add none, build nothing new on them.
 - A declared key that `simple_parameters_parse.f90` does not bind would be accepted and ignored:
-  `scripts/check_cli_chain.py` (fast gate) fails on it, on a key bound twice, on a UI input that is no
+  `scripts/simple_check.py cli_chain` (fast gate) fails on it, on a key bound twice, on a UI input that is no
   accepted key and on a yes/no key not bound with `add_yesno`. A new field is bound, or marked "not a
   command-line key"; `nrots` is the one unbound accepted key, which a program reads from its command
   line itself (`KEYS_READ_OUTSIDE` in the check).
@@ -73,7 +73,7 @@ commanders and `builder%init_params_and_build_*` (`src/main/simple_builder.f90`)
 
 - `build/bin/simple_test_exec test=unit_core suite=parameters` (a parsed key survives `new`, the accepted
   keys, a yes/no key refusing another value in a forked child) and `suite=command_line`; all of
-  `unit_core` takes under a second. `python3 scripts/check_cli_chain.py` checks the chain statically.
+  `unit_core` takes under a second. `python3 scripts/simple_check.py cli_chain` checks the chain statically.
 - A changed derivation: `test=units` (all fifteen area suites), then the high-level entry of each
   workflow that reads the value. A change meant to alter nothing: two runs of that entry and
   `test=identity target=<entry> dir1=<run> dir2=<run>`.

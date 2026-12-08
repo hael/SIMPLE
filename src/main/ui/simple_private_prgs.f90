@@ -200,7 +200,7 @@ contains
     end subroutine push_opt
 
     !> every program of simple_private_exec without a public descriptor has an entry here
-    !! (scripts/check_cli_chain.py); a program with one is checked by its descriptor
+    !! (scripts/simple_check.py cli_chain); a program with one is checked by its descriptor
     subroutine new_private_prgs
         private_prgs(:)%nreq = 0
         private_prgs(:)%nopt = 0

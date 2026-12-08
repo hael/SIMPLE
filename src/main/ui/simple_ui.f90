@@ -292,7 +292,7 @@ contains
     !> the stream launcher's screens and processes (prg=print_ui_stream), written by hand: every build checks it
     !! against the program registry, and validate_stream_ui_contract against its reviewed reference
     !! (production/validate_complete_ui_json.py, stream_launcher_contract.json); its keys are accepted keys
-    !! (scripts/check_cli_chain.py)
+    !! (scripts/simple_check.py cli_chain)
     subroutine print_stream_ui_json
         use json_module
         type(json_value), pointer :: input, user_inputs, ui

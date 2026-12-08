@@ -195,7 +195,7 @@ measurement"); the others follow from them or are fixed by measurement. Never re
     correlation submodule does not grow beyond decision 14.
 14. One distance conversion and one draw for both kernels. `euclid_dists_from_crvec` and the body of
     `draw_posterior_crvec` are private procedures of the correlation submodule today; a second
-    submodule cannot call them (gfortran before 16 does not link it; `check_submodule_linkage.py`
+    submodule cannot call them (gfortran before 16 does not link it; `simple_check.py submodule_linkage`
     fails the gate). Phase 1 makes the conversion a separate module procedure declared in the
     calculator's interface, and splits the draw into one over an explicit real vector, with
     `draw_posterior_crvec` its one-line caller on `crvec1(ithr)%r`. No arithmetic changes: Phase 1's

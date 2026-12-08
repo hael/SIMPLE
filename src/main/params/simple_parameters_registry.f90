@@ -109,7 +109,7 @@ contains
     end subroutine add_char_fixed
 
     !> a key declared with the choices (yes|no): apply_cmdline refuses any other value
-    !! (scripts/check_cli_chain.py requires this binding for every such key)
+    !! (scripts/simple_check.py cli_chain requires this binding for every such key)
     subroutine add_yesno(self, key, var)
         class(param_registry),    intent(inout) :: self
         character(len=*),         intent(in)    :: key

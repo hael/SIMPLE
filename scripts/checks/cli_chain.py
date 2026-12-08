@@ -1,9 +1,6 @@
-#!/usr/bin/env python3
-"""Static check of the command-line chain: UI inputs, accepted keys, bindings, private programs.
+"""cli_chain -- static check of the command-line chain: UI inputs, accepted keys, bindings, private programs.
 
-Run by scripts/run_fast_gate.sh before CTest:
-
-    python3 scripts/check_cli_chain.py [REPO_ROOT]
+Run by the fast gate (scripts/run_fast_gate.sh) before CTest.
 
 A command-line key passes through four places: its declaration in type(parameters)
 (src/main/params/simple_parameters.f90), the accepted-key list generated from the
@@ -41,6 +38,11 @@ import subprocess
 import sys
 import tempfile
 
+from fsrc import fortran_files as _fortran_files, read_text, strip_comments
+
+NAME = 'cli_chain'
+SUMMARY = 'UI inputs, accepted keys, bindings and private programs agree'
+
 # Accepted keys that a program reads from its command line itself, not through
 # parameters (the field of that name is derived): each must be read from a cmdline
 # somewhere outside src/main/params, which the check verifies.
@@ -57,31 +59,12 @@ UI_DIR = os.path.join('src', 'main', 'ui')
 PRIVATE_PRGS = os.path.join('src', 'main', 'ui', 'simple_private_prgs.f90')
 PRIVATE_DRIVER = os.path.join('production', 'simple_private_exec_driver.f90')
 CMDLINE = os.path.join('src', 'main', 'simple_cmdline.f90')
-SELF = os.path.join('scripts', 'check_cli_chain.py')
+SELF = os.path.join('scripts', 'checks', 'cli_chain.py')
 UI_JSON = os.path.join('src', 'main', 'ui', 'simple_ui.f90')
 
 
 def read(root, rel):
-    with open(os.path.join(root, rel), encoding='utf-8', errors='replace') as handle:
-        return handle.read()
-
-
-def strip_comments(text):
-    """Fortran source without comments (a '!' outside a string starts one)."""
-    out = []
-    for line in text.split('\n'):
-        quote = None
-        for i, char in enumerate(line):
-            if quote:
-                if char == quote:
-                    quote = None
-            elif char in '\'"':
-                quote = char
-            elif char == '!':
-                line = line[:i]
-                break
-        out.append(line)
-    return '\n'.join(out)
+    return read_text(os.path.join(root, rel))
 
 
 def join_continuations(text):
@@ -90,15 +73,12 @@ def join_continuations(text):
 
 
 def fortran_files(root, rel_dir):
-    for dirpath, _, files in os.walk(os.path.join(root, rel_dir)):
-        for name in sorted(files):
-            if name.endswith('.f90'):
-                yield os.path.relpath(os.path.join(dirpath, name), root)
+    return _fortran_files(root, [rel_dir], skip_extlibs=False)
 
 
 def accepted_keys(root):
     """The generator's accepted keys: (all keys, keys from declarations)."""
-    tmp = tempfile.mkdtemp(prefix='check_cli_chain_')
+    tmp = tempfile.mkdtemp(prefix='cli_chain_')
     try:
         env = dict(os.environ)
         env['SIMPLE_PATH'] = tmp
@@ -108,7 +88,7 @@ def accepted_keys(root):
                               universal_newlines=True)
         if proc.returncode:
             sys.stderr.write(proc.stdout + proc.stderr)
-            raise SystemExit('check_cli_chain: the accepted-key generator failed')
+            raise SystemExit('cli_chain: the accepted-key generator failed')
         with open(os.path.join(tmp, 'simple_varlist.txt')) as handle:
             declared = [line.strip() for line in handle if line.strip()]
         with open(os.path.join(tmp, 'simple_args.f90')) as handle:
@@ -239,8 +219,8 @@ def keyless_utilities(root):
     return set(re.findall(r"'([^']+)'", case.group(1))) if case else set()
 
 
-def main():
-    root = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), '..'))
+def run(ctx):
+    root = ctx.root
     errors = []
 
     accepted, declared = accepted_keys(root)
@@ -329,7 +309,7 @@ def main():
             errors.append('%s: %s has an entry but its public descriptor already checks its keys' % (PRIVATE_PRGS, name))
 
     if errors:
-        sys.stderr.write('check_cli_chain: %d problem(s) in the command-line chain:\n' % len(errors))
+        sys.stderr.write('cli_chain: %d problem(s) in the command-line chain:\n' % len(errors))
         for error in errors:
             sys.stderr.write('  ' + error + '\n')
         return 1
@@ -337,6 +317,3 @@ def main():
           '%d private programs.' % (len(accepted), len(bound), len(inputs), len(launcher), len(dispatched)))
     return 0
 
-
-if __name__ == '__main__':
-    sys.exit(main())

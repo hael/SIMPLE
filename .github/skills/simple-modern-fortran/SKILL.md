@@ -52,7 +52,7 @@ Follow the local style instead of introducing foreign patterns.
 - A submodule never calls a private plain procedure of its module: gfortran before 16 does not
   link it (the Linux builds fail, the Mac's gfortran 16 links). Put a helper only a submodule uses
   in that submodule; otherwise bind it, make it public or a separate module procedure.
-  `scripts/check_submodule_linkage.py` (fast gate) finds the case.
+  `scripts/simple_check.py submodule_linkage` (fast gate) finds the case.
 - Preserve `new`/`kill` lifecycle symmetry for stateful types.
 - A new stateful module is an encapsulated class: `private` components,
   `new`/`kill`, behavior as type-bound procedures, private helpers, getters
@@ -142,7 +142,7 @@ everywhere they are declared.
 Comments are short, snappy and accurate; long ones have been found to rot.
 See `doc/refactoring_notes/completed/comment_novel_inventory_2026-09-30.md`.
 
-- File header: one `!@descr:` line first (`scripts/check_descr.py`), then at
+- File header: one `!@descr:` line first (`scripts/simple_check.py descr`), then at
   most 5 lines.
 - Procedure header: at most 3 lines. In-body comments: 1-2 lines that say why
   or state a non-obvious invariant, not what the next line does.
@@ -180,7 +180,7 @@ thread safety. For every parallel region you add or change:
 - A tester (`simple_<x>_tester.f90`, entry `run_all_<x>_tests`) runs only from a
   suite table in `src/main/commanders/test/simple_commanders_test_class.f90`
   (`add_suite`). Nothing reports a tester that no table calls; the fast gate's
-  `scripts/check_test_registry.py` checks only that the tables, the test UI's
+  `scripts/simple_check.py test_registry` checks only that the tables, the test UI's
   `suite=` help, the routers and CTest agree. Rules:
   `doc/policies/test_environment_policy.md`.
 - No entity is public only for its tester: a tester that needs private entities

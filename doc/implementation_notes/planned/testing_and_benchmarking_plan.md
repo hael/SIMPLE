@@ -2,7 +2,7 @@
 
 Joint plan begun 2026-10-18; consolidated 2026-11-17. **Partly done.**
 `speed2d_mac` and `test_truth_sync` Phases 7–9 (commit `34f314fe5`) have landed;
-`scripts/plot_refine3d_bench.py` exists; the matching-band test is dropped
+`scripts/tools/plot_refine3d_bench.py` exists; the matching-band test is dropped
 (ruling 1). Section 6 now owns the remaining SINGLE, stream and Phase 5 test/CI
 work, superseding their three handovers. The [nightly triage plan](../../refactoring_notes/planned/nightly_suite_triage.md)
 stays in `planned/` as a plan that can be re-executed; its runs supply evidence here.
@@ -26,7 +26,7 @@ Terms used throughout:
   scatter and a negative control (a run that must fail, such as shuffled
   labels or the wrong molecule).
 - `BENCH/` is the directory of appended timing reports that `refine3D`,
-  `solve3D` and their parts write. `scripts/plot_refine3d_bench.py` summarises
+  `solve3D` and their parts write. `scripts/tools/plot_refine3d_bench.py` summarises
   one run's reports.
 
 ## 1. Where things stand

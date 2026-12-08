@@ -1,9 +1,8 @@
-#!/usr/bin/env python3
-"""check_test_registry.py -- the CTest registrations, the test UI and the test routers agree.
+"""test_registry -- the CTest registrations, the test UI and the test routers agree.
 
 Registry consistency (doc/refactoring_notes/completed/uniform_test_environment_refactoring.md,
-section 7, item 6). A static check of the source tree, run by scripts/run_fast_gate.sh
-before the gate, so a build with tests fails on a mismatch:
+section 7, item 6). A static check of the source tree, run by the fast gate (scripts/run_fast_gate.sh)
+before its tests, so a build with tests fails on a mismatch:
 
   * every selector production/CMakeLists.txt registers (test=<id>) is a program of the
     test UI (src/main/ui/simple_test) with exactly one router case (src/main/exec/
@@ -24,25 +23,18 @@ before the gate, so a build with tests fails on a mismatch:
 Programs that are neither suites nor registered (manual tools, the focused routes of
 lib_single) are allowed. Nothing is compiled or run.
 
-usage: scripts/check_test_registry.py [ROOT] [--verbose]
-exit status: 0 consistent, 1 inconsistent, 2 a source file is missing
+Exit status: 0 consistent, 1 inconsistent, 2 a source file is missing.
 """
 import glob
 import os
 import re
-import sys
 
+from fsrc import read_text as read, strip_comments as strip_fortran_comments
+
+NAME = 'test_registry'
+SUMMARY = 'the CTest registrations, the test UI and the test routers agree'
 SUITE_RE = re.compile(r'^(unit|lib)_\w+$')
 UMBRELLA = {'units'}
-
-
-def read(path):
-    with open(path, encoding='utf-8', errors='replace') as f:
-        return f.read()
-
-
-def strip_fortran_comments(text):
-    return '\n'.join(line.split('!', 1)[0] for line in text.split('\n'))
 
 
 def registered_selectors(cmake_text):
@@ -57,7 +49,7 @@ def registered_selectors(cmake_text):
         var = re.search(r'\$\{(\w+)\}', sel)
         if var:
             if var.group(1) not in loops:
-                raise SystemExit('check_test_registry: cannot expand %s in production/CMakeLists.txt' % sel)
+                raise SystemExit('test_registry: cannot expand %s in production/CMakeLists.txt' % sel)
             for item in loops[var.group(1)]:
                 selectors.add(sel.replace('${%s}' % var.group(1), item))
         elif sel:
@@ -150,10 +142,9 @@ def highlevel_registrations(cmake_text):
     return regs, unreadable
 
 
-def main():
-    args = [a for a in sys.argv[1:] if not a.startswith('--')]
-    verbose = '--verbose' in sys.argv[1:]
-    root = os.path.abspath(args[0] if args else os.path.join(os.path.dirname(__file__), '..'))
+def run(ctx):
+    verbose = ctx.verbose
+    root = ctx.root
     cmake = os.path.join(root, 'production', 'CMakeLists.txt')
     test_class = os.path.join(root, 'src', 'main', 'commanders', 'test', 'simple_commanders_test_class.f90')
     registry = os.path.join(root, 'src', 'main', 'commanders', 'test', 'simple_test_registry.f90')
@@ -161,7 +152,7 @@ def main():
     exec_dir = os.path.join(root, 'src', 'main', 'exec')
     for p in (cmake, ui_dir, exec_dir, test_class, registry):
         if not os.path.exists(p):
-            print('check_test_registry: missing %s' % p)
+            print('test_registry: missing %s' % p)
             return 2
     registered = registered_selectors(read(cmake))
     progs = ui_programs(ui_dir)
@@ -214,16 +205,13 @@ def main():
                             "CTest entry (command line, timeout, threads, PROCESSORS) %s"
                             % (name, rows[name][0], regs[name][0]))
     if problems:
-        print('check_test_registry: %d problem(s):' % len(problems))
+        print('test_registry: %d problem(s):' % len(problems))
         for p in problems:
             print('   ' + p)
         return 1
     if verbose:
-        print('check_test_registry: %d registered selectors, %d test programs, %d router cases, '
+        print('test_registry: %d registered selectors, %d test programs, %d router cases, '
               '%d suite tables, %d registry entries: consistent'
               % (len(registered), len(progs), len(cases), len(tables), len(rows)))
     return 0
 
-
-if __name__ == '__main__':
-    sys.exit(main())

@@ -286,7 +286,7 @@ before launch):
   production defect.
 - No new CTest entries. A fusion lowers `SIMPLE_CTEST_BUDGET` and updates, in
   one change, the registry row, the CTest registration, the test UI and router,
-  `scripts/check_test_registry.py` if needed, and the policy's tables.
+  `scripts/simple_check.py test_registry` if needed, and the policy's tables.
 - A repair adds the files it changes to the file table, with the reason, before
   editing them.
 - Git is read-only; nothing is committed. Older commits are built from
@@ -648,7 +648,7 @@ its class and proposal; every Phase 1 verdict is in the report.
 | `src/main/exec/simple_test_exec_highlevel.f90`, `src/main/apis/simple_test_exec_api.f90` | routers of the test programs | 2 4 |
 | `src/main/ui/simple_test/` | test UI programs and `suite=` help | 2 4 |
 | `production/CMakeLists.txt` | CTest registrations, deadlines, budget | 2 3 4 |
-| `scripts/check_test_registry.py`, `scripts/ctest_budget.py`, `scripts/run_fast_gate.sh` | the registry lint and the gate | 2 4 |
+| `scripts/simple_check.py test_registry`, `scripts/simple_check.py ctest_budget`, `scripts/run_fast_gate.sh` | the registry lint and the gate | 2 4 |
 | `scripts/simple_args_generator.pl` | keys of the test front door | 2 4 |
 | `.github/workflows/ci_test.yml`, `.github/workflows/ci_push.yml` | the nightly and push workflows | 5 |
 | `src/main/learn/simple_hhcnn_tester.f90` | the CI-only fast-gate failure (Known 2) | 2 |

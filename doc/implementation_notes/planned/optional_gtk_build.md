@@ -40,7 +40,7 @@ since `7d2096f96`.
 - NICE offers only programs whose executable is `simple_exec` or `single_exec`
   (`nice/nice_lite/views/job_builder_views.py`, `batch_views.py`), so the UI registry can stay identical in
   both builds.
-- `scripts/check_test_registry.py` reads `production/CMakeLists.txt` as text; a registration inside `if()`
+- `scripts/simple_check.py test_registry` reads `production/CMakeLists.txt` as text; a registration inside `if()`
   still counts (as `openmp_offload` does). `scripts/default_audit.py` rglobs `src/main/commanders`, so a
   move into a subfolder is seen. `cmake/FindFFTW.cmake` uses pkg-config only `QUIET`; the FATAL pkg-config
   banner exists for GTK alone.
@@ -198,8 +198,8 @@ Gates no ruling may waive: the ON fast gate and `test=gtk` PASS; the OFF build w
 Phase 0 was not run: the owner asked for the implementation directly and the checkout has no `build/`, so
 the base build numbers (expected: 47 CTest entries; libgtk in `simple_exec` 0, in `simple_viewer` and
 `simple_test_exec` more than 0) are still to be recorded by the owner. Static base, recorded: the six gate
-scripts (`check_test_registry`, `check_descr`, `check_flex_dag`, `check_guide_imports`, `check_cli_chain`,
-`check_submodule_linkage`) pass; `scripts/default_audit.py` generates a UI-defaults module with MD5
+scripts (`test_registry`, `descr`, `flex_dag`, `guide_imports`, `cli_chain`,
+`submodule_linkage`) pass; `scripts/default_audit.py` generates a UI-defaults module with MD5
 `a8ce71488445a36bee29d391e35653d8`.
 
 Phase 1 (decisions 1-8): `CMakeLists.txt` (option `USE_GTK`, summary line), `cmake/Dependencies.cmake` (the
@@ -216,7 +216,7 @@ moved to `src/main/commanders/viewer/` (byte-identical to `HEAD`), `viewer/viewe
   modules of `src/main/gtk`, the two viewer commanders and `simple_viewer_views.f90`. No source outside that
   set uses gtk, gdk, g, cairo, pango or a SIMPLE GTK module, apart from `simple_commanders_test_class`'s use
   of the kept tester.
-- The six gate scripts pass; `check_cli_chain` prints the base's output; `default_audit.py` regenerates the
+- The six gate scripts pass; `cli_chain` prints the base's output; `default_audit.py` regenerates the
   UI-defaults module byte-identical to the base; `if`/`endif` balance in the four CMake files.
 
 Phase 2 (decisions 9-11): the nine `compile_*.sh`, `.github/workflows/ci_build.yml`, `README.md`,
@@ -281,8 +281,8 @@ Phase 1 exits:
   entries, cairo 9/9 and real window 5/5 (14 assertions), both viewer programs, the expected three
   linkage results and all ten specified source files. The restored compile-database source set equalled
   the first ON set. Final cache: `USE_GTK:BOOL=ON`, `BUILD_TESTS:BOOL=ON`; installed.
-- d. All six static checks (`check_test_registry.py`, `check_descr.py`, `check_flex_dag.py`,
-  `check_guide_imports.py`, `check_cli_chain.py`, `check_submodule_linkage.py`) exited 0 before the clean
+- d. All six static checks (`simple_check.py test_registry`, `simple_check.py descr`, `simple_check.py flex_dag`,
+  `simple_check.py guide_imports`, `simple_check.py cli_chain`, `simple_check.py submodule_linkage`) exited 0 before the clean
   build and ran successfully again in all three fast gates. CLI chain: 598 accepted keys, 559 bindings,
   1848 UI inputs, 53 stream launcher keys, 52 private programs.
 

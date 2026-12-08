@@ -11,7 +11,7 @@ Skills live in `.claude/skills/` (a symlink to `.github/skills/`, shared with
 Copilot). Folder guides load by themselves: a folder's `CLAUDE.md` imports its
 `simple-main-*` guide, which loads the first time a file in that folder (or below)
 is read, and `src/CLAUDE.md` imports `simple-modern-fortran`. Edit the `SKILL.md`,
-never the importing `CLAUDE.md`; `scripts/check_guide_imports.py` (fast gate)
+never the importing `CLAUDE.md`; `scripts/simple_check.py guide_imports` (fast gate)
 catches a broken import, which Claude Code otherwise drops silently. Workflow
 skills load only on request: **select the narrowest applicable one before
 editing code.**

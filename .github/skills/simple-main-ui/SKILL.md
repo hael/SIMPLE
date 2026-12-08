@@ -20,7 +20,7 @@ Silent ones first: nothing reports these.
   force alternative paths in A/B identity runs with an existing key, ask Hans before adding a
   parameter. An input whose key the program does not read is accepted and ignored, and nothing checks
   that (`trajectory_graphene_subtr` offered `stk_traj`/`stk_backgr` and read `stk`/`stk2`, fixed
-  2026-11-05); `scripts/check_cli_chain.py` fails the gate only on an input that is no accepted key.
+  2026-11-05); `scripts/simple_check.py cli_chain` fails the gate only on an input that is no accepted key.
 - Exception: `solve3D_addon` refuses keys its descriptor lacks (`ui_program%accepts`).
 - `ui_program%new` arguments are behaviour: `executable` decides which binary may run the program;
   `sp_required` makes `params%new` find the project in the cwd and, under `mkdir=yes`, copy it into
@@ -29,7 +29,7 @@ Silent ones first: nothing reports these.
   public program's name (`refine2D`, `refine3D`, `reconstruct3D`, ...): a new required input stops
   the command lines their masters write. Every other worker of `dispatch_private_prg` has an entry in
   `simple_private_prgs.f90` (`add_private_prg`, then `push_req`/`push_opt`; the count follows), which
-  `scripts/check_cli_chain.py` enforces; a required key there stops the masters' command lines that
+  `scripts/simple_check.py cli_chain` enforces; a required key there stops the masters' command lines that
   lack it.
 - Defaults are generated (`simple_ui_default_values.f90` in the build tree, by
   `scripts/default_audit.py`): the declaration, `init_dynamic_defaults`, and a literal
@@ -50,7 +50,7 @@ Silent ones first: nothing reports these.
   30-100 characters, display name, placeholder form, a default outside its choices, a duplicate
   name, incomplete category). Testers pin some input sets (`simple_ui_visibility_tester.f90`;
   `inpl_cont` in `strategies/search/simple_strategy3D_inplane_tester.f90`). A test program's
-  `suite=` help lists its sub-suites in table order (`scripts/check_test_registry.py`).
+  `suite=` help lists its sub-suites in table order (`scripts/simple_check.py test_registry`).
 
 ## Adding a program
 
@@ -73,7 +73,7 @@ fails silently when it is missed: `references/cli_change_chain.md`.
   update the references (`update_stream_ui_contract`) only after review. The programs' reference
   (`production/stream_ui_contract.json`) differed from the descriptors already at `6565f5ba5`: its
   review is the maintainer's.
-- The chain: `python3 scripts/check_cli_chain.py` (in the fast gate).
+- The chain: `python3 scripts/simple_check.py cli_chain` (in the fast gate).
 - Defaults by hand: `cmake --build build --target audit_ui_defaults`, then read
   `build/production/simple_ui_default_audit.md` (unresolved and unexposed defaults).
 

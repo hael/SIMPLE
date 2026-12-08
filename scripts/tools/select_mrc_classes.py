@@ -2,7 +2,7 @@
 """Interactively select class averages from an MRC stack.
 
 Usage:
-    python scripts/select_mrc_classes.py /path/to/classes.mrcs
+    python scripts/tools/select_mrc_classes.py /path/to/classes.mrcs
 
 Controls inside the viewer:
     - Click image: toggle selected/unselected

@@ -270,8 +270,8 @@ counts, so the other executables are unchanged); `simple_ui_cavgproc.f90` and `s
 byte-identical to their state before `2750c34ac`; `production/CMakeLists.txt` builds and installs
 `simple_viewer` and links GTK to it instead of `simple_exec`.
 
-Static checks run in the sandbox, all passing: `check_test_registry.py`, `check_descr.py`, `check_flex_dag.py`,
-`check_guide_imports.py`, `check_cli_chain.py` (598 accepted keys, 1832 UI inputs), `check_submodule_linkage.py`;
+Static checks run in the sandbox, all passing: `simple_check.py test_registry`, `simple_check.py descr`, `simple_check.py flex_dag`,
+`simple_check.py guide_imports`, `simple_check.py cli_chain` (598 accepted keys, 1832 UI inputs), `simple_check.py submodule_linkage`;
 no multi-line `THROW_` macro. Exits still to run on the Mac: the build, `scripts/run_fast_gate.sh build`,
 `simple_test_exec test=unit_project` (and `suite=select2d_save`), `test=gtk`, `otool -L build/bin/simple_exec`,
 and the checklist of Phase 2.

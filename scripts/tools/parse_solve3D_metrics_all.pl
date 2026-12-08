@@ -1204,7 +1204,7 @@ sub usage {
   return <<"USAGE";
 Usage:
   parse_solve3D_metrics_all.pl [options]
-  perl scripts/parse_solve3D_metrics_all.pl [options]
+  perl scripts/tools/parse_solve3D_metrics_all.pl [options]
 
 Options:
   --help, -h                   Show this help and exit
@@ -1243,12 +1243,12 @@ Detailed outputs with --detailed:
 
 Examples:
   cd ~/solve3D_outputs
-  /Users/elmlundho/src/SIMPLE/scripts/parse_solve3D_metrics_all.pl
+  /Users/elmlundho/src/SIMPLE/scripts/tools/parse_solve3D_metrics_all.pl
 
-  /Users/elmlundho/src/SIMPLE/scripts/parse_solve3D_metrics_all.pl \\
+  /Users/elmlundho/src/SIMPLE/scripts/tools/parse_solve3D_metrics_all.pl \\
     --res-bin-width 0.5 --res-benefit-min 0.1
 
-  /Users/elmlundho/src/SIMPLE/scripts/parse_solve3D_metrics_all.pl \\
+  /Users/elmlundho/src/SIMPLE/scripts/tools/parse_solve3D_metrics_all.pl \\
     --detailed --overlap-limits 0.85,0.90,0.95 --fracsrch-limits stage
 
 Notes:

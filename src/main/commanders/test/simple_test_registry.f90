@@ -1,6 +1,6 @@
 !@descr: the registry of high-level test entries: command line, threads, workers, CPU reservation, deadline, kind, identity outputs
 ! One row per high-level CTest entry. test=nightly and test=profile read these rows, and
-! scripts/check_test_registry.py holds production/CMakeLists.txt to them (name, command line,
+! scripts/simple_check.py test_registry holds production/CMakeLists.txt to them (name, command line,
 ! TIMEOUT, OMP_NUM_THREADS). ncpu is the peak CPU reservation, master and workers together: the
 ! largest CPU use test=profile sampled, less 0.1 for sampling jitter, rounded up (the profile is in
 ! the Phase 1 record of the test-suite plan); outputs are the patterns test=identity compares; mem_gb
