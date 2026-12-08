@@ -43,12 +43,12 @@ end interface assert_eq
 contains
 
     elemental logical function is_even_scalar( val )
-        integer, intent(in) :: val  !< query val
+        integer, intent(in) :: val !< query val
         is_even_scalar = mod(val,2) == 0
     end function is_even_scalar
 
     pure function is_even_array( arr ) result( yep )
-        integer, intent(in) :: arr(:)     !< query vector
+        integer, intent(in) :: arr(:) !< query vector
         logical :: yep
         logical :: test(size(arr))
         integer :: i
@@ -61,13 +61,13 @@ contains
 
     !>  returns true if the argument is odd
     elemental logical function is_odd(i)
-        integer, intent(in) :: i    !< query value
+        integer, intent(in) :: i !< query value
         is_odd = btest(i,0)
     end function is_odd
 
     !>   checking for is_a_number
     elemental logical function is_a_number_real( number )
-        real, intent(in) :: number  !< input variable for checking
+        real, intent(in) :: number !< input variable for checking
         is_a_number_real = .true.
         if( number > 0. )then
         else if( number <= 0. )then
@@ -84,7 +84,7 @@ contains
 
      !>   checking for is_a_number
     elemental logical function is_a_number_dp( number )
-        real(dp), intent(in) :: number  !< input variable for checking
+        real(dp), intent(in) :: number !< input variable for checking
         is_a_number_dp = .true.
         if( number > 0. )then
         else if( number <= 0. )then
@@ -102,61 +102,61 @@ contains
 
     !>   to check if val is zero
     elemental logical function is_zero_int( val )
-        integer, intent(in) :: val  !< query val
+        integer, intent(in) :: val !< query val
         is_zero_int = abs(val) == 0
     end function is_zero_int
 
     !>   to check if val is zero
     elemental logical function is_zero_real( val )
-        real, intent(in) :: val  !< query val
+        real, intent(in) :: val !< query val
         is_zero_real = abs(val) < TINY
     end function is_zero_real
 
         !>   to check if val is zero
     elemental logical function is_zero_dp( val )
-        real(8), intent(in) :: val  !< query val
+        real(8), intent(in) :: val !< query val
         is_zero_dp = abs(val) < DTINY
     end function is_zero_dp
 
     !>   to check if val is zero
     elemental logical function is_gt_zero_int( val )
-        integer, intent(in) :: val  !< query val
+        integer, intent(in) :: val !< query val
         is_gt_zero_int = val > 0
     end function
 
     !>   to check if val is zero
     elemental logical function is_gt_zero_real( val )
-        real, intent(in) :: val  !< query val
+        real, intent(in) :: val !< query val
         is_gt_zero_real = val > TINY
     end function is_gt_zero_real
 
     !>   to check if val is zero
     elemental logical function is_gt_zero_dp( val )
-        real(8), intent(in) :: val  !< query val
+        real(8), intent(in) :: val !< query val
         is_gt_zero_dp = val > DTINY
     end function is_gt_zero_dp
 
     !>   to check if val is zero
     elemental logical function is_equal_real( val1 , val2)
-        real, intent(in) :: val1, val2  !< query val
+        real, intent(in) :: val1, val2 !< query val
         is_equal_real = abs(val1-val2) < TINY
     end function
 
     !>   to check if val is zero
     elemental logical function is_equal_dp( val1, val2 )
-        real(8), intent(in) :: val1, val2  !< query val
+        real(8), intent(in) :: val1, val2 !< query val
         is_equal_dp = abs(val1-val2) < DTINY
     end function is_equal_dp
 
     !>   to check if magnitude of difference is zero
     elemental logical function is_equal_cmplx( val1, val2 )
-        complex(4), intent(in) :: val1, val2  !< query val
+        complex(4), intent(in) :: val1, val2 !< query val
         is_equal_cmplx = abs(val1-val2) < TINY
     end function is_equal_cmplx
 
     !>    is for checking the numerical soundness of an vector
     subroutine check4nans3D_real( arr )
-        real, intent(in)  :: arr(:,:,:)   !< query vector
+        real, intent(in)  :: arr(:,:,:) !< query vector
         real, allocatable :: arr1d(:)
         arr1d = pack(arr, .true.)
         call check4nans_real(arr1d)
@@ -165,7 +165,7 @@ contains
 
     !>    is for checking the numerical soundness of an vector
     subroutine check4nans3D_cmplx( arr )
-        complex, intent(in)  :: arr(:,:,:)    !< query vector
+        complex, intent(in)  :: arr(:,:,:) !< query vector
         complex, allocatable :: arr1d(:)
         arr1d = pack(arr, .true.)
         call check4nans_cmplx(arr1d)
@@ -174,7 +174,7 @@ contains
 
     !>    is for checking the numerical soundness of an vector
     subroutine check4nans2D_real( arr )
-        real, intent(in)  :: arr(:,:)   !< query vector
+        real, intent(in)  :: arr(:,:) !< query vector
         real, allocatable :: arr1d(:)
         arr1d = pack(arr, .true.)
         call check4nans_real(arr1d)
@@ -183,7 +183,7 @@ contains
 
     !>    is for checking the numerical soundness of an vector
     subroutine check4nans2D_cmplx( arr )
-        complex, intent(in)  :: arr(:,:)   !< query vector
+        complex, intent(in)  :: arr(:,:) !< query vector
         complex, allocatable :: arr1d(:)
         arr1d = pack(arr, .true.)
         call check4nans_cmplx(arr1d)
@@ -192,7 +192,7 @@ contains
 
     !>    is for checking the numerical soundness of an vector
     subroutine check4nans_real( arr )
-        real, intent(in) :: arr(:)   !< query vector
+        real, intent(in) :: arr(:) !< query vector
         integer :: i, n_nans
         n_nans = 0
         do i=1,size(arr)
@@ -209,7 +209,7 @@ contains
 
     !>    is for checking the numerical soundness of an vector
     subroutine check4nans_cmplx( arr )
-        complex, intent(in) :: arr(:)   !< query vector
+        complex, intent(in) :: arr(:) !< query vector
         integer :: i, n_nans
         n_nans = 0
         do i=1,size(arr)
@@ -265,8 +265,8 @@ contains
 
     function assert_eqn(nn,string)
         implicit none
-        character(len=*),      intent(in)               :: string
-        integer,               dimension(:), intent(in) :: nn
+        character(len=*), intent(in)               :: string
+        integer,          dimension(:), intent(in) :: nn
         integer :: assert_eqn
         if (all(nn(2:) == nn(1))) then
             assert_eqn=nn(1)

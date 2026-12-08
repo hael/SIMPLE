@@ -33,10 +33,10 @@ contains
     end subroutine make_prg
 
     subroutine test_set_get_by_key()
-        type(ui_hash)              :: tab
-        type(ui_program), target   :: prg1, prg2
-        type(ui_program), pointer  :: p
-        logical                    :: found
+        type(ui_hash) :: tab
+        type(ui_program), target  :: prg1, prg2
+        type(ui_program), pointer :: p
+        logical :: found
         write(*,'(A)') 'test_set_get_by_key'
         call make_prg(prg1, 'solve2D')
         call make_prg(prg2, 'refine3D')
@@ -57,10 +57,10 @@ contains
     end subroutine test_set_get_by_key
 
     subroutine test_missing_key_is_a_typed_miss()
-        type(ui_hash)              :: tab
-        type(ui_program), target   :: prg1
-        type(ui_program), pointer  :: p
-        logical                    :: found
+        type(ui_hash) :: tab
+        type(ui_program), target  :: prg1
+        type(ui_program), pointer :: p
+        logical :: found
         write(*,'(A)') 'test_missing_key_is_a_typed_miss'
         call make_prg(prg1, 'solve2D')
         call tab%set_ui_program('solve2D', prg1)
@@ -73,10 +73,10 @@ contains
     end subroutine test_missing_key_is_a_typed_miss
 
     subroutine test_wrong_dynamic_type_is_a_typed_miss()
-        type(ui_hash)              :: tab
-        integer,          target   :: not_a_program
-        type(ui_program), pointer  :: p
-        logical                    :: found
+        type(ui_hash) :: tab
+        integer,          target  :: not_a_program
+        type(ui_program), pointer :: p
+        logical :: found
         write(*,'(A)') 'test_wrong_dynamic_type_is_a_typed_miss'
         not_a_program = 7
         ! stored through the vrefhash base as a polymorphic reference of the wrong type
@@ -90,10 +90,10 @@ contains
     end subroutine test_wrong_dynamic_type_is_a_typed_miss
 
     subroutine test_overwrite_retargets_pointer()
-        type(ui_hash)              :: tab
-        type(ui_program), target   :: old_prg, new_prg
-        type(ui_program), pointer  :: p
-        logical                    :: found
+        type(ui_hash) :: tab
+        type(ui_program), target  :: old_prg, new_prg
+        type(ui_program), pointer :: p
+        logical :: found
         write(*,'(A)') 'test_overwrite_retargets_pointer'
         call make_prg(old_prg, 'refine2D')
         call make_prg(new_prg, 'refine2D')
@@ -110,10 +110,10 @@ contains
     end subroutine test_overwrite_retargets_pointer
 
     subroutine test_keys_are_trimmed()
-        type(ui_hash)              :: tab
-        type(ui_program), target   :: prg1
-        type(ui_program), pointer  :: p
-        logical                    :: found
+        type(ui_hash) :: tab
+        type(ui_program), target  :: prg1
+        type(ui_program), pointer :: p
+        logical :: found
         write(*,'(A)') 'test_keys_are_trimmed'
         call make_prg(prg1, 'symmetrize_map')
         call tab%set_ui_program('   symmetrize_map  ', prg1)
@@ -125,9 +125,9 @@ contains
     end subroutine test_keys_are_trimmed
 
     subroutine test_found_is_optional()
-        type(ui_hash)              :: tab
-        type(ui_program), target   :: prg1
-        type(ui_program), pointer  :: p
+        type(ui_hash) :: tab
+        type(ui_program), target  :: prg1
+        type(ui_program), pointer :: p
         write(*,'(A)') 'test_found_is_optional'
         call make_prg(prg1, 'postprocess')
         call tab%set_ui_program('postprocess', prg1)

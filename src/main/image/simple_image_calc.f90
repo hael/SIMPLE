@@ -17,8 +17,8 @@ contains
     end function get_sum_int
 
     module function minmax( self, radius )result( mm )
-        class(image),   intent(in)           :: self
-        real,           optional, intent(in) :: radius
+        class(image), intent(in)           :: self
+        real,         optional, intent(in) :: radius
         real    :: mm(2), radsq
         integer :: c(3),i,j,k,dksq,djsq,dsq
         if( present(radius) )then
@@ -45,13 +45,13 @@ contains
     end function minmax
 
     module subroutine loc_sdev( self, winsz, sdevimg, asdev )
-        class(image),   intent(in)              :: self
-        integer,        intent(in)              :: winsz
-        class(image),   intent(inout)           :: sdevimg
-        real,           optional, intent(inout) :: asdev
-        real                 :: avg
-        integer              :: i, j, k, ir(2), jr(2), kr(2), isz, jsz, ksz, npix
-        logical              :: isvol
+        class(image), intent(in)              :: self
+        integer,      intent(in)              :: winsz
+        class(image), intent(inout)           :: sdevimg
+        real,         optional, intent(inout) :: asdev
+        real    :: avg
+        integer :: i, j, k, ir(2), jr(2), kr(2), isz, jsz, ksz, npix
+        logical :: isvol
         isvol = .false.
         isvol = self%is_3d()
         if( isvol )then
@@ -105,10 +105,10 @@ contains
     module function avg_loc_sdev( self, winsz ) result( asdev )
         class(image), intent(in) :: self
         integer,      intent(in) :: winsz
-        real(dp)             :: sum_sdevs
-        real                 :: avg, asdev
-        integer              :: i, j, k, ir(2), jr(2), kr(2), isz, jsz, ksz, npix
-        logical              :: isvol
+        real(dp) :: sum_sdevs
+        real     :: avg, asdev
+        integer  :: i, j, k, ir(2), jr(2), kr(2), isz, jsz, ksz, npix
+        logical  :: isvol
         isvol     = .false.
         isvol     = self%is_3d()
         sum_sdevs = 0.d0
@@ -151,9 +151,9 @@ contains
     end function avg_loc_sdev
 
     module subroutine loc_var( self, varimg, avar )
-        class(image),   intent(in)              :: self
-        class(image),   intent(inout)           :: varimg
-        real,           optional, intent(inout) :: avar
+        class(image), intent(in)              :: self
+        class(image), intent(inout)           :: varimg
+        real,         optional, intent(inout) :: avar
         real    :: avg, ep, val, var
         integer :: i, j, l, nsz, n_4(3,8)
         if( self%ldim(3) /= 1 ) THROW_HARD('not for 3d')
@@ -183,9 +183,9 @@ contains
     end subroutine loc_var
 
     module subroutine loc_var3D( self, varimg, avar )
-        class(image),   intent(in)              :: self
-        class(image),   intent(inout)           :: varimg
-        real,           optional, intent(inout) :: avar
+        class(image), intent(in)              :: self
+        class(image), intent(inout)           :: varimg
+        real,         optional, intent(inout) :: avar
         real    :: avg, ep, val, var
         integer :: i, j, k, l, nsz, n_4(3,6)
         if( self%ldim(3) == 1 ) THROW_HARD('not for 2d')
@@ -228,15 +228,15 @@ contains
     !   var = (S2 - S^2/n) / (n-1)   where S = box sum, S2 = box sum-of-squares
     subroutine loc_var_masked( self, bin_mask, hwin, var_fg, var_bg )
         class(image), intent(in)  :: self
-        real,         intent(in)  :: bin_mask(:,:)  ! 0=background, /=0=foreground
-        integer,      intent(in)  :: hwin           ! kernel half-width (pixels)
-        real,         intent(out) :: var_fg         ! mean local variance over foreground
-        real,         intent(out) :: var_bg         ! mean local variance over background
+        real,         intent(in)  :: bin_mask(:,:) ! 0=background, /=0=foreground
+        integer,      intent(in)  :: hwin          ! kernel half-width (pixels)
+        real,         intent(out) :: var_fg        ! mean local variance over foreground
+        real,         intent(out) :: var_bg        ! mean local variance over background
         ! SAT indexed 0:nr, 0:nc so that border queries at i0-1=0 need no guard
         real(8), allocatable :: sat(:,:), sat2(:,:)
-        real                 :: rmat(self%ldim(1), self%ldim(2), 1)
-        real(8)              :: v, s, s2, bvar, acc_fg, acc_bg
-        integer              :: nr, nc, hw, i, j, i0, i1, j0, j1, n, n_fg, n_bg
+        real    :: rmat(self%ldim(1), self%ldim(2), 1)
+        real(8) :: v, s, s2, bvar, acc_fg, acc_bg
+        integer :: nr, nc, hw, i, j, i0, i1, j0, j1, n, n_fg, n_bg
         nr = self%ldim(1)
         nc = self%ldim(2)
         if (size(bin_mask,1) /= nr .or. size(bin_mask,2) /= nc) &
@@ -278,9 +278,9 @@ contains
     end subroutine loc_var_masked
 
     module subroutine rmsd( self, dev, mean )
-        class(image),   intent(inout)         :: self
-        real,           intent(out)           :: dev
-        real,           optional, intent(out) :: mean
+        class(image), intent(inout)         :: self
+        real,         intent(out)           :: dev
+        real,         optional, intent(out) :: mean
         real :: avg
         if( self%ft )then
             dev = 0.
@@ -299,15 +299,15 @@ contains
     end subroutine rmsd
 
     module subroutine stats_region( self, which, ave, sdev, maxv, minv, msk, med, errout )
-        class(image),      intent(inout)         :: self
-        character(len=*),  intent(in)            :: which
-        real,              intent(out)           :: ave, sdev, maxv, minv
-        real,              optional, intent(in)  :: msk
-        real,              optional, intent(out) :: med
-        logical,           optional, intent(out) :: errout
-        integer           :: i, j, k, npix, minlen
-        real              :: ci, cj, ck, mskrad, e, var
-        logical           :: err, didft, background
+        class(image),     intent(inout)         :: self
+        character(len=*), intent(in)            :: which
+        real,             intent(out)           :: ave, sdev, maxv, minv
+        real,             optional, intent(in)  :: msk
+        real,             optional, intent(out) :: med
+        logical,          optional, intent(out) :: errout
+        integer :: i, j, k, npix, minlen
+        real    :: ci, cj, ck, mskrad, e, var
+        logical :: err, didft, background
         real, allocatable :: pixels(:)
         ! FT
         didft = .false.
@@ -403,13 +403,13 @@ contains
     end subroutine stats_region
 
     module subroutine stats_mskimg( self, ave, sdev, maxv, minv, mskimg, med, errout )
-        class(image),           intent(inout)         :: self
-        real,                   intent(out)           :: ave, sdev, maxv, minv
-        class(image),           optional, intent(in)  :: mskimg
-        real,                   optional, intent(out) :: med
-        logical,                optional, intent(out) :: errout
-        real              :: var
-        logical           :: err
+        class(image), intent(inout)         :: self
+        real,         intent(out)           :: ave, sdev, maxv, minv
+        class(image), optional, intent(in)  :: mskimg
+        real,         optional, intent(out) :: med
+        logical,      optional, intent(out) :: errout
+        real    :: var
+        logical :: err
         real, allocatable :: pixels(:)
         ! FT
         if( self%ft ) THROW_HARD('not for FTed imgs; stats_mskimg')
@@ -500,16 +500,16 @@ contains
     end function variance
 
     module real function skew( self, mask )
-        class(image),      intent(in)           :: self
-        logical,           optional, intent(in) :: mask(self%ldim(1),self%ldim(2))
+        class(image), intent(in)           :: self
+        logical,      optional, intent(in) :: mask(self%ldim(1),self%ldim(2))
         if( self%is_3d() ) THROW_HARD('2D only!')
         if( self%is_ft() ) THROW_HARD('Real space only!')
         skew = skewness(self%rmat(1:self%ldim(1),1:self%ldim(2),1), mask)
     end function skew
 
     module real function kurt( self, mask )
-        class(image),      intent(in)           :: self
-        logical,           optional, intent(in) :: mask(self%ldim(1),self%ldim(2))
+        class(image), intent(in)           :: self
+        logical,      optional, intent(in) :: mask(self%ldim(1),self%ldim(2))
         if( self%is_3d() ) THROW_HARD('2D only!')
         if( self%is_ft() ) THROW_HARD('Real space only!')
         kurt = kurtosis(self%rmat(1:self%ldim(1),1:self%ldim(2),1), mask)
@@ -579,16 +579,16 @@ contains
     end function snr
 
     module real function center_edge_snr( self, mskrad )
-        class(image), intent(inout)         :: self
-        real,         optional,  intent(in) :: mskrad
-        integer  :: nx, ny
-        integer  :: cx, cy, r
-        integer  :: r1x, r1y
-        integer  :: r2x, r2y
-        integer  :: ix, iy
-        integer  :: n_cen, n_edge
-        real(8)  :: centre_s2, edge_s2
-        real(4)  :: mn, centre_std, edge_std
+        class(image), intent(inout)        :: self
+        real,         optional, intent(in) :: mskrad
+        integer :: nx, ny
+        integer :: cx, cy, r
+        integer :: r1x, r1y
+        integer :: r2x, r2y
+        integer :: ix, iy
+        integer :: n_cen, n_edge
+        real(8) :: centre_s2, edge_s2
+        real(4) :: mn, centre_std, edge_std
         if( self%is_3d() ) THROW_HARD('2D only!')
         if( self%is_ft() ) THROW_HARD('Real space only!')
         nx = self%ldim(1)
@@ -634,11 +634,11 @@ contains
 
     module real function presence( self )
         class(image), intent(in) :: self
-        integer,       parameter :: BORDER = 8
-        integer                  :: nx, ny
-        integer                  :: cx, cy, r, i, j
-        integer                  :: ncnt, nbg
-        real                     :: csum, bgsum, bgsum2, bgmean, bgstd
+        integer,      parameter  :: BORDER = 8
+        integer :: nx, ny
+        integer :: cx, cy, r, i, j
+        integer :: ncnt, nbg
+        real    :: csum, bgsum, bgsum2, bgmean, bgstd
         if( self%is_3d() ) THROW_HARD('2D only!')
         if( self%is_ft() ) THROW_HARD('Real space only!')
         nx = self%ldim(1)
@@ -713,10 +713,10 @@ contains
         use simple_online_var, only: online_var
         class(image), intent(inout) :: self
         real,         intent(in)    :: msk
-        type(online_var)            :: ovar
-        integer                     :: i, j, k
-        real                        :: ci, cj, ck, e, sdev, mv(2)
-        logical                     :: didft
+        type(online_var) :: ovar
+        integer          :: i, j, k
+        real             :: ci, cj, ck, e, sdev, mv(2)
+        logical          :: didft
         ovar = online_var( )
         didft = .false.
         if( self%ft )then
@@ -792,8 +792,8 @@ contains
         class(image), intent(inout) :: self
         real,         intent(out)   :: maxv, minv, ave, sdev
         integer,      intent(out)   :: n_nans
-        integer                     :: i, j, k, npix
-        real                        :: var, ep, dev
+        integer :: i, j, k, npix
+        real    :: var, ep, dev
         if( self%ft )then
             THROW_WARN('cannot cure FTs; cure')
             return
@@ -843,10 +843,10 @@ contains
     end subroutine cure
 
     module function dead_hot_positions( self, frac ) result( pos )
-        class(image), intent(in) :: self
-        real,         intent(in) :: frac
-        logical, allocatable     :: pos(:,:)
-        integer                  :: ipix, jpix, cnt
+        class(image), intent(in)  :: self
+        real,         intent(in)  :: frac
+        logical,      allocatable :: pos(:,:)
+        integer :: ipix, jpix, cnt
         allocate(pos(self%ldim(1),self%ldim(2)))
         pos = .false.
         cnt = 0
@@ -881,16 +881,16 @@ contains
     !                     1) isotropic noise suppression
     !                     2) the estimation of the gradient is still precise
     module subroutine calc_gradient(self, grad, Dc, Dr)
-        class(image),   intent(inout)         :: self
-        real,           intent(out)           :: grad(self%ldim(1), self%ldim(2), self%ldim(3)) ! gradient matrix
-        real,           optional, intent(out) :: Dc(self%ldim(1), self%ldim(2), self%ldim(3)), Dr(self%ldim(1), self%ldim(2), self%ldim(3)) ! derivates column and row matrices
-        type(image)          :: img_p                                       ! padded image
-        real,    allocatable :: wc(:,:), wr(:,:)                            ! row and column Sobel masks
-        integer, parameter   :: L1 = 5 , L2 = 3                             ! dimension of the masks
-        integer              :: ldim(3)                                     ! dimension of the image, save just for comfort
-        integer              :: i,j,m,n                                     ! loop indeces
-        real                 :: Ddc(self%ldim(1),self%ldim(2),self%ldim(3))
-        real                 :: Ddr(self%ldim(1),self%ldim(2),self%ldim(3)) ! column and row derivates
+        class(image), intent(inout)         :: self
+        real,         intent(out)           :: grad(self%ldim(1), self%ldim(2), self%ldim(3))                                             ! gradient matrix
+        real,         optional, intent(out) :: Dc(self%ldim(1), self%ldim(2), self%ldim(3)), Dr(self%ldim(1), self%ldim(2), self%ldim(3)) ! derivates column and row matrices
+        type(image) :: img_p ! padded image
+        real,    allocatable :: wc(:,:), wr(:,:) ! row and column Sobel masks
+        integer, parameter   :: L1 = 5 , L2 = 3  ! dimension of the masks
+        integer :: ldim(3)                                     ! dimension of the image, save just for comfort
+        integer :: i,j,m,n                                     ! loop indeces
+        real    :: Ddc(self%ldim(1),self%ldim(2),self%ldim(3))
+        real    :: Ddr(self%ldim(1),self%ldim(2),self%ldim(3)) ! column and row derivates
         ldim = self%ldim
         allocate(wc((-(L1-1)/2):((L1-1)/2),(-(L2-1)/2):((L2-1)/2)),&
         &        wr(-(L2-1)/2:(L2-1)/2,-(L1-1)/2:(L1-1)/2), source = 0.)
@@ -969,11 +969,11 @@ contains
     ! together with the optional gradient matrix/volume.
     ! It uses standard central difference scheme
     module subroutine gradient(self, Dc, Dr, Dz, grad)
-        class(image),   intent(inout) :: self
+        class(image), intent(inout) :: self
         real, optional, intent(out)   :: Dc(self%ldim(1), self%ldim(2), self%ldim(3)), & ! derivates column matrix
                                          Dr(self%ldim(1), self%ldim(2), self%ldim(3)), & ! derivates row matrix
                                          Dz(self%ldim(1), self%ldim(2), self%ldim(3))    ! derivates z matrix
-        real, optional, intent(out)   :: grad(self%ldim(1), self%ldim(2), self%ldim(3))  ! gradient matrix
+        real, optional, intent(out) :: grad(self%ldim(1), self%ldim(2), self%ldim(3)) ! gradient matrix
         integer :: ldim(3), k
         real    :: Ddc(self%ldim(1),self%ldim(2),self%ldim(3))
         real    :: Ddr(self%ldim(1),self%ldim(2),self%ldim(3))
@@ -1008,13 +1008,13 @@ contains
     module subroutine calc_ice_score( self, score )
         class(image), intent(in)  :: self
         real,         intent(out) :: score
-        real,   parameter   :: START_FREQ = 15.
-        real,   parameter   :: END_FREQ   = 6.
-        real,   allocatable :: res(:), tmp(:)
-        real                :: powspec(fdim(self%ldim(1)) - 1)
-        real                :: g, gs, ge, mag, mag_max, band_avg, ice_avg
-        integer             :: lims(3,2), ice_maxind, start_find, end_find
-        integer             :: nbands, s, e, h, k, hmax, kmax, sh, cnt
+        real,         parameter   :: START_FREQ = 15.
+        real,         parameter   :: END_FREQ   = 6.
+        real,         allocatable :: res(:), tmp(:)
+        real    :: powspec(fdim(self%ldim(1)) - 1)
+        real    :: g, gs, ge, mag, mag_max, band_avg, ice_avg
+        integer :: lims(3,2), ice_maxind, start_find, end_find
+        integer :: nbands, s, e, h, k, hmax, kmax, sh, cnt
         score = 0.
         if( self%smpd > (ICE_BAND1/2.) ) return
         if( .not.self%is_ft() ) THROW_HARD('Image input must be in the Fourier domain!; calc_ice_score')
@@ -1133,9 +1133,9 @@ contains
     module subroutine calc_3D_shape_descriptors( self, radius, eccentricity, anisotropy, asphericity, acylindricity, rg_sq )
         class(image), intent(in)  :: self
         real,         intent(in)  :: radius
-        real,         intent(out) :: eccentricity, anisotropy       ! dimensionless
-        real,         intent(out) :: asphericity, acylindricity     ! dimensionless, normalized by rg_sq
-        real,         intent(out) :: rg_sq                          ! voxel squared
+        real,         intent(out) :: eccentricity, anisotropy   ! dimensionless
+        real,         intent(out) :: asphericity, acylindricity ! dimensionless, normalized by rg_sq
+        real,         intent(out) :: rg_sq                      ! voxel squared
         real :: eigvals(3), eigvecs(3,3), gyr_eigvals(3)
         eccentricity  = 0.
         anisotropy    = 0.
@@ -1177,7 +1177,7 @@ contains
         class(image), intent(in)           :: self
         integer,      intent(in)           :: mode
         real,         intent(in), optional :: lp_dyn
-        integer                    :: lims(3,2)
+        integer :: lims(3,2)
         if( present(lp_dyn) )then
             lims = self%fit%loop_lims(mode, lp_dyn)
         else
@@ -1188,28 +1188,28 @@ contains
     module pure function comp_addr_phys1(self,logi) result(phys)
         class(image), intent(in) :: self
         integer,      intent(in) :: logi(3) !<  Logical address
-        integer                  :: phys(3) !<  Physical address
+        integer :: phys(3) !<  Physical address
         phys = self%fit%comp_addr_phys(logi(1),logi(2),logi(3))
     end function comp_addr_phys1
 
     module pure function comp_addr_phys2(self,h,k,m) result(phys)
         class(image), intent(in) :: self
         integer,      intent(in) :: h,k,m !<  Logical address
-        integer                  :: phys(3) !<  Physical address
+        integer :: phys(3) !<  Physical address
         phys = self%fit%comp_addr_phys(h,k,m)
     end function comp_addr_phys2
 
     module pure function comp_addr_phys3(self,h,k) result(phys)
         class(image), intent(in) :: self
-        integer,      intent(in) :: h,k     !<  Logical address
-        integer                  :: phys(2) !<  Physical address
+        integer,      intent(in) :: h,k !<  Logical address
+        integer :: phys(2) !<  Physical address
         phys = self%fit%comp_addr_phys(h,k)
     end function comp_addr_phys3
 
     module pure function comp_addr_logi(self,i,j,k) result(logi)
         class(image), intent(in) :: self
-        integer,      intent(in) :: i,j,k   !<  Physical address
-        integer                  :: logi(3) !<  Logical address
+        integer,      intent(in) :: i,j,k !<  Physical address
+        integer :: logi(3) !<  Logical address
         logi = self%fit%comp_addr_logi(i,j,k)
     end function comp_addr_logi
 
@@ -1218,8 +1218,8 @@ contains
     !===========================
 
     module function corr( self1, self2, lp_dyn, hp_dyn ) result( r )
-        class(image),   intent(inout)        :: self1, self2
-        real,           optional, intent(in) :: lp_dyn, hp_dyn
+        class(image), intent(inout)        :: self1, self2
+        real,         optional, intent(in) :: lp_dyn, hp_dyn
         real    :: r, sumasq, sumbsq, eps
         integer :: h, k, l, phys(3), lims(3,2), sqarg, sqlp, sqhp
         logical :: didft1, didft2
@@ -1283,12 +1283,12 @@ contains
     end function corr
 
     module function corr_shifted( self_ref, self_ptcl, shvec, lp_dyn, hp_dyn ) result( r )
-        class(image),   intent(inout)        :: self_ref, self_ptcl
-        real,           intent(in)           :: shvec(3)
-        real,           optional, intent(in) :: lp_dyn, hp_dyn
-        real                          :: r, sumasq, sumbsq
-        complex                       :: shcomp
-        integer                       :: h, k, l, phys(3), lims(3,2), sqarg, sqlp, sqhp
+        class(image), intent(inout)        :: self_ref, self_ptcl
+        real,         intent(in)           :: shvec(3)
+        real,         optional, intent(in) :: lp_dyn, hp_dyn
+        real    :: r, sumasq, sumbsq
+        complex :: shcomp
+        integer :: h, k, l, phys(3), lims(3,2), sqarg, sqlp, sqhp
         ! this is for highly optimised code, so we assume that images are always Fourier transformed beforehand
         if( .not. self_ref%ft  ) THROW_HARD('self_ref not FTed;  corr_shifted')
         if( .not. self_ptcl%ft ) THROW_HARD('self_ptcl not FTed; corr_shifted')
@@ -1407,14 +1407,14 @@ contains
     end function real_corr_masked
 
     module subroutine phase_corr(self1, self2, pc, lp )
-        class(image),      intent(inout) :: self1, self2, pc
-        real,              intent(in)    :: lp
-        real, parameter :: width = 3.
-        complex         :: c1,c2
-        real            :: w,rw,rlplim,rsh,normsq
-        real(dp)        :: sqsum1,sqsum2
-        integer         :: nrflims(3,2),phys(3)
-        integer         :: h,k,l,shsq, lplim, lplimsq, bplplimsq
+        class(image), intent(inout) :: self1, self2, pc
+        real,         intent(in)    :: lp
+        real,         parameter     :: width = 3.
+        complex  :: c1,c2
+        real     :: w,rw,rlplim,rsh,normsq
+        real(dp) :: sqsum1,sqsum2
+        integer  :: nrflims(3,2),phys(3)
+        integer  :: h,k,l,shsq, lplim, lplimsq, bplplimsq
         if( .not. all([self1%is_ft(),self2%is_ft(),pc%is_ft()]) )then
             THROW_HARD('All inputted images must be FTed')
         endif
@@ -1486,10 +1486,10 @@ contains
     end subroutine phase_corr
 
     module subroutine fcorr_shift( self1, self2, trs, shift, peak_interp )
-        class(image),      intent(inout)        :: self1, self2
-        real,              intent(in)           :: trs
-        real,              intent(inout)        :: shift(2)
-        logical,           optional, intent(in) :: peak_interp
+        class(image), intent(inout)        :: self1, self2
+        real,         intent(in)           :: trs
+        real,         intent(inout)        :: shift(2)
+        logical,      optional, intent(in) :: peak_interp
         real    :: alpha, beta, gamma, denom
         integer :: center(2), pos(2), itrs
         logical :: l_interp
@@ -1534,10 +1534,10 @@ contains
     end subroutine fcorr_shift
 
     module subroutine fcorr_shift3D( self1, self2, trs, shift, peak_interp )
-        class(image),      intent(inout)        :: self1, self2
-        real,              intent(in)           :: trs
-        real,              intent(inout)        :: shift(3)
-        logical,           optional, intent(in) :: peak_interp
+        class(image), intent(inout)        :: self1, self2
+        real,         intent(in)           :: trs
+        real,         intent(inout)        :: shift(3)
+        logical,      optional, intent(in) :: peak_interp
         real    :: alpha, beta, gamma, denom
         integer :: cen(3), pos(3), itrs
         logical :: l_interp
@@ -1673,12 +1673,12 @@ contains
         class(image), intent(inout) :: self1, self2, self_w
         real,         intent(in)    :: smpd
         real,         intent(out)   :: rad_corrs(int(self1%ldim(1)/2.)), rad_dists(int(self1%ldim(1)/2.))
-        real                 :: rad_weights(int(self1%ldim(1)/2.))
-        type(image)          :: distimg
+        real        :: rad_weights(int(self1%ldim(1)/2.))
+        type(image) :: distimg
         logical, allocatable :: mask(:,:,:), shell_mask(:,:,:)
         real,    parameter   :: shell_size_pix = 1
-        integer              :: ldim3, n, n_shells
-        real                 :: dist_lbound, dist_ubound
+        integer :: ldim3, n, n_shells
+        real    :: dist_lbound, dist_ubound
         if( .not. (self1.eqdims.self2) ) THROW_HARD('Nonconforming dimensions in image; radial_cc')
         call distimg%new(self1%ldim,smpd)
         n_shells    = int(self1%ldim(1) / 2.)
@@ -1737,11 +1737,11 @@ contains
     !! voxels of l_mask (exact zero/zero pairs are unobserved boundary conditions, not measurements).
     !! A median over the whole support is not inflated by a minority of disagreeing density.
     module real function nu_objective_noise_scale( even_raw, odd_raw, l_mask )
-        class(image),  intent(in) :: even_raw, odd_raw
-        logical,       intent(in) :: l_mask(even_raw%ldim(1),even_raw%ldim(2),even_raw%ldim(3))
-        real, allocatable :: vals(:)
-        real              :: med
-        integer           :: nx, ny, nz, i, j, k, nobserved, nmask
+        class(image), intent(in)  :: even_raw, odd_raw
+        logical,      intent(in)  :: l_mask(even_raw%ldim(1),even_raw%ldim(2),even_raw%ldim(3))
+        real,         allocatable :: vals(:)
+        real    :: med
+        integer :: nx, ny, nz, i, j, k, nobserved, nmask
         nx = even_raw%ldim(1)
         ny = even_raw%ldim(2)
         nz = even_raw%ldim(3)
@@ -1790,14 +1790,14 @@ contains
     !! C = (r1^2 + r2^2)/2, r1 = (E - O_c)/sigma_0, r2 = (E_c - O)/sigma_0. The level sets the balance
     !! against the Potts prior only; the per-voxel ranking of candidates does not depend on it.
     module subroutine nu_objective( even_raw, even_filt, odd_raw, odd_filt, diff, l_mask, noise_scale )
-        class(image),  intent(in)  :: even_raw, even_filt, odd_raw, odd_filt
-        real,          intent(out) :: diff(even_raw%ldim(1),even_raw%ldim(2),even_raw%ldim(3))
-        logical,       intent(in)  :: l_mask(even_raw%ldim(1),even_raw%ldim(2),even_raw%ldim(3))
-        real,          intent(in)  :: noise_scale
+        class(image), intent(in)  :: even_raw, even_filt, odd_raw, odd_filt
+        real,         intent(out) :: diff(even_raw%ldim(1),even_raw%ldim(2),even_raw%ldim(3))
+        logical,      intent(in)  :: l_mask(even_raw%ldim(1),even_raw%ldim(2),even_raw%ldim(3))
+        real,         intent(in)  :: noise_scale
         ! saturate in dp; keeps the smoother stable beside hard-support zeros
         real, parameter :: NU_LOSS_CAP = 1. / epsilon(1.)
-        real(dp)        :: half_inv_var
-        integer         :: nx, ny, nz, i, j, k
+        real(dp) :: half_inv_var
+        integer  :: nx, ny, nz, i, j, k
         nx = even_raw%ldim(1)
         ny = even_raw%ldim(2)
         nz = even_raw%ldim(3)
@@ -1877,9 +1877,9 @@ contains
         integer,      intent(in)    :: trs
         real,         intent(out)   :: corr, dshift(2)
         logical,      intent(out)   :: allok
-        complex  :: cref, cframe
-        real     :: sqsum_ref, sqsum_frame, alpha, beta, gamma, w
-        integer  :: pos(2), center(2), i,j
+        complex :: cref, cframe
+        real    :: sqsum_ref, sqsum_frame, alpha, beta, gamma, w
+        integer :: pos(2), center(2), i,j
         allok       = .true.
         sqsum_frame = 0.0
         sqsum_ref   = 0.0
@@ -2011,8 +2011,8 @@ contains
         class(image), intent(in)           :: self
         real,         intent(in)           :: logi(3)
         integer,      intent(in), optional :: ldim
-        real                          :: arg(3)
-        integer                       :: lstop, i
+        real    :: arg(3)
+        integer :: lstop, i
         lstop = 2
         if( self%ldim(3) > 1 ) lstop = 3
         if( present(ldim) )    lstop = ldim

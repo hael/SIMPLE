@@ -25,14 +25,14 @@ contains
         integer,           intent(out)                        :: status
         character(len=*),  intent(out)                        :: message
         real,              allocatable, optional, intent(out) :: bin_eulers(:,:)
-        integer, allocatable :: mic2stk(:), stk2mic(:)
-        type(oris)           :: directions
-        type(sym)            :: symmetry
-        type(ori)            :: orientation
-        character(len=512)   :: eo_message
-        integer              :: nmics, nstks, np, i, m, s, b, half, ncells, physical_index, physical_count
-        real                 :: euler(3), weight
-        logical              :: coverage
+        integer,           allocatable                        :: mic2stk(:), stk2mic(:)
+        type(oris)         :: directions
+        type(sym)          :: symmetry
+        type(ori)          :: orientation
+        character(len=512) :: eo_message
+        integer            :: nmics, nstks, np, i, m, s, b, half, ncells, physical_index, physical_count
+        real               :: euler(3), weight
+        logical            :: coverage
         status = 1
         message = ''
         coverage = mode == 'quality_coverage'
@@ -161,14 +161,14 @@ contains
         real(dp),          intent(inout) :: support(:,:)
         integer,           intent(out)   :: particle_target, status
         character(len=*),  intent(out)   :: message
-        class(sp_project), allocatable :: candidates
-        class(oris),       allocatable :: directions
-        type(sym)                      :: symmetry
-        type(ori)                      :: orientation
-        logical,           allocatable :: selected(:), recommended(:)
-        character(len=9)               :: engine_score
-        integer                        :: np, ncandidates, i, half, cell, half_pop(0:1), requests(0:1)
-        real                           :: weight
+        class(sp_project), allocatable   :: candidates
+        class(oris),       allocatable   :: directions
+        type(sym) :: symmetry
+        type(ori) :: orientation
+        logical, allocatable :: selected(:), recommended(:)
+        character(len=9) :: engine_score
+        integer          :: np, ncandidates, i, half, cell, half_pop(0:1), requests(0:1)
+        real             :: weight
         status = 1
         particle_target = 0
         message = ''
@@ -267,11 +267,11 @@ contains
         logical,  intent(out)              :: proven
         integer,  intent(out)              :: nodes, status
         logical,  optional, intent(in)     :: candidate_mask(:)
-        integer,  allocatable :: indices(:), selected(:), best(:)
-        real(dp), allocatable :: h(:,:), suffix(:,:), largest(:,:), total(:), masses(:)
-        real(dp)              :: scale, gain, best_gain, tolerance
-        integer               :: n, nc, m, k, pick
-        logical               :: limited
+        integer,  allocatable              :: indices(:), selected(:), best(:)
+        real(dp), allocatable              :: h(:,:), suffix(:,:), largest(:,:), total(:), masses(:)
+        real(dp) :: scale, gain, best_gain, tolerance
+        integer  :: n, nc, m, k, pick
+        logical  :: limited
         allocate(chosen(size(support,2)), source=.false.)
         value = 0._dp; upper_bound = 0._dp; proven = .false.; nodes = 0; status = 1
         if( nselect < 1 .or. max_nodes < 1 .or. size(support,1) < 1 ) return
@@ -366,9 +366,9 @@ contains
         class(sp_project), intent(inout) :: project
         logical,           intent(in)    :: chosen(:), eligible(:)
         integer,           intent(in)    :: particle_mic(:)
-        integer, allocatable :: mic2stk(:), stk2mic(:)
-        integer              :: i, m
-        logical              :: keep
+        integer,           allocatable   :: mic2stk(:), stk2mic(:)
+        integer :: i, m
+        logical :: keep
         call project%get_mic2stk_inds(mic2stk,stk2mic)
         do m = 1,size(chosen)
             if( .not.chosen(m) ) call project%os_mic%set_state(m,0)

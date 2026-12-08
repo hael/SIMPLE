@@ -78,12 +78,12 @@ contains
   ! logfhandle if a logfile is given, call self%execute(), then exit. In the
   ! parent, record timestamps.
   subroutine start( self, name, logfile, cline, new_session )
-    class(forked_process),           intent(inout)        :: self
-    type(string),                    optional, intent(in) :: name, logfile
-    type(cmdline),                   optional, intent(in) :: cline
-    logical,                         optional, intent(in) :: new_session
-    integer(kind=c_int)                            :: ios
-    type(c_funptr)                                 :: prev_handler
+    class(forked_process), intent(inout)        :: self
+    type(string),          optional, intent(in) :: name, logfile
+    type(cmdline),         optional, intent(in) :: cline
+    logical,               optional, intent(in) :: new_session
+    integer(kind=c_int) :: ios
+    type(c_funptr)      :: prev_handler
     if( present(logfile) ) self%logfile = logfile
     if( present(name)    ) self%name    = name
     if( present(new_session) ) self%new_session = new_session
@@ -151,7 +151,7 @@ contains
   ! Send SIGTERM to the child, requesting a graceful shutdown.
   subroutine terminate( self )
     class(forked_process), intent(inout) :: self
-    integer(kind=c_int)                  :: rc
+    integer(kind=c_int) :: rc
     if( self%pid < 0 ) return
     rc = c_kill(self%pid, SIGTERM)
     if( rc /= 0 ) THROW_HARD('Failed to send SIGTERM to forked child')
@@ -160,7 +160,7 @@ contains
   ! Send SIGKILL to the child, forcing immediate termination.
   subroutine kill_forked_process( self )
     class(forked_process), intent(inout) :: self
-    integer(kind=c_int)                  :: rc
+    integer(kind=c_int) :: rc
     if( self%pid <= 0 ) return
     rc = c_kill(self%pid, SIGKILL)
     if( rc /= 0 ) THROW_HARD('Failed to send SIGKILL to forked child')
@@ -172,7 +172,7 @@ contains
   subroutine signal_group( self, sig )
     class(forked_process), intent(in) :: self
     integer(kind=c_int),   intent(in) :: sig
-    integer(kind=c_int)               :: rc
+    integer(kind=c_int) :: rc
     if( self%pid <= 0 ) return
     rc = -1
     if( self%new_session ) rc = c_kill(-self%pid, sig)
@@ -206,7 +206,7 @@ contains
   subroutine execute_test( self, cline )
     class(forked_process), intent(inout) :: self
     class(cmdline),        intent(inout) :: cline
-    integer                              :: rc
+    integer :: rc
     call signal(SIGTERM, sigterm_handler)
     if( .not. self%logfile%is_blank() ) write(logfhandle, '(A)') 'LOGFILE CONTENTS TEST'
     rc = c_usleep(FORK_POLL_TIME * 20)
@@ -221,7 +221,7 @@ contains
   ! sleeping FORK_POLL_TIME µs between status checks.
   subroutine await_final_status( self )
     class(forked_process), intent(inout) :: self
-    integer                              :: rc
+    integer :: rc
     do
       select case( self%status() )
         case( FORK_STATUS_RUNNING )
@@ -255,8 +255,8 @@ contains
   ! child has exited. Records stop/fail timestamps.
   function status( self ) result( status_code )
     class(forked_process), intent(inout) :: self
-    integer(kind=c_int)                  :: options, stat_loc, rc
-    integer                              :: status_code
+    integer(kind=c_int) :: options, stat_loc, rc
+    integer             :: status_code
     options     = WNOHANG
     status_code = FORK_STATUS_RUNNING
     if( self%skipped )then
@@ -299,11 +299,11 @@ contains
         integer(c_pid_t), value         :: id
         integer(c_int),   intent(inout) :: info(32) ! siginfo_t, 128 bytes
         integer(c_int),   value         :: options
-        integer(c_int)                  :: rc
+        integer(c_int) :: rc
       end function c_waitid
     end interface
     integer(c_int), parameter :: P_PID = 1, WEXITED = 4, WNOWAIT = int(z'01000000', c_int)
-    integer(c_int)            :: info(32)
+    integer(c_int) :: info(32)
 #endif
     has_exited = .false.
     if( .not. self%running .or. self%pid <= 0 ) return
@@ -318,35 +318,35 @@ contains
   ! Return the child's PID.
   function get_pid( self ) result( pid )
     class(forked_process), intent(in) :: self
-    integer(kind=c_pid_t)             :: pid
+    integer(kind=c_pid_t) :: pid
     pid = self%pid
   end function get_pid
 
   ! Return the Unix timestamp at which the process was first queued.
   function get_queuetime( self ) result( queuetime )
     class(forked_process), intent(in) :: self
-    integer                           :: queuetime
+    integer :: queuetime
     queuetime = self%queuetime
   end function get_queuetime
 
   ! Return the Unix timestamp of the most recent start() call.
   function get_starttime( self ) result( starttime )
     class(forked_process), intent(in) :: self
-    integer                           :: starttime
+    integer :: starttime
     starttime = self%starttime
   end function get_starttime
 
   ! Return the Unix timestamp at which the child stopped cleanly (0 if not yet).
   function get_stoptime( self ) result( stoptime )
     class(forked_process), intent(in) :: self
-    integer                           :: stoptime
+    integer :: stoptime
     stoptime = self%stoptime
   end function get_stoptime
 
   ! Return the Unix timestamp of the most recent failure (0 if never failed).
   function get_failtime( self ) result( failtime )
     class(forked_process), intent(in) :: self
-    integer                           :: failtime
+    integer :: failtime
     failtime = self%failtime
   end function get_failtime
 

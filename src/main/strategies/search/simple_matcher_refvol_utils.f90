@@ -207,9 +207,9 @@ contains
     !! (build_batch_particles3D); their band must be the polar model's (adopted at entry). build%pcont on pftc and them.
     subroutine read_cart_refvols_view( params, build, cftc_view )
         use simple_cartft_calc, only: cartft_calc
-        class(parameters),          intent(inout)         :: params
-        class(builder),             target, intent(inout) :: build
-        class(cartft_calc),         target, intent(inout) :: cftc_view
+        class(parameters),  intent(inout)         :: params
+        class(builder),     target, intent(inout) :: build
+        class(cartft_calc), target, intent(inout) :: cftc_view
         type(string) :: refs_even, refs_odd
         integer      :: kfromto(2)
         refs_even = refine3D_cart_refvols_fname('even')
@@ -376,11 +376,11 @@ contains
         class(builder),    intent(inout)        :: build
         integer,           intent(in)           :: s
         logical,           optional, intent(in) :: diag_halves
-        type(string)      :: vol_even, vol_odd, vol_avg
+        type(string) :: vol_even, vol_odd, vol_avg
         real, allocatable :: opt_filter(:)
-        integer           :: filtsz
-        logical           :: have_even, have_odd, have_avg, l_nonuniform_mode, l_use_merged_nu_ref
-        logical           :: l_nu_refs_missing, l_diag_halves
+        integer :: filtsz
+        logical :: have_even, have_odd, have_avg, l_nonuniform_mode, l_use_merged_nu_ref
+        logical :: l_nu_refs_missing, l_diag_halves
         l_diag_halves = .false.
         if( present(diag_halves) ) l_diag_halves = diag_halves
         l_nonuniform_mode    = params%l_nonuniform
@@ -611,9 +611,9 @@ contains
         class(parameters), intent(in)  :: params
         class(builder),    intent(in)  :: build
         integer,           intent(out) :: state
-        integer              :: s
-        real                 :: res_avg(params%nstates)
-        integer              :: n_particles
+        integer :: s
+        real    :: res_avg(params%nstates)
+        integer :: n_particles
         logical, allocatable :: mask(:)
         integer, allocatable :: states(:)
         res_avg = huge(res_avg(1))
@@ -639,10 +639,10 @@ contains
         class(cmdline),    intent(in)    :: cline
         real,              intent(in)    :: lpstart, lpstop
         integer,           intent(in)    :: state
-        type(string)       :: vol_even, vol_odd
-        type(image)        :: mskvol
-        integer            :: npix
-        real               :: lpopt
+        type(string) :: vol_even, vol_odd
+        type(image)  :: mskvol
+        integer      :: npix
+        real         :: lpopt
         if( lpstart < lpstop )then
             THROW_HARD('Invalid low-pass range ordering: lpstart must be >= lpstop')
         endif
@@ -676,9 +676,9 @@ contains
         class(cmdline),    intent(in)           :: cline
         logical,           optional, intent(in) :: map_shift
         logical,           optional, intent(in) :: diag_halves
-        real      :: xyz(3)
-        integer   :: s, nrefs, state
-        logical   :: do_center, l_map_shift, l_cartesian_only, l_cart_refs, l_diag_halves
+        real    :: xyz(3)
+        integer :: s, nrefs, state
+        logical :: do_center, l_map_shift, l_cartesian_only, l_cart_refs, l_diag_halves
         l_map_shift = .true.
         if( present(map_shift) ) l_map_shift = map_shift
         l_diag_halves = .false.

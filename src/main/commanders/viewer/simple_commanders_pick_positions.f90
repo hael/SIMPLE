@@ -27,8 +27,8 @@ contains
         use simple_pick_positions_window, only: run_pick_positions_window
         use simple_jiffys,                only: simple_end
         class(commander_pick_positions), intent(inout) :: self
-        class(cmdline), intent(inout) :: cline
-        class(parameters), allocatable :: params
+        class(cmdline),                  intent(inout) :: cline
+        class(parameters),               allocatable   :: params
         type(image) :: imgs(1)
         type(stack_display), target :: disp
         type(manual_picker), target :: picks

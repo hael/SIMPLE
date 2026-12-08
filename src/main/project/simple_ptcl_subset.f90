@@ -22,13 +22,13 @@ contains
         integer,           intent(out)              :: status
         character(len=*),  intent(out)              :: message
         logical,           optional, intent(in)     :: rebalance_eo
-        class(oris),        allocatable :: directions, ranked
-        type(sym)                       :: symmetry
-        type(ori)                       :: orientation
+        class(oris),       allocatable              :: directions, ranked
+        type(sym) :: symmetry
+        type(ori) :: orientation
         type(class_sample), allocatable :: groups(:)
         integer,            allocatable :: bins(:), flags(:)
-        integer                         :: np, nstks, particle, stack, bin, half, physical_index, nbins
-        real                            :: euler(3), score
+        integer :: np, nstks, particle, stack, bin, half, physical_index, nbins
+        real    :: euler(3), score
         status = 1
         message = ''
         np = project%os_ptcl3D%get_noris()
@@ -126,11 +126,11 @@ contains
         class(sp_project), intent(inout) :: project
         logical,           intent(in)    :: selected(:)
         class(string),     intent(in)    :: stkout, oritab
-        type(ori)            :: orientation
-        type(ctfparams)      :: ctfvars
+        type(ori)       :: orientation
+        type(ctfparams) :: ctfvars
         integer, allocatable :: rows(:)
-        integer              :: particle, stack, np, box, unit
-        real                 :: smpd
+        integer :: particle, stack, np, box, unit
+        real    :: smpd
         if( size(selected) /= project%os_ptcl3D%get_noris() .or. .not.any(selected) )then
             call simple_exception('invalid particle selection mask', __FILENAME__, __LINE__)
         endif

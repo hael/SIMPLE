@@ -127,9 +127,9 @@ contains
         class(ptcl_sieve2),    intent(inout) :: self
         class(parameters),     intent(in)    :: params
         type(sieve2_settings), intent(in)    :: settings
-        integer,          allocatable :: stk_nsel(:), stk_batch(:)
-        character(len=:), allocatable :: rounds_str
-        integer                       :: istk, iptcl, nstks, nmics, nrounds_plan, i
+        integer,               allocatable   :: stk_nsel(:), stk_batch(:)
+        character(len=:),      allocatable   :: rounds_str
+        integer :: istk, iptcl, nstks, nmics, nrounds_plan, i
         call self%kill
         if( settings%nmics < 1 .or. settings%ncls < 2 .or. settings%batch_nptcls < 1 .or. settings%round_nbatches < 1 .or. &
             &settings%train_nptcls < 1 .or. settings%seed_nptcls < 1 .or. settings%mskdiam < 0. .or. settings%lpstop <= 0. .or. &
@@ -302,8 +302,8 @@ contains
         type(cmdline)           :: cl
         type(sp_project)        :: res
         integer(timer_int_kind) :: t0
-        integer, allocatable    :: pinds(:)
-        integer                 :: i
+        integer, allocatable :: pinds(:)
+        integer :: i
         t0 = tic()
         ! the halves made here, by micrograph group over every selected particle: the seed's solve2D would label only
         ! its own, and the stacks it does not hold would all fall into the lighter half
@@ -352,9 +352,9 @@ contains
         use simple_fileio,           only: fopen, fclose, fileiochk
         class(ptcl_sieve2), intent(inout) :: self
         character(len=*),   intent(in)    :: tag
-        real(dp), allocatable   :: pclass(:,:)
-        logical,  allocatable   :: empty(:)
-        integer,  allocatable   :: pops(:)
+        real(dp),           allocatable   :: pclass(:,:)
+        logical,            allocatable   :: empty(:)
+        integer,            allocatable   :: pops(:)
         type(string)            :: stk, fname
         integer(timer_int_kind) :: t0
         real                    :: smpd, smpd_net
@@ -403,10 +403,10 @@ contains
         type(commander_learn_class_student) :: xlearn
         type(cmdline)                       :: cl
         type(ran_tabu)                      :: rt
-        integer, allocatable                :: pinds(:)
-        logical, allocatable                :: train(:)
-        integer(timer_int_kind)             :: t0
-        integer                             :: i, n, ntrain
+        integer, allocatable :: pinds(:)
+        logical, allocatable :: train(:)
+        integer(timer_int_kind) :: t0
+        integer                 :: i, n, ntrain
         t0 = tic()
         pinds  = pack([(i, i = 1,self%nptcls)], self%ingested)
         n      = size(pinds)
@@ -451,9 +451,9 @@ contains
         type(commander_predict_classes) :: xpredict
         type(cmdline)                   :: cl
         type(sp_project)                :: res
-        logical, allocatable            :: mask(:)
-        integer(timer_int_kind)         :: t0
-        integer                         :: iptcl
+        logical, allocatable :: mask(:)
+        integer(timer_int_kind) :: t0
+        integer                 :: iptcl
         t0   = tic()
         mask = self%ptcl_batch == ib
         write(logfhandle,'(A,I0,A,I0,A,I0,A)') '>>> PARTICLE_SIEVING_2: BATCH ', ib, ' OF ', self%nbatches, ', ', &
@@ -500,16 +500,16 @@ contains
         class(ptcl_sieve2), intent(inout) :: self
         logical,            intent(in)    :: l_frozen, l_last
         real,               intent(out)   :: refcorr
-        type(commander_refine2D)      :: xrefine2D
-        type(class_frcs)              :: clsfrcs
-        type(cmdline)                 :: cl
-        type(sp_project)              :: res
-        type(string)                  :: cavgs_prev
-        integer(timer_int_kind)       :: t0
-        real                          :: frac, lp
-        real                          :: split(2)
-        integer                       :: n_active, iptcl, nnew, nnew_kept, nold, nold_kept, njunk, njunk_kept
-        logical                       :: l_carried, l_labels, l_keep
+        type(commander_refine2D) :: xrefine2D
+        type(class_frcs)         :: clsfrcs
+        type(cmdline)            :: cl
+        type(sp_project)         :: res
+        type(string)             :: cavgs_prev
+        integer(timer_int_kind)  :: t0
+        real                     :: frac, lp
+        real                     :: split(2)
+        integer                  :: n_active, iptcl, nnew, nnew_kept, nold, nold_kept, njunk, njunk_kept
+        logical                  :: l_carried, l_labels, l_keep
         integer,          allocatable :: cls0(:), cnt0(:), cls1(:), cnt1(:)
         logical,          allocatable :: nolabels(:)
         character(len=:), allocatable :: msg
@@ -634,9 +634,9 @@ contains
         use simple_syslib,             only: simple_chdir
         class(ptcl_sieve2), intent(inout) :: self
         logical,            intent(in)    :: mask(:)
-        type(commander_make_cavgs)    :: xmake_cavgs
-        type(cmdline)                 :: cl
-        integer(timer_int_kind)       :: t0
+        type(commander_make_cavgs) :: xmake_cavgs
+        type(cmdline)              :: cl
+        integer(timer_int_kind)    :: t0
         character(len=:), allocatable :: dir
         t0  = tic()
         dir = SIEVE2_ROUND_DIR//int2str_pad(self%nrounds, 2)//SIEVE2_ROUND_CAVGS_DIR
@@ -668,9 +668,9 @@ contains
         use simple_fileio,      only: add2fbody
         use simple_syslib,      only: simple_rename, del_file, file_exists
         class(ptcl_sieve2), intent(inout) :: self
-        integer, allocatable :: states(:), classes(:)
-        type(string)         :: tmp
-        integer              :: iptcl, icls, nunclassified
+        integer,            allocatable   :: states(:), classes(:)
+        type(string) :: tmp
+        integer      :: iptcl, icls, nunclassified
         call self%check_none_pending(self%sel, self%ingested)
         allocate(classes(self%nptcls))
         do iptcl = 1,self%nptcls
@@ -723,8 +723,8 @@ contains
             use simple_defs_sieve2, only: SIEVE2_STUDENT_TABLE
             use simple_fileio,      only: fopen, fclose, fileiochk
             integer, allocatable :: order(:), pops(:)
-            character(len=8)     :: kept_str
-            integer :: funit, ios, k, c
+            character(len=8) :: kept_str
+            integer          :: funit, ios, k, c
             call self%class_pops(self%ingested, classes, size(self%cls_pred), pops)
             order = self%kept_order(self%cls_pred, self%cls_kept)
             call fopen(funit, string(SIEVE2_STUDENT_TABLE), status='replace', action='write', iostat=ios)
@@ -757,10 +757,10 @@ contains
         class(ptcl_sieve2), intent(inout) :: self
         type(sigma2_state_header) :: frozen, header
         type(string)              :: store, candidate
-        integer, allocatable      :: eo(:)
-        character(len=STDLEN)     :: msg
-        integer(int64)            :: generation
-        integer                   :: iptcl, status
+        integer, allocatable :: eo(:)
+        character(len=STDLEN) :: msg
+        integer(int64)        :: generation
+        integer               :: iptcl, status
         if( .not. any(self%pending) ) return
         allocate(eo(self%nptcls))
         do iptcl = 1,self%nptcls
@@ -851,10 +851,10 @@ contains
         use simple_defs_sieve2, only: SIEVE2_REPORT
         use simple_fileio,      only: fopen, fclose, fileiochk, filepath
         use simple_syslib,      only: file_exists
-        class(ptcl_sieve2),   intent(inout) :: self
-        character(len=*),     intent(in)    :: step
-        real(timer_int_kind), intent(in)    :: wall
-        real, optional,       intent(in)    :: kept(4), refcorr
+        class(ptcl_sieve2),   intent(inout)        :: self
+        character(len=*),     intent(in)           :: step
+        real(timer_int_kind), intent(in)           :: wall
+        real,                 optional, intent(in) :: kept(4), refcorr
         character(len=8) :: kept_str(4), corr_str, acc_str, junk_str
         logical          :: l_labels
         integer          :: i
@@ -911,7 +911,7 @@ contains
         logical,            intent(in) :: mask0(:), mask1(:)
         integer,            intent(in) :: cls0(:), cls1(:)
         real,               intent(in) :: lp
-        type(image)          :: img0, img1
+        type(image) :: img0, img1
         integer, allocatable :: pops0(:), pops1(:)
         real    :: wsum, csum
         integer :: icls, ncls
@@ -943,9 +943,9 @@ contains
     !! fewer than seed_nptcls particles; then batches of whole stacks in project order, each closed once it holds
     !! batch_nptcls selected particles, the tail the last; -1 for a stack without selected particles
     subroutine plan_batches( stk_nsel, nmics, seed_nptcls, batch_nptcls, stk_batch, nbatches )
-        integer,              intent(in)               :: stk_nsel(:), nmics, seed_nptcls, batch_nptcls
-        integer,              allocatable, intent(out) :: stk_batch(:)
-        integer,              intent(out)              :: nbatches
+        integer, intent(in)               :: stk_nsel(:), nmics, seed_nptcls, batch_nptcls
+        integer, allocatable, intent(out) :: stk_batch(:)
+        integer, intent(out)              :: nbatches
         integer :: istk, nseed, nseed_ptcls, cnt
         allocate(stk_batch(size(stk_nsel)), source=-1)
         nseed       = 0
@@ -969,19 +969,19 @@ contains
 
     !> whether the student is trained again after greedy round iround: it is one of rounds (none when unallocated)
     logical function retrains_after( rounds, iround )
-        integer,              allocatable, intent(in) :: rounds(:)
-        integer,              intent(in)              :: iround
+        integer, allocatable, intent(in) :: rounds(:)
+        integer, intent(in)              :: iround
         retrains_after = .false.
         if( allocated(rounds) ) retrains_after = any(rounds == iround)
     end function retrains_after
 
     !> a class is junk when it is populated, not empty and the CNN's p_junk exceeds thres
     subroutine class_labels( pjunk, empty, pops, thres, bad )
-        real(dp),             intent(in)               :: pjunk(:)
-        logical,              intent(in)               :: empty(:)
-        integer,              intent(in)               :: pops(:)
-        real(dp),             intent(in)               :: thres
-        logical,              allocatable, intent(out) :: bad(:)
+        real(dp), intent(in)               :: pjunk(:)
+        logical,  intent(in)               :: empty(:)
+        integer,  intent(in)               :: pops(:)
+        real(dp), intent(in)               :: thres
+        logical,  allocatable, intent(out) :: bad(:)
         if( size(empty) /= size(pjunk) .or. size(pops) /= size(pjunk) ) THROW_HARD('sizes differ; ptcl_sieve2 class_labels')
         allocate(bad(size(pjunk)))
         bad = pops > 0 .and. .not. empty .and. pjunk > thres
@@ -1046,8 +1046,8 @@ contains
     !! prediction last
     function kept_order( npred, nkept ) result( order )
         use simple_srch_sort_loc, only: scores2order_stable
-        integer, intent(in)  :: npred(:), nkept(:)
-        integer, allocatable :: order(:)
+        integer,  intent(in)  :: npred(:), nkept(:)
+        integer,  allocatable :: order(:)
         real(dp), allocatable :: share(:)
         integer :: c
         allocate(share(size(npred)), source=-1._dp)
@@ -1059,8 +1059,8 @@ contains
 
     !> the classes' populations over the rows of mask (classes outside 1..ncls not counted)
     subroutine class_pops( mask, classes, ncls, pops )
-        logical,              intent(in)  :: mask(:)
-        integer,              intent(in)  :: classes(:), ncls
+        logical, intent(in)               :: mask(:)
+        integer, intent(in)               :: classes(:), ncls
         integer, allocatable, intent(out) :: pops(:)
         integer :: i
         allocate(pops(ncls), source=0)
@@ -1087,7 +1087,7 @@ contains
 
     !> a share in percent as text, one decimal; - for none (negative)
     function pct_str( p ) result( str )
-        real, intent(in) :: p
+        real,             intent(in)  :: p
         character(len=:), allocatable :: str
         character(len=8) :: buf
         if( p < 0. )then
@@ -1108,10 +1108,10 @@ contains
     !> a class's frame in the montages: 1 junk by the threshold, 2 populated and not empty with junk the CNN's most
     !! probable group (p_junk the largest of the three), 0 neither
     subroutine frame_codes( pclass, empty, pops, bad, codes )
-        real(dp),             intent(in)  :: pclass(:,:)
-        logical,              intent(in)  :: empty(:), bad(:)
-        integer,              intent(in)  :: pops(:)
-        integer, allocatable, intent(out) :: codes(:)
+        real(dp), intent(in)               :: pclass(:,:)
+        logical,  intent(in)               :: empty(:), bad(:)
+        integer,  intent(in)               :: pops(:)
+        integer,  allocatable, intent(out) :: codes(:)
         integer :: icls
         allocate(codes(size(bad)), source=0)
         do icls = 1,size(bad)
@@ -1131,9 +1131,9 @@ contains
 
     !> state 1 for a selected, ingested particle whose class is not junk, 0 otherwise (a particle without a class too)
     subroutine final_states( sel, ingested, classes, bad, states )
-        logical,              intent(in)               :: sel(:), ingested(:), bad(:)
-        integer,              intent(in)               :: classes(:)
-        integer,              allocatable, intent(out) :: states(:)
+        logical, intent(in)               :: sel(:), ingested(:), bad(:)
+        integer, intent(in)               :: classes(:)
+        integer, allocatable, intent(out) :: states(:)
         integer :: iptcl, icls
         allocate(states(size(sel)), source=0)
         do iptcl = 1,size(sel)

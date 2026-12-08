@@ -39,7 +39,7 @@ contains
 
     !> between windows ln c and B are linear in dose; before the first window the first segment continues
     subroutine test_fractions_between_windows()
-        type(dose_curve)      :: curve
+        type(dose_curve) :: curve
         real(dp), allocatable :: c(:), b(:)
         write(*,'(A)') 'test_fractions_between_windows'
         call make_curve(curve, 300._dp, 1._dp, BETA, GAMMA, .true.)
@@ -58,7 +58,7 @@ contains
 
     !> past the last window the line's slopes continue it, clamped at zero so no fraction gains
     subroutine test_fractions_past_the_windows()
-        type(dose_curve)      :: curve
+        type(dose_curve) :: curve
         real(dp), allocatable :: c(:), b(:)
         write(*,'(A)') 'test_fractions_past_the_windows'
         call make_curve(curve, 300._dp, 1._dp, BETA, GAMMA, .true.)
@@ -76,7 +76,7 @@ contains
 
     !> a window whose fit was rejected is no knot: its neighbours bracket the fractions it held
     subroutine test_rejected_window_is_skipped()
-        type(dose_curve)      :: curve
+        type(dose_curve) :: curve
         real(dp), allocatable :: c(:), b(:)
         write(*,'(A)') 'test_rejected_window_is_skipped'
         call make_curve(curve, 300._dp, 1._dp, BETA, GAMMA, .false.)
@@ -89,7 +89,7 @@ contains
 
     !> fractions are placed in the scaled dose: at 200 kV a physical 0.8 e/A^2 is a unit scaled dose
     subroutine test_voltage_scaling()
-        type(dose_curve)      :: curve
+        type(dose_curve) :: curve
         real(dp), allocatable :: c(:), b(:)
         write(*,'(A)') 'test_voltage_scaling'
         call assert_true(abs(scaled_dose(1._dp, 300._dp) - 1._dp) < TOL, 'no scaling at 300 kV')
@@ -104,10 +104,10 @@ contains
 
     !> what is written is read back to the last bit
     subroutine test_file_round_trip()
-        type(dose_curve)      :: curve, readback
-        type(string)          :: message
+        type(dose_curve) :: curve, readback
+        type(string)     :: message
         real(dp), allocatable :: c(:), b(:), c2(:), b2(:)
-        logical               :: ok
+        logical :: ok
         write(*,'(A)') 'test_file_round_trip'
         call make_curve(curve, 300._dp, 1._dp, BETA, GAMMA, .false.)
         call curve%write(string(FNAME))
@@ -150,9 +150,9 @@ contains
     !> each defect of the file is reported, not read
     subroutine test_bad_files_are_rejected()
         integer, parameter :: NL = 12
-        character(len=48)  :: valid(NL), lines(NL)
-        type(dose_curve)   :: curve
-        type(string)       :: message
+        character(len=48) :: valid(NL), lines(NL)
+        type(dose_curve)  :: curve
+        type(string)      :: message
         write(*,'(A)') 'test_bad_files_are_rejected'
         valid = [character(len=48) :: '# SIMPLE dose curve 1', '# program dose_filter3D', '# kv 3.0E+002', &
             &'# dose_per_fraction 1.0E+000', '# band 2.0E+001 4.0E+000', '# line -2.0E+001 1.0E+001', &

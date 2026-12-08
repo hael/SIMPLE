@@ -55,7 +55,7 @@ contains
     subroutine test_fit_kill_keeps_ft_maps()
         use simple_ctf_estimate_fit, only: ctf_estimate_fit
         class(ctf_estimate_fit), allocatable :: fit
-        integer                              :: shape_before(3)
+        integer :: shape_before(3)
         write(*,'(A)') 'test_fit_kill_keeps_ft_maps'
         allocate(fit)
         call memoize_ft_maps(LDIM, SMPD)
@@ -107,7 +107,7 @@ contains
     subroutine test_constructor_and_conventions()
         type(ctf)     :: tfun
         type(ctfvars) :: vars
-        real          :: df_1, df_2, ang_c   ! not dfx/dfy/angast: those would hide the module constants
+        real          :: df_1, df_2, ang_c ! not dfx/dfy/angast: those would hide the module constants
         write(*,'(A)') 'test_constructor_and_conventions'
         tfun = make_tfun()
         vars = tfun%get_ctfvars(0.)
@@ -313,13 +313,13 @@ contains
     ! for phase-flipped observations.  A unit Fourier image makes both contracts
     ! directly observable at a native-grid sample.
     subroutine test_restoration_contracts()
-        type(image)       :: img
-        type(ctfparams)   :: ctfparms
+        type(image)     :: img
+        type(ctfparams) :: ctfparms
         ! heap-allocated: GCC flags the hidden descriptor fields of a local fplane_type passed to
         ! the intent(out) dummy of gen_fplane4rec as uninitialized (a -Wuninitialized false positive)
         type(fplane_type), allocatable :: fplane
-        type(fplane_grid)              :: grid
-        real                           :: actual
+        type(fplane_grid) :: grid
+        real              :: actual
         write(*,'(A)') 'test_restoration_contracts'
         allocate(fplane)
         call img%new(LDIM, SMPD)

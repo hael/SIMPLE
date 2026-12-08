@@ -23,7 +23,7 @@ contains
     !> a 64^2 image with a different value in every pixel and a disc mask of radius 20: the vector
     !! holds one value per masked pixel, the masked pixels in column-major order
     subroutine test_masked_serialize()
-        type(image)          :: img, img_msk
+        type(image) :: img, img_msk
         real,    allocatable :: pcavec(:), orig(:,:,:)
         logical, allocatable :: l_mask(:,:,:)
         write(*,'(A)') 'test_masked_serialize'
@@ -41,8 +41,8 @@ contains
 
     !> pixel (i,j) holds i + 100 j, so no two pixels are equal
     subroutine make_distinct_image( img, orig )
-        type(image),          intent(inout)            :: img
-        real,                 allocatable, intent(out) :: orig(:,:,:)
+        type(image), intent(inout)            :: img
+        real,        allocatable, intent(out) :: orig(:,:,:)
         integer :: i, j
         allocate(orig(BOX,BOX,1))
         do j = 1, BOX

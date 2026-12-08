@@ -10,8 +10,8 @@ contains
     !! whose threshold reaches that far.
     !! Morphology: grow max(1,nint(1 A/smpd)) layers, cosine edge max(1,nint(6 A/smpd)), nonzero below it.
     module subroutine run_all_nu_order_mask_tests()
-        integer, parameter   :: n = 32, ncore = 4096
-        real,    parameter   :: SMPD_FINE = 2., SMPD_COARSE = 4.
+        integer, parameter :: n = 32, ncore = 4096
+        real,    parameter :: SMPD_FINE = 2., SMPD_COARSE = 4.
         real                 :: margin(n,n,n), fine_even(n,n,n), fine_odd(n,n,n), even(n,n,n), odd(n,n,n)
         real                 :: factor(n,n,n), ref(n,n,n), core_margin(n,n,n)
         logical              :: dense(n,n,n), core(n,n,n), peri(n,n,n)

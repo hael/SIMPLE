@@ -99,11 +99,11 @@ contains
     !! of the working and the frozen project, nstates is the length of the
     !! per-state frozen counts and nfrozen their sum
     subroutine new( self, run_id, nrows, nrows_frozen, nfrozen_state, carried )
-        class(frozen_accum), intent(inout)          :: self
-        character(len=*),    intent(in)             :: run_id
-        integer,             intent(in)             :: nrows, nrows_frozen
-        integer,             intent(in)             :: nfrozen_state(:)
-        logical,             optional,   intent(in) :: carried
+        class(frozen_accum), intent(inout)        :: self
+        character(len=*),    intent(in)           :: run_id
+        integer,             intent(in)           :: nrows, nrows_frozen
+        integer,             intent(in)           :: nfrozen_state(:)
+        logical,             optional, intent(in) :: carried
         call self%kill
         if( present(carried) ) self%l_carried = carried
         if( len_trim(run_id) == 0 .or. index(trim(run_id), ' ') > 0 ) &
@@ -273,12 +273,12 @@ contains
     !! cc_objfun is the loading run's reconstruction weighting; producer is
     !! true for the frozen_seed handshake, false for frozen_rec.
     subroutine load( self, fname, nstates, nrows, cc_objfun, producer, wset_id, carried )
-        class(frozen_accum), intent(inout)          :: self
-        class(string),       intent(in)             :: fname
-        integer,             intent(in)             :: nstates, nrows, cc_objfun
-        logical,             intent(in)             :: producer
-        integer(kind=8),     intent(in)             :: wset_id(2)
-        logical,             optional,   intent(in) :: carried
+        class(frozen_accum), intent(inout)        :: self
+        class(string),       intent(in)           :: fname
+        integer,             intent(in)           :: nstates, nrows, cc_objfun
+        logical,             intent(in)           :: producer
+        integer(kind=8),     intent(in)           :: wset_id(2)
+        logical,             optional, intent(in) :: carried
         character(len=STDLEN) :: msg
         integer               :: status
         call self%read(fname, status, msg)
@@ -368,11 +368,11 @@ contains
     !! contributors and applied mass. The set's manifest is removed here and written by publish_set
     !! after both halves, so an interrupted write leaves no valid set.
     subroutine write_set_half( self, state, box, eo, rec, nptcls, mass, provenance )
-        class(frozen_accum),      intent(in) :: self
-        integer,                  intent(in) :: state, box, eo, nptcls
+        class(frozen_accum),  intent(in) :: self
+        integer,              intent(in) :: state, box, eo, nptcls
         class(reconstructor), intent(in) :: rec
-        real(dp),                 intent(in) :: mass
-        character(len=*),         intent(in) :: provenance
+        real(dp),             intent(in) :: mass
+        character(len=*),     intent(in) :: provenance
         type(string) :: manifest
         if( state < 1 .or. state > self%nstates ) THROW_HARD('frozen set state is outside the context layout')
         manifest = self%set_manifest(state, box)
@@ -562,13 +562,13 @@ contains
     !! coefficient one; nadded and mass_added are the set's contributors and applied mass.
     !! A missing or invalid set is fatal.
     subroutine add_set_half( self, state, box, smpd, eo, rec, provenance, nadded, mass_added )
-        class(frozen_accum),      intent(in)    :: self
-        integer,                  intent(in)    :: state, box, eo
-        real,                     intent(in)    :: smpd
+        class(frozen_accum),  intent(in)    :: self
+        integer,              intent(in)    :: state, box, eo
+        real,                 intent(in)    :: smpd
         class(reconstructor), intent(inout) :: rec
-        character(len=*),         intent(in)    :: provenance
-        integer,                  intent(out)   :: nadded
-        real(dp),                 intent(out)   :: mass_added
+        character(len=*),     intent(in)    :: provenance
+        integer,              intent(out)   :: nadded
+        real(dp),             intent(out)   :: mass_added
         character(len=STDLEN) :: msg
         integer               :: status
         call self%set_status(state, box, smpd, status, msg)
@@ -743,9 +743,9 @@ contains
         class(string),         intent(in)  :: dir
         integer,               intent(out) :: status
         character(len=*),      intent(out) :: msg
-        type(frozen_accum)   :: store
+        type(frozen_accum) :: store
         integer, allocatable :: states(:)
-        integer              :: s, b
+        integer :: s, b
         store = self%store(dir)
         do s = 1, self%nstates
             do b = 1, size(self%boxes)
@@ -810,12 +810,12 @@ contains
 
     !> the membership of nrows rows; status /= 0 when the file is missing or of another size
     subroutine read_carried_membership( fname, nrows, states, status )
-        class(string),        intent(in)               :: fname
-        integer,              intent(in)               :: nrows
-        integer,              allocatable, intent(out) :: states(:)
-        integer,              intent(out)              :: status
-        integer(kind=4), allocatable :: buf(:)
-        integer                      :: funit, io_stat
+        class(string),   intent(in)               :: fname
+        integer,         intent(in)               :: nrows
+        integer,         allocatable, intent(out) :: states(:)
+        integer,         intent(out)              :: status
+        integer(kind=4), allocatable              :: buf(:)
+        integer :: funit, io_stat
         status = 1
         if( nrows < 1 ) return
         if( fname_size(fname) /= 4_8 * int(nrows,8) ) return

@@ -21,10 +21,10 @@ end type strategy2D_inpl
 contains
 
     subroutine new_inpl( self, params, spec, build )
-        class(strategy2D_inpl),  intent(inout) :: self
-        class(parameters),       intent(in)    :: params
-        class(strategy2D_spec),  intent(inout) :: spec
-        class(builder),          intent(in)    :: build
+        class(strategy2D_inpl), intent(inout) :: self
+        class(parameters),      intent(in)    :: params
+        class(strategy2D_spec), intent(inout) :: spec
+        class(builder),         intent(in)    :: build
         call self%s%new(params, spec, build)
         self%spec = spec
     end subroutine new_inpl

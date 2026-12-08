@@ -72,11 +72,11 @@ contains
 
     ! the tile is gray, spans 0-255 and keeps the model: the blob brightest, the ring at 1/1.5 of it
     subroutine test_tile_pixels()
-        type(c_ptr)                 :: tile
+        type(c_ptr) :: tile
         integer(c_int32_t), pointer :: pix(:,:)
-        integer                     :: gray(TILE_BOX,TILE_BOX), loc(2), i, j
-        logical                     :: l_gray
-        real                        :: centre
+        integer :: gray(TILE_BOX,TILE_BOX), loc(2), i, j
+        logical :: l_gray
+        real    :: centre
         write(logfhandle,'(a)') 'test_tile_pixels'
         tile = make_tile()
         call gtkui_surface_pixels(tile, int(TILE_BOX), pix)
@@ -103,11 +103,11 @@ contains
 
     ! paint_tile on an offscreen canvas: the tile scaled to the canvas height and centred, background beside it
     subroutine test_tile_paint()
-        type(c_ptr)                 :: tile, canvas, cr
+        type(c_ptr) :: tile, canvas, cr
         integer(c_int32_t), pointer :: pix(:,:)
-        integer                     :: blue(PAINT_W,PAINT_H), loc(2), i, j
-        logical                     :: l_gray
-        real                        :: scale, x0
+        integer :: blue(PAINT_W,PAINT_H), loc(2), i, j
+        logical :: l_gray
+        real    :: scale, x0
         write(logfhandle,'(a)') 'test_tile_paint'
         tile   = make_tile()
         canvas = cairo_image_surface_create(CAIRO_FORMAT_RGB24, PAINT_W, PAINT_H)
@@ -142,7 +142,7 @@ contains
     ! a GtkApplication window opens, draws the tile area at least at its requested size and closes itself
     subroutine test_window()
         type(gtk_run), target :: run
-        integer               :: status
+        integer :: status
         write(logfhandle,'(a)') 'test_window'
         if( .not. gtkui_display_available() )then
             write(logfhandle,'(a)') 'skipped: no display to open a GTK window on'
@@ -215,8 +215,8 @@ contains
     subroutine activate( app, user_data ) bind(c)
         type(c_ptr),   value   :: app, user_data
         type(gtk_run), pointer :: run
-        type(c_ptr)            :: window, box, label, area, button
-        character(len=64)      :: text
+        type(c_ptr)       :: window, box, label, area, button
+        character(len=64) :: text
         call c_f_pointer(user_data, run)
         run%activated = .true.
         write(text,'(a,i0,a,i0,a,i0)') 'SIMPLE + gtk-fortran on GTK ', gtk_get_major_version(), '.', &
@@ -247,10 +247,10 @@ contains
 
     ! the "draw" signal: paints and records the draw; the first one starts the timer that closes the window
     function draw_area( area, cr, user_data ) bind(c) result( handled )
-        type(c_ptr),   value   :: area, cr, user_data
-        integer(c_int)         :: handled
+        type(c_ptr), value :: area, cr, user_data
+        integer(c_int) :: handled
         type(gtk_run), pointer :: run
-        integer(c_int)         :: width, height
+        integer(c_int) :: width, height
         call c_f_pointer(user_data, run)
         width  = gtk_widget_get_allocated_width(area)
         height = gtk_widget_get_allocated_height(area)
@@ -263,8 +263,8 @@ contains
     end function draw_area
 
     function close_on_timeout( user_data ) bind(c) result( again )
-        type(c_ptr),   value   :: user_data
-        integer(c_int)         :: again
+        type(c_ptr), value :: user_data
+        integer(c_int) :: again
         type(gtk_run), pointer :: run
         call c_f_pointer(user_data, run)
         run%timeout_id = 0_c_int

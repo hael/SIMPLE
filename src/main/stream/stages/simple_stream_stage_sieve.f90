@@ -210,9 +210,9 @@ contains
     !! record is at n+1 is record n+m; the marked records come first, as the sieve's slicing needs.
     subroutine restore_imports( self )
         class(stream_stage_sieve), intent(inout) :: self
-        type(string), allocatable :: projnames(:), sets(:), one_set(:)
-        integer,      allocatable :: micinds(:)
-        integer                   :: i, j, nsets, n_before, irec
+        type(string),              allocatable   :: projnames(:), sets(:), one_set(:)
+        integer,                   allocatable   :: micinds(:)
+        integer :: i, j, nsets, n_before, irec
         ! from the chunks that exist: a crash may have come between a chunk and the list
         call rebuild_chunked_mics()
         call read_chunked_mics(string(CHUNKED_MICS), projnames, micinds)
@@ -395,8 +395,8 @@ contains
     ! One record per micrograph of the newly completed upstream sets.
     subroutine import_projects( self )
         class(stream_stage_sieve), intent(inout) :: self
-        type(string), allocatable :: projects(:)
-        integer                   :: nprojects
+        type(string),              allocatable   :: projects(:)
+        integer :: nprojects
         self%last_watch = simple_gettime()
         call self%project_buff%watch(nprojects, projects, max_nmovies=MAX_PROJECTS_IMPORT)
         ! a capped watch may have left sets for the next pass

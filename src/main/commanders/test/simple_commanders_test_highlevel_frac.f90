@@ -13,12 +13,12 @@ module subroutine exec_test_rec3D_frac_update( self, cline )
     use simple_parameters, only: parameters
     use simple_eo_partition, only: ensure_field_halves
     use simple_test_state_fixture, only: state_fixture, FIX_KNOWN
-    class(commander_test_rec3D_frac_update),  intent(inout) :: self
-    class(cmdline),                         intent(inout) :: cline
-    class(parameters), allocatable :: params
-    class(builder),    allocatable :: build
-    type(state_fixture)            :: fix
-    integer                        :: nthr_fix
+    class(commander_test_rec3D_frac_update), intent(inout) :: self
+    class(cmdline),                          intent(inout) :: cline
+    class(parameters),                       allocatable   :: params
+    class(builder),                          allocatable   :: build
+    type(state_fixture) :: fix
+    integer             :: nthr_fix
     allocate(params, build)
     if( .not. cline%defined('projfile') )then
         nthr_fix = 1
@@ -65,11 +65,11 @@ subroutine validate_rec3D_rec_fractional_updates( params, build, cline )
     real,    parameter   :: RAW_TOL = 2.0e-5, REPLAY_TOL = 2.0e-6
     integer, allocatable :: selected_pinds(:), state_pinds(:), state_subset1(:), state_subset2(:)
     integer, allocatable :: half_pinds(:), subset1(:), subset2(:)
-    integer              :: nselected, state, eo, n_half, nhalves_tested
-    real                 :: state_f1, state_f2
-    character(len=4)     :: half
-    integer              :: funit
-    type(string)         :: diag_fname
+    integer          :: nselected, state, eo, n_half, nhalves_tested
+    real             :: state_f1, state_f2
+    character(len=4) :: half
+    integer          :: funit
+    type(string)     :: diag_fname
 
     call validate_rec_common(params)
     if( cline%defined('part') ) THROW_HARD('rec3D_frac_update cannot run as a worker part')
@@ -127,8 +127,8 @@ subroutine validate_rec3D_rec_fractional_updates( params, build, cline )
 contains
 
     subroutine collect_state( state_here, pinds, selected )
-        integer,              intent(in)               :: state_here, pinds(:)
-        integer,              allocatable, intent(out) :: selected(:)
+        integer, intent(in)               :: state_here, pinds(:)
+        integer, allocatable, intent(out) :: selected(:)
         integer :: i, n
         n = 0
         do i = 1, size(pinds)
@@ -144,8 +144,8 @@ contains
     end subroutine collect_state
 
     subroutine collect_state_half( state_here, eo_here, pinds, selected )
-        integer,              intent(in)               :: state_here, eo_here, pinds(:)
-        integer,              allocatable, intent(out) :: selected(:)
+        integer, intent(in)               :: state_here, eo_here, pinds(:)
+        integer, allocatable, intent(out) :: selected(:)
         integer :: i, n, p
         n = 0
         do i = 1, size(pinds)
@@ -163,8 +163,8 @@ contains
     end subroutine collect_state_half
 
     subroutine split_complementary( pinds, first, second )
-        integer,              intent(in)               :: pinds(:)
-        integer,              allocatable, intent(out) :: first(:), second(:)
+        integer, intent(in)               :: pinds(:)
+        integer, allocatable, intent(out) :: first(:), second(:)
         integer :: i, i1, i2
         ! Deliberately use an unequal one-third/two-thirds split. A 50/50
         ! split with the default u=0.5 would make u/f=1 and fail to exercise
@@ -189,11 +189,11 @@ contains
         real,             intent(in) :: f1, f2
         type(reconstructor) :: op_full, op_subset, op_sum, op_ref
         type(reconstructor) :: op_blend, op_oracle, op_replay, op_ensemble
-        type(string)            :: f_full, f_sub1, f_sub2, f_chain1, f_chain2
-        real, allocatable       :: x_direct(:,:,:), x_replay(:,:,:), x_full(:,:,:), hist(:)
-        character(len=256)      :: provenance
-        real                    :: u, berr, derr, solve_err, sample_map_err
-        integer                 :: nraw, nraw_total, niters
+        type(string)        :: f_full, f_sub1, f_sub2, f_chain1, f_chain2
+        real, allocatable :: x_direct(:,:,:), x_replay(:,:,:), x_full(:,:,:), hist(:)
+        character(len=256) :: provenance
+        real               :: u, berr, derr, solve_err, sample_map_err
+        integer            :: nraw, nraw_total, niters
 
         provenance = 'pcg-frac-update-v1'
         u  = 0.5
@@ -311,13 +311,13 @@ contains
     end subroutine validate_half
 
     subroutine accumulate_raw( pinds, op )
-        integer,                 intent(in)    :: pinds(:)
+        integer,             intent(in)    :: pinds(:)
         type(reconstructor), intent(inout) :: op
-        type(oris)              :: selection
-        type(ori)               :: orientation
-        type(ctfparams)         :: ctfparms
-        type(image)             :: obs
-        complex, allocatable    :: y_batch(:,:,:)
+        type(oris)      :: selection
+        type(ori)       :: orientation
+        type(ctfparams) :: ctfparms
+        type(image)     :: obs
+        complex, allocatable :: y_batch(:,:,:)
         integer                 :: lims2(2,2), batchlims(2), batchsz
         integer                 :: i, ii, iptcl, ibatch
         real                    :: shift(2), crop_factor
@@ -373,38 +373,38 @@ contains
 
     subroutine load_weighted( op, fname, state_here, eo_here, part, nparts, provenance, weight )
         type(reconstructor), intent(inout) :: op
-        class(string),           intent(in)    :: fname
-        integer,                 intent(in)    :: state_here, eo_here, part, nparts
-        character(len=*),        intent(in)    :: provenance
-        real,                    intent(in)    :: weight
+        class(string),       intent(in)    :: fname
+        integer,             intent(in)    :: state_here, eo_here, part, nparts
+        character(len=*),    intent(in)    :: provenance
+        real,                intent(in)    :: weight
         call new_reduction(op)
         call add_weighted(op, fname, state_here, eo_here, part, nparts, provenance, weight)
     end subroutine load_weighted
 
     subroutine add_weighted( op, fname, state_here, eo_here, part, nparts, provenance, weight )
         type(reconstructor), intent(inout) :: op
-        class(string),           intent(in)    :: fname
-        integer,                 intent(in)    :: state_here, eo_here, part, nparts
-        character(len=*),        intent(in)    :: provenance
-        real,                    intent(in)    :: weight
+        class(string),       intent(in)    :: fname
+        integer,             intent(in)    :: state_here, eo_here, part, nparts
+        character(len=*),    intent(in)    :: provenance
+        real,                intent(in)    :: weight
         integer :: nraw
         call op%add_raw_accum_weighted(fname, state_here, eo_here, part, nparts, provenance, weight, nraw)
     end subroutine add_weighted
 
     subroutine build_blend( f_subset, subset_part, frac, f_full, state_here, eo_here, provenance, u, op )
-        class(string),           intent(in)    :: f_subset, f_full
-        integer,                 intent(in)    :: subset_part, state_here, eo_here
-        real,                    intent(in)    :: frac, u
-        character(len=*),        intent(in)    :: provenance
+        class(string),       intent(in)    :: f_subset, f_full
+        integer,             intent(in)    :: subset_part, state_here, eo_here
+        real,                intent(in)    :: frac, u
+        character(len=*),    intent(in)    :: provenance
         type(reconstructor), intent(inout) :: op
         call load_weighted(op, f_subset, state_here, eo_here, subset_part, 2, provenance, u/frac)
         call add_weighted(op, f_full, state_here, eo_here, 1, 1, provenance, 1.0-u)
     end subroutine build_blend
 
     subroutine finalize_and_solve( op, x, history, niters )
-        type(reconstructor), intent(inout)                  :: op
-        real,                    allocatable,       intent(out) :: x(:,:,:), history(:)
-        integer,                 intent(out)                    :: niters
+        type(reconstructor), intent(inout)            :: op
+        real,                allocatable, intent(out) :: x(:,:,:), history(:)
+        integer,             intent(out)              :: niters
         type(pcg_solver_outcome) :: outcome
         allocate(x(params%box_crop,params%box_crop,params%box_crop), source=0.0)
         call op%end_accum(.true.)

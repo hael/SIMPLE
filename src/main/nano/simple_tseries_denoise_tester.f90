@@ -34,8 +34,8 @@ contains
     subroutine test_noiseless_rectangle()
         type(image), allocatable :: imgs(:), den(:)
         real,        allocatable :: actual(:,:,:)
-        real                     :: truth(NX,NY,1)
-        integer                  :: n, i, x, y
+        real    :: truth(NX,NY,1)
+        integer :: n, i, x, y
         write(*,'(A)') 'test_noiseless_rectangle'
         do y = 1, NY
             do x = 1, NX
@@ -74,8 +74,8 @@ contains
     subroutine test_static_noise_and_windows()
         type(image), allocatable :: imgs(:), den(:), serial(:)
         real,        allocatable :: actual(:,:,:), expected(:,:,:)
-        real                     :: truth(NX,NY,1), noisy(NX,NY,1), raw_error, den_error
-        integer                  :: t, x, y, mode, halfwin
+        real    :: truth(NX,NY,1), noisy(NX,NY,1), raw_error, den_error
+        integer :: t, x, y, mode, halfwin
         !$ integer :: threads_saved
         !$ logical :: dynamic_saved
         write(*,'(A)') 'test_static_noise_and_windows'

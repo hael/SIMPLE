@@ -50,15 +50,15 @@ contains
         use simple_ui,                       only: make_ui
         use simple_cmdline,                  only: cmdline
         use simple_commanders_project_core, only: commander_selection
-        logical, intent(in) :: run_layout
-        class(sp_project),     allocatable :: disp, saved_proj, ref_proj
-        class(cmdline),        allocatable :: cline
-        type(cls2D_selection)              :: sel
-        type(commander_selection)          :: xselection
-        type(chash)                        :: job_descr
-        type(string)                       :: cwd_saved, root, projdir, workroot, input, saved, ref, ref_name
-        character(len=:),      allocatable :: tag, first_dir, ref_dir, next_dir
-        integer                            :: nfail0, states(NCLS), njobs, ndirs0
+        logical,           intent(in)  :: run_layout
+        class(sp_project), allocatable :: disp, saved_proj, ref_proj
+        class(cmdline),    allocatable :: cline
+        type(cls2D_selection)     :: sel
+        type(commander_selection) :: xselection
+        type(chash)               :: job_descr
+        type(string)              :: cwd_saved, root, projdir, workroot, input, saved, ref, ref_name
+        character(len=:), allocatable :: tag, first_dir, ref_dir, next_dir
+        integer :: nfail0, states(NCLS), njobs, ndirs0
         write(*,'(A)') 'test_save, run folder layout='//merge('yes', 'no ', run_layout)
         call make_ui
         tag = 'select2D_save_'//trim(merge('run_folder  ', 'plain_folder', run_layout))
@@ -173,7 +173,7 @@ contains
     !> six class averages in dir (class HIDDEN with pop 0) and 40 particles: particle NPTCLS without a class,
     !! particle ZERO_PTCL at state 0; every class and every other particle at state 1
     subroutine make_fixture( dir, input )
-        class(string), intent(in) :: dir, input
+        class(string),     intent(in)  :: dir, input
         class(sp_project), allocatable :: proj
         type(image)  :: img
         type(string) :: stk
@@ -288,8 +288,8 @@ contains
     end subroutine assert_same_records
 
     integer function count_dirs( root )
-        class(string), intent(in) :: root
-        type(string), allocatable :: dirs(:)
+        class(string), intent(in)  :: root
+        type(string),  allocatable :: dirs(:)
         dirs       = simple_list_dirs(root)
         count_dirs = size(dirs)
     end function count_dirs
@@ -302,7 +302,7 @@ contains
     end function get_saved_len
 
     function stemname_of( fname ) result( stem )
-        class(string), intent(in) :: fname
+        class(string),    intent(in)  :: fname
         character(len=:), allocatable :: stem
         type(string) :: s
         s    = stemname(fname)

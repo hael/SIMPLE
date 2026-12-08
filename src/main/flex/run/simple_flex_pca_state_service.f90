@@ -47,16 +47,16 @@ contains
     subroutine reconstruct_state_halves( params, build, cline, pinds, weights, prefix )
         use simple_rec3D_service, only: rec3D_service, rec3D_request, REC3D_WEIGHTS_TABLE, &
             &REC3D_OUTPUT_RAW, REC3D_DISPATCH_INPROC
-        class(parameters), intent(inout) :: params
-        class(builder),    intent(inout) :: build
-        class(cmdline),    intent(in)    :: cline
-        integer,           intent(in)    :: pinds(:)
-        real,              intent(in)    :: weights(:,:)   !< (size(pinds), nstates)
-        character(len=*),  intent(in)    :: prefix
-        type(rec3D_service), allocatable :: service
-        type(rec3D_request)              :: request
-        type(cmdline)                    :: cline_rec
-        integer                          :: nstates
+        class(parameters),   intent(inout) :: params
+        class(builder),      intent(inout) :: build
+        class(cmdline),      intent(in)    :: cline
+        integer,             intent(in)    :: pinds(:)
+        real,                intent(in)    :: weights(:,:) !< (size(pinds), nstates)
+        character(len=*),    intent(in)    :: prefix
+        type(rec3D_service), allocatable   :: service
+        type(rec3D_request) :: request
+        type(cmdline)       :: cline_rec
+        integer             :: nstates
         nstates = size(weights,2)
         if( size(weights,1) /= size(pinds) .or. nstates < 1 ) THROW_HARD('state weight table shape; reconstruct_state_halves')
         ! an all-zero column would leave a state without half maps
@@ -141,15 +141,15 @@ contains
         type(flex_selection), intent(in)    :: sel
         integer,              intent(in)    :: nbins, min_neff
         type(flex_state_set), intent(inout) :: states
-        real,     allocatable :: wbin(:,:), tgt_ev(:,:), tgt_od(:,:)
-        real,     allocatable :: rmat(:,:,:), ev_flat(:), od_flat(:)
-        real(dp), allocatable :: bins(:,:), hbin(:,:), err(:,:)
-        type(image)           :: ev, od
-        type(string)          :: prefix
-        real(dp)              :: h_used
-        real                  :: neff_used
-        integer               :: state, ib, nvox, ldim(3), i
-        character(len=3)      :: bstr
+        real,                 allocatable   :: wbin(:,:), tgt_ev(:,:), tgt_od(:,:)
+        real,                 allocatable   :: rmat(:,:,:), ev_flat(:), od_flat(:)
+        real(dp),             allocatable   :: bins(:,:), hbin(:,:), err(:,:)
+        type(image)      :: ev, od
+        type(string)     :: prefix
+        real(dp)         :: h_used
+        real             :: neff_used
+        integer          :: state, ib, nvox, ldim(3), i
+        character(len=3) :: bstr
         allocate(wbin(sel%nptcls,states%nstates))
         allocate(bins(nbins,states%nstates), hbin(nbins,states%nstates), err(nbins,states%nstates), source=0.d0)
         call bandwidth_cv_grid(states, nbins, bins)
@@ -220,8 +220,8 @@ contains
         !> the embedding artifact a resume was given (infile): its deconvolution is adopted when present,
         !! so a states-only resume, also in a fresh directory, does not re-run the K ladder; else its
         !! noise scale is used
-        character(len=*),     intent(in)    :: srcfile
-        logical,              intent(out)   :: applied
+        character(len=*), intent(in)  :: srcfile
+        logical,          intent(out) :: applied
         real(dp) :: prior(model%ncomp), a_comp(model%ncomp), noise_scale
         integer  :: q, k_deconv
         logical  :: l_resume, l_found
@@ -235,7 +235,7 @@ contains
                     block
                         real(dp), allocatable :: zb(:,:), pb(:,:,:)
                         integer,  allocatable :: lb(:)
-                        real(dp)              :: nsb
+                        real(dp) :: nsb
                         call read_deconv_block(srcfile, sel%nptcls, model%ncomp, zb, pb, lb, nsb, l_found)
                         if( l_found )then
                             latent%z(1:sel%nptcls,1:model%ncomp) = zb
@@ -293,15 +293,15 @@ contains
     subroutine prune_underpopulated_states( min_neff, states )
         type(flex_state_set), intent(inout) :: states
         integer :: nptcls
-        integer,              intent(in)    :: min_neff
+        integer,  intent(in)  :: min_neff
         logical,  allocatable :: keep(:)
         integer,  allocatable :: map(:), occ(:), ord(:)
         real,     allocatable :: w2(:,:), t2(:,:), b2(:), n2(:)
         real(dp), allocatable :: d2(:,:), f2(:)
         real,     allocatable :: key(:)
-        real(dp)              :: rowsum
-        integer               :: s, i, nkeep, ndrop, nlost, nrelabelled, snew
-        logical               :: l_partition
+        real(dp) :: rowsum
+        integer  :: s, i, nkeep, ndrop, nlost, nrelabelled, snew
+        logical  :: l_partition
         nptcls = size(states%weights,1)
         if( states%nstates < 2 ) return
         allocate(keep(states%nstates), source=.true.)
@@ -414,22 +414,22 @@ contains
 
     subroutine place_states_with_population_floor( latent, model, nkern, axis, min_neff, min_state_frac, states, equal_occ )
         use simple_rnd, only: irnd_uni
-        type(flex_latent),    intent(in)              :: latent
-        type(flex_fit_model), intent(in)              :: model
-        type(flex_state_set), intent(inout)           :: states !< nstates in: the requested count; the delivered set out
-        logical,              optional,    intent(in) :: equal_occ
+        type(flex_latent),    intent(in)           :: latent
+        type(flex_fit_model), intent(in)           :: model
+        type(flex_state_set), intent(inout)        :: states !< nstates in: the requested count; the delivered set out
+        logical,              optional, intent(in) :: equal_occ
         type(flex_latent)    :: lat_r
         type(flex_state_set) :: st_r
         integer              :: nptcls, ncomp, nstates_req
-        integer,              intent(in)    :: nkern, axis, min_neff
-        real,                 intent(in)    :: min_state_frac
+        integer,  intent(in)  :: nkern, axis, min_neff
+        real,     intent(in)  :: min_state_frac
         integer,  parameter   :: ROUND_CAP = 8
         real(dp), allocatable :: sdv(:)
         integer,  allocatable :: idx(:), occ(:), order(:), kept(:), deliver(:)
         logical,  allocatable :: retained(:), qualifies(:)
-        integer               :: nmin, K, round, nret, nk, i, q, s, t, nqual, nrand, nsurplus, kbest, itmp
-        real(dp)              :: d2, dbest, zbar
-        logical               :: l_success
+        integer  :: nmin, K, round, nret, nk, i, q, s, t, nqual, nrand, nsurplus, kbest, itmp
+        real(dp) :: d2, dbest, zbar
+        logical  :: l_success
         nptcls      = size(latent%z,1)
         ncomp       = size(latent%z,2)
         nstates_req = states%nstates
@@ -591,8 +591,8 @@ contains
 
     !> The resume embedding path itself ('' when not resuming)
     function infile_path( params, l_resume ) result( f )
-        type(parameters), intent(in) :: params
-        logical,          intent(in) :: l_resume
+        type(parameters), intent(in)  :: params
+        logical,          intent(in)  :: l_resume
         character(len=:), allocatable :: f
         f = ''
         if( l_resume ) f = params%infile%to_char()

@@ -77,9 +77,9 @@ real, parameter :: NNET_CONST = exp(1.)-1.
 contains
 
     subroutine avg_sdev_1d( vec, avg, sdev, mask )
-        real,              intent(in)           :: vec(:)
-        real,              intent(inout)        :: avg, sdev
-        logical,           optional, intent(in) :: mask(:)
+        real,    intent(in)           :: vec(:)
+        real,    intent(inout)        :: avg, sdev
+        logical, optional, intent(in) :: mask(:)
         logical :: present_mask
         integer :: n
         real    :: rn
@@ -110,9 +110,9 @@ contains
     end subroutine avg_sdev_1d
 
     subroutine avg_sdev_2d( vec, avg, sdev, mask )
-        real,              intent(in)           :: vec(:,:)
-        real,              intent(inout)        :: avg, sdev
-        logical,           optional, intent(in) :: mask(:,:)
+        real,    intent(in)           :: vec(:,:)
+        real,    intent(inout)        :: avg, sdev
+        logical, optional, intent(in) :: mask(:,:)
         logical :: present_mask
         integer :: n
         real    :: rn
@@ -143,9 +143,9 @@ contains
     end subroutine avg_sdev_2d
 
     subroutine avg_sdev_3d( vec, avg, sdev, mask )
-        real,              intent(in)           :: vec(:,:,:)
-        real,              intent(inout)        :: avg, sdev
-        logical,           optional, intent(in) :: mask(:,:,:)
+        real,    intent(in)           :: vec(:,:,:)
+        real,    intent(inout)        :: avg, sdev
+        logical, optional, intent(in) :: mask(:,:,:)
         logical :: present_mask
         integer :: n
         real    :: rn
@@ -176,9 +176,9 @@ contains
     end subroutine avg_sdev_3d
 
     subroutine avg_sdev_1d_dp( vec, avg, sdev, mask )
-        real(dp),          intent(in)           :: vec(:)
-        real(dp),          intent(inout)        :: avg, sdev
-        logical,           optional, intent(in) :: mask(:)
+        real(dp), intent(in)           :: vec(:)
+        real(dp), intent(inout)        :: avg, sdev
+        logical,  optional, intent(in) :: mask(:)
         real(dp) :: rn
         logical  :: present_mask
         integer  :: n
@@ -209,11 +209,11 @@ contains
     end subroutine avg_sdev_1d_dp
 
     function avg_frac_smallest( vec, frac ) result( avg )
-        real,  intent(in) :: vec(:)
-        real,  intent(in) :: frac
+        real, intent(in)  :: vec(:)
+        real, intent(in)  :: frac
         real, allocatable :: tmp(:)
-        integer           :: n, n_frac
-        real              :: avg
+        integer :: n, n_frac
+        real    :: avg
         n = size(vec)
         allocate(tmp(n), source=vec)
         n_frac = ceiling(real(n) * frac)
@@ -474,8 +474,8 @@ contains
     end function skewness_1d
 
     real function skewness_2d( data, mask )
-        real,              intent(in)           :: data(:,:)
-        logical,           optional, intent(in) :: mask(:,:)
+        real,    intent(in)           :: data(:,:)
+        logical, optional, intent(in) :: mask(:,:)
         real(dp) :: mu, k2, k3, c
         real(qp) :: sq
         integer  :: n
@@ -529,8 +529,8 @@ contains
     end function kurtosis_1d
 
     real function kurtosis_2d( data, mask )
-        real,              intent(in)           :: data(:,:)
-        logical,           optional, intent(in) :: mask(:,:)
+        real,    intent(in)           :: data(:,:)
+        logical, optional, intent(in) :: mask(:,:)
         real(dp) :: mu, k2, k4, k4b, c1, c2
         integer  :: n
         kurtosis_2d = 0.
@@ -721,8 +721,8 @@ contains
     end subroutine normalize_1d
 
     subroutine normalize_2d( arr, err )
-        real,    intent(inout)  :: arr(:,:)
-        logical, intent(out)    :: err
+        real,    intent(inout) :: arr(:,:)
+        logical, intent(out)   :: err
         real :: ave, sdev, var
         call moment_2d( arr, ave, sdev, var, err )
         if( err ) return
@@ -750,7 +750,7 @@ contains
 
     subroutine normalize_sigm_1d( arr )
         real, intent(inout) :: arr(:)
-        real                :: smin, smax, delta
+        real :: smin, smax, delta
         if( size(arr) == 1 )then
             arr(1) = max(0., min(arr(1), 1.))
             return
@@ -771,7 +771,7 @@ contains
 
     subroutine normalize_sigm_2d( arr )
         real, intent(inout) :: arr(:,:)
-        real                :: smin, smax, delta
+        real :: smin, smax, delta
         ! find minmax
         smin  = minval(arr)
         smax  = maxval(arr)
@@ -788,7 +788,7 @@ contains
 
     subroutine normalize_sigm_3d( arr )
         real, intent(inout) :: arr(:,:,:)
-        real                :: smin, smax, delta
+        real :: smin, smax, delta
         ! find minmax
         smin  = minval(arr)
         smax  = maxval(arr)
@@ -805,7 +805,7 @@ contains
 
     subroutine normalize_minmax_1d( arr )
         real, intent(inout) :: arr(:)
-        real                :: smin, smax, delta
+        real :: smin, smax, delta
         smin  = minval(arr)
         smax  = maxval(arr)
         delta = smax - smin
@@ -814,7 +814,7 @@ contains
 
     subroutine normalize_minmax_2d( arr )
         real, intent(inout) :: arr(:,:)
-        real                :: smin, smax, delta
+        real :: smin, smax, delta
         smin  = minval(arr)
         smax  = maxval(arr)
         delta = smax - smin
@@ -875,7 +875,7 @@ contains
 
     subroutine robust_normalize_minmax( arr )
         real, intent(inout) :: arr(:)
-        real                :: smin, smax, delta
+        real :: smin, smax, delta
         call robust_normalization(arr)
         smin  = minval(arr)
         smax  = maxval(arr)
@@ -891,12 +891,12 @@ contains
 
     !>  \brief  is for calculating variable statistics
     subroutine calc_stats( arr, statvars, mask )
-        real,               intent(in)            :: arr(:)
-        type(stats_struct), intent(out)           :: statvars
-        logical,            optional,  intent(in) :: mask(:)
-        real, allocatable :: tmparr(:)
-        real              :: var
-        logical           :: err
+        real,               intent(in)           :: arr(:)
+        type(stats_struct), intent(out)          :: statvars
+        logical,            optional, intent(in) :: mask(:)
+        real,               allocatable          :: tmparr(:)
+        real    :: var
+        logical :: err
         if( present(mask) )then
             call moment(arr, statvars%avg, statvars%sdev, var, err, mask)
             tmparr        = pack(arr, mask=mask)
@@ -945,11 +945,11 @@ contains
         integer(kind=kind(ENUM_WCRIT)), intent(in)           :: crit
         real,                           optional, intent(in) :: p
         logical,                        optional, intent(in) :: norm_sigm
-        real, allocatable :: weights(:), corrs_copy(:)
-        real, parameter   :: THRESHOLD=1.5
-        real              :: maxminratio, corrmax, corrmin, minw
-        integer           :: ncorrs
-        logical           :: nnorm_sigm
+        real,                           allocatable          :: weights(:), corrs_copy(:)
+        real,                           parameter            :: THRESHOLD = 1.5
+        real    :: maxminratio, corrmax, corrmin, minw
+        integer :: ncorrs
+        logical :: nnorm_sigm
         nnorm_sigm = .true.
         if( present(norm_sigm) ) nnorm_sigm = norm_sigm
         ncorrs = size(corrs)
@@ -1075,8 +1075,8 @@ contains
     subroutine kstwo( data1, n1, data2, n2, d, prob )
         integer, intent(in)    :: n1, n2
         real,    intent(inout) :: data1(n1), data2(n2), d, prob !< significance
-        integer                :: j1, j2
-        real                   :: d1, d2, dt, en1, en2, en, fn1, fn2
+        integer :: j1, j2
+        real    :: d1, d2, dt, en1, en2, en, fn1, fn2
         call hpsort(data1)
         call hpsort(data2)
         en1 = n1
@@ -1108,9 +1108,9 @@ contains
             !< Calculate K-S significance test
             function probks( alam ) result( p )
                 real, intent(in) :: alam
-                real            :: p, a2, fac, term, termbf
+                real :: p, a2, fac, term, termbf
                 real, parameter :: EPS1=0.001, EPS2=1.e-8
-                integer         :: j
+                integer :: j
                 a2  = -2.*alam**2
                 fac = 2.
                 p = 0.
@@ -1128,10 +1128,10 @@ contains
     end subroutine kstwo
 
     subroutine analyze_smat( s, symmetrize, smin, smax )
-        real,    intent(inout) :: s(:,:)       !< similarity matrix
-        logical, intent(in)    :: symmetrize   !< force diag symmetry
+        real,    intent(inout) :: s(:,:)     !< similarity matrix
+        logical, intent(in)    :: symmetrize !< force diag symmetry
         real,    intent(out)   :: smin, smax
-        integer             :: i, j, n, npairs
+        integer :: i, j, n, npairs
         if( size(s,1) .ne. size(s,2) )then
             THROW_HARD('not a similarity matrix')
         endif
@@ -1151,7 +1151,7 @@ contains
     function dmat2smat( dmat ) result( smat )
         real, intent(in)  :: dmat(:,:)
         real, allocatable :: smat(:,:)
-        integer           :: n1, n2
+        integer :: n1, n2
         n1 = size(dmat,1)
         n2 = size(dmat,2)
         allocate(smat(n1,n2), source=dmat)
@@ -1162,7 +1162,7 @@ contains
     function smat2dmat( smat ) result( dmat )
         real, intent(in)  :: smat(:,:)
         real, allocatable :: dmat(:,:)
-        integer           :: n1, n2
+        integer :: n1, n2
         n1 = size(smat,1)
         n2 = size(smat,2)
         allocate(dmat(n1,n2), source=smat)
@@ -1198,7 +1198,7 @@ contains
     function merge_smats( smat1, smat2 ) result( smat )
         real, intent(in)  :: smat1(:,:), smat2(:,:)
         real, allocatable :: smat(:,:), tmpmat(:,:)
-        integer           :: sz1_1, sz1_2, sz2_1, sz2_2, n1, n2
+        integer :: sz1_1, sz1_2, sz2_1, sz2_2, n1, n2
         sz1_1 = size(smat1,1)
         sz1_2 = size(smat1,2)
         sz2_1 = size(smat2,1)
@@ -1216,7 +1216,7 @@ contains
     function merge_dmats_pair( dmat1, dmat2 ) result( dmat )
         real, intent(in)  :: dmat1(:,:), dmat2(:,:)
         real, allocatable :: dmat(:,:), tmpmat(:,:)
-        integer           :: sz1_1, sz1_2, sz2_1, sz2_2, n1, n2
+        integer :: sz1_1, sz1_2, sz2_1, sz2_2, n1, n2
         sz1_1 = size(dmat1,1)
         sz1_2 = size(dmat1,2)
         sz2_1 = size(dmat2,1)
@@ -1234,7 +1234,7 @@ contains
     function merge_dmats_triple( dmat1, dmat2, dmat3 ) result( dmat )
         real, intent(in)  :: dmat1(:,:), dmat2(:,:), dmat3(:,:)
         real, allocatable :: dmat(:,:), tmpmat1(:,:), tmpmat2(:,:)
-        integer           :: sz1_1, sz1_2, sz2_1, sz2_2, sz3_1, sz3_2, n1, n2
+        integer :: sz1_1, sz1_2, sz2_1, sz2_2, sz3_1, sz3_2, n1, n2
         sz1_1 = size(dmat1,1)
         sz1_2 = size(dmat1,2)
         sz2_1 = size(dmat2,1)
@@ -1257,10 +1257,10 @@ contains
     function calc_ap_pref( smat, mode ) result( pref )
         real,             intent(inout) :: smat(:,:)
         character(len=*), intent(in)    :: mode
-        logical, allocatable :: smask(:,:)
-        real,    allocatable :: tmp(:)
-        real                 :: pref, tmp_min, tmp_max
-        integer              :: i, j, n
+        logical,          allocatable   :: smask(:,:)
+        real,             allocatable   :: tmp(:)
+        real    :: pref, tmp_min, tmp_max
+        integer :: i, j, n
         n = size(smat,1)
         if( n /= size(smat,2) ) THROW_HARD('symmetric similarity matrix assumed')
         allocate(smask(n,n), source=.false.)
@@ -1298,7 +1298,7 @@ contains
         integer, intent(out) :: i_medoid
         ! real,    intent(out) :: sdev
         real, allocatable :: sims(:)
-        integer           :: loc(1), i, j, n
+        integer :: loc(1), i, j, n
         n = size(smat,1)
         if( n /= size(smat,2) ) THROW_HARD('symmetric similarity matrix assumed')
         allocate(sims(n))
@@ -1316,11 +1316,11 @@ contains
     end subroutine medoid_from_smat
     
     subroutine medoid_ranking_from_smat( smat, i_medoid, rank )
-        real,                 intent(in)                 :: smat(:,:)
-        integer,              intent(out)                :: i_medoid
-        integer,              allocatable, intent(inout) :: rank(:)
-        real,    allocatable :: sims(:)
-        integer              :: i, n
+        real,    intent(in)                 :: smat(:,:)
+        integer, intent(out)                :: i_medoid
+        integer, allocatable, intent(inout) :: rank(:)
+        real,    allocatable                :: sims(:)
+        integer :: i, n
         call medoid_from_smat( smat, i_medoid )
         n = size(smat,1)
         allocate(sims(n), source=smat(i_medoid,:))
@@ -1335,7 +1335,7 @@ contains
         integer, intent(out) :: i_medoid
         ! real,    intent(out) :: ddev
         real, allocatable :: dists(:)
-        integer           :: loc(1), i, j, n
+        integer :: loc(1), i, j, n
         n = size(dmat,1)
         if( n /= size(dmat,2) ) THROW_HARD('symmetric distance matrix assumed; dev_from_dmat')
         allocate(dists(n))
@@ -1356,10 +1356,10 @@ contains
 
     !>   for calculating the median
     function median_sp( arr ) result( val )
-        real, intent(in)  :: arr(:)
-        real              :: copy(size(arr))
-        real              :: val, val1, val2
-        integer           :: n, pos1, pos2
+        real, intent(in) :: arr(:)
+        real    :: copy(size(arr))
+        real    :: val, val1, val2
+        integer :: n, pos1, pos2
         n = size(arr)
         if( is_even(n) )then
             pos1 = n/2
@@ -1451,8 +1451,8 @@ contains
     ! median absolute deviation
     ! calculated as the median of absolute deviations of the data points
     real function mad_sp( x, med )
-        real, intent(in) :: x(:) ! data points
-        real, intent(in) :: med  ! median of data points
+        real, intent(in)  :: x(:) ! data points
+        real, intent(in)  :: med  ! median of data points
         real, allocatable :: absdevs(:)
         allocate(absdevs(size(x)), source=abs(x - med))
         mad_sp = median_nocopy(absdevs)
@@ -1475,8 +1475,8 @@ contains
     !> log(sum(exp(x))) without overflow, max(x) + log(sum(exp(x - max(x)))); w, when present, returns the
     !! normalized weights exp(x - logsumexp) (the softmax of x). x must hold at least one finite entry
     real(dp) function logsumexp( x, w ) result( lse )
-        real(dp),           intent(in)            :: x(:)
-        real(dp),           optional, intent(out) :: w(:)
+        real(dp), intent(in)            :: x(:)
+        real(dp), optional, intent(out) :: w(:)
         real(dp) :: xmax
         xmax = maxval(x)
         lse  = xmax + log(sum(exp(x - xmax)))
@@ -1491,10 +1491,10 @@ contains
     end function mad_gau
 
     function robust_sigma_thres( x, nsig ) result( t )
-        real, intent(in)    :: x(:) ! data points
-        real, intent(in)    :: nsig ! # sigmas, can be +/-
-        real, allocatable   :: absdevs(:)
-        real                :: med, mad, t
+        real, intent(in)  :: x(:) ! data points
+        real, intent(in)  :: nsig ! # sigmas, can be +/-
+        real, allocatable :: absdevs(:)
+        real :: med, mad, t
         med = median(x)
         allocate(absdevs(size(x)), source=abs(x - med))
         mad = median_nocopy(absdevs)
@@ -1503,10 +1503,10 @@ contains
 
     ! the Z-score calculates the number of standard deviations a data point is away from the mean
     function z_scores( x, mask ) result( zscores )
-        real,              intent(in)           :: x(:) ! data points
-        logical,           optional, intent(in) :: mask(:)
-        real, allocatable :: zscores(:)
-        logical           :: err
+        real,    intent(in)           :: x(:) ! data points
+        logical, optional, intent(in) :: mask(:)
+        real,    allocatable          :: zscores(:)
+        logical :: err
         allocate(zscores(size(x)), source=x)
         if( present(mask) )then
             call normalize(zscores, err, mask)
@@ -1524,7 +1524,7 @@ contains
     function robust_z_scores( x ) result( z_scores )
         real, intent(in)  :: x(:) ! data points
         real, allocatable :: z_scores(:)
-        real              :: med
+        real :: med
         med = median(x)
         allocate(z_scores(size(x)), source=(x - med) / mad_gau(x, med))
     end function robust_z_scores
@@ -1540,9 +1540,9 @@ contains
     ! scaling of input data according to median & IQR
     subroutine robust_scaling( x )
         real, intent(inout) :: x(:)
-        real, allocatable :: y(:)
-        real              :: q25, q75, med
-        integer           :: n
+        real, allocatable   :: y(:)
+        real    :: q25, q75, med
+        integer :: n
         n = size(x)
         if( n < 4 ) return
         y = x
@@ -1557,14 +1557,14 @@ contains
     ! RANK STUFF
 
     subroutine conv2rank_weights( n, weights, crit, p )
-        integer,                        intent(in)                           :: n
-        real,                           intent(inout)                        :: weights(n)
-        integer(kind=kind(ENUM_WCRIT)), intent(in)                           :: crit
-        real,                           optional,                 intent(in) :: p
-        real,    allocatable :: weights_tmp(:)
-        integer, allocatable :: ranks(:)
-        logical              :: mask(n)
-        integer              :: n_nonzero, i, cnt
+        integer,                        intent(in)           :: n
+        real,                           intent(inout)        :: weights(n)
+        integer(kind=kind(ENUM_WCRIT)), intent(in)           :: crit
+        real,                           optional, intent(in) :: p
+        real,                           allocatable          :: weights_tmp(:)
+        integer,                        allocatable          :: ranks(:)
+        logical :: mask(n)
+        integer :: n_nonzero, i, cnt
         mask = weights > TINY
         n_nonzero = count(mask)
         if( n_nonzero == 1 )then

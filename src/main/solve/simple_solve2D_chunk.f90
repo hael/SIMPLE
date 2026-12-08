@@ -63,11 +63,11 @@ contains
 
     !>  Instantiator
     subroutine init_chunk( self, params, cline, id, master_spproj )
-        class(solve2D_chunk),       intent(inout)      :: self
-        class(parameters),          target, intent(in) :: params
-        class(cmdline),             intent(in)         :: cline
-        integer,                    intent(in)         :: id
-        class(sp_project),          intent(in)         :: master_spproj
+        class(solve2D_chunk), intent(inout)      :: self
+        class(parameters),    target, intent(in) :: params
+        class(cmdline),       intent(in)         :: cline
+        integer,              intent(in)         :: id
+        class(sp_project),    intent(in)         :: master_spproj
         type(string)          :: exec
         character(len=STDLEN) :: chunk_part_env
         integer               :: envlen
@@ -184,12 +184,12 @@ contains
     subroutine analyze2D( self, makecavgs )
         class(solve2D_chunk), intent(inout)        :: self
         logical,              optional, intent(in) :: makecavgs
-        type(string),  allocatable :: bins(:)
-        type(cmdline), allocatable :: clines(:)
-        type(cmdline)              :: cline_pspec
-        type(string)               :: cwd
-        integer                    :: nptcls_sel, nclines
-        logical                    :: l_makecavgs
+        type(string),         allocatable          :: bins(:)
+        type(cmdline),        allocatable          :: clines(:)
+        type(cmdline) :: cline_pspec
+        type(string)  :: cwd
+        integer       :: nptcls_sel, nclines
+        logical       :: l_makecavgs
         call debug_print('in chunk%analyze2D '//int2str(self%id))
         if( .not.self%available ) return
         if( self%nptcls == 0 ) return
@@ -294,12 +294,12 @@ contains
 
     ! classes generation at original sampling
     subroutine gen_final_cavgs( self, clines )
-        class(solve2D_chunk),         intent(in)                 :: self
-        type(cmdline),                allocatable, intent(inout) :: clines(:)
-        type(cmdline),    allocatable :: tmp(:)
-        type(cmdline)                 :: cline_make_cavgs
-        type(string)                  :: finalcavgs
-        integer                       :: n, i
+        class(solve2D_chunk), intent(in)                 :: self
+        type(cmdline),        allocatable, intent(inout) :: clines(:)
+        type(cmdline),        allocatable                :: tmp(:)
+        type(cmdline) :: cline_make_cavgs
+        type(string)  :: finalcavgs
+        integer       :: n, i
         if( .not.allocated(clines) ) THROW_HARD('Fatal error gen_final_cavgs')
         finalcavgs = 'final_cavgs.mrc'
         call cline_make_cavgs%set('prg',        'make_cavgs')

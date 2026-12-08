@@ -88,10 +88,10 @@ contains
         class(cavg_quality_lattice), intent(inout) :: self
         integer,                     intent(in)    :: box
         real,                        intent(in)    :: smpd
-        logical, allocatable :: gkeep(:)
-        logical, allocatable :: half(:,:)
-        real(dp)             :: rmsk, q, dq, x, dx, dy, mdl(NWIN)
-        integer              :: h, k, i, j, s, id, jy, lx, im, e, iy, ix
+        logical,                     allocatable   :: gkeep(:)
+        logical,                     allocatable   :: half(:,:)
+        real(dp) :: rmsk, q, dq, x, dx, dy, mdl(NWIN)
+        integer  :: h, k, i, j, s, id, jy, lx, im, e, iy, ix
         call self%kill
         if( mod(box, 2) /= 0 ) THROW_HARD('even box required; cavg_quality_lattice%new')
         self%box  = box
@@ -170,12 +170,12 @@ contains
         logical,                     intent(in)    :: valid(:)
         real,                        intent(inout) :: raw(:,:)
         logical,                     intent(out)   :: blank(:)
-        type(image), allocatable :: fimgs(:)
-        real(dp),    allocatable :: p(:,:), ps(:,:), r(:,:), mu(:), x(:,:)
-        real,        allocatable :: rbuf(:,:,:), fbuf(:,:,:), locmax(:,:)
-        real                     :: vals(5), locs(NLOC)
-        integer                  :: n, nthr, ithr, i, ldim(3)
-        logical                  :: invalid
+        type(image),                 allocatable   :: fimgs(:)
+        real(dp),                    allocatable   :: p(:,:), ps(:,:), r(:,:), mu(:), x(:,:)
+        real,                        allocatable   :: rbuf(:,:,:), fbuf(:,:,:), locmax(:,:)
+        real    :: vals(5), locs(NLOC)
+        integer :: n, nthr, ithr, i, ldim(3)
+        logical :: invalid
         n = size(imgs)
         if( .not. self%exists ) THROW_HARD('bank not made; cavg_quality_lattice%extract')
         if( size(valid) /= n .or. size(blank) /= n ) THROW_HARD('mask sizes; cavg_quality_lattice%extract')
@@ -236,12 +236,12 @@ contains
         real,                        intent(inout) :: rbuf(:,:,:)
         logical,                     intent(out)   :: invalid
         real,                        intent(out)   :: vals(5), locs(NLOC)
-        real,    pointer :: rmat(:,:,:)
-        complex          :: cval
-        real(dp)         :: rmax, mdisc, mann, v, ymean, a, bgr, best, res, yy
-        real(dp)         :: y(NWIN), w(NWIN), yc(NWIN), u(2), cx, cy, sw, vr, vt, along, across, offx, offy
-        integer          :: h, k, dh, dk, nloc, g1h, g1k, e, iy, ix, ibest, im, nd_disc, nd_ann
-        logical          :: found
+        real,                        pointer       :: rmat(:,:,:)
+        complex  :: cval
+        real(dp) :: rmax, mdisc, mann, v, ymean, a, bgr, best, res, yy
+        real(dp) :: y(NWIN), w(NWIN), yc(NWIN), u(2), cx, cy, sw, vr, vt, along, across, offx, offy
+        integer  :: h, k, dh, dk, nloc, g1h, g1k, e, iy, ix, ibest, im, nd_disc, nd_ann
+        logical  :: found
         vals    = 0.
         locs    = 0.
         invalid = .not. all(ieee_is_finite(frame))
@@ -432,7 +432,7 @@ contains
         real,    intent(in)  :: nsd
         integer, intent(out) :: states_out(size(states_in))
         real,    intent(out) :: med, sd, cut
-        real, allocatable :: surv(:)
+        real,    allocatable :: surv(:)
         if( size(corrs) /= size(states_in) ) THROW_HARD('correlations and states differ in size; model_gate_states')
         states_out = states_in
         med = 0.

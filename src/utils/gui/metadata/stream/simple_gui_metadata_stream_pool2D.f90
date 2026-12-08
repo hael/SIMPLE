@@ -83,7 +83,7 @@ contains
     logical,                           intent(out) :: user_input
     integer,                           intent(out) :: mskdiam
     real,                              intent(out) :: mskscale, resolution
-    logical                   :: l_assigned
+    logical :: l_assigned
     if( .not. self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
     l_assigned         = self%l_assigned
     stage              = trim(self%stage)
@@ -101,9 +101,9 @@ contains
   ! Serialise all fields to a JSON object. Returns a null pointer when
   ! the object has not yet been assigned.
   function jsonise_override( self ) result( json_ptr )
-    class(gui_metadata_stream_pool2D), intent(in)    :: self
-    type(json_core)                                            :: json
-    type(json_value),                             pointer      :: json_ptr
+    class(gui_metadata_stream_pool2D), intent(in) :: self
+    type(json_core) :: json
+    type(json_value), pointer :: json_ptr
     if( .not. self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
     if( self%l_assigned ) then
       call json%create_object(json_ptr, '')

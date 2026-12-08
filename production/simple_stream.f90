@@ -22,22 +22,22 @@ implicit none
 #include "simple_local_flags.inc"
 
 ! PROGRAMS
-type(commander_stream_p00_master)           :: xmaster
-type(commander_stream_p01_preprocess)       :: xpreprocess
-type(commander_stream_p02_assign_optics)    :: xassign_optics
-type(commander_stream_p03_initial_analysis) :: xinitial_analysis
-type(commander_stream_p04_refpick_extract)  :: xpick_extract
-type(commander_stream_p05_sieve_cavgs)      :: xsieve_cavgs 
-type(commander_stream_p06_pool2D)           :: xpool2D
+type(commander_stream_p00_master)             :: xmaster
+type(commander_stream_p01_preprocess)         :: xpreprocess
+type(commander_stream_p02_assign_optics)      :: xassign_optics
+type(commander_stream_p03_initial_analysis)   :: xinitial_analysis
+type(commander_stream_p04_refpick_extract)    :: xpick_extract
+type(commander_stream_p05_sieve_cavgs)        :: xsieve_cavgs
+type(commander_stream_p06_pool2D)             :: xpool2D
 type(commander_stream_p07_solve3D_multistate) :: xsolve3D_multistate
 
 ! OTHER DECLARATIONS
-character(len=STDLEN)             :: xarg, prg
-character(len=XLONGSTRLEN)        :: entire_line
-type(cmdline)                     :: cline
-integer                           :: cmdstat, cmdlen, pos
-integer(timer_int_kind)           :: t0
-real(timer_int_kind)              :: rt_exec
+character(len=STDLEN)      :: xarg, prg
+character(len=XLONGSTRLEN) :: entire_line
+type(cmdline)              :: cline
+integer                    :: cmdstat, cmdlen, pos
+integer(timer_int_kind)    :: t0
+real(timer_int_kind)       :: rt_exec
 
 ! start timer
 t0 = tic()

@@ -302,8 +302,8 @@ contains
         use simple_syslib,       only: find_next_int_dir_prefix, simple_mkdir
         use simple_fileio,       only: filepath, basename
         class(cls2D_selection), intent(inout) :: self
-        type(sp_project)     :: proj
-        type(string)         :: dir
+        type(sp_project) :: proj
+        type(string)     :: dir
         integer, allocatable :: states(:)
         if( .not. self%l_exists ) THROW_HARD('no selection session; cls2D_selection%save')
         allocate(states(self%ncls), source=0)

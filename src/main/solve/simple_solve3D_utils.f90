@@ -165,10 +165,10 @@ interface
     end function solve3D_first_free_stage
 
     module subroutine set_cline_refine3D( params, istage, first_stage, l_cavgs, addon )
-        class(parameters),                 intent(in)           :: params
-        integer,                           intent(in)           :: istage, first_stage
-        logical,                           intent(in)           :: l_cavgs
-        type(solve3D_addon_ctx),           optional, intent(in) :: addon
+        class(parameters),       intent(in)           :: params
+        integer,                 intent(in)           :: istage, first_stage
+        logical,                 intent(in)           :: l_cavgs
+        type(solve3D_addon_ctx), optional, intent(in) :: addon
     end subroutine set_cline_refine3D
 
 end interface
@@ -339,10 +339,10 @@ contains
         integer,           intent(in)           :: state
         class(string),     intent(in)           :: vol_name
         class(string),     intent(in), optional :: projfile
-        type(sp_project)            :: spproj
-        type(string)                :: fsc_name
-        integer                     :: ldim(3), nptcls
-        real                        :: smpd
+        type(sp_project) :: spproj
+        type(string)     :: fsc_name
+        integer          :: ldim(3), nptcls
+        real             :: smpd
         if( .not. file_exists(vol_name) ) return
         call find_ldim_nptcls(vol_name, ldim, nptcls)
         smpd = find_img_smpd(vol_name)
@@ -367,9 +367,9 @@ contains
     real function solve3D_state_fsc_lowpass( state, box, smpd, fallback_lp ) result( lp )
         integer, intent(in) :: state, box
         real,    intent(in) :: smpd, fallback_lp
-        type(string)      :: fsc_name
+        type(string) :: fsc_name
         real, allocatable :: fsc(:), res(:)
-        real              :: fsc05, fsc0143
+        real :: fsc05, fsc0143
         lp = fallback_lp
         fsc_name = refine3D_fsc_fname(state)
         if( file_exists(fsc_name) )then
@@ -410,10 +410,10 @@ contains
     !! mskdiam/8 (10-30 A) to mskdiam/26.7 (4.5-6 A); lpstart replaces the first limit, never finer than the last,
     !! and lpstop coarsens the last
     subroutine set_lplims_from_size( params, spproj, l_cavgs, lpstart, lpstop )
-        class(parameters), intent(inout)           :: params
-        class(sp_project), intent(in)              :: spproj
-        logical,           intent(in)              :: l_cavgs
-        real,              optional,    intent(in) :: lpstart, lpstop
+        class(parameters), intent(inout)        :: params
+        class(sp_project), intent(in)           :: spproj
+        logical,           intent(in)           :: l_cavgs
+        real,              optional, intent(in) :: lpstart, lpstop
         type(string) :: frcs_fname
         real         :: lims(2), trslim_override
         integer      :: nstages
@@ -601,11 +601,11 @@ contains
     end subroutine release_sticky_subset
 
     subroutine symmetrize( params, istage, spproj, projfile, xrec3D )
-        class(parameters),               intent(inout)           :: params
-        integer,                         intent(in)              :: istage
-        class(sp_project),               intent(inout)           :: spproj
-        class(string),                   intent(in)              :: projfile
-        class(commander_base),           optional, intent(inout) :: xrec3D
+        class(parameters),     intent(inout)           :: params
+        integer,               intent(in)              :: istage
+        class(sp_project),     intent(inout)           :: spproj
+        class(string),         intent(in)              :: projfile
+        class(commander_base), optional, intent(inout) :: xrec3D
         type(commander_symmetrize_map) :: xsymmap
         type(cmdline)                  :: cline_symrec
         type(string)                   :: vol_iter, vol_sym
@@ -730,11 +730,11 @@ contains
         real,    intent(in)    :: scores(:)
         integer, intent(in)    :: ncavgs, nstates
         integer, intent(out)   :: nmoved
-        integer, allocatable :: order(:), nin(:), states_in(:)
-        real,    allocatable :: keys(:)
-        logical, allocatable :: l_done(:)
-        integer, allocatable :: pops(:)
-        integer              :: nsel, s, weak, donor, nwant, nmove, icls, j, ihalf
+        integer, allocatable   :: order(:), nin(:), states_in(:)
+        real,    allocatable   :: keys(:)
+        logical, allocatable   :: l_done(:)
+        integer, allocatable   :: pops(:)
+        integer :: nsel, s, weak, donor, nwant, nmove, icls, j, ihalf
         nmoved = 0
         if( size(states) /= 2*ncavgs .or. size(scores) /= 2*ncavgs ) THROW_HARD('states and scores must cover both halves of every class average; reseed_state_labels')
         if( nstates < 2 ) return
@@ -826,16 +826,16 @@ contains
 
     ! Performs reconstruction at selected stage boundaries.
     subroutine calc_rec( params, projfile, xrec3D, istage )
-        class(parameters),       intent(inout) :: params
-        class(string),           intent(in)    :: projfile
-        class(commander_base),   intent(inout) :: xrec3D
-        integer,                 intent(in)    :: istage
-        type(string)      :: vol_even, vol_odd, vol_even_unfil, vol_odd_unfil, vol_even_order, vol_odd_order
-        type(string)      :: tmpl, src, dest, dest_main, dest_even, dest_odd, pgrp
-        type(cmdline)     :: cline_rec
-        integer           :: state, sigma_iter
-        logical           :: have_even_stage, have_odd_stage, l_seed_trail_chain
-        logical           :: l_sigma_bootstrapped
+        class(parameters),     intent(inout) :: params
+        class(string),         intent(in)    :: projfile
+        class(commander_base), intent(inout) :: xrec3D
+        integer,               intent(in)    :: istage
+        type(string)  :: vol_even, vol_odd, vol_even_unfil, vol_odd_unfil, vol_even_order, vol_odd_order
+        type(string)  :: tmpl, src, dest, dest_main, dest_even, dest_odd, pgrp
+        type(cmdline) :: cline_rec
+        integer       :: state, sigma_iter
+        logical       :: have_even_stage, have_odd_stage, l_seed_trail_chain
+        logical       :: l_sigma_bootstrapped
         ! Seed the trailing accumulator chain only when the stage this boundary
         ! feeds actually trails (its refine3D cline is already configured);
         ! seeding earlier would park stale full-weight alignments in the chain.
@@ -1044,17 +1044,17 @@ contains
         use simple_vol_pproc_policy, only: remove_display_products, write_lowpass_volume
         use simple_defs_solve3D,     only: FINAL_FSC_SUFFIX
         use simple_final_halfmaps,   only: remove_stale_final_names
-        logical,           intent(in) :: displays
-        class(parameters), intent(in) :: params
-        class(sp_project), intent(in) :: spproj
-        real,              intent(in) :: lp
-        logical, optional, intent(in) :: particle_final
+        logical,           intent(in)           :: displays
+        class(parameters), intent(in)           :: params
+        class(sp_project), intent(in)           :: spproj
+        real,              intent(in)           :: lp
+        logical,           optional, intent(in) :: particle_final
         type(string) :: str_state, vol_name, vol_final, vol_final_lp
         ! the NU density last, after any requested mirror
         character(len=32), parameter :: products(*) = [character(len=32) :: PPROC_SUFFIX, PPROC_SUFFIX//MIRR_SUFFIX, &
             &PPROC_NU_SUFFIX//MIRR_SUFFIX, PPROC_NU_SUFFIX]
         type(string) :: src, dst
-        integer :: state, i, status
+        integer      :: state, i, status
         real         :: lp_snapshot
         logical      :: l_particle_final, l_staged
         l_particle_final = .false.
@@ -1098,9 +1098,9 @@ contains
     !! A constituent the reconstruction did not write, or a state without a final map (l_state false), leaves none.
     subroutine publish_final_copies( vol_name, vol_final, l_state )
         use simple_syslib, only: simple_atomic_replace
-        class(string), intent(in) :: vol_name, vol_final
-        logical,       intent(in) :: l_state
-        character(len=16), parameter :: COPIES(*) = [character(len=16) :: '_even', '_odd', '_even_unfil', '_odd_unfil', &
+        class(string),     intent(in) :: vol_name, vol_final
+        logical,           intent(in) :: l_state
+        character(len=16), parameter  :: COPIES(*) = [character(len=16) :: '_even', '_odd', '_even_unfil', '_odd_unfil', &
             &NULOCRES_SUFFIX]
         type(string) :: src, dst, staged
         integer      :: i, status
@@ -1198,7 +1198,7 @@ contains
     subroutine print_states( params, istage )
         class(parameters), intent(in) :: params
         integer,           intent(in) :: istage
-        type(sp_project)     :: spproj
+        type(sp_project) :: spproj
         integer, allocatable :: states(:)
         if( nstates_glob == 1 )return
         if( params%print_states /= 'yes' )return

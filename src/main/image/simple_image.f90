@@ -438,12 +438,12 @@ interface
     ! ===== Constructors/lifecycle =====
 
     module subroutine new( self, ldim, smpd, wthreads, fft_nthreads, fft_measure )
-        class(image),      intent(inout)        :: self
-        integer,           intent(in)           :: ldim(3)
-        real,              intent(in)           :: smpd
-        logical,           optional, intent(in) :: wthreads
-        integer,           optional, intent(in) :: fft_nthreads
-        logical,           optional, intent(in) :: fft_measure
+        class(image), intent(inout)        :: self
+        integer,      intent(in)           :: ldim(3)
+        real,         intent(in)           :: smpd
+        logical,      optional, intent(in) :: wthreads
+        integer,      optional, intent(in) :: fft_nthreads
+        logical,      optional, intent(in) :: fft_measure
     end subroutine new
 
     module subroutine set_wthreads( self, wthreads )
@@ -475,45 +475,45 @@ interface
     end subroutine copy_fast
 
     module subroutine disc_img( self, ldim, smpd, radius, npix )
-        class(image),      intent(inout)           :: self
-        integer,           intent(in)              :: ldim(3)
-        real,              intent(in)              :: smpd, radius
-        integer,           optional, intent(inout) :: npix
+        class(image), intent(inout)           :: self
+        integer,      intent(in)              :: ldim(3)
+        real,         intent(in)              :: smpd, radius
+        integer,      optional, intent(inout) :: npix
     end subroutine disc_img
 
     module subroutine disc_lmsk( self, ldim, smpd, radius, lmsk, npix )
-        class(image),         intent(inout)              :: self
-        integer,              intent(in)                 :: ldim(3)
-        real,                 intent(in)                 :: smpd, radius
-        logical,              allocatable, intent(out)   :: lmsk(:,:,:)
-        integer,              optional,    intent(inout) :: npix
+        class(image), intent(inout)            :: self
+        integer,      intent(in)               :: ldim(3)
+        real,         intent(in)               :: smpd, radius
+        logical,      allocatable, intent(out) :: lmsk(:,:,:)
+        integer,      optional, intent(inout)  :: npix
     end subroutine disc_lmsk
 
     module subroutine ring( self, ldim, smpd, outer_radius, inner_radius, npix )
-        class(image),      intent(inout)           :: self
-        integer,           intent(in)              :: ldim(3)
-        real,              intent(in)              :: smpd, outer_radius, inner_radius
-        integer,           optional, intent(inout) :: npix
+        class(image), intent(inout)           :: self
+        integer,      intent(in)              :: ldim(3)
+        real,         intent(in)              :: smpd, outer_radius, inner_radius
+        integer,      optional, intent(inout) :: npix
     end subroutine ring
 
     module subroutine soft_ring( self, ldim, smpd, radius )
-        class(image),      intent(inout) :: self
-        integer,           intent(in)    :: ldim(3)
-        real,              intent(in)    :: smpd
-        real,              intent(in)    :: radius ! in pixels
+        class(image), intent(inout) :: self
+        integer,      intent(in)    :: ldim(3)
+        real,         intent(in)    :: smpd
+        real,         intent(in)    :: radius ! in pixels
     end subroutine soft_ring
 
     module subroutine disc_sideview( self, ldim, smpd, radius )
-        class(image),      intent(inout) :: self
-        integer,           intent(in)    :: ldim(3)
-        real,              intent(in)    :: smpd
-        real,              intent(in)    :: radius ! in pixels
+        class(image), intent(inout) :: self
+        integer,      intent(in)    :: ldim(3)
+        real,         intent(in)    :: smpd
+        real,         intent(in)    :: radius ! in pixels
     end subroutine disc_sideview
 
     module subroutine cylinder( self, ldim, smpd, height, radius )
-        class(image),      intent(inout) :: self
-        integer,           intent(in)    :: ldim(3)
-        real,              intent(in)    :: smpd, height, radius
+        class(image), intent(inout) :: self
+        integer,      intent(in)    :: ldim(3)
+        real,         intent(in)    :: smpd, height, radius
     end subroutine cylinder
 
     ! ===== Arithmetic procedure interfaces =====
@@ -578,17 +578,17 @@ interface
 
     !--- add_* family (adapt args to your real code) ---!
     module subroutine add_img( self, self_to_add, w )
-        class(image),   intent(inout)        :: self
-        class(image),   intent(in)           :: self_to_add
-        real,           optional, intent(in) :: w
+        class(image), intent(inout)        :: self
+        class(image), intent(in)           :: self_to_add
+        real,         optional, intent(in) :: w
     end subroutine add_img
 
     module subroutine add_cmplx_at( self, logi, comp, phys_in, phys_out )
-        class(image),      intent(inout)         :: self
-        integer,           intent(in)            :: logi(3)
-        complex,           intent(in)            :: comp
-        integer,           optional, intent(in)  :: phys_in(3)
-        integer,           optional, intent(out) :: phys_out(3)
+        class(image), intent(inout)         :: self
+        integer,      intent(in)            :: logi(3)
+        complex,      intent(in)            :: comp
+        integer,      optional, intent(in)  :: phys_in(3)
+        integer,      optional, intent(out) :: phys_out(3)
     end subroutine add_cmplx_at
 
     module subroutine add_real_at( self, rval, i, j, k )
@@ -632,14 +632,14 @@ interface
     end subroutine add_dble_cmat2mat
 
     module subroutine add_workshare_img( self, self_to_add )
-        class(image),   intent(inout) :: self
-        class(image),   intent(in)    :: self_to_add
+        class(image), intent(inout) :: self
+        class(image), intent(in)    :: self_to_add
     end subroutine add_workshare_img
 
     module subroutine add_workshare_weighted( self, self_to_add, w )
-        class(image),   intent(inout) :: self
-        class(image),   intent(in)    :: self_to_add
-        real,           intent(in)    :: w
+        class(image), intent(inout) :: self
+        class(image), intent(in)    :: self_to_add
+        real,         intent(in)    :: w
     end subroutine add_workshare_weighted
 
     module subroutine sum_reduce_mats( self, self1, rho, rho1 )
@@ -657,17 +657,17 @@ interface
 
     !--- subtr_* ---!
     module subroutine subtr_img( self, self_to_subtr, w )
-        class(image),   intent(inout)        :: self
-        class(image),   intent(in)           :: self_to_subtr
-        real,           optional, intent(in) :: w
+        class(image), intent(inout)        :: self
+        class(image), intent(in)           :: self_to_subtr
+        real,         optional, intent(in) :: w
     end subroutine subtr_img
 
     module subroutine subtr_cmplx_at( self, logi, comp, phys_in, phys_out )
-        class(image),      intent(inout)         :: self
-        integer,           intent(in)            :: logi(3)
-        complex,           intent(in)            :: comp
-        integer,           optional, intent(out) :: phys_in(3)
-        integer,           optional, intent(out) :: phys_out(3)
+        class(image), intent(inout)         :: self
+        integer,      intent(in)            :: logi(3)
+        complex,      intent(in)            :: comp
+        integer,      optional, intent(out) :: phys_in(3)
+        integer,      optional, intent(out) :: phys_out(3)
     end subroutine subtr_cmplx_at
 
     module subroutine subtr_cmplx_at_kdiv( self, logi, comp, w, k )
@@ -695,10 +695,10 @@ interface
     end subroutine div_kernel_at
 
     module subroutine div_real_at( self, logi, k, phys_in )
-        class(image),      intent(inout)        :: self
-        integer,           intent(in)           :: logi(3)
-        real,              intent(in)           :: k
-        integer,           optional, intent(in) :: phys_in(3)
+        class(image), intent(inout)        :: self
+        integer,      intent(in)           :: logi(3)
+        real,         intent(in)           :: k
+        integer,      optional, intent(in) :: phys_in(3)
     end subroutine div_real_at
 
     module subroutine div_img( self, self2div )
@@ -708,11 +708,11 @@ interface
 
     !--- mul_* ---!
     module subroutine mul_real_at( self, logi, rc, phys_in, phys_out )
-        class(image),      intent(inout)         :: self
-        integer,           intent(in)            :: logi(3)
-        real,              intent(in)            :: rc
-        integer,           optional, intent(in)  :: phys_in(3)
-        integer,           optional, intent(out) :: phys_out(3)
+        class(image), intent(inout)         :: self
+        integer,      intent(in)            :: logi(3)
+        real,         intent(in)            :: rc
+        integer,      optional, intent(in)  :: phys_in(3)
+        integer,      optional, intent(out) :: phys_out(3)
     end subroutine mul_real_at
 
     module subroutine mul_scalar( self, rc )
@@ -845,10 +845,10 @@ interface
     end subroutine norm_noise_fft
 
     module subroutine norm_noise_taper_edge_pad_fft(self, lmsk, self_out, renorm)
-        class(image),      intent(inout)        :: self
-        logical,           intent(in)           :: lmsk(self%ldim(1), self%ldim(2), self%ldim(3))
-        class(image),      intent(inout)        :: self_out
-        logical,           optional, intent(in) :: renorm
+        class(image), intent(inout)        :: self
+        logical,      intent(in)           :: lmsk(self%ldim(1), self%ldim(2), self%ldim(3))
+        class(image), intent(inout)        :: self_out
+        logical,      optional, intent(in) :: renorm
     end subroutine norm_noise_taper_edge_pad_fft
 
     module subroutine norm_noise_fft_clip_shift_ctf_flip( self, lmsk, self_out, shvec, tfun, ctfparms )
@@ -911,26 +911,26 @@ interface
     end subroutine ifft_mask_pad_fft
 
     module function expand_ft( self ) result( fplane )
-        class(image), intent(in) :: self
-        complex, allocatable :: fplane(:,:)
+        class(image), intent(in)  :: self
+        complex,      allocatable :: fplane(:,:)
     end function expand_ft
 
     ! ===== I/O procedure interfaces =====
 
     module subroutine open( self, fname, ioimg, formatchar, readhead, rwaction )
-        class(image),               intent(inout)        :: self
-        class(string),              intent(in)           :: fname
-        class(imgfile),             intent(inout)        :: ioimg
-        character(len=1),           optional, intent(in) :: formatchar
-        logical,                    optional, intent(in) :: readhead
-        character(len=*),           optional, intent(in) :: rwaction
+        class(image),     intent(inout)        :: self
+        class(string),    intent(in)           :: fname
+        class(imgfile),   intent(inout)        :: ioimg
+        character(len=1), optional, intent(in) :: formatchar
+        logical,          optional, intent(in) :: readhead
+        character(len=*), optional, intent(in) :: rwaction
     end subroutine open
 
     module subroutine read( self, fname, i, readhead )
-        class(image),               intent(inout)        :: self
-        class(string),              intent(in)           :: fname
-        integer,                    optional, intent(in) :: i
-        logical,                    optional, intent(in) :: readhead
+        class(image),  intent(inout)        :: self
+        class(string), intent(in)           :: fname
+        integer,       optional, intent(in) :: i
+        logical,       optional, intent(in) :: readhead
     end subroutine read
 
     module subroutine read_raw_mrc( self, ioimg )
@@ -945,11 +945,11 @@ interface
     end subroutine read_single_mrc_image
 
     module subroutine write( self, fname, i, del_if_exists, wfloat16 )
-        class(image),      intent(inout)        :: self
-        class(string),     intent(in)           :: fname
-        integer,           optional, intent(in) :: i
-        logical,           optional, intent(in) :: del_if_exists
-        logical,           optional, intent(in) :: wfloat16
+        class(image),  intent(inout)        :: self
+        class(string), intent(in)           :: fname
+        integer,       optional, intent(in) :: i
+        logical,       optional, intent(in) :: del_if_exists
+        logical,       optional, intent(in) :: wfloat16
     end subroutine write
 
     module subroutine update_header_stats( self, fname, stats)
@@ -960,10 +960,10 @@ interface
 
     module subroutine write_jpg( self, fname, quality, colorspec, norm )
         use simple_jpg, only: jpg_img
-        class(image),               intent(inout)        :: self
-        class(string),              intent(in)           :: fname
-        integer,                    optional, intent(in) :: quality, colorspec
-        logical,                    optional, intent(in) :: norm
+        class(image),  intent(inout)        :: self
+        class(string), intent(in)           :: fname
+        integer,       optional, intent(in) :: quality, colorspec
+        logical,       optional, intent(in) :: norm
     end subroutine write_jpg
 
     ! ===== access procedure interfaces =====
@@ -1018,18 +1018,18 @@ interface
     end function get
 
     module pure function get_rmat( self ) result( rmat )
-        class(image), intent(in) :: self
-        real, allocatable :: rmat(:,:,:)
+        class(image), intent(in)  :: self
+        real,         allocatable :: rmat(:,:,:)
     end function get_rmat
 
     module subroutine get_rmat_ptr( self, rmat_ptr )
-        class(image),       target,        intent(in) :: self
-        real(kind=c_float), pointer, intent(out)      :: rmat_ptr(:,:,:)
+        class(image),       target, intent(in)   :: self
+        real(kind=c_float), pointer, intent(out) :: rmat_ptr(:,:,:)
     end subroutine get_rmat_ptr
 
     module subroutine get_rmat_ptr_padded( self, rmat_ptr )
-        class(image),       target,        intent(in) :: self
-        real(kind=c_float), pointer, intent(out)      :: rmat_ptr(:,:,:)
+        class(image),       target, intent(in)   :: self
+        real(kind=c_float), pointer, intent(out) :: rmat_ptr(:,:,:)
     end subroutine get_rmat_ptr_padded
 
     module pure subroutine get_rmat_sub( self, rmat )
@@ -1038,19 +1038,19 @@ interface
     end subroutine get_rmat_sub
 
     module pure function get_rmat_at( self, i,j,k ) result( val )
-        class(image), intent(in)  :: self
-        integer,      intent(in)  :: i,j,k
+        class(image), intent(in) :: self
+        integer,      intent(in) :: i,j,k
         real :: val
     end function get_rmat_at
 
     module pure function get_cmat( self ) result( cmat )
-        class(image), intent(in) :: self
-        complex, allocatable :: cmat(:,:,:)
+        class(image), intent(in)  :: self
+        complex,      allocatable :: cmat(:,:,:)
     end function get_cmat
 
     module subroutine get_cmat_ptr( self, cmat_ptr )
-        class(image),                  target,                   intent(in) :: self
-        complex(kind=c_float_complex), pointer, intent(out)                 :: cmat_ptr(:,:,:)
+        class(image),                  target, intent(in)   :: self
+        complex(kind=c_float_complex), pointer, intent(out) :: cmat_ptr(:,:,:)
     end subroutine get_cmat_ptr
 
     module pure subroutine get_cmat_sub( self, cmat )
@@ -1070,8 +1070,8 @@ interface
     end function get_cmat_at
 
     module pure function get_fcomp( self, logi, phys ) result( comp )
-        class(image), intent(in)  :: self
-        integer,      intent(in)  :: logi(3), phys(3)
+        class(image), intent(in) :: self
+        integer,      intent(in) :: logi(3), phys(3)
         complex :: comp
     end function get_fcomp
 
@@ -1187,13 +1187,13 @@ interface
     module pure function get_lp( self, ind ) result( lp )
         class(image), intent(in) :: self
         integer,      intent(in) :: ind
-        real                     :: lp
+        real :: lp
     end function get_lp
 
     module pure function get_spat_freq( self, ind ) result( spat_freq )
         class(image), intent(in) :: self
         integer,      intent(in) :: ind
-        real                     :: spat_freq
+        real :: spat_freq
     end function get_spat_freq
 
     module pure function get_find( self, res ) result( ind )
@@ -1212,15 +1212,15 @@ interface
     !--- Serialization / misc ---!
 
     module function serialize_masked( self, l_msk )result( pcavec )
-        class(image), intent(in) :: self
-        logical,      intent(in) :: l_msk(self%ldim(1),self%ldim(2),self%ldim(3))
-        real, allocatable :: pcavec(:)
+        class(image), intent(in)  :: self
+        logical,      intent(in)  :: l_msk(self%ldim(1),self%ldim(2),self%ldim(3))
+        real,         allocatable :: pcavec(:)
     end function serialize_masked
 
     module function serialize_thres( self, thres ) result( vec )
-        class(image), intent(in) :: self
-        real,         intent(in) :: thres
-        real, allocatable :: vec(:)
+        class(image), intent(in)  :: self
+        real,         intent(in)  :: thres
+        real,         allocatable :: vec(:)
     end function serialize_thres
 
     ! ===== check procedure interfaces =====
@@ -1231,11 +1231,11 @@ interface
     end function exists
 
     module pure logical function is_2d(self)
-        class(image), intent(in)  ::  self
+        class(image), intent(in) :: self
     end function is_2d
 
     module pure logical function is_3d(self)
-        class(image), intent(in)  ::  self
+        class(image), intent(in) :: self
     end function is_3d
 
     module pure function even_dims( self ) result( yep )
@@ -1302,21 +1302,21 @@ interface
     end subroutine bpgau3D
 
     module subroutine gabor_filter2D( self, freqs, angstep, img_out )
-        class(image),   intent(inout) :: self
-        real,           intent(in)    :: freqs(:), angstep
-        class(image),   intent(inout) :: img_out
+        class(image), intent(inout) :: self
+        real,         intent(in)    :: freqs(:), angstep
+        class(image), intent(inout) :: img_out
     end subroutine gabor_filter2D
 
     module subroutine tophat( self, shell, halfwidth )
-        class(image),   intent(inout)        :: self
-        integer,        intent(in)           :: shell
-        real,           optional, intent(in) :: halfwidth
+        class(image), intent(inout)        :: self
+        integer,      intent(in)           :: shell
+        real,         optional, intent(in) :: halfwidth
     end subroutine tophat
 
     module subroutine phase_rand( self, lp, phase_key )
-        class(image),           intent(inout) :: self
-        real,                   intent(in)    :: lp
-        type(rnd_key), optional, intent(in)   :: phase_key
+        class(image),  intent(inout)        :: self
+        real,          intent(in)           :: lp
+        type(rnd_key), optional, intent(in) :: phase_key
     end subroutine phase_rand
 
     module subroutine whiten_noise_power( self_even, self_odd, is_ptcl )
@@ -1333,7 +1333,7 @@ interface
     module function hannw( self, oshoot_in ) result( w )
         class(image), intent(inout)        :: self
         real,         intent(in), optional :: oshoot_in
-        real, allocatable           :: w(:)
+        real,         allocatable          :: w(:)
     end function hannw
 
     module subroutine apply_bfac( self, b )
@@ -1357,11 +1357,11 @@ interface
     end subroutine apply_filter_serial
 
     module subroutine NLmean2D( self, msk, sdev_noise, patch_size, search_radius, gaussian_patch )
-        class(image),   intent(inout)        :: self
-        real,           optional, intent(in) :: msk
-        real,           optional, intent(in) :: sdev_noise
-        integer,        optional, intent(in) :: patch_size, search_radius
-        logical,        optional, intent(in) :: gaussian_patch
+        class(image), intent(inout)        :: self
+        real,         optional, intent(in) :: msk
+        real,         optional, intent(in) :: sdev_noise
+        integer,      optional, intent(in) :: patch_size, search_radius
+        logical,      optional, intent(in) :: gaussian_patch
     end subroutine NLmean2D
 
     module subroutine NLmean2D_eo( even, odd, avg )
@@ -1369,9 +1369,9 @@ interface
     end subroutine NLmean2D_eo
 
     module subroutine NLmean3D( self, msk, sdev_noise )
-        class(image),   intent(inout)        :: self
-        real,           optional, intent(in) :: msk
-        real,           optional, intent(in) :: sdev_noise
+        class(image), intent(inout)        :: self
+        real,         optional, intent(in) :: msk
+        real,         optional, intent(in) :: sdev_noise
     end subroutine NLmean3D
 
     module subroutine NLmean3D_eo( even, odd, avg )
@@ -1379,9 +1379,9 @@ interface
     end subroutine NLmean3D_eo
 
     module subroutine ICM2D( self, lambda, verbose )
-        class(image),      intent(inout)        :: self
-        real,              intent(in)           :: lambda
-        logical,           optional, intent(in) :: verbose
+        class(image), intent(inout)        :: self
+        real,         intent(in)           :: lambda
+        logical,      optional, intent(in) :: verbose
     end subroutine ICM2D
 
     module subroutine GLCM( self, nquanta, pmat )
@@ -1417,10 +1417,10 @@ interface
     end subroutine ccf_into
 
     module subroutine spectrum( self, which, spec, norm )
-        class(image),      intent(inout)              :: self
-        character(len=*),  intent(in)                 :: which
-        real,              allocatable, intent(inout) :: spec(:)
-        logical,           optional, intent(in)       :: norm
+        class(image),     intent(inout)              :: self
+        character(len=*), intent(in)                 :: which
+        real,             allocatable, intent(inout) :: spec(:)
+        logical,          optional, intent(in)       :: norm
     end subroutine spectrum
 
     module subroutine power_spectrum( self, spec )
@@ -1437,7 +1437,7 @@ interface
     module function guinier( self, verbose ) result( plot )
         class(image), intent(inout) :: self
         logical,      intent(in)    :: verbose
-        real, allocatable :: plot(:,:)
+        real,         allocatable   :: plot(:,:)
     end function guinier
 
     module subroutine fsc( self1, self2, corrs )
@@ -1461,8 +1461,8 @@ interface
     end subroutine fsvar
 
     module function get_res( self ) result( res )
-        class(image), intent(in) :: self
-        real, allocatable        :: res(:)
+        class(image), intent(in)  :: self
+        real,         allocatable :: res(:)
     end function get_res
 
     module subroutine frc_pspec( self1, self2, corrs )
@@ -1480,20 +1480,20 @@ interface
     end subroutine resmsk
 
     module subroutine img2spec( self, speckind, lp_backgr_subtr, img_out, postproc )
-        class(image),      intent(inout)        :: self
-        character(len=*),  intent(in)           :: speckind
-        real,              intent(in)           :: lp_backgr_subtr
-        type(image),       intent(inout)        :: img_out
-        logical,           optional, intent(in) :: postproc
+        class(image),     intent(inout)        :: self
+        character(len=*), intent(in)           :: speckind
+        real,             intent(in)           :: lp_backgr_subtr
+        type(image),      intent(inout)        :: img_out
+        logical,          optional, intent(in) :: postproc
     end subroutine img2spec
 
     module subroutine mic2spec( self, box, speckind, lp_backgr_subtr, img_out, postproc )
-        class(image),      intent(inout)        :: self
-        integer,           intent(in)           :: box
-        character(len=*),  intent(in)           :: speckind
-        real,              intent(in)           :: lp_backgr_subtr
-        type(image),       intent(inout)        :: img_out
-        logical,           optional, intent(in) :: postproc
+        class(image),     intent(inout)        :: self
+        integer,          intent(in)           :: box
+        character(len=*), intent(in)           :: speckind
+        real,             intent(in)           :: lp_backgr_subtr
+        type(image),      intent(inout)        :: img_out
+        logical,          optional, intent(in) :: postproc
     end subroutine mic2spec
 
     module subroutine dampen_pspec_central_cross( self )
@@ -1510,16 +1510,16 @@ interface
     end function get_sum_int
 
     module function minmax( self, radius )result( mm )
-        class(image),   intent(in)           :: self
-        real,           optional, intent(in) :: radius
-        real    :: mm(2)
+        class(image), intent(in)           :: self
+        real,         optional, intent(in) :: radius
+        real :: mm(2)
     end function minmax
 
     module subroutine loc_sdev( self, winsz, sdevimg, asdev )
-        class(image),   intent(in)              :: self
-        integer,        intent(in)              :: winsz
-        class(image),   intent(inout)           :: sdevimg
-        real,           optional, intent(inout) :: asdev
+        class(image), intent(in)              :: self
+        integer,      intent(in)              :: winsz
+        class(image), intent(inout)           :: sdevimg
+        real,         optional, intent(inout) :: asdev
     end subroutine loc_sdev
 
     module function avg_loc_sdev( self, winsz ) result( asdev )
@@ -1529,15 +1529,15 @@ interface
     end function avg_loc_sdev
 
     module subroutine loc_var( self, varimg, avar )
-        class(image),   intent(in)              :: self
-        class(image),   intent(inout)           :: varimg
-        real,           optional, intent(inout) :: avar
+        class(image), intent(in)              :: self
+        class(image), intent(inout)           :: varimg
+        real,         optional, intent(inout) :: avar
     end subroutine loc_var
 
     module subroutine loc_var3D( self, varimg, avar )
-        class(image),   intent(in)              :: self
-        class(image),   intent(inout)           :: varimg
-        real,           optional, intent(inout) :: avar
+        class(image), intent(in)              :: self
+        class(image), intent(inout)           :: varimg
+        real,         optional, intent(inout) :: avar
     end subroutine loc_var3D
 
     module subroutine loc_var_masked( self, bin_mask, hwin, var_fg, var_bg )
@@ -1548,58 +1548,58 @@ interface
     end subroutine loc_var_masked
 
     module subroutine rmsd( self, dev, mean )
-        class(image),   intent(inout)         :: self
-        real,           intent(out)           :: dev
-        real,           optional, intent(out) :: mean
+        class(image), intent(inout)         :: self
+        real,         intent(out)           :: dev
+        real,         optional, intent(out) :: mean
     end subroutine rmsd
 
     module subroutine stats_region( self, which, ave, sdev, maxv, minv, msk, med, errout )
-        class(image),      intent(inout)         :: self
-        character(len=*),  intent(in)            :: which
-        real,              intent(out)           :: ave, sdev, maxv, minv
-        real,              optional, intent(in)  :: msk
-        real,              optional, intent(out) :: med
-        logical,           optional, intent(out) :: errout
+        class(image),     intent(inout)         :: self
+        character(len=*), intent(in)            :: which
+        real,             intent(out)           :: ave, sdev, maxv, minv
+        real,             optional, intent(in)  :: msk
+        real,             optional, intent(out) :: med
+        logical,          optional, intent(out) :: errout
     end subroutine stats_region
 
     module subroutine stats_mskimg( self, ave, sdev, maxv, minv, mskimg, med, errout )
-        class(image),           intent(inout)         :: self
-        real,                   intent(out)           :: ave, sdev, maxv, minv
-        class(image),           optional, intent(in)  :: mskimg
-        real,                   optional, intent(out) :: med
-        logical,                optional, intent(out) :: errout
+        class(image), intent(inout)         :: self
+        real,         intent(out)           :: ave, sdev, maxv, minv
+        class(image), optional, intent(in)  :: mskimg
+        real,         optional, intent(out) :: med
+        logical,      optional, intent(out) :: errout
     end subroutine stats_mskimg
 
     module function variance( self ) result( var )
         class(image), intent(in) :: self
-        real    :: ave, var, ep, rmat_subtr_avg(self%ldim(1),self%ldim(2),self%ldim(3))
+        real :: ave, var, ep, rmat_subtr_avg(self%ldim(1),self%ldim(2),self%ldim(3))
     end function variance
 
     module real function skew( self, mask )
-        class(image),      intent(in)           :: self
-        logical,           optional, intent(in) :: mask(self%ldim(1),self%ldim(2))
+        class(image), intent(in)           :: self
+        logical,      optional, intent(in) :: mask(self%ldim(1),self%ldim(2))
     end function skew
 
     module real function kurt( self, mask )
-        class(image),      intent(in)           :: self
-        logical,           optional, intent(in) :: mask(self%ldim(1),self%ldim(2))
+        class(image), intent(in)           :: self
+        logical,      optional, intent(in) :: mask(self%ldim(1),self%ldim(2))
     end function kurt
 
     module real function snr( self )
-        class(image), intent(in)  :: self
+        class(image), intent(in) :: self
     end function snr
 
     module real function center_edge_snr( self, mskrad )
-        class(image), intent(inout)         :: self
-        real,         optional,  intent(in) :: mskrad
+        class(image), intent(inout)        :: self
+        real,         optional, intent(in) :: mskrad
     end function center_edge_snr
 
     module real function presence( self )
-        class(image), intent(in)  :: self
+        class(image), intent(in) :: self
     end function presence
 
     module real function contrast( self )
-        class(image), intent(in)  :: self
+        class(image), intent(in) :: self
     end function contrast
 
     module function noisesdev( self, msk ) result( sdev )
@@ -1629,9 +1629,9 @@ interface
     end subroutine cure
 
     module function dead_hot_positions( self, frac ) result( pos )
-        class(image), intent(in) :: self
-        real,         intent(in) :: frac
-        logical, allocatable     :: pos(:,:)
+        class(image), intent(in)  :: self
+        real,         intent(in)  :: frac
+        logical,      allocatable :: pos(:,:)
     end function dead_hot_positions
 
     module subroutine add_zero2mask( self, mask )
@@ -1642,9 +1642,9 @@ interface
     !--- Gradients / geometry ---!
 
     module subroutine calc_gradient(self, grad, Dc, Dr)
-        class(image),   intent(inout)         :: self
-        real,           intent(out)           :: grad(self%ldim(1), self%ldim(2), self%ldim(3)) ! gradient matrix
-        real,           optional, intent(out) :: Dc(self%ldim(1), self%ldim(2), self%ldim(3)), Dr(self%ldim(1), self%ldim(2), self%ldim(3)) ! derivates column and row matrices
+        class(image), intent(inout)         :: self
+        real,         intent(out)           :: grad(self%ldim(1), self%ldim(2), self%ldim(3))                                             ! gradient matrix
+        real,         optional, intent(out) :: Dc(self%ldim(1), self%ldim(2), self%ldim(3)), Dr(self%ldim(1), self%ldim(2), self%ldim(3)) ! derivates column and row matrices
     end subroutine calc_gradient
 
     module subroutine gradients_magnitude( self, self_out )
@@ -1653,11 +1653,11 @@ interface
     end subroutine gradients_magnitude
 
     module subroutine gradient(self, Dc, Dr, Dz, grad)
-        class(image),   intent(inout) :: self
+        class(image), intent(inout) :: self
         real, optional, intent(out)   :: Dc(self%ldim(1), self%ldim(2), self%ldim(3)), & ! derivates column matrix
                                          Dr(self%ldim(1), self%ldim(2), self%ldim(3)), & ! derivates row matrix
                                          Dz(self%ldim(1), self%ldim(2), self%ldim(3))    ! derivates z matrix
-        real, optional, intent(out)   :: grad(self%ldim(1), self%ldim(2), self%ldim(3))  ! gradient matrix
+        real, optional, intent(out) :: grad(self%ldim(1), self%ldim(2), self%ldim(3)) ! gradient matrix
     end subroutine gradient
 
     module subroutine calc_ice_score( self, score )
@@ -1677,9 +1677,9 @@ interface
     module subroutine calc_3D_shape_descriptors( self, radius, eccentricity, anisotropy, asphericity, acylindricity, rg_sq )
         class(image), intent(in)  :: self
         real,         intent(in)  :: radius
-        real,         intent(out) :: eccentricity, anisotropy      ! dimensionless
-        real,         intent(out) :: asphericity, acylindricity    ! dimensionless, normalized by rg_sq
-        real,         intent(out) :: rg_sq                         ! voxel squared
+        real,         intent(out) :: eccentricity, anisotropy   ! dimensionless
+        real,         intent(out) :: asphericity, acylindricity ! dimensionless, normalized by rg_sq
+        real,         intent(out) :: rg_sq                      ! voxel squared
     end subroutine calc_3D_shape_descriptors
 
     !--- Physical coords helpers ---!
@@ -1688,45 +1688,45 @@ interface
         class(image), intent(in)           :: self
         integer,      intent(in)           :: mode
         real,         intent(in), optional :: lp_dyn
-        integer                    :: lims(3,2)
+        integer :: lims(3,2)
     end function loop_lims
 
     module pure function comp_addr_phys1(self,logi) result(phys)
         class(image), intent(in) :: self
         integer,      intent(in) :: logi(3) !<  Logical address
-        integer                  :: phys(3) !<  Physical address
+        integer :: phys(3) !<  Physical address
     end function comp_addr_phys1
 
     module pure function comp_addr_phys2(self,h,k,m) result(phys)
         class(image), intent(in) :: self
-        integer,      intent(in) :: h,k,m   !<  Logical address
-        integer                  :: phys(3) !<  Physical address
+        integer,      intent(in) :: h,k,m !<  Logical address
+        integer :: phys(3) !<  Physical address
     end function comp_addr_phys2
 
     module pure function comp_addr_phys3(self,h,k) result(phys)
         class(image), intent(in) :: self
-        integer,      intent(in) :: h,k     !<  Logical address
-        integer                  :: phys(2) !<  Physical address
+        integer,      intent(in) :: h,k !<  Logical address
+        integer :: phys(2) !<  Physical address
     end function comp_addr_phys3
 
     module pure function comp_addr_logi(self,i,j,k) result(logi)
         class(image), intent(in) :: self
-        integer,      intent(in) :: i,j,k   !<  Physical address
-        integer                  :: logi(3) !<  Logical address
+        integer,      intent(in) :: i,j,k !<  Physical address
+        integer :: logi(3) !<  Logical address
     end function comp_addr_logi
 
     !--- Correlation / distances ---!
 
     module function corr( self1, self2, lp_dyn, hp_dyn ) result( r )
-        class(image),   intent(inout)        :: self1, self2
-        real,           optional, intent(in) :: lp_dyn, hp_dyn
+        class(image), intent(inout)        :: self1, self2
+        real,         optional, intent(in) :: lp_dyn, hp_dyn
         real :: r
     end function corr
 
     module function corr_shifted( self_ref, self_ptcl, shvec, lp_dyn, hp_dyn ) result( r )
-        class(image),   intent(inout)        :: self_ref, self_ptcl
-        real,           intent(in)           :: shvec(3)
-        real,           optional, intent(in) :: lp_dyn, hp_dyn
+        class(image), intent(inout)        :: self_ref, self_ptcl
+        real,         intent(in)           :: shvec(3)
+        real,         optional, intent(in) :: lp_dyn, hp_dyn
         real :: r
     end function corr_shifted
 
@@ -1742,22 +1742,22 @@ interface
     end function real_corr_masked
 
     module subroutine phase_corr(self1, self2, pc, lp )
-        class(image),      intent(inout) :: self1, self2, pc
-        real,              intent(in)    :: lp
+        class(image), intent(inout) :: self1, self2, pc
+        real,         intent(in)    :: lp
     end subroutine phase_corr
 
     module subroutine fcorr_shift( self1, self2, trs, shift, peak_interp )
-        class(image),      intent(inout)        :: self1, self2
-        real,              intent(in)           :: trs
-        real,              intent(inout)        :: shift(2)
-        logical,           optional, intent(in) :: peak_interp
+        class(image), intent(inout)        :: self1, self2
+        real,         intent(in)           :: trs
+        real,         intent(inout)        :: shift(2)
+        logical,      optional, intent(in) :: peak_interp
     end subroutine fcorr_shift
 
     module subroutine fcorr_shift3D( self1, self2, trs, shift, peak_interp )
-        class(image),      intent(inout)        :: self1, self2
-        real,              intent(in)           :: trs
-        real,              intent(inout)        :: shift(3)
-        logical,           optional, intent(in) :: peak_interp
+        class(image), intent(inout)        :: self1, self2
+        real,         intent(in)           :: trs
+        real,         intent(inout)        :: shift(3)
+        logical,      optional, intent(in) :: peak_interp
     end subroutine fcorr_shift3D
 
     module subroutine prenorm4real_corr_sxx( self, sxx )
@@ -1806,20 +1806,20 @@ interface
     end function sqeuclid
 
     module real function nu_objective_noise_scale( even_raw, odd_raw, l_mask )
-        class(image),  intent(in) :: even_raw, odd_raw
-        logical,       intent(in) :: l_mask(even_raw%ldim(1),even_raw%ldim(2),even_raw%ldim(3))
+        class(image), intent(in) :: even_raw, odd_raw
+        logical,      intent(in) :: l_mask(even_raw%ldim(1),even_raw%ldim(2),even_raw%ldim(3))
     end function nu_objective_noise_scale
 
     module subroutine nu_objective( even_raw, even_filt, odd_raw, odd_filt, diff, l_mask, noise_scale )
-        class(image),  intent(in)  :: even_raw, even_filt, odd_raw, odd_filt
-        real,          intent(out) :: diff(even_raw%ldim(1),even_raw%ldim(2),even_raw%ldim(3))
-        logical,       intent(in)  :: l_mask(even_raw%ldim(1),even_raw%ldim(2),even_raw%ldim(3))
-        real,          intent(in)  :: noise_scale
+        class(image), intent(in)  :: even_raw, even_filt, odd_raw, odd_filt
+        real,         intent(out) :: diff(even_raw%ldim(1),even_raw%ldim(2),even_raw%ldim(3))
+        logical,      intent(in)  :: l_mask(even_raw%ldim(1),even_raw%ldim(2),even_raw%ldim(3))
+        real,         intent(in)  :: noise_scale
     end subroutine nu_objective
 
     module function euclid_norm( self1, self2 ) result( r )
         class(image), intent(in) :: self1, self2
-        real :: r 
+        real :: r
     end function euclid_norm
 
     module real function weighted_sqsum( self, weights )
@@ -1886,7 +1886,7 @@ interface
         class(image), intent(in)           :: self
         real,         intent(in)           :: logi(3)
         integer,      intent(in), optional :: ldim
-        real                          :: arg(3)
+        real :: arg(3)
     end function gen_argtransf_comp
 
     ! ===== visualization procedure interfaces =====
@@ -1900,20 +1900,20 @@ interface
     end subroutine print_rmat
 
     module subroutine vis( self, sect, geomorsphr )
-        class(image),      intent(in)           :: self
-        integer,           optional, intent(in) :: sect
-        logical,           optional, intent(in) :: geomorsphr !< geometrical or spherical complex format
+        class(image), intent(in)           :: self
+        integer,      optional, intent(in) :: sect
+        logical,      optional, intent(in) :: geomorsphr !< geometrical or spherical complex format
     end subroutine vis
 
     module subroutine before_after( left, right, ba, mask )
-        class(image),      intent(in)           :: left, right
-        type(image),       intent(inout)        :: ba
-        logical,           optional, intent(in) :: mask(left%ldim(1),left%ldim(2),left%ldim(3))
+        class(image), intent(in)           :: left, right
+        type(image),  intent(inout)        :: ba
+        logical,      optional, intent(in) :: mask(left%ldim(1),left%ldim(2),left%ldim(3))
     end subroutine before_after
 
     module subroutine scale_pspec4viz( self, rsmpd4viz )
-        class(image),   intent(inout)        :: self
-        real,           optional, intent(in) :: rsmpd4viz
+        class(image), intent(inout)        :: self
+        real,         optional, intent(in) :: rsmpd4viz
     end subroutine scale_pspec4viz
 
     module subroutine generate_orthogonal_reprojs( self, reprojs )
@@ -1944,9 +1944,9 @@ interface
     end function nbackground
 
     module subroutine binarize_thres( self_in, thres, self_out )
-        class(image),           intent(inout)           :: self_in
-        real,                   intent(in)              :: thres
-        class(image),           optional, intent(inout) :: self_out
+        class(image), intent(inout)           :: self_in
+        real,         intent(in)              :: thres
+        class(image), optional, intent(inout) :: self_out
     end subroutine binarize_thres
 
     module subroutine binarize_npix( self, npix )
@@ -1961,8 +1961,8 @@ interface
     end subroutine binarize_thres_mask
 
     module subroutine cendist( self, c_point )
-        class(image),   intent(inout)        :: self
-        real,           optional, intent(in) :: c_point(3)
+        class(image), intent(inout)        :: self
+        real,         optional, intent(in) :: c_point(3)
     end subroutine cendist
 
     module subroutine distance_transform( self )
@@ -2008,8 +2008,8 @@ interface
     end subroutine calc_bin_thres
 
     module subroutine memoize_mask_coords( self, box )
-        class(image),      intent(in)           :: self
-        integer,           optional, intent(in) :: box
+        class(image), intent(in)           :: self
+        integer,      optional, intent(in) :: box
     end subroutine memoize_mask_coords
 
     module subroutine memoize_powspec_coords( self, mskrad )
@@ -2018,32 +2018,32 @@ interface
     end subroutine memoize_powspec_coords
 
     module subroutine mask2D_soft(self, mskrad, backgr)
-        class(image),     intent(inout)          :: self
-        real,             intent(in)             :: mskrad
-        real,             optional,   intent(in) :: backgr
+        class(image), intent(inout)        :: self
+        real,         intent(in)           :: mskrad
+        real,         optional, intent(in) :: backgr
     end subroutine mask2D_soft
 
     module subroutine mask2D_softavg(self, mskrad, backgr)
-        class(image),     intent(inout)          :: self
-        real,             intent(in)             :: mskrad
-        real,             optional,   intent(in) :: backgr
+        class(image), intent(inout)        :: self
+        real,         intent(in)           :: mskrad
+        real,         optional, intent(in) :: backgr
     end subroutine mask2D_softavg
 
     module subroutine mask2D_hard(self, mskrad)
-        class(image),     intent(inout) :: self
-        real,             intent(in)    :: mskrad
+        class(image), intent(inout) :: self
+        real,         intent(in)    :: mskrad
     end subroutine mask2D_hard
 
     module subroutine mask3D_soft(self, mskrad, backgr)
-        class(image),     intent(inout)          :: self
-        real,             intent(in)             :: mskrad
-        real,             optional,   intent(in) :: backgr
+        class(image), intent(inout)        :: self
+        real,         intent(in)           :: mskrad
+        real,         optional, intent(in) :: backgr
     end subroutine mask3D_soft
 
     module subroutine mask3D_softavg(self, mskrad, backgr)
-        class(image),     intent(inout)          :: self
-        real,             intent(in)             :: mskrad
-        real,             optional,   intent(in) :: backgr
+        class(image), intent(inout)        :: self
+        real,         intent(in)           :: mskrad
+        real,         optional, intent(in) :: backgr
     end subroutine mask3D_softavg
 
     module subroutine mask3D_hard(self, mskrad)
@@ -2075,14 +2075,14 @@ interface
     ! ===== image CTF procedure interfaces =====
 
     module subroutine apply_ctf_wpad( self, tfun, dfx, mode, phshift, dfy, angast, bfac )
-        class(image),     intent(inout)          :: self    !< instance
-        class(ctf),       intent(inout)          :: tfun    !< CTF object
-        real,             intent(in)             :: dfx     !< defocus x-axis
-        character(len=*), intent(in)             :: mode    !< abs, ctf, flip, flipneg, neg, square
-        real,             intent(in)             :: phshift !< additive phase shift (radians)
-        real,             optional,   intent(in) :: dfy     !< defocus y-axis
-        real,             optional,   intent(in) :: angast  !< angle of astigmatism
-        real,             optional,   intent(in) :: bfac    !< bfactor
+        class(image),     intent(inout)        :: self    !< instance
+        class(ctf),       intent(inout)        :: tfun    !< CTF object
+        real,             intent(in)           :: dfx     !< defocus x-axis
+        character(len=*), intent(in)           :: mode    !< abs, ctf, flip, flipneg, neg, square
+        real,             intent(in)           :: phshift !< additive phase shift (radians)
+        real,             optional, intent(in) :: dfy     !< defocus y-axis
+        real,             optional, intent(in) :: angast  !< angle of astigmatism
+        real,             optional, intent(in) :: bfac    !< bfactor
     end subroutine apply_ctf_wpad
 
     module subroutine apply_ctf( self, tfun, mode, ctfparms )
@@ -2093,19 +2093,19 @@ interface
     end subroutine apply_ctf
 
     module subroutine apply_ctf_wiener( self, tfun, ctfparms, wiener_const, noise_to_signal )
-        class(image),     intent(inout)          :: self
-        class(ctf),       intent(inout)          :: tfun
-        type(ctfparams),  intent(in)             :: ctfparms
-        real,             intent(in)             :: wiener_const
-        real,             optional,   intent(in) :: noise_to_signal(:)
+        class(image),    intent(inout)        :: self
+        class(ctf),      intent(inout)        :: tfun
+        type(ctfparams), intent(in)           :: ctfparms
+        real,            intent(in)           :: wiener_const
+        real,            optional, intent(in) :: noise_to_signal(:)
     end subroutine apply_ctf_wiener
 
     module subroutine apply_ctf_wiener_wpad( self, tfun, ctfparms, wiener_const, noise_to_signal )
-        class(image),     intent(inout)          :: self
-        class(ctf),       intent(inout)          :: tfun
-        type(ctfparams),  intent(in)             :: ctfparms
-        real,             intent(in)             :: wiener_const
-        real,             optional,   intent(in) :: noise_to_signal(:)
+        class(image),    intent(inout)        :: self
+        class(ctf),      intent(inout)        :: tfun
+        type(ctfparams), intent(in)           :: ctfparms
+        real,            intent(in)           :: wiener_const
+        real,            optional, intent(in) :: noise_to_signal(:)
     end subroutine apply_ctf_wiener_wpad
 
     module subroutine gen_fplane4rec( self, smpd_crop, ctfparms, shift, fplane, grid, half, &
@@ -2158,8 +2158,8 @@ interface
     !--- Noise ---!
 
     module subroutine ran( self, b )
-        class(image),   intent(inout)        :: self
-        real,           optional, intent(in) :: b
+        class(image), intent(inout)        :: self
+        real,         optional, intent(in) :: b
     end subroutine ran
 
     module subroutine gauran( self, mean, sdev )
@@ -2197,9 +2197,9 @@ interface
     end subroutine subtr_backgr_ramp
 
     module subroutine subtract_background( self, freq, mode )
-        class(image),               intent(inout)        :: self
-        real,                       intent(in)           :: freq
-        character(len=*),           optional, intent(in) :: mode
+        class(image),     intent(inout)        :: self
+        real,             intent(in)           :: freq
+        character(len=*), optional, intent(in) :: mode
     end subroutine subtract_background
 
     module subroutine upsample_square_background( self, ldim )
@@ -2313,25 +2313,25 @@ interface
     ! ===== polarization procedure interfaces =====
 
     module subroutine memoize4polarize( self, pdim )
-        class(image),           intent(in)    :: self         !< instance
-        integer,                intent(in)    :: pdim(3)      !< pftsz,kfrom,kto
+        class(image), intent(in) :: self    !< instance
+        integer,      intent(in) :: pdim(3) !< pftsz,kfrom,kto
     end subroutine memoize4polarize
 
      module subroutine memoize4polarize_oversamp( self, pdim )
-        class(image),           intent(in)    :: self         !< instance
-        integer,                intent(in)    :: pdim(3)      !< pftsz,kfrom,kto
+        class(image), intent(in) :: self    !< instance
+        integer,      intent(in) :: pdim(3) !< pftsz,kfrom,kto
     end subroutine memoize4polarize_oversamp
 
     module subroutine polarize( self, pdim, pft )
-        class(image),      intent(in)    :: self                         !< image instance to polarize
-        integer,           intent(in)    :: pdim(3)                      !< pftsz,kfrom,kto: must be the memoised geometry
-        complex,           intent(inout) :: pft(pdim(1),pdim(2):pdim(3)) !< polarft to be filled
+        class(image), intent(in)    :: self                         !< image instance to polarize
+        integer,      intent(in)    :: pdim(3)                      !< pftsz,kfrom,kto: must be the memoised geometry
+        complex,      intent(inout) :: pft(pdim(1),pdim(2):pdim(3)) !< polarft to be filled
     end subroutine polarize
 
     module subroutine polarize_oversamp( self, pdim, pft )
-        class(image),      intent(in)    :: self                         !< padded image instance to polarize
-        integer,           intent(in)    :: pdim(3)                      !< pftsz,kfrom,kto: must be the memoised geometry
-        complex,           intent(inout) :: pft(pdim(1),pdim(2):pdim(3)) !< polarft (original image dims)
+        class(image), intent(in)    :: self                         !< padded image instance to polarize
+        integer,      intent(in)    :: pdim(3)                      !< pftsz,kfrom,kto: must be the memoised geometry
+        complex,      intent(inout) :: pft(pdim(1),pdim(2):pdim(3)) !< polarft (original image dims)
     end subroutine polarize_oversamp
 
     ! ===== geometric procedure interfaces =====
@@ -2339,10 +2339,10 @@ interface
     !--- windowing ---!
 
     module subroutine window( self_in, coord, box, self_out, noutside )
-        class(image),      intent(in)              :: self_in
-        integer,           intent(in)              :: coord(2), box
-        class(image),      intent(inout)           :: self_out
-        integer,           optional, intent(inout) :: noutside
+        class(image), intent(in)              :: self_in
+        integer,      intent(in)              :: coord(2), box
+        class(image), intent(inout)           :: self_out
+        integer,      optional, intent(inout) :: noutside
     end subroutine window
 
     module subroutine window_slim( self_in, coord, box, self_out, outside )
@@ -2353,16 +2353,16 @@ interface
     end subroutine window_slim
 
     module subroutine add_window( self, imgwin, coord, offset )
-        class(image),      intent(inout)        :: self
-        class(image),      intent(in)           :: imgwin
-        integer,           intent(in)           :: coord(2)
-        integer,           optional, intent(in) :: offset
+        class(image), intent(inout)        :: self
+        class(image), intent(in)           :: imgwin
+        integer,      intent(in)           :: coord(2)
+        integer,      optional, intent(in) :: offset
     end subroutine add_window
 
     module function win2arr( self, i, j, k, winsz ) result( pixels )
         class(image), intent(inout) :: self
         integer,      intent(in)    :: i, j, k, winsz
-        real, allocatable :: pixels(:)
+        real,         allocatable   :: pixels(:)
     end function win2arr
 
     module subroutine win2arr_rad( self, i, j, k, winsz, npix_in, maxrad, npix_out, pixels )
@@ -2398,30 +2398,30 @@ interface
     end subroutine gauimg_offset
 
     module subroutine gauimg2D( self, xsigma, ysigma, cutoff )
-        class(image),   intent(inout)        :: self
-        real,           intent(in)           :: xsigma, ysigma
-        real,           optional, intent(in) :: cutoff
+        class(image), intent(inout)        :: self
+        real,         intent(in)           :: xsigma, ysigma
+        real,         optional, intent(in) :: cutoff
     end subroutine gauimg2D
 
     module subroutine gauimg3D( self, xsigma, ysigma, zsigma, cutoff )
-        class(image),   intent(inout)        :: self
-        real,           intent(in)           :: xsigma, ysigma, zsigma
-        real,           optional, intent(in) :: cutoff
+        class(image), intent(inout)        :: self
+        real,         intent(in)           :: xsigma, ysigma, zsigma
+        real,         optional, intent(in) :: cutoff
     end subroutine gauimg3D
     
     !--- pad/clip/crop ---!
 
     module subroutine pad( self_in, self_out, backgr, antialiasing )
-        class(image),      intent(inout)        :: self_in, self_out
-        real,              optional, intent(in) :: backgr
-        logical,           optional, intent(in) :: antialiasing
+        class(image), intent(inout)        :: self_in, self_out
+        real,         optional, intent(in) :: backgr
+        logical,      optional, intent(in) :: antialiasing
     end subroutine pad
 
     module subroutine pad_inplace( self, ldim, backgr, antialiasing )
-        class(image),      intent(inout)        :: self
-        integer,           intent(in)           :: ldim(3)
-        real,              optional, intent(in) :: backgr
-        logical,           optional, intent(in) :: antialiasing
+        class(image), intent(inout)        :: self
+        integer,      intent(in)           :: ldim(3)
+        real,         optional, intent(in) :: backgr
+        logical,      optional, intent(in) :: antialiasing
     end subroutine pad_inplace
 
     module subroutine pad_mirr_into( self_in, self_out )
@@ -2450,10 +2450,10 @@ interface
     end subroutine clip_inplace
 
     module subroutine read_and_crop( self, volfname, smpd, box_crop, smpd_crop )
-        class(image),   intent(inout) :: self
-        class(string),  intent(in)    :: volfname
-        integer,        intent(in)    :: box_crop
-        real,           intent(in)    :: smpd, smpd_crop
+        class(image),  intent(inout) :: self
+        class(string), intent(in)    :: volfname
+        integer,       intent(in)    :: box_crop
+        real,          intent(in)    :: smpd, smpd_crop
     end subroutine read_and_crop
 
     !--- flip/mirror/rotate/shift ---!
@@ -2464,37 +2464,37 @@ interface
     end subroutine flip
 
     module subroutine mirror( self, md, fourier )
-        class(image),      intent(inout)        :: self
-        character(len=*),  intent(in)           :: md
-        logical,           optional, intent(in) :: fourier
+        class(image),     intent(inout)        :: self
+        character(len=*), intent(in)           :: md
+        logical,          optional, intent(in) :: fourier
     end subroutine mirror
 
     module function calc_shiftcen( self, lp, msk, hp ) result( xyz )
-        class(image),   intent(inout)        :: self
-        real,           intent(in)           :: lp
-        real,           optional, intent(in) :: msk, hp
+        class(image), intent(inout)        :: self
+        real,         intent(in)           :: lp
+        real,         optional, intent(in) :: msk, hp
         real :: xyz(3)
     end function calc_shiftcen
 
     module function calc_shiftcen_serial( self, lp, msk, hp ) result( xyz )
-        class(image),   intent(inout)        :: self
-        real,           intent(in)           :: lp
-        real,           intent(in)           :: msk
-        real,           optional, intent(in) :: hp
+        class(image), intent(inout)        :: self
+        real,         intent(in)           :: lp
+        real,         intent(in)           :: msk
+        real,         optional, intent(in) :: hp
         real :: xyz(3)
     end function calc_shiftcen_serial
 
     module subroutine roavg( self, angstep, avg, ang_stop )
-        class(image),      intent(inout)        :: self
-        integer,           intent(in)           :: angstep
-        class(image),      intent(inout)        :: avg
-        integer,           optional, intent(in) :: ang_stop
+        class(image), intent(inout)        :: self
+        integer,      intent(in)           :: angstep
+        class(image), intent(inout)        :: avg
+        integer,      optional, intent(in) :: ang_stop
     end subroutine roavg
 
     module subroutine rtsq( self_in, ang, shxi, shyi, self_out )
-        class(image),           intent(inout)           :: self_in
-        real,                   intent(in)              :: ang,shxi,shyi
-        class(image),           optional, intent(inout) :: self_out
+        class(image), intent(inout)           :: self_in
+        real,         intent(in)              :: ang,shxi,shyi
+        class(image), optional, intent(inout) :: self_out
     end subroutine rtsq
 
     module subroutine rtsq_serial( self_in, ang, shxi, shyi, rmat_out )
@@ -2528,33 +2528,33 @@ interface
     end subroutine shift2Dserial_into
 
     module subroutine masscen( self, xyz, mask_in )
-        class(image),      intent(inout)        :: self
-        real,              intent(out)          :: xyz(3)
-        logical,           optional, intent(in) :: mask_in(:,:,:)
+        class(image), intent(inout)        :: self
+        real,         intent(out)          :: xyz(3)
+        logical,      optional, intent(in) :: mask_in(:,:,:)
     end subroutine masscen
 
     module subroutine warp_frames_and_sum( self, interp_fixed_frame, fixed_frame, fromtof,&
                                         &frames, weights, poly_coeffs_dim, poly_coeffs )
-        class(image),  intent(inout) :: self
-        integer,       intent(in)    :: interp_fixed_frame, fixed_frame
-        integer,       intent(in)    :: fromtof(2)
-        type(image),   intent(in)    :: frames(fromtof(1):fromtof(2))
-        real,          intent(in)    :: weights(fromtof(1):fromtof(2))
-        integer,       intent(in)    :: poly_coeffs_dim
-        real(dp),      intent(in)    :: poly_coeffs(poly_coeffs_dim,2)
+        class(image), intent(inout) :: self
+        integer,      intent(in)    :: interp_fixed_frame, fixed_frame
+        integer,      intent(in)    :: fromtof(2)
+        type(image),  intent(in)    :: frames(fromtof(1):fromtof(2))
+        real,         intent(in)    :: weights(fromtof(1):fromtof(2))
+        integer,      intent(in)    :: poly_coeffs_dim
+        real(dp),     intent(in)    :: poly_coeffs(poly_coeffs_dim,2)
     end subroutine warp_frames_and_sum
 
     ! ===== normalization procedure interfaces =====
 
     module subroutine scale_pixels(self, new_range, ssc, oold_range)
-        class(image),   intent(inout)         :: self
-        real,           intent(in)            :: new_range(2)
-        real,           optional, intent(out) :: oold_range(2), ssc
+        class(image), intent(inout)         :: self
+        real,         intent(in)            :: new_range(2)
+        real,         optional, intent(out) :: oold_range(2), ssc
     end subroutine scale_pixels
 
     module subroutine norm( self, a_s )
-        class(image),   intent(inout)        :: self
-        real,           optional, intent(in) :: a_s(2)
+        class(image), intent(inout)        :: self
+        real,         optional, intent(in) :: a_s(2)
     end subroutine norm
 
     module subroutine norm_minmax( self  )
@@ -2562,9 +2562,9 @@ interface
     end subroutine norm_minmax
 
     module subroutine norm4viz( self, brightness, maxmin)
-        class(image),      intent(inout)        :: self
-        real,              optional, intent(in) :: brightness
-        logical,           optional, intent(in) :: maxmin
+        class(image), intent(inout)        :: self
+        real,         optional, intent(in) :: brightness
+        logical,      optional, intent(in) :: maxmin
     end subroutine norm4viz
 
     module subroutine norm_ext( self, avg, sdev )
@@ -2579,16 +2579,16 @@ interface
     end subroutine norm_noise
 
     module subroutine norm_within( self, mask )
-        class(image),      intent(inout) :: self
-        logical,           intent(in)    :: mask(self%ldim(1),self%ldim(2),self%ldim(3))    ! foreground must be true
+        class(image), intent(inout) :: self
+        logical,      intent(in)    :: mask(self%ldim(1),self%ldim(2),self%ldim(3)) ! foreground must be true
     end subroutine norm_within
 
     module subroutine cure_outliers( self, ncured, nsigma, deadhot, outliers )
-        class(image),                   intent(inout)                      :: self
-        integer,                        intent(inout)                      :: ncured
-        real,                           intent(in)                         :: nsigma
-        integer,                        intent(out)                        :: deadhot(2)
-        logical,                        allocatable, optional, intent(out) :: outliers(:,:)
+        class(image), intent(inout)                      :: self
+        integer,      intent(inout)                      :: ncured
+        real,         intent(in)                         :: nsigma
+        integer,      intent(out)                        :: deadhot(2)
+        logical,      allocatable, optional, intent(out) :: outliers(:,:)
     end subroutine cure_outliers
 
     module subroutine inv_gain( self )
@@ -2623,9 +2623,9 @@ contains
 
     !>  \brief  is a constructor
     function constructor( ldim, smpd, wthreads ) result( self ) !(FAILS W PRESENT GFORTRAN)
-        integer,           intent(in)           :: ldim(:)
-        real,              intent(in)           :: smpd
-        logical,           optional, intent(in) :: wthreads
+        integer, intent(in)           :: ldim(:)
+        real,    intent(in)           :: smpd
+        logical, optional, intent(in) :: wthreads
         type(image) :: self
         call self%new( ldim, smpd, wthreads )
     end function constructor
@@ -2636,11 +2636,11 @@ contains
     !    It has the optiono f rotating the ellipse. The ellipse is built 'on top' of the image,
     !    it doesn't cancel what is already present
     subroutine ellipse(self, center, axes, hole)
-        class(image),               intent(inout)        :: self
-        real,                       intent(in)           :: axes(2)
-        integer,                    intent(in)           :: center(2)
-        character(len=*),           optional, intent(in) :: hole
-        integer           :: i, j
+        class(image),     intent(inout)        :: self
+        real,             intent(in)           :: axes(2)
+        integer,          intent(in)           :: center(2)
+        character(len=*), optional, intent(in) :: hole
+        integer :: i, j
         real, allocatable :: rmat_t(:,:,:)
         if(.not. self%existence) THROW_HARD('Image has to be created before; ellipse')
         if(self%ldim(3) /= 1) THROW_HARD('For 2D images only; ellipse')

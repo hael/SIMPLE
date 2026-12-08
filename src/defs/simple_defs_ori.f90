@@ -200,7 +200,7 @@ contains
     end function get_oriparam_ind
 
     pure function get_oriparam_flag( ind ) result( flag )
-        integer,   intent(in) :: ind
+        integer, intent(in) :: ind
         character(len=32) :: flag
         select case(ind)
             case(I_ANGAST)
@@ -327,7 +327,7 @@ contains
     pure logical function oriparam_isthere( ind, val )
         integer, intent(in) :: ind
         real,    intent(in) :: val
-        real, parameter :: TINY = 1e-10
+        real,    parameter  :: TINY = 1e-10
         oriparam_isthere = .false.
         if( ind < 1 .or. ind > N_PTCL_ORIPARAMS ) return
         if( oriparam_is_spare(ind) ) return

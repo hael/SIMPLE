@@ -53,8 +53,8 @@ contains
 
     ! Delegate local and propagated seeding to the library RNG, moved by the seed offset.
     subroutine set_fixed_seed( base_seed, propagate )
-        integer,           intent(in)           :: base_seed
-        logical,           optional, intent(in) :: propagate
+        integer, intent(in)           :: base_seed
+        logical, optional, intent(in) :: propagate
         call seed_rnd_fixed(offset_seed(base_seed), propagate)
     end subroutine set_fixed_seed
 
@@ -166,9 +166,9 @@ contains
     end subroutine assert_char
 
     subroutine assert_string_eq( expected, actual, msg )
-        character(len=*), intent(in) :: expected
-        type(string),     intent(in) :: actual
-        character(len=*), intent(in) :: msg
+        character(len=*), intent(in)  :: expected
+        type(string),     intent(in)  :: actual
+        character(len=*), intent(in)  :: msg
         character(len=:), allocatable :: actual_char
         if( actual%is_allocated() )then
             actual_char = actual%to_char()
@@ -199,8 +199,8 @@ contains
     end subroutine assert_double
 
     subroutine assert_false( condition, message )
-        logical,                    intent(in)           :: condition
-        character(len=*),           optional, intent(in) :: message
+        logical,          intent(in)           :: condition
+        character(len=*), optional, intent(in) :: message
         if( present(message) )then
             call record_assertion(.not. condition, message)
         else

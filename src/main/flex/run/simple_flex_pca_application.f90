@@ -369,10 +369,10 @@ contains
         type(parameters),            intent(inout) :: params
         type(builder),               intent(inout) :: build
         class(cmdline),              intent(in)    :: cline
-        integer                 :: i, r, s, nstates_merged
-        integer,  allocatable   :: merge_label(:)
-        real,     allocatable   :: merged_weights(:,:), merged_targets(:,:), merged_bw(:)
-        real(dp), allocatable   :: state_mass(:), merged_mass(:)
+        integer :: i, r, s, nstates_merged
+        integer,  allocatable :: merge_label(:)
+        real,     allocatable :: merged_weights(:,:), merged_targets(:,:), merged_bw(:)
+        real(dp), allocatable :: state_mass(:), merged_mass(:)
         real(dp)                :: sumw_s, sumw2_s
         integer(timer_int_kind) :: t_blk
         associate( sess => self%sess )
@@ -467,8 +467,8 @@ contains
     !! maxits, nfits, pcafit) arrives in params from the master's job_descr. The caller (the
     !! worker strategy) signals completion with qsys_declare_part_finished.
     subroutine execute_worker_stage( self, params, build, cline, rounds )
-        type(flex_fit_model)  :: model
-        type(flex_selection)  :: sel
+        type(flex_fit_model) :: model
+        type(flex_selection) :: sel
         class(flex_pca_application), intent(inout) :: self
         class(flex_pca_rounds),      intent(inout) :: rounds
         type(parameters),            intent(inout) :: params

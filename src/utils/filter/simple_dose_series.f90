@@ -165,10 +165,10 @@ contains
     !! shell cuts only a plane of it: by the projection-slice theorem the plane's sum of squared
     !! correlations is N^2 sum_xy (sum_z m^2)^2 / (sum m^2)^2, averaged here over the three axes.
     pure real(dp) function shell_independence( m ) result( frac )
-        real, intent(in) :: m(:,:,:)
+        real,     intent(in)  :: m(:,:,:)
         real(dp), allocatable :: m2(:,:,:)
-        real(dp)              :: total, g
-        integer               :: n(3)
+        real(dp) :: total, g
+        integer  :: n(3)
         n     = shape(m)
         m2    = real(m, dp)**2
         total = sum(m2)
@@ -185,10 +185,10 @@ contains
     !! A shell holds its plane through the kernel, n_a sum_xy (sum_a m^2)^2 against all of it, N^3 sum m^4;
     !! the ratio, averaged over the three axes, is the sum of the correlations between shells. 1 without a mask.
     pure real(dp) function shell_correlation( m ) result( f )
-        real, intent(in) :: m(:,:,:)
+        real,     intent(in)  :: m(:,:,:)
         real(dp), allocatable :: m2(:,:,:)
-        real(dp)              :: quart, p(3)
-        integer               :: n(3)
+        real(dp) :: quart, p(3)
+        integer  :: n(3)
         n     = shape(m)
         m2    = real(m, dp)**2
         quart = sum(m2 * m2)
@@ -262,11 +262,11 @@ contains
 
     !> order the in-range coefficients by shell, so a loop over shells sums each one in a fixed order
     subroutine shell_buckets( self, shell, offset, order )
-        class(dose_series),   intent(in)                 :: self
-        integer,              intent(in)                 :: shell(:)
-        integer,              allocatable, intent(inout) :: offset(:), order(:)
-        integer, allocatable :: cnt(:)
-        integer              :: i, s
+        class(dose_series), intent(in)                 :: self
+        integer,            intent(in)                 :: shell(:)
+        integer,            allocatable, intent(inout) :: offset(:), order(:)
+        integer,            allocatable                :: cnt(:)
+        integer :: i, s
         if( allocated(offset) ) deallocate(offset)
         if( allocated(order)  ) deallocate(order)
         allocate(cnt(self%nsh), source=0)
@@ -292,14 +292,14 @@ contains
     !> one pass over the masked coefficients: noise spectra, Gram matrices and cross-product variances
     subroutine accumulate_gram( self, em, om, shell, mask_frac, shell_corr )
         class(dose_series), intent(inout) :: self
-        complex(sp),        intent(in)    :: em(:,:), om(:,:)   !< (ncoeff,nwin) masked halves
-        integer,            intent(in)    :: shell(:)           !< (ncoeff) shell of each coefficient
-        real(dp),           intent(in)    :: mask_frac          !< fraction of a shell's coefficients the mask leaves independent
-        real(dp),           intent(in)    :: shell_corr         !< variance inflation of a fit across shells (shell_correlation)
-        integer,  allocatable :: offset(:), order(:)
-        complex(dp)           :: y(2*self%nwin)
-        real(dp)              :: x, invn, invneff, pwr, nvals, vx(self%nwin,self%nwin)
-        integer               :: ncoeff, i, s, w, v, a, nn, lo, hi
+        complex(sp),        intent(in)    :: em(:,:), om(:,:) !< (ncoeff,nwin) masked halves
+        integer,            intent(in)    :: shell(:)         !< (ncoeff) shell of each coefficient
+        real(dp),           intent(in)    :: mask_frac        !< fraction of a shell's coefficients the mask leaves independent
+        real(dp),           intent(in)    :: shell_corr       !< variance inflation of a fit across shells (shell_correlation)
+        integer,            allocatable   :: offset(:), order(:)
+        complex(dp) :: y(2*self%nwin)
+        real(dp)    :: x, invn, invneff, pwr, nvals, vx(self%nwin,self%nwin)
+        integer     :: ncoeff, i, s, w, v, a, nn, lo, hi
         if( .not. self%l_exists ) THROW_HARD('Dose series not constructed')
         ncoeff = size(shell)
         if( size(em,1) /= ncoeff .or. size(om,1) /= ncoeff ) THROW_HARD('Coefficient count mismatch')
@@ -552,8 +552,8 @@ contains
         real(dp), intent(in)  :: a(:), p, cvar(:,:), sigma2(:), neff
         real(dp), intent(out) :: se(:), acov(:,:)
         real(dp), allocatable :: jac(:,:), lmat(:,:), dw(:), rv(:), lam(:), h(:,:), hinv(:,:), b(:,:), jdl(:,:), cov(:,:)
-        integer               :: nw, m, ip, w, v, k
-        logical               :: ok
+        integer :: nw, m, ip, w, v, k
+        logical :: ok
         nw = size(a)
         m  = nw*(nw+1)/2
         ! parameters: a_2..a_nw in columns 1..nw-1, P in column nw
@@ -604,10 +604,10 @@ contains
     subroutine fit_bfactors( self )
         use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
         class(dose_series), intent(inout) :: self
-        character(len=:), allocatable :: msg
-        real(dp)                      :: k2(self%nsh), wgt, lsum(4), sxy, rhs(2), jtj(3), det, c, b, obj, varc
-        real(dp)                      :: db_da(self%nwin,self%nsh)
-        integer                       :: w, v, s, nused
+        character(len=:),   allocatable   :: msg
+        real(dp) :: k2(self%nsh), wgt, lsum(4), sxy, rhs(2), jtj(3), det, c, b, obj, varc
+        real(dp) :: db_da(self%nwin,self%nsh)
+        integer  :: w, v, s, nused
         k2 = self%kfreq * self%kfreq
         self%l_rejected = .false.
         db_da = 0._dp
@@ -1067,12 +1067,12 @@ contains
     !! per-shell mean of the difference is the difference of their Gram-based held-out errors
     subroutine paired_cv( self, em, om, shell )
         class(dose_series), intent(inout) :: self
-        complex(sp),        intent(in)    :: em(:,:), om(:,:)   !< (ncoeff,nwin) masked halves
+        complex(sp),        intent(in)    :: em(:,:), om(:,:) !< (ncoeff,nwin) masked halves
         integer,            intent(in)    :: shell(:)
-        integer,     allocatable :: offset(:), order(:)
-        real(dp)                 :: am(self%nwin), ac(self%nwin), gm(self%nwin), gc(self%nwin), d, rm, rc, dm, dc
-        complex(dp)              :: e(self%nwin), o(self%nwin), sem, som, sec, soc
-        integer                  :: s, a, i, w, t
+        integer,            allocatable   :: offset(:), order(:)
+        real(dp)    :: am(self%nwin), ac(self%nwin), gm(self%nwin), gc(self%nwin), d, rm, rc, dm, dc
+        complex(dp) :: e(self%nwin), o(self%nwin), sem, som, sec, soc
+        integer     :: s, a, i, w, t
         if( .not. self%l_exists ) THROW_HARD('Dose series not constructed')
         if( self%khi < self%klo ) THROW_HARD('Fit the series before pairing its cross-validation')
         if( size(em,1) /= size(shell) .or. size(om,1) /= size(shell) ) THROW_HARD('Coefficient count mismatch')
@@ -1136,7 +1136,7 @@ contains
     !> apply one scheme's weights to the halves as given; a coefficient of the output is a weighted mean
     subroutine accumulate( self, eu, ou, shell, scheme, ae, ao )
         class(dose_series), intent(in)  :: self
-        complex(sp),        intent(in)  :: eu(:,:), ou(:,:)   !< (ncoeff,nwin) halves as given
+        complex(sp),        intent(in)  :: eu(:,:), ou(:,:) !< (ncoeff,nwin) halves as given
         integer,            intent(in)  :: shell(:)
         integer,            intent(in)  :: scheme
         complex(sp),        intent(out) :: ae(:), ao(:)
@@ -1197,9 +1197,9 @@ contains
 
     !> per-shell weights of one scheme
     subroutine get_weights( self, w, scheme )
-        class(dose_series),    intent(in)                 :: self
-        real(dp),              allocatable, intent(inout) :: w(:,:)
-        integer,               intent(in)                 :: scheme
+        class(dose_series), intent(in)                 :: self
+        real(dp),           allocatable, intent(inout) :: w(:,:)
+        integer,            intent(in)                 :: scheme
         if( scheme < 1 .or. scheme > N_SCHEMES ) THROW_HARD('Unknown accumulation scheme')
         if( allocated(w) ) deallocate(w)
         allocate(w(self%nwin,self%nsh), source=self%weight(:,:,scheme))
@@ -1207,8 +1207,8 @@ contains
 
     !> Per-shell cross-half errors and the paired model-minus-control mean difference; not a significance test.
     subroutine get_cv( self, cv, delta )
-        class(dose_series),    intent(in)                 :: self
-        real(dp),              allocatable, intent(inout) :: cv(:,:), delta(:)
+        class(dose_series), intent(in)                 :: self
+        real(dp),           allocatable, intent(inout) :: cv(:,:), delta(:)
         if( allocated(cv) ) deallocate(cv)
         if( allocated(delta) ) deallocate(delta)
         allocate(cv(N_SCHEMES,self%nsh), source=self%cv)
@@ -1218,8 +1218,8 @@ contains
     !> the model-free attenuation of every window and shell with its standard error, and each window's
     !! Guinier rms: the residual of its B-factor curve in units of those errors
     subroutine get_attenuation( self, atten, se, grms )
-        class(dose_series),    intent(in)                 :: self
-        real(dp),              allocatable, intent(inout) :: atten(:,:), se(:,:), grms(:)
+        class(dose_series), intent(in)                 :: self
+        real(dp),           allocatable, intent(inout) :: atten(:,:), se(:,:), grms(:)
         if( allocated(atten) ) deallocate(atten)
         if( allocated(se)    ) deallocate(se)
         if( allocated(grms)  ) deallocate(grms)
@@ -1233,9 +1233,9 @@ contains
     subroutine write_model_table( self, fname )
         class(dose_series), intent(in) :: self
         class(string),      intent(in) :: fname
-        character, parameter :: TAB = achar(9)
-        real(dp)             :: bref, cref
-        integer              :: funit, w, io_stat, iref
+        character,          parameter  :: TAB = achar(9)
+        real(dp) :: bref, cref
+        integer  :: funit, w, io_stat, iref
         iref = self%sharpest()
         bref = self%bw_star(iref)
         cref = self%cw(iref)
@@ -1264,8 +1264,8 @@ contains
     subroutine write_attenuation_table( self, fname )
         class(dose_series), intent(in) :: self
         class(string),      intent(in) :: fname
-        character, parameter :: TAB = achar(9)
-        integer              :: funit, s, w, io_stat
+        character,          parameter  :: TAB = achar(9)
+        integer :: funit, s, w, io_stat
         call fopen(funit, file=fname, status='replace', action='write', form='formatted')
         write(funit,'(A)',advance='no',iostat=io_stat) 'shell'//TAB//'k_inv_A'
         call fileiochk('Writing attenuation header', io_stat)
@@ -1292,8 +1292,8 @@ contains
     subroutine write_weights_table( self, fname )
         class(dose_series), intent(in) :: self
         class(string),      intent(in) :: fname
-        character, parameter :: TAB = achar(9)
-        integer              :: funit, s, w, io_stat
+        character,          parameter  :: TAB = achar(9)
+        integer :: funit, s, w, io_stat
         call fopen(funit, file=fname, status='replace', action='write', form='formatted')
         write(funit,'(A)',advance='no',iostat=io_stat) 'shell'//TAB//'k_inv_A'//TAB//'neff'//TAB//'abar'
         call fileiochk('Writing weights header', io_stat)
@@ -1320,8 +1320,8 @@ contains
     subroutine write_cv_table( self, fname )
         class(dose_series), intent(in) :: self
         class(string),      intent(in) :: fname
-        character, parameter :: TAB = achar(9)
-        integer              :: funit, s, io_stat
+        character,          parameter  :: TAB = achar(9)
+        integer :: funit, s, io_stat
         call fopen(funit, file=fname, status='replace', action='write', form='formatted')
         write(funit,'(A)',iostat=io_stat) '# cross-half prediction error: 1 is noise-free, 2 the window alone; parameters fitted on both halves;'// &
             &' paired differences are descriptive, with no calibrated significance or winner'
@@ -1345,9 +1345,9 @@ contains
         use, intrinsic :: ieee_arithmetic, only: ieee_value, ieee_quiet_nan
         class(dose_series), intent(in) :: self
         class(string),      intent(in) :: fname
-        character, parameter :: TAB = achar(9)
-        real(dp)             :: nan, ne_model, ne_gg, se, am, rate
-        integer              :: funit, s, w, io_stat
+        character,          parameter  :: TAB = achar(9)
+        real(dp) :: nan, ne_model, ne_gg, se, am, rate
+        integer  :: funit, s, w, io_stat
         nan = ieee_value(1._dp, ieee_quiet_nan)
         call fopen(funit, file=fname, status='replace', action='write', form='formatted')
         write(funit,'(A)',iostat=io_stat) '# critical exposure in the scaled dose coordinate (e/A^2); NaN where not measured'
@@ -1394,9 +1394,9 @@ contains
         class(dose_series), intent(in) :: self
         class(string),      intent(in) :: fname
         real(dp),           intent(in) :: res(:)
-        character, parameter :: TAB = achar(9)
-        real(dp)             :: nan, ne, se, ne_gg
-        integer              :: funit, w, i, io_stat, sres(size(res))
+        character,          parameter  :: TAB = achar(9)
+        real(dp) :: nan, ne, se, ne_gg
+        integer  :: funit, w, i, io_stat, sres(size(res))
         nan = ieee_value(1._dp, ieee_quiet_nan)
         do i = 1, size(res)
             sres(i) = nint(1._dp / (res(i) * self%kfreq(1)))
@@ -1434,8 +1434,8 @@ contains
     subroutine write_window_fsc( self, fname )
         class(dose_series), intent(in) :: self
         class(string),      intent(in) :: fname
-        character, parameter :: TAB = achar(9)
-        integer              :: funit, s, w, v, io_stat
+        character,          parameter  :: TAB = achar(9)
+        integer :: funit, s, w, v, io_stat
         if( .not. self%l_exists ) THROW_HARD('Dose series not constructed')
         call fopen(funit, file=fname, status='replace', action='write', form='formatted')
         write(funit,'(A)',iostat=io_stat) '# FSC between windows w and v under the mask: the even half of each against '// &
@@ -1467,9 +1467,9 @@ contains
         class(dose_series), intent(in) :: self
         class(string),      intent(in) :: fname
         real(dp),           intent(in) :: res(:)
-        character, parameter :: TAB = achar(9)
-        real(dp)             :: nan
-        integer              :: funit, w, i, io_stat, sres(size(res))
+        character,          parameter  :: TAB = achar(9)
+        real(dp) :: nan
+        integer  :: funit, w, i, io_stat, sres(size(res))
         nan = ieee_value(1._dp, ieee_quiet_nan)
         do i = 1, size(res)
             sres(i) = nint(1._dp / (res(i) * self%kfreq(1)))
@@ -1527,9 +1527,9 @@ contains
     !> the Dose series: lines of the log, per window, for the line, and per resolution band
     subroutine log_readout( self )
         class(dose_series), intent(in) :: self
-        real(dp), parameter :: RES_PROBE(3) = [2._dp, 3._dp, 10._dp]
-        real(dp)            :: ne, equiv(3), n, nsw, ess_b, abar_b, cvb(N_SCHEMES), delta, bref, cref
-        integer             :: w, i, j, nb, nsb, k1, k2, s, iref
+        real(dp),           parameter  :: RES_PROBE(3) = [2._dp, 3._dp, 10._dp]
+        real(dp) :: ne, equiv(3), n, nsw, ess_b, abar_b, cvb(N_SCHEMES), delta, bref, cref
+        integer  :: w, i, j, nb, nsb, k1, k2, s, iref
         iref = self%sharpest()
         bref = self%bw_star(iref)
         cref = self%cw(iref)

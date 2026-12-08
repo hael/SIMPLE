@@ -47,10 +47,10 @@ contains
 
     !>  \brief  is a constructor
     subroutine new( self, vol_ref, hp, lp, alpha, vol_target )
-        class(volpft_corrcalc),             intent(inout)                :: self
-        class(projector),                   target,           intent(in) :: vol_ref
-        real,                               intent(in)                   :: hp, lp, alpha
-        class(projector),                   target, optional, intent(in) :: vol_target
+        class(volpft_corrcalc), intent(inout)                :: self
+        class(projector),       target, intent(in)           :: vol_ref
+        real,                   intent(in)                   :: hp, lp, alpha
+        class(projector),       target, optional, intent(in) :: vol_target
         integer      :: ispace, k, ldim(3)
         real         :: vec(3), rmat(3,3)
         type(ori)    :: e

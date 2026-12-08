@@ -86,7 +86,7 @@ abstract interface
         class(*), intent(inout) :: fun_self
         integer,  intent(in)    :: D
         real,     intent(in)    :: vec(D)
-        real                    :: cost
+        real :: cost
     end function
 end interface
 
@@ -116,7 +116,7 @@ abstract interface
         class(*),     intent(inout) :: fun_self
         integer,      intent(in)    :: D
         real(kind=8), intent(in)    :: vec(D)
-        real(kind=8)                :: cost
+        real(kind=8) :: cost
     end function
 end interface
 
@@ -164,31 +164,31 @@ contains
     subroutine specify( self, str_opt, ndim, mode, ldim, ftol, gtol, maxits,&
     &nrestarts, limits, limits_init, cyclic, verbose_arg, debug_arg, npop,&
     &cfac, warn_arg, nbest, nstates, stepsz, npeaks, nnn, max_step, factr, pgtol )
-        class(opt_spec),            intent(inout)        :: self                !< instance
-        character(len=*),           intent(in)           :: str_opt             !< string descriptor (of optimization routine to be used)
-        integer,                    intent(in)           :: ndim                !< problem dimensionality
-        character(len=*),           optional, intent(in) :: mode                !< mode string descriptor
-        integer,                    optional, intent(in) :: ldim                !< second problem dimensionality
-        real,                       optional, intent(in) :: ftol                !< fractional convergence tolerance to be achieved in costfun
-        real,                       optional, intent(in) :: gtol                !< fractional convergence tolerance to be achieved in gradient
-        integer,                    optional, intent(in) :: maxits              !< maximum number of iterations
-        integer,                    optional, intent(in) :: nbest               !< nr of best solutions used to update the CE model
-        integer,                    optional, intent(in) :: nrestarts           !< number of restarts
-        integer,                    optional, intent(in) :: nstates             !< nr of states
-        real,                       optional, intent(in) :: limits(ndim,2)      !< variable bounds
-        real,                       optional, intent(in) :: limits_init(ndim,2) !< variable bounds for initialisation (randomized bounds)
-        logical,                    optional, intent(in) :: cyclic(ndim)        !< to indicate which variables are cyclic (Euler angles)
-        logical,                    optional, intent(in) :: verbose_arg         !< verbose output of optimizer
-        logical,                    optional, intent(in) :: debug_arg           !< debugging mode
-        logical,                    optional, intent(in) :: warn_arg            !< warning mode
-        integer,                    optional, intent(in) :: npop                !< population size (4 evolutionary optimizers)
-        integer,                    optional, intent(in) :: npeaks              !< number of peaks (local optima to identify)
-        integer,                    optional, intent(in) :: nnn                 !< number of nearest neighbors
-        real,                       optional, intent(in) :: cfac                !< convergence factor (bfgs)
-        real,                       optional, intent(in) :: stepsz(ndim)        !< step sizes for brute force search
-        real,                       optional, intent(in) :: max_step            !< initial step size
-        real(dp),                   optional, intent(in) :: factr               !< factr (f-tolerance) for lbfgsb optimizer
-        real(dp),                   optional, intent(in) :: pgtol               !< pgtol (g-tolerance) for lbfgsb optimizer
+        class(opt_spec),  intent(inout)        :: self                !< instance
+        character(len=*), intent(in)           :: str_opt             !< string descriptor (of optimization routine to be used)
+        integer,          intent(in)           :: ndim                !< problem dimensionality
+        character(len=*), optional, intent(in) :: mode                !< mode string descriptor
+        integer,          optional, intent(in) :: ldim                !< second problem dimensionality
+        real,             optional, intent(in) :: ftol                !< fractional convergence tolerance to be achieved in costfun
+        real,             optional, intent(in) :: gtol                !< fractional convergence tolerance to be achieved in gradient
+        integer,          optional, intent(in) :: maxits              !< maximum number of iterations
+        integer,          optional, intent(in) :: nbest               !< nr of best solutions used to update the CE model
+        integer,          optional, intent(in) :: nrestarts           !< number of restarts
+        integer,          optional, intent(in) :: nstates             !< nr of states
+        real,             optional, intent(in) :: limits(ndim,2)      !< variable bounds
+        real,             optional, intent(in) :: limits_init(ndim,2) !< variable bounds for initialisation (randomized bounds)
+        logical,          optional, intent(in) :: cyclic(ndim)        !< to indicate which variables are cyclic (Euler angles)
+        logical,          optional, intent(in) :: verbose_arg         !< verbose output of optimizer
+        logical,          optional, intent(in) :: debug_arg           !< debugging mode
+        logical,          optional, intent(in) :: warn_arg            !< warning mode
+        integer,          optional, intent(in) :: npop                !< population size (4 evolutionary optimizers)
+        integer,          optional, intent(in) :: npeaks              !< number of peaks (local optima to identify)
+        integer,          optional, intent(in) :: nnn                 !< number of nearest neighbors
+        real,             optional, intent(in) :: cfac                !< convergence factor (bfgs)
+        real,             optional, intent(in) :: stepsz(ndim)        !< step sizes for brute force search
+        real,             optional, intent(in) :: max_step            !< initial step size
+        real(dp),         optional, intent(in) :: factr               !< factr (f-tolerance) for lbfgsb optimizer
+        real(dp),         optional, intent(in) :: pgtol               !< pgtol (g-tolerance) for lbfgsb optimizer
         call self%kill
         ! take care of optimizer specifics
         select case(str_opt)
@@ -274,9 +274,9 @@ contains
 
     !>  \brief  sets the optimizer limits
     subroutine set_limits( self, lims )
-        class(opt_spec),    intent(inout) :: self              !< instance
-        real,               intent(in)    :: lims(:,:)         !< new limits (ndim,2); a section is not copied
-        integer  :: i
+        class(opt_spec), intent(inout) :: self      !< instance
+        real,            intent(in)    :: lims(:,:) !< new limits (ndim,2); a section is not copied
+        integer :: i
         do i=1,self%ndim
             if(lims(i,2) >= lims(i,1)) then
             else
@@ -313,7 +313,7 @@ contains
         class(opt_spec), intent(inout) :: self
         class(*),        intent(inout) :: fun_self
         real,            intent(inout) :: x(:)
-        real                           :: f
+        real :: f
         f = 0.
         if (.not. associated(self%costfun)) then
             write (*,*) 'error : simple_opt_spec: costfun not associated'
@@ -365,7 +365,7 @@ contains
         class(opt_spec), intent(inout) :: self
         class(*),        intent(inout) :: fun_self
         real(dp),        intent(inout) :: x(:)
-        real(dp)                       :: f
+        real(dp) :: f
         f = 0._dp
         if ((.not. associated(self%costfun)).and.(.not. associated(self%costfun_8))) then
             write (*,*) 'error : simple_opt_spec: no costfun associated'
@@ -407,7 +407,7 @@ contains
         class(*),        intent(inout) :: fun_self
         real(dp),        intent(inout) :: x(:)
         real(dp),        intent(out)   :: f, gradient(:)
-        real                           :: f_4
+        real :: f_4
         f        = 0._dp
         gradient = 0._dp
         if(((.not. associated(self%costfun  )) .or. (.not. associated(self%gcostfun))) .and.  &
@@ -458,7 +458,7 @@ contains
                 class(*), intent(inout) :: fun_self
                 integer,  intent(in)    :: D
                 real,     intent(in)    :: vec(D)
-                real                    :: cost
+                real :: cost
             end function
         end interface
         self%costfun => fun
@@ -489,7 +489,7 @@ contains
                 class(*),     intent(inout) :: fun_self
                 integer,      intent(in)    :: D
                 real(kind=8), intent(in)    :: vec(D)
-                real(kind=8)                :: cost
+                real(kind=8) :: cost
             end function
         end interface
         self%costfun_8 => fun

@@ -26,13 +26,13 @@ contains
     subroutine exec_import_starproject( self, cline )
         class(commander_import_starproject), intent(inout) :: self
         class(cmdline),                      intent(inout) :: cline
-        type(starproject)         :: starproj
-        type(parameters)          :: params
-        type(sp_project)          :: spproj
-        integer                   :: it
-        logical                   :: iteration
-        character(len=3)          :: itchar
-        type(string)              :: cwd, str_import_type, str_import_dir, str_star_file
+        type(starproject) :: starproj
+        type(parameters)  :: params
+        type(sp_project)  :: spproj
+        integer           :: it
+        logical           :: iteration
+        character(len=3)  :: itchar
+        type(string)      :: cwd, str_import_type, str_import_dir, str_star_file
         starproj%automode = .false.
         !show output. Defaults to false for streaming
         call starproj%set_verbose
@@ -176,8 +176,8 @@ contains
     subroutine exec_export_starproject( self, cline )
         class(commander_export_starproject), intent(inout) :: self
         class(cmdline),                      intent(inout) :: cline
-        type(parameters)       :: params
-        type(sp_project)       :: spproj
+        type(parameters) :: params
+        type(sp_project) :: spproj
         if(.not. cline%defined("mkdir")) then
             call cline%set('mkdir', 'yes')
         end if

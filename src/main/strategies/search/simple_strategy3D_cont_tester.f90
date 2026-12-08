@@ -109,7 +109,7 @@ contains
         integer,           parameter           :: CROPS(2)     = [BOX, BOX/2]
         class(builder),    allocatable, target :: b
         class(parameters), allocatable, target :: p
-        integer                                :: i, j
+        integer :: i, j
         allocate(b, p)
         p%l_cart_refine = .true.
         p%cont_prior = 'shift'
@@ -152,8 +152,8 @@ contains
 
     subroutine test_invalid_prior_width()
         type(invalid_prior_width_child) :: child
-        class(cmdline), allocatable     :: cline
-        integer                         :: i
+        class(cmdline), allocatable :: cline
+        integer :: i
         allocate(cline)
         do i = 1, 3
             call cline%set('which_iter', i)
@@ -193,9 +193,9 @@ contains
         type(invalid_prior_width_child)  :: worker
         type(prior_failure_master_child) :: master
         type(string)                     :: saved, root
-        class(cmdline), allocatable      :: cline
-        integer                          :: nfail0, unit, i, state
-        logical                          :: merged, timed_out
+        class(cmdline), allocatable :: cline
+        integer :: nfail0, unit, i, state
+        logical :: merged, timed_out
         nfail0 = tests_failed
         call enter_fixture('prior_master_failure', saved, root)
         allocate(cline)
@@ -231,13 +231,13 @@ contains
     subroutine reject_failed_prior_part( self, cline )
         use simple_qsys_ctrl, only: qsys_ctrl
         use simple_qsys_local, only: qsys_local
-        class(prior_failure_master_child), intent(inout) :: self
-        class(cmdline),                    intent(inout) :: cline
-        class(qsys_ctrl),  allocatable         :: ctrl
-        class(qsys_local), allocatable, target :: queue
-        integer,           allocatable, target :: parts(:,:)
-        logical,           allocatable         :: done(:), submitted(:)
-        integer                                :: unit
+        class(prior_failure_master_child), intent(inout)       :: self
+        class(cmdline),                    intent(inout)       :: cline
+        class(qsys_ctrl),                  allocatable         :: ctrl
+        class(qsys_local),                 allocatable, target :: queue
+        integer,                           allocatable, target :: parts(:,:)
+        logical,                           allocatable         :: done(:), submitted(:)
+        integer :: unit
         allocate(ctrl, queue, parts(1,2))
         parts(1,:) = [1,1]
         call queue%new()
@@ -257,9 +257,9 @@ contains
     subroutine test_prior_strategy_commit()
         class(builder),    allocatable, target :: b
         class(parameters), allocatable, target :: p
-        type(ori)                              :: result
-        real(dp)                               :: objective, gradient(5)
-        integer                                :: slot
+        type(ori) :: result
+        real(dp)  :: objective, gradient(5)
+        integer   :: slot
         allocate(b, p)
         call build_fixture(b, p, OBJFUN_EUCLID)
         p%cont_prior = 'pose'
@@ -301,14 +301,14 @@ contains
     !! Cartesian calculator with every particle's slot: particle i in slot NPTCLS+1-i, holding
     !! the truth prediction centred on the stored shift. Particle 2 has state zero.
     subroutine build_fixture( b, p, objfun )
-        class(builder),           target, intent(inout) :: b
-        class(parameters),        target, intent(inout) :: p
-        integer,                  intent(in)            :: objfun
-        type(ctfparams)      :: no_ctf
+        class(builder),    target, intent(inout) :: b
+        class(parameters), target, intent(inout) :: p
+        integer,           intent(in)            :: objfun
+        type(ctfparams) :: no_ctf
         real,    allocatable :: volume(:,:,:)
         complex, allocatable :: observed(:,:)
-        real                 :: seed_shift(2), truth_shift(2)
-        integer              :: i, pinds(NPTCLS)
+        real    :: seed_shift(2), truth_shift(2)
+        integer :: i, pinds(NPTCLS)
         p%oritype          = 'ptcl3D'
         p%cc_objfun        = objfun
         p%inpl_cont        = 'no'
@@ -372,11 +372,11 @@ contains
 
     !> One particle through a class(strategy3D) pointer, as the matcher runs it.
     subroutine run_particle( b, p, iptcl )
-        class(builder),           target, intent(inout) :: b
-        class(parameters),        target, intent(inout) :: p
-        integer,                  intent(in)            :: iptcl
-        class(strategy3D), pointer :: strat
-        type(strategy3D_spec)      :: spec
+        class(builder),    target, intent(inout) :: b
+        class(parameters), target, intent(inout) :: p
+        integer,           intent(in)            :: iptcl
+        class(strategy3D), pointer               :: strat
+        type(strategy3D_spec) :: spec
         spec%iptcl     = iptcl
         spec%iptcl_map = iptcl
         allocate(strategy3D_cont :: strat)
@@ -424,7 +424,7 @@ contains
     ! An invalid row outside the selected state must not reject that state's continuation.
     subroutine test_selected_seeds()
         class(oris), allocatable :: particles
-        type(ori)                :: seed
+        type(ori) :: seed
         allocate(particles)
         call seed%new(is_ptcl=.true.)
         call particles%new(2, is_ptcl=.true.)
@@ -495,7 +495,7 @@ contains
     subroutine test_lifecycle_and_rejection()
         class(builder),    allocatable, target :: b
         class(parameters), allocatable, target :: p
-        integer                                :: icycle
+        integer :: icycle
         allocate(b, p)
         do icycle = 1, 2
             call build_fixture(b, p, OBJFUN_CC)
@@ -521,14 +521,14 @@ contains
     subroutine test_commit_contract()
         class(builder),    allocatable, target :: b
         class(parameters), allocatable, target :: p
-        type(ori)                              :: before, after
-        real(dp)                               :: objective, gradient(5), truth(3,3), expected_score
-        real                                   :: native_before(2), sigma_shells_sum
-        real,              allocatable         :: stored(:)
-        complex,           allocatable         :: observed(:,:)
-        type(ctfparams)                        :: no_ctf
-        integer                                :: islot, iobj
-        integer,           parameter           :: objfuns(2) = [OBJFUN_CC, OBJFUN_EUCLID]
+        type(ori) :: before, after
+        real(dp)  :: objective, gradient(5), truth(3,3), expected_score
+        real      :: native_before(2), sigma_shells_sum
+        real,    allocatable :: stored(:)
+        complex, allocatable :: observed(:,:)
+        type(ctfparams) :: no_ctf
+        integer         :: islot, iobj
+        integer, parameter :: objfuns(2) = [OBJFUN_CC, OBJFUN_EUCLID]
         allocate(b, p)
         do iobj = 1, 2
             call build_fixture(b, p, objfuns(iobj))
@@ -594,8 +594,8 @@ contains
         integer,           parameter           :: NREPS = 20
         class(builder),    allocatable, target :: b
         class(parameters), allocatable, target :: p
-        real                                   :: single(9,NPTCLS), team(9,NPTCLS)
-        integer                                :: irep, ndiff, nthr_prev, nthr_full
+        real    :: single(9,NPTCLS), team(9,NPTCLS)
+        integer :: irep, ndiff, nthr_prev, nthr_full
         allocate(b, p)
         nthr_prev = 1
         nthr_full = 1
@@ -649,8 +649,8 @@ contains
     subroutine test_outside_sample_untouched()
         class(builder),    allocatable, target :: b
         class(parameters), allocatable, target :: p
-        type(ori)                              :: o
-        real                                   :: before(N_PTCL_ORIPARAMS), after(N_PTCL_ORIPARAMS)
+        type(ori) :: o
+        real      :: before(N_PTCL_ORIPARAMS), after(N_PTCL_ORIPARAMS)
         allocate(b, p)
         call build_fixture(b, p, OBJFUN_CC)
         call b%spproj_field%set(4, 'corr_cart', 0.123)
@@ -673,13 +673,13 @@ contains
     ! shincarg, mi_proj, mi_state and frac as they were; a refine=cont pass writes them from
     ! the seed-to-result pose update. Expected values: the input record; the pose update computed here.
     subroutine test_followup_keeps_convergence_fields()
-        character(len=9), parameter :: KEYS(6) = [character(len=9) :: 'dist', 'dist_inpl', 'shincarg', &
+        character(len=9),  parameter           :: KEYS(6) = [character(len=9) :: 'dist', 'dist_inpl', 'shincarg', &
             &'mi_proj', 'mi_state', 'frac']
         real,              parameter           :: DISCRETE(6) = [7.5, 3.25, 1.5, 0., 0., 55.]
         class(builder),    allocatable, target :: b
         class(parameters), allocatable, target :: p
-        type(ori)                              :: before, after
-        integer                                :: i, k
+        type(ori) :: before, after
+        integer   :: i, k
         allocate(b, p)
         call build_fixture(b, p, OBJFUN_CC)
         do i = 3, 5, 2
@@ -724,8 +724,8 @@ contains
         real(dp),          parameter           :: BOUND = 0.5_dp*acos(-1._dp)/180._dp
         class(builder),    allocatable, target :: b
         class(parameters), allocatable, target :: p
-        type(ori)                              :: before, after
-        real(dp)                               :: truth(3,3)
+        type(ori) :: before, after
+        real(dp)  :: truth(3,3)
         allocate(b, p)
         call build_fixture(b, p, OBJFUN_CC)
         p%athres_cont = 0.5

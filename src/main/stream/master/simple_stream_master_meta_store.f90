@@ -321,9 +321,9 @@ contains
     ! reported and dropped.
 
     subroutine place_micrograph( arr, buffer, meta_type )
-        type(gui_metadata_micrograph),              allocatable, intent(inout) :: arr(:)
-        character(len=*),                           intent(in)                 :: buffer
-        integer,                                    intent(in)                 :: meta_type
+        type(gui_metadata_micrograph), allocatable, intent(inout) :: arr(:)
+        character(len=*),              intent(in)                 :: buffer
+        integer,                       intent(in)                 :: meta_type
         type(gui_metadata_micrograph) :: item
         integer                       :: i
         if( .not. frame_fits(buffer, sizeof(item), meta_type) ) return
@@ -342,9 +342,9 @@ contains
     end subroutine place_micrograph
 
     subroutine place_optics_group( arr, buffer, meta_type )
-        type(gui_metadata_optics_group),              allocatable, intent(inout) :: arr(:)
-        character(len=*),                             intent(in)                 :: buffer
-        integer,                                      intent(in)                 :: meta_type
+        type(gui_metadata_optics_group), allocatable, intent(inout) :: arr(:)
+        character(len=*),                intent(in)                 :: buffer
+        integer,                         intent(in)                 :: meta_type
         type(gui_metadata_optics_group) :: item
         integer                         :: i
         if( .not. frame_fits(buffer, sizeof(item), meta_type) ) return
@@ -363,9 +363,9 @@ contains
     end subroutine place_optics_group
 
     subroutine place_cavg2D( arr, buffer, meta_type )
-        type(gui_metadata_cavg2D),              allocatable, intent(inout) :: arr(:)
-        character(len=*),                       intent(in)                 :: buffer
-        integer,                                intent(in)                 :: meta_type
+        type(gui_metadata_cavg2D), allocatable, intent(inout) :: arr(:)
+        character(len=*),          intent(in)                 :: buffer
+        integer,                   intent(in)                 :: meta_type
         type(gui_metadata_cavg2D) :: item
         integer                   :: i
         if( .not. frame_fits(buffer, sizeof(item), meta_type) ) return
@@ -386,9 +386,9 @@ contains
     ! The volumes' sender never includes their reprojection tiles (gui_metadata_vol3D%serialise),
     ! so the allocatable component arrives unallocated.
     subroutine place_vol3D( arr, buffer, meta_type )
-        type(gui_metadata_vol3D),              allocatable, intent(inout) :: arr(:)
-        character(len=*),                      intent(in)                 :: buffer
-        integer,                               intent(in)                 :: meta_type
+        type(gui_metadata_vol3D), allocatable, intent(inout) :: arr(:)
+        character(len=*),         intent(in)                 :: buffer
+        integer,                  intent(in)                 :: meta_type
         type(gui_metadata_vol3D) :: item
         integer                  :: i
         if( .not. frame_fits(buffer, sizeof(item), meta_type) ) return
@@ -417,10 +417,10 @@ contains
     ! wrong length into a type with an allocatable component would leave it undefined.
     logical function frame_fits( buffer, nbytes, meta_type )
         use, intrinsic :: iso_c_binding, only: c_size_t
-        character(len=*),  intent(in) :: buffer
-        integer(c_size_t), intent(in) :: nbytes
-        integer,           intent(in) :: meta_type
-        character(len=:), allocatable :: warning
+        character(len=*),  intent(in)  :: buffer
+        integer(c_size_t), intent(in)  :: nbytes
+        integer,           intent(in)  :: meta_type
+        character(len=:),  allocatable :: warning
         frame_fits = int(len(buffer), c_size_t) == nbytes
         if( frame_fits ) return
         warning = 'a GUI message of type '//int2str(meta_type)//' with '//int2str(len(buffer))//&

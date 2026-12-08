@@ -44,7 +44,7 @@ contains
         type(sp_project)            :: proj
         type(support_model_metrics) :: metrics
         type(string)                :: stkname
-        integer, allocatable        :: states(:)
+        integer, allocatable :: states(:)
 
         write(*,'(A)') 'test_train_1_from_project_sets_valid_fit'
 
@@ -75,7 +75,7 @@ contains
         type(sp_project)            :: proj
         type(support_model_metrics) :: metrics
         type(string)                :: stkname
-        integer, allocatable        :: states(:)
+        integer, allocatable :: states(:)
 
         write(*,'(A)') 'test_train_1_too_small_set_no_fit'
 
@@ -134,7 +134,7 @@ contains
         type(class_compatibility) :: comp
         type(sp_project)          :: proj
         type(string)              :: train_stk, infer_stk
-        integer, allocatable      :: states(:), out_states(:)
+        integer, allocatable :: states(:), out_states(:)
 
         write(*,'(A)') 'test_infer_rejects_size_outliers'
 
@@ -169,7 +169,7 @@ contains
         type(class_compatibility) :: comp
         type(sp_project)          :: proj
         type(string)              :: infer_stk
-        integer, allocatable      :: states(:), out_states(:)
+        integer, allocatable :: states(:), out_states(:)
 
         write(*,'(A)') 'test_infer_without_valid_model_preserves_selection'
 
@@ -245,10 +245,10 @@ contains
     end subroutine init_project_for_cavgs
 
     subroutine make_blob_stack(stkname, half_widths)
-        type(string), intent(in) :: stkname
-        integer,      intent(in) :: half_widths(:)
-        type(image), allocatable :: imgs(:)
-        integer                  :: i, n
+        type(string), intent(in)  :: stkname
+        integer,      intent(in)  :: half_widths(:)
+        type(image),  allocatable :: imgs(:)
+        integer :: i, n
 
         n = size(half_widths)
         allocate(imgs(n))

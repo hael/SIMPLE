@@ -14,10 +14,10 @@ type(commander_tsegmaps_core_finder) :: xtsegmaps_core_finder
 contains
 
     subroutine exec_map_commander(which, cline, l_silent, l_did_execute)
-        character(len=*),    intent(in)    :: which
-        class(cmdline),      intent(inout) :: cline
-        logical,             intent(inout) :: l_did_execute
-        logical,             intent(out)   :: l_silent
+        character(len=*), intent(in)    :: which
+        class(cmdline),   intent(inout) :: cline
+        logical,          intent(inout) :: l_did_execute
+        logical,          intent(out)   :: l_silent
         if( l_did_execute )return
         l_silent      = .false.
         l_did_execute = .true.

@@ -21,114 +21,114 @@ module subroutine exec_test_rec3D_solve( self, cline )
     use simple_gridding,          only: kb_stencil_centered_crop_inv_envelope_1d
     !$ use omp_lib,               only: omp_get_max_threads, omp_set_num_threads
     class(commander_test_rec3D_solve), intent(inout) :: self
-    class(cmdline),                  intent(inout) :: cline
-    integer,          parameter :: BOX             = 32, CROP_BOX = 16, NPROJS = 40, NBLOBS = 4, NCTF = 5
-    integer,          parameter :: BATCHSZ         = 7  ! deliberately not a divisor of NPROJS
-    real,             parameter :: SMPD            = 1.5, LAMBDA = 1.0e-3
-    real,             parameter :: CROP_SMPD       = SMPD * real(BOX) / real(CROP_BOX)
-    real,             parameter :: MASS_LAMBDA_REL = 1.0e-3
+    class(cmdline),                    intent(inout) :: cline
+    integer,                           parameter     :: BOX             = 32, CROP_BOX = 16, NPROJS = 40, NBLOBS = 4, NCTF = 5
+    integer,                           parameter     :: BATCHSZ         = 7 ! deliberately not a divisor of NPROJS
+    real,                              parameter     :: SMPD            = 1.5, LAMBDA = 1.0e-3
+    real,                              parameter     :: CROP_SMPD       = SMPD * real(BOX) / real(CROP_BOX)
+    real,                              parameter     :: MASS_LAMBDA_REL = 1.0e-3
     ! round-off tolerance on an exact identity (not derived);
     ! the phantom recovery measured 0.9998 against RECON_CORR_THRES (not derived)
-    real,             parameter :: NORMAL_OP_RELTOL = 1.0e-4
-    real,             parameter :: RECON_CORR_THRES = 0.9, MONOTONIC_SLACK = 1.0e-3
+    real, parameter :: NORMAL_OP_RELTOL = 1.0e-4
+    real, parameter :: RECON_CORR_THRES = 0.9, MONOTONIC_SLACK = 1.0e-3
     ! kernel interior tolerance: single-precision roundoff loosened for the kernel's
     ! shift-invariance approximation, not tuned on a reconstruction
-    real,             parameter :: EPS_INTERIOR = 5.0e-2
+    real, parameter :: EPS_INTERIOR = 5.0e-2
     ! the least-squares kernel/matrix-free scale is 1.0 when calibrate_kernel's analytic padsc**2 is right
-    real,             parameter :: KSCALE_TOL = 2.0e-2
+    real, parameter :: KSCALE_TOL = 2.0e-2
     ! Batched and single-pass accumulation differ at single-precision roundoff;
     ! gate Khat directly and strictly. The preconditioner is a guarded reciprocal of D, and 20 Krylov
     ! recurrences amplify that harmless perturbation; give the final volume a
     ! separate 5e-4 bound so solver conditioning cannot hide an accumulator
     ! defect or manufacture a false failure.
-    real,             parameter :: STREAM_ACCUM_RELTOL = 1.0e-6
-    real,             parameter :: STREAM_SOLVE_RELTOL = 5.0e-4
+    real, parameter :: STREAM_ACCUM_RELTOL = 1.0e-6
+    real, parameter :: STREAM_SOLVE_RELTOL = 5.0e-4
     ! not derived (MASS_SOLVE_RELTOL takes STREAM_SOLVE_RELTOL's value); CROP_RAW_RELTOL has no recorded origin
-    real,             parameter :: MASS_SCALE_RELTOL   = 5.0e-6
-    real,             parameter :: MASS_SOLVE_RELTOL   = 5.0e-4
-    real,             parameter :: CROP_RAW_RELTOL     = 2.0e-5
-    integer,          parameter :: STREAM_ITS          = 20
-    integer,          parameter :: KERNEL_COMPARE_ITS  = 8
+    real,    parameter :: MASS_SCALE_RELTOL  = 5.0e-6
+    real,    parameter :: MASS_SOLVE_RELTOL  = 5.0e-4
+    real,    parameter :: CROP_RAW_RELTOL    = 2.0e-5
+    integer, parameter :: STREAM_ITS         = 20
+    integer, parameter :: KERNEL_COMPARE_ITS = 8
     ! stage 11: the two preparations' cropped observations differ only by the
     ! single-precision FFT round trips of the fused plane route
-    real,             parameter :: OBS_PARITY_RELTOL   = 1.0e-5
+    real, parameter :: OBS_PARITY_RELTOL = 1.0e-5
     ! stage 12: window band = mask3D_soft's soft ramp (values in
     ! [SUPPORT_BAND_LO,SUPPORT_BAND_HI]); repeated output-space warm starts
     ! must not apply the soft window more than once and shrink this band.
     ! SUPPORT_ITS stays at a production-sized budget: much longer solves of the small hard-masked
     ! operator reach a near-null mode of P(H+lambda I)P (PCG_STOP_INDEFINITE).
-    real,             parameter :: SUPPORT_MSKRAD  = real(BOX)/2.0 - 2.0
-    integer,          parameter :: SUPPORT_ITS     = 5, SUPPORT_NREP = 6
-    real,             parameter :: SUPPORT_RTOL    = 1.0e-4
-    real,             parameter :: SUPPORT_BAND_LO = 0.15, SUPPORT_BAND_HI = 0.85
+    real,    parameter :: SUPPORT_MSKRAD = real(BOX)/2.0 - 2.0
+    integer, parameter :: SUPPORT_ITS     = 5, SUPPORT_NREP = 6
+    real,    parameter :: SUPPORT_RTOL   = 1.0e-4
+    real,    parameter :: SUPPORT_BAND_LO = 0.15, SUPPORT_BAND_HI = 0.85
     ! not derived
-    real,             parameter :: SUPPORT_STABILITY_FRAC = 0.9
+    real, parameter :: SUPPORT_STABILITY_FRAC = 0.9
     ! stage 13: fixed-iteration budgets of the exit-iteration check, production's and five (never ten or more)
-    integer,          parameter :: MRES_ITS(2) = [2, 5]
+    integer, parameter :: MRES_ITS(2) = [2, 5]
     ! stage 14: the line-partial inner product at a production-size box; DOT_RELTOL is twice the largest
     ! relative error of a calibration over 40 seeds (ceiling 1e-6), judged on three seeds outside it
-    integer,          parameter :: DOT_BOX = 128, DOT_TEAM = 4
-    integer,          parameter :: DOT_SEEDS(3) = [45, 46, 47]
-    real,             parameter :: DOT_RELTOL = 2.2e-9
-    real,             parameter :: CTRS(3,NBLOBS) = reshape([&
+    integer, parameter :: DOT_BOX = 128, DOT_TEAM = 4
+    integer, parameter :: DOT_SEEDS(3)      = [45, 46, 47]
+    real,    parameter :: DOT_RELTOL        = 2.2e-9
+    real,    parameter :: CTRS(3,NBLOBS) = reshape([&
         &-5.0,-3.0, 2.0,&
         &4.0, 5.0,-3.0,&
         &0.0,-6.0,-5.0,&
         &3.0,-2.0, 6.0], [3,NBLOBS])
-    real,             parameter   :: SIGMAS(NBLOBS)    = [2.0, 2.5, 1.8, 2.2]
-    real,             parameter   :: AMPS(NBLOBS)      = [1.0, 0.8, 0.6, 0.5]
-    real,             parameter   :: KV                = 300., CS = 2.7, FRACA = 0.1
-    real,             parameter   :: DFX_VALS(NCTF)    = [1.0, 1.5, 2.0, 2.5, 3.0]
-    real,             parameter   :: ASTIG_VALS(NCTF)  = [0.10, 0.15, 0.20, 0.12, 0.18]
-    real,             parameter   :: ANGAST_VALS(NCTF) = [0., 20., 40., 60., 80.]
-    type(reconstructor)       :: recop, rec_reduce, rec_crop, rec_ml, rec_c, rec_dot
-    type(image)                   :: ptcl_native, ptcl_work, obs_g, obs_p, pad_g, mskimg, wimg
-    logical,          allocatable :: lmsk_native(:,:,:), lmsk_crop(:,:,:)
-    real,             allocatable :: rm_pad(:,:,:), obsg(:,:), obsp(:,:), proj2d(:,:,:), window(:,:,:)
-    real,             allocatable :: x_c(:,:,:), x_m(:,:,:), dot_u(:,:,:), dot_v(:,:,:), dot_w(:,:,:)
-    type(pcg_solver_outcome)      :: mres_out
-    real                          :: dot_err_max
-    integer                       :: dot_seed, iseed, nthr_saved
-    logical                       :: l_dot_team
-    real                          :: obs_scale, obs_err, rms_c, rms_first, rms_last, support_leak
-    integer                       :: npad, irep
-    type(oris)                    :: projdirs, projdirs_exp, projdirs_crop
-    type(ori)                     :: e, e_exp
-    type(ctfparams)               :: ctfparms
-    type(sym)                     :: c1sym, c2sym
-    type(string)                  :: raw_part1, raw_part2, raw_ml
-    type(pcg_solver_outcome)      :: solver_outcome
-    real,             allocatable :: phantom(:,:,:), p_probe(:,:,:), q_probe(:,:,:)
-    real,             allocatable :: hp(:,:,:), hq(:,:,:), hm(:,:,:), hk(:,:,:)
-    real,             allocatable :: recon(:,:,:), recon_str(:,:,:), rel_res_hist(:)
-    real,             allocatable :: recon_mf(:,:,:), recon_kernel(:,:,:)
-    real,             allocatable :: recon_mass(:,:,:), recon_mass_dup(:,:,:)
-    real,             allocatable :: p_crop(:,:,:), hm_crop(:,:,:), hk_crop(:,:,:)
-    real,             allocatable :: hm_ml(:,:,:), hk_ml(:,:,:)
-    real,             allocatable :: xdiv(:,:,:), recon_on(:,:,:)
-    real,             allocatable :: invenv(:,:,:), inv1d(:), g_probe(:,:,:)
-    real,             allocatable :: khat_a(:,:,:), khat_b(:,:,:), b_mono(:,:,:), b_str(:,:,:)
-    real,             allocatable :: sig2arr(:)
-    real,             allocatable :: sig2_crop(:), draw_full(:,:,:), draw_crop(:,:,:), fsc_prior(:)
-    complex,          allocatable :: y_planes(:,:,:), y_exp(:,:,:), y_crop(:,:,:)
-    complex,          allocatable :: braw_full(:,:,:), braw_crop(:,:,:)
-    integer                       :: lims2(2,2), i, j, k, b, g, c, niters
-    integer                       :: R, margin, lo, hi, nb, nsym, nraw, nraw_total, ml_prior_npositive
-    integer                       :: lims2_crop(2,2), lims3_crop(3,2), raw_lim, hraw, kraw, mraw
-    real                          :: ctr, dx, dy, dz, adjoint_err, corr, shift(2)
-    real                          :: err_all, err_int, err_max, den_all, den_int, kdiff, stream_err, kscale
-    real                          :: solution_err, solution_norm_ratio, energy_ratio
-    real                          :: corr_on, corr_apod, corr_over
-    real                          :: data_scale, data_scale_dup, lambda_eff, lambda_eff_dup
-    real                          :: mass_scale_err, mass_lambda_err, mass_solution_err
-    real                          :: crop_b_err, crop_d_err, crop_kernel_err, crop_factor, b_err, d_err
-    real                          :: ml_kernel_err
-    real                          :: ml_prior_positive_min, ml_prior_positive_max, ml_prior_to_khat_l1, ml_prior_to_khat_rms
-    real(dp)                      :: dp_p_hq, dp_hp_q, dp_p_hp
-    real(dp)                      :: crop_b_num, crop_b_den, crop_d_num, crop_d_den, ml_prior_energy
-    type(test_gate)               :: gate
-    type(string)                  :: cwd_saved
-    logical                       :: all_ok, l_stage_ok
+    real,    parameter :: SIGMAS(NBLOBS)    = [2.0, 2.5, 1.8, 2.2]
+    real,    parameter :: AMPS(NBLOBS)      = [1.0, 0.8, 0.6, 0.5]
+    real,    parameter :: KV                = 300., CS = 2.7, FRACA = 0.1
+    real,    parameter :: DFX_VALS(NCTF)    = [1.0, 1.5, 2.0, 2.5, 3.0]
+    real,    parameter :: ASTIG_VALS(NCTF)  = [0.10, 0.15, 0.20, 0.12, 0.18]
+    real,    parameter :: ANGAST_VALS(NCTF) = [0., 20., 40., 60., 80.]
+    type(reconstructor) :: recop, rec_reduce, rec_crop, rec_ml, rec_c, rec_dot
+    type(image)         :: ptcl_native, ptcl_work, obs_g, obs_p, pad_g, mskimg, wimg
+    logical, allocatable :: lmsk_native(:,:,:), lmsk_crop(:,:,:)
+    real,    allocatable :: rm_pad(:,:,:), obsg(:,:), obsp(:,:), proj2d(:,:,:), window(:,:,:)
+    real,    allocatable :: x_c(:,:,:), x_m(:,:,:), dot_u(:,:,:), dot_v(:,:,:), dot_w(:,:,:)
+    type(pcg_solver_outcome) :: mres_out
+    real                     :: dot_err_max
+    integer                  :: dot_seed, iseed, nthr_saved
+    logical                  :: l_dot_team
+    real                     :: obs_scale, obs_err, rms_c, rms_first, rms_last, support_leak
+    integer                  :: npad, irep
+    type(oris)               :: projdirs, projdirs_exp, projdirs_crop
+    type(ori)                :: e, e_exp
+    type(ctfparams)          :: ctfparms
+    type(sym)                :: c1sym, c2sym
+    type(string)             :: raw_part1, raw_part2, raw_ml
+    type(pcg_solver_outcome) :: solver_outcome
+    real,    allocatable :: phantom(:,:,:), p_probe(:,:,:), q_probe(:,:,:)
+    real,    allocatable :: hp(:,:,:), hq(:,:,:), hm(:,:,:), hk(:,:,:)
+    real,    allocatable :: recon(:,:,:), recon_str(:,:,:), rel_res_hist(:)
+    real,    allocatable :: recon_mf(:,:,:), recon_kernel(:,:,:)
+    real,    allocatable :: recon_mass(:,:,:), recon_mass_dup(:,:,:)
+    real,    allocatable :: p_crop(:,:,:), hm_crop(:,:,:), hk_crop(:,:,:)
+    real,    allocatable :: hm_ml(:,:,:), hk_ml(:,:,:)
+    real,    allocatable :: xdiv(:,:,:), recon_on(:,:,:)
+    real,    allocatable :: invenv(:,:,:), inv1d(:), g_probe(:,:,:)
+    real,    allocatable :: khat_a(:,:,:), khat_b(:,:,:), b_mono(:,:,:), b_str(:,:,:)
+    real,    allocatable :: sig2arr(:)
+    real,    allocatable :: sig2_crop(:), draw_full(:,:,:), draw_crop(:,:,:), fsc_prior(:)
+    complex, allocatable :: y_planes(:,:,:), y_exp(:,:,:), y_crop(:,:,:)
+    complex, allocatable :: braw_full(:,:,:), braw_crop(:,:,:)
+    integer         :: lims2(2,2), i, j, k, b, g, c, niters
+    integer         :: R, margin, lo, hi, nb, nsym, nraw, nraw_total, ml_prior_npositive
+    integer         :: lims2_crop(2,2), lims3_crop(3,2), raw_lim, hraw, kraw, mraw
+    real            :: ctr, dx, dy, dz, adjoint_err, corr, shift(2)
+    real            :: err_all, err_int, err_max, den_all, den_int, kdiff, stream_err, kscale
+    real            :: solution_err, solution_norm_ratio, energy_ratio
+    real            :: corr_on, corr_apod, corr_over
+    real            :: data_scale, data_scale_dup, lambda_eff, lambda_eff_dup
+    real            :: mass_scale_err, mass_lambda_err, mass_solution_err
+    real            :: crop_b_err, crop_d_err, crop_kernel_err, crop_factor, b_err, d_err
+    real            :: ml_kernel_err
+    real            :: ml_prior_positive_min, ml_prior_positive_max, ml_prior_to_khat_l1, ml_prior_to_khat_rms
+    real(dp)        :: dp_p_hq, dp_hp_q, dp_p_hp
+    real(dp)        :: crop_b_num, crop_b_den, crop_d_num, crop_d_den, ml_prior_energy
+    type(test_gate) :: gate
+    type(string)    :: cwd_saved
+    logical         :: all_ok, l_stage_ok
     all_ok = .true.
     call simple_getcwd(cwd_saved)
     call gate%new(filepath(cwd_saved, 'metrics.tsv'))
@@ -1157,10 +1157,10 @@ module subroutine exec_test_rec3D_solve( self, cline )
         class(oris), intent(inout) :: os
         complex,     intent(inout) :: planes(lims2(1,1):,lims2(2,1):,:)
         logical,     intent(in)    :: l_transfer
-        type(image)          :: padded
-        type(ori)            :: o
+        type(image) :: padded
+        type(ori)   :: o
         complex, allocatable :: cmat(:,:,:)
-        integer              :: iori
+        integer :: iori
         call padded%new([recop%boxpd,recop%boxpd,recop%boxpd], SMPD)
         call padded%set_rmat(center_embed_real3d(vol, recop%boxpd), .false.)
         call padded%fft()
@@ -1180,9 +1180,9 @@ module subroutine exec_test_rec3D_solve( self, cline )
     !! batches of nb as a worker does
     subroutine accumulate_all( op, planes, nb, l_kernel )
         class(reconstructor), intent(inout) :: op
-        complex,                  intent(in)    :: planes(lims2(1,1):,lims2(2,1):,:)
-        integer,                  intent(in)    :: nb
-        logical,                  intent(in)    :: l_kernel
+        complex,              intent(in)    :: planes(lims2(1,1):,lims2(2,1):,:)
+        integer,              intent(in)    :: nb
+        logical,              intent(in)    :: l_kernel
         integer :: ib, nbatch
         call op%begin_accum
         do ib = 1, size(planes,3), nb
@@ -1248,20 +1248,20 @@ module subroutine exec_test_rec3D_precond_bench( self, cline )
     use simple_rnd,               only: unset_run_seed
     !$ use omp_lib,               only: omp_get_max_threads, omp_set_num_threads
     class(commander_test_rec3D_precond_bench), intent(inout) :: self
-    class(cmdline),                          intent(inout) :: cline
-    character(len=*), parameter :: BENCH_TSV    = 'rec3D_precond_bench.tsv'
-    character(len=*), parameter :: FSC_TSV      = 'rec_precond_fsc.tsv'
-    character(len=*), parameter :: COMPARE_TSV  = 'rec_precond_compare.tsv'
-    character(len=*), parameter :: SYSTEMS_TXT  = 'rec_precond_systems.txt'
-    character(len=*), parameter :: PROVENANCE   = 'rec3D_precond_bench'
-    character(len=5), parameter :: VIEW_SETS(3) = ['dense', 'cone ', 'tilt ']
-    real,             parameter :: SMPD         = 1.5    !< A
-    real,             parameter :: MSKFRAC      = 0.4    !< support radius over the box, beyond the phantoms
-    real,             parameter :: SNR          = 0.1    !< signal-to-noise power ratio of a plane over its disk
-    integer,          parameter :: NPREC_REPS   = 5      !< timed preconditioner applications, their median reported
-    integer,          parameter :: BENCH_SEED   = 20261128
-    integer,          parameter :: MAXARGS      = 1024
-    integer,          parameter :: KS(2)        = [2, 5] !< production's budget, and five; never ten or more (overfitting)
+    class(cmdline),                            intent(inout) :: cline
+    character(len=*),                          parameter     :: BENCH_TSV    = 'rec3D_precond_bench.tsv'
+    character(len=*),                          parameter     :: FSC_TSV      = 'rec_precond_fsc.tsv'
+    character(len=*),                          parameter     :: COMPARE_TSV  = 'rec_precond_compare.tsv'
+    character(len=*),                          parameter     :: SYSTEMS_TXT  = 'rec_precond_systems.txt'
+    character(len=*),                          parameter     :: PROVENANCE   = 'rec3D_precond_bench'
+    character(len=5),                          parameter     :: VIEW_SETS(3) = ['dense', 'cone ', 'tilt ']
+    real,                                      parameter     :: SMPD         = 1.5    !< A
+    real,                                      parameter     :: MSKFRAC      = 0.4    !< support radius over the box, beyond the phantoms
+    real,                                      parameter     :: SNR          = 0.1    !< signal-to-noise power ratio of a plane over its disk
+    integer,                                   parameter     :: NPREC_REPS   = 5      !< timed preconditioner applications, their median reported
+    integer,                                   parameter     :: BENCH_SEED   = 20261128
+    integer,                                   parameter     :: MAXARGS      = 1024
+    integer,                                   parameter     :: KS(2)        = [2, 5] !< production's budget, and five; never ten or more (overfitting)
     type(string) :: suite, fname, dir1, dir2, fftw_plans
     integer      :: box, nthr, iv, ih
     suite = 'control'
@@ -1320,17 +1320,17 @@ contains
     !> one synthetic system through the production worker and master calls: planes, raw accumulation (written as
     !! a one-part raw set and listed in SYSTEMS_TXT), kernel operator, the sphere's support
     subroutine solve_synthetic( kind, phantom_kind, sbox, ihalf, snr_here, seed, label )
-        character(len=*), intent(in) :: kind, phantom_kind, label
-        integer,          intent(in) :: sbox, ihalf, seed
-        real,             intent(in) :: snr_here
+        character(len=*),     intent(in)  :: kind, phantom_kind, label
+        integer,              intent(in)  :: sbox, ihalf, seed
+        real,                 intent(in)  :: snr_here
         class(reconstructor), allocatable :: op
-        type(oris)                            :: os
-        complex,                  allocatable :: planes(:,:,:)
-        real,                     allocatable :: vol(:,:,:)
-        type(string)                          :: raw, absraw
-        type(image)                           :: img
-        real                                  :: mskrad
-        integer                               :: nviews
+        type(oris) :: os
+        complex, allocatable :: planes(:,:,:)
+        real,    allocatable :: vol(:,:,:)
+        type(string) :: raw, absraw
+        type(image)  :: img
+        real         :: mskrad
+        integer      :: nviews
         write(logfhandle,'(a)') '>>> REC3D_PRECOND_BENCH: system '//label
         call set_fixed_seed(seed)
         mskrad = MSKFRAC * real(sbox)
@@ -1365,12 +1365,12 @@ contains
     !> the systems of a list, one per line: label, support radius (px), the set's raw accumulator files in part
     !! order; reduced as the distributed master reduces them. Pairs labelled <stem>_half1/_half2 get their FSC
     subroutine solve_raw_list( list_fname )
-        class(string), intent(in) :: list_fname
-        type(string),      allocatable :: lines(:), files(:)
-        character(len=XLONGSTRLEN)     :: buf
-        character(len=LONGSTRLEN)      :: args(MAXARGS)
-        character(len=LONGSTRLEN)      :: label
-        integer                        :: iline, nargs, i, n
+        class(string), intent(in)  :: list_fname
+        type(string),  allocatable :: lines(:), files(:)
+        character(len=XLONGSTRLEN) :: buf
+        character(len=LONGSTRLEN)  :: args(MAXARGS)
+        character(len=LONGSTRLEN)  :: label
+        integer                    :: iline, nargs, i, n
         call read_filetable(list_fname, lines)
         if( .not. allocated(lines) ) THROW_HARD('empty list of raw accumulator sets')
         do iline = 1, size(lines)
@@ -1400,13 +1400,13 @@ contains
     end subroutine solve_raw_list
 
     subroutine solve_raw( label, mskrad, files )
-        character(len=*), intent(in) :: label
-        real,             intent(in) :: mskrad
-        type(string),     intent(in) :: files(:)
+        character(len=*),     intent(in)  :: label
+        real,                 intent(in)  :: mskrad
+        type(string),         intent(in)  :: files(:)
         class(reconstructor), allocatable :: op
-        character(len=256)                    :: prov_file
-        real                                  :: rsmpd
-        integer                               :: i, state, eo, part, nparts, nptcls, rbox, status, ntot, nread
+        character(len=256) :: prov_file
+        real               :: rsmpd
+        integer            :: i, state, eo, part, nparts, nptcls, rbox, status, ntot, nread
         write(logfhandle,'(a)') '>>> REC3D_PRECOND_BENCH: raw system '//label
         call read_rec_raw_accum_header(files(1), state, eo, part, nparts, nptcls, rbox, rsmpd, prov_file, status)
         if( status /= 0 ) THROW_HARD('unreadable raw accumulator: '//files(1)%to_char())
@@ -1432,18 +1432,18 @@ contains
     !> the solves of KS iterations from zero; the true relative residual |b - H x|/|b| of each iterate is the
     !! initial residual of a solve started from it (the engine evaluates it with the operator before iterating)
     subroutine solve_and_record( op, label, nviews, mskrad, sbox, ssmpd, truth )
-        class(reconstructor), intent(inout) :: op
-        character(len=*),         intent(in)    :: label
-        integer,                  intent(in)    :: nviews, sbox
-        real,                     intent(in)    :: mskrad, ssmpd
-        real,           optional, intent(in)    :: truth(:,:,:)
-        type(pcg_solver_outcome)              :: outcome, outcome_true
-        type(image)                           :: img
-        real,                     allocatable :: x(:,:,:), xr(:,:,:), r(:,:,:), z(:,:,:)
-        real                                  :: tprec(NPREC_REPS), precond_s, solve_s, e_truth
-        integer(timer_int_kind)               :: t0
-        integer                               :: ik, irep, funit
-        logical                               :: l_new
+        class(reconstructor), intent(inout)        :: op
+        character(len=*),     intent(in)           :: label
+        integer,              intent(in)           :: nviews, sbox
+        real,                 intent(in)           :: mskrad, ssmpd
+        real,                 optional, intent(in) :: truth(:,:,:)
+        type(pcg_solver_outcome) :: outcome, outcome_true
+        type(image)              :: img
+        real, allocatable :: x(:,:,:), xr(:,:,:), r(:,:,:), z(:,:,:)
+        real                    :: tprec(NPREC_REPS), precond_s, solve_s, e_truth
+        integer(timer_int_kind) :: t0
+        integer                 :: ik, irep, funit
+        logical                 :: l_new
         allocate(r(sbox,sbox,sbox), source=1.)
         do irep = 1, NPREC_REPS
             t0 = clock_count()
@@ -1496,12 +1496,12 @@ contains
     !! 0.5, and its shell
     subroutine fsc_pair( stem )
         character(len=*), intent(in) :: stem
-        type(image)       :: a, b
+        type(image) :: a, b
         real, allocatable :: corrs(:), res(:)
-        type(string)      :: fa, fb
-        real              :: psmpd, res0143, res05
-        integer           :: ik, ldim(3), nimgs, sh0143, sh05, funit
-        logical           :: l_new
+        type(string) :: fa, fb
+        real         :: psmpd, res0143, res05
+        integer      :: ik, ldim(3), nimgs, sh0143, sh05, funit
+        logical      :: l_new
         do ik = 1, size(KS)
             fa = stem//'_half1_it'//int2str(KS(ik))//'.mrc'
             fb = stem//'_half2_it'//int2str(KS(ik))//'.mrc'
@@ -1548,15 +1548,15 @@ contains
     !> each iterate <label>_it<k>.mrc of dir1 against dir2's volume of the same name (another build's iterate at
     !! the same count) or, without one, dir2's <label>_truth.mrc: |x - ref| / |ref| over the box
     subroutine compare_dirs( d1, d2 )
-        class(string), intent(in) :: d1, d2
-        type(string), allocatable     :: its(:)
-        type(image)                   :: img
-        type(string)                  :: bname, fref
+        class(string), intent(in)  :: d1, d2
+        type(string),  allocatable :: its(:)
+        type(image)  :: img
+        type(string) :: bname, fref
         character(len=:), allocatable :: name, label, kind
         real,             allocatable :: x(:,:,:), xref(:,:,:)
-        real                          :: psmpd
-        integer                       :: iit, ldim(3), nimgs, funit, n, k
-        logical                       :: l_new
+        real    :: psmpd
+        integer :: iit, ldim(3), nimgs, funit, n, k
+        logical :: l_new
         call simple_list_files_regexp(d1, '_it[0-9]+\.mrc$', its)
         if( size(its) == 0 ) THROW_HARD('no iterates in dir1')
         do iit = 1, size(its)
@@ -1604,8 +1604,8 @@ contains
     !! solve returns is the solver's unknown itself (a soft window would be divided out at a warm start)
     subroutine install_hard_support( op, mskrad )
         class(reconstructor), intent(inout) :: op
-        real,                     intent(in)    :: mskrad
-        type(image)       :: hard
+        real,                 intent(in)    :: mskrad
+        type(image) :: hard
         real, allocatable :: supp(:,:,:)
         call op%set_window_sphere(mskrad)
         call op%get_solve_support(supp)

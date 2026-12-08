@@ -330,7 +330,7 @@ contains
     !> the next uniform variate in (0,1) of a Lehmer generator (modulus 2^31 - 1, no overflow in int64)
     real(dp) function lehmer_uniform( state )
         integer(int64), intent(inout) :: state
-        integer(int64), parameter :: M = 2147483647_int64, A = 48271_int64
+        integer(int64), parameter     :: M = 2147483647_int64, A = 48271_int64
         state = modulo(state * A, M)
         if( state == 0_int64 ) state = 1_int64
         lehmer_uniform = real(state,dp) / real(M,dp)
@@ -557,7 +557,7 @@ contains
         integer,  intent(in)    :: m, n, k, lda, ldb, ldc
         real(sp), intent(in)    :: a(lda,*), b(ldb,*)
         real(sp), intent(inout) :: c(ldc,*)
-        integer                 :: j, l
+        integer :: j, l
         if( L_BLAS_TEAM_SAFE )then
             call sgemm('N', 'T', m, n, k, 1.0, a, lda, b, ldb, 1.0, c, ldc)
         else
@@ -575,9 +575,9 @@ contains
         integer,  intent(in)    :: m, n, k, lda, ldb, ldc
         real(sp), intent(in)    :: a(lda,*), b(ldb,*)
         real(sp), intent(inout) :: c(ldc,*)
-        real(sp)              :: at(CNN_LOOP_ROWS, k)
+        real(sp) :: at(CNN_LOOP_ROWS, k)
         real(sp), allocatable :: atw(:,:)
-        integer               :: i0, nr, i, j, l
+        integer :: i0, nr, i, j, l
         if( L_BLAS_TEAM_SAFE )then
             call sgemm('T', 'N', m, n, k, 1.0, a, lda, b, ldb, 0.0, c, ldc)
         else if( m < CNN_MATMUL_ROWS )then
@@ -813,7 +813,7 @@ contains
         class(hhcnn),   intent(in)    :: self
         type(cnn_work), intent(inout) :: wk
         real(sp),       intent(in)    :: x(self%pftsz, self%nk, 2), g(self%nk), side
-        integer  :: b, cin, cout, nkin, nkout, npos, c, k, p, q0, q1, pp0, kk0, pa0
+        integer :: b, cin, cout, nkin, nkout, npos, c, k, p, q0, q1, pp0, kk0, pa0
         wk%g = g
         do b = 1,CNN_NBLK
             cin   = self%conv(b)%cin
@@ -1195,10 +1195,10 @@ contains
     subroutine init_templates( self, xrefs, g )
         class(hhcnn), intent(inout) :: self
         real(sp),     intent(in)    :: xrefs(self%pftsz, self%nk, 2, self%nclasses), g(self%nk)
-        real(sp), allocatable :: tmpl(:)
-        real(dp), allocatable :: sselfs(:)
-        integer               :: ic, m, kb, n, ithr, nthr
-        real(dp)              :: sself, ssum
+        real(sp),     allocatable   :: tmpl(:)
+        real(dp),     allocatable   :: sselfs(:)
+        integer  :: ic, m, kb, n, ithr, nthr
+        real(dp) :: sself, ssum
         nthr = 1
         !$ nthr = omp_get_max_threads()
         call self%prepare_work(nthr)
@@ -1465,11 +1465,11 @@ contains
         integer,      intent(in)    :: nchunks, n
         real(sp),     intent(in)    :: lr, wd
         real(sp),     intent(out)   :: loss_mean, frac_mode
-        type(dw_set)          :: acc(CNN_NBLK)
+        type(dw_set) :: acc(CNN_NBLK)
         real(dp), allocatable :: dwread(:,:)
-        real(dp)              :: loss, scl, bc1, bc2, dscale
-        real(sp)              :: scale1, mscale1, vscale1
-        integer               :: ic, b, nmode, j, is, i0, i1, nslice
+        real(dp) :: loss, scl, bc1, bc2, dscale
+        real(sp) :: scale1, mscale1, vscale1
+        integer  :: ic, b, nmode, j, is, i0, i1, nslice
         scl = 1.d0 / real(n,dp)
         self%adam_step = self%adam_step + 1
         bc1 = 1.d0 - real(ADAM_BETA1,dp)**self%adam_step

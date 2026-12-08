@@ -42,8 +42,8 @@ contains
     !! central slice is a reprojection (doc/implementation_notes/completed/drop_legacy_box_division.md S0).
     subroutine expand_cmat( self )
         class(projector), intent(inout) :: self
-        integer, allocatable :: cyck(:), cycm(:), cych(:)
-        integer              :: h, k, m, phys(3), logi(3), lims(2,3), ldim(3)
+        integer,          allocatable   :: cyck(:), cycm(:), cych(:)
+        integer :: h, k, m, phys(3), logi(3), lims(2,3), ldim(3)
         call self%kill_expanded
         ldim = self%get_ldim()
         if( .not.self%is_ft() ) THROW_HARD('volume needs to be FTed before call; expand_cmat')
@@ -157,9 +157,9 @@ contains
 
     !> \brief  extracts a Fourier plane from the expanded FT matrix of a volume (self)
     subroutine fproject_serial( self, e, fplane )
-        class(projector),  intent(inout) :: self
-        class(ori),        intent(in)    :: e
-        class(image),      intent(inout) :: fplane
+        class(projector), intent(inout) :: self
+        class(ori),       intent(in)    :: e
+        class(image),     intent(inout) :: fplane
         real        :: loc(3), e_rotmat(3,3)
         integer     :: h, k, lims(3,2), phys(3), ldim(3), sqlp, sqarg
         complex(sp) :: comp
@@ -193,13 +193,13 @@ contains
     !> loc is in ORIGINAL logical Fourier units; internally we work in padded units.
     pure function interp_fcomp_oversamp( self, loc ) result( comp )
         class(projector), intent(in) :: self
-        real,             intent(in) :: loc(3)     ! ORIGINAL logical Fourier coords
-        integer, parameter :: PAD_FAC         = OSMPL_PAD_FAC
-        real,    parameter :: PAD_FAC_SCALING = real(PAD_FAC**3)
-        complex            :: comp
-        real               :: locpd(3)
-        real               :: w(1:self%wdim,1:self%wdim,1:self%wdim)
-        integer            :: i0p(3)
+        real,             intent(in) :: loc(3) ! ORIGINAL logical Fourier coords
+        integer,          parameter  :: PAD_FAC         = OSMPL_PAD_FAC
+        real,             parameter  :: PAD_FAC_SCALING = real(PAD_FAC**3)
+        complex :: comp
+        real    :: locpd(3)
+        real    :: w(1:self%wdim,1:self%wdim,1:self%wdim)
+        integer :: i0p(3)
         ! Work in PADDED logical coordinates
         locpd = loc * real(PAD_FAC)
         ! Window geometry on PADDED lattice

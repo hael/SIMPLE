@@ -18,8 +18,8 @@ contains
     subroutine make_student( student, seed )
         type(class_student), intent(inout) :: student
         integer(int64),      intent(in)    :: seed
-        real(sp), allocatable :: wk(:,:), xc(:,:,:,:)
-        integer               :: k, states(NCLS), i, p, part
+        real(sp),            allocatable   :: wk(:,:), xc(:,:,:,:)
+        integer :: k, states(NCLS), i, p, part
         allocate(wk(KFROMTO(1):KFROMTO(2),2))
         do k = KFROMTO(1),KFROMTO(2)
             wk(k,1) = 0.5 + ran3()

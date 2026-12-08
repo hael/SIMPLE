@@ -330,9 +330,9 @@ contains
         complex(dp),           intent(in)  :: Q(self%pftsz, self%kfromto(1):self%kfromto(2))
         real(dp),              intent(in)  :: w(self%kfromto(1):self%kfromto(2))
         complex(dp),           intent(out) :: A(-self%nharm_max:self%nharm_max, self%nrho)
-        complex(dp), allocatable :: hp(:,:), hm(:,:)
-        complex(dp)              :: ap, am
-        integer                  :: k, n, ir
+        complex(dp),           allocatable :: hp(:,:), hm(:,:)
+        complex(dp) :: ap, am
+        integer     :: k, n, ir
         allocate(hp(self%kfromto(1):self%kfromto(2), 0:self%nharm_max),&
                 &hm(self%kfromto(1):self%kfromto(2), 0:self%nharm_max))
         ! the half-ring harmonics of every shell, positive and negative orders

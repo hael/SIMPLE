@@ -93,40 +93,40 @@ end type refine2D_distr_strategy
 abstract interface
     subroutine init_interface(self, params, build, cline)
         import :: refine2D_strategy, parameters, builder, cmdline
-        class(refine2D_strategy),  intent(inout) :: self
-        type(parameters),          intent(inout) :: params
-        type(builder),             intent(inout) :: build
-        type(cmdline),             intent(inout) :: cline
+        class(refine2D_strategy), intent(inout) :: self
+        type(parameters),         intent(inout) :: params
+        type(builder),            intent(inout) :: build
+        type(cmdline),            intent(inout) :: cline
     end subroutine init_interface
 
     subroutine exec_iter_interface(self, params, build, cline, converged)
         import :: refine2D_strategy, parameters, builder, cmdline
-        class(refine2D_strategy),  intent(inout) :: self
-        type(parameters),          intent(inout) :: params
-        type(builder),             intent(inout) :: build
-        type(cmdline),             intent(inout) :: cline
-        logical,                   intent(out)   :: converged
+        class(refine2D_strategy), intent(inout) :: self
+        type(parameters),         intent(inout) :: params
+        type(builder),            intent(inout) :: build
+        type(cmdline),            intent(inout) :: cline
+        logical,                  intent(out)   :: converged
     end subroutine exec_iter_interface
 
     subroutine finalize_iter_interface(self, params, build)
         import :: refine2D_strategy, parameters, builder
-        class(refine2D_strategy),  intent(inout) :: self
-        type(parameters),          intent(in)    :: params
-        type(builder),             intent(inout) :: build
+        class(refine2D_strategy), intent(inout) :: self
+        type(parameters),         intent(in)    :: params
+        type(builder),            intent(inout) :: build
     end subroutine finalize_iter_interface
 
     subroutine finalize_run_interface(self, params, build, cline)
         import :: refine2D_strategy, parameters, builder, cmdline
-        class(refine2D_strategy),  intent(inout) :: self
-        type(parameters),          intent(in)    :: params
-        type(builder),             intent(inout) :: build
-        type(cmdline),             intent(inout) :: cline
+        class(refine2D_strategy), intent(inout) :: self
+        type(parameters),         intent(in)    :: params
+        type(builder),            intent(inout) :: build
+        type(cmdline),            intent(inout) :: cline
     end subroutine finalize_run_interface
 
     subroutine cleanup_interface(self, params)
         import :: refine2D_strategy, parameters
-        class(refine2D_strategy),  intent(inout) :: self
-        type(parameters),          intent(in)    :: params
+        class(refine2D_strategy), intent(inout) :: self
+        type(parameters),         intent(in)    :: params
     end subroutine cleanup_interface
 
     !> before the draws of iteration which_iter: the budget's start of the posterior draws' annealing tail
@@ -143,7 +143,7 @@ contains
 
     !> Strategy selection based on command-line shape.
     function create_refine2D_strategy(cline) result(strategy)
-        class(cmdline),   intent(in) :: cline
+        class(cmdline),           intent(in)  :: cline
         class(refine2D_strategy), allocatable :: strategy
         if( cline%defined('nparts') .and. (.not.cline%defined('part')) )then
             allocate(refine2D_distr_strategy :: strategy)
@@ -159,10 +159,10 @@ contains
     ! ======================================================================
 
     subroutine inmem_initialize(self, params, build, cline)
-        class(refine2D_inmem_strategy),  intent(inout) :: self
-        type(parameters),                intent(inout) :: params
-        type(builder),                   intent(inout) :: build
-        type(cmdline),                   intent(inout) :: cline
+        class(refine2D_inmem_strategy), intent(inout) :: self
+        type(parameters),               intent(inout) :: params
+        type(builder),                  intent(inout) :: build
+        type(cmdline),                  intent(inout) :: cline
         integer :: startit
         call cline%set('outfile', ALGN_FBODY//int2str_pad(params%part,params%numlen)//METADATA_EXT)
         call params%new(cline)
@@ -193,11 +193,11 @@ contains
         use simple_strategy2D_matcher, only: refine2D_exec
         use simple_starproject,        only: starproject
         use simple_rnd,                only: seed_rnd
-        class(refine2D_inmem_strategy),  intent(inout) :: self
-        type(parameters),                intent(inout) :: params
-        type(builder),                   intent(inout) :: build
-        type(cmdline),                   intent(inout) :: cline
-        logical,                         intent(out)   :: converged
+        class(refine2D_inmem_strategy), intent(inout) :: self
+        type(parameters),               intent(inout) :: params
+        type(builder),                  intent(inout) :: build
+        type(cmdline),                  intent(inout) :: cline
+        logical,                        intent(out)   :: converged
         type(starproject) :: starproj
         real              :: update_frac_req
         logical           :: l_full_update, l_update_frac_req, l_frac
@@ -266,9 +266,9 @@ contains
     end subroutine inmem_execute_iteration
 
     subroutine inmem_finalize_iteration( self, params, build)
-        class(refine2D_inmem_strategy),  intent(inout)  :: self
-        type(parameters),                intent(in)     :: params
-        type(builder),                   intent(inout)  :: build
+        class(refine2D_inmem_strategy), intent(inout) :: self
+        type(parameters),               intent(in)    :: params
+        type(builder),                  intent(inout) :: build
         if( L_BENCH_GLOB ) self%bench%t = tic()
         call gen_jpeg(params%which_iter)
         if( L_BENCH_GLOB )then
@@ -279,16 +279,16 @@ contains
     end subroutine inmem_finalize_iteration
 
     subroutine inmem_cleanup( self, params)
-        class(refine2D_inmem_strategy),  intent(inout) :: self
-        type(parameters),                intent(in)    :: params
+        class(refine2D_inmem_strategy), intent(inout) :: self
+        type(parameters),               intent(in)    :: params
         ! No cleanup needed for in-memory strategy, but could add here if needed in the future
     end subroutine inmem_cleanup
 
     subroutine inmem_finalize_run( self, params, build, cline )
-        class(refine2D_inmem_strategy),  intent(inout) :: self
-        type(parameters),                intent(in)    :: params
-        type(builder),                   intent(inout) :: build
-        type(cmdline),                   intent(inout) :: cline
+        class(refine2D_inmem_strategy), intent(inout) :: self
+        type(parameters),               intent(in)    :: params
+        type(builder),                  intent(inout) :: build
+        type(cmdline),                  intent(inout) :: cline
         type(string) :: finalcavgs
         call build%spproj%write_segment_inside(params%oritype, params%projfile)
         if( trim(params%restore_cavgs).eq.'yes' )then
@@ -309,10 +309,10 @@ contains
 
     subroutine distr_initialize( self, params, build, cline )
         use simple_exec_helpers, only: set_master_num_threads
-        class(refine2D_distr_strategy),  intent(inout) :: self
-        type(parameters),                intent(inout) :: params
-        type(builder),                   intent(inout) :: build
-        type(cmdline),                   intent(inout) :: cline
+        class(refine2D_distr_strategy), intent(inout) :: self
+        type(parameters),               intent(inout) :: params
+        type(builder),                  intent(inout) :: build
+        type(cmdline),                  intent(inout) :: cline
         call params%new(cline)
         call build%build_spproj(params, cline, wthreads=.true.)
         call build%build_general_tbox(params, cline, do3d=.false.)
@@ -343,17 +343,17 @@ contains
     subroutine distr_execute_iteration( self, params, build, cline, converged )
         use simple_stream_utils,         only: terminate_stream
         !$ use omp_lib,                  only: omp_get_max_threads, omp_set_num_threads
-        class(refine2D_distr_strategy),  intent(inout) :: self
-        type(parameters),                intent(inout) :: params
-        type(builder),                   intent(inout) :: build
-        type(cmdline),                   intent(inout) :: cline
-        logical,                         intent(out)   :: converged
-        integer                           :: nthr_here, nthr_glob_here
-        type(string)                      :: update_frac_req
-        integer, allocatable              :: pinds_smpl(:)
-        real                              :: frac_srch_space
-        integer                           :: nptcls_smpl
-        logical                           :: l_full_update, l_update_frac_key
+        class(refine2D_distr_strategy), intent(inout) :: self
+        type(parameters),               intent(inout) :: params
+        type(builder),                  intent(inout) :: build
+        type(cmdline),                  intent(inout) :: cline
+        logical,                        intent(out)   :: converged
+        integer      :: nthr_here, nthr_glob_here
+        type(string) :: update_frac_req
+        integer, allocatable :: pinds_smpl(:)
+        real    :: frac_srch_space
+        integer :: nptcls_smpl
+        logical :: l_full_update, l_update_frac_key
         if( L_BENCH_GLOB )then
             self%bench    = refine2D_bench_state()
             self%bench%t_tot = tic()
@@ -476,9 +476,9 @@ contains
     end subroutine distr_execute_iteration
 
     subroutine distr_finalize_iteration( self, params, build )
-        class(refine2D_distr_strategy),  intent(inout) :: self
-        type(parameters),                intent(in)    :: params
-        type(builder),                   intent(inout) :: build
+        class(refine2D_distr_strategy), intent(inout) :: self
+        type(parameters),               intent(in)    :: params
+        type(builder),                  intent(inout) :: build
         if( L_BENCH_GLOB ) self%bench%t = tic()
         call build%spproj%write_segment_inside(params%oritype, params%projfile)
         if( L_BENCH_GLOB )then
@@ -495,18 +495,18 @@ contains
 
     subroutine distr_cleanup( self, params )
         use simple_qsys_funs, only: qsys_cleanup
-        class(refine2D_distr_strategy),  intent(inout) :: self
-        type(parameters),                intent(in)    :: params
+        class(refine2D_distr_strategy), intent(inout) :: self
+        type(parameters),               intent(in)    :: params
         call self%qenv%kill()
         call qsys_cleanup(params)
         call self%job_descr%kill
     end subroutine distr_cleanup
 
     subroutine distr_finalize_run( self, params, build, cline )
-        class(refine2D_distr_strategy),  intent(inout) :: self
-        type(parameters),                intent(in)    :: params
-        type(builder),                   intent(inout) :: build
-        type(cmdline),                   intent(inout) :: cline
+        class(refine2D_distr_strategy), intent(inout) :: self
+        type(parameters),               intent(in)    :: params
+        type(builder),                  intent(inout) :: build
+        type(cmdline),                  intent(inout) :: cline
         type(string) :: finalcavgs
         if( trim(params%restore_cavgs).eq.'yes' )then
             if( file_exists(FRCS_FILE) )then
@@ -547,7 +547,7 @@ contains
         type(builder),    intent(inout) :: build
         type(cmdline),    intent(inout) :: cline
         logical,          intent(in)    :: l_frac
-        real, allocatable :: states(:)
+        real,             allocatable   :: states(:)
         if( trim(params%restore_cavgs) /= 'yes' ) return
         if( cline%defined('which_iter') )then
             params%refs      = refine2D_cavgs_fname(params%which_iter, MRC_EXT)
@@ -726,8 +726,8 @@ contains
         type(builder),    intent(inout) :: build
         type(cmdline),    intent(inout) :: cline
         integer,          intent(in)    :: nthr_master
-        type(cmdline)                :: cline_cavgassemble
-        integer                      :: nthr_here, nthr_glob_here
+        type(cmdline) :: cline_cavgassemble
+        integer       :: nthr_here, nthr_glob_here
         params%refs      = refine2D_cavgs_fname(params%which_iter, MRC_EXT)
         params%refs_even = refine2D_cavgs_half_fname(params%which_iter, 'even', MRC_EXT)
         params%refs_odd  = refine2D_cavgs_half_fname(params%which_iter, 'odd', MRC_EXT)

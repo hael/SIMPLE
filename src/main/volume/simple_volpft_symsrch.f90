@@ -94,14 +94,14 @@ contains
 
     subroutine volpft_srch4symaxis( symaxis_best )
         class(ori), intent(inout) :: symaxis_best
-        real,         allocatable :: rmats(:,:,:), corrs(:)
-        integer,      allocatable :: order(:)
-        class(*),     pointer     :: fun_self => null()
-        type(ori),    target      :: dummyobject ! a dummy object for minimizer, could be any type
-        type(oris)                :: espace, cand_axes
-        integer                   :: fromto(2), ntot, iproj
-        integer                   :: istop, ithr, iloc
-        real                      :: eul(3), cost, rmat(3,3)
+        real,       allocatable   :: rmats(:,:,:), corrs(:)
+        integer,    allocatable   :: order(:)
+        class(*),   pointer       :: fun_self => null()
+        type(ori),  target        :: dummyobject ! a dummy object for minimizer, could be any type
+        type(oris) :: espace, cand_axes
+        integer    :: fromto(2), ntot, iproj
+        integer    :: istop, ithr, iloc
+        real       :: eul(3), cost, rmat(3,3)
         ! dummy association
         fun_self => dummyobject
         ! set range

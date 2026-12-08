@@ -71,13 +71,13 @@ contains
     !> a completed eligible solve3D run of nstates over spproj, built the way
     !! exec_solve3D builds it; its artifacts are those spproj registers
     subroutine make_manifest( man, spproj, nstates, vol1, bundle, nu_stage, gold_std_stage )
-        type(solve3D_manifest),     intent(inout)        :: man
-        type(sp_project),           intent(inout)        :: spproj
-        integer,                    intent(in)           :: nstates
-        character(len=*),           optional, intent(in) :: vol1        !< the starting-volume input (a path)
-        character(len=*),           optional, intent(in) :: bundle      !< an add-on's carried bundle manifest
-        integer,                    optional, intent(in) :: nu_stage    !< the nu_stage given on the run's command line
-        integer,                    optional, intent(in) :: gold_std_stage
+        type(solve3D_manifest), intent(inout)        :: man
+        type(sp_project),       intent(inout)        :: spproj
+        integer,                intent(in)           :: nstates
+        character(len=*),       optional, intent(in) :: vol1     !< the starting-volume input (a path)
+        character(len=*),       optional, intent(in) :: bundle   !< an add-on's carried bundle manifest
+        integer,                optional, intent(in) :: nu_stage !< the nu_stage given on the run's command line
+        integer,                optional, intent(in) :: gold_std_stage
         type(cmdline) :: cl
         call man%new(RUN_ID, 'solve3D', .true., spproj)
         call man%set_solution(nstates, 'c3', 128, 1.3, 180.)
@@ -148,9 +148,9 @@ contains
     !> A small committed sigma2 state. Its header layout identity belongs to
     !! spproj; its global spectra and particle section are independently mutable.
     subroutine write_sigma_state( fname, spproj, generation )
-        character(len=*),         intent(in)           :: fname
-        type(sp_project),         intent(inout)        :: spproj
-        integer(int64),           optional, intent(in) :: generation
+        character(len=*), intent(in)           :: fname
+        type(sp_project), intent(inout)        :: spproj
+        integer(int64),   optional, intent(in) :: generation
         type(sigma2_state_header) :: header
         type(string)              :: candidate
         real(real32)              :: spectra(3,NPTCLS), globals(3,2)
@@ -287,13 +287,13 @@ contains
     ! ---- tests ----------------------------------------------------------------
 
     subroutine test_round_trip()
-        type(solve3D_manifest)        :: man, back
-        type(solve3D_stage_record)    :: a, b, stages(NLADDER)
-        type(sp_project)              :: spproj
-        type(string)                  :: path
-        character(len=STDLEN)         :: msg
-        logical                       :: found, l_same_stages
-        integer                       :: status, i
+        type(solve3D_manifest)     :: man, back
+        type(solve3D_stage_record) :: a, b, stages(NLADDER)
+        type(sp_project)           :: spproj
+        type(string)               :: path
+        character(len=STDLEN)      :: msg
+        logical                    :: found, l_same_stages
+        integer                    :: status, i
         write(*,'(A)') 'test_round_trip'
         call make_project(spproj)
         call make_manifest(man, spproj, 2)
@@ -354,12 +354,12 @@ contains
     end subroutine test_round_trip
 
     subroutine test_file_refusals()
-        type(solve3D_manifest)     :: man, back
-        type(sp_project)           :: spproj
-        type(cmdline)              :: cl
-        character(len=1024)        :: lines(256), tampered(256)
-        character(len=STDLEN)      :: msg
-        integer                    :: status, n, i, iend
+        type(solve3D_manifest) :: man, back
+        type(sp_project)       :: spproj
+        type(cmdline)          :: cl
+        character(len=1024)    :: lines(256), tampered(256)
+        character(len=STDLEN)  :: msg
+        integer                :: status, n, i, iend
         write(*,'(A)') 'test_file_refusals'
         call make_project(spproj)
         call make_manifest(man, spproj, 2)
@@ -500,12 +500,12 @@ contains
         character(len=*), parameter :: DIR2       = DIR1//'/'//repeat('b', 120)
         character(len=*), parameter :: LONG_SIGMA = DIR2//'/tester sigma2 with blanks.bin'
         character(len=*), parameter :: LONG_VOL1  = '/abs/'//repeat('refs/', 60)//'startvol_state01.mrc'
-        type(solve3D_manifest)      :: man, back
-        type(sp_project)            :: spproj
-        type(string)                :: path
-        character(len=STDLEN)       :: msg
-        logical                     :: found
-        integer                     :: status
+        type(solve3D_manifest) :: man, back
+        type(sp_project)       :: spproj
+        type(string)           :: path
+        character(len=STDLEN)  :: msg
+        logical                :: found
+        integer                :: status
         write(*,'(A)') 'test_long_paths'
         call simple_mkdir(DIR1)
         call simple_mkdir(DIR2)
@@ -627,10 +627,10 @@ contains
     end subroutine test_overridable_inputs
 
     subroutine test_frozen_validation()
-        type(sp_project)          :: spproj, altered
-        type(solve3D_manifest)    :: man, foreign
-        character(len=STDLEN)     :: msg
-        integer                   :: status
+        type(sp_project)       :: spproj, altered
+        type(solve3D_manifest) :: man, foreign
+        character(len=STDLEN)  :: msg
+        integer                :: status
         write(*,'(A)') 'test_frozen_validation'
         call make_project(spproj)
         call make_manifest(man, spproj, 1)
@@ -689,12 +689,12 @@ contains
     !! and detects a changed bundle manifest
     subroutine test_carried_bundle_artifact()
         character(len=*), parameter :: BUNDLE = 'tmp_manifest_tester_carried_bundle.txt'
-        type(solve3D_manifest)      :: man, back
-        type(sp_project)            :: spproj
-        type(string)                :: path
-        character(len=STDLEN)       :: msg
-        integer                     :: status, funit
-        logical                     :: found
+        type(solve3D_manifest) :: man, back
+        type(sp_project)       :: spproj
+        type(string)           :: path
+        character(len=STDLEN)  :: msg
+        integer                :: status, funit
+        logical                :: found
         write(*,'(A)') 'test_carried_bundle_artifact'
         call fopen(funit, file=string(BUNDLE), status='REPLACE', action='WRITE')
         write(funit,'(A)') 'solve3D_addon_carried_bundle 1'

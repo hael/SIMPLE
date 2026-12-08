@@ -492,8 +492,8 @@ contains
     ! references are ready).
     subroutine submit_new_projects( self )
         class(stream_stage_refpick), intent(inout) :: self
-        type(string), allocatable :: projects(:)
-        integer                   :: nprojects, iproj, nselected, nmics
+        type(string),                allocatable   :: projects(:)
+        integer :: nprojects, iproj, nselected, nmics
         self%l_projects_left = .false.
         self%last_watch      = simple_gettime()
         call self%project_buff%watch(nprojects, projects, max_nmovies=self%params%nparts)
@@ -523,9 +523,9 @@ contains
         class(stream_stage_refpick), intent(inout) :: self
         class(string),               intent(in)    :: upstream_fname
         integer,                     intent(out)   :: nselected
-        character(len=*), parameter :: PICK_PREP_KEYS(4) = [character(len=8) :: 'mic_den', 'mic_topo', 'mic_bin', 'mic_diam']
-        type(sp_project)            :: upstream, set_proj
-        integer                     :: imic, cnt, ikey
+        character(len=*),            parameter     :: PICK_PREP_KEYS(4) = [character(len=8) :: 'mic_den', 'mic_topo', 'mic_bin', 'mic_diam']
+        type(sp_project) :: upstream, set_proj
+        integer          :: imic, cnt, ikey
         call upstream%read_segment('mic', upstream_fname)
         nselected = upstream%os_mic%count_state_gt_zero()
         if( nselected == 0 )then
@@ -586,9 +586,9 @@ contains
     ! none waits. Projects without one go into the watcher history, as submit_new_projects does.
     real function first_mics_smpd( self ) result( smpd )
         class(stream_stage_refpick), intent(inout) :: self
-        type(string), allocatable :: projects(:)
-        type(sp_project)          :: upstream
-        integer                   :: nprojects, iproj, imic
+        type(string),                allocatable   :: projects(:)
+        type(sp_project) :: upstream
+        integer          :: nprojects, iproj, imic
         smpd = 0.
         call self%project_buff%watch(nprojects, projects, max_nmovies=self%params%nparts)
         do iproj = 1,nprojects
@@ -609,10 +609,10 @@ contains
     ! are pointed at them, they go to the GUI, and the box decided with them is the extraction box.
     subroutine install_pickrefs( self )
         class(stream_stage_refpick), intent(inout) :: self
-        type(oris)           :: moldiam
-        type(string)         :: jobdir, refs_stk, refs_jpg, job_refs
+        type(oris)   :: moldiam
+        type(string) :: jobdir, refs_stk, refs_jpg, job_refs
         integer, allocatable :: ref_inds(:)
-        integer              :: nrefs, xtiles, ytiles, i
+        integer :: nrefs, xtiles, ytiles, i
         jobdir   = self%pickrefs_job%get_dir()
         job_refs = jobdir//'/'//PICKREFS_FBODY//self%params%ext%to_char()
         refs_stk = self%cwd//'/'//PICKREFS_FBODY//self%params%ext%to_char()
@@ -653,8 +653,8 @@ contains
     subroutine collect_jobs( self, n_imported )
         class(stream_stage_refpick), intent(inout) :: self
         integer,                     intent(out)   :: n_imported
-        type(string), allocatable :: done(:)
-        integer                   :: n_failed
+        type(string),                allocatable   :: done(:)
+        integer :: n_failed
         ! the micrographs of the failed jobs
         call self%sets%collect(self%qenv, done, n_failed)
         self%n_failed_jobs = self%n_failed_jobs + n_failed
@@ -668,10 +668,10 @@ contains
         class(stream_stage_refpick), intent(inout) :: self
         type(string),                intent(in)    :: job_fnames(:)
         integer,                     intent(out)   :: n_imported
-        type(sp_project)          :: job
+        type(sp_project) :: job
         type(string), allocatable :: completed(:)
-        type(string)              :: completed_fname
-        integer                   :: iset
+        type(string) :: completed_fname
+        integer      :: iset
         n_imported = 0
         allocate(completed(0))
         do iset = 1,size(job_fnames)
@@ -704,8 +704,8 @@ contains
     ! projects are kept for the watcher history (attach_upstream).
     subroutine import_previous_sets( self )
         class(stream_stage_refpick), intent(inout) :: self
-        type(string), allocatable :: completed(:), sources(:)
-        integer                   :: nmics
+        type(string),                allocatable   :: completed(:), sources(:)
+        integer :: nmics
         call self%sets%restore(completed, sources)
         if( size(completed) == 0 ) return
         call self%import_sets(completed, nmics)
@@ -801,10 +801,10 @@ contains
     ! with the optics groups of the newest map, when there is one.
     subroutine write_project( self )
         class(stream_stage_refpick), intent(inout) :: self
-        type(sp_project)     :: set_proj
+        type(sp_project) :: set_proj
         integer, allocatable :: fromps(:), nptcls_mic(:)
-        integer              :: nmics, nptcls, iset, istk, imic, iptcl, i
-        logical              :: l_optics
+        integer :: nmics, nptcls, iset, istk, imic, iptcl, i
+        logical :: l_optics
         write(logfhandle,'(A)') '>>> PROJECT UPDATE'
         nmics = self%spproj%os_mic%get_noris()
         ! stacks

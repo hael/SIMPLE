@@ -23,7 +23,7 @@ contains
 
     ! 2,4,4,4,5,5,7,9: mean 5, squared deviations 32, sample variance 32/7
     subroutine test_closed_forms()
-        real, parameter  :: X(8) = [2., 4., 4., 4., 5., 5., 7., 9.]
+        real, parameter :: X(8) = [2., 4., 4., 4., 5., 5., 7., 9.]
         type(online_var) :: ov
         integer          :: i
         write(*,'(A)') 'test_closed_forms'
@@ -60,10 +60,10 @@ contains
     ! 10000 seeded Gaussian draws: the online estimate agrees with the two-pass moment()
     subroutine test_against_moment()
         integer, parameter :: N = 10000
-        type(online_var)   :: ov
-        real               :: samples(N), ave, sdev, var
-        integer            :: i
-        logical            :: err
+        type(online_var) :: ov
+        real             :: samples(N), ave, sdev, var
+        integer          :: i
+        logical          :: err
         write(*,'(A)') 'test_against_moment'
         do i = 1,N
             samples(i) = gasdev(5., 2.)

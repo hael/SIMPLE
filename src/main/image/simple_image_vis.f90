@@ -16,12 +16,12 @@ contains
     end subroutine print_rmat
 
     module subroutine vis( self, sect, geomorsphr )
-        class(image),      intent(in)           :: self
-        integer,           optional, intent(in) :: sect
-        logical,           optional, intent(in) :: geomorsphr !< geometrical or spherical complex format
-        complex, allocatable :: fplane(:,:)
-        integer              :: sect_here
-        logical              :: geomorsphr_here
+        class(image), intent(in)           :: self
+        integer,      optional, intent(in) :: sect
+        logical,      optional, intent(in) :: geomorsphr !< geometrical or spherical complex format
+        complex,      allocatable          :: fplane(:,:)
+        integer :: sect_here
+        logical :: geomorsphr_here
         sect_here = 1
         if( present(sect) ) sect_here = sect
         geomorsphr_here=.true.
@@ -44,10 +44,10 @@ contains
     end subroutine vis
 
     module subroutine before_after( left, right, ba, mask )
-        class(image),      intent(in)           :: left, right
-        type(image),       intent(inout)        :: ba
-        logical,           optional, intent(in) :: mask(left%ldim(1),left%ldim(2),left%ldim(3))
-        integer     :: ldim(3), i, j
+        class(image), intent(in)           :: left, right
+        type(image),  intent(inout)        :: ba
+        logical,      optional, intent(in) :: mask(left%ldim(1),left%ldim(2),left%ldim(3))
+        integer :: ldim(3), i, j
         if( left.eqdims.right )then
             if( left.eqsmpd.right )then
                 if( left%ft .or. right%ft ) THROW_HARD('not for FTs; before_after')
@@ -77,8 +77,8 @@ contains
     end subroutine before_after
 
     module subroutine scale_pspec4viz( self, rsmpd4viz )
-        class(image),   intent(inout)        :: self
-        real,           optional, intent(in) :: rsmpd4viz
+        class(image), intent(inout)        :: self
+        real,         optional, intent(in) :: rsmpd4viz
         type(image) :: tmp
         real        :: scale4viz, smpd4viz_here
         integer     :: box4clip
@@ -104,9 +104,9 @@ contains
     module subroutine generate_orthogonal_reprojs( self, reprojs )
         class(image), intent(in)    :: self
         class(image), intent(inout) :: reprojs
-        integer, parameter :: b=3
-        type(image)        :: reproj
-        integer            :: ldim_reproj(3),ldim_reprojs(3)
+        integer,      parameter     :: b = 3
+        type(image) :: reproj
+        integer     :: ldim_reproj(3),ldim_reprojs(3)
         if( self%is_ft() )      THROW_HARD('Real space only; generate_orthogonal_reprojs')
         if( .not.self%is_3d() ) THROW_HARD('Volumes only; generate_orthogonal_reprojs')
         ldim_reproj(1:2) = self%ldim(1:2)
@@ -136,9 +136,9 @@ contains
 
     module subroutine collage( self1, self2, img_out )
         class(image), intent(inout) :: self1, self2, img_out
-        real, parameter :: background = 128. ! taken as centre of [0.255] for jpegs
-        type(image)     :: img_pad
-        integer         :: ldim(3), ldim_col(3), border
+        real,         parameter     :: background = 128. ! taken as centre of [0.255] for jpegs
+        type(image) :: img_pad
+        integer     :: ldim(3), ldim_col(3), border
         if( .not.self1%is_2d() ) THROW_HARD('2D only; collage')
         if( self1%is_ft() )      THROW_HARD('Real space only; collage')
         if( .not.self2%is_2d() ) THROW_HARD('2D only; collage')
@@ -171,7 +171,7 @@ contains
         class(image), intent(inout) :: self
         class(image), intent(inout) :: stkimg
         integer,      intent(in)    :: x, y
-        integer                     :: stkimg_ldim(3), x_start, y_start, x_end, y_end
+        integer :: stkimg_ldim(3), x_start, y_start, x_end, y_end
         stkimg_ldim = stkimg%get_ldim()
         x_start = (x - 1) * stkimg_ldim(1) + 1
         y_start = (y - 1) * stkimg_ldim(2) + 1

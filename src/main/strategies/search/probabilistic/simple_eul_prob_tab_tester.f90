@@ -119,17 +119,17 @@ contains
         real(dp),            parameter           :: TOL_SP = 1.d-6 !< the quadrature's terms are single precision
         class(parameters),   allocatable, target :: p
         class(polarft_calc), allocatable         :: calc
-        type(eul_prob_marginal)                  :: marg
-        type(prob_row_marginal)                  :: mrow
-        type(rnd_key)                            :: scope
-        complex(sp),         allocatable         :: bank(:,:)
-        real,                allocatable         :: row(:), post(:), lm(:), dist1(:,:), distn(:,:), drow(:), dmin_ins(:), wq(:)
-        real(dp),            allocatable         :: lnz1(:,:), lnzn(:,:), pens(:), lnz_ins(:)
-        integer,             allocatable         :: irot1(:,:), irotn(:,:), iref_of(:), iq(:)
-        real(dp)                                 :: lnz_bf, lnz_q, dev(7), vdev(2)
-        real                                     :: dist, dist_ref, dmin_bf, dmin_q, ratio_d, ratio_m, tphys, neff
-        integer                                  :: iref, irot, irot_ref, nbad_draw, nbad_sum, nbad_bank, nbad_q, k, ir, nrots, nthr_prev, nteam
-        integer                                  :: order(MG_NREFS), nthr_glob_prev, nent
+        type(eul_prob_marginal) :: marg
+        type(prob_row_marginal) :: mrow
+        type(rnd_key)           :: scope
+        complex(sp), allocatable :: bank(:,:)
+        real,        allocatable :: row(:), post(:), lm(:), dist1(:,:), distn(:,:), drow(:), dmin_ins(:), wq(:)
+        real(dp),    allocatable :: lnz1(:,:), lnzn(:,:), pens(:), lnz_ins(:)
+        integer,     allocatable :: irot1(:,:), irotn(:,:), iref_of(:), iq(:)
+        real(dp) :: lnz_bf, lnz_q, dev(7), vdev(2)
+        real     :: dist, dist_ref, dmin_bf, dmin_q, ratio_d, ratio_m, tphys, neff
+        integer  :: iref, irot, irot_ref, nbad_draw, nbad_sum, nbad_bank, nbad_q, k, ir, nrots, nthr_prev, nteam
+        integer  :: order(MG_NREFS), nthr_glob_prev, nent
         nthr_glob_prev = nthr_glob
         allocate(p, calc)
         call make_marginal_fixture(p, calc)
@@ -270,10 +270,10 @@ contains
 
         !> ln sum_r exp(-t (d_r - d_min)) over every rotation in double, no term dropped, the minimum, the posterior
         subroutine brute_force( r_here, t_here, lnz_here, dmin_here, p_here )
-            real,           intent(in)            :: r_here(:), t_here
-            real(dp),       intent(out)           :: lnz_here
-            real,           intent(out)           :: dmin_here
-            real,           optional, intent(out) :: p_here(:)
+            real,     intent(in)            :: r_here(:), t_here
+            real(dp), intent(out)           :: lnz_here
+            real,     intent(out)           :: dmin_here
+            real,     optional, intent(out) :: p_here(:)
             real(dp) :: zz
             integer  :: jj
             dmin_here = minval(r_here)
@@ -330,9 +330,9 @@ contains
     subroutine make_marginal_fixture( p, calc )
         class(parameters),   intent(inout) :: p
         class(polarft_calc), intent(inout) :: calc
-        type(cmdline)            :: cline
+        type(cmdline) :: cline
         complex(sp), allocatable :: pft(:,:)
-        integer                  :: iref, iptcl, ieo, k, pp
+        integer :: iref, iptcl, ieo, k, pp
         call cline%set('box',     real(MG_BOX))
         call cline%set('smpd',    1.0)
         call cline%set('mskdiam', 40.)
@@ -425,9 +425,9 @@ contains
 
     subroutine test_screen_width_shortlist()
         integer, parameter :: N = 12, K = 3
-        real               :: losses(N), best(K), work(N), cutoff
-        logical            :: measured(N)
-        integer            :: icase, i
+        real    :: losses(N), best(K), work(N), cutoff
+        logical :: measured(N)
+        integer :: icase, i
         do icase = 1, 4
             select case(icase)
                 case(1)
@@ -484,7 +484,7 @@ contains
     !! distances than nmin, a non-positive temperature or outside the stride are not kept, invalid distances are
     !! dropped
     subroutine test_neff_readout()
-        integer, parameter      :: NROWS_NC = 200, NCAND_NC = 50
+        integer, parameter :: NROWS_NC = 200, NCAND_NC = 50
         type(prob_neff_readout) :: neff_ro
         real                    :: row(NCAND_NC), prev, neff
         integer                 :: r, k, nwanted
@@ -595,15 +595,15 @@ contains
     !! same assignment, another seed another. Particle 1's candidates all carry a non-finite distance: it is kept
     !! (no assignment, counted in the readout's kept particles).
     subroutine test_ref_assign_neigh_posterior()
-        integer,              parameter           :: NSPACE = 20, NSTATES = 3, NP = 150
-        class(parameters),    allocatable, target :: params
-        class(builder),       allocatable, target :: build
-        type(eul_prob_tab_neigh)                  :: tab
-        type(prob_readout)                        :: rec
-        type(prob_candidate), allocatable         :: cands(:)
-        integer,              allocatable         :: counts(:), pinds(:), state_best(:), ref_best(:), run1(:), run2(:)
-        real,                 allocatable         :: dist_best(:)
-        integer                                   :: i, k, n, nrefs, nwrong, nmoved, nstate_ok, iref, nvalid
+        integer,           parameter           :: NSPACE = 20, NSTATES = 3, NP = 150
+        class(parameters), allocatable, target :: params
+        class(builder),    allocatable, target :: build
+        type(eul_prob_tab_neigh) :: tab
+        type(prob_readout)       :: rec
+        type(prob_candidate), allocatable :: cands(:)
+        integer,              allocatable :: counts(:), pinds(:), state_best(:), ref_best(:), run1(:), run2(:)
+        real,                 allocatable :: dist_best(:)
+        integer :: i, k, n, nrefs, nwrong, nmoved, nstate_ok, iref, nvalid
         nrefs = NSPACE * NSTATES
         allocate(params, build)
         params%nspace          = NSPACE
@@ -744,23 +744,23 @@ contains
     !! particles commit a state other than their argmin's and get extras; the state readout counts every draw. The
     !! extras' parallel selection gives the one-thread result bit for bit on the machine's full team, twice
     subroutine test_neigh_pooled_extras( mode )
-        character(len=*), intent(in) :: mode
-        integer,                parameter           :: NSPACE_NB = 50, NSTATES_NB = 2, NP_NB = 40
-        class(parameters),      allocatable, target :: params
-        class(builder),         allocatable, target :: build
-        type(eul_prob_tab_neigh)                    :: tab
-        type(prob_insert_cone)                      :: cone
-        type(prob_insert_pose)                      :: pose
-        type(prob_readout)                          :: rec
-        type(prob_insert_poses)                     :: poses
-        type(prob_dense_entry), allocatable         :: rows(:,:)
-        real,                   allocatable         :: shifts(:,:,:), seeds(:,:)
-        logical,                allocatable         :: refined(:,:), incand(:,:)
-        integer,                allocatable         :: pinds(:), argmin_state(:)
-        integer                                     :: i, k, ri, nrefs, nwrong_state, nwrong_refined, nwrong_committed, nwrong_weight, nwrong_sdev, nextra_tot
-        integer                                     :: iref_committed, istate, nnot_argmin, nextra_not_argmin, nthr_max, nthr_saved, rep_team
-        real                                        :: wsum, dbest
-        real,                   allocatable         :: ext1(:,:,:), extn(:,:,:)
+        character(len=*),  intent(in)          :: mode
+        integer,           parameter           :: NSPACE_NB = 50, NSTATES_NB = 2, NP_NB = 40
+        class(parameters), allocatable, target :: params
+        class(builder),    allocatable, target :: build
+        type(eul_prob_tab_neigh) :: tab
+        type(prob_insert_cone)   :: cone
+        type(prob_insert_pose)   :: pose
+        type(prob_readout)       :: rec
+        type(prob_insert_poses)  :: poses
+        type(prob_dense_entry), allocatable :: rows(:,:)
+        real,                   allocatable :: shifts(:,:,:), seeds(:,:)
+        logical,                allocatable :: refined(:,:), incand(:,:)
+        integer,                allocatable :: pinds(:), argmin_state(:)
+        integer :: i, k, ri, nrefs, nwrong_state, nwrong_refined, nwrong_committed, nwrong_weight, nwrong_sdev, nextra_tot
+        integer :: iref_committed, istate, nnot_argmin, nextra_not_argmin, nthr_max, nthr_saved, rep_team
+        real    :: wsum, dbest
+        real, allocatable :: ext1(:,:,:), extn(:,:,:)
         call make_dense_rows(params, build, NSPACE_NB, NSTATES_NB, NP_NB, rows, shifts, refined, seeds)
         nrefs = NSPACE_NB * NSTATES_NB
         params%topk            = 3
@@ -862,8 +862,8 @@ contains
         !> a fresh table's assignment of the same store on a team of nthr_team threads: per particle the committed
         !! state, direction and in-plane index, then its extras' reference, in-plane index, shift and weight
         subroutine assign_team( nthr_team, ext )
-            integer,           intent(in)                 :: nthr_team
-            real,              allocatable, intent(inout) :: ext(:,:,:)
+            integer, intent(in)                 :: nthr_team
+            real,    allocatable, intent(inout) :: ext(:,:,:)
             type(eul_prob_tab_neigh) :: t
             type(prob_insert_pose)   :: pz
             type(prob_insert_poses)  :: pzs
@@ -918,16 +918,16 @@ contains
     !! nearest representative); for a small cone the prefilter drops most subspaces
     subroutine test_geom_cone_prefilter( pgrp )
         character(len=*), intent(in) :: pgrp
-        integer, parameter   :: NSP      = 1500, NSTRIDE = 10, NSEEDS = 25
-        real,    parameter   :: CONES(3) = [3., 10., 25.]
-        type(sym)            :: se
-        type(oris)           :: eul
+        integer,          parameter  :: NSP      = 1500, NSTRIDE = 10, NSEEDS = 25
+        real,             parameter  :: CONES(3) = [3., 10., 25.]
+        type(sym)  :: se
+        type(oris) :: eul
         integer, allocatable :: sub_inds(:), full2sub(:)
         real,    allocatable :: radius(:)
         logical, allocatable :: l_reach(:)
-        real                 :: euls_seed(3), euls_mirr(3), d, dbest
-        integer              :: nsub, i, k, iseed, icone, imir, nmiss, nkept_small, nreach_small
-        logical              :: l_mirror
+        real    :: euls_seed(3), euls_mirr(3), d, dbest
+        integer :: nsub, i, k, iseed, icone, imir, nmiss, nkept_small, nreach_small
+        logical :: l_mirror
         call seed_rnd_fixed(SEED_TAB)
         call se%new(pgrp)
         call eul%new(NSP, is_ptcl=.false.)
@@ -980,14 +980,14 @@ contains
         use simple_ori_utils, only: euler_dist, euler2m
         use simple_linalg,    only: rad2deg
         character(len=*), intent(in) :: pgrp
-        integer, parameter :: NSP = 100, KMAX = 3
-        type(oris)         :: bank
-        type(sym)          :: se
-        real               :: seed(3), mirrored(3), equivalent(3), ds(NSP), work(NSP), eulers(3,KMAX), cone, dm
-        integer            :: refs(KMAX), expected(KMAX), n, nexp, i, g, j, icase, imir, ithr, saved_team
-        integer            :: refs_team(KMAX,4), nteam(4)
-        real               :: eulers_team(3,KMAX,4)
-        logical            :: mirror
+        integer,          parameter  :: NSP = 100, KMAX = 3
+        type(oris) :: bank
+        type(sym)  :: se
+        real       :: seed(3), mirrored(3), equivalent(3), ds(NSP), work(NSP), eulers(3,KMAX), cone, dm
+        integer    :: refs(KMAX), expected(KMAX), n, nexp, i, g, j, icase, imir, ithr, saved_team
+        integer    :: refs_team(KMAX,4), nteam(4)
+        real       :: eulers_team(3,KMAX,4)
+        logical    :: mirror
         call se%new(pgrp)
         call bank%new(NSP, is_ptcl=.false.)
         call se%build_refspiral(bank)
@@ -1069,11 +1069,11 @@ contains
     !! variate gives the same draw
     subroutine test_draw_posterior_row()
         integer, parameter :: NDRAWS = 20000
-        real               :: dists(6), w(6), dist
-        real(dp)           :: u, cdf(6)
-        integer            :: which, i, counts(6), k
-        logical            :: l_ok
-        type(rnd_key)      :: key
+        real          :: dists(6), w(6), dist
+        real(dp)      :: u, cdf(6)
+        integer       :: which, i, counts(6), k
+        logical       :: l_ok
+        type(rnd_key) :: key
         ! the oracle: the cumulative posterior of a row at temperature T over its valid entries
         dists = [0.3, 0.1, 0.15, 0.5, huge(1.), 0.2]
         call oracle_cdf(6, dists, 1., cdf)
@@ -1185,13 +1185,13 @@ contains
 
     !> Exact four-state laws at representable score gaps: CDF decisions away from boundaries and stratified mass.
     subroutine test_posterior_decision_margins()
-        integer, parameter :: N = 4, NDRAW = 4096
-        real, parameter :: TEMPS(4) = [1., 128., 16384., 1048576.]
-        real, parameter :: OFFSETS(3) = [0., 1., 8.]
-        real(dp), parameter :: MASS_TOL = 16.d0*real(epsilon(1.),dp)
-        real :: ds(N), w(N), picked
+        integer,  parameter :: N = 4, NDRAW = 4096
+        real,     parameter :: TEMPS(4)   = [1., 128., 16384., 1048576.]
+        real,     parameter :: OFFSETS(3) = [0., 1., 8.]
+        real(dp), parameter :: MASS_TOL   = 16.d0*real(epsilon(1.),dp)
+        real     :: ds(N), w(N), picked
         real(dp) :: prob(N), cdf(N), u, maxerr, gap, z, logits(N)
-        integer :: it, io, i, j, which, expected, counts(N), bad, checked
+        integer  :: it, io, i, j, which, expected, counts(N), bad, checked
         write(*,'(A)') 'test_posterior_decision_margins'
         maxerr = 0.d0
         bad = 0
@@ -1239,10 +1239,10 @@ contains
     !! formula on the same rows, at temperatures over three decades and on DRAW_SEEDS: the largest weight difference
     !! relative to the row's mass within DRAW_TOL; draws that differ from the double draw's at the same variate are reported
     subroutine test_draw_single_precision()
-        integer,  parameter :: NROWS = 2000, NROT = 364, KQ = 8
+        integer, parameter :: NROWS = 2000, NROT = 364, KQ = 8
         ! the calibration seed, then the two judged seeds; the tolerance is four times the calibration's largest error
-        integer,  parameter :: DRAW_SEEDS(3) = [20261129, 20261130, 20261131]
-        real,     parameter :: DRAW_TOL = 1.77e-7
+        integer, parameter :: DRAW_SEEDS(3) = [20261129, 20261130, 20261131]
+        real,    parameter :: DRAW_TOL      = 1.77e-7
         real     :: dists(NROT), w(NROT), wref(NROT), post(NROT), qw(KQ), neff, dist, temp, dmin
         real(dp) :: u, wsum, csum, tgt, arg, errseed, errmax
         integer  :: inds(KQ), iseed, irow, r, which, which_ref, nent, ndiff
@@ -1315,18 +1315,18 @@ contains
     end subroutine test_ref_assign_posterior
 
     subroutine check_posterior_assignment( nspace, nstates )
-        integer, intent(in) :: nspace, nstates
+        integer,           intent(in)          :: nspace, nstates
         class(parameters), allocatable, target :: params
         class(builder),    allocatable, target :: build
-        type(eul_prob_tab)                     :: tab
-        real,              allocatable         :: dists(:,:)
-        integer,           allocatable         :: pinds(:), iref_argmin(:), iref_run1(:), iref_run2(:), iref_run3(:)
-        integer,           parameter           :: NTIE = 200, IPTCL_INVALID = 4
-        real,              allocatable         :: w(:)
-        integer                                :: nrefs, i, iref, nsame, nstate_moved, nmoved, k, ntie2_a, ntie2_b, ntie3_a, ntie3_b, nold_same
-        integer                                :: ifirst, which, iref_old, i2a, i2b, i3a, i3b, nmode
-        real                                   :: d
-        character(len=64)                      :: label
+        type(eul_prob_tab) :: tab
+        real,    allocatable :: dists(:,:)
+        integer, allocatable :: pinds(:), iref_argmin(:), iref_run1(:), iref_run2(:), iref_run3(:)
+        integer, parameter   :: NTIE = 200, IPTCL_INVALID = 4
+        real,    allocatable :: w(:)
+        integer           :: nrefs, i, iref, nsame, nstate_moved, nmoved, k, ntie2_a, ntie2_b, ntie3_a, ntie3_b, nold_same
+        integer           :: ifirst, which, iref_old, i2a, i2b, i3a, i3b, nmode
+        real              :: d
+        character(len=64) :: label
         write(label,'(A,I0,A,I0)') 'nspace ', nspace, ', nstates ', nstates
         nrefs = nspace * nstates
         allocate(params, build)
@@ -1514,12 +1514,12 @@ contains
         integer,           parameter           :: NJ = 2000, NSP = 4
         class(parameters), allocatable, target :: params
         class(builder),    allocatable, target :: build
-        type(eul_prob_tab)                     :: tab, tab_a, tab_b
-        type(prob_readout)                     :: rec_all, rec_a, rec_b, rec_sum, rec_read
-        type(string)                           :: fname
-        real                                   :: dists(2*NSP), p1, h, n1
-        integer                                :: i, ri
-        integer,           allocatable         :: pinds(:)
+        type(eul_prob_tab) :: tab, tab_a, tab_b
+        type(prob_readout) :: rec_all, rec_a, rec_b, rec_sum, rec_read
+        type(string)       :: fname
+        real               :: dists(2*NSP), p1, h, n1
+        integer            :: i, ri
+        integer, allocatable :: pinds(:)
         allocate(params, build)
         params%nspace      = NSP
         params%nstates     = 2
@@ -1644,20 +1644,20 @@ contains
     !! the two as kept and invalid and leaves them out of the row-mode count and of the state draws; two merged
     !! records sum the counts
     subroutine test_invalid_row_commits_nothing()
-        integer,                parameter           :: NSPACE_IR = 50, NSTATES_IR = 2, NPTCLS_IR = 20
-        class(parameters),      allocatable, target :: params
-        class(builder),         allocatable, target :: build
-        type(eul_prob_tab)                          :: tab
-        type(prob_insert_poses)                     :: poses
-        type(prob_insert_cone)                      :: cone
-        type(prob_readout)                          :: rec_kept, acc
-        type(prob_dense_entry), allocatable         :: rows(:,:)
-        type(ptcl_ref),         allocatable         :: map_valid(:)
-        real,                   allocatable         :: shifts(:,:,:), seeds(:,:), wc_valid(:)
-        logical,                allocatable         :: refined(:,:)
-        integer,                allocatable         :: pinds(:), nextra_valid(:)
-        logical                                     :: l_invalid(NPTCLS_IR), l_mode_valid(NPTCLS_IR)
-        integer                                     :: i, nwrong_kept, nwrong_valid, argmin(NPTCLS_IR)
+        integer,           parameter           :: NSPACE_IR = 50, NSTATES_IR = 2, NPTCLS_IR = 20
+        class(parameters), allocatable, target :: params
+        class(builder),    allocatable, target :: build
+        type(eul_prob_tab)      :: tab
+        type(prob_insert_poses) :: poses
+        type(prob_insert_cone)  :: cone
+        type(prob_readout)      :: rec_kept, acc
+        type(prob_dense_entry), allocatable :: rows(:,:)
+        type(ptcl_ref),         allocatable :: map_valid(:)
+        real,                   allocatable :: shifts(:,:,:), seeds(:,:), wc_valid(:)
+        logical,                allocatable :: refined(:,:)
+        integer,                allocatable :: pinds(:), nextra_valid(:)
+        logical :: l_invalid(NPTCLS_IR), l_mode_valid(NPTCLS_IR)
+        integer :: i, nwrong_kept, nwrong_valid, argmin(NPTCLS_IR)
         write(*,'(A)') 'test_invalid_row_commits_nothing'
         call make_dense_rows(params, build, NSPACE_IR, NSTATES_IR, NPTCLS_IR, rows, shifts, refined, seeds)
         pinds = [(i, i=1,NPTCLS_IR)]
@@ -1803,22 +1803,22 @@ contains
     !! their row argmin's and their extras still come from the drawn state; a second assignment gives the same
     !! extras (the selection is deterministic); topk = 1 records no extra and weight 1 everywhere
     subroutine test_insert_extras_multistate()
-        integer,                parameter           :: NSPACE_MS = 50, NSTATES_MS = 2, NPTCLS_MS = 40
-        class(parameters),      allocatable, target :: params
-        class(builder),         allocatable, target :: build
-        type(eul_prob_tab)                          :: master
-        type(prob_insert_poses)                     :: poses
-        type(prob_insert_pose)                      :: pose, pose_a
-        type(prob_insert_cone)                      :: cone
-        type(prob_dense_entry), allocatable         :: rows(:,:)
-        real,                   allocatable         :: shifts(:,:,:), seeds(:,:)
-        logical,                allocatable         :: refined(:,:)
-        integer,                allocatable         :: pinds(:), nextra_first(:), argmin_state(:)
-        integer                                     :: i, k, nextra_tot, nwrong_state, nwrong_refined, nwrong_committed, nwrong_weight, nwrong_dup, iref_committed
-        integer                                     :: istate, nwrong_order, nwrong_again, nptcls, npose, ncapped, kmax, nnot_argmin, nextra_not_argmin
-        integer(int64)                              :: nelig
-        real(dp)                                    :: wc_sum
-        real                                        :: wsum
+        integer,           parameter           :: NSPACE_MS = 50, NSTATES_MS = 2, NPTCLS_MS = 40
+        class(parameters), allocatable, target :: params
+        class(builder),    allocatable, target :: build
+        type(eul_prob_tab)      :: master
+        type(prob_insert_poses) :: poses
+        type(prob_insert_pose)  :: pose, pose_a
+        type(prob_insert_cone)  :: cone
+        type(prob_dense_entry), allocatable :: rows(:,:)
+        real,                   allocatable :: shifts(:,:,:), seeds(:,:)
+        logical,                allocatable :: refined(:,:)
+        integer,                allocatable :: pinds(:), nextra_first(:), argmin_state(:)
+        integer        :: i, k, nextra_tot, nwrong_state, nwrong_refined, nwrong_committed, nwrong_weight, nwrong_dup, iref_committed
+        integer        :: istate, nwrong_order, nwrong_again, nptcls, npose, ncapped, kmax, nnot_argmin, nextra_not_argmin
+        integer(int64) :: nelig
+        real(dp)       :: wc_sum
+        real           :: wsum
         call make_dense_rows(params, build, NSPACE_MS, NSTATES_MS, NPTCLS_MS, rows, shifts, refined, seeds)
         pinds = [(i, i=NPTCLS_MS,1,-1)]
         params%topk = 3
@@ -2241,10 +2241,10 @@ contains
     !! and three references hold 99% of the mass; at T = 0 the posterior is uniform over the five valid
     !! distances (exp(H) = 5, k99 = 5); a row of invalid distances gives nvalid 0 and zeros
     subroutine test_posterior_row_stats()
-        real,    parameter :: ROW(6) = [0.0, 0.001, 0.002, 0.5, huge(1.), 0.4]
-        real               :: w(6), pmax, neff, temp
-        integer            :: inds(6), imin, k99, nvalid, i
-        logical            :: l_sorted
+        real, parameter :: ROW(6) = [0.0, 0.001, 0.002, 0.5, huge(1.), 0.4]
+        real    :: w(6), pmax, neff, temp
+        integer :: inds(6), imin, k99, nvalid, i
+        logical :: l_sorted
         temp = posterior_temperature(1000.d0, 100)
         call assert_real(15.707963, temp, 1.e-4, 'posterior temperature pi wsqsum / (2 pftsz)')
         call posterior_row_stats(6, ROW, 1000., w, inds, imin, pmax, neff, k99, nvalid)
@@ -2287,8 +2287,8 @@ contains
     subroutine test_bounded_and_power_samplers()
         real,    allocatable :: dists(:), pvec(:), pvec2(:), cdf(:)
         integer, allocatable :: inds(:), inds2(:)
-        real                 :: dist1, corr1, dist2, corr2, athres, power
-        integer              :: iset, n, nsample, which1, which2, i, nwrong_b, nwrong_p
+        real    :: dist1, corr1, dist2, corr2, athres, power
+        integer :: iset, n, nsample, which1, which2, i, nwrong_b, nwrong_p
         call seed_rnd_fixed(SEED_TAB)
         nwrong_b = 0
         nwrong_p = 0
@@ -2459,12 +2459,12 @@ contains
     !! shift on about one entry in ten, a seed per particle; the point group and the direction space as the
     !! assignment needs them (the weighted insertion measures its candidates' poses in the direction space)
     subroutine make_dense_rows( params, build, nspace, nstates, nptcls, rows, shifts, refined, seeds )
-        class(parameters),                      allocatable, target, intent(inout) :: params
-        class(builder),                         allocatable, target, intent(inout) :: build
-        integer,                                intent(in)                         :: nspace, nstates, nptcls
-        type(prob_dense_entry),                 allocatable,    intent(out)        :: rows(:,:)
-        real,                                   allocatable,    intent(out)        :: shifts(:,:,:), seeds(:,:)
-        logical,                                allocatable,    intent(out)        :: refined(:,:)
+        class(parameters),      allocatable, target, intent(inout) :: params
+        class(builder),         allocatable, target, intent(inout) :: build
+        integer,                intent(in)                         :: nspace, nstates, nptcls
+        type(prob_dense_entry), allocatable, intent(out)           :: rows(:,:)
+        real,                   allocatable, intent(out)           :: shifts(:,:,:), seeds(:,:)
+        logical,                allocatable, intent(out)           :: refined(:,:)
         integer :: nrefs, i, ri
         nrefs = nspace * nstates
         allocate(params, build)
@@ -2526,11 +2526,11 @@ contains
     !! committed pose kept below WMIN, an extra under it dropped, the entries summing to 1, a lone pose at 1, and the
     !! worked example (0.4, 0.4, 0.2 at equal minima; a third each when the one-angle minimum is lower by ln 2 / T)
     subroutine test_inpl_view_weights()
-        integer,  parameter :: NR = 128, KQ = INPL_POSTERIOR_BUDGET
-        real,     parameter :: T  = 2.
-        real                :: rows(NR,4), dmin(4), neff(4), m(4), w(KQ), wq(4)
-        real(dp)            :: lnz(4), lnz_ref(4), lm(4), mref(4), pen(4)
-        integer             :: inds(KQ), nent(4), k
+        integer, parameter :: NR = 128, KQ = INPL_POSTERIOR_BUDGET
+        real,    parameter :: T = 2.
+        real     :: rows(NR,4), dmin(4), neff(4), m(4), w(KQ), wq(4)
+        real(dp) :: lnz(4), lnz_ref(4), lm(4), mref(4), pen(4)
+        integer  :: inds(KQ), nent(4), k
         rows = 10.
         rows(5,1)  = 0.3                       ! one angle
         rows(:,2)  = 0.0                       ! flat
@@ -2593,8 +2593,8 @@ contains
     !! master's merge (add_prob_readout)
     subroutine test_inpl_readout_round_trip()
         character(len=*), parameter :: READOUT_FILE = 'tmp_eul_prob_tab_tester_readout.txt'
-        type(prob_readout)          :: rec, back, acc
-        type(string)                :: fname
+        type(prob_readout) :: rec, back, acc
+        type(string)       :: fname
         rec%route         = PROB_READOUT_2D_DENSE
         rec%nptcls        = 10
         rec%inpl_kmax     = INPL_POSTERIOR_BUDGET

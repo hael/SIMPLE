@@ -56,9 +56,9 @@ contains
     !> the device as label and value pairs, in the order a log prints them
     subroutine describe( self, labels, values )
         use simple_string_utils, only: int2str, bytes2str
-        class(gpu_device),         intent(in)  :: self
-        type(string), allocatable, intent(out) :: labels(:), values(:)
-        integer, parameter :: NMAX = 11
+        class(gpu_device), intent(in)               :: self
+        type(string),      allocatable, intent(out) :: labels(:), values(:)
+        integer,           parameter                :: NMAX = 11
         type(string) :: lab(NMAX), val(NMAX)
         integer      :: n, i
         n = 0

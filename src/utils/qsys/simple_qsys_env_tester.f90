@@ -122,9 +122,9 @@ contains
     subroutine test_missing_project_scheduler()
         class(parameters), allocatable :: params
         class(sp_project), allocatable :: project
-        type(qsys_env)                 :: qenv
-        type(string)                   :: projfile, local_simple_path, env_qsys
-        integer                        :: iostat
+        type(qsys_env) :: qenv
+        type(string)   :: projfile, local_simple_path, env_qsys
+        integer        :: iostat
         write(*,'(A)') 'test_missing_project_scheduler'
         local_simple_path = simple_getenv('SIMPLE_PATH', iostat)
         call assert_int(0, iostat, 'SIMPLE_PATH is set in the test environment')
@@ -170,7 +170,7 @@ contains
     subroutine test_active_balanced_split()
         logical, allocatable :: l_active(:)
         integer, allocatable :: parts(:,:), even(:,:)
-        integer              :: i, szmax
+        integer :: i, szmax
         write(*,'(A)') 'test_active_balanced_split'
         ! a stream add-on: 49524 masked frozen rows, then 16509 new ones; the shares of
         ! split_nobjs_even(16509,4) are 4128, 4127, 4127 and 4127
@@ -217,14 +217,14 @@ contains
 
     ! qsys_env%new hands the mask to the partitioning, so the job ranges are the balanced ones
     subroutine test_active_balanced_qsys_parts()
-        type(cmdline)        :: cline
-        type(parameters)     :: params
-        type(qsys_env)       :: qenv
-        type(sp_project)     :: project
-        type(string)         :: projfile, local_simple_path
+        type(cmdline)    :: cline
+        type(parameters) :: params
+        type(qsys_env)   :: qenv
+        type(sp_project) :: project
+        type(string)     :: projfile, local_simple_path
         logical, allocatable :: l_active(:)
         integer, allocatable :: expected(:,:)
-        integer              :: iostat
+        integer :: iostat
         write(*,'(A)') 'test_active_balanced_qsys_parts'
         local_simple_path = simple_getenv('SIMPLE_PATH', iostat)
         call assert_int(0, iostat, 'SIMPLE_PATH is set in the test environment')
@@ -266,7 +266,7 @@ contains
         logical, intent(in)  :: l_active(:)
         integer, intent(in)  :: parts(:,:)
         integer, allocatable :: counts(:)
-        integer              :: ipart
+        integer :: ipart
         allocate(counts(size(parts,1)))
         do ipart = 1, size(parts,1)
             counts(ipart) = count(l_active(parts(ipart,1):parts(ipart,2)))

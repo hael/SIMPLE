@@ -39,7 +39,7 @@ contains
 
   subroutine test_base_message_new_kill_and_serialise()
     type(qsys_persistent_worker_message_base) :: msg, decoded
-    character(len=:), allocatable             :: buffer
+    character(len=:), allocatable :: buffer
     write(*,'(A)') 'test_base_message_new_kill_and_serialise'
 
     msg%msg_type = 99
@@ -57,7 +57,7 @@ contains
 
   subroutine test_heartbeat_new_kill_and_serialise()
     type(qsys_persistent_worker_message_heartbeat) :: msg, decoded
-    character(len=:), allocatable                  :: buffer
+    character(len=:), allocatable :: buffer
     write(*,'(A)') 'test_heartbeat_new_kill_and_serialise'
 
     call msg%new()
@@ -98,7 +98,7 @@ contains
 
   subroutine test_task_new_kill_and_serialise()
     type(qsys_persistent_worker_message_task) :: msg, decoded
-    character(len=:), allocatable             :: buffer
+    character(len=:), allocatable :: buffer
     write(*,'(A)') 'test_task_new_kill_and_serialise'
 
     call msg%new()
@@ -151,7 +151,7 @@ contains
 
   subroutine test_status_new_kill_and_serialise()
     type(qsys_persistent_worker_message_status) :: msg, decoded
-    character(len=:), allocatable               :: buffer
+    character(len=:), allocatable :: buffer
     write(*,'(A)') 'test_status_new_kill_and_serialise'
 
     call msg%new()
@@ -176,7 +176,7 @@ contains
 
   subroutine test_terminate_new_kill_and_serialise()
     type(qsys_persistent_worker_message_terminate) :: msg, decoded
-    character(len=:), allocatable                  :: buffer
+    character(len=:), allocatable :: buffer
     write(*,'(A)') 'test_terminate_new_kill_and_serialise'
 
     call msg%new()

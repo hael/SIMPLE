@@ -106,8 +106,8 @@ contains
     end subroutine exec_make_oris
 
     subroutine exec_oriops( self, cline )
-        class(commander_oriops),  intent(inout) :: self
-        class(cmdline),           intent(inout) :: cline
+        class(commander_oriops), intent(inout) :: self
+        class(cmdline),          intent(inout) :: cline
         type(parameters) :: params
         type(builder)    :: build
         type(ori)        :: orientation
@@ -167,22 +167,22 @@ contains
     subroutine exec_oristats( self, cline )
         class(commander_oristats), intent(inout) :: self
         class(cmdline),            intent(inout) :: cline
-        type(parameters)         :: params
-        type(builder)            :: build
-        type(sp_project)         :: spproj
-        class(oris), pointer     :: o    => null()
-        type(oris)               :: osubspace
-        type(ori)                :: o_single
-        real                     :: mind, maxd, avgd, sdevd, sumd, vard, scale
-        real                     :: mind2, maxd2, avgd2, sdevd2, vard2
-        real                     :: popmin, popmax, popmed, popave, popsdev, popvar, frac_populated
-        real                     :: resmin, resmax, resmed, resave, ressdev, resvar, nr, nr_tot
-        integer                  :: nprojs, iptcl, icls, j, noris, ncls, pop
-        real,        allocatable :: clustszs(:), pops(:), res(:), df(:), vals(:)
-        integer,     allocatable :: clustering(:), tmp(:), states(:), cls(:)
-        logical,     allocatable :: ptcl_mask(:)
-        integer,     parameter   :: hlen = 50, NSPACE_REDUCED = 600
-        logical                  :: err
+        type(parameters) :: params
+        type(builder)    :: build
+        type(sp_project) :: spproj
+        class(oris), pointer :: o => null()
+        type(oris) :: osubspace
+        type(ori)  :: o_single
+        real       :: mind, maxd, avgd, sdevd, sumd, vard, scale
+        real       :: mind2, maxd2, avgd2, sdevd2, vard2
+        real       :: popmin, popmax, popmed, popave, popsdev, popvar, frac_populated
+        real       :: resmin, resmax, resmed, resave, ressdev, resvar, nr, nr_tot
+        integer    :: nprojs, iptcl, icls, j, noris, ncls, pop
+        real,    allocatable :: clustszs(:), pops(:), res(:), df(:), vals(:)
+        integer, allocatable :: clustering(:), tmp(:), states(:), cls(:)
+        logical, allocatable :: ptcl_mask(:)
+        integer, parameter   :: hlen = 50, NSPACE_REDUCED = 600
+        logical :: err
         call build%init_params_and_build_general_tbox(cline,params,do3d=.false.)
         if( cline%defined('oritab2') )then
             ! Comparison
@@ -370,12 +370,12 @@ contains
     subroutine exec_oriconsensus( self, cline )
         class(commander_oriconsensus), intent(inout) :: self
         class(cmdline),                intent(inout) :: cline
-        type(sp_project),          allocatable :: spprojs(:)
-        type(string),              allocatable :: projfnames(:)
-        integer,                   allocatable :: states(:,:), states_consensus(:)
-        type(parameters)                       :: params
-        integer                                :: nprojs, iproj, noris1, noris2, ngood, nbad, iori
-        real                                   :: overlap
+        type(sp_project),              allocatable   :: spprojs(:)
+        type(string),                  allocatable   :: projfnames(:)
+        integer,                       allocatable   :: states(:,:), states_consensus(:)
+        type(parameters) :: params
+        integer          :: nprojs, iproj, noris1, noris2, ngood, nbad, iori
+        real             :: overlap
         if( .not. cline%defined('oritab') ) THROW_HARD('Need list of project files (oritab) to analyze!')
         call params%new(cline)
         call read_filetable(params%oritab, projfnames)
@@ -434,8 +434,8 @@ contains
 
     !> convert rotation matrix to orientation oris class
     subroutine exec_rotmats2oris( self, cline )
-        class(commander_rotmats2oris),  intent(inout) :: self
-        class(cmdline),                 intent(inout) :: cline
+        class(commander_rotmats2oris), intent(inout) :: self
+        class(cmdline),                intent(inout) :: cline
         type(parameters) :: params
         type(nrtxtfile)  :: rotmats
         type(ori)        :: o
@@ -480,15 +480,15 @@ contains
     subroutine exec_vizoris( self, cline )
         class(commander_vizoris), intent(inout) :: self
         class(cmdline),           intent(inout) :: cline
-        type(parameters)      :: params
-        type(builder)         :: build
-        type(ori)             :: o, o_prev
-        real,    allocatable  :: euldists(:)
-        integer, allocatable  :: pops(:)
-        type(string)          :: fname, ext
-        integer               :: i, n, maxpop, funit, closest,io_stat
-        real                  :: radius, maxradius, ang, scale, col, avg_geodist,avg_euldist,geodist
-        real                  :: xyz(3), xyz_end(3), xyz_start(3), vec(3)
+        type(parameters) :: params
+        type(builder)    :: build
+        type(ori)        :: o, o_prev
+        real,    allocatable :: euldists(:)
+        integer, allocatable :: pops(:)
+        type(string) :: fname, ext
+        integer      :: i, n, maxpop, funit, closest,io_stat
+        real         :: radius, maxradius, ang, scale, col, avg_geodist,avg_euldist,geodist
+        real         :: xyz(3), xyz_end(3), xyz_start(3), vec(3)
         call build%init_params_and_build_general_tbox(cline,params,do3d=.true.)
         n = build%spproj_field%get_noris()
         if( .not.cline%defined('fbody') )then
@@ -627,13 +627,13 @@ contains
     subroutine exec_measure_projspace_angres( self, cline )
         class(commander_measure_projspace_angres), intent(inout) :: self
         class(cmdline),                            intent(inout) :: cline
-        type(parameters)  :: params
-        type(sym)         :: pgrpsym
-        type(oris)        :: eulspace
-        type(ori)         :: o, osym
+        type(parameters) :: params
+        type(sym)        :: pgrpsym
+        type(oris)       :: eulspace
+        type(ori)        :: o, osym
         real, allocatable :: normals(:,:), symnormals(:,:), dist3(:)
-        real              :: top3(3), c, angres
-        integer           :: n, nsym, i, j, k, isym
+        real    :: top3(3), c, angres
+        integer :: n, nsym, i, j, k, isym
         call params%new(cline)
         n = params%nspace
         if( n < 4 ) THROW_HARD('nspace must be at least 4; exec_measure_projspace_angres')
@@ -688,13 +688,13 @@ contains
     subroutine check_states( self, cline )
         class(commander_check_states), intent(inout) :: self
         class(cmdline),                intent(inout) :: cline
-        type(parameters)     :: params
-        type(builder)        :: build
-        type(oris)           :: o_truth
+        type(parameters) :: params
+        type(builder)    :: build
+        type(oris)       :: o_truth
         real,    allocatable :: states(:), truth_states(:), diluted(:,:)
         integer, allocatable :: truth_nptcls(:), correct_states(:), state_order(:), cur_perm(:), all_perms(:,:), est_states(:)
-        integer              :: nptcls, nstates, iptcl, istate, perm_cnt, max_perm, iperm, truth_state, est_state
-        real                 :: cur_sum, max_sum
+        integer :: nptcls, nstates, iptcl, istate, perm_cnt, max_perm, iperm, truth_state, est_state
+        real    :: cur_sum, max_sum
         call build%init_params_and_build_general_tbox(cline, params, do3d=(trim(params%oritype) .eq. 'ptcl3D'))
         nptcls  = build%spproj_field%get_noris()
         nstates = build%spproj_field%get_n('state')
@@ -767,9 +767,9 @@ contains
         subroutine read_state_order( fname, order )
             class(string), intent(in)  :: fname
             integer,       intent(out) :: order(nstates)
-            character(len=100)  :: io_message
-            type(string)        :: line
-            integer             :: file_stat, fnr, i, io_stat
+            character(len=100) :: io_message
+            type(string)       :: line
+            integer            :: file_stat, fnr, i, io_stat
             if( .not. file_exists(fname) )then
                 THROW_HARD("the file you are trying to read: "//fname%to_char()//' does not exist in cwd' )
             endif

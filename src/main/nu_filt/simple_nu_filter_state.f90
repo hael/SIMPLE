@@ -42,8 +42,8 @@ contains
     module subroutine init_nu_filter( vol_even, vol_odd, fsc_res )
         class(image), intent(in)           :: vol_even, vol_odd
         real,         optional, intent(in) :: fsc_res
-        integer, allocatable :: cutoff_finds_tmp(:)
-        integer              :: i, n_static
+        integer,      allocatable          :: cutoff_finds_tmp(:)
+        integer :: i, n_static
         ldim = vol_even%get_ldim()
         smpd = vol_even%get_smpd()
         box  = ldim(1)
@@ -218,8 +218,8 @@ contains
     !! setup grid: voxels below half height are solvent. Call after
     !! setup_nu_dmats and before optimize_nu_cutoff_finds.
     module subroutine set_nu_solvent_envelope( envmask, source )
-        class(image),               intent(in)           :: envmask
-        character(len=*),           optional, intent(in) :: source
+        class(image),     intent(in)           :: envmask
+        character(len=*), optional, intent(in) :: source
         call clear_nu_solvent_envelope
         call nu_solvent_region(envmask, nu_solvent_lmask)
         nu_l_solvent_clamp = .true.
@@ -228,10 +228,10 @@ contains
     end subroutine set_nu_solvent_envelope
 
     module subroutine nu_solvent_region( envmask, solvent )
-        class(image), intent(in) :: envmask
-        logical, allocatable, intent(out) :: solvent(:,:,:)
-        real(kind=c_float), pointer :: env_rmat(:,:,:)
-        integer           :: env_ldim(3)
+        class(image),       intent(in)               :: envmask
+        logical,            allocatable, intent(out) :: solvent(:,:,:)
+        real(kind=c_float), pointer                  :: env_rmat(:,:,:)
+        integer :: env_ldim(3)
         if( box < 1 ) THROW_HARD('set_nu_solvent_envelope requires setup_nu_dmats first')
         env_ldim = envmask%get_ldim()
         if( any(env_ldim /= ldim) ) THROW_HARD('solvent envelope dimensions differ from NU setup')
@@ -258,10 +258,10 @@ contains
     !! are the 0/1 intermediates automask3D exposes. Call after
     !! setup_nu_dmats.
     module subroutine set_nu_evidence_null_shell( envmask, core, dilated, base_support )
-        class(image), target, intent(in) :: envmask, core, dilated, base_support
-        real(kind=c_float), pointer :: env_rmat(:,:,:), core_rmat(:,:,:), dil_rmat(:,:,:), sup_rmat(:,:,:)
-        integer                     :: imask, i, j, k, n_env, n_env_in_sup, n_sup, n_ring, n_ring_full
-        logical                     :: l_env, l_sup, l_ring
+        class(image),       target, intent(in) :: envmask, core, dilated, base_support
+        real(kind=c_float), pointer            :: env_rmat(:,:,:), core_rmat(:,:,:), dil_rmat(:,:,:), sup_rmat(:,:,:)
+        integer :: imask, i, j, k, n_env, n_env_in_sup, n_sup, n_ring, n_ring_full
+        logical :: l_env, l_sup, l_ring
         if( box < 1 ) THROW_HARD('set_nu_evidence_null_shell requires setup_nu_dmats first')
         if( .not.allocated(nu_observed_mask) ) &
             &THROW_HARD('set_nu_evidence_null_shell requires the observed mask; setup_nu_dmats first')
@@ -378,9 +378,9 @@ contains
     !! the same exact zero/zero criterion as nu_objective_noise_scale so the
     !! noise level and the evidence statistics see one definition of "unobserved".
     module subroutine setup_nu_observed_mask( vol_even, vol_odd )
-        class(image), intent(in) :: vol_even, vol_odd
-        real(kind=c_float), pointer :: rmat_even(:,:,:), rmat_odd(:,:,:)
-        integer                     :: imask, i, j, k, n_observed
+        class(image),       intent(in) :: vol_even, vol_odd
+        real(kind=c_float), pointer    :: rmat_even(:,:,:), rmat_odd(:,:,:)
+        integer :: imask, i, j, k, n_observed
         if( .not.allocated(nu_mask_vox) ) THROW_HARD('nu_mask_vox not allocated; setup_nu_observed_mask')
         if( allocated(nu_observed_mask) ) deallocate(nu_observed_mask)
         allocate(nu_observed_mask(n_nu_mask), source=.true.)

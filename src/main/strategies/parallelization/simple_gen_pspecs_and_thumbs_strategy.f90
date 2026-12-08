@@ -93,8 +93,8 @@ abstract interface
 
     function endmsg_interface(self) result(msg)
         import :: gen_pspecs_and_thumbs_strategy
-        class(gen_pspecs_and_thumbs_strategy), intent(in) :: self
-        character(len=:), allocatable :: msg
+        class(gen_pspecs_and_thumbs_strategy), intent(in)  :: self
+        character(len=:),                      allocatable :: msg
     end function endmsg_interface
 end interface
 
@@ -105,9 +105,9 @@ contains
     ! --------------------------------------------------------------------
 
     function create_gen_pspecs_and_thumbs_strategy(cline) result(strategy)
-        class(cmdline), intent(in) :: cline
+        class(cmdline),                        intent(in)  :: cline
         class(gen_pspecs_and_thumbs_strategy), allocatable :: strategy
-        logical                                            :: is_master
+        logical :: is_master
         ! Master heuristic: nparts defined, but no explicit worker range/part.
         is_master = cline%defined('nparts') .and. (.not.cline%defined('part')) &
                    .and. (.not.cline%defined('fromp')) .and. (.not.cline%defined('top'))
@@ -207,8 +207,8 @@ contains
     end subroutine inmem_cleanup
 
     function inmem_end_message(self) result(msg)
-        class(gen_pspecs_and_thumbs_inmem_strategy), intent(in) :: self
-        character(len=:), allocatable :: msg
+        class(gen_pspecs_and_thumbs_inmem_strategy), intent(in)  :: self
+        character(len=:),                            allocatable :: msg
         msg = '**** SIMPLE_GEN_PSPECS_AND_THUMBS NORMAL STOP ****'
     end function inmem_end_message
 
@@ -217,9 +217,9 @@ contains
     ! ====================================================================
 
     subroutine distr_initialize(self, params, cline)
-        class(gen_pspecs_and_thumbs_distr_strategy),  intent(inout) :: self
-        type(parameters),                             intent(inout) :: params
-        class(cmdline),                               intent(inout) :: cline
+        class(gen_pspecs_and_thumbs_distr_strategy), intent(inout) :: self
+        type(parameters),                            intent(inout) :: params
+        class(cmdline),                              intent(inout) :: cline
         integer :: nintgs
         call set_gen_pspecs_and_thumbs_defaults(cline)
         call params%new(cline)
@@ -249,9 +249,9 @@ contains
     end subroutine distr_initialize
 
     subroutine distr_execute(self, params, cline)
-        class(gen_pspecs_and_thumbs_distr_strategy),  intent(inout) :: self
-        type(parameters),                             intent(inout) :: params
-        class(cmdline),                               intent(inout) :: cline
+        class(gen_pspecs_and_thumbs_distr_strategy), intent(inout) :: self
+        type(parameters),                            intent(inout) :: params
+        class(cmdline),                              intent(inout) :: cline
         ! schedule & clean
         call self%qenv%gen_scripts_and_schedule_jobs(self%job_descr, algnfbody=string(ALGN_FBODY), &
             &array=L_USE_SLURM_ARR, extra_params=params)
@@ -262,24 +262,24 @@ contains
     end subroutine distr_execute
 
     subroutine distr_finalize_run(self, params, cline)
-        class(gen_pspecs_and_thumbs_distr_strategy),  intent(inout) :: self
-        type(parameters),                             intent(in)    :: params
-        class(cmdline),                               intent(inout) :: cline
+        class(gen_pspecs_and_thumbs_distr_strategy), intent(inout) :: self
+        type(parameters),                            intent(in)    :: params
+        class(cmdline),                              intent(inout) :: cline
         ! No-op
     end subroutine distr_finalize_run
 
     subroutine distr_cleanup(self, params, cline)
-        class(gen_pspecs_and_thumbs_distr_strategy),  intent(inout) :: self
-        type(parameters),                             intent(in)    :: params
-        class(cmdline),                               intent(inout) :: cline
+        class(gen_pspecs_and_thumbs_distr_strategy), intent(inout) :: self
+        type(parameters),                            intent(in)    :: params
+        class(cmdline),                              intent(inout) :: cline
         call qsys_cleanup(params)
         call self%qenv%kill
         call self%job_descr%kill
     end subroutine distr_cleanup
 
     function distr_end_message(self) result(msg)
-        class(gen_pspecs_and_thumbs_distr_strategy), intent(in) :: self
-        character(len=:), allocatable :: msg
+        class(gen_pspecs_and_thumbs_distr_strategy), intent(in)  :: self
+        character(len=:),                            allocatable :: msg
         msg = '**** SIMPLE_DISTR_GEN_PSPECS_AND_THUMBS NORMAL STOP ****'
     end function distr_end_message
 

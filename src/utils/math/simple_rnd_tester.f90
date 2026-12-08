@@ -69,8 +69,8 @@ contains
     !! stream as if it had not run: the next draw and the reseed count are the caller's
     subroutine test_rnd_state_restore()
         integer, allocatable :: seed(:)
-        integer              :: ncalls
-        real                 :: r_ref, r_after
+        integer :: ncalls
+        real    :: r_ref, r_after
         write(*,'(A)') 'test_rnd_state_restore'
         call seed_rnd_fixed(31337)
         r_ref = ran3()
@@ -146,10 +146,10 @@ contains
         integer, parameter   :: BOUNDS(7)    = [2**23-1, 2**23, 2**23+1, 2**24-1, 2**24, 2**24+1, huge(0)]
         integer, parameter   :: NBOUND_DRAWS = 256
         integer, allocatable :: seed(:)
-        integer              :: nseed, ibound, idraw, np, which
-        real(dp)             :: harvest, lower, upper
-        logical              :: in_range, correct_bins
-        character(len=128)   :: msg
+        integer            :: nseed, ibound, idraw, np, which
+        real(dp)           :: harvest, lower, upper
+        logical            :: in_range, correct_bins
+        character(len=128) :: msg
         write(*,'(A)') 'test_irnd_uni'
         call set_fixed_seed(20261002)
         call assert_int(1, irnd_uni(1), 'a singleton integer range returns one')
@@ -274,9 +274,9 @@ contains
     subroutine test_poisson()
         integer, parameter :: NPOIS    = 20000
         real,    parameter :: MEANS(2) = [4.0, 250.0]
-        real(dp)           :: s1, s2, smean, svar
-        real               :: tol
-        integer            :: i, j, k, nneg
+        real(dp) :: s1, s2, smean, svar
+        real     :: tol
+        integer  :: i, j, k, nneg
         call fix_test_seed()
         call assert_int(0, poisson_rnd(0.0), 'a Poisson deviate of mean zero is zero')
         do j = 1, size(MEANS)
@@ -370,10 +370,10 @@ contains
     !! interleaved with intrinsic draws and reseeds; the keyed draws leave the intrinsic stream untouched
     subroutine test_keyed_order()
         integer, parameter :: NKEYS = 200
-        type(rnd_key)      :: key
-        real(dp)           :: inorder(NKEYS), reversed(NKEYS), interleaved(NKEYS)
-        real               :: before(8), after(8), replay(8)
-        integer            :: i
+        type(rnd_key) :: key
+        real(dp)      :: inorder(NKEYS), reversed(NKEYS), interleaved(NKEYS)
+        real          :: before(8), after(8), replay(8)
+        integer       :: i
         write(*,'(A)') 'test_keyed_order'
         key%seed = 20261104_int64; key%scope = rnd_scope(RND_PROG_REFINE2D, RND_PASS_ALIGN); key%iteration = 2
         key%family = RND_FAM_ASSIGN
@@ -415,10 +415,10 @@ contains
     !! error is 0.003)
     subroutine test_keyed_sensitivity()
         integer, parameter :: NBASE = 20, NRUN = 100000, NBINS = 64
-        type(rnd_key)      :: key, kmod
-        integer(int64)     :: word, words(NRUN)
-        integer            :: i, ifield, nsame, keys31(NRUN), inds(NRUN), counts(NBINS), ndup
-        real(dp)           :: u(NRUN), mean, num, den, chi2, expected
+        type(rnd_key)  :: key, kmod
+        integer(int64) :: word, words(NRUN)
+        integer        :: i, ifield, nsame, keys31(NRUN), inds(NRUN), counts(NBINS), ndup
+        real(dp)       :: u(NRUN), mean, num, den, chi2, expected
         write(*,'(A)') 'test_keyed_sensitivity'
         nsame = 0
         key%seed = 20261103_int64; key%scope = rnd_scope(RND_PROG_REFINE3D, RND_PASS_ALIGN); key%iteration = 1
@@ -477,10 +477,10 @@ contains
     !> The keyed integer draw stays in range and follows the variate's equal-width bin, around 2^24 and at huge
     subroutine test_keyed_int()
         integer, parameter :: BOUNDS(5) = [2**23, 2**24-1, 2**24+1, 2**30, huge(0)]
-        type(rnd_key)      :: key
-        integer            :: ibound, i, np, which
-        real(dp)           :: u
-        logical            :: in_range, correct_bins
+        type(rnd_key) :: key
+        integer       :: ibound, i, np, which
+        real(dp)      :: u
+        logical       :: in_range, correct_bins
         write(*,'(A)') 'test_keyed_int'
         key%seed = 1_int64; key%family = RND_FAM_CAND
         call assert_int(1, rnd_keyed_int(key, 1), 'a singleton keyed integer range returns one')
@@ -506,9 +506,9 @@ contains
     !! uniform source exceeds either bound with probability below 1e-5)
     subroutine test_keyed_partial_shuffle()
         integer, parameter :: NSUB = 20000, NPERM = 24000
-        type(rnd_key)      :: key
-        integer            :: arr(N), copy(N), expected(N), six(6), four(4), i, k, code, counts(20), perms(24), nchanged
-        real(dp)           :: chi2
+        type(rnd_key) :: key
+        integer       :: arr(N), copy(N), expected(N), six(6), four(4), i, k, code, counts(20), perms(24), nchanged
+        real(dp)      :: chi2
         write(*,'(A)') 'test_keyed_partial_shuffle'
         expected = [(i, i=1,N)]
         key%seed = 20261103_int64; key%scope = rnd_scope(RND_PROG_REFINE2D, RND_PASS_ALIGN); key%iteration = 4

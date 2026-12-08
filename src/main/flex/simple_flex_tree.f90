@@ -75,8 +75,8 @@ contains
 
     ! Keep the base constructor's interface; every payload and the source reference start empty.
     subroutine new( self, nroots )
-        class(flex_tree),   intent(inout) :: self
-        integer,            intent(in)    :: nroots
+        class(flex_tree), intent(inout) :: self
+        integer,          intent(in)    :: nroots
         if( nroots < 0 ) THROW_HARD('flex_tree: negative root count; new')
         call self%kill
         call self%indexed_tree%new(nroots)
@@ -99,8 +99,8 @@ contains
 
     ! A changed child list invalidates the parent's earlier split/merge/terminal decision.
     integer function add_child( self, iparent ) result( inode )
-        class(flex_tree),   intent(inout) :: self
-        integer,            intent(in)    :: iparent
+        class(flex_tree), intent(inout) :: self
+        integer,          intent(in)    :: iparent
         inode = self%indexed_tree%add_child(iparent)
         call self%reserve_nodes(inode)
         if( allocated(self%nodes(iparent)%decision) ) deallocate(self%nodes(iparent)%decision)
@@ -108,8 +108,8 @@ contains
 
     ! Changing the source would reinterpret every stored pind; new/kill starts a new namespace.
     subroutine set_source_project( self, project_file )
-        class(flex_tree),   intent(inout) :: self
-        class(string),      intent(in)    :: project_file
+        class(flex_tree), intent(inout) :: self
+        class(string),    intent(in)    :: project_file
         if( project_file%is_blank() ) THROW_HARD('flex_tree: empty source project')
         if( .not. self%source_project%is_blank() )then
             if( self%source_project%to_char() /= project_file%to_char() ) THROW_HARD('flex_tree: source project already set')
@@ -125,9 +125,9 @@ contains
 
     ! Replace the complete payload after validation. Intrinsic assignment copies all nested allocations.
     subroutine set_node( self, inode, data )
-        class(flex_tree),       intent(inout) :: self
-        integer,                intent(in)    :: inode
-        type(flex_tree_node),   intent(in)    :: data
+        class(flex_tree),     intent(inout) :: self
+        integer,              intent(in)    :: inode
+        type(flex_tree_node), intent(in)    :: data
         call self%check_payload_node(inode)
         call self%validate_node(inode, data)
         self%nodes(inode) = data
@@ -135,8 +135,8 @@ contains
 
     ! Return a copy: editing it changes the tree only after a successful set_node.
     function get_node( self, inode ) result( data )
-        class(flex_tree),   intent(in) :: self
-        integer,            intent(in) :: inode
+        class(flex_tree), intent(in) :: self
+        integer,          intent(in) :: inode
         type(flex_tree_node) :: data
         call self%check_payload_node(inode)
         data = self%nodes(inode)
@@ -144,11 +144,11 @@ contains
 
     subroutine validate_node( self, inode, data )
         use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
-        class(flex_tree),       intent(in) :: self
-        integer,                intent(in) :: inode
-        type(flex_tree_node),   intent(in) :: data
-        integer, allocatable :: children(:)
-        integer              :: i, j
+        class(flex_tree),     intent(in)  :: self
+        integer,              intent(in)  :: inode
+        type(flex_tree_node), intent(in)  :: data
+        integer,              allocatable :: children(:)
+        integer :: i, j
         if( allocated(data%project_states) )then
             if( size(data%project_states) > 0 )then
                 if( data%project_file%is_blank() ) THROW_HARD('flex_tree: state selection has no project')
@@ -228,16 +228,16 @@ contains
     end subroutine check_files
 
     subroutine check_payload_node( self, inode )
-        class(flex_tree),   intent(in) :: self
-        integer,            intent(in) :: inode
+        class(flex_tree), intent(in) :: self
+        integer,          intent(in) :: inode
         if( inode < 1 .or. inode > self%get_nnodes() ) THROW_HARD('flex_tree: node index out of range')
     end subroutine check_payload_node
 
     subroutine reserve_nodes( self, needed )
-        class(flex_tree),   intent(inout) :: self
-        integer,            intent(in)    :: needed
-        type(flex_tree_node), allocatable :: tmp(:)
-        integer                           :: capacity, newcap
+        class(flex_tree),     intent(inout) :: self
+        integer,              intent(in)    :: needed
+        type(flex_tree_node), allocatable   :: tmp(:)
+        integer :: capacity, newcap
         capacity = 0
         if( allocated(self%nodes) ) capacity = size(self%nodes)
         if( needed <= capacity ) return

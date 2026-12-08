@@ -70,13 +70,13 @@ contains
 
     !> the best Pearson correlation over the accepted references of the window at corner pos, in double precision
     real(dp) function brute_score( micn, refs, valid, pos )
-        real(dp),    intent(in) :: micn(T_NX,T_NY)
-        type(image), intent(in) :: refs(T_NREFS)
-        logical,     intent(in) :: valid(T_NREFS)
-        integer,     intent(in) :: pos(2)
-        real, allocatable :: r(:,:,:)
-        real(dp)          :: w(T_BOX,T_BOX), sd, s
-        integer           :: iref
+        real(dp),    intent(in)  :: micn(T_NX,T_NY)
+        type(image), intent(in)  :: refs(T_NREFS)
+        logical,     intent(in)  :: valid(T_NREFS)
+        integer,     intent(in)  :: pos(2)
+        real,        allocatable :: r(:,:,:)
+        real(dp) :: w(T_BOX,T_BOX), sd, s
+        integer  :: iref
         w  = micn(pos(1)+1:pos(1)+T_BOX, pos(2)+1:pos(2)+T_BOX)
         w  = w - sum(w) / real(T_BOX**2,dp)
         sd = sqrt(sum(w**2) / real(T_BOX**2,dp))

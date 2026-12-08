@@ -6,12 +6,12 @@ implicit none
 contains
 
     module subroutine refine_nu_candidate_map_ordered_labels( candmap, n_candidates, beta )
-        real, intent(in) :: beta
+        real,                        intent(in)    :: beta
         integer(kind=NU_LABEL_KIND), intent(inout) :: candmap(:,:,:)
         integer,                     intent(in)    :: n_candidates
-        integer                                  :: iter, color, i, j, k, imask, icand, cur_icand, best_icand, n_full(3,NU_LABEL_SMOOTH_NNEIGH), nsz
-        integer                                  :: nchanged, n_base, ivox
-        real                                     :: e, best_e, site_energy
+        integer :: iter, color, i, j, k, imask, icand, cur_icand, best_icand, n_full(3,NU_LABEL_SMOOTH_NNEIGH), nsz
+        integer :: nchanged, n_base, ivox
+        real    :: e, best_e, site_energy
         integer(kind=NU_LABEL_KIND), allocatable :: cap(:,:,:)
         integer,                     allocatable :: color_vox(:), color_offsets(:)
         if( n_candidates < 2 ) return
@@ -89,7 +89,7 @@ contains
         !> the support voxels of each colour, in mask order: colour c's are color_vox(color_offsets(c):color_offsets(c+1)-1)
         subroutine pack_color_voxels
             integer, allocatable :: next(:)
-            integer              :: c
+            integer :: c
             allocate(color_offsets(0:NU_LABEL_SMOOTH_NCOLORS), source=0)
             allocate(color_vox(n_nu_mask), next(0:NU_LABEL_SMOOTH_NCOLORS-1))
             do imask = 1, n_nu_mask

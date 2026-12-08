@@ -144,12 +144,12 @@ contains
   ! aggregate status derived from the union of all child-process states.
   subroutine assemble_stream_heartbeat( self, preprocess, assign_optics, initial_analysis, reference_picking,&
       particle_sieving, pool2D, solve3D_multistate, n_active_persistent_workers )
-    class(gui_assembler),   intent(inout)             :: self
-    type(gui_stage_status), intent(in)                :: preprocess, assign_optics, initial_analysis, reference_picking
-    type(gui_stage_status), intent(in)                :: particle_sieving, pool2D, solve3D_multistate
-    integer,                optional,      intent(in) :: n_active_persistent_workers
-    type(json_value),       pointer       :: json_ptr, json_master_ptr
-    integer                               :: n_running, n_failed, n_unknown
+    class(gui_assembler),   intent(inout)        :: self
+    type(gui_stage_status), intent(in)           :: preprocess, assign_optics, initial_analysis, reference_picking
+    type(gui_stage_status), intent(in)           :: particle_sieving, pool2D, solve3D_multistate
+    integer,                optional, intent(in) :: n_active_persistent_workers
+    type(json_value),       pointer              :: json_ptr, json_master_ptr
+    integer :: n_running, n_failed, n_unknown
     n_running    = 0
     n_failed     = 0
     n_unknown    = 0
@@ -253,12 +253,12 @@ contains
 
   ! Write the preprocessing section, including micrographs, histograms, and timeplots.
   subroutine assemble_stream_preprocess( self, meta_preprocess, meta_micrographs, meta_histograms, meta_timeplots )
-    class(gui_assembler),                              intent(inout)           :: self
-    type(gui_metadata_stream_preprocess),              intent(in)              :: meta_preprocess
-    type(gui_metadata_micrograph),                     allocatable, intent(in) :: meta_micrographs(:)
-    type(gui_metadata_histogram),                      allocatable, intent(in) :: meta_histograms(:)
-    type(gui_metadata_timeplot),                       allocatable, intent(in) :: meta_timeplots(:)
-    type(json_value),                     pointer                    :: json_ptr
+    class(gui_assembler),                 intent(inout)           :: self
+    type(gui_metadata_stream_preprocess), intent(in)              :: meta_preprocess
+    type(gui_metadata_micrograph),        allocatable, intent(in) :: meta_micrographs(:)
+    type(gui_metadata_histogram),         allocatable, intent(in) :: meta_histograms(:)
+    type(gui_metadata_timeplot),          allocatable, intent(in) :: meta_timeplots(:)
+    type(json_value),                     pointer                 :: json_ptr
     if( .not. self%open_section(json_ptr, 'preprocessing', meta_preprocess) ) return
     if( allocated(meta_micrographs) ) call self%add_assigned(json_ptr, 'latest_micrographs', meta_micrographs, l_object=.false.)
     if( allocated(meta_histograms)  ) call self%add_assigned(json_ptr, 'histograms',         meta_histograms,  l_object=.true.)
@@ -268,10 +268,10 @@ contains
 
   ! Write the optics-assignment section, including optics groups.
   subroutine assemble_stream_optics_assignment( self, meta_optics_assignment, meta_optics_groups )
-    class(gui_assembler),                              intent(inout)           :: self
-    type(gui_metadata_stream_optics_assignment),       intent(in)              :: meta_optics_assignment
-    type(gui_metadata_optics_group),                   allocatable, intent(in) :: meta_optics_groups(:)
-    type(json_value),                     pointer                    :: json_ptr
+    class(gui_assembler),                        intent(inout)           :: self
+    type(gui_metadata_stream_optics_assignment), intent(in)              :: meta_optics_assignment
+    type(gui_metadata_optics_group),             allocatable, intent(in) :: meta_optics_groups(:)
+    type(json_value),                            pointer                 :: json_ptr
     if( .not. self%open_section(json_ptr, 'optics_assignment', meta_optics_assignment) ) return
     if( allocated(meta_optics_groups) ) call self%add_assigned(json_ptr, 'optics_assignments', meta_optics_groups, l_object=.false.)
     call self%commit_section(json_ptr, SECTION_OPTICS_ASSIGNMENT)
@@ -279,10 +279,10 @@ contains
 
   ! Write the initial-picking section, including micrographs.
   subroutine assemble_stream_initial_picking( self, meta_initial_picking, meta_micrographs )
-    class(gui_assembler),                              intent(inout)           :: self
-    type(gui_metadata_stream_picking),                 intent(in)              :: meta_initial_picking
-    type(gui_metadata_micrograph),                     allocatable, intent(in) :: meta_micrographs(:)
-    type(json_value),                     pointer                    :: json_ptr
+    class(gui_assembler),              intent(inout)           :: self
+    type(gui_metadata_stream_picking), intent(in)              :: meta_initial_picking
+    type(gui_metadata_micrograph),     allocatable, intent(in) :: meta_micrographs(:)
+    type(json_value),                  pointer                 :: json_ptr
     if( .not. self%open_section(json_ptr, 'initial_picking', meta_initial_picking) ) return
     if( allocated(meta_micrographs) ) call self%add_assigned(json_ptr, 'latest_micrographs', meta_micrographs, l_object=.false.)
     call self%commit_section(json_ptr, SECTION_INITIAL_PICKING)
@@ -290,11 +290,11 @@ contains
 
   ! Write the reference-picking section, including micrographs and the picking references.
   subroutine assemble_stream_reference_picking( self, meta_reference_picking, meta_micrographs, meta_cavgs2D )
-    class(gui_assembler),                              intent(inout)           :: self
-    type(gui_metadata_stream_picking),                 intent(in)              :: meta_reference_picking
-    type(gui_metadata_micrograph),                     allocatable, intent(in) :: meta_micrographs(:)
-    type(gui_metadata_cavg2D),                         allocatable, intent(in) :: meta_cavgs2D(:)
-    type(json_value),                     pointer                    :: json_ptr
+    class(gui_assembler),              intent(inout)           :: self
+    type(gui_metadata_stream_picking), intent(in)              :: meta_reference_picking
+    type(gui_metadata_micrograph),     allocatable, intent(in) :: meta_micrographs(:)
+    type(gui_metadata_cavg2D),         allocatable, intent(in) :: meta_cavgs2D(:)
+    type(json_value),                  pointer                 :: json_ptr
     if( .not. self%open_section(json_ptr, 'reference_picking', meta_reference_picking) ) return
     if( allocated(meta_micrographs) ) call self%add_assigned(json_ptr, 'latest_micrographs', meta_micrographs, l_object=.false.)
     if( allocated(meta_cavgs2D)     ) call self%add_assigned(json_ptr, 'picking_references', meta_cavgs2D,     l_object=.false.)
@@ -306,11 +306,11 @@ contains
   ! single solve3D_cavgs volume chosen for reprojection/picking references and is embedded as a
   ! nested 'volume' object (no FSC/postprocessed fields at this stage).
   subroutine assemble_stream_initial_analysis( self, meta_initial_analysis, meta_latest_cavgs2D, meta_selected_pickrefs, meta_vol3D )
-    class(gui_assembler),                        intent(inout)           :: self
-    type(gui_metadata_stream_initial_analysis),  intent(in)              :: meta_initial_analysis
-    type(gui_metadata_cavg2D),                   allocatable, intent(in) :: meta_latest_cavgs2D(:), meta_selected_pickrefs(:)
-    type(gui_metadata_vol3D),                    optional,    intent(in) :: meta_vol3D
-    type(json_value),               pointer                    :: json_ptr, json_vol3D_ptr
+    class(gui_assembler),                       intent(inout)           :: self
+    type(gui_metadata_stream_initial_analysis), intent(in)              :: meta_initial_analysis
+    type(gui_metadata_cavg2D),                  allocatable, intent(in) :: meta_latest_cavgs2D(:), meta_selected_pickrefs(:)
+    type(gui_metadata_vol3D),                   optional, intent(in)    :: meta_vol3D
+    type(json_value),                           pointer                 :: json_ptr, json_vol3D_ptr
     if( .not. self%open_section(json_ptr, 'opening2D', meta_initial_analysis) ) return
     if( present(meta_vol3D) ) then
       if( meta_vol3D%assigned() ) then
@@ -329,10 +329,10 @@ contains
   ! Write the particle-sieving section, including the reference class averages and the
   ! latest class averages.
   subroutine assemble_stream_particle_sieving( self, meta_particle_sieving, meta_latest_cavgs2D, meta_ref_cavgs )
-    class(gui_assembler),                        intent(inout)           :: self
-    type(gui_metadata_stream_particle_sieving),  intent(in)              :: meta_particle_sieving
-    type(gui_metadata_cavg2D),                   allocatable, intent(in) :: meta_latest_cavgs2D(:), meta_ref_cavgs(:)
-    type(json_value),               pointer                    :: json_ptr
+    class(gui_assembler),                       intent(inout)           :: self
+    type(gui_metadata_stream_particle_sieving), intent(in)              :: meta_particle_sieving
+    type(gui_metadata_cavg2D),                  allocatable, intent(in) :: meta_latest_cavgs2D(:), meta_ref_cavgs(:)
+    type(json_value),                           pointer                 :: json_ptr
     if( .not. self%open_section(json_ptr, 'particle_sieving', meta_particle_sieving) ) return
     if( allocated(meta_ref_cavgs)      ) call self%add_assigned(json_ptr, 'ref_cls2D',    meta_ref_cavgs,      l_object=.false.)
     if( allocated(meta_latest_cavgs2D) ) call self%add_assigned(json_ptr, 'latest_cls2D', meta_latest_cavgs2D, l_object=.false.)
@@ -344,12 +344,12 @@ contains
   ! averages selected for the current snapshot and is embedded as 'cls2D' nested
   ! under the 'snapshot' object.
   subroutine assemble_stream_pool2D( self, meta_pool2D, meta_latest_cavgs2D, meta_pool2D_snapshot, meta_snapshot_cavgs2D )
-    class(gui_assembler),                                intent(inout)                      :: self
-    type(gui_metadata_stream_pool2D),                    intent(in)                         :: meta_pool2D
-    type(gui_metadata_cavg2D),                           allocatable,            intent(in) :: meta_latest_cavgs2D(:)
-    type(gui_metadata_stream_snapshot),                  intent(in)                         :: meta_pool2D_snapshot
-    type(gui_metadata_cavg2D),                           allocatable, optional,  intent(in) :: meta_snapshot_cavgs2D(:)
-    type(json_value),            pointer                               :: json_ptr, json_snapshot_ptr
+    class(gui_assembler),               intent(inout)                     :: self
+    type(gui_metadata_stream_pool2D),   intent(in)                        :: meta_pool2D
+    type(gui_metadata_cavg2D),          allocatable, intent(in)           :: meta_latest_cavgs2D(:)
+    type(gui_metadata_stream_snapshot), intent(in)                        :: meta_pool2D_snapshot
+    type(gui_metadata_cavg2D),          allocatable, optional, intent(in) :: meta_snapshot_cavgs2D(:)
+    type(json_value),                   pointer                           :: json_ptr, json_snapshot_ptr
     if( .not. self%open_section(json_ptr, 'pool2D', meta_pool2D) ) return
     if( meta_pool2D_snapshot%assigned() ) then
       json_snapshot_ptr => meta_pool2D_snapshot%jsonise()
@@ -376,15 +376,15 @@ contains
   ! 'reprojtiles' array inside the matching state_volumes entry; a state without
   ! tiles has none.
   subroutine assemble_stream_solve3D_multistate( self, meta_solve3D_multistate, meta_snapshot, meta_states_vol3D, meta_reprojtiles )
-    class(gui_assembler),                                 intent(inout)                         :: self
-    type(gui_metadata_stream_solve3D_multistate),         intent(in)                            :: meta_solve3D_multistate
-    type(gui_metadata_stream_snapshot),                   intent(in)                            :: meta_snapshot
-    type(gui_metadata_vol3D),                             allocatable, optional,     intent(in) :: meta_states_vol3D(:)
-    type(gui_metadata_cavg2D),                            allocatable, optional,     intent(in) :: meta_reprojtiles(:)
-    type(json_value),          pointer                                  :: json_ptr, json_states_ptr, json_state_vol_ptr
-    type(json_value),          pointer                                  :: json_snapshot_ptr
-    logical                                                             :: l_add
-    integer                                                             :: i_state
+    class(gui_assembler),                         intent(inout)                     :: self
+    type(gui_metadata_stream_solve3D_multistate), intent(in)                        :: meta_solve3D_multistate
+    type(gui_metadata_stream_snapshot),           intent(in)                        :: meta_snapshot
+    type(gui_metadata_vol3D),                     allocatable, optional, intent(in) :: meta_states_vol3D(:)
+    type(gui_metadata_cavg2D),                    allocatable, optional, intent(in) :: meta_reprojtiles(:)
+    type(json_value),                             pointer                           :: json_ptr, json_states_ptr, json_state_vol_ptr
+    type(json_value),                             pointer                           :: json_snapshot_ptr
+    logical :: l_add
+    integer :: i_state
     if( .not. self%open_section(json_ptr, 'solve3D_multistate', meta_solve3D_multistate) ) return
     if( meta_snapshot%assigned() ) then
       json_snapshot_ptr => meta_snapshot%jsonise()
@@ -419,10 +419,10 @@ contains
 
     ! the assigned tiles of @p state, as the 'reprojtiles' array of its state_volumes entry
     subroutine add_state_tiles( state )
-      integer, intent(in)       :: state
-      type(json_value), pointer :: json_tiles_ptr
-      logical                   :: l_tiles
-      integer                   :: i_tile
+      integer,          intent(in) :: state
+      type(json_value), pointer    :: json_tiles_ptr
+      logical :: l_tiles
+      integer :: i_tile
       l_tiles = .false.
       call self%json%create_array(json_tiles_ptr, 'reprojtiles')
       do i_tile = 1, size(meta_reprojtiles)
@@ -448,9 +448,9 @@ contains
 
   ! Serialise the current JSON tree to a compact string.
   function to_string( self ) result( str )
-    class(gui_assembler),     intent(inout) :: self
-    type(string)                            :: str
-    character(kind=CK,len=:), allocatable   :: buffer
+    class(gui_assembler), intent(inout) :: self
+    type(string) :: str
+    character(kind=CK,len=:), allocatable :: buffer
     call self%json%print_to_string_fast(self%json_root, buffer)
     str = buffer
     if( allocated(buffer) ) deallocate(buffer)
@@ -459,7 +459,7 @@ contains
   ! Return .true. if the JSON root pointer is associated (i.e. new() has been called).
   function is_associated( self ) result( assoc )
     class(gui_assembler), intent(in) :: self
-    logical                          :: assoc
+    logical :: assoc
     assoc = associated(self%json_root)
   end function is_associated
 
@@ -472,7 +472,7 @@ contains
     type(json_value),         pointer       :: json_ptr
     character(len=*),         intent(in)    :: key
     class(gui_metadata_base), intent(in)    :: meta
-    logical                                 :: l_open
+    logical :: l_open
     call self%json%remove_if_present(self%json_root, key)
     json_ptr => meta%jsonise()
     l_open = associated(json_ptr)
@@ -490,7 +490,7 @@ contains
     type(gui_metadata_micrograph), intent(in)    :: items(:)
     logical,                       intent(in)    :: l_object
     type(json_value),              pointer       :: json_items_ptr
-    integer                                      :: i
+    integer :: i
     call self%open_list(json_items_ptr, key, l_object)
     do i = 1, size(items)
       call self%add_item(json_items_ptr, items(i))
@@ -505,7 +505,7 @@ contains
     type(gui_metadata_histogram), intent(in)    :: items(:)
     logical,                      intent(in)    :: l_object
     type(json_value),             pointer       :: json_items_ptr
-    integer                                     :: i
+    integer :: i
     call self%open_list(json_items_ptr, key, l_object)
     do i = 1, size(items)
       call self%add_item(json_items_ptr, items(i))
@@ -520,7 +520,7 @@ contains
     type(gui_metadata_timeplot), intent(in)    :: items(:)
     logical,                     intent(in)    :: l_object
     type(json_value),            pointer       :: json_items_ptr
-    integer                                    :: i
+    integer :: i
     call self%open_list(json_items_ptr, key, l_object)
     do i = 1, size(items)
       call self%add_item(json_items_ptr, items(i))
@@ -535,7 +535,7 @@ contains
     type(gui_metadata_optics_group), intent(in)    :: items(:)
     logical,                         intent(in)    :: l_object
     type(json_value),                pointer       :: json_items_ptr
-    integer                                        :: i
+    integer :: i
     call self%open_list(json_items_ptr, key, l_object)
     do i = 1, size(items)
       call self%add_item(json_items_ptr, items(i))
@@ -550,7 +550,7 @@ contains
     type(gui_metadata_cavg2D), intent(in)    :: items(:)
     logical,                   intent(in)    :: l_object
     type(json_value),          pointer       :: json_items_ptr
-    integer                                  :: i
+    integer :: i
     call self%open_list(json_items_ptr, key, l_object)
     do i = 1, size(items)
       call self%add_item(json_items_ptr, items(i))
@@ -601,7 +601,7 @@ contains
     type(json_value),         pointer       :: json_ptr
     integer,                  intent(in)    :: section
     character(kind=CK,len=:), allocatable   :: buffer
-    type(string)                            :: str, hash
+    type(string) :: str, hash
     call self%json%print_to_string_fast(json_ptr, buffer)
     str  = buffer
     hash = str%to_fnv1a_hash64()

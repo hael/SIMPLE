@@ -93,10 +93,10 @@ contains
     !! median and MAD over the valid classes, hard-rejected rows at -CLIP_Z
     subroutine test_normalization()
         type(cavg_quality_result) :: q
-        type(image), allocatable  :: imgs(:)
-        integer,     parameter    :: N = 16, NU = 8
-        integer                   :: kinds(N), ukinds(NU), j
-        real                      :: med
+        type(image), allocatable :: imgs(:)
+        integer,     parameter   :: N = 16, NU = 8
+        integer :: kinds(N), ukinds(NU), j
+        real    :: med
         write(*,'(A)') 'test_normalization'
         kinds(1:N/2)   = KIND_LATTICE
         kinds(N/2+1:N) = KIND_NOISE
@@ -161,10 +161,10 @@ contains
         type(cavg_quality_model)      :: m
         type(cavg_quality_model_spec) :: spec
         type(cavg_quality_result)     :: q
-        type(image), allocatable      :: imgs(:)
-        integer,     parameter        :: N = 16, NU = 8
-        integer                       :: kinds(N), ukinds(NU)
-        real                          :: x(LAT_NFEATS), thr, p_at, p_below, p_above
+        type(image), allocatable :: imgs(:)
+        integer,     parameter   :: N = 16, NU = 8
+        integer :: kinds(N), ukinds(NU)
+        real    :: x(LAT_NFEATS), thr, p_at, p_below, p_above
         write(*,'(A)') 'test_nano_preset'
         call m%init_preset('nano')
         spec = m%get_spec()
@@ -253,9 +253,9 @@ contains
     !! foreground geometry would fail the cryo-EM gates is not
     subroutine test_nano_gates()
         type(cavg_quality_result) :: q
-        type(image), allocatable  :: imgs(:)
-        type(oris)                :: os
-        integer                   :: i
+        type(image), allocatable :: imgs(:)
+        type(oris) :: os
+        integer    :: i
         write(*,'(A)') 'test_nano_gates'
         allocate(imgs(6))
         do i = 1, 6
@@ -290,8 +290,8 @@ contains
     subroutine test_model_gate()
         real,    parameter :: CORRS(9)  = [0.1, 0.05, 0.5, 0.6, 0.7, 0.95, 0.8, 0.9, 1.0]
         integer, parameter :: STATES(9) = [1,   0,    1,   2,   1,   0,    1,   1,   1]
-        integer            :: sout(9)
-        real               :: med, sd, cut
+        integer :: sout(9)
+        real    :: med, sd, cut
         write(*,'(A)') 'test_model_gate'
         call model_gate_states(CORRS, STATES, 1.0, sout, med, sd, cut)
         call assert_real(0.7,     med, 1.e-6, 'model gate: median of the survivors')
@@ -362,11 +362,11 @@ contains
     !> the parallel extraction gives the same bits with a team as with one thread
     subroutine test_team_identity()
         type(cavg_quality_lattice) :: lat
-        type(image),  allocatable  :: imgs(:)
-        real,         allocatable  :: raw1(:,:), rawn(:,:)
-        logical,      allocatable  :: valid(:), blank(:)
-        integer,      parameter    :: N = 12
-        integer                    :: i, nthr
+        type(image), allocatable :: imgs(:)
+        real,        allocatable :: raw1(:,:), rawn(:,:)
+        logical,     allocatable :: valid(:), blank(:)
+        integer,     parameter   :: N = 12
+        integer :: i, nthr
         write(*,'(A)') 'test_team_identity'
         allocate(imgs(N), raw1(N,LAT_NFEATS), rawn(N,LAT_NFEATS), valid(N), blank(N))
         valid = .true.
@@ -476,10 +476,10 @@ contains
 
     !> the model file with the last value of key's list removed
     subroutine drop_last_value( fname, key )
-        character(len=*), intent(in) :: fname, key
+        character(len=*),    intent(in)  :: fname, key
         character(len=4096), allocatable :: lines(:)
-        character(len=4096)              :: line
-        integer                          :: funit, ios, n, i, icut
+        character(len=4096) :: line
+        integer             :: funit, ios, n, i, icut
         n = 0
         allocate(lines(500))
         open(newunit=funit, file=fname, status='old', action='read')
@@ -538,8 +538,8 @@ contains
         type(cavg_quality_model)             :: m
         type(cavg_quality_model_spec)        :: spec
         type(cavg_quality_relation_analysis) :: rel
-        integer, parameter                   :: N = 40
-        integer                              :: refs(N), i, nf
+        integer, parameter :: N = 40
+        integer :: refs(N), i, nf
         nf = cavg_quality_bank_size(context)
         rng_state = 7_8 + int(iseed, kind=8)
         allocate(q%raw(N,nf), q%features(N,nf), q%scores(N), q%states(N), q%labels(N), q%hard_reject(N), &
@@ -583,9 +583,9 @@ contains
 
     ! the nano-context quality of a project of synthetic class averages of the given kinds
     subroutine project_quality( kinds, q, imgs )
-        integer,                   intent(in)                  :: kinds(:)
-        type(cavg_quality_result), intent(inout)               :: q
-        type(image),               allocatable,  intent(inout) :: imgs(:)
+        integer,                   intent(in)                 :: kinds(:)
+        type(cavg_quality_result), intent(inout)              :: q
+        type(image),               allocatable, intent(inout) :: imgs(:)
         type(oris) :: os
         integer    :: i
         if( allocated(imgs) ) deallocate(imgs)
@@ -616,10 +616,10 @@ contains
     ! (FH,FK) (straight, bent, or low-passed away), plus white noise of sd noise_sd; ring puts the fringes on an
     ! annulus instead of a disc
     subroutine make_cavg( img, kind, rad_px, noise_sd, sphere, bent, ring )
-        type(image),       intent(inout)        :: img
-        integer,           intent(in)           :: kind
-        real,              intent(in)           :: rad_px, noise_sd
-        logical,           optional, intent(in) :: sphere, bent, ring
+        type(image), intent(inout)        :: img
+        integer,     intent(in)           :: kind
+        real,        intent(in)           :: rad_px, noise_sd
+        logical,     optional, intent(in) :: sphere, bent, ring
         real     :: rmat(BOX,BOX,1)
         real(dp) :: x, y, r, profile, phase, kx, ky, kmag
         logical  :: l_sphere, l_bent, l_ring

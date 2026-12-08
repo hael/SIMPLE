@@ -75,8 +75,8 @@ contains
 
     subroutine enable_rlnflag(rlnflag, flags, flagindex)
         type(star_flag), intent(inout) :: flags(:)
-        character(LEN=*)        :: rlnflag
-        integer                 :: flagindex, i
+        character(LEN=*) :: rlnflag
+        integer          :: flagindex, i
         do i = 1, size(flags)
             if(index(flags(i)%rlnflag, trim(adjustl(rlnflag))) > 0 .AND. len_trim(flags(i)%splflag) > 0) then
                 flags(i)%present = .true.
@@ -105,9 +105,9 @@ contains
     subroutine enable_splflags(sporis, flags)
         class(oris),     intent(inout) :: sporis
         type(star_flag), intent(inout) :: flags(:)
-        type(string), allocatable :: keys(:)
-        type(ori)                 :: testori
-        integer                   :: iori, ikey, testcount
+        type(string),    allocatable   :: keys(:)
+        type(ori) :: testori
+        integer   :: iori, ikey, testcount
         do iori = 1, size(flags)
             flags(iori)%present = .false.
         end do
@@ -134,13 +134,13 @@ contains
     end subroutine enable_splflags
 
     subroutine split_dataline(line, splitline, fieldmask)
-        class(string),  intent(in)           :: line
-        class(string),  intent(inout)        :: splitline(:)
-        logical,        optional, intent(in) :: fieldmask(:)
-        character(len=2), parameter   :: DELIMITERS = ' '//achar(9)
-        character(len=:), allocatable :: linechar
-        integer                       :: istart, flagid, lineend, delimiter
-        logical                       :: copyfield
+        class(string),    intent(in)           :: line
+        class(string),    intent(inout)        :: splitline(:)
+        logical,          optional, intent(in) :: fieldmask(:)
+        character(len=2), parameter            :: DELIMITERS = ' '//achar(9)
+        character(len=:), allocatable          :: linechar
+        integer :: istart, flagid, lineend, delimiter
+        logical :: copyfield
         flagid = 1
         istart = 1
         linechar = line%raw()
@@ -163,16 +163,16 @@ contains
     ! distance threshold based yerarchical clustering
     ! Source https://www.mathworks.com/help/stats/hierarchical-clustering.html#bq_679x-10
     subroutine h_clust(data_in, thresh,labels, centroids, populations)
-        real,                 intent(in)               :: data_in(:,:)   ! input data, point coords
-        real,                 intent(in)               :: thresh         ! threshold for class merging
-        integer,              intent(out)              :: labels(:)      ! labels of the elements in vec
-        real,                 allocatable, intent(out) :: centroids(:,:) ! centroids of the classes
-        integer,              allocatable, intent(out) :: populations(:) ! number of elements belonging to each class
-        real,    allocatable :: mat(:,:)                    ! pariwise distances matrix
-        logical, allocatable :: mask(:), outliers(:)
-        integer              :: N, i, j, cnt, ncls
-        integer              :: index(1), loc1(1), loc2(1)
-        real                 :: d
+        real,    intent(in)               :: data_in(:,:)   ! input data, point coords
+        real,    intent(in)               :: thresh         ! threshold for class merging
+        integer, intent(out)              :: labels(:)      ! labels of the elements in vec
+        real,    allocatable, intent(out) :: centroids(:,:) ! centroids of the classes
+        integer, allocatable, intent(out) :: populations(:) ! number of elements belonging to each class
+        real,    allocatable              :: mat(:,:)       ! pariwise distances matrix
+        logical, allocatable              :: mask(:), outliers(:)
+        integer :: N, i, j, cnt, ncls
+        integer :: index(1), loc1(1), loc2(1)
+        real    :: d
         if( size(data_in, dim = 2) .ne. 2 )then
             THROW_HARD('Input data should be two dimensional!; h_clust')
         endif
@@ -268,8 +268,8 @@ contains
     end subroutine h_clust
     
     subroutine find_separators(seppos, path)
-        integer,              allocatable, intent(inout) :: seppos(:)
-        class(string),        intent(in)                 :: path
+        integer,       allocatable, intent(inout) :: seppos(:)
+        class(string), intent(in)                 :: path
         integer :: i
         do i=1, path%strlen()
             if(path%to_char([i,i]) == "/") seppos = [seppos, i]
@@ -279,9 +279,9 @@ contains
     subroutine resolve_stack_path(path, exists)
         class(string), intent(inout) :: path
         logical,       intent(out)   :: exists
-        type(string)         :: candidate
+        type(string) :: candidate
         integer, allocatable :: seppos(:)
-        integer              :: sepstart, sepend
+        integer :: sepstart, sepend
         exists = file_exists(path)
         if( exists ) return
         allocate(seppos(0))
@@ -304,7 +304,7 @@ contains
     real function get_value_from_ptcls(sporis, fromp, top, key)
         class(oris),      intent(inout) :: sporis
         character(len=*), intent(in)    :: key
-        integer                         :: fromp, top, iptcl
+        integer :: fromp, top, iptcl
         get_value_from_ptcls = 0.0
         do iptcl = fromp, top
             if(sporis%isthere(iptcl, key)) then

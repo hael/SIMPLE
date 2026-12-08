@@ -45,18 +45,18 @@ contains
         use simple_math_ft,        only: calc_lowpass_lim
         use simple_rnd,            only: rnd_key, rnd_scope, RND_PROG_FSC, RND_PASS_DIAG
         !$ use omp_lib,            only: omp_get_max_threads, omp_set_num_threads
-        type(string), intent(in) :: dir
-        integer, intent(in) :: state, box
-        real, intent(in) :: smpd
-        real, parameter :: TOL = 2.e-6
+        type(string), intent(in)  :: dir
+        integer,      intent(in)  :: state, box
+        real,         intent(in)  :: smpd
+        real,         parameter   :: TOL = 2.e-6
         class(image), allocatable :: e, o, m
-        real, allocatable :: cols(:,:), u(:), t(:), n(:), c(:), t_ind(:), n_ind(:)
-        logical, allocatable :: na(:,:)
-        type(string) :: fe, fo, fm, correction, onset_field
+        real,         allocatable :: cols(:,:), u(:), t(:), n(:), c(:), t_ind(:), n_ind(:)
+        logical,      allocatable :: na(:,:)
+        type(string)      :: fe, fo, fm, correction, onset_field
         character(len=64) :: onset_text
-        type(rnd_key) :: key
-        integer :: onset, status, nthr_saved, k
-        logical :: warn
+        type(rnd_key)     :: key
+        integer           :: onset, status, nthr_saved, k
+        logical           :: warn
         ok = final_fsc_valid(dir,state,box,smpd)
         if( .not.ok ) return
         fe = dir//'/'//final_record_field(dir,state,'even')
@@ -122,9 +122,9 @@ contains
             logical, intent(in) :: l_mask
             real :: fsc(box/2)
             class(image), allocatable :: a, b
-            real(dp) :: sums(3,box/2)
+            real(dp)    :: sums(3,box/2)
             complex(dp) :: x, y
-            integer :: h, kk, l, j, py, pz
+            integer     :: h, kk, l, j, py, pz
             allocate(a,b)
             call a%copy(e)
             call b%copy(o)
@@ -165,9 +165,9 @@ contains
         type(string),     intent(in) :: dir
         integer,          intent(in) :: state
         character(len=*), intent(in) :: key
-        type(string) :: value, report
+        type(string)       :: value, report
         character(len=512) :: line
-        integer :: u, io
+        integer            :: u, io
         value  = ''
         report = dir//'/'//FINAL_STATE_FBODY//int2str_pad(state,2)//FINAL_FSC_SUFFIX
         if( .not. file_exists(report) ) return
@@ -187,14 +187,14 @@ contains
         use simple_defs_fname,   only: FINAL_STATE_FBODY
         use simple_defs_solve3D, only: FINAL_FSC_SUFFIX
         use simple_string_utils, only: int2str_pad
-        type(string),         intent(in)  :: dir
-        integer,              intent(in)  :: state, box
-        real,    allocatable, intent(out) :: cols(:,:)
-        logical, allocatable, intent(out) :: na(:,:)
-        type(string) :: report
+        type(string), intent(in)               :: dir
+        integer,      intent(in)               :: state, box
+        real,         allocatable, intent(out) :: cols(:,:)
+        logical,      allocatable, intent(out) :: na(:,:)
+        type(string)       :: report
         character(len=512) :: line
         character(len=24)  :: fields(6)
-        integer :: u, io, k, i, first, last
+        integer            :: u, io, k, i, first, last
         allocate(cols(box/2,6), source=0.)
         allocate(na(box/2,6), source=.true.)
         report = dir//'/'//FINAL_STATE_FBODY//int2str_pad(state,2)//FINAL_FSC_SUFFIX
@@ -313,11 +313,11 @@ contains
         real,          intent(in)           :: mskdiam
         real,          intent(out)          :: corr, fsc05, fsc0143
         real,          optional, intent(in) :: corr_lp
-        type(image)       :: truth, map
+        type(image) :: truth, map
         real, allocatable :: fsc(:), res(:)
-        real              :: smpd, corr_band
-        integer           :: ldim(3), nsections
-        logical           :: ok
+        real    :: smpd, corr_band
+        integer :: ldim(3), nsections
+        logical :: ok
         corr    = 0.
         fsc05   = -1.
         fsc0143 = -1.
@@ -354,21 +354,21 @@ contains
     subroutine validate_reconstructed_volume( truth_fname, reconstruction_fname, expected_smpd, expected_box, &
         &smpd_tol, mask_diameter, dock_hp, dock_lp, min_corr, max_fsc0143, gate, tag, corr, fsc0143, &
         &dock_corr_direct, dock_corr_mirrored, dock_corr_selected, passed, corr_lp, corr_gated, fsc_gated )
-        class(string),    intent(in)             :: truth_fname, reconstruction_fname
-        real,             intent(in)             :: expected_smpd, smpd_tol, mask_diameter, dock_hp, dock_lp, min_corr, max_fsc0143
-        integer,          intent(in)             :: expected_box
-        class(test_gate), intent(inout)          :: gate
-        character(len=*), intent(in)             :: tag
-        real,             intent(out)            :: corr, fsc0143
-        real,             intent(out)            :: dock_corr_direct, dock_corr_mirrored, dock_corr_selected
-        logical,          intent(out)            :: passed
-        real,             optional,   intent(in) :: corr_lp
+        class(string),    intent(in)           :: truth_fname, reconstruction_fname
+        real,             intent(in)           :: expected_smpd, smpd_tol, mask_diameter, dock_hp, dock_lp, min_corr, max_fsc0143
+        integer,          intent(in)           :: expected_box
+        class(test_gate), intent(inout)        :: gate
+        character(len=*), intent(in)           :: tag
+        real,             intent(out)          :: corr, fsc0143
+        real,             intent(out)          :: dock_corr_direct, dock_corr_mirrored, dock_corr_selected
+        logical,          intent(out)          :: passed
+        real,             optional, intent(in) :: corr_lp
         !> the correlation and the FSC held to their bounds (the default), or reported only (a robustness
         !! profile, where the profile admits no floor) and left out of passed
-        logical, optional, intent(in)   :: corr_gated, fsc_gated
-        character(len=*), parameter :: DOCKED = 'workflow_reconstruction_docked.mrc'
-        real                        :: fsc05
-        logical                     :: geom_ok, corr_ok, fsc_ok, l_corr_gated, l_fsc_gated
+        logical,          optional, intent(in) :: corr_gated, fsc_gated
+        character(len=*), parameter            :: DOCKED = 'workflow_reconstruction_docked.mrc'
+        real    :: fsc05
+        logical :: geom_ok, corr_ok, fsc_ok, l_corr_gated, l_fsc_gated
         l_corr_gated = .true.
         if( present(corr_gated) ) l_corr_gated = corr_gated
         l_fsc_gated = .true.
@@ -476,10 +476,10 @@ contains
         class(oris), intent(in)  :: estimated, truth
         integer,     intent(in)  :: a(:), b(:), npairs, seed
         real,        intent(out) :: frac5
-        real, allocatable :: errs(:)
-        type(ori)         :: ea, eb, ta, tb
-        real              :: r1, r2
-        integer           :: k, i1, i2, n
+        real,        allocatable :: errs(:)
+        type(ori) :: ea, eb, ta, tb
+        real      :: r1, r2
+        integer   :: k, i1, i2, n
         allocate(errs(npairs))
         call ea%new_ori(.false.)
         call eb%new_ori(.false.)
@@ -514,15 +514,15 @@ contains
     !! multiplies poses on the right (carry_pose), the mirrored hand conjugates them, so the error
     !! needs no docking; frac5 is the fraction of pairs within 5 degrees
     real function sym_pair_pose_error( estimated, truth, inds, pgrp, frac5, ptcl_err ) result( err )
-        class(oris),       intent(in)                         :: estimated, truth
-        integer,           intent(in)                         :: inds(:)
-        character(len=*),  intent(in)                         :: pgrp
-        real,              intent(out)                        :: frac5
-        real,              allocatable, intent(out), optional :: ptcl_err(:) ! per particle, the median over its partners
-        real, parameter   :: MZ(3,3) = reshape([1.,0.,0., 0.,1.,0., 0.,0.,-1.], [3,3])
-        real, allocatable :: ops(:,:,:), errs(:), re(:,:,:), rtg(:,:,:,:), pairmat(:,:)
-        real              :: rel_e(3,3), rel_t(3,3), e
-        integer           :: n, i, j, g, k, npairs, nsym
+        class(oris),      intent(in)                         :: estimated, truth
+        integer,          intent(in)                         :: inds(:)
+        character(len=*), intent(in)                         :: pgrp
+        real,             intent(out)                        :: frac5
+        real,             allocatable, intent(out), optional :: ptcl_err(:) ! per particle, the median over its partners
+        real,             parameter                          :: MZ(3,3) = reshape([1.,0.,0., 0.,1.,0., 0.,0.,-1.], [3,3])
+        real,             allocatable                        :: ops(:,:,:), errs(:), re(:,:,:), rtg(:,:,:,:), pairmat(:,:)
+        real    :: rel_e(3,3), rel_t(3,3), e
+        integer :: n, i, j, g, k, npairs, nsym
         n    = size(inds)
         ops  = group_operators(pgrp)
         nsym = size(ops, 3)
@@ -573,10 +573,10 @@ contains
     subroutine add_gaussian_blob( fname, pos, sigma, amp )
         class(string), intent(in) :: fname
         real,          intent(in) :: pos(3), sigma, amp
-        type(image)       :: vol
+        type(image) :: vol
         real, allocatable :: rmat(:,:,:)
-        real              :: ctr(3), d2, vmax, smpd
-        integer           :: ldim(3), nsections, ix, iy, iz
+        real    :: ctr(3), d2, vmax, smpd
+        integer :: ldim(3), nsections, ix, iy, iz
         call find_ldim_nptcls(fname, ldim, nsections)
         smpd = find_img_smpd(fname)
         call vol%new(ldim, smpd)
@@ -607,8 +607,8 @@ contains
     function match_states( truth, est, ntrue, nest ) result( map )
         integer, intent(in)  :: truth(:), est(:), ntrue, nest
         integer, allocatable :: map(:)
-        integer              :: conf(ntrue, nest), perm(max(ntrue, nest)), best(max(ntrue, nest)), k, i, bestscore
-        logical              :: used(max(ntrue, nest))
+        integer :: conf(ntrue, nest), perm(max(ntrue, nest)), best(max(ntrue, nest)), k, i, bestscore
+        logical :: used(max(ntrue, nest))
         k = max(ntrue, nest)
         if( k > 8 ) THROW_HARD('match_states compares at most eight states')
         if( size(truth) /= size(est) ) THROW_HARD('match_states: label arrays differ in length')
@@ -662,11 +662,11 @@ contains
     !! to a renaming, 0 in expectation for independent ones whatever the populations. Labels below
     !! 1 count as one more class.
     real function adjusted_rand_index( a, b ) result( ari )
-        integer, intent(in) :: a(:), b(:)
+        integer,  intent(in)  :: a(:), b(:)
         integer,  allocatable :: ia(:), ib(:)
         real(dp), allocatable :: n(:,:), ra(:), rb(:)
-        real(dp)              :: index, expected, maxindex, pairs
-        integer               :: na, nb, i
+        real(dp) :: index, expected, maxindex, pairs
+        integer  :: na, nb, i
         ia = max(a, 0) + 1
         ib = max(b, 0) + 1
         na = maxval(ia)
@@ -710,7 +710,7 @@ contains
         real,    intent(out) :: med, p999
         integer, allocatable :: shuffled(:), map(:)
         real,    allocatable :: accs(:)
-        integer              :: i
+        integer :: i
         allocate(accs(nshuffle))
         call set_fixed_seed(seed)
         shuffled = truth
@@ -772,11 +772,11 @@ contains
     !> The one-to-one mapping of estimated maps onto true maps that maximises the summed
     !! correlation cc(estimated, true), by the same search as match_states (at most eight)
     function match_maps( cc ) result( map )
-        real, intent(in)     :: cc(:,:)  !< (estimated, true)
+        real,    intent(in)  :: cc(:,:) !< (estimated, true)
         integer, allocatable :: map(:)
-        integer              :: perm(max(size(cc,1), size(cc,2))), best(max(size(cc,1), size(cc,2))), k, ne, nt, i
-        logical              :: used(max(size(cc,1), size(cc,2)))
-        real                 :: bestscore
+        integer :: perm(max(size(cc,1), size(cc,2))), best(max(size(cc,1), size(cc,2))), k, ne, nt, i
+        logical :: used(max(size(cc,1), size(cc,2)))
+        real    :: bestscore
         ne = size(cc,1)
         nt = size(cc,2)
         k  = max(ne, nt)
@@ -828,16 +828,16 @@ contains
     !! est(k)-est(l) with truth(k)-truth(l), and is not finite when the estimated maps are equal.
     !! corr(k,l), when present, is the correlation of est(k) with truth(l) inside the mask.
     subroutine discrimination( est, truth, frac, dilate, margins, diffcorr, nmask, corr )
-        class(image),   intent(inout)         :: est(:), truth(:)
-        real,           intent(in)            :: frac
-        integer,        intent(in)            :: dilate
-        real,           intent(out)           :: margins(size(truth)), diffcorr(size(truth), size(truth))
-        integer,        intent(out)           :: nmask
-        real,           optional, intent(out) :: corr(size(truth), size(truth))
-        real,    allocatable :: t(:,:,:,:), e(:,:,:,:)
-        logical, allocatable :: diff(:,:,:), msk(:,:,:)
-        real                 :: cc(size(truth), size(truth))
-        integer              :: ldim(3), k, l, n, i, j, z, di, dj, dz
+        class(image), intent(inout)         :: est(:), truth(:)
+        real,         intent(in)            :: frac
+        integer,      intent(in)            :: dilate
+        real,         intent(out)           :: margins(size(truth)), diffcorr(size(truth), size(truth))
+        integer,      intent(out)           :: nmask
+        real,         optional, intent(out) :: corr(size(truth), size(truth))
+        real,         allocatable           :: t(:,:,:,:), e(:,:,:,:)
+        logical,      allocatable           :: diff(:,:,:), msk(:,:,:)
+        real    :: cc(size(truth), size(truth))
+        integer :: ldim(3), k, l, n, i, j, z, di, dj, dz
         n    = size(truth)
         if( n < 2 .or. size(est) /= n ) THROW_HARD('discrimination needs two or more truths and one map per truth')
         ldim = truth(1)%get_ldim()
@@ -904,7 +904,7 @@ contains
     function offdiag( a ) result( x )
         real, intent(in)  :: a(:,:)
         real, allocatable :: x(:)
-        integer           :: k, l, n
+        integer :: k, l, n
         allocate(x(size(a,1) * size(a,2) - min(size(a,1), size(a,2))))
         n = 0
         do l = 1, size(a,2)
@@ -968,9 +968,9 @@ contains
         logical, intent(in)  :: mirrored
         integer, intent(in)  :: box
         real,    intent(out) :: r_out(3,3), sh_out(2)
-        real, parameter :: MZ(3,3) = reshape([1.,0.,0., 0.,1.,0., 0.,0.,-1.], [3,3])
-        real, parameter :: MX(3,3) = reshape([-1.,0.,0., 0.,1.,0., 0.,0.,1.], [3,3])
-        real            :: r1(3,3), sh1(2), t(3)
+        real,    parameter   :: MZ(3,3) = reshape([1.,0.,0., 0.,1.,0., 0.,0.,-1.], [3,3])
+        real,    parameter   :: MX(3,3) = reshape([-1.,0.,0., 0.,1.,0., 0.,0.,1.], [3,3])
+        real :: r1(3,3), sh1(2), t(3)
         r1  = r
         sh1 = sh
         if( mirrored )then
@@ -991,13 +991,13 @@ contains
     !! the image of a centre-inverted object, so a nearly centrosymmetric object (a crystal lattice)
     !! is posed only up to it
     function group_errors( r_est, r_true, ops, projection_inversion ) result( errs )
-        real,              intent(in)           :: r_est(:,:,:), r_true(:,:,:), ops(:,:,:)
-        logical,           optional, intent(in) :: projection_inversion
-        real, parameter   :: RZ180(3,3) = reshape([-1.,0.,0., 0.,-1.,0., 0.,0.,1.], [3,3])
-        real, allocatable :: errs(:)
-        real              :: rtg(3,3)
-        integer           :: j, g
-        logical           :: l_inv
+        real,    intent(in)           :: r_est(:,:,:), r_true(:,:,:), ops(:,:,:)
+        logical, optional, intent(in) :: projection_inversion
+        real,    parameter            :: RZ180(3,3) = reshape([-1.,0.,0., 0.,-1.,0., 0.,0.,1.], [3,3])
+        real,    allocatable          :: errs(:)
+        real    :: rtg(3,3)
+        integer :: j, g
+        logical :: l_inv
         l_inv = .false.
         if( present(projection_inversion) ) l_inv = projection_inversion
         allocate(errs(size(r_est, 3)), source=huge(1.))
@@ -1013,10 +1013,10 @@ contains
     !> the rotation matrices of SIMPLE's point group pgrp, in its standard frame
     function group_operators( pgrp ) result( ops )
         use simple_sym, only: sym
-        character(len=*), intent(in) :: pgrp
-        real, allocatable :: ops(:,:,:)
-        type(sym)         :: se
-        integer           :: i
+        character(len=*), intent(in)  :: pgrp
+        real,             allocatable :: ops(:,:,:)
+        type(sym) :: se
+        integer   :: i
         call se%new(pgrp)
         allocate(ops(3,3,se%get_nsym()))
         do i = 1, se%get_nsym()

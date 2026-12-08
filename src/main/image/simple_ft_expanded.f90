@@ -69,15 +69,15 @@ contains
     ! CONSTRUCTORS
 
     subroutine new( self, img, hp, lp, fetch_comps, bfac )
-        class(ft_expanded), intent(inout)            :: self
-        class(image),       intent(inout)            :: img
-        real,               intent(in)               :: hp, lp
-        logical,            intent(in)               :: fetch_comps
-        real,               optional,     intent(in) :: bfac
-        real, allocatable :: wh(:)
-        real              :: lp_nyq, spafreqh,spafreqk,wk
-        integer           :: h,k,i,hcnt,kcnt,lplim,hplim,sqarg
-        logical           :: didft, l_bfac
+        class(ft_expanded), intent(inout)        :: self
+        class(image),       intent(inout)        :: img
+        real,               intent(in)           :: hp, lp
+        logical,            intent(in)           :: fetch_comps
+        real,               optional, intent(in) :: bfac
+        real,               allocatable          :: wh(:)
+        real    :: lp_nyq, spafreqh,spafreqk,wk
+        integer :: h,k,i,hcnt,kcnt,lplim,hplim,sqarg
+        logical :: didft, l_bfac
         ! kill pre-existing object
         call self%kill
         ! set constants
@@ -208,9 +208,9 @@ contains
     ! ARITHMETICS
 
     subroutine add( self, self2add, w )
-        class(ft_expanded), intent(inout)            :: self
-        class(ft_expanded), intent(in)               :: self2add
-        real,               optional,     intent(in) :: w
+        class(ft_expanded), intent(inout)        :: self
+        class(ft_expanded), intent(in)           :: self2add
+        real,               optional, intent(in) :: w
         if( present(w) )then
              if( w > 0. )then
                  self%cmat  = self%cmat + self2add%cmat*w
@@ -239,9 +239,9 @@ contains
     end subroutine add2cmat
 
     subroutine subtr( self, self2subtr, w )
-        class(ft_expanded), intent(inout)            :: self
-        class(ft_expanded), intent(in)               :: self2subtr
-        real,               optional,     intent(in) :: w
+        class(ft_expanded), intent(inout)        :: self
+        class(ft_expanded), intent(in)           :: self2subtr
+        real,               optional, intent(in) :: w
         real :: ww
         ww = 1.0
         if( present(w) ) ww = w
@@ -332,7 +332,7 @@ contains
 
     function corr( self1, self2 ) result( r )
         class(ft_expanded), intent(inout) :: self1, self2
-        real :: r
+        real     :: r
         real(dp) :: normalizer
         r = 0.
         if( .not. ieee_is_finite(self1%sumsq) ) return
@@ -402,7 +402,7 @@ contains
 
     !< allocate & calculate tmp matrix for cost function
     subroutine alloc_and_calc_tmp_cmat12( self, self_reference, denominator )
-        class(ft_expanded), intent(inout) :: self           !< is the particle instance
+        class(ft_expanded), intent(inout) :: self !< is the particle instance
         class(ft_expanded), intent(in)    :: self_reference
         real(dp),           intent(out)   :: denominator
         logical :: do_alloc, valid
@@ -479,9 +479,9 @@ contains
         class(ft_expanded), intent(inout) :: self
         real(dp),           intent(in)    :: shvec(2), denominator
         real(dp),           intent(out)   :: grad(2)
-        real(dp)    :: ch(self%flims(1,1):self%flims(1,2)),sh(self%flims(1,1):self%flims(1,2))
-        real(dp)    :: g1(2),g2(2),transf_vec(2), ck,sk, argh,argk
-        integer     :: hind,kind,kkind,kind_shift
+        real(dp) :: ch(self%flims(1,1):self%flims(1,2)),sh(self%flims(1,1):self%flims(1,2))
+        real(dp) :: g1(2),g2(2),transf_vec(2), ck,sk, argh,argk
+        integer  :: hind,kind,kkind,kind_shift
         grad = 0.d0
         if( .not. ieee_is_finite(denominator) ) return
         if( denominator <= 0.d0 ) return
@@ -515,9 +515,9 @@ contains
 
     !< cost function for minimizer, f and gradient
     subroutine corr_fdfshifted_cost_8( self, shvec, denominator, f, grad )
-        class(ft_expanded),  intent(inout) :: self
-        real(dp),            intent(in)    :: shvec(2), denominator
-        real(dp),            intent(out)   :: grad(2), f
+        class(ft_expanded), intent(inout) :: self
+        real(dp),           intent(in)    :: shvec(2), denominator
+        real(dp),           intent(out)   :: grad(2), f
         complex(dp) :: tmp
         real(dp)    :: f1,f2,g1(2),g2(2), transf_vec(2), argh,argk, ck,sk
         real(dp)    :: ch(self%flims(1,1):self%flims(1,2)),sh(self%flims(1,1):self%flims(1,2))
@@ -620,8 +620,8 @@ contains
     ! TRANSFER MATRIX ROUTINES
 
     subroutine ftexp_transfmat_init( img, lp )
-        class(image),   intent(in)           :: img
-        real,           optional, intent(in) :: lp
+        class(image), intent(in)           :: img
+        real,         optional, intent(in) :: lp
         real    :: lp_here, shconst(2)
         integer :: h,k,i,hcnt,kcnt
         integer :: ldim(3),flims(3,2),ftexp_transf_flims(3,2)

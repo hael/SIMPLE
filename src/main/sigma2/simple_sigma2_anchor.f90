@@ -71,9 +71,9 @@ contains
         real(real64),     intent(out) :: mean_log(2), edge_log(2)
         integer,          intent(out) :: nabove(2), status
         character(len=*), intent(out) :: message
-        real(real32), allocatable :: measured(:,:), anchor(:,:)
-        real(real64), allocatable :: log_ratio(:)
-        integer                   :: half
+        real(real32),     allocatable :: measured(:,:), anchor(:,:)
+        real(real64),     allocatable :: log_ratio(:)
+        integer :: half
         mean_log = 0.d0; edge_log = 0.d0; nabove = 0
         call read_sigma2_anchor(committed, anchor, status, message)
         if( status /= 0 ) return
@@ -100,15 +100,15 @@ contains
     !> The owner saves a bootstrap once; later stages and restarts verify the same companion.
     !! from_current (a refinement controller's start): smooth the committed spectra of any provenance, replacing a companion.
     subroutine prepare_sigma2_anchor( committed, status, message, from_current )
-        character(len=*),  intent(in)           :: committed
-        integer,           intent(out)          :: status
-        character(len=*),  intent(out)          :: message
-        logical,           optional, intent(in) :: from_current
-        type(sigma2_state_header)     :: header
+        character(len=*), intent(in)           :: committed
+        integer,          intent(out)          :: status
+        character(len=*), intent(out)          :: message
+        logical,          optional, intent(in) :: from_current
+        type(sigma2_state_header) :: header
         real(real32),     allocatable :: spectra(:,:), smoothed(:,:)
         character(len=:), allocatable :: fname, candidate
-        integer                       :: unit, half
-        logical                       :: exists, l_current
+        integer :: unit, half
+        logical :: exists, l_current
         l_current = .false.
         if( present(from_current) ) l_current = from_current
         call sigma2_state_read_header(committed, header, status, message)
@@ -224,9 +224,9 @@ contains
         real(real32),     intent(out) :: output(:)
         integer,          intent(out) :: status
         character(len=*), intent(out) :: message
-        real(real64), parameter :: X(7) = [-3.d0,-2.d0,-1.d0,0.d0,1.d0,2.d0,3.d0]
-        real(real64)            :: y(7), z, value
-        integer                 :: k, first
+        real(real64),     parameter   :: X(7) = [-3.d0,-2.d0,-1.d0,0.d0,1.d0,2.d0,3.d0]
+        real(real64) :: y(7), z, value
+        integer      :: k, first
         status = 1
         message = 'the sigma2 anchor requires at least seven finite positive bootstrap shells'
         if( size(input) < 7 .or. size(output) /= size(input) ) return

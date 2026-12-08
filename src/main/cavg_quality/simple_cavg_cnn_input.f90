@@ -84,9 +84,9 @@ contains
         real(sp),              intent(in)  :: raw(:,:,:)
         real(sp),              intent(out) :: x(:,:,:)
         logical,               intent(out) :: empty
-        real(dp), allocatable :: t(:,:,:)
-        real(dp)              :: mean, sdev, r2, c
-        integer               :: ch, i, j, nin
+        real(dp),              allocatable :: t(:,:,:)
+        real(dp) :: mean, sdev, r2, c
+        integer  :: ch, i, j, nin
         if( .not. self%exists ) THROW_HARD('not constructed; cavg_cnn_input%prepare')
         if( size(raw,1) /= self%n .or. size(raw,2) /= self%n ) THROW_HARD('raw images of another size; cavg_cnn_input%prepare')
         if( size(x,1) /= self%box .or. size(x,2) /= self%box .or. size(x,3) /= size(raw,3) )&
@@ -144,8 +144,8 @@ contains
         class(cavg_cnn_input), intent(in)  :: self
         real(dp),              intent(in)  :: img(:,:)
         real(dp),              intent(out) :: out(:,:)
-        real(dp), allocatable :: t(:,:)
-        integer               :: mm, a
+        real(dp),              allocatable :: t(:,:)
+        integer :: mm, a
         if( self%l_resample )then
             t = matmul(matmul(self%rr, img), self%rrt) - matmul(matmul(self%ri, img), self%rit)
         else

@@ -56,11 +56,11 @@ contains
 
     ! the raw images; visible marks the images a view shows (they set the automatic window)
     subroutine new( self, imgs, visible, auto_percentiles )
-        class(stack_display), intent(inout) :: self
-        class(image),        intent(in)    :: imgs(:)
-        logical,             intent(in)    :: visible(:)
-        real(dp), optional,  intent(in)    :: auto_percentiles(2)
-        real, allocatable :: rmat(:,:,:)
+        class(stack_display), intent(inout)        :: self
+        class(image),         intent(in)           :: imgs(:)
+        logical,              intent(in)           :: visible(:)
+        real(dp),             optional, intent(in) :: auto_percentiles(2)
+        real,                 allocatable          :: rmat(:,:,:)
         integer :: icls, ldim(3)
         call self%kill
         self%ncls = size(imgs)
@@ -149,7 +149,7 @@ contains
     ! brightness in percent, clamped to [-100, 100] and rounded to an integer; true when it changed
     logical function set_brightness( self, val ) result( changed )
         class(stack_display), intent(inout) :: self
-        real(dp),            intent(in)    :: val
+        real(dp),             intent(in)    :: val
         real(dp) :: v
         changed = .false.
         if( .not. ieee_is_finite(val) ) return
@@ -164,7 +164,7 @@ contains
     ! contrast factor, clamped to [0.1, 5] and rounded to two decimals; true when it changed
     logical function set_contrast( self, val ) result( changed )
         class(stack_display), intent(inout) :: self
-        real(dp),            intent(in)    :: val
+        real(dp),             intent(in)    :: val
         real(dp) :: v
         changed = .false.
         if( .not. ieee_is_finite(val) ) return
@@ -179,8 +179,8 @@ contains
     ! Min (which = 1) or Max (which = 2) in raw units, clamped to the range and short of the other limit
     logical function set_window_limit( self, which, val ) result( changed )
         class(stack_display), intent(inout) :: self
-        integer,             intent(in)    :: which
-        real(dp),            intent(in)    :: val
+        integer,              intent(in)    :: which
+        real(dp),             intent(in)    :: val
         real(dp) :: v
         changed = .false.
         if( .not. self%usable ) return
@@ -210,7 +210,7 @@ contains
     ! the raw values that map to black and to white under the current settings
     subroutine mapping_box( self, black, white )
         class(stack_display), intent(in)  :: self
-        real(dp),            intent(out) :: black, white
+        real(dp),             intent(out) :: black, white
         real(dp) :: mid, span
         span  = self%wmax - self%wmin
         mid   = 0.5_dp * (self%wmin + self%wmax)
@@ -222,9 +222,9 @@ contains
     ! resolution, resampled, clipped, then rounded; non-finite pixels are black
     subroutine render( self, icls, gray )
         class(stack_display), intent(in)  :: self
-        integer,             intent(in)  :: icls
-        integer,             intent(out) :: gray(:,:)
-        real(dp), allocatable :: win(:,:), out(:,:)
+        integer,              intent(in)  :: icls
+        integer,              intent(out) :: gray(:,:)
+        real(dp),             allocatable :: win(:,:), out(:,:)
         real(dp) :: mid, span, shift, v
         integer  :: i, j, ow, oh
         logical  :: l_lanczos
@@ -294,10 +294,10 @@ contains
 
     ! medians, taken separately, of the visible images' low and high percentiles of their finite pixels
     subroutine auto_window( self, visible, auto_percentiles )
-        type(stack_display), intent(inout) :: self
-        logical,            intent(in)    :: visible(:)
-        real(dp), optional, intent(in)    :: auto_percentiles(2)
-        real(dp), allocatable :: vals(:), lows(:), highs(:)
+        type(stack_display), intent(inout)        :: self
+        logical,             intent(in)           :: visible(:)
+        real(dp),            optional, intent(in) :: auto_percentiles(2)
+        real(dp),            allocatable          :: vals(:), lows(:), highs(:)
         real(dp) :: lo, hi, pct(2)
         integer  :: icls, n, nlim
         allocate(lows(self%ncls), highs(self%ncls), vals(self%nx * self%ny))
@@ -362,12 +362,12 @@ contains
 
     ! separable resampling of img to ow x oh as Pillow's ImagingResample: horizontal, then vertical
     subroutine resample( img, ow, oh, l_lanczos, out )
-        real(dp),              intent(in)  :: img(:,:)
-        integer,               intent(in)  :: ow, oh
-        logical,               intent(in)  :: l_lanczos
+        real(dp), intent(in)               :: img(:,:)
+        integer,  intent(in)               :: ow, oh
+        logical,  intent(in)               :: l_lanczos
         real(dp), allocatable, intent(out) :: out(:,:)
-        real(dp), allocatable :: tmp(:,:), wx(:,:), wy(:,:)
-        integer,  allocatable :: x0(:), nxk(:), y0(:), nyk(:)
+        real(dp), allocatable              :: tmp(:,:), wx(:,:), wy(:,:)
+        integer,  allocatable              :: x0(:), nxk(:), y0(:), nyk(:)
         integer :: nx, ny, i, j, k
         nx = size(img,1)
         ny = size(img,2)
@@ -391,8 +391,8 @@ contains
 
     ! Pillow's precompute_coeffs: output pixel i reads inputs x0(i)+1 .. x0(i)+n(i) with weights w(:,i)
     subroutine resample_coeffs( insize, outsize, l_lanczos, x0, n, w )
-        integer,               intent(in)  :: insize, outsize
-        logical,               intent(in)  :: l_lanczos
+        integer,  intent(in)               :: insize, outsize
+        logical,  intent(in)               :: l_lanczos
         integer,  allocatable, intent(out) :: x0(:), n(:)
         real(dp), allocatable, intent(out) :: w(:,:)
         real(dp) :: scale, filterscale, support, center, ss, ww

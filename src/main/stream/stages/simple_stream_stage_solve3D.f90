@@ -479,8 +479,8 @@ contains
     ! One record per new export, in export order (the zero-padded names sort that way).
     subroutine watch_sets( self )
         class(stream_stage_solve3D), intent(inout) :: self
-        type(string), allocatable :: projects(:)
-        integer                   :: nprojects, i
+        type(string),                allocatable   :: projects(:)
+        integer :: nprojects, i
         call self%project_buff%watch(nprojects, projects)
         if( nprojects == 0 ) return
         call lex_sort(projects)
@@ -525,13 +525,13 @@ contains
     ! a restart passes it over too; the next one is waited for.
     subroutine import_sets( self )
         class(stream_stage_solve3D), intent(inout) :: self
-        type(sp_project)     :: set
-        type(rec_iterator)   :: it
-        type(chunk_rec)      :: crec, newest
-        type(string)         :: stem, problem
+        type(sp_project)   :: set
+        type(rec_iterator) :: it
+        type(chunk_rec)    :: crec, newest
+        type(string)       :: stem, problem
         integer, allocatable :: model_states(:)
-        integer              :: irec, inewest
-        logical              :: l_scored
+        integer :: irec, inewest
+        logical :: l_scored
         if( self%setslist%size() == 0 ) return
         ! the records are in publication order: the last one not taken is the newest
         inewest = 0
@@ -782,12 +782,12 @@ contains
         class(stream_stage_solve3D), intent(inout) :: self
         class(sp_project),           intent(inout) :: set
         integer,                     intent(in)    :: id
-        integer,      allocatable :: kstk(:)   ! the stage's stack of each publication stack, 0 when new
-        logical,      allocatable :: l_seen(:) ! the stage's stacks the publication holds
-        type(string), allocatable :: new_names(:)
-        type(string)              :: name
-        integer                   :: nstks, nstks_pool, jstk, k, hint, nnew, nptcls_new, nptcls, i, iptcl, jptcl
-        integer                   :: fromp, fromp_set, pool_nmics, pool_nptcls, imic, nupdated, ndeselected, s, iimg
+        integer,                     allocatable   :: kstk(:)   ! the stage's stack of each publication stack, 0 when new
+        logical,                     allocatable   :: l_seen(:) ! the stage's stacks the publication holds
+        type(string),                allocatable   :: new_names(:)
+        type(string) :: name
+        integer      :: nstks, nstks_pool, jstk, k, hint, nnew, nptcls_new, nptcls, i, iptcl, jptcl
+        integer      :: fromp, fromp_set, pool_nmics, pool_nptcls, imic, nupdated, ndeselected, s, iimg
         nstks = set%os_stk%get_noris()
         if( set%os_mic%get_noris() /= nstks ) THROW_HARD('# micrographs /= # stacks in publication '//int2str(id))
         nstks_pool = size(self%stk_names)
@@ -1404,9 +1404,9 @@ contains
     logical function restore_refs( self, dir ) result( l_ok )
         class(stream_stage_solve3D), intent(inout) :: self
         class(string),               intent(in)    :: dir
-        type(string), allocatable :: vols(:)
-        real                      :: smpd
-        integer                   :: box
+        type(string),                allocatable   :: vols(:)
+        real    :: smpd
+        integer :: box
         l_ok = read_refs_record(dir, size(self%state_res), vols, box, smpd)
         if( .not. l_ok ) return
         call move_alloc(vols, self%ref_vols)
@@ -1508,8 +1508,8 @@ contains
     ! as they were.
     subroutine finish_assign( self )
         class(stream_stage_solve3D), intent(inout) :: self
-        type(sp_project)     :: res
-        type(string)         :: projfile
+        type(sp_project) :: res
+        type(string)     :: projfile
         integer, allocatable :: states_matched(:)
         projfile = self%assign_dir//'/'//ASSIGN_LABEL//METADATA_EXT
         call self%job%kill
@@ -1672,10 +1672,10 @@ contains
     ! route or the fallback started from; the others go.
     subroutine prune_quality_dirs( self )
         class(stream_stage_solve3D), intent(inout) :: self
-        type(string), allocatable :: dirs(:), runs(:)
-        character(len=256)        :: line
-        integer                   :: i, j, funit, ios, nruns
-        logical                   :: l_run
+        type(string),                allocatable   :: dirs(:), runs(:)
+        character(len=256) :: line
+        integer            :: i, j, funit, ios, nruns
+        logical            :: l_run
         if( .not. dir_exists(QUALITY_DIR) ) return
         dirs = simple_list_dirs(QUALITY_DIR)
         if( size(dirs) <= NQUALITY_KEPT ) return
@@ -1718,8 +1718,8 @@ contains
     ! for jobs left unfinished go.
     subroutine prune_run_dirs( self )
         class(stream_stage_solve3D), intent(inout) :: self
-        type(string), allocatable :: dirs(:)
-        integer                   :: i, k
+        type(string),                allocatable   :: dirs(:)
+        integer :: i, k
         do k = 1,self%nassign - 1
             if( dir_exists(ASSIGN_DIR//'/it_'//int2str(k)) ) call simple_rmdir(ASSIGN_DIR//'/it_'//int2str(k))
         enddo
@@ -1750,7 +1750,7 @@ contains
     subroutine apply_gui_updates( self )
         class(stream_stage_solve3D), intent(inout) :: self
         type(gui_metadata_stream_update) :: update
-        character(len=:), allocatable    :: buffer
+        character(len=:), allocatable :: buffer
         do while( self%pipe%receive(buffer) )
             update = transfer(buffer, update)
             if( update%has_snapshot3D_update() ) call self%write_snapshot(update)
@@ -1766,11 +1766,11 @@ contains
     subroutine write_snapshot( self, update )
         class(stream_stage_solve3D),      intent(inout) :: self
         type(gui_metadata_stream_update), intent(in)    :: update
-        type(sp_project)     :: snap
+        type(sp_project) :: snap
         integer, allocatable :: selection(:), states(:)
-        type(string)         :: filename, stem, cwd, dir, projfile, volpath
-        real                 :: smpd
-        integer              :: snapshot_id, nptcls, iptcl, istate, box
+        type(string) :: filename, stem, cwd, dir, projfile, volpath
+        real         :: smpd
+        integer      :: snapshot_id, nptcls, iptcl, istate, box
         call update%get_snapshot3D_update(snapshot_id, selection, filename)
         if( snapshot_id <= self%last_snapshot_id ) return
         self%last_snapshot_id = snapshot_id
@@ -1836,8 +1836,8 @@ contains
     ! The phase, the assignments, the particle counts and, once the references exist, each
     ! state's population and resolution (of the latest refinement; none for the references).
     subroutine send_status( self, stage )
-        class(stream_stage_solve3D), intent(inout)             :: self
-        type(string),                optional,      intent(in) :: stage
+        class(stream_stage_solve3D), intent(inout)        :: self
+        type(string),                optional, intent(in) :: stage
         type(string) :: stage_here
         integer      :: istate, progress
         select case(self%phase)
@@ -1922,19 +1922,19 @@ contains
     ! orientation distribution of its particles. The reprojection and heatmap JPEGs beside the
     ! volume are named after the state @p ifile, which may differ from the stage's.
     subroutine send_state_volume( self, istate, volpath, smpd, box, ifile, l_with_fsc, l_rows )
-        class(stream_stage_solve3D), intent(inout)                  :: self
-        integer,                     intent(in)                     :: istate, box, ifile
-        type(string),                intent(in)                     :: volpath
-        real,                        intent(in)                     :: smpd
-        logical,                     intent(in)                     :: l_with_fsc
-        logical,                     optional,           intent(in) :: l_rows
+        class(stream_stage_solve3D), intent(inout)        :: self
+        integer,                     intent(in)           :: istate, box, ifile
+        type(string),                intent(in)           :: volpath
+        real,                        intent(in)           :: smpd
+        logical,                     intent(in)           :: l_with_fsc
+        logical,                     optional, intent(in) :: l_rows
         type(gui_metadata_vol3D) :: meta, fresh_meta
         type(string)             :: pprocpath, lppath, pprocmirrpath, reprojpath, oridistpath
-        real, allocatable        :: fsc(:), res(:)
-        real                     :: res05, res0143, vmin, vmax
-        integer                  :: pop, n
-        integer                  :: hist(ORIDIST_NBINS_X, ORIDIST_NBINS_Y)
-        logical                  :: l_fsc, l_rows_here
+        real, allocatable :: fsc(:), res(:)
+        real    :: res05, res0143, vmin, vmax
+        integer :: pop, n
+        integer :: hist(ORIDIST_NBINS_X, ORIDIST_NBINS_Y)
+        logical :: l_fsc, l_rows_here
         l_rows_here = .true.
         if( present(l_rows) ) l_rows_here = l_rows
         pop = 0
@@ -1999,11 +1999,11 @@ contains
     ! The FSC of state @p istate in the stage's project, its resolutions at 1/(Fourier index) for
     ! pixel size @p smpd, and the FSC=0.5 and FSC=0.143 resolutions; .false. without an FSC file.
     logical function read_state_fsc( self, istate, smpd, fsc, res, res05, res0143 ) result( l_fsc )
-        class(stream_stage_solve3D), intent(in)                           :: self
-        integer,                     intent(in)                           :: istate
-        real,                        intent(in)                           :: smpd
-        real,                        allocatable,           intent(inout) :: fsc(:), res(:)
-        real,                        intent(out)                          :: res05, res0143
+        class(stream_stage_solve3D), intent(in)                 :: self
+        integer,                     intent(in)                 :: istate
+        real,                        intent(in)                 :: smpd
+        real,                        allocatable, intent(inout) :: fsc(:), res(:)
+        real,                        intent(out)                :: res05, res0143
         type(string) :: fsc_fname
         integer      :: fsc_box, n
         l_fsc   = .false.

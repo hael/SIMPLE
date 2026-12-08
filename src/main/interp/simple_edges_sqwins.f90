@@ -37,30 +37,30 @@ contains
     ! edge functions
 
     pure function hardedge_1( x, y, mskrad ) result( w )
-        real,intent(in) :: x, y, mskrad
+        real, intent(in) :: x, y, mskrad
         real :: w
         w = 1.
         if( x * x + y * y > mskrad * mskrad ) w = 0.
     end function hardedge_1
 
     pure function hardedge_2( x, y, z, mskrad ) result( w )
-        real,intent(in) :: x, y, z, mskrad
+        real, intent(in) :: x, y, z, mskrad
         real :: w
         w = 1.
         if( x * x + y * y + z * z > mskrad * mskrad ) w = 0.
     end function hardedge_2
 
    pure function hardedge_3( x, y, mskrad ) result( w )
-        integer,intent(in) :: x, y
-        real,   intent(in) :: mskrad
+        integer, intent(in) :: x, y
+        real,    intent(in) :: mskrad
         real :: w
         w = 1.
         if( real(x * x + y * y) > mskrad * mskrad ) w = 0.
     end function hardedge_3
 
     pure function hardedge_4( x, y, z, mskrad ) result( w )
-        integer,intent(in) :: x, y, z
-        real,   intent(in) :: mskrad
+        integer, intent(in) :: x, y, z
+        real,    intent(in) :: mskrad
         real :: w
         w = 1.
         if( real(x * x + y * y + z * z) > mskrad * mskrad ) w = 0.
@@ -68,10 +68,10 @@ contains
 
     !> 2D hard edge using r^2 (no sqrt)
     elemental function hardedge_r2_2d(r2, mskrad) result(w)
-        real, intent(in) :: r2       !< x*x + y*y
-        real, intent(in) :: mskrad   !< mask radius
-        real             :: w
-        real             :: rad2
+        real, intent(in) :: r2     !< x*x + y*y
+        real, intent(in) :: mskrad !< mask radius
+        real :: w
+        real :: rad2
 
         rad2 = mskrad * mskrad
         if (r2 > rad2) then
@@ -83,10 +83,10 @@ contains
 
     !> 3D hard edge using r^2 (no sqrt)
     elemental function hardedge_r2_3d(r2, mskrad) result(w)
-        real, intent(in) :: r2       !< x*x + y*y + z*z
-        real, intent(in) :: mskrad   !< mask radius
-        real             :: w
-        real             :: rad2
+        real, intent(in) :: r2     !< x*x + y*y + z*z
+        real, intent(in) :: mskrad !< mask radius
+        real :: w
+        real :: rad2
         rad2 = mskrad * mskrad
         if (r2 > rad2) then
             w = 0.0
@@ -100,15 +100,15 @@ contains
     !! \return w on or off
     !!
     pure function hardedge_inner_1( x, y, mskrad ) result( w )
-        real,intent(in) :: x, y, mskrad
+        real, intent(in) :: x, y, mskrad
         real :: w
         w = 0.
         if( x * x + y * y > mskrad * mskrad ) w = 1.
     end function hardedge_inner_1
 
     pure function hardedge_inner_2( x, y, mskrad ) result( w )
-        integer,intent(in) :: x, y
-        real,   intent(in) :: mskrad
+        integer, intent(in) :: x, y
+        real,    intent(in) :: mskrad
         real :: w
         w = 0.
         if( real(x * x + y * y) > mskrad * mskrad ) w = 1.
@@ -116,15 +116,15 @@ contains
 
     !>   three-dimensional hard edge
     pure function hardedge_inner_3( x, y, z, mskrad ) result( w )
-        real,intent(in) :: x, y, z, mskrad
+        real, intent(in) :: x, y, z, mskrad
         real :: w
         w = 0.
         if( x * x + y * y + z * z > mskrad * mskrad ) w = 1.
     end function hardedge_inner_3
 
     pure function hardedge_inner_4( x, y, z, mskrad ) result( w )
-        integer,intent(in) :: x, y,z
-        real,   intent(in) :: mskrad
+        integer, intent(in) :: x, y,z
+        real,    intent(in) :: mskrad
         real :: w
         w = 0.
         if( real(x * x + y * y + z * z) > mskrad * mskrad ) w = 1.
@@ -134,10 +134,10 @@ contains
     !! \param x x position
     !! \param y y position
    pure function cosedge_1( x, y, box, mskrad ) result( w )
-       real,    intent(in) :: x, y     !< input points
-       integer, intent(in) :: box      !< window size
-       real,    intent(in) :: mskrad   !< mask radius
-        real                :: w, rad, width, maxrad
+       real,    intent(in) :: x, y   !< input points
+       integer, intent(in) :: box    !< window size
+       real,    intent(in) :: mskrad !< mask radius
+        real :: w, rad, width, maxrad
         maxrad = real(box/2)
         rad    = sqrt(x**2.+y**2.)
         width  = 2.*(maxrad-mskrad)
@@ -154,10 +154,10 @@ contains
     !! \param x x position
     !! \param y y position
     pure function cosedge_2( x, y, z, box, mskrad ) result( w )
-        real,    intent(in) :: x, y, z   !< input points
-        integer, intent(in) :: box       !< window size
-        real,    intent(in) :: mskrad    !< mask radius
-        real                :: w, rad, maxrad, width
+        real,    intent(in) :: x, y, z !< input points
+        integer, intent(in) :: box     !< window size
+        real,    intent(in) :: mskrad  !< mask radius
+        real :: w, rad, maxrad, width
         maxrad = real(box/2)
         rad    = sqrt(x**2.+y**2.+z**2.)
         width  = 2.*(maxrad-mskrad)
@@ -192,13 +192,13 @@ contains
     end function cosedge_r2_3d
 
     elemental function cosedge_r2_2d(r2, box, mskrad) result(w)
-        real,    intent(in) :: r2        !< x*x + y*y
-        integer, intent(in) :: box       !< window size
-        real,    intent(in) :: mskrad    !< mask radius
-        real                :: w
-        real                :: maxrad, width, r0
-        real                :: maxrad2, r02
-        real                :: rad, t
+        real,    intent(in) :: r2     !< x*x + y*y
+        integer, intent(in) :: box    !< window size
+        real,    intent(in) :: mskrad !< mask radius
+        real :: w
+        real :: maxrad, width, r0
+        real :: maxrad2, r02
+        real :: rad, t
         ! same geometry as original cosedge_1
         maxrad  = real(box) * 0.5
         width   = 2.0 * (maxrad - mskrad)
@@ -222,9 +222,9 @@ contains
     !! \param x x position
     !! \param y y position
     pure function cosedge_inner_1( x, y, width, mskrad ) result( w )
-        real, intent(in) :: x, y, width  !< input points and width
-        real, intent(in) :: mskrad       !< mask radius
-        real             :: w, rad
+        real, intent(in) :: x, y, width !< input points and width
+        real, intent(in) :: mskrad      !< mask radius
+        real :: w, rad
         rad = sqrt(x**2.+y**2.)
         if( rad .lt. mskrad-width )then
             w = 0.
@@ -242,7 +242,7 @@ contains
     pure function cosedge_inner_2( x, y, z, width, mskrad ) result( w )
         real, intent(in) :: x, y, z, width !< inner mask radius
         real, intent(in) :: mskrad         !< mask radius
-        real             :: w, rad
+        real :: w, rad
         rad = sqrt(x**2.+y**2.+z**2.)
         if( rad .lt. mskrad-width )then
             w = 0.
@@ -255,9 +255,9 @@ contains
 
     !> one-dimensional symmetric hard window
     pure subroutine sqwin_1d_1( x, winsz, lowerlim, upperlim )
-        real,    intent(in)  :: x                   !< input point
-        real,    intent(in)  :: winsz               !< window size
-        integer, intent(out) :: lowerlim, upperlim  !< window bounds
+        real,    intent(in)  :: x                  !< input point
+        real,    intent(in)  :: winsz              !< window size
+        integer, intent(out) :: lowerlim, upperlim !< window bounds
         integer :: iwinsz
         iwinsz   = ceiling(winsz - 0.5)
         lowerlim = nint(x)

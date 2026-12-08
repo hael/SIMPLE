@@ -330,8 +330,8 @@ contains
     ! ---------- private ----------
 
     function label( self ) result( str )
-        class(refine3D_states_controller), intent(in) :: self
-        character(len=:), allocatable :: str
+        class(refine3D_states_controller), intent(in)  :: self
+        character(len=:),                  allocatable :: str
         str = trim(self%policy%label)
     end function label
 
@@ -375,11 +375,11 @@ contains
     subroutine set_nstates( self, cline )
         class(refine3D_states_controller), intent(inout) :: self
         class(cmdline),                    intent(inout) :: cline
-        type(sp_project)     :: state_proj
-        type(string)         :: projfile
+        type(sp_project) :: state_proj
+        type(string)     :: projfile
         integer, allocatable :: pops(:)
-        integer              :: state, nactive_labels, nstates_cline, nstates_labels
-        logical              :: l_has_state_labels, l_has_project_multistates
+        integer :: state, nactive_labels, nstates_cline, nstates_labels
+        logical :: l_has_state_labels, l_has_project_multistates
         if( .not. cline%defined('projfile') )then
             THROW_HARD('projfile is required for '//self%label())
         endif
@@ -653,9 +653,9 @@ contains
         integer,                           intent(in)    :: nspace_stage, nspace_sub_stage, min_total_iters, max_total_iters
         integer,                           intent(out)   :: niters
         real,                              intent(in)    :: overlap_target
-        type(refine3D_stage_plan_entry), allocatable :: stages(:)
-        integer                                      :: block, block_niters, block_minits, ramp_first, ramp_last
-        real                                         :: w_first, w_last
+        type(refine3D_stage_plan_entry),   allocatable   :: stages(:)
+        integer :: block, block_niters, block_minits, ramp_first, ramp_last
+        real    :: w_first, w_last
         niters = 0
         if( max_total_iters < min_total_iters )then
             THROW_HARD(self%label()//' frequency-stage cap is below its required minimum')
@@ -875,10 +875,10 @@ contains
     real function read_state_overlap( self, params ) result( overlap )
         class(refine3D_states_controller), intent(in) :: self
         class(parameters),                 intent(in) :: params
-        type(sp_project)     :: state_proj
+        type(sp_project) :: state_proj
         real,    allocatable :: states(:), mi_state(:), sampled(:)
         logical, allocatable :: mask(:)
-        real                 :: sampled_lb
+        real :: sampled_lb
         overlap = 0.
         call state_proj%read_segment('ptcl3D', params%projfile)
         if( .not. state_proj%os_ptcl3D%isthere('mi_state') )then

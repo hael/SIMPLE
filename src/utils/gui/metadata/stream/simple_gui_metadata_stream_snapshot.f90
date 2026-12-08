@@ -39,11 +39,11 @@ contains
   ! Assign the snapshot id, filename, particle count and, for a 3D snapshot, its selected states.
   ! Records snapshot_time automatically from the current Unix clock.
   subroutine set( self, id, snapshot_filename, snapshot_nptcls, states )
-    class(gui_metadata_stream_snapshot), intent(inout)                          :: self
-    integer,                             intent(in)                             :: id
-    type(string),                        intent(in)                             :: snapshot_filename
-    integer,                             intent(in)                             :: snapshot_nptcls
-    integer,                             optional,                   intent(in) :: states(:)
+    class(gui_metadata_stream_snapshot), intent(inout)        :: self
+    integer,                             intent(in)           :: id
+    type(string),                        intent(in)           :: snapshot_filename
+    integer,                             intent(in)           :: snapshot_nptcls
+    integer,                             optional, intent(in) :: states(:)
     if( .not. self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
     if( snapshot_filename%strlen() > LONGSTRLEN ) THROW_HARD('snapshot_filename exceeds buffer length')
     self%l_assigned        = .true.
@@ -79,8 +79,8 @@ contains
 
   ! The selected states of a 3D snapshot; none for a 2D one.
   function get_states( self ) result( states )
-    class(gui_metadata_stream_snapshot), intent(in) :: self
-    integer, allocatable :: states(:)
+    class(gui_metadata_stream_snapshot), intent(in)  :: self
+    integer,                             allocatable :: states(:)
     states = self%states(1:self%nstates)
   end function get_states
 
@@ -88,9 +88,9 @@ contains
   ! the object has not yet been assigned.
   function jsonise_override( self ) result( json_ptr )
     class(gui_metadata_stream_snapshot), intent(in) :: self
-    type(json_core)                                 :: json
-    type(json_value),                    pointer    :: json_ptr, json_states_ptr
-    integer                                         :: i
+    type(json_core) :: json
+    type(json_value), pointer :: json_ptr, json_states_ptr
+    integer :: i
     if( .not. self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
     if( self%l_assigned ) then
       call json%create_object(json_ptr, '')

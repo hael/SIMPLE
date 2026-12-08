@@ -67,19 +67,19 @@ contains
         use simple_estimate_ssnr,       only: fsc2wiener_regularizer
         use simple_fileio,              only: file2rarr
         use simple_memoize_ft_maps,     only: memoize_ft_maps, forget_ft_maps
-        class(commander_ctf_correct),   intent(inout) :: self
-        class(cmdline),                 intent(inout) :: cline
-        type(image), allocatable :: imgs(:)
-        type(stack_io)           :: stkio_r, stkio_w
-        type(ctf)                :: tfun
-        type(ctfparams)          :: ctfparms
-        type(parameters)         :: params
-        type(builder)            :: build
-        real,        allocatable :: fsc(:), noise_to_signal(:), noise_to_signal_pad(:)
-        integer,     allocatable :: pinds(:)
-        integer                  :: nptcls, ldim(3), ldim_wpad(3), iptcl, ndone, report_freq, wiener_nobs
-        integer                  :: batchsz, batch_from, batch_to, n_batch, i, ibatch, nbatches
-        logical                  :: use_stk_input, heuristic_logged
+        class(commander_ctf_correct), intent(inout) :: self
+        class(cmdline),               intent(inout) :: cline
+        type(image),                  allocatable   :: imgs(:)
+        type(stack_io)   :: stkio_r, stkio_w
+        type(ctf)        :: tfun
+        type(ctfparams)  :: ctfparms
+        type(parameters) :: params
+        type(builder)    :: build
+        real,    allocatable :: fsc(:), noise_to_signal(:), noise_to_signal_pad(:)
+        integer, allocatable :: pinds(:)
+        integer :: nptcls, ldim(3), ldim_wpad(3), iptcl, ndone, report_freq, wiener_nobs
+        integer :: batchsz, batch_from, batch_to, n_batch, i, ibatch, nbatches
+        logical :: use_stk_input, heuristic_logged
         if( .not. cline%defined('mkdir')  ) call cline%set('mkdir', 'yes')
         if( .not. cline%defined('outstk') ) call cline%set('outstk', 'ctf_corrected'//STK_EXT)
         write(logfhandle,'(A)') '>>> CTF-CORRECT INITIALIZING'
@@ -275,12 +275,12 @@ contains
         character(len=*), parameter :: BIN    = 'binarized.mrc'
         character(len=*), parameter :: MASKED = 'masked.mrc'
         ! varables
-        type(parameters)            :: params
-        type(image),    allocatable :: imgs(:)
-        type(stats_struct)          :: diamstats    ! stats struct
-        real,           allocatable :: diams(:), diams_nonzero(:), shifts(:,:)
-        integer                     :: i, funit
-        real                        :: med_diam
+        type(parameters) :: params
+        type(image), allocatable :: imgs(:)
+        type(stats_struct) :: diamstats ! stats struct
+        real, allocatable :: diams(:), diams_nonzero(:), shifts(:,:)
+        integer :: i, funit
+        real    :: med_diam
         if( .not. cline%defined('lp')      ) call cline%set('lp',        7.0)
         if( .not. cline%defined('automsk') ) call cline%set('automsk', 'density')
         if( .not. cline%defined('amsklp') )then

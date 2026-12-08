@@ -68,9 +68,9 @@ contains
 
   ! Assign the population and resolution of one state in the latest result.
   subroutine set_state_stats( self, state, population, resolution )
-    class(gui_metadata_stream_solve3D_multistate),    intent(inout) :: self
-    integer,                                          intent(in)    :: state, population
-    real,                                             intent(in)    :: resolution
+    class(gui_metadata_stream_solve3D_multistate), intent(inout) :: self
+    integer,                                       intent(in)    :: state, population
+    real,                                          intent(in)    :: resolution
     if( .not.self%l_initialized )                          THROW_HARD('gui metadata object is uninitialised')
     if( state < 1 .or. state > size(self%state_populations) ) THROW_HARD('state is out of range')
     self%l_assigned                    = .true.
@@ -83,13 +83,13 @@ contains
   ! resolution and the last-import timestamp. Returns .true. if the object
   ! has been assigned.
   function get( self, stage, solve3D_stage, refine_iteration, nstates, particles_imported, particles_at_last_refine, last_import_time, resolution ) result( l_assigned )
-    class(gui_metadata_stream_solve3D_multistate), intent(in)     :: self
-    type(string),                                  intent(out)    :: stage
-    integer,                                       intent(out)    :: solve3D_stage, refine_iteration, nstates
-    integer,                                       intent(out)    :: particles_imported, particles_at_last_refine
-    integer,                                       intent(out)    :: last_import_time
-    real,                                          intent(out)    :: resolution
-    logical                   :: l_assigned
+    class(gui_metadata_stream_solve3D_multistate), intent(in)  :: self
+    type(string),                                  intent(out) :: stage
+    integer,                                       intent(out) :: solve3D_stage, refine_iteration, nstates
+    integer,                                       intent(out) :: particles_imported, particles_at_last_refine
+    integer,                                       intent(out) :: last_import_time
+    real,                                          intent(out) :: resolution
+    logical :: l_assigned
     if( .not. self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
     l_assigned                = self%l_assigned
     stage                     = trim(self%stage)
@@ -105,10 +105,10 @@ contains
   ! Serialise all fields to a JSON object. Returns a null pointer when
   ! the object has not yet been assigned.
   function jsonise_override( self ) result( json_ptr )
-    class(gui_metadata_stream_solve3D_multistate), intent(in)    :: self
-    type(json_core)                                    :: json
-    type(json_value), pointer                          :: json_ptr, json_states_ptr => null(), json_state_ptr => null()
-    integer                                            :: i_state
+    class(gui_metadata_stream_solve3D_multistate), intent(in) :: self
+    type(json_core) :: json
+    type(json_value), pointer :: json_ptr, json_states_ptr => null(), json_state_ptr => null()
+    integer :: i_state
     if( .not. self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
     if( self%l_assigned ) then
       call json%create_object(json_ptr, '')

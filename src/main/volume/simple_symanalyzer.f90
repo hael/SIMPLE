@@ -34,13 +34,13 @@ contains
         class(projector),  intent(inout) :: vol_in
         class(image),      intent(inout) :: vol_out
         class(ori),        intent(inout) :: symaxis
-        type(ori)         :: o
-        type(sym)         :: symobj
-        type(image)       :: rovol_pad, rovol, vol_asym_aligned2axis
-        type(projector)   :: vol_pad
+        type(ori)       :: o
+        type(sym)       :: symobj
+        type(image)     :: rovol_pad, rovol, vol_asym_aligned2axis
+        type(projector) :: vol_pad
         real, allocatable :: sym_rmats(:,:,:)
-        integer           :: isym, ldim(3), boxpd, ldim_pd(3)
-        real              :: rmat_symaxis(3,3), rmat(3,3), smpd
+        integer :: isym, ldim(3), boxpd, ldim_pd(3)
+        real    :: rmat_symaxis(3,3), rmat(3,3), smpd
         ! make point-group object
         call symobj%new(params%pgrp)
         nsym = symobj%get_nsym()
@@ -101,8 +101,8 @@ contains
     subroutine print_subgroups
         type(sym_stats), allocatable :: pgrps(:)
         integer,         parameter   :: cn_stop = 10
-        integer                      :: ncsym, nsym, cnt, icsym, idsym, isym
-        type(sym)                    :: symobj
+        integer   :: ncsym, nsym, cnt, icsym, idsym, isym
+        type(sym) :: symobj
         ! count # symmetries
         ncsym = cn_stop
         nsym  = ncsym * 2 ! because we always search for dihedral symmetries
@@ -138,22 +138,22 @@ contains
 
     subroutine symmetry_tester( params, vol_in, msk, hp, lp, cn_stop, platonic, pgrp_out, fname_out )
         use simple_parameters, only: parameters
-        class(parameters),       intent(in)           :: params
-        class(projector),        intent(inout)        :: vol_in
-        real,                    intent(in)           :: msk, hp, lp
-        integer,                 intent(in)           :: cn_stop
-        logical,                 intent(in)           :: platonic
-        character(len=3),        intent(out)          :: pgrp_out
-        class(string),           optional, intent(in) :: fname_out
-        type(sym_stats), allocatable    :: pgrps(:)
-        real,            allocatable    :: ccs(:), zscores(:)
-        integer,         allocatable    :: peaks(:), labels(:)
-        type(sym)                       :: symobj
-        character(len=STDLEN)           :: errmsg
-        character(len=3)                :: pgrp_sub
-        integer                         :: ncsym, icsym, cnt, idsym, ldim(3), nsub, isub, npeaks
-        integer                         :: isym, filtsz, fnr, highest_pgrp_detected
-        real                            :: smpd, means(NCLS)
+        class(parameters), intent(in)           :: params
+        class(projector),  intent(inout)        :: vol_in
+        real,              intent(in)           :: msk, hp, lp
+        integer,           intent(in)           :: cn_stop
+        logical,           intent(in)           :: platonic
+        character(len=3),  intent(out)          :: pgrp_out
+        class(string),     optional, intent(in) :: fname_out
+        type(sym_stats),   allocatable          :: pgrps(:)
+        real,              allocatable          :: ccs(:), zscores(:)
+        integer,           allocatable          :: peaks(:), labels(:)
+        type(sym)             :: symobj
+        character(len=STDLEN) :: errmsg
+        character(len=3)      :: pgrp_sub
+        integer               :: ncsym, icsym, cnt, idsym, ldim(3), nsub, isub, npeaks
+        integer               :: isym, filtsz, fnr, highest_pgrp_detected
+        real                  :: smpd, means(NCLS)
         ! get info from vol_in
         smpd       = vol_in%get_smpd()
         filtsz     = vol_in%get_filtsz()
@@ -345,9 +345,9 @@ contains
 
         subroutine symaverage
             real, allocatable :: sym_rmats(:,:,:)
-            integer           :: isym, nsym_local
-            type(ori)         :: o
-            real              :: rmat(3,3)
+            integer   :: isym, nsym_local
+            type(ori) :: o
+            real      :: rmat(3,3)
             ! extract the rotation matrices for the symops
             nsym_local = symobj%get_nsym()
             allocate(sym_rmats(nsym_local,3,3))

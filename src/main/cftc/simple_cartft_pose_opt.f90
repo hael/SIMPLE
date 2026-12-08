@@ -270,11 +270,11 @@ contains
     !> Geometry (box of the project shifts, box_crop of the calculator) and bounds (trs the total
     !! shift in native pixels, 0 freezes shifts; rotation_bound the total rotation in degrees).
     subroutine new( self, box, box_crop, trs, rotation_bound, maxits, rotation_scale, shift_step_bound )
-        class(cartft_pose_opt), intent(inout)            :: self
-        integer,                intent(in)               :: box, box_crop
-        real,                   intent(in)               :: trs, rotation_bound
-        integer,                optional,     intent(in) :: maxits
-        real(dp),               optional,     intent(in) :: rotation_scale, shift_step_bound
+        class(cartft_pose_opt), intent(inout)        :: self
+        integer,                intent(in)           :: box, box_crop
+        real,                   intent(in)           :: trs, rotation_bound
+        integer,                optional, intent(in) :: maxits
+        real(dp),               optional, intent(in) :: rotation_scale, shift_step_bound
         real(dp) :: crop_scale
         call self%kill
         if( box < 2 .or. box_crop < 2 .or. mod(box,2) /= 0 .or. mod(box_crop,2) /= 0 ) &
@@ -400,11 +400,11 @@ contains
         integer,                intent(in)    :: state, iptcl
         logical,                intent(in)    :: iseven
         real(dp),               intent(inout) :: rotmat(3,3), shift(2)
-        real(dp)              :: staged_rotmat(3,3), staged_shift(2), gradient(5), hessian(5,5)
-        real(dp)              :: joint_objective_after, sine_half, prior_penalty
-        real(dp)              :: prior_gradient(5), prior_hessian(5,5)
+        real(dp) :: staged_rotmat(3,3), staged_shift(2), gradient(5), hessian(5,5)
+        real(dp) :: joint_objective_after, sine_half, prior_penalty
+        real(dp) :: prior_gradient(5), prior_hessian(5,5)
         real(dp), allocatable :: staged_residual(:), joint_residual(:)
-        integer               :: kfromto(2)
+        integer :: kfromto(2)
         if( .not. self%exists ) THROW_HARD('cartft_pose_opt used before new')
         ! every early exit leaves rotmat and shift at the seed (rollback)
         call self%reset_record
@@ -490,12 +490,12 @@ contains
     !! shift_step_bound and trials within trs of the input shift. shift is updated through accepted steps
     !! only. Overwrites the CARTFT_STAGE_SHIFT record; an invalid particle slot gives CARTFT_INVALID_NUMERICS.
     subroutine refine_shift( self, calc, state, iseven, iptcl, rotmat, shift )
-        class(cartft_pose_opt),     intent(inout)      :: self
-        class(cartft_calc),         target, intent(in) :: calc
-        integer,                    intent(in)         :: state, iptcl
-        logical,                    intent(in)         :: iseven
-        real(dp),                   intent(in)         :: rotmat(3,3)
-        real(dp),                   intent(inout)      :: shift(2)
+        class(cartft_pose_opt), intent(inout)      :: self
+        class(cartft_calc),     target, intent(in) :: calc
+        integer,                intent(in)         :: state, iptcl
+        logical,                intent(in)         :: iseven
+        real(dp),               intent(in)         :: rotmat(3,3)
+        real(dp),               intent(inout)      :: shift(2)
         type(cartft_shift_problem) :: problem
         type(lm_options)           :: options
         type(lm_outcome)           :: outcome
@@ -555,17 +555,17 @@ contains
     !! active parameter, one anchor without the other, a non-finite anchor or a partial seed.
     subroutine refine_joint( self, calc, state, iseven, iptcl, rotmat, shift, active, anchor_rotmat, anchor_shift, &
         &seed_objective, seed_gradient, seed_hessian, objective_out, seed_residual, residual_out )
-        class(cartft_pose_opt),     intent(inout)                 :: self
-        class(cartft_calc),         target, intent(in)            :: calc
-        integer,                    intent(in)                    :: state, iptcl
-        logical,                    intent(in)                    :: iseven
-        real(dp),                   intent(inout)                 :: rotmat(3,3), shift(2)
-        logical,                    optional,         intent(in)  :: active(5)
-        real(dp),                   optional,         intent(in)  :: anchor_rotmat(3,3), anchor_shift(2)
-        real(dp),                   optional,         intent(in)  :: seed_objective, seed_gradient(5), seed_hessian(5,5)
-        real(dp),                   optional,         intent(out) :: objective_out
-        real(dp),                   optional,         intent(in)  :: seed_residual(:)
-        real(dp),                   optional,         intent(out) :: residual_out(:)
+        class(cartft_pose_opt), intent(inout)         :: self
+        class(cartft_calc),     target, intent(in)    :: calc
+        integer,                intent(in)            :: state, iptcl
+        logical,                intent(in)            :: iseven
+        real(dp),               intent(inout)         :: rotmat(3,3), shift(2)
+        logical,                optional, intent(in)  :: active(5)
+        real(dp),               optional, intent(in)  :: anchor_rotmat(3,3), anchor_shift(2)
+        real(dp),               optional, intent(in)  :: seed_objective, seed_gradient(5), seed_hessian(5,5)
+        real(dp),               optional, intent(out) :: objective_out
+        real(dp),               optional, intent(in)  :: seed_residual(:)
+        real(dp),               optional, intent(out) :: residual_out(:)
         type(cartft_pose_problem) :: problem
         type(lm_options)          :: options
         type(lm_outcome)          :: outcome
@@ -700,8 +700,8 @@ contains
     !! from the evaluation that chose it (calc%sigma_from_shell_residual turns it into the sigma2
     !! contribution); unallocated when the transaction evaluated nothing.
     subroutine get_shell_residual( self, shell_residual )
-        class(cartft_pose_opt), intent(in)                :: self
-        real(dp),               allocatable,  intent(out) :: shell_residual(:)
+        class(cartft_pose_opt), intent(in)               :: self
+        real(dp),               allocatable, intent(out) :: shell_residual(:)
         if( allocated(self%shell_residual) ) shell_residual = self%shell_residual
     end subroutine get_shell_residual
 

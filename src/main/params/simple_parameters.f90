@@ -707,28 +707,28 @@ interface
     end subroutine parse_inputs
 
     module subroutine bind_input_carg(self, reg)
-        class(parameters),           target, intent(inout) :: self
-        class(param_registry),       intent(inout)         :: reg
+        class(parameters),     target, intent(inout) :: self
+        class(param_registry), intent(inout)         :: reg
     end subroutine bind_input_carg
 
     module subroutine bind_input_files(self, reg)
-        class(parameters),           target, intent(inout) :: self
-        class(param_registry),       intent(inout)         :: reg
+        class(parameters),     target, intent(inout) :: self
+        class(param_registry), intent(inout)         :: reg
     end subroutine bind_input_files
 
     module subroutine bind_input_dirs(self, reg)
-        class(parameters),           target, intent(inout) :: self
-        class(param_registry),       intent(inout)         :: reg
+        class(parameters),     target, intent(inout) :: self
+        class(param_registry), intent(inout)         :: reg
     end subroutine bind_input_dirs
 
     module subroutine bind_input_iarg(self, reg)
-        class(parameters),           target, intent(inout) :: self
-        class(param_registry),       intent(inout)         :: reg
+        class(parameters),     target, intent(inout) :: self
+        class(param_registry), intent(inout)         :: reg
     end subroutine bind_input_iarg
 
     module subroutine bind_input_rarg(self, reg)
-        class(parameters),           target, intent(inout) :: self
-        class(param_registry),       intent(inout)         :: reg
+        class(parameters),     target, intent(inout) :: self
+        class(param_registry), intent(inout)         :: reg
     end subroutine bind_input_rarg
 
     module subroutine new(self, cline, silent)

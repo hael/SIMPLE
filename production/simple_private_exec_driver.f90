@@ -38,7 +38,7 @@ contains
     end subroutine run_private_exec_from_command_line
 
     subroutine run_private_exec_line( job_arg_line, output_file )
-        character(len=*),           intent(in) :: job_arg_line
+        character(len=*), intent(in)           :: job_arg_line
         character(len=*), optional, intent(in) :: output_file
         if( present(output_file) ) call redirect_stdout_stderr(output_file)
         call run_private_exec_line_unredirected(job_arg_line)
@@ -47,11 +47,11 @@ contains
 
     subroutine run_private_exec_line_unredirected( job_arg_line )
         character(len=*), intent(in) :: job_arg_line
-        character(len=STDLEN)        :: prg
-        type(cmdline)                :: cline
-        integer(timer_int_kind)      :: t0
-        real(timer_int_kind)         :: rt_exec
-        logical                      :: l_silent
+        character(len=STDLEN)   :: prg
+        type(cmdline)           :: cline
+        integer(timer_int_kind) :: t0
+        real(timer_int_kind)    :: rt_exec
+        logical                 :: l_silent
         t0 = tic()
         call extract_prg_from_line(job_arg_line, prg)
         call ensure_private_exec_ui
@@ -69,9 +69,9 @@ contains
     !! command lines in-process while redirecting stdout/stderr per partition.
     subroutine run_coarray_direct
 #ifdef USE_COARRAYS
-        character(len=XLONGSTRLEN)              :: part_log
+        character(len=XLONGSTRLEN) :: part_log
         character(len=XLONGSTRLEN), allocatable :: part_job_args(:)
-        logical, allocatable                    :: part_finished(:)
+        logical,                    allocatable :: part_finished(:)
         integer :: nargs, nparts_run, from_part, to_part, part_log_width
         integer :: iarg, ipart, part_job_ind, argstat, arglen
         nargs = command_argument_count()
@@ -153,8 +153,8 @@ contains
         integer,          intent(in)  :: iarg
         integer,          intent(out) :: val
         character(len=*), intent(in)  :: name
-        character(len=XLONGSTRLEN)    :: raw
-        integer                       :: parse_stat
+        character(len=XLONGSTRLEN) :: raw
+        integer                    :: parse_stat
         call get_command_argument(iarg, raw)
         read(raw,*,iostat=parse_stat) val
         if( parse_stat /= 0 )then
@@ -172,10 +172,10 @@ contains
     end subroutine ensure_private_exec_ui
 
     subroutine extract_prg_from_line( job_arg_line, prg )
-        character(len=*),     intent(in)  :: job_arg_line
+        character(len=*),      intent(in)  :: job_arg_line
         character(len=STDLEN), intent(out) :: prg
         character(len=XLONGSTRLEN) :: line, first_arg
-        integer :: pos_space, pos
+        integer                    :: pos_space, pos
         line = adjustl(trim(job_arg_line))
         if( len_trim(line) == 0 ) THROW_HARD('empty private command line')
         pos_space = index(line, ' ')
@@ -195,64 +195,64 @@ contains
         class(cmdline),   intent(inout) :: cline
         logical,          intent(out)   :: l_silent
         ! PRE-PROCESSING PROGRAMS
-        type(commander_preprocess)              :: xpreprocess
-        type(commander_extract)                 :: xextract
-        type(commander_reextract)               :: xreextract
-        type(commander_motion_correct)          :: xmotion_correct
-        type(commander_fractionate_model)    :: xfractionate_model
-        type(commander_gen_pspecs_and_thumbs)   :: xgen_pspecs_and_thumbs
-        type(commander_ctf_estimate)            :: xctf_estimate
-        type(commander_pick_extract)            :: xpick_extract
-        type(commander_pick)                    :: xpick
-        type(commander_shape_rank_cavgs)        :: xshape_rank_cavgs
-        type(commander_make_pickrefs)           :: xmake_pickrefs
+        type(commander_preprocess)            :: xpreprocess
+        type(commander_extract)               :: xextract
+        type(commander_reextract)             :: xreextract
+        type(commander_motion_correct)        :: xmotion_correct
+        type(commander_fractionate_model)     :: xfractionate_model
+        type(commander_gen_pspecs_and_thumbs) :: xgen_pspecs_and_thumbs
+        type(commander_ctf_estimate)          :: xctf_estimate
+        type(commander_pick_extract)          :: xpick_extract
+        type(commander_pick)                  :: xpick
+        type(commander_shape_rank_cavgs)      :: xshape_rank_cavgs
+        type(commander_make_pickrefs)         :: xmake_pickrefs
         ! REFINE2D PROGRAMS
-        type(commander_make_cavgs)              :: xmake_cavgs
-        type(commander_refine2D_distr_worker)   :: xrefine2D_worker
-        type(commander_refine2D)                :: xrefine2D
-        type(commander_cavgassemble)            :: xcavgassemble
-        type(commander_rank_cavgs)              :: xrank_cavgs
-        type(commander_export_cavgs)            :: xexport_cavgs
-        type(commander_cls_expansion)               :: xcls_expansion
-        type(commander_assign_cavgs_states)     :: xassign_cavgs_states
+        type(commander_make_cavgs)            :: xmake_cavgs
+        type(commander_refine2D_distr_worker) :: xrefine2D_worker
+        type(commander_refine2D)              :: xrefine2D
+        type(commander_cavgassemble)          :: xcavgassemble
+        type(commander_rank_cavgs)            :: xrank_cavgs
+        type(commander_export_cavgs)          :: xexport_cavgs
+        type(commander_cls_expansion)         :: xcls_expansion
+        type(commander_assign_cavgs_states)   :: xassign_cavgs_states
         ! REFINE3D PROGRAMS
-        type(commander_refine3D_distr_worker)   :: xrefine3D_worker
-        type(commander_calc_pspec)              :: xcalc_pspec
-        type(commander_calc_pspec_assemble)     :: xcalc_pspec_assemble
-        type(commander_commit_sigma2)           :: xcommit_sigma2
-        type(commander_flex_pca_worker)         :: xflex_pca
-        type(commander_learn_pose_student)      :: xlearn_pose_student
-        type(commander_predict_poses)           :: xpredict_poses
-        type(commander_learn_class_student)     :: xlearn_class_student
-        type(commander_predict_classes)         :: xpredict_classes
+        type(commander_refine3D_distr_worker) :: xrefine3D_worker
+        type(commander_calc_pspec)            :: xcalc_pspec
+        type(commander_calc_pspec_assemble)   :: xcalc_pspec_assemble
+        type(commander_commit_sigma2)         :: xcommit_sigma2
+        type(commander_flex_pca_worker)       :: xflex_pca
+        type(commander_learn_pose_student)    :: xlearn_pose_student
+        type(commander_predict_poses)         :: xpredict_poses
+        type(commander_learn_class_student)   :: xlearn_class_student
+        type(commander_predict_classes)       :: xpredict_classes
         ! RECONSTRUCTION PROGRAMS
-        type(commander_rec3D_worker)            :: xrec3D
+        type(commander_rec3D_worker) :: xrec3D
         ! CHECKER PROGRAMS
-        type(commander_check_box)               :: xcheck_box
-        type(commander_check_nptcls)            :: xcheck_nptcls
-        type(commander_check_stoch_update)      :: xcheck_stoch_update
-        type(commander_check_update_frac)       :: xcheck_update_frac
+        type(commander_check_box)          :: xcheck_box
+        type(commander_check_nptcls)       :: xcheck_nptcls
+        type(commander_check_stoch_update) :: xcheck_stoch_update
+        type(commander_check_update_frac)  :: xcheck_update_frac
         ! VOLOPS PROGRAMS
-        type(commander_postprocess)             :: xpostprocess
-        type(commander_automask)                :: xautomask
+        type(commander_postprocess) :: xpostprocess
+        type(commander_automask)    :: xautomask
         ! GENERAL IMAGE PROCESSING PROGRAMS
-        type(commander_scale)                   :: xscale
-        type(commander_binarize)                :: xbinarize
+        type(commander_scale)    :: xscale
+        type(commander_binarize) :: xbinarize
         ! MISCELLANOUS PROGRAMS
-        type(commander_aggregate_chunks)        :: xaggregate_chunks
-        type(commander_kstest)                  :: xkstst
-        type(commander_pearsn)                  :: xpearsn
+        type(commander_aggregate_chunks) :: xaggregate_chunks
+        type(commander_kstest)           :: xkstst
+        type(commander_pearsn)           :: xpearsn
         ! ORIENTATION DATA MANAGEMENT PROGRAMS
-        type(commander_rotmats2oris)            :: xrotmats2oris
-        type(commander_print_project_vals)      :: xprint_project_vals
+        type(commander_rotmats2oris)       :: xrotmats2oris
+        type(commander_print_project_vals) :: xprint_project_vals
         ! DATA MANAGEMENT PROGRAMS
-        type(commander_prune_project)           :: xprune_project
-        type(commander_scale_project)           :: xscale_project
+        type(commander_prune_project) :: xprune_project
+        type(commander_scale_project) :: xscale_project
         ! TIME-SERIES ANALYSIS PROGRAMS
-        type(commander_tseries_track_particles)         :: xtseries_track_particles
+        type(commander_tseries_track_particles) :: xtseries_track_particles
         type(commander_tseries_motion_correct)  :: xtseries_mcorr
         ! PARALLEL PROCESSING PROGRAMS
-        type(commander_split)                   :: xsplit
+        type(commander_split) :: xsplit
         l_silent = .false.
         select case(trim(prg))
             ! PRIVATE UTILITY PROGRAMS

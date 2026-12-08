@@ -44,13 +44,13 @@ contains
         class(cavgs_work_project), intent(inout) :: self
         class(sp_project),         intent(inout) :: spproj
         class(string),             intent(in)    :: projfile, sigma2_fname
-        type(sp_project)     :: work_proj
-        type(ctfparams)      :: ctfvars
-        type(ori)            :: o, o_even, o_odd
-        type(string)         :: stk, stk_even, stk_odd, ext
+        type(sp_project) :: work_proj
+        type(ctfparams)  :: ctfvars
+        type(ori)        :: o, o_even, o_odd
+        type(string)     :: stk, stk_even, stk_odd, ext
         integer, allocatable :: states(:), states_even(:), states_odd(:)
-        integer              :: icls, even_ind, odd_ind
-        real                 :: smpd
+        integer :: icls, even_ind, odd_ind
+        real    :: smpd
         call self%kill
         call spproj%get_cavgs_stk(stk, self%ncavgs, smpd)
         if( .not. file_exists(stk) ) THROW_HARD('class-average stack does not exist: '//stk%to_char())

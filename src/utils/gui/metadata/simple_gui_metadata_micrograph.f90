@@ -99,7 +99,7 @@ contains
     real,                           intent(out) :: dfx, dfy, ctfres
     type(string),                   intent(out) :: ctfimg
     integer,                        intent(out) :: i, i_max
-    logical                                     :: l_assigned
+    logical :: l_assigned
     if( .not.self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
     l_assigned = self%l_assigned
     path       = trim(self%path)
@@ -114,14 +114,14 @@ contains
   ! Return the micrograph index within the current batch.
   function get_i( self ) result( i )
     class(gui_metadata_micrograph), intent(in) :: self
-    integer                                    :: i
+    integer :: i
     i = self%i
   end function get_i
 
   ! Return the total number of micrographs in the current batch.
   function get_i_max( self ) result( i_max )
     class(gui_metadata_micrograph), intent(in) :: self
-    integer                                    :: i_max
+    integer :: i_max
     i_max = self%i_max
   end function get_i_max
 
@@ -130,10 +130,10 @@ contains
   ! Emit all fields as a JSON object; appends a "boxes" array when coordinates
   ! are present.  Returns a null pointer when the object has not been assigned.
   function jsonise_override( self ) result( json_ptr )
-    class(gui_metadata_micrograph), intent(in)    :: self
-    type(json_core)                               :: json
-    type(json_value),               pointer       :: json_ptr, json_boxes_ptr, json_coords_ptr
-    integer                                       :: i_coord
+    class(gui_metadata_micrograph), intent(in) :: self
+    type(json_core) :: json
+    type(json_value), pointer :: json_ptr, json_boxes_ptr, json_coords_ptr
+    integer :: i_coord
     if( .not.self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
     if( .not.self%l_assigned ) then
       nullify(json_ptr)

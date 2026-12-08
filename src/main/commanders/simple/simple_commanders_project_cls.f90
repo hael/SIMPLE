@@ -24,8 +24,8 @@ contains
     subroutine exec_import_cavgs( self, cline )
         class(commander_import_cavgs), intent(inout) :: self
         class(cmdline),                intent(inout) :: cline
-        type(parameters)       :: params
-        type(sp_project)       :: spproj
+        type(parameters) :: params
+        type(sp_project) :: spproj
         if( .not. cline%defined('mkdir') ) call cline%set('mkdir', 'yes')
         call params%new(cline)
         if( file_exists(params%projfile) ) call spproj%read(params%projfile)
@@ -42,15 +42,15 @@ contains
     end subroutine exec_import_cavgs
 
     subroutine exec_export_cavgs( self, cline )
-        class(commander_export_cavgs),   intent(inout) :: self
-        class(cmdline),                  intent(inout) :: cline
-        type(parameters)       :: params
-        type(sp_project)       :: spproj
-        type(image)            :: img
-        type(string)           :: cavgs_fname
-        logical, allocatable   :: lstates(:)
-        integer                :: ldim(3), icls, ncls, ncavgs, cnt
-        real                   :: smpd
+        class(commander_export_cavgs), intent(inout) :: self
+        class(cmdline),                intent(inout) :: cline
+        type(parameters) :: params
+        type(sp_project) :: spproj
+        type(image)      :: img
+        type(string)     :: cavgs_fname
+        logical, allocatable :: lstates(:)
+        integer :: ldim(3), icls, ncls, ncavgs, cnt
+        real    :: smpd
         call cline%set('oritype', 'cls2D')
         call params%new(cline)
         ! read files and sanity checks
@@ -82,15 +82,15 @@ contains
     subroutine exec_sample_classes( self, cline )
         class(commander_sample_classes), intent(inout) :: self
         class(cmdline),                  intent(inout) :: cline
-        type(parameters)                :: params
-        type(sp_project)                :: spproj, spproj_part
+        type(parameters) :: params
+        type(sp_project) :: spproj, spproj_part
         integer,            allocatable :: states(:), tmpinds(:), clsinds(:), states_map(:), clustinds(:)
         real,               allocatable :: rstates(:)
         logical,            allocatable :: clustmask(:)
         type(class_sample), allocatable :: clssmp(:)
-        type(string)                    :: projfname, fbody
-        integer                         :: noris, ncls, icls, iclust, nclust
-        integer                         :: nptcls, ipart
+        type(string) :: projfname, fbody
+        integer      :: noris, ncls, icls, iclust, nclust
+        integer      :: nptcls, ipart
         call cline%set('oritype', 'cls2D')
         if( .not. cline%defined('mkdir')           ) call cline%set('mkdir',           'yes')
         if( .not. cline%defined('greedy_sampling') ) call cline%set('greedy_sampling', 'yes')

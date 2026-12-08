@@ -37,17 +37,17 @@ end type
 contains
 
     subroutine new( self, fname, access_type, wanted_recs_per_line )
-        class(nrtxtfile),  intent(inout)        :: self
-        class(string),     intent(in)           :: fname       !< filename
-        integer,           intent(in)           :: access_type !< Either OPEN_TO_READ or OPEN_TO_WRITE
-        integer,           optional, intent(in) :: wanted_recs_per_line
-        character(len=XLONGSTRLEN)       :: buffer      !< will hold a line from the file
-        integer                          :: recs_on_curr_line
-        integer                          :: tot_nr_of_recs, tmpunit
-        integer                          :: ios         !< ios is negative if an end of record condition is encountered or if
+        class(nrtxtfile), intent(inout)        :: self
+        class(string),    intent(in)           :: fname       !< filename
+        integer,          intent(in)           :: access_type !< Either OPEN_TO_READ or OPEN_TO_WRITE
+        integer,          optional, intent(in) :: wanted_recs_per_line
+        character(len=XLONGSTRLEN) :: buffer !< will hold a line from the file
+        integer                    :: recs_on_curr_line
+        integer                    :: tot_nr_of_recs, tmpunit
+        integer                    :: ios    !< ios is negative if an end of record condition is encountered or if
                                                         !! an endfile condition was detected. It is positive if an error was
                                                         !! detected. ios is zero otherwise.
-        character(len=512)               :: io_msg
+        character(len=512) :: io_msg
         ! always destruct first
         call self%kill
         tot_nr_of_recs   = 0;  recs_on_curr_line = 0
@@ -131,7 +131,7 @@ contains
     subroutine writeDataLineReal( self, data_to_write )
         class(nrtxtfile), intent(inout) :: self
         real,             intent(in)    :: data_to_write(:) !< input data
-        integer                         :: record_counter, ios
+        integer :: record_counter, ios
         if( self%access_type .ne. OPEN_TO_WRITE )then
             THROW_HARD('File is not OPEN_TO_WRITE')
         endif
@@ -153,7 +153,7 @@ contains
     subroutine writeDataLineInt( self, data_to_write )
         class(nrtxtfile), intent(inout) :: self
         integer,          intent(inout) :: data_to_write(:) !< input data
-        integer                         :: record_counter, ios
+        integer :: record_counter, ios
         ! Check we are open to write
         if( self%access_type .ne. OPEN_TO_WRITE )then
             THROW_HARD('File is not OPEN_TO_WRITE')
@@ -178,7 +178,7 @@ contains
     subroutine writeCommentLine( self, comment_to_write )
         class(nrtxtfile), intent(inout) :: self
         character(len=*), intent(in)    :: comment_to_write !< input data
-        integer                         :: ios
+        integer :: ios
         ! Check we are open to write
         if (self%access_type .ne. OPEN_TO_WRITE) then
             THROW_HARD('File is not OPEN_TO_WRITE')

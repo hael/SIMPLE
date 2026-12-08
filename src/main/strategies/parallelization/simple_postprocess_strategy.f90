@@ -88,9 +88,9 @@ contains
         real,              intent(in) :: smpd
         class(parameters), intent(in) :: params
         class(cmdline),    intent(in) :: cline
-        type(string)      :: vol_out
+        type(string) :: vol_out
         real, allocatable :: fsc(:), res(:)
-        real              :: lp, fsc05, fsc0143
+        real :: lp, fsc05, fsc0143
         lp = 0.
         if( cline%defined('lp') )then
             lp = params%lp
@@ -121,12 +121,12 @@ contains
         real,              intent(in) :: smpd
         class(parameters), intent(in) :: params
         class(cmdline),    intent(in) :: cline
-        type(image)       :: vol, even, odd, mask
-        type(string)      :: dir, source, stem
+        type(image)  :: vol, even, odd, mask
+        type(string) :: dir, source, stem
         real, allocatable :: fsc(:)
-        real              :: mskdiam, bfac_rec, bfac, fit_from, fit_to
-        integer           :: rec_state, s
-        logical           :: l_mask, l_explicit, l_named_final
+        real    :: mskdiam, bfac_rec, bfac, fit_from, fit_to
+        integer :: rec_state, s
+        logical :: l_mask, l_explicit, l_named_final
         l_final = .false.
         dir = get_fpath(volume)
         if( .not. dir%is_allocated() ) dir = '.'
@@ -183,13 +183,13 @@ contains
         type(string)              :: stem, fe, fo, curve_file, recorded_fsc, maskfile, source, iter_prefix, anchor, canonical
         type(image)               :: shipped, even, odd, avg, mask, skirt
         type(image_msk)           :: envelope
-        real, allocatable         :: fsc(:), res(:)
-        real                      :: cutoff, fsc05, bfac
-        integer                   :: status, generation, current_density, dims(3)
-        logical                   :: volume_exists, grid_ok, need_envelope, explicit_bfac
-        logical                   :: constrained, found, verified, ml, pair, use_nu, mirror, hard, base_map, atomic
-        character(len=16)         :: solve_kind, mask_kind, support
-        character(len=STDLEN)     :: message
+        real, allocatable :: fsc(:), res(:)
+        real                  :: cutoff, fsc05, bfac
+        integer               :: status, generation, current_density, dims(3)
+        logical               :: volume_exists, grid_ok, need_envelope, explicit_bfac
+        logical               :: constrained, found, verified, ml, pair, use_nu, mirror, hard, base_map, atomic
+        character(len=16)     :: solve_kind, mask_kind, support
+        character(len=STDLEN) :: message
         call state_mask_is_compatible(volume,box,smpd,volume_exists,grid_ok)
         if( .not. grid_ok ) THROW_HARD('missing or incompatible postprocess input '//volume%to_char())
         stem = basename(volume)
@@ -350,7 +350,7 @@ contains
         subroutine load_window(name,window)
             class(string), intent(in)    :: name
             type(image),   intent(inout) :: window
-            real(c_float), pointer :: w(:,:,:)
+            real(c_float), pointer       :: w(:,:,:)
             if( .not. compatible_half(name) ) THROW_HARD('missing or incompatible display support '//name%to_char())
             call window%new(dims,smpd)
             call window%read(name)

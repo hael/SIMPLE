@@ -99,10 +99,10 @@ contains
 
     ! Return a copy in insertion order; a leaf has an allocated, empty result.
     function get_children( self, inode ) result( children )
-        class(indexed_tree), intent(in) :: self
-        integer,             intent(in) :: inode
-        integer, allocatable :: children(:)
-        integer              :: child, n, i
+        class(indexed_tree), intent(in)  :: self
+        integer,             intent(in)  :: inode
+        integer,             allocatable :: children(:)
+        integer :: child, n, i
         call self%check_node(inode)
         n     = 0
         child = self%first_child(inode)
@@ -120,9 +120,9 @@ contains
 
     ! Root and leaf lists use increasing node IDs, independent of child order.
     function get_roots( self ) result( roots )
-        class(indexed_tree), intent(in) :: self
-        integer, allocatable :: roots(:)
-        integer              :: i
+        class(indexed_tree), intent(in)  :: self
+        integer,             allocatable :: roots(:)
+        integer :: i
         if( self%nnodes == 0 )then
             allocate(roots(0))
             return
@@ -131,9 +131,9 @@ contains
     end function get_roots
 
     function get_leaves( self ) result( leaves )
-        class(indexed_tree), intent(in) :: self
-        integer, allocatable :: leaves(:)
-        integer              :: i
+        class(indexed_tree), intent(in)  :: self
+        integer,             allocatable :: leaves(:)
+        integer :: i
         if( self%nnodes == 0 )then
             allocate(leaves(0))
             return
@@ -178,7 +178,7 @@ contains
       contains
         subroutine grow( values )
             integer, allocatable, intent(inout) :: values(:)
-            integer, allocatable :: tmp(:)
+            integer, allocatable                :: tmp(:)
             allocate(tmp(newcap), source=0)
             if( self%nnodes > 0 ) tmp(:self%nnodes) = values(:self%nnodes)
             call move_alloc(tmp, values)

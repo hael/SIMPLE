@@ -39,12 +39,12 @@ contains
         class(strategy3D_greedy_sub), intent(inout) :: self
         class(oris),                  intent(inout) :: os
         integer,                      intent(in)    :: ithr
-        integer   :: iref, isample, loc(1), iproj, ipeak, inds(self%s%nrots)
-        integer   :: peak_refs(self%s%npeaks)
-        real      :: inpl_corrs(self%s%nrots), sorted_corrs(self%s%nrots)
-        real      :: dist, corr
-        logical   :: lnns(self%s%p_ptr%nspace), lcells(self%s%p_ptr%nspace_sub)
-        logical   :: l_prob_objfun
+        integer :: iref, isample, loc(1), iproj, ipeak, inds(self%s%nrots)
+        integer :: peak_refs(self%s%npeaks)
+        real    :: inpl_corrs(self%s%nrots), sorted_corrs(self%s%nrots)
+        real    :: dist, corr
+        logical :: lnns(self%s%p_ptr%nspace), lcells(self%s%p_ptr%nspace_sub)
+        logical :: l_prob_objfun
         if( os%get_state(self%s%iptcl) > 0 )then
             ! set thread index
             self%s%ithr = ithr

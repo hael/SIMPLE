@@ -161,7 +161,7 @@ contains
         class(crossfsc_file),  intent(inout) :: self
         type(crossfsc_record), intent(in)    :: rec
         type(crossfsc_record), allocatable   :: tmp(:)
-        integer                              :: nkeep, irec
+        integer :: nkeep, irec
         nkeep = 0
         do irec = 1, self%nrec
             if( self%recs(irec)%it_eff < rec%it_eff )then
@@ -226,11 +226,11 @@ contains
     !! fudge = params%tau (the ml_reg knob); k_lo = max(6, covariance_kfromto(1)), the
     !! reslim_ind analog: no addition at very low resolution (signal assumed infinite).
     subroutine crossfsc_to_invtau2( fsc, h, fudge, k_lo, invtau2 )
-        real,    intent(in)  :: fsc(:)      !< one component's cross-fit FSC (1:filtsz)
-        real,    intent(in)  :: h(:)        !< that fit's own sampling profile (1:filtsz)
-        real,    intent(in)  :: fudge       !< params%tau
-        integer, intent(in)  :: k_lo        !< low-resolution exemption index
-        real,    intent(out) :: invtau2(:)  !< (1:filtsz)
+        real,    intent(in)  :: fsc(:)     !< one component's cross-fit FSC (1:filtsz)
+        real,    intent(in)  :: h(:)       !< that fit's own sampling profile (1:filtsz)
+        real,    intent(in)  :: fudge      !< params%tau
+        integer, intent(in)  :: k_lo       !< low-resolution exemption index
+        real,    intent(out) :: invtau2(:) !< (1:filtsz)
         real    :: fc, ssnr, sig2, tau2
         integer :: sh, n
         n = min(size(fsc), min(size(h), size(invtau2)))

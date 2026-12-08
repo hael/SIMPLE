@@ -16,16 +16,16 @@ contains
 
     !> Exercise metadata from the actual selected state-1 particles and saved decoded-fraction models.
     module subroutine run_all_fractionate_model_tests()
-        class(parameters), allocatable :: params
-        class(sp_project), allocatable :: project
+        class(parameters),           allocatable :: params
+        class(sp_project),           allocatable :: project
         class(dose_series_manifest), allocatable :: manifest
         type(string) :: cwd, root, model1, model2, message, even, odd
         integer, allocatable :: rows(:), halves(:), pinds(:)
-        integer :: nfail0, i, a, b, nselected
-        integer :: ranges(2,2)
+        integer  :: nfail0, i, a, b, nselected
+        integer  :: ranges(2,2)
         real(dp) :: dlo, dhi, smpd, kv
-        integer :: box
-        logical :: ok
+        integer  :: box
+        logical  :: ok
         nfail0 = tests_failed
         call enter_fixture('fraction_dose_metadata', cwd, root)
         allocate(params, project, manifest)
@@ -133,8 +133,8 @@ contains
     end subroutine run_all_fractionate_model_tests
 
     subroutine test_partition_after_mic_cleanup( root )
-        type(string), intent(in) :: root
-        integer, parameter :: BOX = 32, NFRAMES = 3
+        type(string),                            intent(in)  :: root
+        integer,                                 parameter   :: BOX = 32, NFRAMES = 3
         class(fractionate_model_distr_strategy), allocatable :: master
         class(fractionate_model_inmem_strategy), allocatable :: worker
         class(parameters),                       allocatable :: params
@@ -142,8 +142,8 @@ contains
         class(cmdline),                          allocatable :: cline
         type(string) :: projfile, saved_cwd, movie, model, partfile, stack
         character(len=:), allocatable :: saved_worker_projfile
-        integer      :: i, saved_part, ldim(3), nimages
-        logical      :: saved_is_worker
+        integer :: i, saved_part, ldim(3), nimages
+        logical :: saved_is_worker
         write(*,'(A)') 'test_partition_after_mic_cleanup'
         allocate(master, worker, params, project, cline)
         saved_cwd = CWD_GLOB
@@ -252,9 +252,9 @@ contains
     end subroutine test_partition_after_mic_cleanup
 
     subroutine write_partition_movie( movie, model_file, nframes )
-        type(string), intent(in) :: movie, model_file
-        integer,      intent(in) :: nframes
-        integer, parameter :: SIDE = 48
+        type(string),        intent(in)  :: movie, model_file
+        integer,             intent(in)  :: nframes
+        integer,             parameter   :: SIDE = 48
         class(parameters),   allocatable :: params
         class(motion_model), allocatable :: model
         class(image),        pointer     :: frames(:)
@@ -285,11 +285,11 @@ contains
     !> Project sampling survives the disk-grid check when the MRC cell length rounds.
     subroutine test_fraction_map_roundtrip()
         use simple_imghead, only: find_img_smpd
-        integer, parameter :: BOX = 30
-        real,    parameter :: SMPD = 1.2275
+        integer,      parameter   :: BOX  = 30
+        real,         parameter   :: SMPD = 1.2275
         class(image), allocatable :: volume
         type(string) :: fname
-        real :: header_smpd
+        real         :: header_smpd
         allocate(volume)
         fname = 'fraction_map.mrc'
         call volume%new([BOX,BOX,BOX], SMPD, wthreads=.false.)
@@ -304,8 +304,8 @@ contains
     !! unrelated frames_* folder stay
     subroutine test_remove_fraction_stacks()
         type(string) :: dirs(3)
-        integer :: ind
-        logical :: l_gone
+        integer      :: ind
+        logical      :: l_gone
         write(*,'(A)') 'test_remove_fraction_stacks'
         ! fromf=1, tof=8, stepf=3: the last window is anchored at tof and overlaps its predecessor
         dirs = [string('frames_1-3'), string('frames_4-6'), string('frames_6-8')]
@@ -330,14 +330,14 @@ contains
     !> Verify serialized particle counts and the independently computed fingerprint of this fixture.
     subroutine check_manifest_partition(manifest, root)
         class(dose_series_manifest), intent(inout) :: manifest
-        type(string), intent(in) :: root
-        class(image), allocatable :: volume
-        type(string) :: even, odd, message, fname
-        real(dp) :: dlo, dhi
-        integer :: a, b, i, funit, ios, count_value
+        type(string),                intent(in)    :: root
+        class(image),                allocatable   :: volume
+        type(string)       :: even, odd, message, fname
+        real(dp)           :: dlo, dhi
+        integer            :: a, b, i, funit, ios, count_value
         character(len=512) :: line
-        character(len=32) :: prefix, key
-        logical :: ok, found_digest, found_count
+        character(len=32)  :: prefix, key
+        logical            :: ok, found_digest, found_count
         allocate(volume)
         call volume%new([METADATA_BOX,METADATA_BOX,METADATA_BOX], METADATA_SMPD)
         volume = 1.
@@ -374,7 +374,7 @@ contains
     module subroutine run_all_fractionate_model_lib_tests()
         use simple_test_flex_phantom_fixture, only: create_flex_pca_phantom_fixture
         type(string) :: cwd, root, truth_a, truth_b, truth_mean, truth_diff, oritab, stack
-        integer :: nfail0
+        integer      :: nfail0
         nfail0 = tests_failed
         call enter_fixture('fraction_dose_export', cwd, root)
         call create_flex_pca_phantom_fixture(root, 1, truth_a, truth_b, truth_mean, truth_diff, oritab, stack, nptcls=RECON_NPTCLS)

@@ -38,10 +38,10 @@ contains
   ! automatically. Updates last_micrograph_imported only when the import
   ! count changes. Guards against division by zero when no mics are present.
   subroutine set( self, stage, micrographs_imported, micrographs_accepted, particles_extracted, box_size )
-    class(gui_metadata_stream_picking),         intent(inout) :: self
-    type(string),                               intent(in)    :: stage
-    integer,                                    intent(in)    :: micrographs_imported, micrographs_accepted
-    integer,                                    intent(in)    :: particles_extracted, box_size
+    class(gui_metadata_stream_picking), intent(inout) :: self
+    type(string),                       intent(in)    :: stage
+    integer,                            intent(in)    :: micrographs_imported, micrographs_accepted
+    integer,                            intent(in)    :: particles_extracted, box_size
     if( .not. self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
     self%l_assigned           = .true.
     self%stage                = stage%to_char()
@@ -62,13 +62,13 @@ contains
   ! Retrieve all fields. Returns .true. if the object has been assigned.
   function get( self, stage, micrographs_imported, micrographs_accepted, micrographs_rejected, &
                 particles_extracted, particles_per_mic, last_micrograph_imported, box_size ) result( l_assigned )
-    class(gui_metadata_stream_picking),         intent(in)    :: self
-    type(string),                               intent(out)   :: stage
-    integer,                                    intent(out)   :: micrographs_imported, micrographs_accepted
-    integer,                                    intent(out)   :: micrographs_rejected, particles_extracted
-    integer,                                    intent(out)   :: particles_per_mic, last_micrograph_imported
-    integer,                                    intent(out)   :: box_size
-    logical                                                   :: l_assigned
+    class(gui_metadata_stream_picking), intent(in)  :: self
+    type(string),                       intent(out) :: stage
+    integer,                            intent(out) :: micrographs_imported, micrographs_accepted
+    integer,                            intent(out) :: micrographs_rejected, particles_extracted
+    integer,                            intent(out) :: particles_per_mic, last_micrograph_imported
+    integer,                            intent(out) :: box_size
+    logical :: l_assigned
     if( .not. self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
     l_assigned               = self%l_assigned
     stage                    = trim(self%stage)
@@ -84,9 +84,9 @@ contains
   ! Serialise to a JSON object containing all fields. Returns a null pointer
   ! when the object has not yet been assigned.
   function jsonise_override( self ) result( json_ptr )
-    class(gui_metadata_stream_picking), intent(in)    :: self
-    type(json_core)                                           :: json
-    type(json_value),                           pointer       :: json_ptr
+    class(gui_metadata_stream_picking), intent(in) :: self
+    type(json_core) :: json
+    type(json_value), pointer :: json_ptr
     if( .not. self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
     if( self%l_assigned ) then
       call json%create_object(json_ptr, '')

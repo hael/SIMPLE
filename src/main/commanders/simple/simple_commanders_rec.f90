@@ -34,8 +34,8 @@ contains
         use simple_builder,             only: builder
         class(commander_rec3D_wave), intent(inout) :: self
         class(cmdline),              intent(inout) :: cline
-        type(parameters), target :: params
-        type(builder),    target :: build
+        type(parameters),            target        :: params
+        type(builder),               target        :: build
         if( cline%defined('nparts') )then
             THROW_HARD('reconstruct3D_wave runs in shared memory; no distributed execution yet')
         endif
@@ -76,8 +76,8 @@ contains
         type(parameters)       :: params
         type(builder)          :: build
         type(state_weight_set) :: wset
-        integer, allocatable   :: pinds(:)
-        integer                :: nptcls2update
+        integer, allocatable :: pinds(:)
+        integer :: nptcls2update
         call build%init_params_and_build_general_tbox(cline, params)
         call build%build_strategy3D_tbox(params)
         if( cline%defined('pindfile') )then
@@ -111,11 +111,11 @@ contains
 
     !> The rows of a row list (one index per line) that fall in fromto, in list order
     subroutine read_part_rows( fname, fromto, pinds )
-        class(string),        intent(in)               :: fname
-        integer,              intent(in)               :: fromto(2)
-        integer,              allocatable, intent(out) :: pinds(:)
-        integer, allocatable :: rows(:)
-        integer              :: funit, io_stat, n, i
+        class(string), intent(in)               :: fname
+        integer,       intent(in)               :: fromto(2)
+        integer,       allocatable, intent(out) :: pinds(:)
+        integer,       allocatable              :: rows(:)
+        integer :: funit, io_stat, n, i
         n = nlines(fname)
         allocate(rows(n))
         call fopen(funit, file=fname, status='OLD', action='READ', iostat=io_stat)

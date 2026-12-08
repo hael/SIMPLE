@@ -225,10 +225,10 @@ contains
 
     !>  \brief  create an imghead object
     subroutine new( self, ldim, length )
-        class(ImgHead), target, intent(inout)     :: self    !< instance
-        integer,        optional,      intent(in) :: ldim(3) !< logical dims of image
-        integer,        optional,      intent(in) :: length  !< length of the header record.
-        integer               :: llength
+        class(ImgHead), target, intent(inout) :: self    !< instance
+        integer,        optional, intent(in)  :: ldim(3) !< logical dims of image
+        integer,        optional, intent(in)  :: length  !< length of the header record.
+        integer :: llength
         call self%kill
         select type( self )
             type is( MrcImgHead )
@@ -354,9 +354,9 @@ contains
 
     !>  \brief  Read the header data from disk
     subroutine read( self, lun, pos )
-        class(ImgHead),            intent(inout)        :: self
-        integer,                   intent(in)           :: lun
-        integer(kind=8),           optional, intent(in) :: pos
+        class(ImgHead),  intent(inout)        :: self
+        integer,         intent(in)           :: lun
+        integer(kind=8), optional, intent(in) :: pos
         real(kind=4)       :: spihed(CLOSE2THEANSWER)
         integer(kind=8)    :: ppos
         integer            :: io_status
@@ -435,11 +435,11 @@ contains
 
     !>  \brief  Read the header data from disk
     subroutine read_tiff( self, fname )
-        class(ImgHead), intent(inout) :: self
-        class(string),  intent(in)    :: fname
-        character(kind=c_char), allocatable :: filename_c(:), open_mode_c(:)
-        character(len=1)                    :: form
-        integer                             :: io_status
+        class(ImgHead),         intent(inout) :: self
+        class(string),          intent(in)    :: fname
+        character(kind=c_char), allocatable   :: filename_c(:), open_mode_c(:)
+        character(len=1) :: form
+        integer          :: io_status
         select type( self )
             type is( TiffImgHead )
                 filename_c  = to_cstring(fname%to_char())
@@ -473,12 +473,12 @@ contains
 
     !>  \brief write header data to disk
     subroutine write( self, lun, pos )
-        class(ImgHead),            intent(inout)        :: self
-        integer,                   intent(in)           :: lun
-        integer(kind=8),           optional, intent(in) :: pos
-        real(kind=4), allocatable :: spihed(:)
-        integer(kind=8)           :: ppos
-        integer                   :: io_status, nwords
+        class(ImgHead),  intent(inout)        :: self
+        integer,         intent(in)           :: lun
+        integer(kind=8), optional, intent(in) :: pos
+        real(kind=4),    allocatable          :: spihed(:)
+        integer(kind=8) :: ppos
+        integer         :: io_status, nwords
         if( self%exists )then
             ! all good
         else
@@ -638,7 +638,7 @@ contains
     !>  \brief  Reset all the values in the header to default values
     subroutine reset2default( self )
         class(ImgHead), intent(inout) :: self
-        integer ::  i
+        integer :: i
         select type(self)
             type is ( MrcImgHead )
                 self%nx      = 0
@@ -878,7 +878,7 @@ contains
 
     !>  \brief  Does the header indicate that pixel density values are complex numbers
     logical function pixIsComplex(self)
-        class(ImgHead), intent(in) ::  self
+        class(ImgHead), intent(in) :: self
         pixIsComplex = .false.
         select type( self )
         type is( MrcImgHead )
@@ -935,8 +935,8 @@ contains
 
     !>  \brief  Set the minimum pixel value
     subroutine setMinPixVal(self,new_value)
-        class(ImgHead),     intent(inout) :: self
-        real,               intent(in)    :: new_value
+        class(ImgHead), intent(inout) :: self
+        real,           intent(in)    :: new_value
         select type(self)
             type is (MrcImgHead)
                 self%dmin = new_value
@@ -965,7 +965,7 @@ contains
 
     !>  \brief  Return the pixel size
     real function getPixSz(self)
-        class(ImgHead), intent(in)  ::  self
+        class(ImgHead), intent(in) :: self
         getPixSz = 0.
         select type(self)
             type is (MrcImgHead)
@@ -995,7 +995,7 @@ contains
 
     !>  \brief  Return the number of 2D images in the stack
     integer function getStackSz(self) result(stack_size)
-        class(ImgHead), intent(in) ::  self
+        class(ImgHead), intent(in) :: self
         stack_size = 0
         select type(self)
         type is (MrcImgHead)
@@ -1009,8 +1009,8 @@ contains
 
     !>  \brief  Return the dims stored in the header
     function getDims(self) result( dims )
-        class(ImgHead), intent(in) ::  self
-        integer ::  dims(3)
+        class(ImgHead), intent(in) :: self
+        integer :: dims(3)
         dims = 0
         select type(self)
             type is (MrcImgHead)
@@ -1278,8 +1278,8 @@ contains
         integer,          intent(out) :: ldim(3)
         real,             intent(out) :: smpd
         logical,          intent(in)  :: doprint
-        class(imghead), allocatable   :: hed
-        integer                       :: filnum, ios
+        class(imghead),   allocatable :: hed
+        integer :: filnum, ios
         ldim = 0
         smpd = 0.
         if( file_exists(fname) )then
@@ -1332,10 +1332,10 @@ contains
     !!          header on every GUI request. minval/maxval are 0.0 if fname
     !!          does not exist.
     subroutine get_mrc_minmax( fname, minval, maxval )
-        class(string), intent(in)  :: fname
-        real,          intent(out) :: minval, maxval
+        class(string),  intent(in)  :: fname
+        real,           intent(out) :: minval, maxval
         class(imghead), allocatable :: hed
-        integer                     :: filnum, ios
+        integer :: filnum, ios
         minval = 0.
         maxval = 0.
         if( .not. file_exists(fname) ) return
@@ -1386,13 +1386,13 @@ contains
     end subroutine get_spifile_info
 
     subroutine get_tiffile_info(fname, ldim, nptcls, smpd_here, doprint)
-        class(string), intent(in)  :: fname
-        real,          intent(out) :: smpd_here
-        integer,       intent(out) :: ldim(3), nptcls
-        logical,       intent(in)  :: doprint
+        class(string),          intent(in)  :: fname
+        real,                   intent(out) :: smpd_here
+        integer,                intent(out) :: ldim(3), nptcls
+        logical,                intent(in)  :: doprint
         character(kind=c_char), allocatable :: filename_c(:), open_mode_c(:)
-        character(len=1)                    :: form
-        type(c_ptr)                         :: fhandle = c_null_ptr
+        character(len=1) :: form
+        type(c_ptr)      :: fhandle = c_null_ptr
         ldim   = 0
         nptcls = 0
         smpd_here = 0.
@@ -1411,12 +1411,12 @@ contains
     end subroutine get_tiffile_info
 
     subroutine get_eerfile_info(fname, ldim, nptcls, smpd_here, doprint)
-        class(string), intent(in)  :: fname
-        real,          intent(out) :: smpd_here
-        integer,       intent(out) :: ldim(3), nptcls
-        logical,       intent(in)  :: doprint
+        class(string),          intent(in)  :: fname
+        real,                   intent(out) :: smpd_here
+        integer,                intent(out) :: ldim(3), nptcls
+        logical,                intent(in)  :: doprint
         character(kind=c_char), allocatable :: filename_c(:), open_mode_c(:)
-        type(c_ptr)                         :: fhandle = c_null_ptr
+        type(c_ptr) :: fhandle = c_null_ptr
         ldim   = 0
         nptcls = 0
         smpd_here = 0.
@@ -1437,11 +1437,11 @@ contains
 
     !>  \brief  is for finding logical dimension and number of particles in stack
     subroutine find_ldim_nptcls( fname, ldim, nptcls, doprint, formatchar )
-        class(string),              intent(in)           :: fname      !< filename
-        integer,                    intent(out)          :: ldim(3)    !< logical dimension
-        integer,                    intent(out)          :: nptcls     !< number of particles
-        logical,                    optional, intent(in) :: doprint    !< do print or not
-        character(len=1),           optional, intent(in) :: formatchar !< input format
+        class(string),    intent(in)           :: fname      !< filename
+        integer,          intent(out)          :: ldim(3)    !< logical dimension
+        integer,          intent(out)          :: nptcls     !< number of particles
+        logical,          optional, intent(in) :: doprint    !< do print or not
+        character(len=1), optional, intent(in) :: formatchar !< input format
         real             :: smpd_ignore
         integer          :: iform
         character(len=1) :: form
@@ -1486,8 +1486,8 @@ contains
 
     !>  \brief  is for explicitly reading sampling distance from an image header
     real function find_img_smpd( fname, formatchar ) result( smpd )
-        class(string),              intent(in)           :: fname      !< filename
-        character(len=1),           optional, intent(in) :: formatchar !< input format
+        class(string),    intent(in)           :: fname      !< filename
+        character(len=1), optional, intent(in) :: formatchar !< input format
         integer          :: ldim(3), nptcls, iform
         character(len=1) :: form
         logical          :: doprint
@@ -1532,10 +1532,10 @@ contains
 
     !>  \brief is updating and writing the number of images in an MRC image stack
     subroutine update_stack_nimgs( fname, nimgs )
-        class(string), intent(in) :: fname
-        integer,       intent(in) :: nimgs
-        class(imghead), allocatable  :: hed
-        integer                      :: ldim(3),filnum, ios
+        class(string),  intent(in)  :: fname
+        integer,        intent(in)  :: nimgs
+        class(imghead), allocatable :: hed
+        integer :: ldim(3),filnum, ios
         if( file_exists(fname) )then
             select case(fname2format(fname))
                 case('M')

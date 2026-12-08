@@ -29,9 +29,9 @@ contains
     subroutine test_physical_row_audit()
         integer,  parameter :: N        = 500, NROWS = 20
         real(sp), parameter :: TEMPS(3) = [50., 800., 3000.]
-        real(sp)            :: dists(N), t(N)
-        real(dp)            :: dev(2), dev_lo(2), dev_hi(2), worst
-        integer             :: irow, i, it
+        real(sp) :: dists(N), t(N)
+        real(dp) :: dev(2), dev_lo(2), dev_hi(2), worst
+        integer  :: irow, i, it
         write(*,'(A)') 'test_physical_row_audit'
         call set_fixed_seed(20261117)
         worst = 0.d0
@@ -59,11 +59,11 @@ contains
 
     !> a student of the tiny geometry with random positive shell weights (kfromto and box for a wider band)
     subroutine make_student( student, seed, kf, box_here )
-        type(pose_student), intent(inout)         :: student
-        integer(int64),     intent(in)            :: seed
-        integer,            optional,  intent(in) :: kf(2), box_here
-        real(sp), allocatable :: wk(:,:)
-        integer               :: k, kf_here(2), b
+        type(pose_student), intent(inout)        :: student
+        integer(int64),     intent(in)           :: seed
+        integer,            optional, intent(in) :: kf(2), box_here
+        real(sp),           allocatable          :: wk(:,:)
+        integer :: k, kf_here(2), b
         kf_here = KFROMTO
         b       = BOX
         if( present(kf) ) kf_here = kf
@@ -96,9 +96,9 @@ contains
     subroutine random_readout( student, nk_here )
         type(pose_student), intent(inout) :: student
         integer,            intent(in)    :: nk_here
-        real(sp), allocatable :: xrefs(:,:,:,:)
-        real(sp)              :: ctf2(nk_here)
-        integer               :: i
+        real(sp),           allocatable   :: xrefs(:,:,:,:)
+        real(sp) :: ctf2(nk_here)
+        integer  :: i
         allocate(xrefs(PFTSZ, nk_here, 2, NSPACE))
         do i = 1,NSPACE
             call random_tensor(nk_here, xrefs(:,:,:,i), ctf2)
@@ -202,14 +202,14 @@ contains
     !> The model file: the header and the weights written and read back give the same geometry, grid, weights
     !! and, bit for bit, the same prediction
     subroutine test_file_roundtrip()
-        type(pose_student)    :: student, back
-        type(polar_feats)     :: feats
-        type(polar_feat)      :: feat
-        type(string)          :: cwd_saved, fixture_root, fname
-        complex(sp)           :: pft(PFTSZ, KFROMTO(1):KFROMTO(2))
-        real(sp)              :: ctfmat(PFTSZ, KFROMTO(1):KFROMTO(2)), prob0(NSPACE), prob1(NSPACE)
+        type(pose_student) :: student, back
+        type(polar_feats)  :: feats
+        type(polar_feat)   :: feat
+        type(string)       :: cwd_saved, fixture_root, fname
+        complex(sp)        :: pft(PFTSZ, KFROMTO(1):KFROMTO(2))
+        real(sp)           :: ctfmat(PFTSZ, KFROMTO(1):KFROMTO(2)), prob0(NSPACE), prob1(NSPACE)
         real(sp), allocatable :: wk0(:,:), wk1(:,:)
-        integer               :: nfail0, p, k, kf(2)
+        integer :: nfail0, p, k, kf(2)
         write(*,'(A)') 'test_file_roundtrip'
         nfail0 = tests_failed
         call enter_fixture('pose_student_file', cwd_saved, fixture_root)
@@ -314,10 +314,10 @@ contains
     !! calibrated one after a reload: values the five-decimal form would merge or split, next to its boundary
     subroutine test_threshold_roundtrip()
         real(sp), parameter :: THRESHOLDS(4) = [0.990005, 0.9900049, 0.9999999, 0.31415927]
-        type(pose_student)  :: student, back
-        type(string)        :: cwd_saved, fixture_root
-        real(sp)            :: conf(5), t0, t1, cf, hs, hr
-        integer             :: nfail0, it
+        type(pose_student) :: student, back
+        type(string)       :: cwd_saved, fixture_root
+        real(sp)           :: conf(5), t0, t1, cf, hs, hr
+        integer            :: nfail0, it
         write(*,'(A)') 'test_threshold_roundtrip'
         nfail0 = tests_failed
         call enter_fixture('pose_student_threshold', cwd_saved, fixture_root)
@@ -340,12 +340,12 @@ contains
     !> Models of 227 and 228 shells, either side of the header's former 4,096-character line, read back exactly:
     !! the shell weights bit for bit and the same prediction
     subroutine test_wide_band()
-        integer,  parameter   :: KLO = 2, NSHELLS(2) = [227, 228], BOX_WIDE = 512
-        type(pose_student)    :: student, back
-        type(string)          :: cwd_saved, fixture_root
+        integer, parameter :: KLO = 2, NSHELLS(2) = [227, 228], BOX_WIDE = 512
+        type(pose_student) :: student, back
+        type(string)       :: cwd_saved, fixture_root
         real(sp), allocatable :: x(:,:,:), ctf2(:), wk0(:,:), wk1(:,:)
-        real(sp)              :: p0(NSPACE), p1(NSPACE)
-        integer               :: nfail0, is, kf(2), nk_here
+        real(sp) :: p0(NSPACE), p1(NSPACE)
+        integer  :: nfail0, is, kf(2), nk_here
         write(*,'(A)') 'test_wide_band'
         nfail0 = tests_failed
         call enter_fixture('pose_student_wide', cwd_saved, fixture_root)

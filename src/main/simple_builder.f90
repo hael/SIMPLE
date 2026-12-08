@@ -82,10 +82,10 @@ contains
     ! HIGH-LEVEL BUILDERS
 
     subroutine init_params_spproj_tbox2D( self, cline, params, ptclrange )
-        class(builder),    target, intent(inout)  :: self
-        class(cmdline),    intent(inout)          :: cline
-        class(parameters), intent(inout)          :: params
-        logical,           optional, intent(in)   :: ptclrange
+        class(builder),    target, intent(inout) :: self
+        class(cmdline),    intent(inout)         :: cline
+        class(parameters), intent(inout)         :: params
+        logical,           optional, intent(in)  :: ptclrange
         type(string) :: projdir
         logical      :: read_spproj, ptclrange_here
         call params%new(cline)
@@ -128,28 +128,28 @@ contains
     end subroutine init_params_spproj_tbox2D
 
     subroutine init_params_and_build_spproj( self, cline, params )
-        class(builder),    target, intent(inout)  :: self
-        class(cmdline),    intent(inout)          :: cline
-        class(parameters), intent(inout)          :: params
+        class(builder),    target, intent(inout) :: self
+        class(cmdline),    intent(inout)         :: cline
+        class(parameters), intent(inout)         :: params
         call params%new(cline)
         call self%build_spproj(params, cline)
     end subroutine init_params_and_build_spproj
 
     subroutine init_params_and_build_general_tbox( self, cline, params, do3d )
-        class(builder),              target,   intent(inout) :: self
-        class(cmdline),              intent(inout)           :: cline
-        class(parameters),           intent(inout)           :: params
-        logical,                     optional, intent(in)    :: do3d
+        class(builder),    target, intent(inout) :: self
+        class(cmdline),    intent(inout)         :: cline
+        class(parameters), intent(inout)         :: params
+        logical,           optional, intent(in)  :: do3d
         call params%new(cline)
         call self%build_spproj(params, cline)
         call self%build_general_tbox(params, cline, do3d=do3d)
     end subroutine init_params_and_build_general_tbox
 
     subroutine init_params_and_build_strategy2D_tbox( self, cline, params, wthreads )
-        class(builder),            target, intent(inout) :: self
-        class(cmdline),            intent(inout)         :: cline
-        class(parameters),         intent(inout)         :: params
-        logical,                   optional, intent(in)  :: wthreads
+        class(builder),    target, intent(inout) :: self
+        class(cmdline),    intent(inout)         :: cline
+        class(parameters), intent(inout)         :: params
+        logical,           optional, intent(in)  :: wthreads
         call params%new(cline)
         call self%build_spproj(params, cline, wthreads=wthreads)
         call self%build_general_tbox(params, cline, do3d=.false.)
@@ -157,9 +157,9 @@ contains
     end subroutine init_params_and_build_strategy2D_tbox
 
     subroutine init_params_and_build_strategy3D_tbox( self, cline, params )
-        class(builder),             target,  intent(inout) :: self
-        class(cmdline),             intent(inout)          :: cline
-        class(parameters),          intent(inout)          :: params
+        class(builder),    target, intent(inout) :: self
+        class(cmdline),    intent(inout)         :: cline
+        class(parameters), intent(inout)         :: params
         call params%new(cline)
         call self%build_spproj(params, cline)
         call self%build_general_tbox(params, cline, do3d=.true.)
@@ -170,10 +170,10 @@ contains
 
     subroutine build_spproj( self, params, cline, wthreads )
         use simple_ui, only: get_prg_ptr
-        class(builder),              target,   intent(inout) :: self
-        class(parameters),           intent(inout)           :: params
-        class(cmdline),              intent(inout)           :: cline
-        logical,                     optional, intent(in)    :: wthreads
+        class(builder),    target, intent(inout) :: self
+        class(parameters), intent(inout)         :: params
+        class(cmdline),    intent(inout)         :: cline
+        logical,           optional, intent(in)  :: wthreads
         type(string) :: projdir
         logical      :: read_spproj
         ! create object for orientations
@@ -240,16 +240,16 @@ contains
     end subroutine build_spproj
 
     subroutine build_general_tbox( self, params, cline, do3d)
-        class(builder),         target, intent(inout)     :: self
-        class(parameters),      intent(inout)             :: params
-        class(cmdline),         intent(inout)             :: cline
-        logical,                optional,      intent(in) :: do3d
+        class(builder),    target, intent(inout) :: self
+        class(parameters), intent(inout)         :: params
+        class(cmdline),    intent(inout)         :: cline
+        logical,           optional, intent(in)  :: do3d
         type(srchspace_map) :: sub_mapper
         type(oris)          :: eulspace_sub !< discrete projection direction search space, reduced
         type(image)         :: mskimg
         integer             :: lfny
         logical             :: ddo3d, l_direct_prob_neigh
-        real, allocatable   :: sub_distmat(:,:)
+        real, allocatable :: sub_distmat(:,:)
         call self%kill_general_tbox
         ddo3d = .true.
         if( present(do3d) ) ddo3d = do3d
@@ -347,7 +347,7 @@ contains
     end subroutine new_vols
 
     subroutine kill_general_tbox( self )
-        class(builder), intent(inout)  :: self
+        class(builder), intent(inout) :: self
         if( self%general_tbox_exists )then
             call self%pgrpsyms%kill
             if( associated( self%spproj_field) )then
@@ -385,8 +385,8 @@ contains
     end subroutine kill_general_tbox
 
     subroutine build_strategy2D_tbox( self, params )
-        class(builder),         target, intent(inout) :: self
-        class(parameters),      intent(inout)         :: params
+        class(builder),    target, intent(inout) :: self
+        class(parameters), intent(inout)         :: params
         call self%kill_strategy2D_tbox
         call self%clsfrcs%new(params%ncls, params%box_crop, params%smpd_crop, params%nstates)
         self%strategy2D_tbox_exists = .true.
@@ -402,9 +402,9 @@ contains
     end subroutine kill_strategy2D_tbox
 
     subroutine build_strategy3D_tbox( self, params )
-        class(builder),         target, intent(inout) :: self
-        class(parameters),      intent(inout)         :: params
-        real    :: rot
+        class(builder),    target, intent(inout) :: self
+        class(parameters), intent(inout)         :: params
+        real :: rot
         call self%kill_strategy3D_tbox
         if( .not. self%spproj_field%isthere('proj') ) call self%spproj_field%set_projs(self%eulspace)
         if( params%l_cart_refine )then

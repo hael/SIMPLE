@@ -22,8 +22,8 @@ integer                        :: nvols = 0, ldim(3) = 0
 contains
 
     subroutine init_volanalyzer( params, voltab )
-        class(parameters),         target, intent(in) :: params
-        class(string),             intent(in)         :: voltab
+        class(parameters), target, intent(in) :: params
+        class(string),     intent(in)         :: voltab
         type(image) :: vol_mirr
         integer     :: i, ifoo, ldim_read(3)
         p_ptr => params

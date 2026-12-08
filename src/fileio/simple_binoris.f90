@@ -78,9 +78,9 @@ contains
     ! I/O
 
     subroutine open( self, fname, del_if_exists )
-        class(binoris),    intent(inout)        :: self          !< instance
-        class(string),     intent(in)           :: fname         !< filename
-        logical,           optional, intent(in) :: del_if_exists !< If the file already exists on disk, replace
+        class(binoris), intent(inout)        :: self          !< instance
+        class(string),  intent(in)           :: fname         !< filename
+        logical,        optional, intent(in) :: del_if_exists !< If the file already exists on disk, replace
         integer(kind=8)            :: filesz
         integer(kind(ENUM_ORISEG)) :: isegment
         if( present(del_if_exists) )then
@@ -155,7 +155,7 @@ contains
     end subroutine close
 
     subroutine read_header( self )
-        class(binoris), intent(inout) :: self  !< instance
+        class(binoris), intent(inout) :: self !< instance
         integer :: io_status
         if( .not. self%l_open ) THROW_HARD('file needs to be open')
         read(unit=self%funit,pos=1,iostat=io_status) self%header
@@ -163,7 +163,7 @@ contains
     end subroutine read_header
 
     subroutine write_header( self )
-        class(binoris), intent(inout) :: self  !< instance
+        class(binoris), intent(inout) :: self !< instance
         integer :: io_status
         if( .not. self%l_open ) THROW_HARD('file needs to be open')
         write(unit=self%funit,pos=1,iostat=io_status) self%header
@@ -171,17 +171,17 @@ contains
     end subroutine write_header
 
     subroutine write_segment_inside_oris( self, isegment, os, fromto )
-        class(binoris),             intent(inout)             :: self
-        integer(kind(ENUM_ORISEG)), intent(in)                :: isegment
-        class(oris),                intent(in)                :: os ! indexed from 1 to nptcls
-        integer,                    optional,      intent(in) :: fromto(2)
-        type(string)                  :: str_dyn
-        integer                       :: i, nspaces, noris
-        integer(kind(ENUM_ORISEG))    :: iseg
-        integer(kind=8)               :: end_part1, start_part3, end_part3
-        integer(kind=8)               :: ibytes, first_data_byte
-        real                          :: ptcl_record(N_PTCL_ORIPARAMS)
-        real                          :: disk_record(N_PTCL_RECORD_REALS) ! named slots, then zero padding
+        class(binoris),             intent(inout)        :: self
+        integer(kind(ENUM_ORISEG)), intent(in)           :: isegment
+        class(oris),                intent(in)           :: os ! indexed from 1 to nptcls
+        integer,                    optional, intent(in) :: fromto(2)
+        type(string)               :: str_dyn
+        integer                    :: i, nspaces, noris
+        integer(kind(ENUM_ORISEG)) :: iseg
+        integer(kind=8)            :: end_part1, start_part3, end_part3
+        integer(kind=8)            :: ibytes, first_data_byte
+        real                       :: ptcl_record(N_PTCL_ORIPARAMS)
+        real                       :: disk_record(N_PTCL_RECORD_REALS) ! named slots, then zero padding
         character(len=1), allocatable :: bytearr_part3(:)
         disk_record = 0.
         noris = os%get_noris()
@@ -251,11 +251,11 @@ contains
         integer(kind(ENUM_ORISEG)), intent(in)    :: isegment
         class(string),              intent(in)    :: os_strings(:)
         integer,                    intent(in)    :: fromto(2), strlen_max
-        character(len=1), allocatable :: bytearr_part3(:)
-        integer(kind(ENUM_ORISEG))    :: iseg
-        integer                       :: i, nspaces, noris
-        integer(kind=8)               :: end_part1, start_part3, end_part3
-        integer(kind=8)               :: ibytes, first_data_byte
+        character(len=1),           allocatable   :: bytearr_part3(:)
+        integer(kind(ENUM_ORISEG)) :: iseg
+        integer                    :: i, nspaces, noris
+        integer(kind=8)            :: end_part1, start_part3, end_part3
+        integer(kind=8)            :: ibytes, first_data_byte
         noris = size(os_strings)
         if( noris == 0 ) return
         if( .not. self%l_open ) THROW_HARD('file needs to be open: '//self%fname%to_char())
@@ -307,8 +307,8 @@ contains
     subroutine empty_segment_inside( self, isegment )
         class(binoris),             intent(inout) :: self
         integer(kind(ENUM_ORISEG)), intent(in)    :: isegment
-        character(len=1), allocatable :: bytearr_part3(:)
-        integer(kind=8)               :: end_part1, start_part3, end_part3
+        character(len=1),           allocatable   :: bytearr_part3(:)
+        integer(kind=8) :: end_part1, start_part3, end_part3
         if( .not. self%l_open ) THROW_HARD('file needs to be open: '//self%fname%to_char())
         if( isegment < 1 .or. isegment > self%n_segments ) return
         if( self%header(isegment)%n_records <= 0 ) return
@@ -322,11 +322,11 @@ contains
     end subroutine empty_segment_inside
 
     subroutine byte_manager4seg_inside_save( self, isegment, end_part1, start_part3, end_part3, bytearr_part3 )
-        class(binoris),                intent(inout)            :: self
-        integer(kind(ENUM_ORISEG)),    intent(in)               :: isegment
-        integer(kind=8),               intent(out)              :: end_part1, start_part3, end_part3
-        character(len=1),              allocatable, intent(out) :: bytearr_part3(:)
-        integer(kind(ENUM_ORISEG))  :: iseg
+        class(binoris),             intent(inout)            :: self
+        integer(kind(ENUM_ORISEG)), intent(in)               :: isegment
+        integer(kind=8),            intent(out)              :: end_part1, start_part3, end_part3
+        character(len=1),           allocatable, intent(out) :: bytearr_part3(:)
+        integer(kind(ENUM_ORISEG)) :: iseg
         ! READ RAW BYTES OF PART 1 OF FILE
         ! figure out byte range
         end_part1 = N_BYTES_HEADER
@@ -356,10 +356,10 @@ contains
     end subroutine byte_manager4seg_inside_save
 
     subroutine byte_manager4seg_inside_restore( self, isegment, end_part1, start_part3, end_part3, bytearr_part3 )
-        class(binoris),                   intent(inout)           :: self
-        integer(kind(ENUM_ORISEG)),       intent(in)              :: isegment
-        integer(kind=8),                  intent(in)              :: end_part1, start_part3, end_part3
-        character(len=1),                 allocatable, intent(in) :: bytearr_part3(:)
+        class(binoris),             intent(inout)           :: self
+        integer(kind(ENUM_ORISEG)), intent(in)              :: isegment
+        integer(kind=8),            intent(in)              :: end_part1, start_part3, end_part3
+        character(len=1),           allocatable, intent(in) :: bytearr_part3(:)
         integer(kind=8)            :: n_bytes_part3_orig, n_bytes_part3
         integer(kind(ENUM_ORISEG)) :: iseg
         ! update byte ranges in header
@@ -391,10 +391,10 @@ contains
     end subroutine byte_manager4seg_inside_restore
 
     subroutine write_segment_oris( self, isegment, os, fromto )
-        class(binoris),             intent(inout)                 :: self
-        integer(kind(ENUM_ORISEG)), intent(in)                    :: isegment
-        class(oris),                intent(in)                    :: os ! indexed from 1 to nptcls
-        integer,                    optional,          intent(in) :: fromto(2)
+        class(binoris),             intent(inout)        :: self
+        integer(kind(ENUM_ORISEG)), intent(in)           :: isegment
+        class(oris),                intent(in)           :: os ! indexed from 1 to nptcls
+        integer,                    optional, intent(in) :: fromto(2)
         type(string)    :: str_dyn
         real            :: ptcl_record(N_PTCL_ORIPARAMS)
         real            :: disk_record(N_PTCL_RECORD_REALS) ! named slots, then zero padding
@@ -465,10 +465,10 @@ contains
     end subroutine write_segment_strs
 
     subroutine add_segment_oris( self, isegment, os, fromto )
-        class(binoris),             intent(inout)                 :: self
-        integer(kind(ENUM_ORISEG)), intent(in)                    :: isegment
-        class(oris),                intent(in)                    :: os
-        integer,                    optional,          intent(in) :: fromto(2)
+        class(binoris),             intent(inout)        :: self
+        integer(kind(ENUM_ORISEG)), intent(in)           :: isegment
+        class(oris),                intent(in)           :: os
+        integer,                    optional, intent(in) :: fromto(2)
         integer :: strlen_max
         ! sanity check isegment
         if( isegment < 1 .or. isegment > MAX_N_SEGMENTS )then
@@ -558,12 +558,12 @@ contains
         class(oris),                intent(inout)        :: os
         integer,                    optional, intent(in) :: fromto(2)
         logical,                    optional, intent(in) :: only_ctfparams_state_eo, wthreads
-        integer,          allocatable :: batches(:,:)
-        character(len=:), allocatable :: tmp_string
-        integer(kind=8)               :: ibytes, ipos
-        real                          :: ptcl_record(N_PTCL_ORIPARAMS)
-        integer                       :: fromto_here(2), i, irec, n, nl, nbatches, ibatch, nbatch, nthr
-        logical                       :: oonly_ctfparams_state_eo
+        integer,                    allocatable          :: batches(:,:)
+        character(len=:),           allocatable          :: tmp_string
+        integer(kind=8) :: ibytes, ipos
+        real            :: ptcl_record(N_PTCL_ORIPARAMS)
+        integer         :: fromto_here(2), i, irec, n, nl, nbatches, ibatch, nbatch, nthr
+        logical         :: oonly_ctfparams_state_eo
         if( .not. self%l_open ) THROW_HARD('file needs to be open: '//self%fname%to_char())
         if( isegment < 1 .or. isegment > self%n_segments )then
             write(logfhandle,*) 'filename', self%fname%to_char()
@@ -635,9 +635,9 @@ contains
         class(binoris),             intent(inout) :: self
         integer(kind(ENUM_ORISEG)), intent(in)    :: isegment
         class(string),              intent(inout) :: sarr(:)
-        character(len=:), allocatable :: buffer
-        integer                       :: i
-        integer(kind=8)               :: ibytes
+        character(len=:),           allocatable   :: buffer
+        integer         :: i
+        integer(kind=8) :: ibytes
         if( .not. self%l_open ) THROW_HARD('file needs to be open: '//self%fname%to_char())
         if( isegment < 1 .or. isegment > self%n_segments )then
             write(logfhandle,*) 'filename', self%fname%to_char()
@@ -660,13 +660,13 @@ contains
     end subroutine read_segment_strs
 
     subroutine read_record( self, isegment, ibytes, str )
-        class(binoris),                intent(inout) :: self
-        integer(kind(ENUM_ORISEG)),    intent(in)    :: isegment
-        integer(kind=8),               intent(inout) :: ibytes
-        class(string),                 intent(inout) :: str
-        character(len=:), allocatable :: buffer
-        type(ori)                     :: o
-        real                          :: ptcl_record(N_PTCL_ORIPARAMS)
+        class(binoris),             intent(inout) :: self
+        integer(kind(ENUM_ORISEG)), intent(in)    :: isegment
+        integer(kind=8),            intent(inout) :: ibytes
+        class(string),              intent(inout) :: str
+        character(len=:),           allocatable   :: buffer
+        type(ori) :: o
+        real      :: ptcl_record(N_PTCL_ORIPARAMS)
         call str%kill
         if( is_particle_seg(isegment) )then ! ptcl2D/3D segment, see simple_sp_project
             call o%new(is_ptcl=.true.)
@@ -690,9 +690,9 @@ contains
         integer(kind(ENUM_ORISEG)), intent(in)    :: isegment
         integer(kind=8),            intent(in)    :: ibytes
         real,                       intent(out)   :: ptcl_record(N_PTCL_ORIPARAMS)
-        real                          :: disk_record(N_PTCL_RECORD_REALS)
+        real :: disk_record(N_PTCL_RECORD_REALS)
         character(len=:), allocatable :: errmsg
-        integer                       :: nvalues
+        integer :: nvalues
         if( mod(self%header(isegment)%n_bytes_per_record,4_8) /= 0_8 ) &
             &THROW_HARD('particle record byte count is not a multiple of four')
         nvalues = int(self%header(isegment)%n_bytes_per_record/4_8)
@@ -710,9 +710,9 @@ contains
     ! getters
 
     subroutine get_segments_info( self, seginds, info_struct )
-        class(binoris),                     intent(in)               :: self
-        integer,                            allocatable, intent(out) :: seginds(:)
-        type(binoris_seginfo),              allocatable, intent(out) :: info_struct(:)
+        class(binoris),        intent(in)               :: self
+        integer,               allocatable, intent(out) :: seginds(:)
+        type(binoris_seginfo), allocatable, intent(out) :: info_struct(:)
         integer(kind(ENUM_ORISEG)) :: isegment, cnt
         if( allocated(seginds)     ) deallocate(seginds)
         if( allocated(info_struct) ) deallocate(info_struct)

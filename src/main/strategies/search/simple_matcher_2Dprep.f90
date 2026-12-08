@@ -137,9 +137,9 @@ contains
         type(ctfparams), intent(in)               :: ctfparms_in
         complex,         allocatable, intent(out) :: observed(:, :)
         type(ctfparams), intent(out)              :: ctfparms_out
-        type(ctf)     :: tfun
+        type(ctf) :: tfun
         real, pointer :: rmat(:, :, :)
-        integer       :: ldim(3), i, j
+        integer :: ldim(3), i, j
 
         ldim = work_img%get_ldim()
         if (ldim(3) /= 1 .or. ldim(1) < 2 .or. mod(ldim(1), 2) /= 0 .or. ldim(2) /= ldim(1)) &

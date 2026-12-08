@@ -86,9 +86,9 @@ contains
     end subroutine plane_store_fill_cached_image
 
     subroutine plane_store_enable( self, nrows, resident )
-        class(flex_plane_store), intent(inout) :: self
-        integer,                 intent(in)    :: nrows
-        logical, optional,       intent(in)    :: resident
+        class(flex_plane_store), intent(inout)        :: self
+        integer,                 intent(in)           :: nrows
+        logical,                 optional, intent(in) :: resident
         real(dp) :: gb_avail
         if( self%l_on ) return
         if( present(resident) ) self%l_resident = resident
@@ -120,12 +120,12 @@ contains
     !> Fetch rows when the whole batch is resident. The read-path key prevents reuse across
     !! incompatible cached/native preparations.
     subroutine plane_store_fetch( self, rows, fpls, cached, found, sec_read )
-        class(flex_plane_store),        intent(inout)           :: self
-        integer,                        intent(in)              :: rows(:)
-        type(fplane_type),              intent(inout)           :: fpls(:)
-        logical,                        intent(in)              :: cached
-        logical,                        intent(out)             :: found
-        real(timer_int_kind),           optional, intent(inout) :: sec_read
+        class(flex_plane_store), intent(inout)           :: self
+        integer,                 intent(in)              :: rows(:)
+        type(fplane_type),       intent(inout)           :: fpls(:)
+        logical,                 intent(in)              :: cached
+        logical,                 intent(out)             :: found
+        real(timer_int_kind),    optional, intent(inout) :: sec_read
         integer(timer_int_kind) :: t
         integer                 :: i
         found = .false.

@@ -16,10 +16,10 @@ integer, allocatable :: states(:)       !< states for all particles
 contains
 
     subroutine gen_labelling( os, nclasses, method, power)
-        type(oris),        intent(inout)           :: os
-        integer,           intent(in)              :: nclasses
-        character(len=*),  intent(in)              :: method
-        real,              optional,    intent(in) :: power
+        type(oris),       intent(inout)        :: os
+        integer,          intent(in)           :: nclasses
+        character(len=*), intent(in)           :: method
+        real,             optional, intent(in) :: power
         character(len=STDLEN) :: method_here
         real                  :: power_here
         if(nclasses<=1) THROW_HARD('Inconsistent number of classes; gen_labelling')
@@ -121,9 +121,9 @@ contains
     !>  partitions have a uniform distribution of correlations
     subroutine draw_ranked(os)
         type(oris), intent(inout) :: os
-        integer        :: order(nptcls), config(nptcls), pops(nlabels)
-        real           :: corrs(nptcls)
-        integer        :: iptcl, s, ind
+        integer :: order(nptcls), config(nptcls), pops(nlabels)
+        real    :: corrs(nptcls)
+        integer :: iptcl, s, ind
         write(logfhandle,'(A)') '>>> GENERATING RANKED'
         ! even partitions
         pops = floor(real(nincl_ptcls)/real(nlabels))
@@ -153,10 +153,10 @@ contains
     subroutine draw_squared_uniform(os, power)
         type(oris), intent(inout) :: os
         real,       intent(in)    :: power
-        integer        :: order(nptcls), config(nptcls), pops(nlabels)
-        real           :: corrs(nptcls), rnincl_1
-        integer        :: iptcl, s, ind, i, n99, pop
-        logical        :: mask(nincl_ptcls)
+        integer :: order(nptcls), config(nptcls), pops(nlabels)
+        real    :: corrs(nptcls), rnincl_1
+        integer :: iptcl, s, ind, i, n99, pop
+        logical :: mask(nincl_ptcls)
         write(logfhandle,'(A)') '>>> MIXED SQUARED & UNIFORM SAMPLING'
         config   = 0
         rnincl_1 = real(nincl_ptcls-1)
@@ -226,10 +226,10 @@ contains
     subroutine draw_squared_uniform_projdir(os, power)
         type(oris), intent(inout) :: os
         real,       intent(in)    :: power
-        integer, allocatable      :: order(:), config(:), projs(:), fen(:)
-        integer, allocatable      :: bucket(:), bcount(:), boffset(:), cursor(:)
-        real,    allocatable      :: corrs(:), projcorrs(:)
-        integer                   :: iptcl, s, i, n95, ninproj, iproj, nprojs, ofs, navail
+        integer,    allocatable   :: order(:), config(:), projs(:), fen(:)
+        integer,    allocatable   :: bucket(:), bcount(:), boffset(:), cursor(:)
+        real,       allocatable   :: corrs(:), projcorrs(:)
+        integer :: iptcl, s, i, n95, ninproj, iproj, nprojs, ofs, navail
         write(logfhandle,'(A)') '>>> MIXED SQUARED & UNIFORM PROJECTION DIRECTION SAMPLING'
         allocate(order(nptcls), config(nptcls), corrs(nptcls), projs(nptcls), projcorrs(nptcls), fen(nptcls))
         config = 0
@@ -368,11 +368,11 @@ contains
     subroutine draw_squared(os, power)
         real,       intent(in)    :: power
         type(oris), intent(inout) :: os
-        real     :: dists(nptcls), dists_part(nptcls)
-        integer  :: inds(nptcls), pops(nlabels), config(nptcls)
-        logical  :: mask(nptcls)
-        real     :: areal
-        integer  :: iptcl, s, n_drawn, ind, n_avail
+        real    :: dists(nptcls), dists_part(nptcls)
+        integer :: inds(nptcls), pops(nlabels), config(nptcls)
+        logical :: mask(nptcls)
+        real    :: areal
+        integer :: iptcl, s, n_drawn, ind, n_avail
         write(logfhandle,'(A)') '>>> GENERATING SKEWED LABELLING WITH RESPECT TO OBJECTIVE FUNCTION'
         mask   = (states > 0) .and. (states <= nlabels)
         dists  = 1. - os%get_all('corr')
@@ -416,11 +416,11 @@ contains
     ! Bottom half randomization followed by sorted assignment for the top half
     subroutine draw_ranked_uniform(os)
         type(oris), intent(inout) :: os
-        real     :: dists(nptcls), dists_part(nptcls)
-        integer  :: inds(nptcls), pops(nlabels), config(nptcls)
-        logical  :: mask(nptcls)
-        real     :: areal
-        integer  :: i,iptcl, cnt, s, n_avail, half_pop
+        real    :: dists(nptcls), dists_part(nptcls)
+        integer :: inds(nptcls), pops(nlabels), config(nptcls)
+        logical :: mask(nptcls)
+        real    :: areal
+        integer :: i,iptcl, cnt, s, n_avail, half_pop
         write(logfhandle,'(A)') '>>> GENERATING MIXED UNIFORM & RANKED LABELLING'
         mask   = (states > 0) .and. (states <= nlabels)
         dists  = 1. - os%get_all('corr')

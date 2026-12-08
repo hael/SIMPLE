@@ -47,9 +47,9 @@ contains
     !---------------- test environment helpers ----------------
 
     subroutine test_project_discovery()
-        type(string)              :: saved, fixture, previous
+        type(string) :: saved, fixture, previous
         type(string), allocatable :: projects(:)
-        integer                   :: next_dir, nfail0
+        integer :: next_dir, nfail0
         write(*,'(A)') 'test_project_discovery'
         nfail0 = tests_failed
         call enter_fixture('project_discovery', saved, fixture)
@@ -293,9 +293,9 @@ contains
     !---------------- simple_file_stat ----------------
 
     subroutine test_simple_file_stat()
-        type(string)         :: fname
+        type(string) :: fname
         integer, allocatable :: buf(:)
-        integer              :: istat
+        integer :: istat
         write(*,'(A)') 'test_simple_file_stat'
         fname = 'stat_test.txt'
         call simple_touch(fname)
@@ -363,9 +363,9 @@ contains
     !---------------- simple_list_dirs ----------------
 
     subroutine test_simple_list_dirs()
-        type(string)              :: d1, d2
+        type(string) :: d1, d2
         type(string), allocatable :: dirs(:)
-        integer                   :: i, stat
+        integer :: i, stat
         write(*,'(A)') 'test_simple_list_dirs'
         d1 = 'ldir_1'
         d2 = 'ldir_2'
@@ -385,9 +385,9 @@ contains
 
     subroutine test_simple_list_files()
         type(string), allocatable :: list(:)
-        type(string)              :: f1, f2, d1, nested, marker
-        integer                   :: i, istat
-        logical                   :: has_blank
+        type(string) :: f1, f2, d1, nested, marker
+        integer      :: i, istat
+        logical      :: has_blank
         write(*,'(A)') 'test_simple_list_files'
         f1     = 'list_item_a.txt'
         f2     = 'list_item_b.txt'
@@ -424,8 +424,8 @@ contains
 
     subroutine test_simple_list_files_regexp()
         type(string), allocatable :: list(:)
-        type(string)              :: d, f1, f2
-        integer                   :: istat
+        type(string) :: d, f1, f2
+        integer      :: istat
         write(*,'(A)') 'test_simple_list_files_regexp'
         d  = 'regdir'
         call simple_mkdir(d, verbose=.false.)

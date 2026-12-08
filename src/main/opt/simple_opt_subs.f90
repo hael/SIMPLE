@@ -16,7 +16,7 @@ contains
     !!          starting vertices (rows), y their pre-evaluated costs. On convergence (fractional range
     !!          of y below ftol) the best vertex is swapped into slot 1; pb/yb take slot 1 if it beats yb.
     subroutine amoeba(p,y,pb,yb,ftol,func,fun_self,iter,itmax,nevals)
-        real,     intent(inout) :: p(:,:)   !< the ndim+1 rows of p are ndim vec:s which are the vertices of the starting simplex
+        real, intent(inout) :: p(:,:) !< the ndim+1 rows of p are ndim vec:s which are the vertices of the starting simplex
                                          !! the best point is put in slot 1 upon convergence
         real,     intent(inout) :: y(:)     !< must be pre-initialized to the values of func evaluated at the ndim+1 vertices (rows) of p
         real,     intent(inout) :: pb(:)    !< for updating the best point
@@ -27,8 +27,8 @@ contains
         integer,  intent(in)    :: itmax    !< maximum number of iterations
         integer,  intent(inout) :: nevals   !< number of costfun evals counter
         procedure(costfun), pointer :: func
-        real, parameter            :: tiny=1.0e-10
-        integer                    :: ihi,ndim
+        real, parameter :: tiny = 1.0e-10
+        integer :: ihi,ndim
         real, dimension(size(p,2)) :: psum, pvtx
         call amoeba_private
 
@@ -104,8 +104,8 @@ contains
             !!          high point, tries it, and replaces the high point if the new point is better
             function amotry(fac)
                 real, intent(in) :: fac
-                real                       :: amotry
-                real                       :: fac1,fac2,ytry
+                real :: amotry
+                real :: fac1,fac2,ytry
                 real, dimension(size(p,2)) :: ptry
                 fac1=(1.0-fac)/ndim
                 fac2=fac1-fac

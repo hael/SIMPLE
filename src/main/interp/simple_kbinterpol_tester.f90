@@ -238,7 +238,7 @@ contains
     end subroutine reference_3d
 
     subroutine test_apod_mat_2d()
-        real, parameter  :: LOCS(2,5) = reshape([0.0, 0.0,  0.3, -0.7,  2.5, 1.25,  -3.1, 4.9,  0.49, -0.49], [2,5])
+        real, parameter :: LOCS(2,5) = reshape([0.0, 0.0,  0.3, -0.7,  2.5, 1.25,  -3.1, 4.9,  0.49, -0.49], [2,5])
         type(kbinterpol) :: kb
         real             :: kbw(WDIM,WDIM), ref(WDIM,WDIM)
         integer          :: iloc
@@ -259,7 +259,7 @@ contains
     end subroutine test_apod_mat_2d
 
     subroutine test_apod_mat_3d()
-        real, parameter  :: LOCS(3,4) = reshape([0.0, 0.0, 0.0,  0.3, -0.7, 1.2,  2.5, 1.25, -0.5,  -3.1, 4.9, 0.49], [3,4])
+        real, parameter :: LOCS(3,4) = reshape([0.0, 0.0, 0.0,  0.3, -0.7, 1.2,  2.5, 1.25, -0.5,  -3.1, 4.9, 0.49], [3,4])
         type(kbinterpol) :: kb
         real             :: kbw(WDIM,WDIM,WDIM), ref(WDIM,WDIM,WDIM)
         integer          :: iloc
@@ -278,8 +278,8 @@ contains
     end subroutine test_apod_mat_3d
 
     subroutine test_fast_stencils()
-        real, parameter  :: LOCS2(2,3) = reshape([0.3, -0.7,  2.5, 1.25,  -3.1, 4.9], [2,3])
-        real, parameter  :: LOCS3(3,3) = reshape([0.3, -0.7, 1.2,  2.5, 1.25, -0.5,  -3.1, 4.9, 0.49], [3,3])
+        real, parameter :: LOCS2(2,3) = reshape([0.3, -0.7,  2.5, 1.25,  -3.1, 4.9], [2,3])
+        real, parameter :: LOCS3(3,3) = reshape([0.3, -0.7, 1.2,  2.5, 1.25, -0.5,  -3.1, 4.9, 0.49], [3,3])
         type(kbinterpol) :: kb
         real             :: k2(WDIM,WDIM), f2(WDIM,WDIM), k3(WDIM,WDIM,WDIM), f3(WDIM,WDIM,WDIM)
         integer          :: iloc

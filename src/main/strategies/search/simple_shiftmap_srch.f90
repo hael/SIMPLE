@@ -70,9 +70,9 @@ contains
     end subroutine setup_shiftmap_srch
 
     subroutine new( self, params, build )
-        class(shiftmap_srch),      intent(inout)      :: self
-        class(parameters),         target, intent(in) :: params
-        class(builder),            target, intent(in) :: build
+        class(shiftmap_srch), intent(inout)      :: self
+        class(parameters),    target, intent(in) :: params
+        class(builder),       target, intent(in) :: build
         real :: lims(2,2), lims_init(2,2), radius_disk
         call self%kill
         self%p_ptr => params
@@ -126,15 +126,15 @@ contains
     !! the rotations at the stored shift as the strategy scored it (note_origin_best), the cell refinement's origin in
     !! place of its scan (minimize_in_cell's origin_corr); a candidate without one (-huge) keeps the scan
     subroutine srch( self, refs, corrs0, nbest, best0 )
-        class(shiftmap_srch), intent(inout) :: self
-        integer,              intent(in)    :: refs(:), nbest
-        real,                 intent(in)    :: corrs0(:)
-        real, optional,       intent(in)    :: best0(:)
-        real,    allocatable :: dists(:), scr_loss(:), scr_xy(:,:), scr_sdev(:)
-        integer, allocatable :: order(:), scr_irot(:), best(:)
-        real                 :: cxy(3), loss, width_best(max(1,nbest))
-        integer              :: n, npool, nb, k, j, ref, irot, irho, ialpha
-        logical              :: l_cont_refined, l_best0
+        class(shiftmap_srch), intent(inout)        :: self
+        integer,              intent(in)           :: refs(:), nbest
+        real,                 intent(in)           :: corrs0(:)
+        real,                 optional, intent(in) :: best0(:)
+        real,                 allocatable          :: dists(:), scr_loss(:), scr_xy(:,:), scr_sdev(:)
+        integer,              allocatable          :: order(:), scr_irot(:), best(:)
+        real    :: cxy(3), loss, width_best(max(1,nbest))
+        integer :: n, npool, nb, k, j, ref, irot, irho, ialpha
+        logical :: l_cont_refined, l_best0
         self%nres = 0
         n = size(refs)
         if( n < 1 .or. nbest < 1 ) return

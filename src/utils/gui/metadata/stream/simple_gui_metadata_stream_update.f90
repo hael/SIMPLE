@@ -74,7 +74,7 @@ contains
   ! Retrieve the CTF resolution threshold.
   function get_ctfres_update( self ) result( ctfresupdate )
     class(gui_metadata_stream_update), intent(in) :: self
-    real                                          :: ctfresupdate
+    real :: ctfresupdate
     ctfresupdate = self%ctfresupdate
   end function get_ctfres_update
 
@@ -90,7 +90,7 @@ contains
   ! Retrieve the astigmatism threshold.
   function get_astigmatism_update( self ) result( astigmatismupdate )
     class(gui_metadata_stream_update), intent(in) :: self
-    real                                          :: astigmatismupdate
+    real :: astigmatismupdate
     astigmatismupdate = self%astigmatismupdate
   end function get_astigmatism_update
 
@@ -106,7 +106,7 @@ contains
   ! Retrieve the ice score threshold.
   function get_icescore_update( self ) result( icescoreupdate )
     class(gui_metadata_stream_update), intent(in) :: self
-    real                                          :: icescoreupdate
+    real :: icescoreupdate
     icescoreupdate = self%icescoreupdate
   end function get_icescore_update
 
@@ -126,8 +126,8 @@ contains
   ! Retrieve the user's class selection as an integer array
   function get_pickrefs_selection( self ) result( selection )
     class(gui_metadata_stream_update), intent(in)  :: self
-    integer, allocatable                           :: selection(:)
-    integer                                        :: n
+    integer,                           allocatable :: selection(:)
+    integer :: n
     n = self%pickrefs_selection_length
     if( n < 0 ) THROW_HARD('pickrefs_selection_length is negative')
     if( n > size(self%pickrefs_selection) ) THROW_HARD('pickrefs_selection_length exceeds maximum size')
@@ -146,15 +146,15 @@ contains
 
   ! Retrieve the p03 cycle whose class averages pickrefs_selection indexes.
   function get_pickrefs_cycle( self ) result( ncycle )
-    class(gui_metadata_stream_update), intent(in)  :: self
-    integer                                        :: ncycle
+    class(gui_metadata_stream_update), intent(in) :: self
+    integer :: ncycle
     ncycle = self%pickrefs_cycle
   end function get_pickrefs_cycle
 
   ! Retrieve the number of classes in the selection.
   function get_pickrefs_selection_length( self ) result( n )
     class(gui_metadata_stream_update), intent(in) :: self
-    integer                                       :: n
+    integer :: n
     n = self%pickrefs_selection_length
   end function get_pickrefs_selection_length
 
@@ -170,7 +170,7 @@ contains
   ! Retrieve the mask diameter for 2D classification.
   function get_mskdiam2D_update( self ) result( mskdiam2D )
     class(gui_metadata_stream_update), intent(in) :: self
-    real                                          :: mskdiam2D
+    real :: mskdiam2D
     mskdiam2D = self%mskdiam2D
   end function get_mskdiam2D_update
 
@@ -195,10 +195,10 @@ contains
 
   ! Retrieve the snapshot2D request fields.
   subroutine get_snapshot2D_update( self, snapshot_id, iteration, selection, filename )
-    class(gui_metadata_stream_update), intent(in)                  :: self
-    integer,                           intent(out)                 :: snapshot_id, iteration
-    integer,                           allocatable,    intent(out) :: selection(:)
-    type(string),                      intent(out)                 :: filename
+    class(gui_metadata_stream_update), intent(in)               :: self
+    integer,                           intent(out)              :: snapshot_id, iteration
+    integer,                           allocatable, intent(out) :: selection(:)
+    type(string),                      intent(out)              :: filename
     integer :: n
     if( .not. self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
     snapshot_id = self%snapshot2D_id
@@ -238,10 +238,10 @@ contains
 
   ! Retrieve the snapshot3D request fields.
   subroutine get_snapshot3D_update( self, snapshot_id, selection, filename )
-    class(gui_metadata_stream_update), intent(in)                  :: self
-    integer,                           intent(out)                 :: snapshot_id
-    integer,                           allocatable,    intent(out) :: selection(:)
-    type(string),                      intent(out)                 :: filename
+    class(gui_metadata_stream_update), intent(in)               :: self
+    integer,                           intent(out)              :: snapshot_id
+    integer,                           allocatable, intent(out) :: selection(:)
+    type(string),                      intent(out)              :: filename
     integer :: n
     if( .not. self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
     n = self%snapshot3D_selection_length

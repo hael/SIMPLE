@@ -82,18 +82,18 @@ contains
     subroutine new( self, params, movie, ldim_movie, smpd_movie, scaled_frames,&
             &total_nframes, fixed_frame, voltage, dose_per_frame, eer_fraction, gain )
         use simple_motion_correct_utils, only: eer_scale_movie_convention
-        class(motion_model),       intent(inout)        :: self
-        class(parameters),         target, intent(in)   :: params
-        class(string),             intent(in)           :: movie
-        integer,                   intent(in)           :: ldim_movie(2)
-        real,                      intent(in)           :: smpd_movie
-        class(image),              pointer, intent(in)  :: scaled_frames(:)
-        integer,                   intent(in)           :: total_nframes
-        integer,                   intent(in)           :: fixed_frame
-        real,                      intent(in)           :: voltage
-        real,                      intent(in)           :: dose_per_frame
-        integer,                   intent(in)           :: eer_fraction
-        class(string),             optional, intent(in) :: gain
+        class(motion_model), intent(inout)        :: self
+        class(parameters),   target, intent(in)   :: params
+        class(string),       intent(in)           :: movie
+        integer,             intent(in)           :: ldim_movie(2)
+        real,                intent(in)           :: smpd_movie
+        class(image),        pointer, intent(in)  :: scaled_frames(:)
+        integer,             intent(in)           :: total_nframes
+        integer,             intent(in)           :: fixed_frame
+        real,                intent(in)           :: voltage
+        real,                intent(in)           :: dose_per_frame
+        integer,             intent(in)           :: eer_fraction
+        class(string),       optional, intent(in) :: gain
         integer :: ldim(3)
         call self%kill
         self%p_ptr => params
@@ -209,8 +209,8 @@ contains
     subroutine set_drift_offsets( self, drift_x, drift_y )
         class(motion_model), intent(inout) :: self
         real,                intent(in)    :: drift_x(:), drift_y(:)
-        character(len=:), allocatable :: error_message
-        logical                       :: valid_dimensions
+        character(len=:),    allocatable   :: error_message
+        logical :: valid_dimensions
         valid_dimensions = size(drift_x) == self%nframes .and. size(drift_y) == self%nframes
         if( .not.valid_dimensions )then
             error_message = 'motion model drift-offset dimensions do not match: size(drift_x)='//&
@@ -250,8 +250,8 @@ contains
     end subroutine set_frameweights
 
     subroutine set_outlier_coords( self, coords )
-        class(motion_model),  intent(inout)           :: self
-        integer,              allocatable, intent(in) :: coords(:,:)
+        class(motion_model), intent(inout)           :: self
+        integer,             allocatable, intent(in) :: coords(:,:)
         if( allocated(coords) )then
             if( size(coords,1) /= 2 ) THROW_HARD('motion model outlier coordinates must have two rows')
             if( allocated(self%outlier_coords) ) deallocate(self%outlier_coords)
@@ -266,9 +266,9 @@ contains
         use simple_motion_correct_utils, only: patch_poly, pix2polycoords, apply_patch_poly
         class(motion_model), intent(inout) :: self
         integer,             intent(in)    :: ref_frame
-        real(dp) :: yx(self%nframes*self%nx_patch*self%ny_patch)      ! along x
-        real(dp) :: yy(self%nframes*self%nx_patch*self%ny_patch)      ! along y
-        real(dp) :: x(3,self%nframes*self%nx_patch*self%ny_patch)     ! x,y,t
+        real(dp) :: yx(self%nframes*self%nx_patch*self%ny_patch)  ! along x
+        real(dp) :: yy(self%nframes*self%nx_patch*self%ny_patch)  ! along y
+        real(dp) :: x(3,self%nframes*self%nx_patch*self%ny_patch) ! x,y,t
         real(dp) :: sig(self%nframes*self%nx_patch*self%ny_patch)
         real(dp) :: v(MODELSZ,MODELSZ), w(MODELSZ), chisq
         real     :: fitted_shift(2)
@@ -326,9 +326,9 @@ contains
         integer,             intent(in)    :: ref_frame
         real(dp),            intent(in)    :: cx, cy
         real(dp),            intent(inout) :: px(MODELSZ), py(MODELSZ)
-        real(dp) :: yx(self%nframes*self%nx_patch*self%ny_patch)      ! along x
-        real(dp) :: yy(self%nframes*self%nx_patch*self%ny_patch)      ! along y
-        real(dp) :: x(3,self%nframes*self%nx_patch*self%ny_patch)     ! x,y,t
+        real(dp) :: yx(self%nframes*self%nx_patch*self%ny_patch)  ! along x
+        real(dp) :: yy(self%nframes*self%nx_patch*self%ny_patch)  ! along y
+        real(dp) :: x(3,self%nframes*self%nx_patch*self%ny_patch) ! x,y,t
         real(dp) :: sig(self%nframes*self%nx_patch*self%ny_patch)
         real(dp) :: v(MODELSZ,MODELSZ), w(MODELSZ), chisq, dsq, rx, ry, pcx, pcy
         integer  :: idx, iframe, i, j
@@ -378,9 +378,9 @@ contains
 
     subroutine write_doc( self, star_fname )
         use simple_starfile_wrappers
-        class(motion_model),            intent(inout) :: self
-        class(string),                  intent(in)    :: star_fname
-        real(dp),     allocatable :: poly_coeffs(:)
+        class(motion_model), intent(inout) :: self
+        class(string),       intent(in)    :: star_fname
+        real(dp),            allocatable   :: poly_coeffs(:)
         type(starfile_table_type) :: table
         real(dp)                  :: shift(2), scale
         integer                   :: i,iframe, ncoeffs, ndeadpixels, motion_model_version
@@ -538,9 +538,9 @@ contains
     end subroutine write_bin
 
     subroutine read( self, bin_fname, params )
-        class(motion_model),            intent(inout)           :: self
-        class(string),                  intent(in)              :: bin_fname
-        class(parameters),              target,      intent(in) :: params
+        class(motion_model), intent(inout)      :: self
+        class(string),       intent(in)         :: bin_fname
+        class(parameters),   target, intent(in) :: params
         type(string)  :: stored_flipgain
         integer(int8) :: flag
         integer       :: funit, ios, stored_file_version, stored_model_version, noutliers
@@ -726,10 +726,10 @@ contains
     ! PRIVATE TYPE UNBOUND HELPERS
 
     subroutine write_string(funit, value)
-        integer,       intent(in) :: funit
-        class(string), intent(in) :: value
+        integer,          intent(in)  :: funit
+        class(string),    intent(in)  :: value
         character(len=:), allocatable :: text
-        integer(int32)                :: n
+        integer(int32) :: n
         text = value%to_char()
         n = len(text)
         write(funit) n
@@ -737,10 +737,10 @@ contains
     end subroutine write_string
 
     subroutine read_string(funit, value)
-        integer,       intent(in)    :: funit
-        class(string), intent(inout) :: value
-        character(len=:), allocatable :: text
-        integer(int32)                :: n
+        integer,          intent(in)    :: funit
+        class(string),    intent(inout) :: value
+        character(len=:), allocatable   :: text
+        integer(int32) :: n
         read(funit) n
         if( n < 0 ) THROW_HARD('invalid motion model string length')
         if( n > 0 )then

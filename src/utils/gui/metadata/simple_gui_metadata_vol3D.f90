@@ -85,8 +85,8 @@ contains
   ! is sent never holds them. Tiles travel as their own messages, and the
   ! in-process reprojtiles are jsonised, not serialised.
   subroutine serialise_override( self, buffer )
-    class(gui_metadata_vol3D),             intent(in)                 :: self
-    character(len=:),                      allocatable, intent(inout) :: buffer
+    class(gui_metadata_vol3D), intent(in)                 :: self
+    character(len=:),          allocatable, intent(inout) :: buffer
     type(gui_metadata_vol3D) :: sent
     if( .not.self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
     select type( self )
@@ -108,14 +108,14 @@ contains
   ! An omitted oridistpath keeps its previous value.
   ! i and i_max are required IPC routing fields (batch index / batch size).
   subroutine set( self, reprojpath, volpath, pprocpath, lppath, pprocmirrpath, state, box, smpd, i, i_max, res0143, res05, cfar, pop, oridistpath )
-    class(gui_metadata_vol3D),  intent(inout)                 :: self
-    type(string),               intent(in)                    :: reprojpath, volpath, pprocpath, lppath, pprocmirrpath
-    integer,                    intent(in)                    :: state, box
-    real,                       intent(in)                    :: smpd
-    integer,                    intent(in)                    :: i, i_max
-    real,                       optional,          intent(in) :: res0143, res05, cfar
-    integer,                    optional,          intent(in) :: pop
-    type(string),               optional,     intent(in)      :: oridistpath
+    class(gui_metadata_vol3D), intent(inout)        :: self
+    type(string),              intent(in)           :: reprojpath, volpath, pprocpath, lppath, pprocmirrpath
+    integer,                   intent(in)           :: state, box
+    real,                      intent(in)           :: smpd
+    integer,                   intent(in)           :: i, i_max
+    real,                      optional, intent(in) :: res0143, res05, cfar
+    integer,                   optional, intent(in) :: pop
+    type(string),              optional, intent(in) :: oridistpath
     if( .not.self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
     self%l_assigned    = .true.
     self%reprojpath    = reprojpath%to_char()
@@ -142,8 +142,8 @@ contains
   ! Store the FSC curve. invres and corr must be the same length and not
   ! exceed MAX_FSC_VOL3D points.
   subroutine set_fsc( self, invres, corr )
-    class(gui_metadata_vol3D),  intent(inout) :: self
-    real,                       intent(in)    :: invres(:), corr(:)
+    class(gui_metadata_vol3D), intent(inout) :: self
+    real,                      intent(in)    :: invres(:), corr(:)
     if( .not.self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
     if( size(invres) /= size(corr) ) THROW_HARD('invres and corr differ in size')
     if( size(invres) > MAX_FSC_VOL3D ) THROW_HARD('fsc curve exceeds maximum size')
@@ -156,8 +156,8 @@ contains
   ! Store the orientation distribution histogram. hist must be shaped
   ! (ORIDIST_NBINS_X, ORIDIST_NBINS_Y) (azimuth x elevation, 5 degree bins).
   subroutine set_oridist( self, hist )
-    class(gui_metadata_vol3D),  intent(inout) :: self
-    integer,                    intent(in)    :: hist(ORIDIST_NBINS_X, ORIDIST_NBINS_Y)
+    class(gui_metadata_vol3D), intent(inout) :: self
+    integer,                   intent(in)    :: hist(ORIDIST_NBINS_X, ORIDIST_NBINS_Y)
     if( .not.self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
     self%l_assigned = .true.
     self%l_oridist  = .true.
@@ -168,8 +168,8 @@ contains
   ! as a 'reprojtiles' array by jsonise_override; matches the streaming assembler's
   ! merge of gui_metadata_cavg2D reprojection tiles into each state_volumes entry.
   subroutine set_reprojtiles( self, tiles )
-    class(gui_metadata_vol3D),  intent(inout) :: self
-    type(gui_metadata_cavg2D),  intent(in)    :: tiles(:)
+    class(gui_metadata_vol3D), intent(inout) :: self
+    type(gui_metadata_cavg2D), intent(in)    :: tiles(:)
     if( .not.self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
     self%l_assigned   = .true.
     self%reprojtiles  = tiles
@@ -180,9 +180,9 @@ contains
   ! 'pprocmirrpath'. Only call for kinds actually present on disk; callers
   ! typically source minval/maxval from simple_imghead's get_mrc_minmax.
   subroutine set_minmax( self, kind, minval, maxval )
-    class(gui_metadata_vol3D),  intent(inout) :: self
-    character(len=*),           intent(in)    :: kind
-    real,                       intent(in)    :: minval, maxval
+    class(gui_metadata_vol3D), intent(inout) :: self
+    character(len=*),          intent(in)    :: kind
+    real,                      intent(in)    :: minval, maxval
     if( .not.self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
     self%l_assigned = .true.
     select case( trim(kind) )
@@ -205,14 +205,14 @@ contains
   ! res0143, res05, pop and oridistpath are set only when the corresponding
   ! optional was supplied to set() (oridistpath returns '' otherwise), cfar only when positive.
   function get( self, reprojpath, volpath, pprocpath, lppath, pprocmirrpath, state, box, smpd, res0143, res05, cfar, pop, oridistpath ) result( l_assigned )
-    class(gui_metadata_vol3D),  intent(in)                     :: self
-    type(string),               intent(out)                    :: reprojpath, volpath, pprocpath, lppath, pprocmirrpath
-    integer,                    intent(out)                    :: state, box
-    real,                       intent(out)                    :: smpd
-    real,                       optional,          intent(out) :: res0143, res05, cfar
-    integer,                    optional,          intent(out) :: pop
-    type(string),               optional,     intent(out)      :: oridistpath
-    logical                                 :: l_assigned
+    class(gui_metadata_vol3D), intent(in)            :: self
+    type(string),              intent(out)           :: reprojpath, volpath, pprocpath, lppath, pprocmirrpath
+    integer,                   intent(out)           :: state, box
+    real,                      intent(out)           :: smpd
+    real,                      optional, intent(out) :: res0143, res05, cfar
+    integer,                   optional, intent(out) :: pop
+    type(string),              optional, intent(out) :: oridistpath
+    logical :: l_assigned
     if( .not.self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
     l_assigned    = self%l_assigned
     reprojpath    = trim(self%reprojpath)
@@ -234,7 +234,7 @@ contains
   function get_fsc( self, invres, corr ) result( l_set )
     class(gui_metadata_vol3D), intent(in)               :: self
     real,                      allocatable, intent(out) :: invres(:), corr(:)
-    logical                                 :: l_set
+    logical :: l_set
     if( .not.self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
     l_set = self%n_fsc > 0
     allocate(invres(self%n_fsc), corr(self%n_fsc))
@@ -244,9 +244,9 @@ contains
 
   ! Return the orientation distribution histogram; result is .true. if set.
   function get_oridist( self, hist ) result( l_set )
-    class(gui_metadata_vol3D),  intent(in)  :: self
-    integer,                    intent(out) :: hist(ORIDIST_NBINS_X, ORIDIST_NBINS_Y)
-    logical                                 :: l_set
+    class(gui_metadata_vol3D), intent(in)  :: self
+    integer,                   intent(out) :: hist(ORIDIST_NBINS_X, ORIDIST_NBINS_Y)
+    logical :: l_set
     if( .not.self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
     l_set = self%l_oridist
     hist  = self%oridist
@@ -255,21 +255,21 @@ contains
   ! Return the state index.
   function get_state( self ) result( state )
     class(gui_metadata_vol3D), intent(in) :: self
-    integer                                :: state
+    integer :: state
     state = self%state
   end function get_state
 
   ! Return the index of this entry within the current IPC batch.
   function get_i( self ) result( i )
     class(gui_metadata_vol3D), intent(in) :: self
-    integer                                :: i
+    integer :: i
     i = self%i
   end function get_i
 
   ! Return the total number of entries in the current IPC batch.
   function get_i_max( self ) result( i_max )
     class(gui_metadata_vol3D), intent(in) :: self
-    integer                                :: i_max
+    integer :: i_max
     i_max = self%i_max
   end function get_i_max
 
@@ -278,11 +278,11 @@ contains
   ! Emit the mandatory fields plus every optional field that is set (cfar when > 0) as a JSON object.
   ! Returns a null pointer when the object has not been assigned.
   function jsonise_override( self ) result( json_ptr )
-    class(gui_metadata_vol3D), intent(in)    :: self
-    type(json_core)                           :: json
-    type(json_value),          pointer        :: json_ptr, json_invres_ptr, json_corr_ptr
-    type(json_value),          pointer        :: json_oridist_ptr, json_row_ptr, json_tiles_ptr
-    integer                                   :: i_fsc, ix, iy, i_tile
+    class(gui_metadata_vol3D), intent(in) :: self
+    type(json_core) :: json
+    type(json_value), pointer :: json_ptr, json_invres_ptr, json_corr_ptr
+    type(json_value), pointer :: json_oridist_ptr, json_row_ptr, json_tiles_ptr
+    integer :: i_fsc, ix, iy, i_tile
     if( .not.self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
     if( .not.self%l_assigned ) then
       nullify(json_ptr)

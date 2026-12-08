@@ -115,13 +115,13 @@ contains
     !! and Hp are allocated here. A cold retry, when requested, is permitted
     !! only for an indefinite warm attempt.
     subroutine pcg_solve( op, b, x, options, outcome )
-        class(pcg_operator),       intent(inout)                      :: op
-        real,                      contiguous,          intent(in)    :: b(:)
-        real,                      contiguous,          intent(inout) :: x(:)
-        type(pcg_solver_options),  intent(in)                         :: options
-        type(pcg_solver_outcome),  intent(out)                        :: outcome
-        real, allocatable       :: r(:), p(:), hp(:), z(:)
-        real, allocatable       :: rhist(:), xhist(:), mhist(:), thist(:)
+        class(pcg_operator),      intent(inout)             :: op
+        real,                     contiguous, intent(in)    :: b(:)
+        real,                     contiguous, intent(inout) :: x(:)
+        type(pcg_solver_options), intent(in)                :: options
+        type(pcg_solver_outcome), intent(out)               :: outcome
+        real,                     allocatable               :: r(:), p(:), hp(:), z(:)
+        real,                     allocatable               :: rhist(:), xhist(:), mhist(:), thist(:)
         real(dp)                :: rho, rho_new, rho0, alpha, beta, pHp
         real(dp)                :: bnorm, rnorm, xnorm, dxnorm, mnorm, dxx, hnorm, bh
         integer                 :: n, iter, n_done, m_done, attempt, max_attempts

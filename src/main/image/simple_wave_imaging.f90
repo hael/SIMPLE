@@ -186,7 +186,7 @@ contains
         class(wave_imaging), intent(inout) :: self
         complex,             intent(in)    :: s(-self%R:self%R,-self%R:self%R)
         complex,             intent(out)   :: ihat(-self%R:self%R,-self%R:self%R)
-        complex, pointer :: psi(:,:)
+        complex,             pointer       :: psi(:,:)
         if( .not. self%l_optics ) THROW_HARD('set_optics has not been called; wave_imaging%forward')
         if( self%model == WAVE_MSLICE ) THROW_HARD('multislice gives the exit wave: forward_wave; wave_imaging%forward')
         psi => self%fpsi%ptr()
@@ -208,7 +208,7 @@ contains
         class(wave_imaging), intent(inout) :: self
         complex,             intent(in)    :: psi_in(self%n,self%n)
         complex,             intent(out)   :: ihat(-self%R:self%R,-self%R:self%R)
-        complex, pointer :: psi(:,:)
+        complex,             pointer       :: psi(:,:)
         if( .not. self%l_optics ) THROW_HARD('set_optics has not been called; wave_imaging%forward_wave')
         if( self%model /= WAVE_MSLICE ) THROW_HARD('the exit wave is given only to the multislice model; forward_wave')
         psi => self%fpsi%ptr()
@@ -220,8 +220,8 @@ contains
     subroutine lens_forward( self, ihat )
         class(wave_imaging), intent(inout) :: self
         complex,             intent(out)   :: ihat(-self%R:self%R,-self%R:self%R)
-        complex, pointer :: psi(:,:), pt(:,:)
-        real,    pointer :: r(:,:)
+        complex,             pointer       :: psi(:,:), pt(:,:)
+        real,                pointer       :: r(:,:)
         psi => self%fpsi%ptr()
         pt  => self%fpt%ptr()
         r   => self%fw%rptr()
@@ -239,7 +239,7 @@ contains
         class(wave_imaging), intent(inout) :: self
         complex,             intent(in)    :: ds(-self%R:self%R,-self%R:self%R)
         complex,             intent(out)   :: dihat(-self%R:self%R,-self%R:self%R)
-        complex, pointer :: psi(:,:), w(:,:)
+        complex,             pointer       :: psi(:,:), w(:,:)
         if( .not. self%l_point ) THROW_HARD('forward has not been called; wave_imaging%linearize')
         if( self%model == WAVE_MSLICE ) THROW_HARD('multislice gives the exit wave: linearize_wave')
         psi => self%fpsi%ptr()
@@ -256,7 +256,7 @@ contains
         class(wave_imaging), intent(inout) :: self
         complex,             intent(in)    :: dpsi(self%n,self%n)
         complex,             intent(out)   :: dihat(-self%R:self%R,-self%R:self%R)
-        complex, pointer :: w(:,:)
+        complex,             pointer       :: w(:,:)
         if( .not. self%l_point ) THROW_HARD('forward_wave has not been called; wave_imaging%linearize_wave')
         if( self%model /= WAVE_MSLICE ) THROW_HARD('the exit wave is given only to the multislice model; linearize_wave')
         w => self%fw%ptr()
@@ -268,8 +268,8 @@ contains
     subroutine lens_linearize( self, dihat )
         class(wave_imaging), intent(inout) :: self
         complex,             intent(out)   :: dihat(-self%R:self%R,-self%R:self%R)
-        complex, pointer :: pt(:,:), w(:,:)
-        real,    pointer :: r(:,:)
+        complex,             pointer       :: pt(:,:), w(:,:)
+        real,                pointer       :: r(:,:)
         pt => self%fpt%ptr()
         w  => self%fw%ptr()
         r  => self%fw%rptr()
@@ -285,7 +285,7 @@ contains
         class(wave_imaging), intent(inout) :: self
         complex,             intent(in)    :: q(-self%R:self%R,-self%R:self%R)
         complex,             intent(out)   :: ds_adj(-self%R:self%R,-self%R:self%R)
-        complex, pointer :: psi(:,:), w(:,:)
+        complex,             pointer       :: psi(:,:), w(:,:)
         if( .not. self%l_point ) THROW_HARD('forward has not been called; wave_imaging%adjoint')
         if( self%model == WAVE_MSLICE ) THROW_HARD('multislice gives the exit wave: adjoint_wave')
         psi => self%fpsi%ptr()
@@ -304,7 +304,7 @@ contains
         class(wave_imaging), intent(inout) :: self
         complex,             intent(in)    :: q(-self%R:self%R,-self%R:self%R)
         complex,             intent(out)   :: dpsi_adj(self%n,self%n)
-        complex, pointer :: w(:,:)
+        complex,             pointer       :: w(:,:)
         if( .not. self%l_point ) THROW_HARD('forward_wave has not been called; wave_imaging%adjoint_wave')
         if( self%model /= WAVE_MSLICE ) THROW_HARD('the exit wave is given only to the multislice model; adjoint_wave')
         w => self%fw%ptr()
@@ -316,8 +316,8 @@ contains
     subroutine lens_adjoint( self, q )
         class(wave_imaging), intent(inout) :: self
         complex,             intent(in)    :: q(-self%R:self%R,-self%R:self%R)
-        complex, pointer :: pt(:,:), w(:,:)
-        real,    pointer :: r(:,:)
+        complex,             pointer       :: pt(:,:), w(:,:)
+        real,                pointer       :: r(:,:)
         pt => self%fpt%ptr()
         w  => self%fw%ptr()
         r  => self%fw%rptr()
@@ -335,7 +335,7 @@ contains
     subroutine get_exit_wave( self, psi_out )
         class(wave_imaging), intent(in)  :: self
         complex,             intent(out) :: psi_out(self%n,self%n)
-        complex, pointer :: psi(:,:)
+        complex,             pointer     :: psi(:,:)
         if( .not. self%l_point ) THROW_HARD('forward has not been called; wave_imaging%get_exit_wave')
         psi => self%fpsi%ptr()
         psi_out = psi
@@ -386,9 +386,9 @@ contains
     subroutine detect_intensity( img, total_dose, noise_sdev )
         class(image), intent(inout) :: img
         real,         intent(in)    :: total_dose, noise_sdev
-        real, allocatable :: intensity(:,:,:)
-        real              :: dose_per_pixel, expected
-        integer           :: i, j, ldim(3)
+        real,         allocatable   :: intensity(:,:,:)
+        real    :: dose_per_pixel, expected
+        integer :: i, j, ldim(3)
         if( total_dose < 0. .or. noise_sdev < 0. ) THROW_HARD('total_dose and noise_sdev must be nonnegative; detect_intensity')
         ldim = img%get_ldim()
         intensity = img%get_rmat()

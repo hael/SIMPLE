@@ -8,12 +8,12 @@ contains
     !> the filtered pair of the label field: each half of the source pair (the competition pair itself, or another
     !! pair the field is applied to) Butterworth-filtered per label and scattered by the field, then the auxiliary label
     module subroutine nu_filter_vols( vol_even, vol_odd, vol_src_even, vol_src_odd )
-        class(image), intent(out) :: vol_even, vol_odd
-        class(image), intent(in)  :: vol_src_even, vol_src_odd
-        real(kind=c_float), pointer :: rmat_even_out(:,:,:),  rmat_odd_out(:,:,:)
-        real(kind=c_float), pointer :: rmat_aux_even(:,:,:), rmat_aux_odd(:,:,:)
-        integer(timer_int_kind)     :: t0
-        integer                     :: i, j, k, imask
+        class(image),       intent(out) :: vol_even, vol_odd
+        class(image),       intent(in)  :: vol_src_even, vol_src_odd
+        real(kind=c_float), pointer     :: rmat_even_out(:,:,:),  rmat_odd_out(:,:,:)
+        real(kind=c_float), pointer     :: rmat_aux_even(:,:,:), rmat_aux_odd(:,:,:)
+        integer(timer_int_kind) :: t0
+        integer                 :: i, j, k, imask
         if( L_BENCH_GLOB ) t0 = tic()
         if( .not.allocated(cutoff_finds) ) THROW_HARD('cutoff_finds not allocated; run setup_nu_dmats before nu_filter_vols')
         if( .not.allocated(filtmap)      ) THROW_HARD('filtmap not allocated; run optimize_nu_cutoff_finds before nu_filter_vols')
@@ -65,9 +65,9 @@ contains
     end subroutine nu_filter_vol
 
     module subroutine nu_display_maps( display, src, density )
-        type(nu_display_field), intent(in)    :: display
-        class(image),           intent(in)    :: src
-        class(image),           intent(out)   :: density
+        type(nu_display_field), intent(in)  :: display
+        class(image),           intent(in)  :: src
+        class(image),           intent(out) :: density
         call compose_nu_labels_from_volume(src, density, display%labels)
     end subroutine nu_display_maps
 
@@ -79,11 +79,11 @@ contains
         class(image),                intent(in)  :: vol_in
         class(image),                intent(out) :: vol_out
         integer(kind=NU_LABEL_KIND), intent(in)  :: labels(:,:,:)
-        type(image)                     :: vol_in_ft, vol_filt
+        type(image) :: vol_in_ft, vol_filt
         real(kind=c_float), pointer     :: rmat_filt(:,:,:), rmat_out(:,:,:)
         real,               allocatable :: bwfilter(:)
-        integer                         :: i, j, k, icut, imask, winsz
-        real                            :: edge_mean
+        integer :: i, j, k, icut, imask, winsz
+        real    :: edge_mean
         if( any(vol_in%get_ldim() /= ldim)       ) THROW_HARD('apply volume dimensions differ; compose_nu_labels_from_volume')
         if( abs(vol_in%get_smpd() - smpd) > TINY ) THROW_HARD('apply volume smpd differs; compose_nu_labels_from_volume')
         call vol_in_ft%copy(vol_in)

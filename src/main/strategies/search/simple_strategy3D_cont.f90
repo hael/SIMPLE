@@ -145,9 +145,9 @@ contains
     end subroutine new_cont
 
     subroutine bind( self, params, build )
-        class(strategy3D_cont),    intent(inout)      :: self
-        class(parameters),         target, intent(in) :: params
-        class(builder),            target, intent(in) :: build
+        class(strategy3D_cont), intent(inout)      :: self
+        class(parameters),      target, intent(in) :: params
+        class(builder),         target, intent(in) :: build
         self%p_ptr => params
         self%b_ptr => build
     end subroutine bind
@@ -159,10 +159,10 @@ contains
         class(strategy3D_cont), intent(inout) :: self
         class(oris),            intent(inout) :: os
         integer,                intent(in)    :: ithr
-        real(dp)              :: objective_before, objective_after
+        real(dp) :: objective_before, objective_after
         real(dp), allocatable :: shell_residual(:)
-        integer               :: islot, state
-        logical               :: iseven
+        integer :: islot, state
+        logical :: iseven
         if( .not. self%exists ) THROW_HARD('strategy3D_cont used before new')
         if( ithr < 1 ) THROW_HARD('strategy3D_cont received an invalid thread index')
         if( os%get_state(self%spec%iptcl) <= 0 )then

@@ -53,14 +53,14 @@ contains
         integer,      parameter   :: SAMPLED(10) = [1, 2, 3, 4, 7, 8, 10, 13, 14, 20]
         real(real64), allocatable :: part_sums(:,:)
         real(real32), allocatable :: block(:,:)
-        real(real64)              :: rows(NSH,NP), row_sums(NSH,2), sums(NSH,2), expected(NSH,2), seeds(NSH,2), gsums(NSH,2)
-        real(real64)              :: valid_sum(NSH)
-        real(real32)              :: records(NSH,NP), means(NSH,2), valid_means(NSH,2)
-        real                      :: pspec_ave(NSH)
-        logical                   :: active(NP)
-        integer                   :: eo(NP), nactive(2), i, k, ipart, fromp, top, first_row, half, status, part_nimgs, nimgs, nvalid
-        integer(int64)            :: counts(2), ninvalid
-        character(len=STDLEN)     :: msg
+        real(real64)          :: rows(NSH,NP), row_sums(NSH,2), sums(NSH,2), expected(NSH,2), seeds(NSH,2), gsums(NSH,2)
+        real(real64)          :: valid_sum(NSH)
+        real(real32)          :: records(NSH,NP), means(NSH,2), valid_means(NSH,2)
+        real                  :: pspec_ave(NSH)
+        logical               :: active(NP)
+        integer               :: eo(NP), nactive(2), i, k, ipart, fromp, top, first_row, half, status, part_nimgs, nimgs, nvalid
+        integer(int64)        :: counts(2), ninvalid
+        character(len=STDLEN) :: msg
         write(*,'(A)') 'test_pspec_sums'
         do i = 1, NP
             eo(i)     = mod(i,2)
@@ -167,14 +167,14 @@ contains
     !! number of shells, when its image count lies outside its particle range, when its header claims a huge
     !! shell count, and when it is longer than its header says
     subroutine check_refused_sums( fname, nsh )
-        character(len=*), intent(in) :: fname
-        integer,          intent(in) :: nsh
-        integer,      parameter   :: NSHELL_POS = 25 !< after the magic (16 bytes), fromp and top
-        integer,      parameter   :: NIMGS_POS  = 29 !< after nshell
-        real(real64), allocatable :: sums(:,:)
-        integer(int64)            :: fsize
-        integer                   :: funit, fromp, top, nimgs, nimgs_on_disk, status
-        character(len=STDLEN)     :: msg
+        character(len=*), intent(in)  :: fname
+        integer,          intent(in)  :: nsh
+        integer,          parameter   :: NSHELL_POS = 25 !< after the magic (16 bytes), fromp and top
+        integer,          parameter   :: NIMGS_POS  = 29 !< after nshell
+        real(real64),     allocatable :: sums(:,:)
+        integer(int64)        :: fsize
+        integer               :: funit, fromp, top, nimgs, nimgs_on_disk, status
+        character(len=STDLEN) :: msg
         call read_pspec_part_sums(fname, nsh+1, fromp, top, nimgs, sums, status, msg)
         call assert_true(status /= 0 .and. .not. allocated(sums), 'sums over another number of shells are refused')
         open(newunit=funit, file=fname, access='stream', form='unformatted', status='old', action='readwrite')
@@ -382,8 +382,8 @@ contains
     !! directory, so the entry must find none there and rebuild
     subroutine test_new_exec_dir( spproj )
         type(sp_project), intent(inout) :: spproj
-        character(len=*), parameter :: EXEC_DIR = 'tmp_sigma2_bootstrap_tester_exec'
-        type(string)                :: prev_dir
+        character(len=*), parameter     :: EXEC_DIR = 'tmp_sigma2_bootstrap_tester_exec'
+        type(string) :: prev_dir
         call make_project(spproj)
         call write_store(spproj, .false.)
         call simple_getcwd(prev_dir)

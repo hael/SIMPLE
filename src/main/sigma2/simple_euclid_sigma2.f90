@@ -82,11 +82,11 @@ contains
 
     !> Polar pass: the noise table is shared with the polar calculator.
     subroutine new_pftc( self, params, pftc, binfname, box )
-        class(euclid_sigma2),         target, intent(inout) :: self
-        class(parameters),            target, intent(in)    :: params
-        class(polarft_calc),          intent(inout)         :: pftc
-        class(string),                intent(in)            :: binfname
-        integer,                      intent(in)            :: box
+        class(euclid_sigma2), target, intent(inout) :: self
+        class(parameters),    target, intent(in)    :: params
+        class(polarft_calc),  intent(inout)         :: pftc
+        class(string),        intent(in)            :: binfname
+        integer,              intent(in)            :: box
         call self%new_cart(params, binfname, box)
         call pftc%assign_sigma2_noise(self%sigma2_noise, self%spectra_gen)
     end subroutine new_pftc
@@ -94,10 +94,10 @@ contains
     !> The two global spectra of a pass: a Cartesian pass, which constructs no polar calculator,
     !! uses them alone; the polar constructor shares them with the calculator.
     subroutine new_cart( self, params, binfname, box )
-        class(euclid_sigma2),         target, intent(inout) :: self
-        class(parameters),            target, intent(in)    :: params
-        class(string),                intent(in)            :: binfname
-        integer,                      intent(in)            :: box
+        class(euclid_sigma2), target, intent(inout) :: self
+        class(parameters),    target, intent(in)    :: params
+        class(string),        intent(in)            :: binfname
+        integer,              intent(in)            :: box
 
         call self%kill
         self%p_ptr => params
@@ -144,11 +144,11 @@ contains
     !! the residual of its current pose rather than the committed generation's.
     subroutine read_pending_range( self )
         class(euclid_sigma2), intent(inout) :: self
-        type(string)              :: range_path
+        type(string) :: range_path
         real(real32), allocatable :: spectra(:,:)
-        integer(int64)            :: next_gen, generation, layout_digest
-        integer                   :: first_row, last_row, kfrom, kto, status
-        character(len=STDLEN)     :: message
+        integer(int64)        :: next_gen, generation, layout_digest
+        integer               :: first_row, last_row, kfrom, kto, status
+        character(len=STDLEN) :: message
         if( .not. allocated(self%sigma2_part) ) THROW_HARD('particle sigma2 storage is not allocated')
         call sigma2_state_next_generation(self%binfname%to_char(), next_gen, status, message)
         if( status /= 0 ) THROW_HARD(trim(message))
@@ -168,9 +168,9 @@ contains
     !> The two global spectra of the committed state, one per half
     subroutine read_global( self )
         class(euclid_sigma2), intent(inout) :: self
-        real(real32), allocatable :: spectra(:,:)
-        integer                   :: status
-        character(len=STDLEN)     :: message
+        real(real32),         allocatable   :: spectra(:,:)
+        integer               :: status
+        character(len=STDLEN) :: message
         if( .not.associated(self%p_ptr) )then
             THROW_HARD('euclid_sigma2: params pointer is not set')
         endif
@@ -186,9 +186,9 @@ contains
 
     !> Attach the scoring spectra of weight (form_scoring_sigma2) to the polar calculator.
     subroutine anneal_for_scoring( self, pftc, weight )
-        class(euclid_sigma2),         target, intent(inout) :: self
-        class(polarft_calc),          intent(inout)         :: pftc
-        real,                         intent(in)            :: weight
+        class(euclid_sigma2), target, intent(inout) :: self
+        class(polarft_calc),  intent(inout)         :: pftc
+        real,                 intent(in)            :: weight
         call self%form_scoring_sigma2(weight)
         self%spectra_gen = self%spectra_gen + 1_int64
         if( allocated(self%sigma2_scoring) )then
@@ -205,9 +205,9 @@ contains
         use simple_sigma2_anchor, only: read_sigma2_anchor, blend_sigma2, sigma2_flat_ceiling
         class(euclid_sigma2), intent(inout) :: self
         real,                 intent(in)    :: weight
-        real(real32), allocatable :: spectra(:,:), flat(:,:)
-        integer                   :: status, band(2)
-        character(len=STDLEN)     :: message
+        real(real32),         allocatable   :: spectra(:,:), flat(:,:)
+        integer               :: status, band(2)
+        character(len=STDLEN) :: message
         if( .not. associated(self%p_ptr) ) THROW_HARD('sigma2 scoring needs an initialized noise model')
         if( .not. ieee_is_finite(weight) ) THROW_HARD('sigma2 scoring weight must be finite')
         if( weight < -1. .or. weight > 1. ) THROW_HARD('sigma2 scoring weight must be in [-1,1]')
@@ -265,12 +265,12 @@ contains
     !! reference at the evaluated rotation (shift_ptcl2ref)
     subroutine calc_sigma2_pftc( self, pftc, iptcl, o, refkind, eulspace )
         use simple_ori_utils, only: euler_about_cell
-        class(euclid_sigma2),  intent(inout)        :: self
-        class(polarft_calc),   intent(inout)        :: pftc
-        integer,               intent(in)           :: iptcl
-        class(ori),            intent(in)           :: o
-        character(len=*),      intent(in)           :: refkind ! 'proj' or 'class'
-        class(oris),           optional, intent(in) :: eulspace
+        class(euclid_sigma2), intent(inout)        :: self
+        class(polarft_calc),  intent(inout)        :: pftc
+        integer,              intent(in)           :: iptcl
+        class(ori),           intent(in)           :: o
+        character(len=*),     intent(in)           :: refkind ! 'proj' or 'class'
+        class(oris),          optional, intent(in) :: eulspace
         integer :: iref, irot, kfromto(2)
         real    :: shvec(2), euls(3)
         if( .not.associated(self%p_ptr) )then
@@ -320,7 +320,7 @@ contains
         integer,              intent(in)    :: islot, iptcl, state
         logical,              intent(in)    :: iseven
         real(dp),             intent(in)    :: rotmat(3,3), shift(2)
-        real, allocatable :: sigma_contrib(:)
+        real,                 allocatable   :: sigma_contrib(:)
         if( .not.associated(self%p_ptr) )then
             THROW_HARD('euclid_sigma2: params pointer is not set')
         endif
@@ -340,7 +340,7 @@ contains
         class(cartft_calc),   intent(in)    :: cftc
         integer,              intent(in)    :: islot, iptcl
         real(dp),             intent(in)    :: shell_residual(:)
-        real, allocatable :: sigma_contrib(:)
+        real,                 allocatable   :: sigma_contrib(:)
         if( .not.associated(self%p_ptr) )then
             THROW_HARD('euclid_sigma2: params pointer is not set')
         endif
@@ -354,9 +354,9 @@ contains
 
     !> The particle's sigma2 contribution of this part over the pass's band (as calc_sigma2 stored it).
     function get_sigma2_part( self, iptcl ) result( sigma2 )
-        class(euclid_sigma2), intent(in) :: self
-        integer,              intent(in) :: iptcl
-        real, allocatable :: sigma2(:)
+        class(euclid_sigma2), intent(in)  :: self
+        integer,              intent(in)  :: iptcl
+        real,                 allocatable :: sigma2(:)
         if( .not. allocated(self%sigma2_part) ) THROW_HARD('particle sigma2 storage is not allocated')
         if( iptcl < lbound(self%sigma2_part,2) .or. iptcl > ubound(self%sigma2_part,2) ) &
             &THROW_HARD('particle index is outside sigma2 storage')

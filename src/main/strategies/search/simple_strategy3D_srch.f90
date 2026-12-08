@@ -128,10 +128,10 @@ end type strategy3D_srch
 contains
 
     subroutine new( self, params, spec, build )
-        class(strategy3D_srch),    intent(inout)      :: self
-        class(parameters),         target, intent(in) :: params
-        class(strategy3D_spec),    intent(in)         :: spec
-        class(builder),            target, intent(in) :: build
+        class(strategy3D_srch), intent(inout)      :: self
+        class(parameters),      target, intent(in) :: params
+        class(strategy3D_spec), intent(in)         :: spec
+        class(builder),         target, intent(in) :: build
         real :: lims(2,2), lims_init(2,2), joint_lims(3,2), view_lims(5,2)
         ! set pointers
         self%p_ptr         => params
@@ -249,8 +249,8 @@ contains
 
     subroutine prep4srch( self )
         class(strategy3D_srch), intent(inout) :: self
-        real      :: corrs(self%nrots), corr, euls_prev(3)
-        integer   :: ipeak, iref_sub, iref_sub_rand, prev_proj_sub
+        real    :: corrs(self%nrots), corr, euls_prev(3)
+        integer :: ipeak, iref_sub, iref_sub_rand, prev_proj_sub
         ! previous parameters
         call self%b_ptr%spproj_field%get_ori(self%iptcl, self%o_prev)         ! previous ori
         self%prev_state = self%o_prev%get_state()                             ! state index
@@ -329,9 +329,9 @@ contains
     end subroutine inpl_srch_first
 
     subroutine inpl_srch( self, ref, irot_in )
-        class(strategy3D_srch), intent(inout)                :: self
-        integer,                optional,      intent(in)    :: ref
-        integer,                optional,      intent(inout) :: irot_in
+        class(strategy3D_srch), intent(inout)           :: self
+        integer,                optional, intent(in)    :: ref
+        integer,                optional, intent(inout) :: irot_in
         real    :: cxy(3)
         integer :: iref, irot, loc(1)
         if( .not. self%doshift ) return
@@ -399,14 +399,14 @@ contains
     !! across states: the reference ref alone when given, else every scored reference, npeaks refined. A refined
     !! pose that beat its reference's stored-shift score replaces the reference's entry
     subroutine map_srch( self, npeaks, ref )
-        class(strategy3D_srch), intent(inout)             :: self
-        integer,                intent(in)                :: npeaks
-        integer,                optional,      intent(in) :: ref
-        integer, allocatable :: refs(:)
-        real,    allocatable :: corrs0(:)
-        real                 :: corr, sh(2), sdev
-        integer              :: i, iref, irot_m
-        logical              :: found, valid
+        class(strategy3D_srch), intent(inout)        :: self
+        integer,                intent(in)           :: npeaks
+        integer,                optional, intent(in) :: ref
+        integer,                allocatable          :: refs(:)
+        real,                   allocatable          :: corrs0(:)
+        real    :: corr, sh(2), sdev
+        integer :: i, iref, irot_m
+        logical :: found, valid
         if( present(ref) )then
             refs   = [ref]
             corrs0 = [s3D%proj_space_corrs(ref,self%ithr)]
@@ -438,10 +438,10 @@ contains
     end subroutine record_shift
 
     subroutine store_solution( self, ref, inpl_ind, corr, sh )
-        class(strategy3D_srch), intent(inout)          :: self
-        integer,                intent(in)             :: ref, inpl_ind
-        real,                   intent(in)             :: corr
-        real,                   optional,   intent(in) :: sh(2)
+        class(strategy3D_srch), intent(inout)        :: self
+        integer,                intent(in)           :: ref, inpl_ind
+        real,                   intent(in)           :: corr
+        real,                   optional, intent(in) :: sh(2)
         if( s3D%proj_space_corrs(ref, self%ithr) <= -huge(1.0)/2.0 )then
             self%nsolns = self%nsolns + 1
         elseif( corr <= s3D%proj_space_corrs(ref, self%ithr) )then
@@ -582,14 +582,14 @@ contains
     !! the view when the committed pose takes it (cont_view: the extras' basins, section 6 of polar_continuous_view.md),
     !! the solve returned in vs; the particle's route status stays the committed pose's
     subroutine refine_extra_pose_continuously( self, ref, inpl, corr, sh, inpl_coord, inpl_valid, vs, seed_coord )
-        class(strategy3D_srch), intent(inout)               :: self
-        integer,                intent(in)                  :: ref
-        integer,                intent(inout)               :: inpl
-        real,                   intent(inout)               :: corr, sh(2)
-        real,                   intent(out)                 :: inpl_coord
-        logical,                intent(out)                 :: inpl_valid
-        type(view_solve),       intent(out)                 :: vs
-        real,                   optional,        intent(in) :: seed_coord
+        class(strategy3D_srch), intent(inout)        :: self
+        integer,                intent(in)           :: ref
+        integer,                intent(inout)        :: inpl
+        real,                   intent(inout)        :: corr, sh(2)
+        real,                   intent(out)          :: inpl_coord
+        logical,                intent(out)          :: inpl_valid
+        type(view_solve),       intent(out)          :: vs
+        real,                   optional, intent(in) :: seed_coord
         call self%refine_assignment_continuously_impl(ref, inpl, corr, sh, inpl_coord, inpl_valid, self%view_active, vs, seed_coord)
     end subroutine refine_extra_pose_continuously
 
@@ -598,15 +598,15 @@ contains
     !! on the B-spline sections of build%pcont, returned in vs: a valid view solve's point (the seed when it did not
     !! improve) gives the sigma2 residual on its own section, an improving one the pose (view_pose, commit_view)
     subroutine refine_assignment_continuously_impl( self, ref, inpl, corr, sh, inpl_coord, inpl_valid, l_view, vs, seed_coord )
-        class(strategy3D_srch), intent(inout)               :: self
-        integer,                intent(in)                  :: ref
-        integer,                intent(inout)               :: inpl
-        real,                   intent(inout)               :: corr, sh(2)
-        real,                   intent(out)                 :: inpl_coord
-        logical,                intent(out)                 :: inpl_valid
-        logical,                intent(in)                  :: l_view
-        type(view_solve),       intent(out)                 :: vs
-        real,                   optional,        intent(in) :: seed_coord
+        class(strategy3D_srch), intent(inout)        :: self
+        integer,                intent(in)           :: ref
+        integer,                intent(inout)        :: inpl
+        real,                   intent(inout)        :: corr, sh(2)
+        real,                   intent(out)          :: inpl_coord
+        logical,                intent(out)          :: inpl_valid
+        logical,                intent(in)           :: l_view
+        type(view_solve),       intent(out)          :: vs
+        real,                   optional, intent(in) :: seed_coord
         real     :: cxy(3), lims(5,2), xy_ref(2), rbox, rdisk, seed_angle
         real(dp) :: rotind_frac, xsol(5)
         integer  :: refined_inpl, iproj, state

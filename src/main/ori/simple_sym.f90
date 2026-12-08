@@ -92,15 +92,15 @@ contains
 
     !>  \brief  is a constructor
     function constructor( pgrp ) result( self )
-        character(len=*), intent(in)  :: pgrp        !< sym group string
-        type(sym)                     :: self
+        character(len=*), intent(in) :: pgrp !< sym group string
+        type(sym) :: self
         call self%new(pgrp)
     end function constructor
 
     !>  \brief  is a constructor
     subroutine new( self, pgrp )
-        class(sym),        intent(inout) :: self
-        character(len=*),  intent(in)    :: pgrp         !< sym group string
+        class(sym),       intent(inout) :: self
+        character(len=*), intent(in)    :: pgrp !< sym group string
         call self%kill
         self%c_or_d = .false.
         self%n      = 1
@@ -192,7 +192,7 @@ contains
     !>  \brief  returns the search range for the point-group
     function get_eullims( self ) result( eullims )
         class(sym), intent(in) :: self !< this instance
-        real                   :: eullims(3,2) !< 3-axis search range
+        real :: eullims(3,2) !< 3-axis search range
         eullims = self%eullims
     end function get_eullims
 
@@ -205,20 +205,20 @@ contains
     !>  \brief  is a getter
     pure function get_pgrp( self ) result( pgrp_str )
         class(sym), intent(in) :: self !< this instance
-        character(len=3) :: pgrp_str  !< sym group string
+        character(len=3) :: pgrp_str !< sym group string
         pgrp_str = self%pgrp
     end function get_pgrp
 
     !>  \brief  is a getter
     function get_nsubgrp( self )result( n )
         class(sym) :: self
-        integer    :: n   !< size of sym groups
+        integer    :: n !< size of sym groups
         n = size(self%subgrps)
     end function get_nsubgrp
 
     !>  \brief  is a getter
     function get_subgrp( self, i )result( symobj )
-        class(sym),intent(in) :: self
+        class(sym), intent(in) :: self
         type(sym) :: symobj
         integer   :: i, n
         n = size(self%subgrps)
@@ -247,9 +247,9 @@ contains
 
     !>  \brief  is a getter
     function get_subgrp_descr( self, i )result( str_descr )
-        class(sym),intent(in) :: self
-        character(len=3)      :: str_descr
-        integer               :: i, n
+        class(sym), intent(in) :: self
+        character(len=3) :: str_descr
+        integer          :: i, n
         n = size(self%subgrps)
         if( (i>n).or.(i<1) )then
             write(logfhandle,*)'Index out of bonds on simple_sym; get_subgrp_descr'
@@ -259,9 +259,9 @@ contains
     end function get_subgrp_descr
 
     function get_all_subgrps_descr( self )result( str_descr )
-        class(sym),intent(in) :: self
+        class(sym),       intent(in)  :: self
         character(len=:), allocatable :: str_descr, str_tmp
-        integer                       :: i, n
+        integer :: i, n
         n = size(self%subgrps)
         allocate(str_descr, source=trim(self%subgrps(1)))
         if( n == 1 ) return
@@ -300,7 +300,7 @@ contains
         class(ori), intent(in)    :: e_in  !< orientation object
         integer,    intent(in)    :: symop !< index of sym operation
         type(ori),  intent(inout) :: e_sym
-        type(ori)                 :: e_symop, e_tmp
+        type(ori) :: e_symop, e_tmp
         e_sym = e_in ! transfer of parameters
         call self%e_sym%get_ori(symop, e_symop)
         call e_symop%compose(e_in, e_tmp)
@@ -325,8 +325,8 @@ contains
         class(sym),  intent(inout) :: self
         class(oris), intent(inout) :: e_in  !< orientations object
         integer,     intent(in)    :: symop !< index of sym operation
-        type(ori)                 :: o, o2
-        integer                   :: i
+        type(ori) :: o, o2
+        integer   :: i
         do i=1,e_in%get_noris()
             call e_in%get_ori(i, o)
             call self%apply(o, symop, o2)
@@ -359,7 +359,7 @@ contains
     !>  \brief  rotates orientations to the asymmetric unit
     subroutine rotall_to_asym( self, osyms )
         class(sym),  intent(in)    :: self
-        class(oris), intent(inout) :: osyms     !< orientations
+        class(oris), intent(inout) :: osyms !< orientations
         type(ori) :: o
         integer   :: i
         do i = 1, osyms%get_noris()
@@ -464,12 +464,12 @@ contains
         class(sym),  intent(inout) :: self
         class(oris), intent(inout) :: os_ref, os_asym
         real,        intent(out)   :: distmat(:,:)
-        real, parameter   :: TIETOL = 1.e-4 ! radians, as in sym_dists
-        real, parameter   :: u(2)   = [0., 1.]
-        real, allocatable :: nrm_asym(:,:,:), x_asym(:,:,:), nrm_ref(:,:), x_ref(:,:)
-        type(ori)         :: o, osym
-        real              :: mat(2,2), euldist, inplrotdist, dist, inpldist
-        integer           :: nref, nasym, i, j, isym
+        real,        parameter     :: TIETOL = 1.e-4 ! radians, as in sym_dists
+        real,        parameter     :: u(2)   = [0., 1.]
+        real,        allocatable   :: nrm_asym(:,:,:), x_asym(:,:,:), nrm_ref(:,:), x_ref(:,:)
+        type(ori) :: o, osym
+        real      :: mat(2,2), euldist, inplrotdist, dist, inpldist
+        integer   :: nref, nasym, i, j, isym
         nref  = os_ref%get_noris()
         nasym = os_asym%get_noris()
         if( size(distmat,1) /= nref .or. size(distmat,2) /= nasym )then
@@ -548,9 +548,9 @@ contains
 
     !>  \brief  whether or not an orientation falls within the asymetric unit excluding mirror
     logical function within_asymunit( self, o, incl_mirr )
-        class(sym),        intent(in)           :: self
-        class(ori),        intent(in)           :: o !< symmetry orientation
-        logical,           optional, intent(in) :: incl_mirr
+        class(sym), intent(in)           :: self
+        class(ori), intent(in)           :: o !< symmetry orientation
+        logical,    optional, intent(in) :: incl_mirr
         real    :: e1, e2
         logical :: incl_mirr_here
         within_asymunit = .false.
@@ -619,11 +619,11 @@ contains
 
     !>  apply symmetry orientations with shift
     subroutine apply_sym_with_shift( self, os, symaxis_ori, shvec, state )
-        class(sym),        intent(inout)        :: self
-        class(oris),       intent(inout)        :: os          !< output orientations
-        class(ori),        intent(in)           :: symaxis_ori !< input orientations
-        real,              intent(in)           :: shvec(3)    !< shift vector
-        integer,           optional, intent(in) :: state       !< current state
+        class(sym),  intent(inout)        :: self
+        class(oris), intent(inout)        :: os          !< output orientations
+        class(ori),  intent(in)           :: symaxis_ori !< input orientations
+        real,        intent(in)           :: shvec(3)    !< shift vector
+        integer,     optional, intent(in) :: state       !< current state
         type(ori) :: o
         integer   :: i, s
         if( present(state) )then
@@ -753,12 +753,12 @@ contains
 
     !>  \brief  is for retrieving nearest symmetry neighbours in an assymetric set of projection directions
     subroutine nearest_sym_neighbors( self, asym_os, nnmat )
-        class(sym),           intent(inout)              :: self
-        type(oris),           intent(inout)              :: asym_os    !< C1 projection directions
-        integer,              allocatable, intent(inout) :: nnmat(:,:) !< nearest-neighbour matrix
-        real,    allocatable :: dists(:)
-        type(ori)            :: oasym, osym, oj
-        integer              :: i, j, n_os, isym, loc(1), nsym
+        class(sym), intent(inout)              :: self
+        type(oris), intent(inout)              :: asym_os    !< C1 projection directions
+        integer,    allocatable, intent(inout) :: nnmat(:,:) !< nearest-neighbour matrix
+        real,       allocatable                :: dists(:)
+        type(ori) :: oasym, osym, oj
+        integer   :: i, j, n_os, isym, loc(1), nsym
         if( trim(self%pgrp).eq.'c1' )then
             call asym_os%nearest_proj_neighbors(1, nnmat)
         else
@@ -815,9 +815,9 @@ contains
     subroutine build_refspiral( self, os )
         class(sym), intent(in)    :: self
         type(oris), intent(inout) :: os
-        type(oris)           :: tmp, os_nomirr
-        real                 :: euls(3)
-        integer              :: cnt, i, n, nprojs, lim, nos, nos_nomirr
+        type(oris) :: tmp, os_nomirr
+        real       :: euls(3)
+        integer    :: cnt, i, n, nprojs, lim, nos, nos_nomirr
         logical, allocatable :: avail(:)
         nos = os%get_noris()
         if(is_odd(nos))THROW_HARD('odd number of projections directions not supported; build_refspiral')
@@ -939,27 +939,27 @@ contains
     end subroutine rnd_euler_full
 
     subroutine rnd_euler_near( self, o_prev, athres, osym )
-        class(sym),     intent(inout) :: self
-        class(ori),     intent(in)    :: o_prev
-        real,           intent(in)    :: athres
-        class(ori),     intent(inout) :: osym
+        class(sym), intent(inout) :: self
+        class(ori), intent(in)    :: o_prev
+        real,       intent(in)    :: athres
+        class(ori), intent(inout) :: osym
         call osym%rnd_euler(o_prev, athres, self%eullims)
     end subroutine rnd_euler_near
 
     subroutine rnd_euler_near_projinpl( self, o_prev, athres_proj, athres_inpl, osym )
-        class(sym),     intent(inout) :: self
-        class(ori),     intent(in)    :: o_prev
-        real,           intent(in)    :: athres_proj, athres_inpl
-        class(ori),     intent(inout) :: osym
+        class(sym), intent(inout) :: self
+        class(ori), intent(in)    :: o_prev
+        real,       intent(in)    :: athres_proj, athres_inpl
+        class(ori), intent(inout) :: osym
         call osym%rnd_euler(o_prev, athres_proj, athres_inpl, self%eullims)
     end subroutine rnd_euler_near_projinpl
 
     !>  \brief  SPIDER code for making c and d symmetries
     subroutine make_c_and_d( self )
         class(sym), intent(inout) :: self
-        double precision                 :: delta, degree
+        double precision :: delta, degree
         double precision, dimension(3,3) :: a,b,g
-        integer                          :: i,j,cnt
+        integer :: i,j,cnt
         delta = 360.d0/dble(self%ncsym)
         cnt = 0
         do i=0,1
@@ -1062,10 +1062,10 @@ contains
     !>  \brief Sets the array of subgroups (character identifier) including itself
     subroutine set_subgrps( self )
         class(sym), intent(inout) :: self
-        real                      :: symorders(self%n)
-        integer                   :: i, cnt, inds(self%n)
-        character(len=1)          :: pgrp
-        character(len=3)          :: pgrps(self%n)
+        real             :: symorders(self%n)
+        integer          :: i, cnt, inds(self%n)
+        character(len=1) :: pgrp
+        character(len=3) :: pgrps(self%n)
         pgrp = self%pgrp(1:1)
         cnt  = 0
         if( pgrp.eq.'c' .or. pgrp.eq.'d' )then
@@ -1150,9 +1150,9 @@ contains
 
             !> get even symmetry
             subroutine getevensym( cstr, o )
-                integer,          intent(in) :: o     !< order
-                character(len=1), intent(in) :: cstr  !< sym type
-                integer          :: i
+                integer,          intent(in) :: o    !< order
+                character(len=1), intent(in) :: cstr !< sym type
+                integer :: i
                 do i=2,o
                     if( (mod(o,i) .eq. 0) )then
                         cnt = cnt + 1
@@ -1168,10 +1168,10 @@ contains
 
             !> format symmetry string, symmetry type, one char options  c, d, t or i
             function fmtsymstr( symtype, iord ) result( ostr )
-                character(len=1), intent(in)  :: symtype
-                integer,          intent(in)  :: iord    !< order
-                character(len=2)              :: ord     !< temp
-                character(len=3)              :: ostr    !< formatted output
+                character(len=1), intent(in) :: symtype
+                integer,          intent(in) :: iord !< order
+                character(len=2) :: ord  !< temp
+                character(len=3) :: ostr !< formatted output
                 write(ord,'(I2)') iord
                 write(ostr,'(A1,A2)') symtype, adjustl(ord)
             end function fmtsymstr
@@ -1191,10 +1191,10 @@ contains
     !!          rotation ccw looking towards 0 from +axis accepts 2 arguments,
     !!          0=x or 1=z (first reg.)and rot angle in deg.(second reg.)
     function matcreate( inxorz, indegr ) result( newmat )
-        integer,          intent(in) :: inxorz  !< input axis
-        double precision, intent(in) :: indegr  !< input rotation angle
-        double precision             :: newmat(3,3) !< output rot. matrix
-        double precision             :: inrad
+        integer,          intent(in) :: inxorz !< input axis
+        double precision, intent(in) :: indegr !< input rotation angle
+        double precision :: newmat(3,3) !< output rot. matrix
+        double precision :: inrad
         ! create blank rotation matrix
         newmat = 0.d0
         ! change input of degrees to radians for fortran

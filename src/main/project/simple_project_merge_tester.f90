@@ -26,14 +26,14 @@ contains
     end subroutine run_all_project_merge_tests
 
     subroutine test_merge_pruned_stack_indexing_heterogeneous_ctf()
-        type(sp_project)          :: proj1, proj2, merged, reread
+        type(sp_project) :: proj1, proj2, merged, reread
         type(string), allocatable :: project_files(:)
-        type(string)              :: projfile1, projfile2, merged_file
-        integer,      parameter   :: NPTCLS1           = 3, NPTCLS2 = 2, NCLS = 2
-        integer,      parameter   :: NPTCLS_STK1       = 6, NPTCLS_STK2 = 4
-        integer,      parameter   :: INDSTKS1(NPTCLS1) = [1, 4, 6]
-        integer,      parameter   :: INDSTKS2(NPTCLS2) = [4, 2]
-        integer                   :: i, stkind, ind_in_stk
+        type(string) :: projfile1, projfile2, merged_file
+        integer, parameter :: NPTCLS1           = 3, NPTCLS2 = 2, NCLS = 2
+        integer, parameter :: NPTCLS_STK1       = 6, NPTCLS_STK2 = 4
+        integer, parameter :: INDSTKS1(NPTCLS1) = [1, 4, 6]
+        integer, parameter :: INDSTKS2(NPTCLS2) = [4, 2]
+        integer :: i, stkind, ind_in_stk
         write(*,'(A)') 'test_merge_pruned_stack_indexing_heterogeneous_ctf'
         projfile1   = 'merge_project_src1.simple'
         projfile2   = 'merge_project_src2.simple'
@@ -122,12 +122,12 @@ contains
         ! row, so fix_projfile can prove the physical indices: nptcls_stk comes from
         ! the header and indstk from the project rows.
         use simple_image, only: image
-        type(sp_project)   :: proj, fixed
-        type(image)        :: img
-        type(string)       :: projfile, fixed_file, stkfile, staged_file
+        type(sp_project) :: proj, fixed
+        type(image)      :: img
+        type(string)     :: projfile, fixed_file, stkfile, staged_file
         integer, parameter :: NPTCLS                 = 3, NCLS = 2
         integer, parameter :: LEGACY_INDSTKS(NPTCLS) = [99, 0, 3]
-        integer            :: i, stkind, ind_in_stk
+        integer :: i, stkind, ind_in_stk
         write(*,'(A)') 'test_fix_projfile_repairs_unpruned_legacy_stack'
         projfile   = 'fix_project_src.simple'
         fixed_file = 'fix_project_src_fixed.simple'
@@ -183,11 +183,11 @@ contains
         ! row. fix_projfile must replace it by the owning stack before deriving
         ! indstk, so that both segments agree and both map.
         use simple_image, only: image
-        type(sp_project)   :: proj, fixed
-        type(image)        :: img
-        type(string)       :: projfile, fixed_file, staged_file, stkfiles(2)
+        type(sp_project) :: proj, fixed
+        type(image)      :: img
+        type(string)     :: projfile, fixed_file, staged_file, stkfiles(2)
         integer, parameter :: NSTK = 2, NPER = 2, NPTCLS = NSTK*NPER
-        integer            :: i, istk, stkind, ind_in_stk, nerrors
+        integer :: i, istk, stkind, ind_in_stk, nerrors
         write(*,'(A)') 'test_fix_projfile_repairs_wrong_segment_stkind'
         projfile    = 'fix_project_two_stacks.simple'
         fixed_file  = 'fix_project_two_stacks_fixed.simple'

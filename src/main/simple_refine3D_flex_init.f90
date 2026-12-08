@@ -45,13 +45,13 @@ contains
         use simple_syslib,              only: file_exists, simple_abspath
         use simple_defs,                only: logfhandle
         use simple_error,               only: simple_exception
-        type(refine3D_flex_init_policy), intent(in)           :: policy
-        character(len=*),                intent(in)           :: label
-        class(parameters),               intent(in)           :: params
-        class(cmdline),                  intent(in)           :: cline
-        integer,                         intent(in)           :: nstates
-        type(string), allocatable,       intent(out)          :: state_vols(:)
-        class(string),                   optional, intent(in) :: flex_mean
+        type(refine3D_flex_init_policy), intent(in)               :: policy
+        character(len=*),                intent(in)               :: label
+        class(parameters),               intent(in)               :: params
+        class(cmdline),                  intent(in)               :: cline
+        integer,                         intent(in)               :: nstates
+        type(string),                    allocatable, intent(out) :: state_vols(:)
+        class(string),                   optional, intent(in)     :: flex_mean
         type(commander_flex_pca) :: xflex
         type(cmdline)            :: cline_flex
         type(sp_project)         :: flex_proj

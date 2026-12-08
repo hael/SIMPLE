@@ -110,10 +110,10 @@ contains
 
     !> the refusal ends by naming particle iptcl
     logical function names_particle( msg, iptcl ) result( l_names )
-        character(len=*), intent(in) :: msg
-        integer,          intent(in) :: iptcl
+        character(len=*), intent(in)  :: msg
+        integer,          intent(in)  :: iptcl
         character(len=:), allocatable :: tail
-        integer                       :: n
+        integer :: n
         tail    = '; first offending particle: '//int2str(iptcl)
         n       = len_trim(msg)
         l_names = .false.
@@ -284,9 +284,9 @@ contains
         type(sp_project)       :: cur, frozen
         type(project_superset) :: superset
         character(len=STDLEN)  :: msg
-        logical, allocatable   :: l_frz(:), l_coh(:), l_ret(:)
-        integer, allocatable   :: carried(:)
-        integer                :: status
+        logical, allocatable :: l_frz(:), l_coh(:), l_ret(:)
+        integer, allocatable :: carried(:)
+        integer :: status
         write(*,'(A)') 'test_carried_membership'
         call make_current(cur)
         call make_frozen(cur, frozen, 1)

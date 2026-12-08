@@ -87,11 +87,11 @@ contains
 
     subroutine set_cline_refine2D_stage( cline_refine2D, cline, params, stage_parms, maxits, istage )
         use simple_cmdline, only: cmdline
-        class(cmdline),              intent(inout) :: cline_refine2D
-        class(cmdline),              intent(in)    :: cline
-        class(parameters),           intent(in)    :: params
-        type(stage_params),          intent(in)    :: stage_parms(:)
-        integer,                     intent(in)    :: maxits, istage
+        class(cmdline),     intent(inout) :: cline_refine2D
+        class(cmdline),     intent(in)    :: cline
+        class(parameters),  intent(in)    :: params
+        type(stage_params), intent(in)    :: stage_parms(:)
+        integer,            intent(in)    :: maxits, istage
         type(refine2D_stage_cfg) :: cfg
         real                     :: first, last
         call build_refine2D_stage_cfg( cfg, cline_refine2D, cline, params, stage_parms, maxits, istage )
@@ -106,8 +106,8 @@ contains
     !> The scoring-noise log-blend weights: early stages ramp from the white ceiling (-1) to the anchor (0),
     !! then hold it; the penultimate stage ramps 0 to 0.5, the last 0.5 to 1.
     subroutine solve2D_sigma2_stage_weights( nstages, istage, first, last )
-        integer,           intent(in)  :: nstages, istage
-        real,              intent(out) :: first, last
+        integer, intent(in)  :: nstages, istage
+        real,    intent(out) :: first, last
         integer :: nflat
         first = 0.
         last  = 0.
@@ -222,12 +222,12 @@ contains
 
     subroutine build_refine2D_stage_cfg( cfg, cline_refine2D, cline, params, stage_parms, maxits, istage )
         use simple_cmdline, only: cmdline
-        type(refine2D_stage_cfg),  intent(inout) :: cfg
-        class(cmdline),            intent(in)    :: cline_refine2D
-        class(cmdline),            intent(in)    :: cline
-        class(parameters),         intent(in)    :: params
-        type(stage_params),        intent(in)    :: stage_parms(:)
-        integer,                   intent(in)    :: maxits, istage
+        type(refine2D_stage_cfg), intent(inout) :: cfg
+        class(cmdline),           intent(in)    :: cline_refine2D
+        class(cmdline),           intent(in)    :: cline
+        class(parameters),        intent(in)    :: params
+        type(stage_params),       intent(in)    :: stage_parms(:)
+        integer,                  intent(in)    :: maxits, istage
         call set_refine2D_stage_objfun_policy( cfg, params )
         call set_refine2D_stage_iteration_policy( cfg, cline_refine2D )
         call set_refine2D_stage_phase_policy( cfg, istage )
@@ -255,8 +255,8 @@ contains
     end function gold_start_stage
 
     subroutine set_refine2D_stage_objfun_policy( cfg, params )
-        type(refine2D_stage_cfg),  intent(inout) :: cfg
-        class(parameters),         intent(in)    :: params
+        type(refine2D_stage_cfg), intent(inout) :: cfg
+        class(parameters),        intent(in)    :: params
         if( params%cc_objfun == OBJFUN_CC )then
             cfg%objfun = 'cc'
         else
@@ -266,16 +266,16 @@ contains
 
     subroutine set_refine2D_stage_iteration_policy( cfg, cline_refine2D )
         use simple_cmdline, only: cmdline
-        type(refine2D_stage_cfg),  intent(inout) :: cfg
-        class(cmdline),            intent(in)    :: cline_refine2D
+        type(refine2D_stage_cfg), intent(inout) :: cfg
+        class(cmdline),           intent(in)    :: cline_refine2D
         cfg%iter = 0
         if( cline_refine2D%defined('endit') ) cfg%iter = cline_refine2D%get_iarg('endit')
         cfg%iter = cfg%iter + 1
     end subroutine set_refine2D_stage_iteration_policy
 
     subroutine set_refine2D_stage_phase_policy( cfg, istage )
-        type(refine2D_stage_cfg),  intent(inout) :: cfg
-        integer,                   intent(in)    :: istage
+        type(refine2D_stage_cfg), intent(inout) :: cfg
+        integer,                  intent(in)    :: istage
         if(      istage <= PHASES(1) )then
             cfg%iphase = 1
         else if( istage <= PHASES(2) )then
@@ -287,12 +287,12 @@ contains
 
     subroutine set_refine2D_stage_reference_policy( cfg, cline, params, stage_parms, maxits, istage )
         use simple_cmdline, only: cmdline
-        type(refine2D_stage_cfg),  intent(inout) :: cfg
-        class(cmdline),            intent(in)    :: cline
-        class(parameters),         intent(in)    :: params
-        type(stage_params),        intent(in)    :: stage_parms(:)
-        integer,                   intent(in)    :: maxits, istage
-        logical      :: l_gaufreq_input
+        type(refine2D_stage_cfg), intent(inout) :: cfg
+        class(cmdline),           intent(in)    :: cline
+        class(parameters),        intent(in)    :: params
+        type(stage_params),       intent(in)    :: stage_parms(:)
+        integer,                  intent(in)    :: maxits, istage
+        logical :: l_gaufreq_input
         l_gaufreq_input = cline%defined('gaufreq')
         select case(cfg%iphase)
             case(1)
@@ -371,10 +371,10 @@ contains
     end function sample_coverage_nits
 
     subroutine set_refine2D_stage_regular_refs( cfg, params, stage_parms, istage )
-        type(refine2D_stage_cfg),  intent(inout) :: cfg
-        class(parameters),         intent(in)    :: params
-        type(stage_params),        intent(in)    :: stage_parms(:)
-        integer,                   intent(in)    :: istage
+        type(refine2D_stage_cfg), intent(inout) :: cfg
+        class(parameters),        intent(in)    :: params
+        type(stage_params),       intent(in)    :: stage_parms(:)
+        integer,                  intent(in)    :: istage
         cfg%trs      = stage_parms(istage)%trslim
         cfg%center   = trim(params%center)
         cfg%refs     = refine2D_cavgs_fname(cfg%iter-1, params%ext%to_char())
@@ -383,9 +383,9 @@ contains
     end subroutine set_refine2D_stage_regular_refs
 
     subroutine set_refine2D_stage_search_policy( cfg, params, istage, nstages )
-        type(refine2D_stage_cfg),  intent(inout) :: cfg
-        class(parameters),         intent(in)    :: params
-        integer,                   intent(in)    :: istage, nstages
+        type(refine2D_stage_cfg), intent(inout) :: cfg
+        class(parameters),        intent(in)    :: params
+        integer,                  intent(in)    :: istage, nstages
         ! the first stage with shifts runs the dense table under the key: every particle not yet centred takes the disk
         if( solve2D_first_shift_stage(params, istage) )then
             cfg%refine = 'prob'
@@ -404,10 +404,10 @@ contains
     !! of an automatic run's first shift stage, or that estimate, set by the commander); the key goes to every stage
     !! from the first with shifts on (stage 1 is the SNHC window stage, which has no table)
     subroutine set_refine2D_stage_mask_policy( cfg, params, stage_parms, istage )
-        type(refine2D_stage_cfg),  intent(inout) :: cfg
-        class(parameters),         intent(in)    :: params
-        type(stage_params),        intent(in)    :: stage_parms(:)
-        integer,                   intent(in)    :: istage
+        type(refine2D_stage_cfg), intent(inout) :: cfg
+        class(parameters),        intent(in)    :: params
+        type(stage_params),       intent(in)    :: stage_parms(:)
+        integer,                  intent(in)    :: istage
         cfg%mskdiam     = stage_parms(istage)%mskdiam
         cfg%shift_sigma = 0.
         if( params%l_shift_map .and. istage >= FIRST_SHIFT_STAGE .and. stage_parms(istage)%trslim > 0. )&
@@ -415,19 +415,19 @@ contains
     end subroutine set_refine2D_stage_mask_policy
 
     logical function refine2D_stage_requires_full_assignment( cfg, stage_parms, istage ) result( l_required )
-        type(refine2D_stage_cfg),  intent(in) :: cfg
-        type(stage_params),        intent(in) :: stage_parms(:)
-        integer,                   intent(in) :: istage
+        type(refine2D_stage_cfg), intent(in) :: cfg
+        type(stage_params),       intent(in) :: stage_parms(:)
+        integer,                  intent(in) :: istage
         l_required = stage_parms(istage)%l_update_frac .and.&
             &(cfg%iphase == size(PHASES) .or. istage == size(stage_parms))
     end function refine2D_stage_requires_full_assignment
 
     subroutine emit_refine2D_stage_cfg( cline_refine2D, cfg, stage_parms, istage )
         use simple_cmdline, only: cmdline
-        class(cmdline),            intent(inout) :: cline_refine2D
-        type(refine2D_stage_cfg),  intent(in)    :: cfg
-        type(stage_params),        intent(in)    :: stage_parms(:)
-        integer,                   intent(in)    :: istage
+        class(cmdline),           intent(inout) :: cline_refine2D
+        type(refine2D_stage_cfg), intent(in)    :: cfg
+        type(stage_params),       intent(in)    :: stage_parms(:)
+        integer,                  intent(in)    :: istage
         logical :: l_require_full_assignment
         l_require_full_assignment = refine2D_stage_requires_full_assignment(cfg, stage_parms, istage)
         call cline_refine2D%delete('which_iter')
@@ -500,15 +500,15 @@ contains
     !! the median particle's class resolution, which a few overfit or empty classes cannot move). frac_past is the
     !! population fraction in classes past lp. A class with pop < 1 is left out; 0 without a populated class.
     subroutine frc05_ptcl_quantile( res05s, pops, frac, res05_q, lp, frac_past )
-        real,           intent(in)            :: res05s(:) !< FRC=0.5 resolution per class (A)
-        integer,        intent(in)            :: pops(:)   !< population per class
-        real,           intent(in)            :: frac
-        real,           intent(out)           :: res05_q
-        real,           optional, intent(in)  :: lp
-        real,           optional, intent(out) :: frac_past
-        real,    allocatable :: keys(:)
-        integer, allocatable :: order(:)
-        integer              :: ncls, i, ntot, ncum
+        real,    intent(in)            :: res05s(:) !< FRC=0.5 resolution per class (A)
+        integer, intent(in)            :: pops(:)   !< population per class
+        real,    intent(in)            :: frac
+        real,    intent(out)           :: res05_q
+        real,    optional, intent(in)  :: lp
+        real,    optional, intent(out) :: frac_past
+        real,    allocatable           :: keys(:)
+        integer, allocatable           :: order(:)
+        integer :: ncls, i, ntot, ncum
         res05_q = 0.
         if( present(frac_past) ) frac_past = 0.
         ncls = size(res05s)
@@ -536,17 +536,17 @@ contains
     subroutine solve2D_class_frc05_quantile( spproj, frac, res05_q, lp, frac_past )
         use simple_sp_project, only: sp_project
         use simple_class_frcs, only: class_frcs
-        class(sp_project), intent(inout)            :: spproj
-        real,              intent(in)               :: frac
-        real,              intent(out)              :: res05_q
-        real,              optional,    intent(in)  :: lp
-        real,              optional,    intent(out) :: frac_past
-        type(class_frcs)     :: clsfrcs
-        type(string)         :: frcs_fname
+        class(sp_project), intent(inout)         :: spproj
+        real,              intent(in)            :: frac
+        real,              intent(out)           :: res05_q
+        real,              optional, intent(in)  :: lp
+        real,              optional, intent(out) :: frac_past
+        type(class_frcs) :: clsfrcs
+        type(string)     :: frcs_fname
         real,    allocatable :: res05s(:)
         integer, allocatable :: pops(:)
-        integer              :: ncls, icls
-        real                 :: res05, res0143
+        integer :: ncls, icls
+        real    :: res05, res0143
         res05_q = 0.
         if( present(frac_past) ) frac_past = 0.
         ncls = spproj%os_cls2D%get_noris()
@@ -585,11 +585,11 @@ contains
     !! last phase-1 stage's and a phase-2 stage's are dropped.
     logical function solve2D_stage_behind_frc05( stage_parms, istage, start_stage, stop_stage, res05_hist, nhist, &
         &sigma2_anneal ) result( l_behind )
-        type(stage_params), intent(in)            :: stage_parms(:)
-        integer,            intent(in)            :: istage, start_stage, stop_stage
-        real,               intent(in)            :: res05_hist(:) !< the quantile at the ends of the executed stages, in order
-        integer,            intent(in)            :: nhist         !< # stages executed so far
-        logical,            optional,  intent(in) :: sigma2_anneal
+        type(stage_params), intent(in)           :: stage_parms(:)
+        integer,            intent(in)           :: istage, start_stage, stop_stage
+        real,               intent(in)           :: res05_hist(:) !< the quantile at the ends of the executed stages, in order
+        integer,            intent(in)           :: nhist         !< # stages executed so far
+        logical,            optional, intent(in) :: sigma2_anneal
         l_behind = .false.
         if( present(sigma2_anneal) )then
             if( sigma2_anneal .and. istage >= size(stage_parms)-1 ) return
@@ -617,11 +617,11 @@ contains
         real,          intent(in)  :: smpd
         real,          intent(out) :: mskdiam
         type(automask2D_settings) :: settings
-        type(image), allocatable  :: imgs(:)
-        real,        allocatable  :: diams(:), shifts(:,:), pops(:)
-        integer,     allocatable  :: order(:)
-        integer                   :: ldim(3), ncls, icls
-        real                      :: wtot, wcum, diam_q
+        type(image), allocatable :: imgs(:)
+        real,        allocatable :: diams(:), shifts(:,:), pops(:)
+        integer,     allocatable :: order(:)
+        integer :: ldim(3), ncls, icls
+        real    :: wtot, wcum, diam_q
         call find_ldim_nptcls(cavgs, ldim, ncls)
         if( ncls /= cls_field%get_noris() ) THROW_HARD('class averages and class field disagree on the class count; solve2D_mskdiam_estimate')
         settings%amsklp   = AUTOMASK2D_AMSKLP

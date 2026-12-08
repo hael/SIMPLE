@@ -18,12 +18,12 @@ contains
         use simple_gui_communicator, only: gui_communicator
         class(commander_reproject), intent(inout) :: self
         class(cmdline),             intent(inout) :: cline
-        type(parameters)         :: params
-        type(builder)            :: build
-        type(gui_communicator)   :: gui_comm
+        type(parameters)       :: params
+        type(builder)          :: build
+        type(gui_communicator) :: gui_comm
         type(image), allocatable :: imgs(:)
         integer,     allocatable :: states(:), tmp(:)
-        integer                  :: i, s
+        integer :: i, s
         if( .not. cline%defined('mkdir')  ) call cline%set('mkdir',  'no')
         if( .not. cline%defined('outstk') ) call cline%set('outstk', 'reprojs'//STK_EXT)
         if( .not. cline%defined('oritab') )then

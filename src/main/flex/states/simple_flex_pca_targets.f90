@@ -29,15 +29,15 @@ contains
         integer,  parameter   :: NDIFF     = 2     ! non-trivial diffusion coordinates retained
         integer,  parameter   :: NPOW      = 300   ! orthogonal-iteration sweeps
         real(dp), parameter   :: RHO_FLOOR = 0.1d0
-        type(kd_tree)         :: tree
-        type(knn_table)       :: knntab
+        type(kd_tree)   :: tree
+        type(knn_table) :: knntab
         real,     allocatable :: feats(:,:)
         integer,  allocatable :: nodes(:), er(:), ec(:), sel(:), cell(:), ccnt(:)
         real(dp), allocatable :: ev(:), sig(:), qdeg(:), ddeg(:), V(:,:), W(:,:), lam(:)
         real(dp), allocatable :: psi(:,:), rw(:), zbar(:), sdv(:)
-        type(kcenter)         :: kc
-        real(dp)              :: d2, s, nrm, wk1
-        integer               :: nnode, i, j, q, e, nedge, it, m, c, ni
+        type(kcenter) :: kc
+        real(dp)      :: d2, s, nrm, wk1
+        integer       :: nnode, i, j, q, e, nedge, it, m, c, ni
         ok = .false.
         if( nstates < 2 .or. nptcls < 100 ) return
         nnode = min(nptcls, NNODE_MAX)
@@ -181,8 +181,8 @@ contains
         integer,  intent(in)  :: nptcls, ncomp, nstates
         real(dp), intent(in)  :: z(nptcls,ncomp), wcomp(ncomp)
         real(dp), intent(out) :: centroids(ncomp,nstates)
-        integer, parameter   :: MAXIT = 50
-        type(kmeans)         :: km
+        integer,  parameter   :: MAXIT = 50
+        type(kmeans) :: km
         integer, allocatable :: labels(:)
         allocate(labels(nptcls))
         call km%new(z, nstates, wdim=wcomp, maxits=MAXIT)
@@ -200,8 +200,8 @@ contains
         real(dp), allocatable :: zbar(:), pa(:), pb(:), dirv(:), proj(:)
         real,     allocatable :: sproj(:)
         integer,  allocatable :: cnt(:)
-        real(dp)              :: d2, dmax, dnorm, lo, hi, t
-        integer               :: i, q, s, ia, ib, islot
+        real(dp) :: d2, dmax, dnorm, lo, hi, t
+        integer  :: i, q, s, ia, ib, islot
         allocate(zbar(ncomp), pa(ncomp), pb(ncomp), dirv(ncomp), proj(nptcls), &
             &sproj(nptcls), cnt(nstates))
         do q = 1, ncomp
@@ -294,8 +294,8 @@ contains
         real(dp), allocatable :: zbar(:), u(:), cov(:,:), evals(:), evecs(:,:), proj(:), rw(:), zc(:,:), pedge(:)
         real,     allocatable :: sproj(:)
         integer,  allocatable :: cnt(:)
-        real(dp)              :: rmax, d
-        integer               :: i, q, s, ilo, islot, slo, shi, nrot
+        real(dp) :: rmax, d
+        integer  :: i, q, s, ilo, islot, slo, shi, nrot
         allocate(zbar(ncomp), u(ncomp), cov(ncomp,ncomp), evals(ncomp), evecs(ncomp,ncomp), proj(nptcls), &
             &sproj(nptcls), cnt(nstates), rw(ncomp), zc(nptcls,ncomp), pedge(max(1,nstates-1)))
         do q = 1, ncomp
@@ -416,8 +416,8 @@ contains
         real(dp), intent(out) :: rho(ncomp)
         integer,  parameter   :: NSAMPLE = 2000
         real(dp), allocatable :: cfull(:,:), pvar(:)
-        real(dp)              :: zbar, spread, ratio
-        integer               :: i, q, errflg, stride, nused
+        real(dp) :: zbar, spread, ratio
+        integer  :: i, q, errflg, stride, nused
         allocate(cfull(ncomp,ncomp), pvar(ncomp), source=0.d0)
         stride = max(1, nptcls/NSAMPLE)
         nused  = 0

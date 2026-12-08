@@ -54,13 +54,13 @@ contains
 
     !> deterministic atom positions (3-D additive recurrence, no RNG) within rad of the box centre, dmin apart
     subroutine build_atoms( n, rad, dmin, nbox, pos )
-        integer,           intent(in)               :: n, nbox
-        real,              intent(in)               :: rad, dmin
-        real,              allocatable, intent(out) :: pos(:,:)
-        real(dp), parameter :: G = 1.2207440846057595_dp   ! the root of x**4 = x + 1
-        real(dp)            :: a(3), u(3)
-        real                :: p(3), acc(3,n)
-        integer             :: it, na
+        integer,  intent(in)               :: n, nbox
+        real,     intent(in)               :: rad, dmin
+        real,     allocatable, intent(out) :: pos(:,:)
+        real(dp), parameter                :: G = 1.2207440846057595_dp ! the root of x**4 = x + 1
+        real(dp) :: a(3), u(3)
+        real     :: p(3), acc(3,n)
+        integer  :: it, na
         a  = [1._dp/G, 1._dp/G**2, 1._dp/G**3]
         na = 0
         it = 0
@@ -80,11 +80,11 @@ contains
 
     !> 1 inside a sphere about the box centre
     function sphere_support( nbox, rad ) result( supp )
-        integer, intent(in) :: nbox
-        real,    intent(in) :: rad
-        real, allocatable :: supp(:,:,:)
-        real              :: c
-        integer           :: i, j, k
+        integer, intent(in)  :: nbox
+        real,    intent(in)  :: rad
+        real,    allocatable :: supp(:,:,:)
+        real    :: c
+        integer :: i, j, k
         c = real(nbox/2 + 1)
         allocate(supp(nbox,nbox,nbox), source=0.)
         do k = 1, nbox
@@ -98,9 +98,9 @@ contains
 
     !> a deterministic map with content everywhere, seed selects the pattern
     function probe_map( nbox, seed ) result( x )
-        integer, intent(in) :: nbox, seed
-        real, allocatable :: x(:,:,:)
-        integer           :: i, j, k
+        integer, intent(in)  :: nbox, seed
+        real,    allocatable :: x(:,:,:)
+        integer :: i, j, k
         allocate(x(nbox,nbox,nbox))
         do k = 1, nbox
             do j = 1, nbox
@@ -132,7 +132,7 @@ contains
         class(rec_atomic_prior), intent(inout)        :: prior
         real,                    intent(in)           :: sigma_vox
         real,                    optional, intent(in) :: amps(:)
-        real, allocatable :: pos(:,:)
+        real,                    allocatable          :: pos(:,:)
         call build_atoms(NATOMS, ATOM_RAD, ATOM_DMIN, BOX, pos)
         if( present(amps) )then
             call prior%new(BOX, SMPD, pos, sphere_support(BOX, SUPPORT_RAD), amps)
@@ -144,10 +144,10 @@ contains
 
     !> deterministic amplitudes in [lo, hi]
     function varied( n, lo, hi ) result( c )
-        integer, intent(in) :: n
-        real,    intent(in) :: lo, hi
+        integer,  intent(in)  :: n
+        real,     intent(in)  :: lo, hi
         real(dp), allocatable :: c(:)
-        integer               :: i
+        integer :: i
         allocate(c(n))
         do i = 1, n
             c(i) = real(lo,dp) + real(hi-lo,dp) * modulo(real(i,dp) * 0.6180339887498949_dp, 1._dp)
@@ -160,7 +160,7 @@ contains
     subroutine test_projector()
         class(rec_atomic_prior), allocatable :: prior
         real,                    allocatable :: gc(:,:,:), pgc(:,:,:), a(:,:,:), b(:,:,:), pa(:,:,:), pb(:,:,:), ppa(:,:,:)
-        real(dp)                             :: err_span, err_idem, err_sym
+        real(dp) :: err_span, err_idem, err_sym
         write(*,'(A)') 'test_projector'
         allocate(prior)
         call new_fixture_prior(prior, 1.2)
@@ -187,7 +187,7 @@ contains
         real,                    parameter   :: LAMBDA = 2.5
         class(rec_atomic_prior), allocatable :: prior
         real,                    allocatable :: a(:,:,:), b(:,:,:), aa(:,:,:), ab(:,:,:), gc(:,:,:), agc(:,:,:)
-        real(dp)                             :: err_sym, quad, err_null
+        real(dp) :: err_sym, quad, err_null
         write(*,'(A)') 'test_apply_symmetric'
         allocate(prior)
         call new_fixture_prior(prior, 1.2)
@@ -214,7 +214,7 @@ contains
         class(rec_atomic_prior), allocatable :: p1, p2
         real(dp),                allocatable :: amps(:)
         real,                    allocatable :: x(:,:,:), px1(:,:,:), px2(:,:,:)
-        real(dp)                             :: err
+        real(dp) :: err
         write(*,'(A)') 'test_column_scaling'
         allocate(p1, p2)
         call new_fixture_prior(p1, 1.2)
@@ -233,13 +233,13 @@ contains
     !> fitted B shapes the kernels, while occupancy times model intensity fixes their relative weights up to one scale
     subroutine test_fitted_model_projector()
         class(rec_atomic_prior), allocatable :: p1, p2, p3, p4
-        type(rec_atomic_prior_stats)         :: stats
-        real,                    allocatable :: pos(:,:), supp(:,:,:), q(:), q2(:), inten(:), inten2(:), b(:), b2(:)
-        real, allocatable :: model(:,:,:), pmodel(:,:,:), probe(:,:,:), pp1(:,:,:), pp2(:,:,:), pp3(:,:,:), pp4(:,:,:),&
+        type(rec_atomic_prior_stats) :: stats
+        real,     allocatable :: pos(:,:), supp(:,:,:), q(:), q2(:), inten(:), inten2(:), b(:), b2(:)
+        real,     allocatable :: model(:,:,:), pmodel(:,:,:), probe(:,:,:), pp1(:,:,:), pp2(:,:,:), pp3(:,:,:), pp4(:,:,:),&
             &amodel(:,:,:)
         real(dp), allocatable :: coeff(:)
-        real(dp)              :: err_model, err_q, err_i, err_b, err_null
-        integer               :: i
+        real(dp) :: err_model, err_q, err_i, err_b, err_null
+        integer  :: i
         write(*,'(A)') 'test_fitted_model_projector'
         allocate(p1, p2, p3, p4)
         call build_atoms(NATOMS, ATOM_RAD, ATOM_DMIN, BOX, pos)
@@ -293,12 +293,12 @@ contains
     !! subspace, and equal B factors give the position-only prior built at that B
     subroutine test_atom_widths_projector()
         class(rec_atomic_prior), allocatable :: pw, pw2, pfit, pu, pref
-        type(rec_atomic_prior_stats)         :: stats
-        real,                    allocatable :: pos(:,:), supp(:,:,:), b(:), b2(:), bu(:), q(:), inten(:)
-        real,                    allocatable :: model(:,:,:), amodel(:,:,:), probe(:,:,:), pp1(:,:,:), pp2(:,:,:), ppu(:,:,:), ppr(:,:,:)
-        real(dp),                allocatable :: c(:)
-        real(dp)                             :: err_span, err_null, err_fit, err_b, err_uniform
-        integer                              :: i
+        type(rec_atomic_prior_stats) :: stats
+        real,     allocatable :: pos(:,:), supp(:,:,:), b(:), b2(:), bu(:), q(:), inten(:)
+        real,     allocatable :: model(:,:,:), amodel(:,:,:), probe(:,:,:), pp1(:,:,:), pp2(:,:,:), ppu(:,:,:), ppr(:,:,:)
+        real(dp), allocatable :: c(:)
+        real(dp) :: err_span, err_null, err_fit, err_b, err_uniform
+        integer  :: i
         write(*,'(A)') 'test_atom_widths_projector'
         allocate(pw, pw2, pfit, pu, pref)
         call build_atoms(NATOMS, ATOM_RAD, ATOM_DMIN, BOX, pos)
@@ -354,12 +354,12 @@ contains
     !! atom at its B within 2e-3 of its peak (the table's interpolation errs by 1e-3 at most, the density tester), and
     !! the footprint holds the atom out to where it falls below FOOT_T_FRAC of its peak
     subroutine test_transfer_columns()
-        real,    parameter :: HAMP = 0.6, HBFAC = 200., DS_FINE = 0.005
+        real,                    parameter   :: HAMP = 0.6, HBFAC = 200., DS_FINE = 0.005
         class(rec_atomic_prior), allocatable :: pt
-        type(rec_atomic_prior_stats)         :: stats
-        real,    allocatable :: pos(:,:), supp(:,:,:), b(:), t(:)
-        real                 :: err, d2, peak
-        integer              :: i, a, di, dj, dk, ii, jj, kk, l, nsh
+        type(rec_atomic_prior_stats) :: stats
+        real, allocatable :: pos(:,:), supp(:,:,:), b(:), t(:)
+        real    :: err, d2, peak
+        integer :: i, a, di, dj, dk, ii, jj, kk, l, nsh
         write(*,'(A)') 'test_transfer_columns'
         allocate(pt)
         call build_atoms(NATOMS, ATOM_RAD, ATOM_DMIN, BOX, pos)
@@ -409,8 +409,8 @@ contains
     subroutine test_gram_solve()
         class(rec_atomic_prior), allocatable :: prior
         real(dp),                allocatable :: c_true(:), c(:), y(:)
-        real(dp)                             :: err, rres
-        integer                              :: nit
+        real(dp) :: err, rres
+        integer  :: nit
         write(*,'(A)') 'test_gram_solve'
         allocate(prior)
         call new_fixture_prior(prior, 1.6)
@@ -429,8 +429,8 @@ contains
         class(rec_atomic_prior), allocatable :: prior
         real,                    allocatable :: pos(:,:), x(:,:,:), supp(:,:,:)
         real(dp),                allocatable :: c(:)
-        real                                 :: bdata, bexpect
-        integer                              :: nsh, i, j, k, ia
+        real    :: bdata, bexpect
+        integer :: nsh, i, j, k, ia
         write(*,'(A)') 'test_width_fit'
         allocate(prior)
         call build_atoms(NATOMS, ATOM_RAD, ATOM_DMIN, BOX, pos)
@@ -464,9 +464,9 @@ contains
         real,     intent(in)  :: pos(:,:), rot(3,3)
         real(dp), intent(in)  :: c(:)
         real,     intent(out) :: img(RBOX,RBOX)
-        real, allocatable :: xy(:,:), p0(:,:)
-        real              :: ctr, amp
-        integer           :: i, j, ia
+        real,     allocatable :: xy(:,:), p0(:,:)
+        real    :: ctr, amp
+        integer :: i, j, ia
         ctr = real(RBOX/2 + 1)
         amp = sqrt(2. * PI) * R_SIGMA_VOX
         p0  = pos - ctr
@@ -487,15 +487,15 @@ contains
     !> an accumulated reconstructor on the RBOX fixture (kernel built, sphere support) from views of kind
     !! tilt (single-axis, -60 to +60) or dense (spiral), and the fixture's atom positions
     subroutine new_fixture_reconstructor( kind, recop, pos, c_true )
-        character(len=*),         intent(in)                      :: kind
-        class(reconstructor), intent(inout)                   :: recop
-        real,                     allocatable,        intent(out) :: pos(:,:)
-        real(dp),                 allocatable,    intent(out)     :: c_true(:)
-        type(oris)           :: os
-        type(image)          :: proj
+        character(len=*),     intent(in)               :: kind
+        class(reconstructor), intent(inout)            :: recop
+        real,                 allocatable, intent(out) :: pos(:,:)
+        real(dp),             allocatable, intent(out) :: c_true(:)
+        type(oris)  :: os
+        type(image) :: proj
         complex, allocatable :: planes(:,:,:)
-        real                 :: img(RBOX,RBOX,1)
-        integer              :: i, n, lims2(2,2)
+        real    :: img(RBOX,RBOX,1)
+        integer :: i, n, lims2(2,2)
         call build_atoms(R_NATOMS, R_ATOM_RAD, ATOM_DMIN, RBOX, pos)
         c_true = varied(size(pos,2), 0.5, 1.5)
         select case( kind )
@@ -531,10 +531,10 @@ contains
     end subroutine new_fixture_reconstructor
 
     subroutine new_fixture_reconstructor_prior( recop, pos, prior )
-        class(reconstructor), intent(in)    :: recop
-        real,                     intent(in)    :: pos(:,:)
-        class(rec_atomic_prior),  intent(inout) :: prior
-        real, allocatable :: supp(:,:,:)
+        class(reconstructor),    intent(in)    :: recop
+        real,                    intent(in)    :: pos(:,:)
+        class(rec_atomic_prior), intent(inout) :: prior
+        real,                    allocatable   :: supp(:,:,:)
         call recop%get_solve_support(supp)
         call prior%new(RBOX, RSMPD, pos, supp)
         call prior%build(bfac_of_sigma(R_SIGMA_VOX, RSMPD))
@@ -542,10 +542,10 @@ contains
 
     !> strength zero leaves the solve bit for bit as without the prior
     subroutine test_reconstructor_zero_strength()
-        class(reconstructor), allocatable         :: recop
-        class(rec_atomic_prior),  allocatable, target :: prior
-        real,                     allocatable         :: pos(:,:), x0(:,:,:), x1(:,:,:)
-        real(dp),                 allocatable         :: c_true(:)
+        class(reconstructor),    allocatable         :: recop
+        class(rec_atomic_prior), allocatable, target :: prior
+        real,                    allocatable         :: pos(:,:), x0(:,:,:), x1(:,:,:)
+        real(dp),                allocatable         :: c_true(:)
         write(*,'(A)') 'test_reconstructor_zero_strength'
         allocate(recop, prior)
         call new_fixture_reconstructor('tilt', recop, pos, c_true)
@@ -562,11 +562,11 @@ contains
 
     !> with the prior on, the kernel and matrix-free operators agree as without it, and differ by the same amount
     subroutine test_reconstructor_operator_modes()
-        class(reconstructor), allocatable         :: recop
-        class(rec_atomic_prior),  allocatable, target :: prior
-        real,                     allocatable         :: pos(:,:), probe(:,:,:), hm(:,:,:), hk(:,:,:), hm0(:,:,:), hk0(:,:,:)
-        real(dp),                 allocatable         :: c_true(:)
-        real(dp)                                      :: err_mode, err_kern
+        class(reconstructor),    allocatable         :: recop
+        class(rec_atomic_prior), allocatable, target :: prior
+        real,                    allocatable         :: pos(:,:), probe(:,:,:), hm(:,:,:), hk(:,:,:), hm0(:,:,:), hk0(:,:,:)
+        real(dp),                allocatable         :: c_true(:)
+        real(dp) :: err_mode, err_kern
         write(*,'(A)') 'test_reconstructor_operator_modes'
         allocate(recop, prior)
         call new_fixture_reconstructor('tilt', recop, pos, c_true)
@@ -593,13 +593,13 @@ contains
 
     !> amplitudes fitted through the normal operator track the true amplitudes on dense noise-free views
     subroutine test_reconstructor_amplitudes()
-        class(reconstructor), allocatable :: recop
-        class(rec_atomic_prior),  allocatable :: prior
-        real,                     allocatable :: pos(:,:)
-        real(dp),                 allocatable :: c_true(:), c(:)
-        real(dp)                              :: corr
-        real                                  :: rres
-        integer                               :: nit
+        class(reconstructor),    allocatable :: recop
+        class(rec_atomic_prior), allocatable :: prior
+        real,                    allocatable :: pos(:,:)
+        real(dp),                allocatable :: c_true(:), c(:)
+        real(dp) :: corr
+        real     :: rres
+        integer  :: nit
         write(*,'(A)') 'test_reconstructor_amplitudes'
         allocate(recop, prior)
         call new_fixture_reconstructor('dense', recop, pos, c_true)

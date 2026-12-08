@@ -107,13 +107,13 @@ contains
     !! bfac the lens B-factor (A^2, 0 by default)
     subroutine new( self, box, smpd, model, kappa, gain, osf, bfac, fft_nthreads, winsz )
         use simple_rnd, only: has_global_seed
-        class(wave_projector), intent(inout)            :: self
-        integer,               intent(in)               :: box, model, kappa
-        real,                  intent(in)               :: smpd, gain
-        integer,               optional,     intent(in) :: osf, fft_nthreads
-        real,                  optional,     intent(in) :: bfac, winsz
-        real, allocatable :: inv1d(:)
-        integer           :: i, j, k
+        class(wave_projector), intent(inout)        :: self
+        integer,               intent(in)           :: box, model, kappa
+        real,                  intent(in)           :: smpd, gain
+        integer,               optional, intent(in) :: osf, fft_nthreads
+        real,                  optional, intent(in) :: bfac, winsz
+        real,                  allocatable          :: inv1d(:)
+        integer :: i, j, k
         call self%kill
         select case(model)
             case(WAVE_PROJECTION, WAVE_FIRST_BORN, WAVE_RYTOV, WAVE_MSLICE)
@@ -175,9 +175,9 @@ contains
     !! rec_obs_oris gives them; weights (the loss weights) and bfacs (the lens B-factors, the operator's
     !! by default) one per particle
     subroutine prep_particles( self, os, weights, bfacs )
-        class(wave_projector), intent(inout)               :: self
-        class(oris),           intent(inout)               :: os
-        real,                  optional,        intent(in) :: weights(:), bfacs(:)
+        class(wave_projector), intent(inout)        :: self
+        class(oris),           intent(inout)        :: os
+        real,                  optional, intent(in) :: weights(:), bfacs(:)
         type(ori)     :: o
         type(ctf)     :: tfun
         type(ctfvars) :: vars
@@ -248,12 +248,12 @@ contains
     !! cmat. In place through the work image's pointers (image%get_cmat_ptr states the contract): the
     !! copies of set_rmat/get_cmat and the padded temporary cost more than the transform
     subroutine transform( self, v, cmat )
-        class(wave_projector), intent(inout)               :: self
-        real,                  intent(in)                  :: v(self%box,self%box,self%box)
-        complex,               allocatable,  intent(inout) :: cmat(:,:,:)
-        real(c_float),            pointer :: rptr(:,:,:)
-        complex(c_float_complex), pointer :: cptr(:,:,:)
-        integer                           :: j, k, o, box, boxpd
+        class(wave_projector),    intent(inout)              :: self
+        real,                     intent(in)                 :: v(self%box,self%box,self%box)
+        complex,                  allocatable, intent(inout) :: cmat(:,:,:)
+        real(c_float),            pointer                    :: rptr(:,:,:)
+        complex(c_float_complex), pointer                    :: cptr(:,:,:)
+        integer :: j, k, o, box, boxpd
         call self%wimg%get_rmat_ptr(rptr)
         o     = self%pad_off
         box   = self%box
@@ -309,12 +309,12 @@ contains
     !> s_i of the current volume (l_dir = .false.) or of the direction (.true.), on the native disk; plane a
     !! work plane, phh and phk the particle's shift phase (shift_vectors)
     subroutine spectrum( self, i, l_dir, s, plane, phh, phk )
-        class(wave_projector), intent(in)    :: self
-        integer,               intent(in)    :: i
-        logical,               intent(in)    :: l_dir
-        complex,               intent(out)   :: s(self%lims2(1,1):self%lims2(1,2),self%lims2(2,1):self%lims2(2,2))
-        complex,               intent(out)   :: plane(self%lims2(1,1):self%lims2(1,2),self%lims2(2,1):self%lims2(2,2))
-        complex,               intent(in)    :: phh(self%lims2(1,1):self%lims2(1,2)), phk(self%lims2(2,1):self%lims2(2,2))
+        class(wave_projector), intent(in)  :: self
+        integer,               intent(in)  :: i
+        logical,               intent(in)  :: l_dir
+        complex,               intent(out) :: s(self%lims2(1,1):self%lims2(1,2),self%lims2(2,1):self%lims2(2,2))
+        complex,               intent(out) :: plane(self%lims2(1,1):self%lims2(1,2),self%lims2(2,1):self%lims2(2,2))
+        complex,               intent(in)  :: phh(self%lims2(1,1):self%lims2(1,2)), phk(self%lims2(2,1):self%lims2(2,2))
         real    :: rot(3,3), scale
         integer :: g, h, k
         s = cmplx(0.,0.)
@@ -344,10 +344,10 @@ contains
         complex,               intent(out) :: cube(self%lims2(1,1):self%lims2(1,2),self%lims2(2,1):self%lims2(2,2),&
                                                   &-(self%Rnat-1):self%Rnat-1)
         complex,               intent(in)  :: phh(self%lims2(1,1):self%lims2(1,2)), phk(self%lims2(2,1):self%lims2(2,2))
-        complex, allocatable :: part(:,:,:)
-        complex              :: ph
-        real                 :: rot(3,3), scale
-        integer              :: g, h, k
+        complex,               allocatable :: part(:,:,:)
+        complex :: ph
+        real    :: rot(3,3), scale
+        integer :: g, h, k
         ! the first rotation straight into the cube, a second buffer only for a point group
         rot = matmul(self%rotmats(:,:,i), self%symmats(:,:,1))
         if( l_dir )then
@@ -463,8 +463,8 @@ contains
         contains
 
             subroutine grow( c, l_need )
-                complex,              allocatable, intent(inout) :: c(:,:,:)
-                logical,              intent(in)                 :: l_need
+                complex, allocatable, intent(inout) :: c(:,:,:)
+                logical, intent(in)                 :: l_need
                 if( .not. l_need .or. size(c) > 0 ) return
                 deallocate(c)
                 allocate(c(self%lims2(1,1):self%lims2(1,2), self%lims2(2,1):self%lims2(2,2), -rl:rl))
@@ -552,8 +552,8 @@ contains
         complex,               intent(in)    :: y_batch(self%lims2(1,1):self%lims2(1,2),self%lims2(2,1):self%lims2(2,2),nb)
         real(dp),              intent(in)    :: t(:)
         real(dp),              intent(out)   :: losses(:)
-        real(dp), allocatable :: lossmat(:,:)
-        integer               :: ib, i, ithr, j
+        real(dp),              allocatable   :: lossmat(:,:)
+        integer :: ib, i, ithr, j
         if( .not. (self%l_vol .and. self%l_dir) ) THROW_HARD('set_volume and set_direction first; line_losses')
         if( size(losses) /= size(t) ) THROW_HARD('one loss per step; line_losses')
         if( nb < 1 ) return
@@ -615,7 +615,7 @@ contains
         class(wave_projector), intent(inout) :: self
         integer,               intent(in)    :: i
         complex,               intent(out)   :: psi(:,:)
-        complex, allocatable :: s(:,:), ihat(:,:), plane(:,:), cube(:,:,:), phh(:), phk(:)
+        complex,               allocatable   :: s(:,:), ihat(:,:), plane(:,:), cube(:,:,:), phh(:), phk(:)
         if( .not. self%l_vol ) THROW_HARD('set_volume has not been called; get_exit_wave')
         call self%ensure_imgs
         if( i < 1 .or. i > self%nptcls ) THROW_HARD('particle outside the selection; get_exit_wave')
@@ -643,16 +643,16 @@ contains
     !! yin holds y (loss_grad) or q (adjoint), pout receives p (predict) or J d (linearize_planes); multislice runs
     !! chunks of one particle per thread, which bounds the gradient cubes held for the scatter
     subroutine pass( self, mode, nb, ifrom, vals, yin, pout, vals2 )
-        class(wave_projector), intent(inout)             :: self
-        integer,               intent(in)                :: mode, nb, ifrom
-        real(dp),              intent(out)               :: vals(nb)
-        real(dp),              optional,    intent(out)  :: vals2(nb)
-        complex,               optional,     intent(in)  :: yin(self%lims2(1,1):self%lims2(1,2),self%lims2(2,1):self%lims2(2,2),nb)
-        complex,               optional,     intent(out) :: pout(self%lims2(1,1):self%lims2(1,2),self%lims2(2,1):self%lims2(2,2),nb)
-        complex, allocatable :: gplanes(:,:,:), gcubes(:,:,:,:)
-        real                 :: rots(3,3,self%nsym), pscale, scale
-        integer              :: ib, ib0, ib1, i, ithr, h, k, g, nchunk, rl
-        logical              :: l_ms, l_grad
+        class(wave_projector), intent(inout)         :: self
+        integer,               intent(in)            :: mode, nb, ifrom
+        real(dp),              intent(out)           :: vals(nb)
+        real(dp),              optional, intent(out) :: vals2(nb)
+        complex,               optional, intent(in)  :: yin(self%lims2(1,1):self%lims2(1,2),self%lims2(2,1):self%lims2(2,2),nb)
+        complex,               optional, intent(out) :: pout(self%lims2(1,1):self%lims2(1,2),self%lims2(2,1):self%lims2(2,2),nb)
+        complex,               allocatable           :: gplanes(:,:,:), gcubes(:,:,:,:)
+        real    :: rots(3,3,self%nsym), pscale, scale
+        integer :: ib, ib0, ib1, i, ithr, h, k, g, nchunk, rl
+        logical :: l_ms, l_grad
         if( .not. self%l_vol ) THROW_HARD('set_volume has not been called; wave_projector pass')
         if( nb < 1 ) return
         if( ifrom < 1 .or. ifrom + nb - 1 > self%nptcls ) THROW_HARD('batch outside the particle selection')

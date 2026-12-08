@@ -227,8 +227,8 @@ contains
     subroutine read_doc( self, fname )
         class(ctf_estimate_fit), intent(inout) :: self
         class(string),           intent(in)    :: fname
-        type(oris)   :: os
-        integer      :: i
+        type(oris) :: os
+        integer    :: i
         if( nlines(fname) /= 3 ) THROW_HARD('Invalid document; read_doc')
         call os%new(3, is_ptcl=.false.)
         call os%read(fname)
@@ -461,7 +461,7 @@ contains
     subroutine mic2spec( self, spec )
         class(ctf_estimate_fit), intent(inout) :: self
         class(image),            intent(inout) :: spec
-        integer     :: i,j,ldim(3)
+        integer :: i,j,ldim(3)
         ldim = spec%get_ldim()
         if( ldim(1)/=self%box .or. ldim(2)/= self%box .or. ldim(3)/=1 )then
             THROW_HARD('Incorrect dimensions; mic2spec')
@@ -506,8 +506,8 @@ contains
     subroutine norm_pspec( self, img )
         class(ctf_estimate_fit), intent(inout) :: self
         class(image),            intent(inout) :: img
-        real, pointer :: prmat(:,:,:)
-        real(dp)      :: avg, sdev
+        real,                    pointer       :: prmat(:,:,:)
+        real(dp) :: avg, sdev
         call img%get_rmat_ptr(prmat)
         avg  = sum(real(prmat(1:self%box,1:self%box,:),dp),mask=self%cc_msk) / real(self%npix_msk,dp)
         prmat(1:self%box,1:self%box,1) = prmat(1:self%box,1:self%box,1)-real(avg)
@@ -754,13 +754,13 @@ contains
     subroutine subtr_backgr( self, img )
         class(ctf_estimate_fit), intent(inout) :: self
         class(image),            intent(inout) :: img
-        real,     pointer     :: prmat(:,:,:)
-        real(dp), allocatable :: sat(:,:)
-        real(dp)              :: backgr, boxsum, rowsum
-        real                  :: hp_rad
-        integer               :: conv_box,hconv_box,cenbox,hp_radsq
-        integer               :: i,j,l,r,d,u,npix
-        integer               :: lo(self%box),hi(self%box),width(self%box),distsq(self%box)
+        real,                    pointer       :: prmat(:,:,:)
+        real(dp),                allocatable   :: sat(:,:)
+        real(dp) :: backgr, boxsum, rowsum
+        real     :: hp_rad
+        integer  :: conv_box,hconv_box,cenbox,hp_radsq
+        integer  :: i,j,l,r,d,u,npix
+        integer  :: lo(self%box),hi(self%box),width(self%box),distsq(self%box)
         call img%get_rmat_ptr(prmat)
         hp_rad   = real(self%box)*self%smpd/self%hp
         hp_radsq = floor(hp_rad*hp_rad)
@@ -868,17 +868,17 @@ contains
     subroutine calc_ctfres( self, ctfresthreshold )
         class(ctf_estimate_fit), intent(inout) :: self
         real,                    intent(in)    :: ctfresthreshold
-        real,    parameter   :: target_smpd     = 1.40       ! Angs
-        real,    parameter   :: min_angdist     = 10.        ! degrees
-        integer, parameter   :: cross_halfwidth = 10         ! pixels
-        real,    pointer     :: ppspec(:,:,:)
-        type(ctf)            :: tfun
-        type(image)          :: pspec_clip, pspec
+        real,                    parameter     :: target_smpd     = 1.40 ! Angs
+        real,                    parameter     :: min_angdist     = 10.  ! degrees
+        integer,                 parameter     :: cross_halfwidth = 10   ! pixels
+        real,                    pointer       :: ppspec(:,:,:)
+        type(ctf)   :: tfun
+        type(image) :: pspec_clip, pspec
         real,    allocatable :: spec1d(:),spec1d_fit(:),spec1d_rank(:),ctf1d(:),nextrema1d(:),frc(:)
         integer, allocatable :: nvals1d(:)
-        real                 :: ave, sdev, start, end, end_rad,start_rad,phshift, smpd_sc, hp_rad, lp_rad
-        real                 :: mid_angast,mid_angast_rad, angdist_axes, spaFreq,spaFreqSq, scale
-        integer              :: ish,sh,n,nshells,cenbox,box_sc
+        real    :: ave, sdev, start, end, end_rad,start_rad,phshift, smpd_sc, hp_rad, lp_rad
+        real    :: mid_angast,mid_angast_rad, angdist_axes, spaFreq,spaFreqSq, scale
+        integer :: ish,sh,n,nshells,cenbox,box_sc
         phshift = self%parms%phshift
         if( self%parms%l_fit_phshift ) phshift = modulo(phshift, PI)
         pspec   = self%pspec4ctfres
@@ -992,8 +992,8 @@ contains
             integer function ctfres_shell()
                 real, parameter :: low_threshold          = 0.1
                 real, parameter :: significance_threshold = 0.5
-                integer         :: h, n_abovelow, n_abovesig, hstart
-                logical         :: found
+                integer :: h, n_abovelow, n_abovesig, hstart
+                logical :: found
                 found        = .false.
                 n_abovelow   = 0
                 n_abovesig   = 0
@@ -1169,8 +1169,8 @@ contains
 
             ! for making a CTF & calculate #of astigmatism extrema
             subroutine gen_profiles
-                real          :: sc_correction, ang, spaFreqSq, ctf, nextr
-                integer       :: i,j,sh,h,k
+                real    :: sc_correction, ang, spaFreqSq, ctf, nextr
+                integer :: i,j,sh,h,k
                 nvals1d = 0
                 spec1d  = 0.
                 sc_correction = scale**2
@@ -1256,10 +1256,10 @@ contains
     ! self%freslims1d, self%roavg_spec1d, self%resmsk1D are modified on output
     subroutine calc_icefrac( self )
         class(ctf_estimate_fit), intent(inout) :: self
-        type(ctf)                              :: tfun
-        real, allocatable                      :: res(:)
-        real                                   :: phshift, start_freq, end_freq, mean_ice_band1, mean_ctf_peak1
-        integer                                :: cnt, start_find, end_find, ctf_max, ice_max
+        type(ctf) :: tfun
+        real, allocatable :: res(:)
+        real    :: phshift, start_freq, end_freq, mean_ice_band1, mean_ctf_peak1
+        integer :: cnt, start_find, end_find, ctf_max, ice_max
         if( 2.*self%smpd > ICE_BAND1 )then
             ! no ice to be detected
             self%icefrac = 0.
@@ -1310,8 +1310,8 @@ contains
         
             real function mean_positive_amps(peak, width)
                 integer, intent(in) :: peak, width
-                integer             :: cnt, n
-                real                :: peaksum
+                integer :: cnt, n
+                real    :: peaksum
                 peaksum = 0.
                 n = 0
                 do cnt = peak - width, min(self%flims1d(2),peak + width)

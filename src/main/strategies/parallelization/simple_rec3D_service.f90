@@ -256,7 +256,7 @@ contains
         logical,          intent(in)    :: delivered
         type(rec_assemble_bench) :: bench
         integer(timer_int_kind)  :: t_tot, t_handoff
-        real, allocatable        :: nu_align_lps(:)
+        real, allocatable :: nu_align_lps(:)
         if( L_BENCH_GLOB ) t_tot = tic()
         if( params%l_nonuniform )then
             allocate(nu_align_lps(params%nstates), source=0.0)
@@ -327,8 +327,8 @@ contains
     subroutine rename_outputs( params, prefix )
         type(parameters), intent(in) :: params
         class(string),    intent(in) :: prefix
-        type(string)                 :: src, dst, stem, fsc_src, fsc_dst
-        integer                      :: state, i
+        type(string) :: src, dst, stem, fsc_src, fsc_dst
+        integer      :: state, i
         character(len=11), parameter :: SUFFIXES(5) = [character(len=11) :: '', '_even', '_odd', '_even_unfil', '_odd_unfil']
         do state = 1, params%nstates
             stem = prefix//'_state'//int2str_pad(state,2)

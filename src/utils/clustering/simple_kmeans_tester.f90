@@ -25,8 +25,8 @@ contains
         real(dp), intent(inout) :: X(:,:)
         integer,  intent(in)    :: i0, npts
         real(dp), intent(in)    :: cx, cy
-        real(dp), parameter :: TWOPI = 6.283185307179586_dp
-        integer             :: i
+        real(dp), parameter     :: TWOPI = 6.283185307179586_dp
+        integer :: i
         do i = 1, npts
             X(i0+i-1,1) = cx + 0.5_dp*cos(TWOPI*real(i,dp)/real(npts,dp))
             X(i0+i-1,2) = cy + 0.5_dp*sin(TWOPI*real(i,dp)/real(npts,dp))

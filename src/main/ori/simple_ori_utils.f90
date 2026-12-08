@@ -22,8 +22,8 @@ contains
     !> Normalize a finite frame angle, snapping only roundoff near zero and half turns.
     pure elemental function canonical_mirror_frame_angle(angle) result(psi)
         real, intent(in) :: angle
-        real, parameter :: MIRROR_FRAME_TOL = 1.e-4
-        real(dp)        :: psi
+        real, parameter  :: MIRROR_FRAME_TOL = 1.e-4
+        real(dp) :: psi
         psi = modulo(real(angle,dp),360._dp)
         if( min(psi,360._dp-psi) <= MIRROR_FRAME_TOL )then
             psi = 0._dp
@@ -49,7 +49,7 @@ contains
     ! [r12 r22 r32] = [cΘcΨsΦ+cΦsΨ cΦcΨ-cΘsΦsΨ sΘsΦ]
     ! [r13 r23 r33]   [-sΘcΨ       sΘsΨ        cΘ  ]
     pure function m2euler( R ) result( e )
-        real, intent(in)  :: R(3,3)
+        real, intent(in) :: R(3,3)
         real :: c, e(3)
         ! clamp to protect acos from tiny numerical drift
         c = max(-1.0, min(1.0, R(3,3)))
@@ -72,7 +72,7 @@ contains
 
     ! Double precision version of m2euler above
     pure function dm2euler( R ) result( e )
-        real(dp), intent(in)  :: R(3,3)
+        real(dp), intent(in) :: R(3,3)
         real(dp) :: c, e(3)
         c = max(-1.d0, min(1.d0, R(3,3)))
         if( c < 0.9999999d0 )then
@@ -94,8 +94,8 @@ contains
 
     !>  in-plane parameters to 3x3 transformation matrix
     function make_transfmat( psi, tx, ty ) result( R )
-        real,intent(in) :: psi,tx,ty
-        real            :: R(3,3),radpsi,cospsi,sinpsi
+        real, intent(in) :: psi,tx,ty
+        real :: R(3,3),radpsi,cospsi,sinpsi
         radpsi = deg2rad( psi )
         cospsi = cos( radpsi )
         sinpsi = sin( radpsi )
@@ -112,8 +112,8 @@ contains
     !>  \brief  returns the rotation matrix for _ang_ degrees of rotation
     !! around x,y or z for _choice_ = _1_,_2_ or _3_
     pure function rotmat( ang, choice ) result( r )
-        real,    intent(in)        :: ang
-        integer, intent(in)        :: choice
+        real,    intent(in) :: ang
+        integer, intent(in) :: choice
         real :: r(3,3)
         real :: ang_in_rad, cosang, sinang
         ang_in_rad = deg2rad(ang)
@@ -239,7 +239,7 @@ contains
     !>  \brief  calculates the distance (in radians) btw two Euler triplets
     pure real function euler_dist( euls1, euls2 )
         real, intent(in) :: euls1(3), euls2(3)
-        real             :: normal1(3), normal2(3)
+        real :: normal1(3), normal2(3)
         normal1 = euler_normal(euls1)
         normal2 = euler_normal(euls2)
         euler_dist = myacos(dot_product(normal1, normal2))
@@ -248,7 +248,7 @@ contains
     !>  \brief  calculates the normal vector of a Euler triplet
     pure function euler_normal( euls ) result( normal )
         real, intent(in) :: euls(3)
-        real             :: normal(3), rmat(3,3)
+        real :: normal(3), rmat(3,3)
         rmat   = euler2m(euls)
         normal = matmul(zvec, rmat)
     end function euler_normal
@@ -259,8 +259,8 @@ contains
     pure real function euler_inplrotdist( euls1, euls2 )
         real, intent(in) :: euls1(3), euls2(3)
         real, parameter  :: u(2) = [0.0, 1.0]
-        real             :: mat(2,2), x1(2), x2(2), psi1, psi2
-        integer          :: pole1, pole2
+        real    :: mat(2,2), x1(2), x2(2), psi1, psi2
+        integer :: pole1, pole2
         psi1  = euls1(3)
         psi2  = euls2(3)
         pole1 = euler_pole(euls1)
@@ -374,7 +374,7 @@ contains
     pure subroutine euler_compose( euls1, euls2, euls_out )
         real, intent(in)    :: euls1(3), euls2(3)
         real, intent(inout) :: euls_out(3)
-        real                :: rmat(3,3), rmat1(3,3), rmat2(3,3)
+        real :: rmat(3,3), rmat1(3,3), rmat2(3,3)
         rmat1 = euler2m(euls1)
         rmat2 = euler2m(euls2)
         ! the composed rotation matrix is constructed

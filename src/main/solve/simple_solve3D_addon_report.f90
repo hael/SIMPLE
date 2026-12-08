@@ -76,9 +76,9 @@ contains
     !> nstates states, stages 1..nstages, maps sampled at smpd (A) and masked
     !! at the base run's mskdiam (A)
     subroutine new( self, nstates, nstages, smpd, mskdiam )
-        class(solve3D_addon_report),    intent(inout) :: self
-        integer,                        intent(in)    :: nstates, nstages
-        real,                           intent(in)    :: smpd, mskdiam
+        class(solve3D_addon_report), intent(inout) :: self
+        integer,                     intent(in)    :: nstates, nstages
+        real,                        intent(in)    :: smpd, mskdiam
         call self%kill
         self%nstates = nstates
         self%nstages = nstages
@@ -90,9 +90,9 @@ contains
     !> the limits the add-on emitted at a stage and the base run's (a negative
     !! base limit means the base run did not run the stage)
     subroutine set_stage( self, istage, lp_addon, lpstop_addon, lp_base, lpstop_base )
-        class(solve3D_addon_report),    intent(inout) :: self
-        integer,                        intent(in)    :: istage
-        real,                           intent(in)    :: lp_addon, lpstop_addon, lp_base, lpstop_base
+        class(solve3D_addon_report), intent(inout) :: self
+        integer,                     intent(in)    :: istage
+        real,                        intent(in)    :: lp_addon, lpstop_addon, lp_base, lpstop_base
         if( istage < 1 .or. istage > self%nstages ) THROW_HARD('stage out of range; set_stage')
         self%stages(istage)%l_set        = .true.
         self%stages(istage)%l_base       = lp_base >= 0.
@@ -103,8 +103,8 @@ contains
     end subroutine set_stage
 
     subroutine set_populations( self, s, pop_union, pop_frozen )
-        class(solve3D_addon_report),    intent(inout) :: self
-        integer,                        intent(in)    :: s, pop_union, pop_frozen
+        class(solve3D_addon_report), intent(inout) :: self
+        integer,                     intent(in)    :: s, pop_union, pop_frozen
         call self%check_state(s)
         self%states(s)%pop_union  = pop_union
         self%states(s)%pop_frozen = pop_frozen
@@ -115,9 +115,9 @@ contains
     !! base run's FSC=0.143 shell and the verdict (curves of another length are
     !! not compared)
     subroutine compare_fsc( self, s, fsc_base, fsc_union, res )
-        class(solve3D_addon_report),    intent(inout) :: self
-        integer,                        intent(in)    :: s
-        real,                           intent(in)    :: fsc_base(:), fsc_union(:), res(:)
+        class(solve3D_addon_report), intent(inout) :: self
+        integer,                     intent(in)    :: s
+        real,                        intent(in)    :: fsc_base(:), fsc_union(:), res(:)
         integer :: kbase, kunion
         call self%check_state(s)
         if( size(fsc_base) /= size(res) .or. size(fsc_union) /= size(res) ) return
@@ -143,11 +143,11 @@ contains
     !! run's FSC=0.143 resolution (Nyquist before compare_fsc); docked when the
     !! correlation falls below DOCK_CORR_FLOOR
     subroutine compare_maps( self, s, base_fname, union_fname )
-        class(solve3D_addon_report),    intent(inout) :: self
-        integer,                        intent(in)    :: s
-        class(string),                  intent(in)    :: base_fname, union_fname
-        real, allocatable :: fsc(:), res(:)
-        logical           :: ok
+        class(solve3D_addon_report), intent(inout) :: self
+        integer,                     intent(in)    :: s
+        class(string),               intent(in)    :: base_fname, union_fname
+        real,                        allocatable   :: fsc(:), res(:)
+        logical :: ok
         call self%check_state(s)
         associate( st => self%states(s) )
             st%lp_corr = self%corr_lp(s)
@@ -161,11 +161,11 @@ contains
     !! two come from disjoint particles) and their correlation up to the base
     !! run's FSC=0.143 resolution
     subroutine compare_cohort( self, s, base_fname, cohort_fname )
-        class(solve3D_addon_report),    intent(inout) :: self
-        integer,                        intent(in)    :: s
-        class(string),                  intent(in)    :: base_fname, cohort_fname
-        real, allocatable :: fsc(:), res(:)
-        logical           :: ok
+        class(solve3D_addon_report), intent(inout) :: self
+        integer,                     intent(in)    :: s
+        class(string),               intent(in)    :: base_fname, cohort_fname
+        real,                        allocatable   :: fsc(:), res(:)
+        logical :: ok
         call self%check_state(s)
         associate( st => self%states(s) )
             call compare_volpair(base_fname, cohort_fname, self%mskdiam, self%corr_lp(s), st%corr_cohort, fsc, res, ok)
@@ -182,24 +182,24 @@ contains
     end function get_nstates
 
     function get_verdict( self, s ) result( verdict )
-        class(solve3D_addon_report),    intent(in) :: self
-        integer,                        intent(in) :: s
+        class(solve3D_addon_report), intent(in) :: self
+        integer,                     intent(in) :: s
         character(len=VERDICT_LEN) :: verdict
         call self%check_state(s)
         verdict = self%states(s)%verdict
     end function get_verdict
 
     integer function get_dshell( self, s )
-        class(solve3D_addon_report),    intent(in) :: self
-        integer,                        intent(in) :: s
+        class(solve3D_addon_report), intent(in) :: self
+        integer,                     intent(in) :: s
         call self%check_state(s)
         get_dshell = self%states(s)%dshell
     end function get_dshell
 
     !> the union map's correlation with the base map (0 when not compared)
     real function get_corr( self, s )
-        class(solve3D_addon_report),    intent(in) :: self
-        integer,                        intent(in) :: s
+        class(solve3D_addon_report), intent(in) :: self
+        integer,                     intent(in) :: s
         call self%check_state(s)
         get_corr = self%states(s)%corr
     end function get_corr
@@ -207,8 +207,8 @@ contains
     !> the FSC=0.143 resolution of the cohort-only map against the base map
     !! (A; 0 when not compared)
     real function get_cohort_res0143( self, s )
-        class(solve3D_addon_report),    intent(in) :: self
-        integer,                        intent(in) :: s
+        class(solve3D_addon_report), intent(in) :: self
+        integer,                     intent(in) :: s
         call self%check_state(s)
         get_cohort_res0143 = self%states(s)%res0143_cohort
     end function get_cohort_res0143
@@ -224,8 +224,8 @@ contains
 
     subroutine print( self )
         class(solve3D_addon_report), intent(in) :: self
-        character(len=*), parameter :: PFX = '>>> SOLVE3D_ADDON REPORT '
-        integer                     :: i, s
+        character(len=*),            parameter  :: PFX = '>>> SOLVE3D_ADDON REPORT '
+        integer :: i, s
         do i = 1, self%nstages
             associate( sg => self%stages(i) )
                 if( .not. sg%l_set ) cycle
@@ -268,8 +268,8 @@ contains
 
     !> one text record per listed stage, per state and per compared cohort
     subroutine write( self, fname )
-        class(solve3D_addon_report),    intent(in) :: self
-        class(string),                  intent(in) :: fname
+        class(solve3D_addon_report), intent(in) :: self
+        class(string),               intent(in) :: fname
         type(oris) :: os
         integer    :: i, s, n
         n = count(self%stages(:)%l_set) + self%nstates + count(self%states(:)%l_cohort)
@@ -330,8 +330,8 @@ contains
     !> the report as write left it (sampling and mask diameter are not
     !! recorded: a read report compares nothing more)
     subroutine read( self, fname )
-        class(solve3D_addon_report),    intent(inout) :: self
-        class(string),                  intent(in)    :: fname
+        class(solve3D_addon_report), intent(inout) :: self
+        class(string),               intent(in)    :: fname
         type(oris)   :: os
         type(string) :: rec_kind, verdict
         integer      :: i, n, s, nstates, nstages
@@ -403,16 +403,16 @@ contains
     ! private
 
     subroutine check_state( self, s )
-        class(solve3D_addon_report),    intent(in) :: self
-        integer,                        intent(in) :: s
+        class(solve3D_addon_report), intent(in) :: self
+        integer,                     intent(in) :: s
         if( s < 1 .or. s > self%nstates ) THROW_HARD('state out of range; solve3D_addon_report')
     end subroutine check_state
 
     !> the correlation band's low-pass limit: the base run's FSC=0.143
     !! resolution once compare_fsc found one, else Nyquist (0)
     real function corr_lp( self, s )
-        class(solve3D_addon_report),    intent(in) :: self
-        integer,                        intent(in) :: s
+        class(solve3D_addon_report), intent(in) :: self
+        integer,                     intent(in) :: s
         corr_lp = 0.
         if( self%states(s)%l_fsc .and. self%states(s)%res0143_base > 0. ) corr_lp = self%states(s)%res0143_base
     end function corr_lp
@@ -420,9 +420,9 @@ contains
     !> the union map docked onto the base map: rotation (deg), shift (A) and
     !! docked correlation
     subroutine dock( self, s, base_fname, union_fname )
-        class(solve3D_addon_report),    intent(inout) :: self
-        integer,                        intent(in)    :: s
-        class(string),                  intent(in)    :: base_fname, union_fname
+        class(solve3D_addon_report), intent(inout) :: self
+        integer,                     intent(in)    :: s
+        class(string),               intent(in)    :: base_fname, union_fname
         type(dock_vols) :: docker
         type(ori)       :: o_dock, o_ident
         real            :: eul(3), shift(3), cc

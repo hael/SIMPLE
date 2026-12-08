@@ -65,7 +65,7 @@ contains
     subroutine set_image( self, img )
         class(flex_lattice_volume), intent(inout) :: self
         class(image),               intent(inout) :: img
-        real, pointer :: rp(:,:,:)
+        real,                       pointer       :: rp(:,:,:)
         if( any(img%get_ldim() /= self%box) ) THROW_HARD('image box differs from the volume box; set_image')
         if( img%is_ft() ) THROW_HARD('image must be in real space; set_image')
         call img%get_rmat_ptr(rp)
@@ -116,9 +116,9 @@ contains
     !> the padded transform of u / dep (call outside parallel regions: it plans a transform)
     subroutine prepare( self )
         class(flex_lattice_volume), intent(inout) :: self
-        type(image)       :: wimg
+        type(image) :: wimg
         real, allocatable :: dep(:,:,:), emb(:,:,:)
-        integer           :: o
+        integer :: o
         if( .not. allocated(self%u) ) THROW_HARD('volume not constructed; prepare')
         o   = self%lat%pad_off
         dep = self%lat%native_deposition_envelope()

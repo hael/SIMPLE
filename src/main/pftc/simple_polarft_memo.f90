@@ -196,10 +196,10 @@ contains
         integer,             intent(in)    :: iptcl
         real(sp),            intent(in)    :: shift(2)
         complex(sp),         intent(out)   :: bank(:,:)
-        complex(sp), pointer :: shmat(:,:)
-        real(sp)             :: b(self%nk)
-        integer              :: ithr, i, k, kk, k0, p
-        logical              :: l_euclid
+        complex(sp),         pointer       :: shmat(:,:)
+        real(sp) :: b(self%nk)
+        integer  :: ithr, i, k, kk, k0, p
+        logical  :: l_euclid
         if( size(bank,1) /= 2*self%nk .or. size(bank,2) /= self%pftsz+1 )then
             THROW_HARD('shifted particle bank has the wrong shape; memoize_shifted_ptcl')
         endif
@@ -243,13 +243,13 @@ contains
 
     module subroutine memoize_refs(self, eulspace)
         use simple_ori_utils, only: canonical_mirror_frame_angle
-        class(polarft_calc),           intent(inout)        :: self
-        class(oris),                   optional, intent(in) :: eulspace
-        integer              :: ithr, iref, mref, bank, iproj, offset, nhalf, nspace
+        class(polarft_calc), intent(inout)        :: self
+        class(oris),         optional, intent(in) :: eulspace
+        integer :: ithr, iref, mref, bank, iproj, offset, nhalf, nspace
         integer, allocatable :: partners(:)
         real,    allocatable :: frame_angles(:)
-        real(dp)             :: psi
-        logical              :: l_mirr_proj, half_turn
+        real(dp) :: psi
+        logical  :: l_mirr_proj, half_turn
         if( OMP_IN_PARALLEL() ) THROW_HARD('No memoization inside OpenMP regions')
         if( .not. self%existence ) THROW_HARD('reference memoisation requires an initialized polar calculator')
         if( .not. associated(self%p_ptr) ) THROW_HARD('reference memoisation requires polar parameters')
@@ -374,12 +374,12 @@ contains
         use simple_rnd, only: has_global_seed
         class(polarft_calc),           intent(inout)        :: self
         integer,                       optional, intent(in) :: nmany_refs
-        character(kind=c_char, len=:), allocatable :: fft_wisdoms_fname ! FFTW wisdoms (per part or suffer I/O lag)
-        integer(kind=c_int)                        :: wsdm_ret, rank, howmany, n(1),  inembed(1), onembed(1), istride, ostride, idist, odist
-        integer                                    :: ithr, nthr_team
-        integer(c_int)                             :: plan_flags
-        logical                                    :: l_fixed_seed
-        integer(int64)                             :: plan_start, plan_end, clock_rate
+        character(kind=c_char, len=:), allocatable          :: fft_wisdoms_fname ! FFTW wisdoms (per part or suffer I/O lag)
+        integer(kind=c_int) :: wsdm_ret, rank, howmany, n(1),  inembed(1), onembed(1), istride, ostride, idist, odist
+        integer             :: ithr, nthr_team
+        integer(c_int)      :: plan_flags
+        logical             :: l_fixed_seed
+        integer(int64)      :: plan_start, plan_end, clock_rate
         call self%kill_memo_workspace
         ! one workspace per thread of the team in use
         nthr_team = 1

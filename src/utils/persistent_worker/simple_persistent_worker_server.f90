@@ -117,14 +117,14 @@ contains
     !> ("host:port") only connect to an existing server. n_workers = worker slots, nthr_workers = threads
     !> per worker (both > 0). No-op if already running.
     subroutine new( self, n_workers, nthr_workers, client_only, enable_warmup_cooldown )
-        class(persistent_worker_server),    intent(inout)                         :: self
-        integer,                            intent(in)                            :: n_workers
-        integer,                            intent(in)                            :: nthr_workers
-        type(string),                       optional,             intent(in)      :: client_only
-        logical,                            optional,                  intent(in) :: enable_warmup_cooldown
-        integer(kind=c_int)                            :: rc
-        character(len=STDLEN)                          :: addr_char, host_part, port_part
-        integer                                        :: sep, ios
+        class(persistent_worker_server), intent(inout)        :: self
+        integer,                         intent(in)           :: n_workers
+        integer,                         intent(in)           :: nthr_workers
+        type(string),                    optional, intent(in) :: client_only
+        logical,                         optional, intent(in) :: enable_warmup_cooldown
+        integer(kind=c_int)   :: rc
+        character(len=STDLEN) :: addr_char, host_part, port_part
+        integer               :: sep, ios
         if( n_workers < 1 ) then
             write(logfhandle,'(A,I0)') '>>> PERSISTENT_WORKER_SERVER new: n_workers must be > 0; got ', n_workers
             return
@@ -206,8 +206,8 @@ contains
     !> (at most KILL_WAIT_TIME_US), join the listener thread, destroy the mutex, free the shared state.
     subroutine kill( self )
         class(persistent_worker_server), intent(inout) :: self
-        integer(kind=c_int)                      :: rc
-        integer                                  :: n_to_terminate, n_told, waited_us
+        integer(kind=c_int) :: rc
+        integer             :: n_to_terminate, n_told, waited_us
         self%nthr_workers = 0
         self%job_count    = 0
         ! host_ips%kill is a no-op when the string was never allocated, so this is safe
@@ -260,12 +260,12 @@ contains
         class(persistent_worker_server),           intent(inout) :: self
         type(qsys_persistent_worker_message_task), intent(inout) :: task
         type(string),                              intent(in)    :: priority
-        logical                                                  :: queued
-        type(qsys_persistent_worker_message_status)              :: status_reply
-        character(len=:),                            allocatable :: snd_buffer
-        character(kind=c_char),                      target      :: rcv_buffer(TCP_BUFSZ)
-        integer                                                  :: nread, expected_status_bytes
-        logical                                                  :: sent
+        logical                                     :: queued
+        type(qsys_persistent_worker_message_status) :: status_reply
+        character(len=:),       allocatable :: snd_buffer
+        character(kind=c_char), target      :: rcv_buffer(TCP_BUFSZ)
+        integer :: nread, expected_status_bytes
+        logical :: sent
         queued        = .false.
         task%msg_type = WORKER_NEW_TASK_MSG  ! set the message type for the listener to identify this as a new task submission from the master
         if( DEBUG ) write(logfhandle,'(A,A)') '>>> PERSISTENT_WORKER_SERVER queue_task: requested priority ', priority%to_char()
@@ -294,15 +294,15 @@ contains
 
     !> Return the TCP port the server is listening on, or 0 if not running.
     function get_port( self ) result ( port )
-        class(persistent_worker_server), intent(in)  :: self
-        integer                                :: port
+        class(persistent_worker_server), intent(in) :: self
+        integer :: port
         port = self%port
     end function get_port
 
     !> Return the comma-separated list of local IP addresses for this host.
     function get_host_ips( self ) result ( host_ips )
-        class(persistent_worker_server), intent(in)  :: self
-        type(string)                           :: host_ips
+        class(persistent_worker_server), intent(in) :: self
+        type(string) :: host_ips
         host_ips = self%host_ips
     end function get_host_ips
 
@@ -312,8 +312,8 @@ contains
     !> is unavailable.
     function get_queue_pressure_workers_required( self ) result( n_workers_required )
         class(persistent_worker_server), intent(in) :: self
-        integer                                 :: n_workers_required
-        integer(kind=c_int)                     :: rc
+        integer             :: n_workers_required
+        integer(kind=c_int) :: rc
         n_workers_required = 0
         if( .not. associated(self%listener_args) .or. .not. associated(self%worker_data) ) return
         rc = c_pthread_mutex_lock(self%listener_args%mutex)
@@ -330,8 +330,8 @@ contains
     !> refreshed on every worker heartbeat. Returns 0 when server state is unavailable.
     function get_n_active_workers( self ) result( n_active_workers )
         class(persistent_worker_server), intent(in) :: self
-        integer                                 :: n_active_workers
-        integer(kind=c_int)                     :: rc
+        integer             :: n_active_workers
+        integer(kind=c_int) :: rc
         n_active_workers = 0
         if( .not. associated(self%listener_args) .or. .not. associated(self%worker_data) ) return
         rc = c_pthread_mutex_lock(self%listener_args%mutex)
@@ -348,7 +348,7 @@ contains
     subroutine set_warmup_cooldown_enabled( self, enabled )
         class(persistent_worker_server), intent(inout) :: self
         logical,                         intent(in)    :: enabled
-        integer(kind=c_int)                            :: rc
+        integer(kind=c_int) :: rc
         if( .not. associated(self%listener_args) .or. .not. associated(self%worker_data) ) return
         rc = c_pthread_mutex_lock(self%listener_args%mutex)
         if( rc /= 0 ) then
@@ -369,11 +369,11 @@ contains
     !> Claim and clear pending warm-up slot requests generated by the listener.
     !> Returns the requested worker slot ids in \\p worker_ids and count in \\p n_claimed.
     subroutine claim_warmup_worker_ids( self, worker_ids, n_claimed )
-        class(persistent_worker_server), intent(inout)                         :: self
-        integer,                         allocatable,            intent(inout) :: worker_ids(:)
-        integer,                         intent(out)                           :: n_claimed
-        integer                                        :: i_claim
-        integer(kind=c_int)                            :: rc
+        class(persistent_worker_server), intent(inout)              :: self
+        integer,                         allocatable, intent(inout) :: worker_ids(:)
+        integer,                         intent(out)                :: n_claimed
+        integer             :: i_claim
+        integer(kind=c_int) :: rc
         n_claimed = 0
         if( allocated(worker_ids) ) deallocate(worker_ids)
         if( .not. associated(self%listener_args) .or. .not. associated(self%worker_data) ) then
@@ -407,8 +407,8 @@ contains
     subroutine mark_worker_slots_launch_pending( self, worker_ids )
         class(persistent_worker_server), intent(inout) :: self
         integer,                         intent(in)    :: worker_ids(:)
-        integer                                      :: i_mark, wid
-        integer(kind=c_int)                          :: rc
+        integer             :: i_mark, wid
+        integer(kind=c_int) :: rc
         if( .not. associated(self%listener_args) .or. .not. associated(self%worker_data) ) return
         if( size(worker_ids) < 1 ) return
         rc = c_pthread_mutex_lock(self%listener_args%mutex)
@@ -428,8 +428,8 @@ contains
 
     !> Return .true. while the listener thread is active (port > 0).
     function is_running( self ) result ( running )
-        class(persistent_worker_server), intent(in)  :: self
-        logical                                :: running
+        class(persistent_worker_server), intent(in) :: self
+        logical :: running
         running = self%port > 0
     end function is_running
 
@@ -447,25 +447,25 @@ contains
     !>   - Unlock BEFORE calling repl_msg so the mutex is never held
     !>     during a blocking network write.
     subroutine worker_listener_thread( arg_ptr ) bind(c)
-        type(c_ptr), value,                     intent(in) :: arg_ptr
-        type(listener_args),                            pointer         :: args
-        type(persistent_worker_data),                   pointer         :: status
-        type(qsys_persistent_worker_message_heartbeat)                  :: heartbeat_msg
-        type(qsys_persistent_worker_message_heartbeat), allocatable     :: workers(:)
-        type(qsys_persistent_worker_message_status)                     :: status_msg
-        type(qsys_persistent_worker_message_task)                       :: dispatch_task
-        type(qsys_persistent_worker_message_task)                       :: tasks_priority_high(TASK_QUEUE_SIZE)
-        type(qsys_persistent_worker_message_task)                       :: tasks_priority_norm(TASK_QUEUE_SIZE)
-        type(qsys_persistent_worker_message_task)                       :: tasks_priority_low(TASK_QUEUE_SIZE)
-        type(qsys_persistent_worker_message_terminate)                  :: terminate_msg
-        character(kind=c_char, len=TCP_BUFSZ),          target          :: buf
-        character(len=:),                               allocatable     :: send_buffer
-        type(c_pollfd),                                 allocatable     :: fds(:), fds_tmp(:)
-        integer(kind=c_int)                                             :: rc, conn_fd
-        integer(kind=c_size_t)                                          :: nr
-        integer                                                         :: nread, buffer_type, i, j, worker_id, nready, nfds
-        integer                                                         :: n_high, n_norm, n_low, nthr_avail, sweep_counter, job_count
-        logical                                                         :: ok, replied, shutdown, has_task, send_terminate
+        type(c_ptr),                  value, intent(in) :: arg_ptr
+        type(listener_args),          pointer           :: args
+        type(persistent_worker_data), pointer           :: status
+        type(qsys_persistent_worker_message_heartbeat) :: heartbeat_msg
+        type(qsys_persistent_worker_message_heartbeat), allocatable :: workers(:)
+        type(qsys_persistent_worker_message_status)    :: status_msg
+        type(qsys_persistent_worker_message_task)      :: dispatch_task
+        type(qsys_persistent_worker_message_task)      :: tasks_priority_high(TASK_QUEUE_SIZE)
+        type(qsys_persistent_worker_message_task)      :: tasks_priority_norm(TASK_QUEUE_SIZE)
+        type(qsys_persistent_worker_message_task)      :: tasks_priority_low(TASK_QUEUE_SIZE)
+        type(qsys_persistent_worker_message_terminate) :: terminate_msg
+        character(kind=c_char, len=TCP_BUFSZ), target      :: buf
+        character(len=:),                      allocatable :: send_buffer
+        type(c_pollfd),                        allocatable :: fds(:), fds_tmp(:)
+        integer(kind=c_int)    :: rc, conn_fd
+        integer(kind=c_size_t) :: nr
+        integer                :: nread, buffer_type, i, j, worker_id, nready, nfds
+        integer                :: n_high, n_norm, n_low, nthr_avail, sweep_counter, job_count
+        logical                :: ok, replied, shutdown, has_task, send_terminate
 
         ! ------------------------------------------------------------------
         ! Initialise Fortran pointers from C void* arguments
@@ -723,7 +723,7 @@ contains
         !> Centralises the three-line lock/set/unlock repeated at each early-exit path.
         subroutine signal_ready( a )
             type(listener_args), intent(inout) :: a
-            integer(kind=c_int)               :: r
+            integer(kind=c_int) :: r
             r = c_pthread_mutex_lock(a%mutex)
             a%ready = 1
             r = c_pthread_mutex_unlock(a%mutex)

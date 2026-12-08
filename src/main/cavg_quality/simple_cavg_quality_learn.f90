@@ -43,24 +43,24 @@ real,    parameter :: LEARN_OVERFIT_FP_BP_Z_MAX                 = 0.0
 contains
 
     subroutine learn_cavg_quality_model( analysis_files, learned_model, model_fname, report_fname )
-        class(string),             intent(in)    :: analysis_files(:)
-        type(cavg_quality_model),  intent(inout) :: learned_model
-        character(len=*),          intent(in)    :: model_fname, report_fname
+        class(string),            intent(in)    :: analysis_files(:)
+        type(cavg_quality_model), intent(inout) :: learned_model
+        character(len=*),         intent(in)    :: model_fname, report_fname
         call learn_cavg_quality_pairwise_logistic_model(analysis_files, learned_model, model_fname, report_fname)
     end subroutine learn_cavg_quality_model
 
     subroutine learn_cavg_quality_pairwise_logistic_model( analysis_files, learned_model, model_fname, report_fname )
-        class(string),             intent(in)    :: analysis_files(:)
-        type(cavg_quality_model),  intent(inout) :: learned_model
-        character(len=*),          intent(in)    :: model_fname, report_fname
-        type(cavg_quality_training_dataset), allocatable :: dsets(:)
-        type(quality_logistic_problem)                   :: problem
-        type(cavg_quality_model)                         :: candidate, best_model
-        type(cavg_quality_model_spec)                    :: spec
-        real(kind=8),                        allocatable :: solution(:)
-        real                                             :: score, best_score, objective, best_objective, learn_score
-        integer                                          :: ipol, ilambda, ithresh, n_candidates
-        character(len=32)                                :: quality_context
+        class(string),                       intent(in)    :: analysis_files(:)
+        type(cavg_quality_model),            intent(inout) :: learned_model
+        character(len=*),                    intent(in)    :: model_fname, report_fname
+        type(cavg_quality_training_dataset), allocatable   :: dsets(:)
+        type(quality_logistic_problem) :: problem
+        type(cavg_quality_model)       :: candidate, best_model
+        type(cavg_quality_model_spec)  :: spec
+        real(kind=8), allocatable :: solution(:)
+        real              :: score, best_score, objective, best_objective, learn_score
+        integer           :: ipol, ilambda, ithresh, n_candidates
+        character(len=32) :: quality_context
         call load_quality_training_datasets(analysis_files, dsets)
         call infer_training_context(dsets, quality_context)
         write(logfhandle,'(A,A)') '>>> CAVG QUALITY TRAINING CONTEXT: ', trim(quality_context)
@@ -236,7 +236,7 @@ contains
     subroutine logistic_solution_to_model( solution, problem, dset, feature_policy, model )
         real(kind=8),                        intent(in)    :: solution(:)
         type(quality_logistic_problem),      intent(in)    :: problem
-        type(cavg_quality_training_dataset), intent(in)    :: dset    !< the relational policy of the training files
+        type(cavg_quality_training_dataset), intent(in)    :: dset !< the relational policy of the training files
         character(len=*),                    intent(in)    :: feature_policy
         type(cavg_quality_model),            intent(inout) :: model
         type(cavg_quality_model_spec) :: spec
@@ -274,12 +274,12 @@ contains
     end subroutine logistic_solution_to_model
 
     subroutine evaluate_cavg_quality_model( analysis_files, model, report_fname )
-        class(string),            intent(in) :: analysis_files(:)
-        type(cavg_quality_model), intent(in) :: model
-        character(len=*),         intent(in) :: report_fname
+        class(string),                       intent(in)  :: analysis_files(:)
+        type(cavg_quality_model),            intent(in)  :: model
+        character(len=*),                    intent(in)  :: report_fname
         type(cavg_quality_training_dataset), allocatable :: dsets(:)
-        real                                             :: eval_score
-        integer                                          :: ids
+        real    :: eval_score
+        integer :: ids
         call load_quality_training_datasets(analysis_files, dsets)
         do ids = 1, size(dsets)
             if( (trim(dsets(ids)%quality_context) == CAVG_QUALITY_CONTEXT_NANO) .neqv. &
@@ -294,14 +294,14 @@ contains
 
     subroutine evaluate_cavg_quality_result( quality, reference_states, relational_feature, model, dataset_id, &
                                              report_fname )
-        type(cavg_quality_result), intent(in) :: quality
-        integer,                   intent(in) :: reference_states(:)
-        real,                      intent(in) :: relational_feature(:)
-        type(cavg_quality_model),  intent(in) :: model
-        character(len=*),          intent(in) :: dataset_id, report_fname
+        type(cavg_quality_result),           intent(in)  :: quality
+        integer,                             intent(in)  :: reference_states(:)
+        real,                                intent(in)  :: relational_feature(:)
+        type(cavg_quality_model),            intent(in)  :: model
+        character(len=*),                    intent(in)  :: dataset_id, report_fname
         type(cavg_quality_training_dataset), allocatable :: dsets(:)
-        integer                                          :: ncls
-        real                                             :: eval_score
+        integer :: ncls
+        real    :: eval_score
         ncls = size(reference_states)
         if( .not. allocated(quality%features) ) THROW_HARD('evaluate_cavg_quality_result: missing quality features')
         if( .not. allocated(quality%hard_reject) ) THROW_HARD('evaluate_cavg_quality_result: missing hard-reject mask')
@@ -455,8 +455,8 @@ contains
         character(len=*), intent(in)  :: context
         integer,          intent(out) :: inds(CAVG_QUALITY_NFEATS)
         integer,          intent(out) :: ninds
-        logical, allocatable :: mask(:)
-        integer              :: ifeat
+        logical,          allocatable :: mask(:)
+        integer :: ifeat
         allocate(mask(cavg_quality_bank_size(context)))
         call feature_policy_mask(ipolicy, context, mask)
         inds = 0
@@ -845,8 +845,8 @@ contains
         type(cavg_quality_model),            intent(in)    :: model
         type(cavg_quality_result),           intent(inout) :: quality
         integer,                             intent(out)   :: tp, fp, tn, fn
-        logical, allocatable :: pred(:), ref(:)
-        integer              :: nfit
+        logical,                             allocatable   :: pred(:), ref(:)
+        integer :: nfit
         call quality%kill()
         quality%features    = dset%features
         quality%hard_reject = dset%hard_reject
@@ -1069,9 +1069,9 @@ contains
     end subroutine write_dataset_metric_table
 
     subroutine collect_learn_diagnostics( dsets, model, diag )
-        type(cavg_quality_training_dataset), intent(in)  :: dsets(:)
-        type(cavg_quality_model),            intent(in)  :: model
-        type(cavg_quality_learn_diagnostics),intent(out) :: diag
+        type(cavg_quality_training_dataset),  intent(in)  :: dsets(:)
+        type(cavg_quality_model),             intent(in)  :: model
+        type(cavg_quality_learn_diagnostics), intent(out) :: diag
         type(cavg_quality_result) :: quality
         integer                   :: ids, tp, fp, tn, fn, role
         diag = cavg_quality_learn_diagnostics()

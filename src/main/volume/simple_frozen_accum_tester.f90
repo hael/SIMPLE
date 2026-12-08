@@ -53,14 +53,14 @@ contains
     !! white noise of its own seed, so any grouping of the rows sums the same planes; n is the row count
     subroutine make_reduction( op, all_oris, ifrom, ito, eo, n )
         class(reconstructor), intent(inout) :: op
-        class(oris),              intent(inout) :: all_oris
-        integer,                  intent(in)    :: ifrom, ito, eo
-        integer,                  intent(out)   :: n
-        type(oris)           :: os
-        type(ori)            :: o
+        class(oris),          intent(inout) :: all_oris
+        integer,              intent(in)    :: ifrom, ito, eo
+        integer,              intent(out)   :: n
+        type(oris) :: os
+        type(ori)  :: o
         complex, allocatable :: y(:,:,:)
         real,    allocatable :: re(:,:), im(:,:)
-        integer              :: i, j, lims2(2,2)
+        integer :: i, j, lims2(2,2)
         call op%new(BOX, SMPD)
         n = 0
         do i = ifrom, ito
@@ -96,11 +96,11 @@ contains
     !> the persisted rows of op's open reduction (h >= 0 and the wrapped mate at the lower h bound) equal
     !! base's plus add's, every other row base's: word for word
     logical function is_raw_sum( op, b_base, d_base, b_add, d_add ) result( l_sum )
-        class(reconstructor), intent(in) :: op
-        complex,                  intent(in) :: b_base(:,:,:), b_add(:,:,:)
-        real,                     intent(in) :: d_base(:,:,:), d_add(:,:,:)
-        complex, allocatable :: b(:,:,:), b_exp(:,:,:)
-        real,    allocatable :: d(:,:,:), d_exp(:,:,:)
+        class(reconstructor), intent(in)  :: op
+        complex,              intent(in)  :: b_base(:,:,:), b_add(:,:,:)
+        real,                 intent(in)  :: d_base(:,:,:), d_add(:,:,:)
+        complex,              allocatable :: b(:,:,:), b_exp(:,:,:)
+        real,                 allocatable :: d(:,:,:), d_exp(:,:,:)
         integer :: h0
         call op%get_raw_accum(b, d)
         h0 = 1 - lbound(b,1)  ! the index of h = 0 in the 1-based dummies; index 1 is the lower h bound
@@ -162,8 +162,8 @@ contains
 
     !> the set of state at BOX of ctx: both halves and the manifest
     subroutine write_set( ctx, state, even, odd, n_even, n_odd )
-        class(frozen_accum),      intent(in) :: ctx
-        integer,                  intent(in) :: state, n_even, n_odd
+        class(frozen_accum),  intent(in) :: ctx
+        integer,              intent(in) :: state, n_even, n_odd
         class(reconstructor), intent(in) :: even, odd
         call ctx%write_set_half(state, BOX, 0, even, n_even, real(n_even,dp), PROV)
         call ctx%write_set_half(state, BOX, 1, odd,  n_odd,  real(n_odd,dp),  PROV)
@@ -172,8 +172,8 @@ contains
 
     !> both halves of the set of state at BOX of ctx added into even and odd
     subroutine add_set( ctx, state, even, odd )
-        class(frozen_accum),      intent(in)    :: ctx
-        integer,                  intent(in)    :: state
+        class(frozen_accum),  intent(in)    :: ctx
+        integer,              intent(in)    :: state
         class(reconstructor), intent(inout) :: even, odd
         real(dp) :: mass
         integer  :: n
@@ -261,14 +261,14 @@ contains
 
     subroutine test_union_equals_sum()
         class(reconstructor), allocatable :: f_even, f_odd, c_even, c_odd, u_even, u_odd, z_even, z_odd
-        type(frozen_accum)            :: ctx, other, weighted, recount
-        type(oris)                    :: all_oris
-        complex,          allocatable :: bc(:,:,:), bf(:,:,:)
-        real,             allocatable :: dc(:,:,:), df(:,:,:)
-        character(len=STDLEN)         :: msg
-        type(string)                  :: fname
-        real                          :: b_relerr, d_relerr
-        integer                       :: status, nf_e, nf_o, nc_e, nc_o, nu_e, nu_o, nz_e, nz_o
+        type(frozen_accum) :: ctx, other, weighted, recount
+        type(oris)         :: all_oris
+        complex, allocatable :: bc(:,:,:), bf(:,:,:)
+        real,    allocatable :: dc(:,:,:), df(:,:,:)
+        character(len=STDLEN) :: msg
+        type(string)          :: fname
+        real                  :: b_relerr, d_relerr
+        integer               :: status, nf_e, nf_o, nc_e, nc_o, nu_e, nu_o, nz_e, nz_o
         write(*,'(A)') 'test_union_equals_sum'
         allocate(f_even, f_odd, c_even, c_odd, u_even, u_odd, z_even, z_odd)
         call make_orientations(all_oris)
@@ -340,14 +340,14 @@ contains
     !! manifest is wrong.
     subroutine test_carried_chain()
         class(reconstructor), allocatable :: g1_e, g1_o, g2_e, g2_o, g3_e, g3_o, u_e, u_o
-        type(frozen_accum)            :: ctx_a, carrier, ctx_c, store
-        type(carried_bundle)          :: bundle, back
-        type(oris)                    :: all_oris
-        integer,          allocatable :: members(:), back_members(:)
-        character(len=STDLEN)         :: msg
-        type(string)                  :: dir, bundle_fname, members_fname, fname
-        real                          :: b_relerr, d_relerr
-        integer                       :: status, n, ngroup, n1e, n1o, n2e, n2o, n3e, n3o, nue, nuo
+        type(frozen_accum)   :: ctx_a, carrier, ctx_c, store
+        type(carried_bundle) :: bundle, back
+        type(oris)           :: all_oris
+        integer, allocatable :: members(:), back_members(:)
+        character(len=STDLEN) :: msg
+        type(string)          :: dir, bundle_fname, members_fname, fname
+        real                  :: b_relerr, d_relerr
+        integer               :: status, n, ngroup, n1e, n1o, n2e, n2o, n3e, n3o, nue, nuo
         write(*,'(A)') 'test_carried_chain'
         allocate(g1_e, g1_o, g2_e, g2_o, g3_e, g3_o, u_e, u_o)
         n      = NFROZEN + NCOHORT

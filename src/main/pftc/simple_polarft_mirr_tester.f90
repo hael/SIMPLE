@@ -64,8 +64,8 @@ contains
     end function angular_field
 
     subroutine check_memo_banks(pgrp,nstates,nmodels,nteam)
-        character(len=*), intent(in) :: pgrp
-        integer,          intent(in) :: nstates,nmodels,nteam
+        character(len=*),    intent(in)          :: pgrp
+        integer,             intent(in)          :: nstates,nmodels,nteam
         integer,             parameter           :: NSPACE=12, KS(2)=[2,6], NP=12, NR=2*NP
         class(parameters),   allocatable, target :: p
         class(cmdline),      allocatable         :: cline
@@ -75,10 +75,10 @@ contains
         complex(sp),         allocatable         :: refs(:,:,:,:),particles(:,:,:)
         real(sp),            allocatable         :: ctfs(:,:,:), expected(:,:,:,:,:), actual(:,:,:,:,:), serial(:,:,:,:,:)
         real(sp),            allocatable, target :: sigma2(:,:)
-        real(sp)                                 :: shifts(2,2),psi,factor
-        real(dp)                                 :: theta,expected_euclid(NR),cc(NR)
-        integer                                  :: nrefs,bank,local,source,half,ir,k,ref,pdim(3),pass,s,obj
-        logical                                  :: mate
+        real(sp) :: shifts(2,2),psi,factor
+        real(dp) :: theta,expected_euclid(NR),cc(NR)
+        integer  :: nrefs,bank,local,source,half,ir,k,ref,pdim(3),pass,s,obj
+        logical  :: mate
         allocate(p,cline,calc,dirs,group)
         call init_params(p,cline,NSPACE,nstates,nteam)
         call group%new(pgrp)
@@ -194,12 +194,12 @@ contains
         class(polarft_calc), intent(inout) :: calc
         complex(sp),         intent(in)    :: refs(:,:,:,:),particles(:,:,:)
         real(sp),            intent(in)    :: ctfs(:,:,:),sigma2(:,:),factor
-        integer,     parameter   :: NP  = 12, NR=2*NP, NREFS_CHECK=3, IREFS(NREFS_CHECK)=[1,7,13]
-        real(sp),    parameter   :: TOL = 5.e-5
-        complex(sp), allocatable :: bank(:,:)
-        real(sp)                 :: us(2,2),u(2),row(NR),rowref(NR),sref(2),mat(2,2),worst_oracle,worst_frame,dang
-        real(dp)                 :: oracle(NR)
-        integer                  :: half,iref,ius,r,kfromto(2)
+        integer,             parameter     :: NP  = 12, NR=2*NP, NREFS_CHECK=3, IREFS(NREFS_CHECK)=[1,7,13]
+        real(sp),            parameter     :: TOL = 5.e-5
+        complex(sp),         allocatable   :: bank(:,:)
+        real(sp) :: us(2,2),u(2),row(NR),rowref(NR),sref(2),mat(2,2),worst_oracle,worst_frame,dang
+        real(dp) :: oracle(NR)
+        integer  :: half,iref,ius,r,kfromto(2)
         calc%p_ptr%cc_objfun = OBJFUN_EUCLID
         kfromto = calc%get_kfromto()
         allocate(bank(2*(kfromto(2)-kfromto(1)+1),NP+1))
@@ -318,7 +318,7 @@ contains
 
     !> General-angle resampling agrees with closed forms without changing the source directions.
     subroutine check_frame_angles(np,nteam)
-        integer, intent(in) :: np,nteam
+        integer,             intent(in)          :: np,nteam
         integer,             parameter           :: NSPACE      = 12, KS(2)=[2,6]
         integer,             parameter           :: PARTNERS(6) = [12,10,8,11,7,9]
         real,                parameter           :: ANGLES(6)   = [0.,180.,17.3,73.7429,273.5132,359.95]
@@ -326,8 +326,8 @@ contains
         class(cmdline),      allocatable         :: cline
         class(polarft_calc), allocatable         :: calc
         complex(sp),         allocatable         :: refs(:,:,:),expected(:,:,:),serial(:,:,:)
-        real(dp)                                 :: theta,scale
-        integer                                  :: pass,i,k,ir
+        real(dp) :: theta,scale
+        integer  :: pass,i,k,ir
         allocate(p,cline,calc)
         call init_params(p,cline,NSPACE,1,nteam)
         p%pftsz=np
@@ -362,8 +362,8 @@ contains
 
     subroutine check_projections(pgrp,nteam)
         use simple_projector, only: projector
-        character(len=*), intent(in) :: pgrp
-        integer,          intent(in) :: nteam
+        character(len=*),    intent(in)          :: pgrp
+        integer,             intent(in)          :: nteam
         integer,             parameter           :: BOX=32, NSPACE=12, NSTATES=3, KS(2)=[2,7]
         class(parameters),   allocatable, target :: p
         class(cmdline),      allocatable         :: cline
@@ -375,10 +375,10 @@ contains
         complex(sp),         allocatable         :: direct(:,:,:,:),serial(:,:,:,:),section(:,:),poison(:,:),base_exp(:,:,:)
         real(dp),            allocatable         :: centres(:,:),widths(:),amplitudes(:)
         real,                pointer             :: vox(:,:,:)
-        real                                     :: base(3,3),mat(3,3),scale
-        real(dp)                                 :: xyz(3),q(3),theta,phase,a,gap,interp,refnorm
-        complex(dp)                              :: exact
-        integer                                  :: nsym,ig,ib,n,i,j,k,ir,ref,state,half,pass,pdim(3)
+        real        :: base(3,3),mat(3,3),scale
+        real(dp)    :: xyz(3),q(3),theta,phase,a,gap,interp,refnorm
+        complex(dp) :: exact
+        integer     :: nsym,ig,ib,n,i,j,k,ir,ref,state,half,pass,pdim(3)
         allocate(p,cline,calc,padded,volume,dirs,group)
         call init_params(p,cline,NSPACE,NSTATES,nteam)
         call group%new(pgrp)

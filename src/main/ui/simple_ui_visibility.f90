@@ -21,7 +21,7 @@ contains
 
     pure function ui_visibility_name( visibility ) result( name )
         integer, intent(in) :: visibility
-        character(len=9)    :: name
+        character(len=9) :: name
         select case( visibility )
             case( UI_VIS_STANDARD )
                 name = 'standard'

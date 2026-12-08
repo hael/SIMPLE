@@ -94,11 +94,11 @@ contains
     !! particle field: manifest, file sizes and checksums, file headers, layout digest, populations.
     !! Without status, any failure stops the program.
     subroutine new( self, project, particles, status, message )
-        class(state_weight_set),    intent(inout)         :: self
-        class(sp_project),          intent(in)            :: project
-        class(oris),                intent(in)            :: particles
-        integer,                    optional, intent(out) :: status
-        character(len=*),           optional, intent(out) :: message
+        class(state_weight_set), intent(inout)         :: self
+        class(sp_project),       intent(in)            :: project
+        class(oris),             intent(in)            :: particles
+        integer,                 optional, intent(out) :: status
+        character(len=*),        optional, intent(out) :: message
         type(string)       :: path
         character(len=512) :: msg
         integer            :: stat
@@ -126,27 +126,27 @@ contains
     !! The kind is inferred from the rows unless given; a derived set records its parent's identity.
     subroutine publish( self, project, particles, projfile, pinds, weights_sel, labels_sel, producer, kind, &
         &parent_generation, parent_layout_digest, parent_state )
-        class(state_weight_set),  intent(inout)        :: self
-        class(sp_project),        intent(inout)        :: project
-        class(oris),              intent(in)           :: particles
-        class(string),            intent(in)           :: projfile
-        integer,                  intent(in)           :: pinds(:), labels_sel(:)
-        real,                     intent(in)           :: weights_sel(:,:)
-        character(len=*),         intent(in)           :: producer
-        integer,                  optional, intent(in) :: kind
-        integer(int64),           optional, intent(in) :: parent_generation, parent_layout_digest
-        integer,                  optional, intent(in) :: parent_state
+        class(state_weight_set), intent(inout)        :: self
+        class(sp_project),       intent(inout)        :: project
+        class(oris),             intent(in)           :: particles
+        class(string),           intent(in)           :: projfile
+        integer,                 intent(in)           :: pinds(:), labels_sel(:)
+        real,                    intent(in)           :: weights_sel(:,:)
+        character(len=*),        intent(in)           :: producer
+        integer,                 optional, intent(in) :: kind
+        integer(int64),          optional, intent(in) :: parent_generation, parent_layout_digest
+        integer,                 optional, intent(in) :: parent_state
         type(state_weights_manifest)    :: manifest, previous
         type(state_weights_file_header) :: header
         type(string)                    :: prev_path, prev_dir, fname, manifest_path
-        real(real32),  allocatable      :: column(:)
-        integer(int8), allocatable      :: flags(:)
-        real(real64),  allocatable      :: rowsum(:)
-        logical,       allocatable      :: seen(:)
-        character(len=512)              :: msg
-        integer(int64)                  :: digest
-        integer                         :: nptcls, nsel, nstates, i, s, stat
-        logical                         :: l_prev, l_partition
+        real(real32),  allocatable :: column(:)
+        integer(int8), allocatable :: flags(:)
+        real(real64),  allocatable :: rowsum(:)
+        logical,       allocatable :: seen(:)
+        character(len=512) :: msg
+        integer(int64)     :: digest
+        integer            :: nptcls, nsel, nstates, i, s, stat
+        logical            :: l_prev, l_partition
         call self%kill
         nptcls  = particles%get_noris()
         nsel    = size(pinds)
@@ -275,10 +275,10 @@ contains
         class(sp_project),       intent(inout) :: project
         class(oris),             intent(in)    :: particles
         class(string),           intent(in)    :: projfile
-        type(string)         :: target_path
+        type(string) :: target_path
         real,    allocatable :: weights(:,:)
         integer, allocatable :: labels(:), pinds(:)
-        integer              :: nwork, i
+        integer :: nwork, i
         call check_state(parent, state)
         nwork = size(parent_rows)
         if( nwork < 1 .or. nwork /= particles%get_noris() ) THROW_HARD('work rows and work particles disagree; publish_work_state')
@@ -323,8 +323,8 @@ contains
     end function get_kind
 
     function get_producer( self ) result( producer )
-        class(state_weight_set), intent(in) :: self
-        character(len=:), allocatable :: producer
+        class(state_weight_set), intent(in)  :: self
+        character(len=:),        allocatable :: producer
         producer = trim(self%manifest%producer)
     end function get_producer
 
@@ -396,26 +396,26 @@ contains
 
     !> raw weights of one state over every project row
     subroutine get_weights( self, state, weights )
-        class(state_weight_set),   intent(inout)            :: self
-        integer,                   intent(in)               :: state
-        real(real32),              allocatable, intent(out) :: weights(:)
+        class(state_weight_set), intent(inout)            :: self
+        integer,                 intent(in)               :: state
+        real(real32),            allocatable, intent(out) :: weights(:)
         call self%load_state(state)
         weights = self%column
     end subroutine get_weights
 
     !> weights of one state over every project row: the members' weights, zero elsewhere
     subroutine get_applied_weights( self, state, weights )
-        class(state_weight_set),   intent(inout)            :: self
-        integer,                   intent(in)               :: state
-        real(real32),              allocatable, intent(out) :: weights(:)
+        class(state_weight_set), intent(inout)            :: self
+        integer,                 intent(in)               :: state
+        real(real32),            allocatable, intent(out) :: weights(:)
         call self%load_state(state)
         weights = merge(self%column, 0._real32, is_member(self%column, self%cutoff))
     end subroutine get_applied_weights
 
     !> hard labels over every project row: the state whose flag is set, 0 for none
     subroutine get_labels( self, labels )
-        class(state_weight_set), intent(inout)               :: self
-        integer,                 allocatable,    intent(out) :: labels(:)
+        class(state_weight_set), intent(inout)            :: self
+        integer,                 allocatable, intent(out) :: labels(:)
         integer :: s
         allocate(labels(self%manifest%nptcls), source=0)
         do s = 1, self%manifest%nstates
@@ -426,8 +426,8 @@ contains
 
     !> selected rows: the members of some state
     subroutine get_selection( self, selected )
-        class(state_weight_set), intent(inout)               :: self
-        logical,                 allocatable,    intent(out) :: selected(:)
+        class(state_weight_set), intent(inout)            :: self
+        logical,                 allocatable, intent(out) :: selected(:)
         integer :: s
         allocate(selected(self%manifest%nptcls), source=.false.)
         do s = 1, self%manifest%nstates
@@ -460,13 +460,13 @@ contains
 
     !> The rows of a subset that are members of state, in subset order, and their weights
     subroutine get_members( self, state, rows, members, weights )
-        class(state_weight_set), intent(inout)               :: self
-        integer,                 intent(in)                  :: state
-        integer,                 intent(in)                  :: rows(:)
-        integer,                 allocatable,    intent(out) :: members(:)
-        real,                    allocatable,    intent(out) :: weights(:)
-        logical, allocatable :: l_member(:)
-        integer              :: i
+        class(state_weight_set), intent(inout)            :: self
+        integer,                 intent(in)               :: state
+        integer,                 intent(in)               :: rows(:)
+        integer,                 allocatable, intent(out) :: members(:)
+        real,                    allocatable, intent(out) :: weights(:)
+        logical,                 allocatable              :: l_member(:)
+        integer :: i
         call self%load_state(state)
         allocate(l_member(size(rows)))
         do i = 1, size(rows)
@@ -577,13 +577,13 @@ contains
         character(len=*),        intent(out)   :: message
         type(state_weights_file_header) :: header
         type(string)                    :: fpath
-        real(real32),  allocatable      :: column(:), table(:,:)
-        integer(int8), allocatable      :: flags(:)
-        real(real64),  allocatable      :: rowsum(:)
-        integer,       allocatable      :: nflag(:), rows(:)
-        real(real64)                    :: mass, ess
-        integer(int64)                  :: digest, fsize
-        integer                         :: s, pop, i
+        real(real32),  allocatable :: column(:), table(:,:)
+        integer(int8), allocatable :: flags(:)
+        real(real64),  allocatable :: rowsum(:)
+        integer,       allocatable :: nflag(:), rows(:)
+        real(real64)   :: mass, ess
+        integer(int64) :: digest, fsize
+        integer        :: s, pop, i
         call self%kill
         call state_weights_read_manifest(path, self%manifest, status, message)
         if( status /= 0 ) return

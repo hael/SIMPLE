@@ -45,11 +45,11 @@ contains
     ! The STAR file @p fname in @p outdir (the working directory when empty; an absolute @p fname
     ! is taken as it is). Paths in it are relative to the folder above @p outdir, the project root.
     subroutine starfile_init( self, params, fname, outdir, verbose)
-        class(starproject_stream), intent(inout)                :: self
-        class(parameters),         intent(in)                   :: params
-        class(string),             intent(in)                   :: fname
-        class(string),             intent(in)                   :: outdir
-        logical,                   optional,         intent(in) :: verbose
+        class(starproject_stream), intent(inout)        :: self
+        class(parameters),         intent(in)           :: params
+        class(string),             intent(in)           :: fname
+        class(string),             intent(in)           :: outdir
+        logical,                   optional, intent(in) :: verbose
         type(string) :: cwd, stem
         if(present(verbose)) self%verbose = verbose
         if( outdir%strlen() > 0 )then
@@ -92,8 +92,8 @@ contains
     end subroutine starfile_write_table
 
     subroutine starfile_set_optics_table( self, spproj )
-        class(starproject_stream),  intent(inout) :: self
-        class(sp_project),          intent(inout) :: spproj
+        class(starproject_stream), intent(inout) :: self
+        class(sp_project),         intent(inout) :: spproj
         integer                    :: i
         character(len=XLONGSTRLEN) :: str_og
         call starfile_table__clear(self%starfile)
@@ -142,8 +142,8 @@ contains
     end subroutine starfile_set_optics_group_table
 
     subroutine starfile_set_micrographs_table( self, spproj )
-        class(starproject_stream),  intent(inout) :: self
-        class(sp_project),          intent(inout) :: spproj
+        class(starproject_stream), intent(inout) :: self
+        class(sp_project),         intent(inout) :: spproj
         integer                    :: i, pathtrim
         character(len=XLONGSTRLEN) :: str_mov, str_intg, str_mcs, str_boxf, str_ctfj
         pathtrim = 0
@@ -249,13 +249,13 @@ contains
     ! export
 
     subroutine stream_export_micrographs( self, params, spproj, outdir, optics_set, filename)
-        class(starproject_stream), intent(inout)          :: self
-        class(parameters),         intent(in)             :: params
-        class(sp_project),         intent(inout)          :: spproj
-        class(string),             intent(in)             :: outdir
-        class(string),             optional,   intent(in) :: filename
-        logical,                   optional,   intent(in) :: optics_set
-        logical  :: l_optics_set
+        class(starproject_stream), intent(inout)        :: self
+        class(parameters),         intent(in)           :: params
+        class(sp_project),         intent(inout)        :: spproj
+        class(string),             intent(in)           :: outdir
+        class(string),             optional, intent(in) :: filename
+        logical,                   optional, intent(in) :: optics_set
+        logical :: l_optics_set
         if( spproj%os_mic%get_noris() == 0 ) return
         l_optics_set = .false.
         if(present(optics_set)) l_optics_set = optics_set
@@ -290,12 +290,12 @@ contains
     end subroutine stream_write_optics
 
     subroutine stream_export_particles_2D( self, params, spproj, outdir, optics_set, filename, verbose)
-        class(starproject_stream), intent(inout)          :: self
-        class(parameters),         intent(in)             :: params
-        class(sp_project),         intent(inout)          :: spproj
-        class(string),             intent(in)             :: outdir
-        class(string),             optional,   intent(in) :: filename
-        logical,                   optional,   intent(in) :: optics_set, verbose
+        class(starproject_stream), intent(inout)        :: self
+        class(parameters),         intent(in)           :: params
+        class(sp_project),         intent(inout)        :: spproj
+        class(string),             intent(in)           :: outdir
+        class(string),             optional, intent(in) :: filename
+        logical,                   optional, intent(in) :: optics_set, verbose
         logical                 :: l_optics_set, l_verbose
         integer(timer_int_kind) :: ms0
         real(timer_int_kind)    :: ms_complete
@@ -331,9 +331,9 @@ contains
     ! optics
 
     subroutine assign_optics_single( self, spproj )
-        class(starproject_stream),  intent(inout) :: self
-        class(sp_project),          intent(inout) :: spproj
-        integer                                   :: i
+        class(starproject_stream), intent(inout) :: self
+        class(sp_project),         intent(inout) :: spproj
+        integer :: i
         call spproj%os_mic%set_all2single('ogid', 1.0)
         call spproj%os_stk%set_all2single('ogid', 1.0)
         call spproj%os_ptcl2D%set_all2single('ogid', 1.0)
@@ -355,11 +355,11 @@ contains
     end subroutine assign_optics_single
 
     subroutine copy_optics( self, spproj, spproj_src )
-        class(starproject_stream),  intent(inout) :: self
-        class(sp_project),          intent(inout) :: spproj, spproj_src
-        integer, allocatable :: ogmap(:)
-        real                 :: min_importind, max_importind
-        integer              :: i, stkind
+        class(starproject_stream), intent(inout) :: self
+        class(sp_project),         intent(inout) :: spproj, spproj_src
+        integer,                   allocatable   :: ogmap(:)
+        real    :: min_importind, max_importind
+        integer :: i, stkind
         call spproj%os_mic%minmax('importind', min_importind, max_importind)
         call spproj%os_optics%copy(spproj_src%os_optics, is_ptcl=.false.)
         allocate(ogmap(int(max_importind)))

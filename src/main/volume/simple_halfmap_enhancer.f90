@@ -45,12 +45,12 @@ end type halfmap_enhancer
 contains
 
     subroutine new( self, ldim, smpd, window, stride )
-        class(halfmap_enhancer), intent(inout)              :: self
-        integer,                 intent(in)                 :: ldim(3)
-        real,                    intent(in)                 :: smpd
-        integer,                 optional,       intent(in) :: window, stride
-        real, allocatable :: w1(:)
-        integer           :: i, j, k, win
+        class(halfmap_enhancer), intent(inout)        :: self
+        integer,                 intent(in)           :: ldim(3)
+        real,                    intent(in)           :: smpd
+        integer,                 optional, intent(in) :: window, stride
+        real,                    allocatable          :: w1(:)
+        integer :: i, j, k, win
         call self%kill()
         if( any(ldim < MIN_WINDOW) ) THROW_HARD('half-map dimensions must be at least 16 voxels; halfmap_enhancer%new')
         if( smpd <= 0. ) THROW_HARD('sampling distance must be positive; halfmap_enhancer%new')
@@ -83,18 +83,18 @@ contains
     end subroutine new
 
     subroutine enhance( self, even, odd, enhanced, confidence, local_resolution, envelope )
-        class(halfmap_enhancer),  intent(inout)          :: self
-        class(image),             target,     intent(in) :: even, odd
-        class(image),             intent(inout)          :: enhanced, confidence, local_resolution, envelope
-        type(image)          :: even_win, odd_win, merged_win
+        class(halfmap_enhancer), intent(inout)      :: self
+        class(image),            target, intent(in) :: even, odd
+        class(image),            intent(inout)      :: enhanced, confidence, local_resolution, envelope
+        type(image) :: even_win, odd_win, merged_win
         real,    pointer     :: even_r(:,:,:), odd_r(:,:,:)
         real,    allocatable :: even_patch(:,:,:), odd_patch(:,:,:), merged_patch(:,:,:), filtered_patch(:,:,:)
         real,    allocatable :: accum(:,:,:), norm(:,:,:), conf_accum(:,:,:), res_accum(:,:,:), env_accum(:,:,:)
         real,    allocatable :: out(:,:,:), conf(:,:,:), locres(:,:,:), env(:,:,:)
         real,    allocatable :: fsc(:), fsc_reg(:), wiener(:), lowpass(:), cap(:), res(:)
         integer, allocatable :: xs(:), ys(:), zs(:)
-        real                 :: local_res, local_conf, env_conf, bfac
-        integer              :: ix, iy, iz, i0, j0, k0, i1, j1, k1, k, kcut, fromk, nyq
+        real    :: local_res, local_conf, env_conf, bfac
+        integer :: ix, iy, iz, i0, j0, k0, i1, j1, k1, k, kcut, fromk, nyq
         if( .not. self%l_exists ) THROW_HARD('halfmap_enhancer must be constructed before enhance')
         if( even%is_ft() .or. odd%is_ft() ) THROW_HARD('halfmap_enhancer expects real-space half-maps')
         if( any(even%get_ldim() /= self%ldim) .or. any(odd%get_ldim() /= self%ldim) ) &
@@ -213,9 +213,9 @@ contains
     subroutine estimate_noise( self, even, odd )
         class(halfmap_enhancer), intent(inout) :: self
         real,                    intent(in)    :: even(:,:,:), odd(:,:,:)
-        real, allocatable :: merged_outer(:), diff_outer(:)
-        real              :: med_diff, merged_sdev, diff_sdev
-        integer           :: i, j, k, n, edge
+        real,                    allocatable   :: merged_outer(:), diff_outer(:)
+        real    :: med_diff, merged_sdev, diff_sdev
+        integer :: i, j, k, n, edge
         edge = max(2, minval(self%ldim) / 16)
         n = count_outer(self%ldim, edge)
         allocate(merged_outer(n), diff_outer(n))
@@ -288,9 +288,9 @@ contains
     end subroutine regularize_fsc
 
     function window_starts( n, window, stride ) result( starts )
-        integer, intent(in) :: n, window, stride
+        integer, intent(in)  :: n, window, stride
         integer, allocatable :: starts(:), work(:)
-        integer              :: current, next, count
+        integer :: current, next, count
         allocate(work(n), source=0)
         count = 1
         current = 1

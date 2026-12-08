@@ -36,9 +36,9 @@ contains
     !> Contrast-aware MAP embedding (supplement S.E, eqs S.14-S.15).
     subroutine embed_latents_with_contrast( params, build, plane_store, model, sel, latent, rounds, &
         &stats_only, from_parts, l_zhalf )
-        type(flex_fit_model),   intent(inout) :: model
-        type(flex_selection),   intent(in)    :: sel
-        type(flex_latent),      intent(inout) :: latent  !< z, contrast, precision, residual energies, comp_rho (and zhalf when l_zhalf) written
+        type(flex_fit_model), intent(inout) :: model
+        type(flex_selection), intent(in)    :: sel
+        type(flex_latent),    intent(inout) :: latent !< z, contrast, precision, residual energies, comp_rho (and zhalf when l_zhalf) written
         !> keep the even/odd half solutions in latent%zhalf (the latent deconvolution calibrates its noise on them)
         logical,                 intent(in)    :: l_zhalf
         class(flex_pca_rounds),  intent(inout) :: rounds
@@ -46,38 +46,38 @@ contains
         type(builder),           intent(inout) :: build
         class(flex_plane_store), intent(inout) :: plane_store
         !> worker: run the image pass over THIS part's particles, ship the sufficient statistics, stop
-        logical, optional,      intent(in)    :: stats_only
+        logical, optional, intent(in) :: stats_only
         !> master: skip the image pass entirely, gather the parts, run the coupled phase
-        logical, optional,      intent(in)    :: from_parts
-        type(fplane_type), allocatable :: fpls(:)
-        type(fplane_type), allocatable :: basis_fpls(:,:), mean_fpl(:), data_fpl(:)
-        type(rec_samples), allocatable :: smp_t(:)
-        type(ori),         allocatable :: orientations(:)
-        real(dp),          allocatable :: prior(:), rho(:), Gcache(:,:,:), bcache(:,:), ccache(:,:)
-        real(dp),          allocatable :: zhalf(:,:,:), Ghf(:,:,:,:), bhf(:,:,:), chf(:,:,:)
-        real(dp),          allocatable :: myhf(:,:), emmhf(:,:)                       ! per-half <Tmu,y>, <Tmu,Tmu> for the half-solve contrast
-        real(dp)                       :: ah, aah
-        real(dp),          allocatable :: Gpart(:,:,:), bpart(:,:), cpart(:,:)
-        integer,           allocatable :: prows(:)
-        type(string)                   :: part_fname
-        integer                        :: ipart, pn_part
-        real(dp),          parameter   :: RHO_FLOOR = 1.d-3
-        real(dp)                       :: rho_max, rrel
-        logical                        :: l_relprior, l_stats_only, l_from_parts, l_cache_stats, l_pcache
-        integer                        :: ihf
-        integer                        :: batchlims(2), batchsz, ibatch, i, q, r, ithr, nthr, ia, row
-        integer,           allocatable :: nzeroG_thr(:), nzeroR_thr(:), nzeroZ_thr(:) ! dead-basis counters
-        real(dp)                       :: a, a_best, a_keep, a_num, a_den, e_yy, e_mm, best_res, res, aa, sig2
-        real(dp),          allocatable :: Ainv_th(:,:,:)                              ! posterior covariance, for the tr(G A^-1) term
-        integer                        :: icm
-        integer(timer_int_kind)        :: t_phase
-        type(ptcl_read_session)        :: reads
-        real(dp),          allocatable :: Gth(:,:,:), Ath(:,:,:), zth(:,:), zbest(:,:), cth(:,:), bth(:,:), myth(:)
-        real(dp),          allocatable :: Gtilth(:,:,:)                               ! per-thread noise-whitened projected Gram
-        real(dp),          allocatable :: gwork(:,:,:), gvec(:,:,:), gev(:,:), gspec_thr(:,:), gspec(:)
-        integer,           allocatable :: gcnt_thr(:)
-        integer                        :: nrot_t, gcnt
-        real(dp)                       :: gsum
+        logical,           optional, intent(in) :: from_parts
+        type(fplane_type), allocatable          :: fpls(:)
+        type(fplane_type), allocatable          :: basis_fpls(:,:), mean_fpl(:), data_fpl(:)
+        type(rec_samples), allocatable          :: smp_t(:)
+        type(ori),         allocatable          :: orientations(:)
+        real(dp),          allocatable          :: prior(:), rho(:), Gcache(:,:,:), bcache(:,:), ccache(:,:)
+        real(dp),          allocatable          :: zhalf(:,:,:), Ghf(:,:,:,:), bhf(:,:,:), chf(:,:,:)
+        real(dp),          allocatable          :: myhf(:,:), emmhf(:,:) ! per-half <Tmu,y>, <Tmu,Tmu> for the half-solve contrast
+        real(dp) :: ah, aah
+        real(dp), allocatable :: Gpart(:,:,:), bpart(:,:), cpart(:,:)
+        integer,  allocatable :: prows(:)
+        type(string) :: part_fname
+        integer      :: ipart, pn_part
+        real(dp), parameter :: RHO_FLOOR = 1.d-3
+        real(dp) :: rho_max, rrel
+        logical  :: l_relprior, l_stats_only, l_from_parts, l_cache_stats, l_pcache
+        integer  :: ihf
+        integer  :: batchlims(2), batchsz, ibatch, i, q, r, ithr, nthr, ia, row
+        integer, allocatable :: nzeroG_thr(:), nzeroR_thr(:), nzeroZ_thr(:) ! dead-basis counters
+        real(dp) :: a, a_best, a_keep, a_num, a_den, e_yy, e_mm, best_res, res, aa, sig2
+        real(dp), allocatable :: Ainv_th(:,:,:) ! posterior covariance, for the tr(G A^-1) term
+        integer                 :: icm
+        integer(timer_int_kind) :: t_phase
+        type(ptcl_read_session) :: reads
+        real(dp), allocatable :: Gth(:,:,:), Ath(:,:,:), zth(:,:), zbest(:,:), cth(:,:), bth(:,:), myth(:)
+        real(dp), allocatable :: Gtilth(:,:,:) ! per-thread noise-whitened projected Gram
+        real(dp), allocatable :: gwork(:,:,:), gvec(:,:,:), gev(:,:), gspec_thr(:,:), gspec(:)
+        integer,  allocatable :: gcnt_thr(:)
+        integer  :: nrot_t, gcnt
+        real(dp) :: gsum
         if( allocated(latent%z) ) deallocate(latent%z)
         if( allocated(latent%contrast) ) deallocate(latent%contrast)
         if( allocated(latent%precision) ) deallocate(latent%precision)
@@ -480,8 +480,8 @@ contains
         integer,                intent(in)    :: gpinds(:), nptcls, ncomp
         real(dp),               intent(inout) :: contrast(:), resid_energy(:), resid_mean_energy(:)
         real(dp),               intent(inout) :: zhalf(:,:,:)
-        integer,  allocatable   :: ppinds(:)
-        real(dp), allocatable   :: pc(:), pre(:), prme(:), pzh(:,:,:)
+        integer,                allocatable   :: ppinds(:)
+        real(dp),               allocatable   :: pc(:), pre(:), prme(:), pzh(:,:,:)
         type(string)            :: fname
         integer                 :: ipart, funit, io_stat, header(4), pn, i, hit, nfilled
         integer(timer_int_kind) :: t_red
@@ -536,10 +536,10 @@ contains
         integer,                allocatable, intent(out) :: rows(:)
         real(dp),               allocatable, intent(out) :: Gpart(:,:,:), bpart(:,:), cpart(:,:)
         integer,                intent(out)              :: pn
-        integer,  allocatable :: ppinds(:)
-        real(dp), allocatable :: skip3(:), pzh(:,:,:)
-        type(string)          :: fname
-        integer               :: funit, io_stat, header(4), i, hit
+        integer,                allocatable              :: ppinds(:)
+        real(dp),               allocatable              :: skip3(:), pzh(:,:,:)
+        type(string) :: fname
+        integer      :: funit, io_stat, header(4), i, hit
         fname = rounds%part_fname('embedstats', ipart, params%numlen)
         if( .not. file_exists(fname) ) THROW_HARD('missing embed-stats part: '//fname%to_char())
         call fopen(funit, file=fname, access='STREAM', action='READ', status='OLD', iostat=io_stat)

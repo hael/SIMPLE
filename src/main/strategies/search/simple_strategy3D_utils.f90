@@ -186,9 +186,9 @@ contains
     subroutine extract_peak_oris( s, npeaks )
         class(strategy3D_srch), intent(inout) :: s
         integer,                intent(in)    :: npeaks
-        integer   :: refs(npeaks), state, proj, inpl, ipeak
-        real      :: euler(3), shvec(2), corr
-        logical   :: l_multistates
+        integer :: refs(npeaks), state, proj, inpl, ipeak
+        real    :: euler(3), shvec(2), corr
+        logical :: l_multistates
         refs = maxnloc(s3D%proj_space_corrs(:,s%ithr), npeaks)
         if( any(refs < 1) .or. any(refs > s%nrefs) ) THROW_HARD('at least one refs index out of bound; extract_peak_oris')
         l_multistates = s%nstates > 1

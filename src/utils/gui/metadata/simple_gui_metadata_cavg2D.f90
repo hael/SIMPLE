@@ -54,13 +54,13 @@ contains
   ! res and pop are optional; omitting them clears the corresponding flag.
   ! i and i_max are required IPC routing fields (batch index / batch size).
   subroutine set( self, path, mrcpath, idx, sprite, i, i_max, res, pop )
-    class(gui_metadata_cavg2D), intent(inout)                 :: self
-    type(string),               intent(in)                    :: path, mrcpath
-    integer,                    intent(in)                    :: idx
-    type(sprite_sheet_pos),     intent(in)                    :: sprite
-    integer,                    intent(in)                    :: i, i_max
-    real,                       optional,          intent(in) :: res
-    integer,                    optional,          intent(in) :: pop
+    class(gui_metadata_cavg2D), intent(inout)        :: self
+    type(string),               intent(in)           :: path, mrcpath
+    integer,                    intent(in)           :: idx
+    type(sprite_sheet_pos),     intent(in)           :: sprite
+    integer,                    intent(in)           :: i, i_max
+    real,                       optional, intent(in) :: res
+    integer,                    optional, intent(in) :: pop
     if( .not.self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
     self%l_assigned = .true.
     self%path       = path%to_char()
@@ -80,13 +80,13 @@ contains
   ! Return all fields; result is .true. if the object has been assigned.
   ! res and pop are set only when the corresponding optional was supplied to set().
   function get( self, path, mrcpath, idx, sprite, res, pop ) result( l_assigned )
-    class(gui_metadata_cavg2D), intent(in)                     :: self
-    type(string),               intent(out)                    :: path, mrcpath
-    integer,                    intent(out)                    :: idx
-    type(sprite_sheet_pos),     intent(out)                    :: sprite
-    real,                       optional,          intent(out) :: res
-    integer,                    optional,          intent(out) :: pop
-    logical                                 :: l_assigned
+    class(gui_metadata_cavg2D), intent(in)            :: self
+    type(string),               intent(out)           :: path, mrcpath
+    integer,                    intent(out)           :: idx
+    type(sprite_sheet_pos),     intent(out)           :: sprite
+    real,                       optional, intent(out) :: res
+    integer,                    optional, intent(out) :: pop
+    logical :: l_assigned
     if( .not.self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
     l_assigned = self%l_assigned
     path       = trim(self%path)
@@ -100,21 +100,21 @@ contains
   ! Return the class index (tile position within the sprite sheet).
   function get_idx( self ) result( idx )
     class(gui_metadata_cavg2D), intent(in) :: self
-    integer                                :: idx
+    integer :: idx
     idx = self%idx
   end function get_idx
 
   ! Return the index of this entry within the current IPC batch.
   function get_i( self ) result( i )
     class(gui_metadata_cavg2D), intent(in) :: self
-    integer                                :: i
+    integer :: i
     i = self%i
   end function get_i
 
   ! Return the total number of entries in the current IPC batch.
   function get_i_max( self ) result( i_max )
     class(gui_metadata_cavg2D), intent(in) :: self
-    integer                                :: i_max
+    integer :: i_max
     i_max = self%i_max
   end function get_i_max
 
@@ -123,9 +123,9 @@ contains
   ! Emit all mandatory fields plus optional res/pop as a JSON object.
   ! Returns a null pointer when the object has not been assigned.
   function jsonise_override( self ) result( json_ptr )
-    class(gui_metadata_cavg2D), intent(in)    :: self
-    type(json_core)                           :: json
-    type(json_value),           pointer       :: json_ptr
+    class(gui_metadata_cavg2D), intent(in) :: self
+    type(json_core) :: json
+    type(json_value), pointer :: json_ptr
     if( .not.self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
     if( .not.self%l_assigned ) then
       nullify(json_ptr)

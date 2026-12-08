@@ -52,7 +52,7 @@ contains
   ! Return the subtype tag set at construction (see simple_gui_metadata_types).
   function type( self ) result( meta_type )
     class(gui_metadata_base), intent(in) :: self
-    integer                              :: meta_type
+    integer :: meta_type
     if( .not.self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
     meta_type = self%meta_type
   end function type
@@ -60,14 +60,14 @@ contains
   ! Return .true. if new() has been called and kill() has not yet been called.
   function initialized( self ) result( l_initialized )
     class(gui_metadata_base), intent(in) :: self
-    logical                              :: l_initialized
+    logical :: l_initialized
     l_initialized = self%l_initialized
   end function initialized
 
   ! Return .true. if derived-type data has been populated via a setter.
   function assigned( self ) result( l_assigned )
     class(gui_metadata_base), intent(in) :: self
-    logical                              :: l_assigned
+    logical :: l_assigned
     if( .not.self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
     l_assigned = self%l_assigned
   end function assigned
@@ -85,8 +85,8 @@ contains
 
   ! Copy base-type fields into buffer as a raw binary transfer.
   subroutine serialise( self, buffer )
-    class(gui_metadata_base),              intent(in)                 :: self
-    character(len=:),                      allocatable, intent(inout) :: buffer
+    class(gui_metadata_base), intent(in)                 :: self
+    character(len=:),         allocatable, intent(inout) :: buffer
     if( .not.self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
     if( allocated(buffer) ) deallocate(buffer)
     allocate(character(len=sizeof(self)) :: buffer)
@@ -96,8 +96,8 @@ contains
   ! Return a JSON object pointer; emits {} when assigned, null otherwise.
   function jsonise( self ) result( json_ptr )
     class(gui_metadata_base), intent(in) :: self
-    type(json_core)                         :: json
-    type(json_value),         pointer       :: json_ptr
+    type(json_core) :: json
+    type(json_value), pointer :: json_ptr
     if( .not.self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
     if( self%l_assigned ) then
       call json%create_object(json_ptr, '')

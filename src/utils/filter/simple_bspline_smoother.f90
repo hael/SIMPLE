@@ -32,9 +32,9 @@ contains
     end subroutine new_bspline_smoother
 
     subroutine smooth( self, img, lambda )
-        class(bspline_smoother),   intent(inout) :: self
-        class(image),              intent(inout) :: img
-        real,                      intent(in)    :: lambda ! >0.; 0.1 is a starting point
+        class(bspline_smoother), intent(inout) :: self
+        class(image),            intent(inout) :: img
+        real,                    intent(in)    :: lambda ! >0.; 0.1 is a starting point
         integer :: img_ldim(3), rb_ldim(3)
         real    :: img_smpd, lambda_here
         logical :: img_ft_prev
@@ -71,9 +71,9 @@ contains
     end subroutine smooth
 
     subroutine smooth_3d( self, img, lambda )
-        class(bspline_smoother),   intent(inout) :: self
-        class(image),              intent(inout) :: img
-        real,                      intent(in)    :: lambda ! >0.; 0.1 is a starting point
+        class(bspline_smoother), intent(inout) :: self
+        class(image),            intent(inout) :: img
+        real,                    intent(in)    :: lambda ! >0.; 0.1 is a starting point
         integer :: img_ldim(3), rb_ldim(3)
         real    :: img_smpd, lambda_here
         logical :: img_ft_prev
@@ -302,10 +302,10 @@ contains
 
     subroutine fill_r_3d(self)
         class(bspline_smoother), intent(inout) :: self
-        integer :: nonzero_x(5), nonzero_y(5), nonzero_z(5)   ! indices of non-zero entries in x-, y- and z-component
-        real    :: nonzero_val_x_a0(5), nonzero_val_x_a2(5)   ! values of non-zero entries
-        real    :: nonzero_val_y_a0(5), nonzero_val_y_a2(5)   ! values of non-zero entries
-        real    :: nonzero_val_z_a0(5), nonzero_val_z_a2(5)   ! values of non-zero entries
+        integer :: nonzero_x(5), nonzero_y(5), nonzero_z(5) ! indices of non-zero entries in x-, y- and z-component
+        real    :: nonzero_val_x_a0(5), nonzero_val_x_a2(5) ! values of non-zero entries
+        real    :: nonzero_val_y_a0(5), nonzero_val_y_a2(5) ! values of non-zero entries
+        real    :: nonzero_val_z_a0(5), nonzero_val_z_a2(5) ! values of non-zero entries
         real    :: r
         integer :: i, j, k, x, y, z
         nonzero_x(1) = 1

@@ -55,7 +55,7 @@ contains
   subroutine new( self, url )
     class(http_post), intent(inout) :: self
     type(string),     intent(in)    :: url
-    integer                         :: rc
+    integer :: rc
     self%l_initialized = .true.
     self%url           = url
     rc = curl_global_init(CURL_GLOBAL_DEFAULT)
@@ -73,7 +73,7 @@ contains
   ! Returns .true. if new() has been called and kill() has not.
   function initialised( self ) result( l_initialized )
     class(http_post), intent(in) :: self
-    logical                      :: l_initialized
+    logical :: l_initialized
     l_initialized = self%l_initialized
   end function initialised
 
@@ -82,13 +82,13 @@ contains
   ! response holds the HTTP status code, content-type, and accumulated body.
   ! Returns .true. on success, .false. if any curl operation failed.
   function request( self, response, request_str ) result( l_success )
-    class(http_post),             intent(inout)          :: self
-    type(http_response),          target,  intent(inout) :: response
-    type(string),                 optional, intent(in)   :: request_str
-    character(len=:),              allocatable  :: content_type
-    character(len=:),              allocatable  :: request_body
-    integer                                     :: rc
-    logical                                     :: l_success
+    class(http_post),    intent(inout)         :: self
+    type(http_response), target, intent(inout) :: response
+    type(string),        optional, intent(in)  :: request_str
+    character(len=:),    allocatable           :: content_type
+    character(len=:),    allocatable           :: request_body
+    integer :: rc
+    logical :: l_success
     l_success     = .true.
     self%l_failed = .false.
     response%code = 0
@@ -165,9 +165,9 @@ contains
     integer(kind=c_size_t), intent(in), value :: size
     integer(kind=c_size_t), intent(in), value :: nmemb
     type(c_ptr),            intent(in), value :: client_data
-    integer(kind=c_size_t)                    :: response_callback
-    type(http_response),    pointer           :: response_ptr
-    character(len=:),       allocatable       :: buf
+    integer(kind=c_size_t) :: response_callback
+    type(http_response), pointer     :: response_ptr
+    character(len=:),    allocatable :: buf
     response_callback = int(0, kind=c_size_t)
     ! Guard against null C pointers before dereferencing
     if( .not. c_associated(ptr) )         return

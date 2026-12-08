@@ -68,8 +68,8 @@ contains
     subroutine run_select2D_window( sel, disp, projname, projfile )
         type(cls2D_selection), target, intent(inout) :: sel
         type(stack_display),   target, intent(inout) :: disp
-        character(len=*),              intent(in)    :: projname, projfile
-        type(s2d_window), target :: w
+        character(len=*),      intent(in)            :: projname, projfile
+        type(s2d_window),      target                :: w
         integer :: status
         w%sel      => sel
         w%disp     => disp
@@ -93,7 +93,7 @@ contains
     ! ---- the window --------------------------------------------------------
 
     subroutine on_activate( app, data ) bind(c)
-        type(c_ptr), value :: app, data
+        type(c_ptr),      value   :: app, data
         type(s2d_window), pointer :: w
         type(c_ptr) :: vbox, bar, button, foot, hint
         character(len=:), allocatable :: modifier
@@ -147,7 +147,7 @@ contains
     ! the popover: sort, select all/none and the display panel
     subroutine build_popover( w, data )
         type(s2d_window), target, intent(inout) :: w
-        type(c_ptr),              intent(in)    :: data
+        type(c_ptr),      intent(in)            :: data
         type(c_ptr) :: pg, label
         integer     :: k
         w%popover = gtk_popover_new(w%grid%get_area())
@@ -180,11 +180,11 @@ contains
 
     ! the popover at (x, y) of the grid, its controls set from the models; when it is already up it moves there
     subroutine show_popover( w, x, y )
-        type(s2d_window), intent(inout) :: w
-        real(dp),         intent(in)    :: x, y
-        type(GdkRectangle), target :: rect
+        type(s2d_window),   intent(inout) :: w
+        real(dp),           intent(in)    :: x, y
+        type(GdkRectangle), target        :: rect
         integer(kind=8) :: psel, ptot
-        integer :: nsel, nvis, k
+        integer         :: nsel, nvis, k
         call w%sel%counts(nsel, nvis, psel, ptot)
         do k = 1,3
             call gtk_widget_set_sensitive(w%radio(k), gtkui_bool(nvis > 0))
@@ -207,7 +207,7 @@ contains
     subroutine update_status( w )
         type(s2d_window), intent(inout) :: w
         integer(kind=8) :: psel, ptot
-        integer :: nsel, nvis
+        integer         :: nsel, nvis
         character(len=:), allocatable :: title
         call w%sel%counts(nsel, nvis, psel, ptot)
         call gtk_label_set_text(w%footer, 'Selected: '//int2str(nsel)//'/'//int2str(nvis)//' classes  '//&
@@ -221,9 +221,9 @@ contains
 
     function on_delete( widget, event, data ) bind(c) result( keep_open )
         type(c_ptr), value :: widget, event, data
-        integer(c_int)     :: keep_open
+        integer(c_int) :: keep_open
         type(s2d_window), pointer :: w
-        type(string)              :: saved
+        type(string) :: saved
         call c_f_pointer(data, w)
         keep_open = FALSE
         if( .not. w%sel%is_dirty() ) return
@@ -245,7 +245,7 @@ contains
     end function on_delete
 
     subroutine on_destroy( widget, data ) bind(c)
-        type(c_ptr), value :: widget, data
+        type(c_ptr),      value   :: widget, data
         type(s2d_window), pointer :: w
         call c_f_pointer(data, w)
         w%window = c_null_ptr
@@ -254,7 +254,7 @@ contains
     ! Shift+F10 or the Menu key opens the popover at the grid's corner
     function on_window_key( widget, event, data ) bind(c) result( handled )
         type(c_ptr), value :: widget, event, data
-        integer(c_int)     :: handled
+        integer(c_int) :: handled
         type(s2d_window), pointer :: w
         integer(c_int) :: keyval
         call c_f_pointer(data, w)
@@ -267,9 +267,9 @@ contains
     end function on_window_key
 
     subroutine on_save( button, data ) bind(c)
-        type(c_ptr), value :: button, data
+        type(c_ptr),      value   :: button, data
         type(s2d_window), pointer :: w
-        type(string)              :: saved
+        type(string) :: saved
         call c_f_pointer(data, w)
         call w%sel%save()
         saved = w%sel%get_saved_projfile()
@@ -278,7 +278,7 @@ contains
     end subroutine on_save
 
     subroutine on_sort_toggled( button, data ) bind(c)
-        type(c_ptr), value :: button, data
+        type(c_ptr),      value   :: button, data
         type(s2d_window), pointer :: w
         integer :: k
         call c_f_pointer(data, w)
@@ -295,7 +295,7 @@ contains
     end subroutine on_sort_toggled
 
     subroutine on_select_all( button, data ) bind(c)
-        type(c_ptr), value :: button, data
+        type(c_ptr),      value   :: button, data
         type(s2d_window), pointer :: w
         call c_f_pointer(data, w)
         call gtk_popover_popdown(w%popover)
@@ -305,7 +305,7 @@ contains
     end subroutine on_select_all
 
     subroutine on_deselect_all( button, data ) bind(c)
-        type(c_ptr), value :: button, data
+        type(c_ptr),      value   :: button, data
         type(s2d_window), pointer :: w
         call c_f_pointer(data, w)
         call gtk_popover_popdown(w%popover)
@@ -363,9 +363,9 @@ contains
 
     ! population and resolution; for item 0 the widest values the captions should fit
     subroutine s2d_caption( self, k, item, label, short, value )
-        class(s2d_delegate),           intent(in)  :: self
-        integer,                       intent(in)  :: k, item
-        character(len=:), allocatable, intent(out) :: label, short, value
+        class(s2d_delegate), intent(in)               :: self
+        integer,             intent(in)               :: k, item
+        character(len=:),    allocatable, intent(out) :: label, short, value
         real(dp) :: pop
         value = '-'
         select case( self%w%fields(k) )

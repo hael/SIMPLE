@@ -74,14 +74,14 @@ subroutine test_fused_bspline3_gather_oracle()
     ! most 2*OFFSET times the spline's second differences (1, -2, 1 per axis) of the field: ratios to
     ! these bounds stay near one or below it; the KB stencil's jump is a hundred times the first
     real(dp), parameter :: VALUE_RATIO_TOL = 2._dp, GRADIENT_RATIO_TOL = 1._dp
-    complex             :: cmat(BOXPD/2+1,BOXPD,BOXPD)
-    complex             :: fused_gradient(3), fused_value, oracle_gradient(3), oracle_value
-    complex             :: below_value, above_value, below_gradient(3), above_gradient(3)
-    real(sp)            :: derivatives(WDIM,WDIM,WDIM,3), weights(WDIM,WDIM,WDIM), loc(3)
-    real(sp)            :: w1(WDIM,3), dw1(WDIM,3), d
-    real(dp)            :: max_gradient_error, max_value_error, max_value_ratio, max_gradient_ratio, tolerance, scale
-    integer             :: i, j, k, icase, axis, i0(3), wrap(-BOXPD-2:BOXPD+2)
-    logical             :: fused_inside, oracle_inside, inside_below, inside_above
+    complex  :: cmat(BOXPD/2+1,BOXPD,BOXPD)
+    complex  :: fused_gradient(3), fused_value, oracle_gradient(3), oracle_value
+    complex  :: below_value, above_value, below_gradient(3), above_gradient(3)
+    real(sp) :: derivatives(WDIM,WDIM,WDIM,3), weights(WDIM,WDIM,WDIM), loc(3)
+    real(sp) :: w1(WDIM,3), dw1(WDIM,3), d
+    real(dp) :: max_gradient_error, max_value_error, max_value_ratio, max_gradient_ratio, tolerance, scale
+    integer  :: i, j, k, icase, axis, i0(3), wrap(-BOXPD-2:BOXPD+2)
+    logical  :: fused_inside, oracle_inside, inside_below, inside_above
 
     ! An asymmetric complex field exposes axis-order, wrapping, and Friedel
     ! conjugation errors that a symmetric fixture could hide.
@@ -361,8 +361,8 @@ end subroutine test_fast_polynomial
 
 !> Measure the discontinuity when nearest-grid stencil ownership changes.
 subroutine test_stencil_switch(kbwin, iwinsz, wdim)
-    type(kbinterpol),   intent(in) :: kbwin
-    integer,            intent(in) :: iwinsz, wdim
+    type(kbinterpol), intent(in) :: kbwin
+    integer,          intent(in) :: iwinsz, wdim
     real(sp) :: loc_left(3), loc_right(3)
     real(sp) :: w_left(wdim,wdim,wdim), w_right(wdim,wdim,wdim)
     real(dp) :: jump, value_left, value_right
@@ -395,9 +395,9 @@ end subroutine test_stencil_switch
 pure subroutine ideal_kb_reference(x, value, derivative)
     real(dp), intent(in)  :: x
     real(dp), intent(out) :: value, derivative
-    integer, parameter :: REFERENCE_DEGREE = 40
-    real(dp)           :: coeff(0:REFERENCE_DEGREE), dpdu, p, scale, u, width
-    integer            :: k
+    integer,  parameter   :: REFERENCE_DEGREE = 40
+    real(dp) :: coeff(0:REFERENCE_DEGREE), dpdu, p, scale, u, width
+    integer  :: k
 
     ! Independently generate a double-precision I0 power series rather than
     ! reusing the production's 15 stored single-precision coefficients.
@@ -454,10 +454,10 @@ end subroutine run_neutral_extract
 
 !> Verify exact centered indices and the embed/crop adjoint pair.
 subroutine test_centered_embed_crop()
-    real              :: native(BOX, BOX, BOX), arbitrary_padded(BOXPD, BOXPD, BOXPD)
+    real :: native(BOX, BOX, BOX), arbitrary_padded(BOXPD, BOXPD, BOXPD)
     real, allocatable :: legacy_crop(:, :, :), legacy_embed(:, :, :)
     real, allocatable :: neutral_crop(:, :, :), neutral_embed(:, :, :)
-    integer           :: i, j, k
+    integer :: i, j, k
 
     do k = 1, BOX
         do j = 1, BOX
@@ -492,13 +492,13 @@ end subroutine test_centered_embed_crop
 !> Verify padded-period native factors and the PCG 3-D envelope (build_env's: the lattice's
 !! deposition envelope normalised at the centre, its inverse the product of the inverse factors).
 subroutine test_centered_crop_envelope()
-    type(kbinterpol)                :: kbwin
+    type(kbinterpol) :: kbwin
     class(rec_lattice), allocatable :: lat
     real,               allocatable :: env_padded(:), inv1d(:), legacy_inv1d(:)
     real,               allocatable :: legacy_env3(:, :, :), legacy_invenv3(:, :, :)
     real,               allocatable :: rec_env(:, :, :), rec_invenv(:, :, :)
-    real                            :: center_value, max_env_error, max_factor_error, max_invenv_error
-    integer                         :: i, j, k, offset
+    real    :: center_value, max_env_error, max_factor_error, max_invenv_error
+    integer :: i, j, k, offset
 
     kbwin = kbinterpol(KBWINSZ, KBALPHA)
     call kb_stencil_envelope_1d(kbwin, BOXPD, env_padded)
@@ -604,10 +604,10 @@ end subroutine test_packed_gathers
 
 !> Verify the neutral extraction against old code.
 subroutine test_native_plane_extraction()
-    type(image)          :: img2d
-    real                 :: pixels(BOX, BOX, 1)
+    type(image) :: img2d
+    real        :: pixels(BOX, BOX, 1)
     complex, allocatable :: legacy_plane(:, :), neutral_plane(:, :)
-    integer              :: i, j, lims2(2, 2), sqlp
+    integer :: i, j, lims2(2, 2), sqlp
 
     do j = 1, BOX
         do i = 1, BOX
@@ -632,10 +632,10 @@ end subroutine test_native_plane_extraction
 
 !> Pre-extraction centered embedding retained as a direct comparison oracle.
 function legacy_center_embed(native, padded_box) result(padded)
-    real,    intent(in) :: native(:, :, :)
-    integer, intent(in) :: padded_box
-    real, allocatable :: padded(:, :, :)
-    integer           :: native_box, offset
+    real,    intent(in)  :: native(:, :, :)
+    integer, intent(in)  :: padded_box
+    real,    allocatable :: padded(:, :, :)
+    integer :: native_box, offset
     native_box = size(native, 1)
     offset = (padded_box - native_box)/2
     allocate (padded(padded_box, padded_box, padded_box), source=0.0)
@@ -645,10 +645,10 @@ end function legacy_center_embed
 
 !> Pre-extraction centered crop retained as a direct comparison oracle.
 function legacy_center_crop(padded, native_box) result(native)
-    real,    intent(in) :: padded(:, :, :)
-    integer, intent(in) :: native_box
-    real, allocatable :: native(:, :, :)
-    integer           :: offset
+    real,    intent(in)  :: padded(:, :, :)
+    integer, intent(in)  :: native_box
+    real,    allocatable :: native(:, :, :)
+    integer :: offset
     offset = (size(padded, 1) - native_box)/2
     allocate (native(native_box, native_box, native_box), &
         &source=padded(offset + 1:offset + native_box, offset + 1:offset + native_box, &

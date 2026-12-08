@@ -114,7 +114,7 @@ contains
         real(sp),            intent(in)    :: wk(kfromto(1):kfromto(2),2)
         logical,             intent(in)    :: with_ctf
         integer(int64),      intent(in)    :: seed
-        integer              :: k
+        integer :: k
         integer, allocatable :: half_partners(:)
         real,    allocatable :: half_frames(:)
         call self%kill
@@ -167,9 +167,9 @@ contains
         real(sp),            intent(in)    :: x(:,:,:,:), ctf2(:,:), side(n)
         logical,             intent(in)    :: held(n)
         real(sp),            intent(in)    :: dists(self%nspace, n), temps(n), prob_beta, shift_aug_px
-        real(sp), allocatable :: targets(:,:)
-        real(sp)              :: tdir(self%nspace)
-        integer               :: isample, idir
+        real(sp),            allocatable   :: targets(:,:)
+        real(sp) :: tdir(self%nspace)
+        integer  :: isample, idir
         if( .not. self%exists ) THROW_HARD('student not constructed; pose_student%train')
         allocate(targets(self%nclass, n))
         !$omp parallel do default(shared) private(isample,idir,tdir) schedule(static) proc_bind(close)
@@ -333,7 +333,7 @@ contains
         class(pose_student), intent(in)  :: self
         integer,             intent(in)  :: ithr, iproj
         real(sp),            intent(out) :: euls(3)
-        integer,             intent(out) :: iproj_pose   !< the grid direction of the pose (the pair's member)
+        integer,             intent(out) :: iproj_pose !< the grid direction of the pose (the pair's member)
         real(sp) :: ang
         integer  :: ic
         logical  :: refl
@@ -378,15 +378,15 @@ contains
     !> the header fname (key=value) and the weights beside it (the core's model file), with the grid's keys and the
     !! caller's after the core's
     subroutine write( self, fname, extra_keys, extra_vals )
-        class(pose_student),        intent(in)           :: self
-        class(string),              intent(in)           :: fname
-        character(len=*),           optional, intent(in) :: extra_keys(:), extra_vals(:)
-        integer,             parameter   :: NOWN = 6
-        character(len=64)                :: keys(NOWN)
-        character(len=1024)              :: vals(NOWN)
+        class(pose_student), intent(in)           :: self
+        class(string),       intent(in)           :: fname
+        character(len=*),    optional, intent(in) :: extra_keys(:), extra_vals(:)
+        integer,             parameter            :: NOWN = 6
+        character(len=64)   :: keys(NOWN)
+        character(len=1024) :: vals(NOWN)
         character(len=64),   allocatable :: allkeys(:)
         character(len=1024), allocatable :: allvals(:)
-        integer                          :: nextra
+        integer :: nextra
         if( .not. self%exists ) THROW_HARD('student not constructed; pose_student%write')
         keys(1) = 'nspace';         write(vals(1),'(I0)')    self%nspace
         keys(2) = 'pgrp';           vals(2) = self%pgrp
@@ -412,11 +412,11 @@ contains
     subroutine read( self, fname )
         class(pose_student), intent(inout) :: self
         class(string),       intent(in)    :: fname
-        type(polar_student_header)    :: hdr
+        type(polar_student_header) :: hdr
         character(len=:), allocatable :: pgrp, key, val
-        real(sp)                      :: cone_bound
-        integer(int64)                :: vol1_hash
-        integer                       :: nspace, i
+        real(sp)       :: cone_bound
+        integer(int64) :: vol1_hash
+        integer        :: nspace, i
         call hdr%read(fname)
         if( hdr%version /= POSE_STUDENT_VERSION ) THROW_HARD('model_version mismatch; pose_student%read')
         nspace     = 0
@@ -467,8 +467,8 @@ contains
     end function get_lp
 
     function get_pgrp( self ) result( pgrp )
-        class(pose_student), intent(in) :: self
-        character(len=:), allocatable :: pgrp
+        class(pose_student), intent(in)  :: self
+        character(len=:),    allocatable :: pgrp
         pgrp = self%pgrp
     end function get_pgrp
 
@@ -498,8 +498,8 @@ contains
     end function get_with_ctf
 
     subroutine get_weights( self, wk )
-        class(pose_student),   intent(in)               :: self
-        real(sp),              allocatable, intent(out) :: wk(:,:)
+        class(pose_student), intent(in)               :: self
+        real(sp),            allocatable, intent(out) :: wk(:,:)
         call self%core%get_weights(wk)
     end subroutine get_weights
 

@@ -56,11 +56,11 @@ contains
         logical,           intent(in)              :: l_beamtilt
         integer,           intent(in)              :: group_offset
         integer,           optional, intent(inout) :: last_ogid
-        type(ori)            :: template
+        type(ori) :: template
         real,    allocatable :: tiltgrps(:), tilts_uniq(:), shiftxs(:), shiftys(:), states(:)
         real,    allocatable :: group_cx(:), group_cy(:)
         integer, allocatable :: tiltind(:), labels(:), prev_ogids(:), group_ids(:), group_pops(:), rows(:), allinds(:)
-        integer              :: nmics, ntilt, itilt, ngroups, ngroups_tilt, igroup, imic, iref, irow
+        integer :: nmics, ntilt, itilt, ngroups, ngroups_tilt, igroup, imic, iref, irow
         nmics = spproj%os_mic%get_noris()
         if( nmics == 0 ) return
         allinds = [(imic, imic=1,nmics)]
@@ -160,15 +160,15 @@ contains
     !! cells already in one set are not compared, and their first link ends their comparison. A
     !! threshold that is not positive links equal shifts only.
     subroutine link_shifts( members, xs, ys, thres, labels, ngroups, nnew )
-        integer, intent(in)    :: members(:)
-        real,    intent(in)    :: xs(:), ys(:), thres
-        integer, intent(inout) :: labels(:), ngroups
-        integer, intent(out)   :: nnew
-        integer(kind=8), allocatable :: cx(:), cy(:)
-        integer,         allocatable :: parent(:), order(:), cell_first(:), cell_last(:), set_label(:)
-        real                         :: h
-        integer                      :: n, i, k, nb, ncells, dx, dy, iroot
-        logical                      :: l_cells_linked
+        integer,         intent(in)    :: members(:)
+        real,            intent(in)    :: xs(:), ys(:), thres
+        integer,         intent(inout) :: labels(:), ngroups
+        integer,         intent(out)   :: nnew
+        integer(kind=8), allocatable   :: cx(:), cy(:)
+        integer,         allocatable   :: parent(:), order(:), cell_first(:), cell_last(:), set_label(:)
+        real    :: h
+        integer :: n, i, k, nb, ncells, dx, dy, iroot
+        logical :: l_cells_linked
         n    = size(members)
         nnew = 0
         if( n == 0 ) return
@@ -314,9 +314,9 @@ contains
     function kept_ids( labels, prev_ogids, ngroups, last_ogid ) result( ids )
         integer, intent(in)    :: labels(:), prev_ogids(:), ngroups
         integer, intent(inout) :: last_ogid
-        integer, allocatable :: ids(:), mics(:), pair_group(:), pair_id(:), pair_count(:), pairs(:)
-        logical, allocatable :: id_taken(:)
-        integer              :: nmics, npairs, i, ip, igroup
+        integer, allocatable   :: ids(:), mics(:), pair_group(:), pair_id(:), pair_count(:), pairs(:)
+        logical, allocatable   :: id_taken(:)
+        integer :: nmics, npairs, i, ip, igroup
         allocate(ids(ngroups), source=0)
         nmics = size(labels)
         if( nmics > 0 ) last_ogid = max(last_ogid, maxval(prev_ogids))

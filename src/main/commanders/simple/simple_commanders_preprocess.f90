@@ -39,8 +39,8 @@ contains
         class(commander_preprocess), intent(inout) :: self
         class(cmdline),              intent(inout) :: cline
         class(preprocess_strategy),  allocatable   :: strategy
-        type(gui_communicator)                     :: gui_comm
-        type(parameters)                           :: params
+        type(gui_communicator) :: gui_comm
+        type(parameters)       :: params
         ! Ensure the distributed scripts see the correct program name.
         call cline%set('prg', 'preprocess')
         strategy = create_preprocess_strategy(cline)
@@ -65,8 +65,8 @@ contains
         class(commander_motion_correct), intent(inout) :: self
         class(cmdline),                  intent(inout) :: cline
         class(motion_correct_strategy),  allocatable   :: strategy
-        type(parameters)                               :: params
-        type(gui_communicator)                         :: gui_comm
+        type(parameters)       :: params
+        type(gui_communicator) :: gui_comm
         ! Helps distributed job script generation if it relies on 'prg'
         call cline%set('prg', 'motion_correct')
         strategy = create_motion_correct_strategy(cline)
@@ -90,8 +90,8 @@ contains
         use simple_parameters,                     only: parameters
         class(commander_gen_pspecs_and_thumbs), intent(inout) :: self
         class(cmdline),                         intent(inout) :: cline
-        class(gen_pspecs_and_thumbs_strategy), allocatable :: strategy
-        type(parameters)                                   :: params
+        class(gen_pspecs_and_thumbs_strategy),  allocatable   :: strategy
+        type(parameters) :: params
         ! Helps distributed job script generation if it relies on 'prg'
         call cline%set('prg', 'gen_pspecs_and_thumbs')
         strategy = create_gen_pspecs_and_thumbs_strategy(cline)
@@ -113,8 +113,8 @@ contains
         class(commander_ctf_estimate), intent(inout) :: self
         class(cmdline),                intent(inout) :: cline
         class(ctf_estimate_strategy),  allocatable   :: strategy
-        type(parameters)                             :: params
-        type(gui_communicator)                       :: gui_comm
+        type(parameters)       :: params
+        type(gui_communicator) :: gui_comm
         ! Helps distributed job script generation if it relies on 'prg'
         call cline%set('prg', 'ctf_estimate')
         strategy = create_ctf_estimate_strategy(cline)

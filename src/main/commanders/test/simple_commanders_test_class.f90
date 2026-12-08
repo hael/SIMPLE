@@ -693,9 +693,9 @@ contains
     end subroutine suites_lib_reconstruction
 
     subroutine add_suite( s, n, name, proc )
-        type(unit_suite),      intent(inout) :: s(:)
-        integer,               intent(inout) :: n
-        character(len=*),      intent(in)    :: name
+        type(unit_suite), intent(inout) :: s(:)
+        integer,          intent(inout) :: n
+        character(len=*), intent(in)    :: name
         type(string) :: errstr
         procedure(no_arg_test)               :: proc
         if( n >= size(s) )then
@@ -824,8 +824,8 @@ contains
     end subroutine exec_test_unit_reconstruction
 
     subroutine exec_test_unit_pftc_align2D3D( self, cline )
-        class(commander_test_unit_pftc_align2D3D),        intent(inout) :: self
-        class(cmdline),                                   intent(inout) :: cline
+        class(commander_test_unit_pftc_align2D3D), intent(inout) :: self
+        class(cmdline),                            intent(inout) :: cline
         type(unit_suite) :: s(MAX_SUITES)
         integer          :: n
         n = 0
@@ -834,8 +834,8 @@ contains
     end subroutine exec_test_unit_pftc_align2D3D
 
     subroutine exec_test_unit_cart_align3D( self, cline )
-        class(commander_test_unit_cart_align3D),        intent(inout) :: self
-        class(cmdline),                                 intent(inout) :: cline
+        class(commander_test_unit_cart_align3D), intent(inout) :: self
+        class(cmdline),                          intent(inout) :: cline
         type(unit_suite) :: s(MAX_SUITES)
         integer          :: n
         n = 0
@@ -844,8 +844,8 @@ contains
     end subroutine exec_test_unit_cart_align3D
 
     subroutine exec_test_lib_cart_align3D( self, cline )
-        class(commander_test_lib_cart_align3D),        intent(inout) :: self
-        class(cmdline),                                intent(inout) :: cline
+        class(commander_test_lib_cart_align3D), intent(inout) :: self
+        class(cmdline),                         intent(inout) :: cline
         type(unit_suite) :: s(MAX_SUITES)
         integer          :: n
         n = 0
@@ -1037,8 +1037,8 @@ contains
     !! scripts/check_test_registry.py applies the same rule to the lists in the test UI
     function suite_id( name ) result( id )
         character(len=*), intent(in) :: name
-        character(len=len(name))     :: id, lname
-        integer                      :: i, j
+        character(len=len(name)) :: id, lname
+        integer                  :: i, j
         lname = lowercase(adjustl(name))
         id    = ''
         j     = 0

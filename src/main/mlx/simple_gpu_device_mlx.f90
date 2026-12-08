@@ -60,14 +60,14 @@ contains
     ! whether this process can use the GPU, and whether its driver compiles and runs a custom kernel; why says
     ! what failed. The default device is left as it was
     subroutine gpu_usable( usable, kernels, why )
-        logical,                       intent(out) :: usable, kernels
+        logical,          intent(out)              :: usable, kernels
         character(len=:), allocatable, intent(out) :: why
         type(mlx_custom_kernel_spec) :: spec
         type(mlx_custom_kernel)      :: k
         type(mlx_array)              :: m, c
         type(mlx_array), allocatable :: outs(:)
-        real(real32)                 :: h(2,2), r(2,2)
-        integer                      :: st, previous
+        real(real32) :: h(2,2), r(2,2)
+        integer      :: st, previous
         usable  = .false.
         kernels = .false.
         why     = ''

@@ -104,7 +104,7 @@ contains
         real,       intent(in) :: spaFreqSq   !< square of spatial frequency at which to compute the ctf (1/pixels^2)
         real,       intent(in) :: ang         !< angle at which to compute the ctf (radians)
         real,       intent(in) :: add_phshift !< additive CTF phase shift (canonical radians)
-        real :: df                            !< defocus at point at which we're evaluating the ctf
+        real :: df !< defocus at point at which we're evaluating the ctf
         !! compute the defocus
         df = self%eval_df(ang)
         !! compute the ctf argument
@@ -132,9 +132,9 @@ contains
     !>  \brief  Edited Eq 11 of Rohou & Grigorieff (2015)
     integer function nextrema( self, spaFreqSq, ang, phshift )
         class(ctf), intent(in) :: self
-        real,       intent(in) :: spaFreqSq   !< squared reciprocal pixels
-        real,       intent(in) :: ang         !< Angle at which to compute the CTF (radians) )
-        real,       intent(in) :: phshift     !< additive CTF phase shift (radians)
+        real,       intent(in) :: spaFreqSq !< squared reciprocal pixels
+        real,       intent(in) :: ang       !< Angle at which to compute the CTF (radians) )
+        real,       intent(in) :: phshift   !< additive CTF phase shift (radians)
         real :: nextrema_before_chi_extremum, chi_extremem_spafreqsq, df, rn
         real :: canonical_phase
         canonical_phase = canonical_phshift(phshift)
@@ -158,10 +158,10 @@ contains
 
     !>  \brief  returns spatial frequency at some zero
     real function SpaFreqSqAtNthZero( self, nzero, add_phshift, ang )
-        class(ctf), intent(in)  :: self
-        integer,    intent(in)  :: nzero
-        real,       intent(in)  :: add_phshift !< additive CTF phase shift (radians)
-        real,       intent(in)  :: ang
+        class(ctf), intent(in) :: self
+        integer,    intent(in) :: nzero
+        real,       intent(in) :: add_phshift !< additive CTF phase shift (radians)
+        real,       intent(in) :: ang
         real :: phshift, A, B, C, determinant, one,two
         phshift = real(nzero) * PI
         A = -0.5 * PI * self%wl**3. * self%cs

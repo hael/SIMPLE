@@ -133,7 +133,7 @@ subroutine new_atoms_register( prgtab )
     end subroutine new_atoms_stats
 
     subroutine new_core_atoms_analysis( prgtab )
-        class(ui_hash), intent(inout) :: prgtab        
+        class(ui_hash), intent(inout) :: prgtab
         ! PROGRAM SPECIFICATION
         call core_atoms_analysis%new(&
         &'core_atoms_analysis',&                                                      ! name
@@ -168,7 +168,7 @@ subroutine new_atoms_register( prgtab )
     end subroutine new_core_atoms_analysis
 
     subroutine new_crys_score( prgtab )
-        class(ui_hash), intent(inout) :: prgtab        
+        class(ui_hash), intent(inout) :: prgtab
         ! PROGRAM SPECIFICATION
         call crys_score%new(&
         &'crys_score',&                                                 ! name

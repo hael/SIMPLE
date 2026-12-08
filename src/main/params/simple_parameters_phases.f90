@@ -43,9 +43,9 @@ contains
         class(parameters), intent(inout) :: self
         class(cmdline),    intent(inout) :: cline
         logical,           intent(in)    :: silent
-        type(string), allocatable :: sp_files(:)
-        type(string)              :: str_tmp, absname
-        integer                   :: i, idir, nsp_files
+        type(string),      allocatable   :: sp_files(:)
+        type(string) :: str_tmp, absname
+        integer      :: i, idir, nsp_files
         call simple_getcwd(self%cwd)
         if( .not. allocated(CWD_GLOB_ORIG) ) allocate(CWD_GLOB_ORIG, source=self%cwd%to_char())
         CWD_GLOB = self%cwd%to_char()
@@ -165,15 +165,15 @@ contains
         class(cmdline),    intent(inout) :: cline
         integer,           intent(in)    :: cntfile
         character(len=1),  intent(in)    :: checkupfile(:)
-        logical                   :: vol_defined(MAXS)
-        type(binoris)             :: bos
-        type(sp_project)          :: spproj
-        type(ori)                 :: o
-        type(string)              :: ctfflag
-        real                      :: smpd
-        integer                   :: i, ifoo, lfoo(3), box, nptcls, istate, cntfile_loc
-        logical                   :: def_vol1, def_even, def_odd
-        character(len=1)          :: checkupfile_loc(size(checkupfile))
+        logical          :: vol_defined(MAXS)
+        type(binoris)    :: bos
+        type(sp_project) :: spproj
+        type(ori)        :: o
+        type(string)     :: ctfflag
+        real             :: smpd
+        integer          :: i, ifoo, lfoo(3), box, nptcls, istate, cntfile_loc
+        logical          :: def_vol1, def_even, def_odd
+        character(len=1) :: checkupfile_loc(size(checkupfile))
         cntfile_loc = cntfile
         checkupfile_loc = checkupfile
         vol_defined = .false.
@@ -380,8 +380,8 @@ contains
     contains
 
         subroutine check_vol(volname, is_even)
-            class(string),     intent(inout)        :: volname
-            logical,           optional, intent(in) :: is_even
+            class(string), intent(inout)        :: volname
+            logical,       optional, intent(in) :: is_even
             type(string) :: vol, key
             if( present(is_even) )then
                 if( is_even )then
@@ -658,12 +658,12 @@ contains
     module subroutine validate_parameter_consistency(self, cline)
         class(parameters), intent(inout) :: self
         class(cmdline),    intent(inout) :: cline
-        type(atoms)                   :: atoms_obj
-        type(string)                  :: errmsg
+        type(atoms)  :: atoms_obj
+        type(string) :: errmsg
         character(len=2), allocatable :: symbols(:)
-        character(len=5)              :: selector
-        integer                       :: binwidth_min
-        logical                       :: l_box_from_stk, l_density_envelope
+        character(len=5) :: selector
+        integer          :: binwidth_min
+        logical          :: l_box_from_stk, l_density_envelope
         select case(trim(self%mirr_proj))
             case('no','yes')
             case DEFAULT

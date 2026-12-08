@@ -24,8 +24,8 @@ contains
     subroutine memoize_ft_maps( ldim, smpd )
         integer, intent(in) :: ldim(:)
         real,    intent(in) :: smpd
-        real         :: spafreqh, spafreqk, spafreqsqk
-        integer      :: phys(2), h,k
+        real    :: spafreqh, spafreqk, spafreqsqk
+        integer :: phys(2), h,k
         if( OMP_IN_PARALLEL() ) THROW_HARD('No memoization inside OpenMP regions')
         if( all(ftiterator%get_ldim() == ldim) .and. abs(smpd-ftiterator%get_smpd())<1.e-4 )then
             ! already memoized to input dimensions, do nothing

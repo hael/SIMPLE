@@ -15,14 +15,14 @@ contains
     ! Returns inverse instrument function for multiplication.
     !=============================================================
     function prep2D_inv_instrfun4mul( ldim_crop, ldim_croppd, smpd_crop ) result( img )
-        integer,      intent(in) :: ldim_crop(3), ldim_croppd(3)
-        real,         intent(in) :: smpd_crop
-        type(image)              :: img
+        integer, intent(in) :: ldim_crop(3), ldim_croppd(3)
+        real,    intent(in) :: smpd_crop
+        type(image) :: img
         real(c_float), parameter :: EPS_DIV = 1.0e-8_c_float
-        type(kbinterpol)         :: kbwin
-        real(c_float)            :: center, dist, pad_sc, kbzero, kv
-        integer                  :: i, j, n
-        real(c_float)            :: inv_1d(ldim_crop(1))
+        type(kbinterpol) :: kbwin
+        real(c_float)    :: center, dist, pad_sc, kbzero, kv
+        integer          :: i, j, n
+        real(c_float)    :: inv_1d(ldim_crop(1))
         ! Determine single dimension (assumes square)
         n = ldim_crop(1)
         if (ldim_crop(2) /= n .or. ldim_crop(3) /= 1) then
@@ -67,12 +67,12 @@ contains
     !! at the Fourier origin (fractional offset 0) for a lattice of period n,
     !! normalized to unity at the centre (n/2+1).
     subroutine kb_stencil_envelope_1d( kbwin, n, env1d )
-        type(kbinterpol),  intent(in)               :: kbwin
-        integer,           intent(in)               :: n
-        real,              allocatable, intent(out) :: env1d(:)
-        real, allocatable :: w(:)
-        real              :: s, arg, ctrval
-        integer           :: wdim, iwinsz, i, q, x, c
+        type(kbinterpol), intent(in)               :: kbwin
+        integer,          intent(in)               :: n
+        real,             allocatable, intent(out) :: env1d(:)
+        real,             allocatable              :: w(:)
+        real    :: s, arg, ctrval
+        integer :: wdim, iwinsz, i, q, x, c
         wdim   = kbwin%get_wdim()
         iwinsz = ceiling(kbwin%get_winsz() - 0.5)
         allocate(w(wdim))
@@ -99,12 +99,12 @@ contains
     !> Guarded reciprocal of the padded-period KB envelope at the centered
     !! native-volume indices. The returned factors have native_box elements.
     subroutine kb_stencil_centered_crop_inv_envelope_1d( kbwin, padded_box, native_box, inv1d )
-        type(kbinterpol),  intent(in)               :: kbwin
-        integer,           intent(in)               :: padded_box, native_box
-        real,              allocatable, intent(out) :: inv1d(:)
-        real, parameter   :: EPS_DIV = 1.0e-8
-        real, allocatable :: padded_env(:)
-        integer           :: i, offset
+        type(kbinterpol), intent(in)               :: kbwin
+        integer,          intent(in)               :: padded_box, native_box
+        real,             allocatable, intent(out) :: inv1d(:)
+        real,             parameter                :: EPS_DIV = 1.0e-8
+        real,             allocatable              :: padded_env(:)
+        integer :: i, offset
         if( native_box < 1 .or. native_box > padded_box .or. &
             &mod(padded_box-native_box,2) /= 0 ) &
             &error stop 'centered-crop envelope requires an even nonnegative size difference'

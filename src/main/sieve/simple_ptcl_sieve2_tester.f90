@@ -48,7 +48,7 @@ contains
         class(ptcl_sieve2), allocatable :: sieve
         integer,            allocatable :: stk_batch(:)
         integer,            parameter   :: NSEL(9) = [5, 0, 3, 4, 6, 2, 7, 0, 1]
-        integer                         :: nbatches, b
+        integer :: nbatches, b
         write(*,'(A)') 'test_plan_batches'
         allocate(sieve)
         call sieve%plan_batches(NSEL, 2, huge(1), 6, stk_batch, nbatches)
@@ -66,7 +66,7 @@ contains
     subroutine test_plan_without_batches()
         class(ptcl_sieve2), allocatable :: sieve
         integer,            allocatable :: stk_batch(:)
-        integer                         :: nbatches
+        integer :: nbatches
         write(*,'(A)') 'test_plan_without_batches'
         allocate(sieve)
         call sieve%plan_batches([4, 0, 2], 2, huge(1), 10, stk_batch, nbatches)
@@ -84,7 +84,7 @@ contains
         class(ptcl_sieve2), allocatable :: sieve
         integer,            allocatable :: stk_batch(:)
         integer,            parameter   :: NSEL(6) = [5, 0, 3, 4, 6, 2]
-        integer                         :: nbatches
+        integer :: nbatches
         write(*,'(A)') 'test_plan_seed_cap'
         allocate(sieve)
         ! the cap first: 5 + 3 reaches 7, so the third stack is the seed's last although nmics allows ten
@@ -168,12 +168,12 @@ contains
     !! in neither
     subroutine test_round_agreement()
         class(ptcl_sieve2), allocatable :: sieve
-        logical, parameter :: ACTIVE(7) = [.true., .true., .true., .true., .true., .true., .false.]
-        integer, parameter :: CLS0(7)   = [3, 4, 5, 6, 7, 8, 9]
-        integer, parameter :: CLS1(7)   = [3, 1, 5, 2, 7, 8, 1]
-        integer, parameter :: CNT0(7)   = [0, 0, 1, 1, 2, 1, 0]
-        integer, parameter :: CNT1(7)   = [1, 1, 2, 2, 2, 1, 1]
-        logical, parameter :: BAD(9)    = [.false., .false., .false., .true., .false., .false., .false., .false., .true.]
+        logical,            parameter   :: ACTIVE(7) = [.true., .true., .true., .true., .true., .true., .false.]
+        integer,            parameter   :: CLS0(7)   = [3, 4, 5, 6, 7, 8, 9]
+        integer,            parameter   :: CLS1(7)   = [3, 1, 5, 2, 7, 8, 1]
+        integer,            parameter   :: CNT0(7)   = [0, 0, 1, 1, 2, 1, 0]
+        integer,            parameter   :: CNT1(7)   = [1, 1, 2, 2, 2, 1, 1]
+        logical,            parameter   :: BAD(9)    = [.false., .false., .false., .true., .false., .false., .false., .false., .true.]
         integer :: nnew, nnew_kept, njunk, njunk_kept, nold, nold_kept
         write(*,'(A)') 'test_round_agreement'
         allocate(sieve)
@@ -192,11 +192,11 @@ contains
     !! in the class the round put it in; an earlier, an unsearched and an inactive particle in none
     subroutine test_class_agreement()
         class(ptcl_sieve2), allocatable :: sieve
-        logical, parameter :: ACTIVE(5) = [.true., .true., .true., .true., .false.]
-        integer, parameter :: CLS0(5)   = [2, 2, 3, 1, 2]
-        integer, parameter :: CLS1(5)   = [2, 3, 3, 3, 2]
-        integer, parameter :: CNT0(5)   = [0, 0, 1, 0, 0]
-        integer, parameter :: CNT1(5)   = [1, 1, 2, 0, 1]
+        logical,            parameter   :: ACTIVE(5) = [.true., .true., .true., .true., .false.]
+        integer,            parameter   :: CLS0(5)   = [2, 2, 3, 1, 2]
+        integer,            parameter   :: CLS1(5)   = [2, 3, 3, 3, 2]
+        integer,            parameter   :: CNT0(5)   = [0, 0, 1, 0, 0]
+        integer,            parameter   :: CNT1(5)   = [1, 1, 2, 0, 1]
         integer :: npred(3), nkept(3), ninto(3)
         write(*,'(A)') 'test_class_agreement'
         allocate(sieve)
@@ -213,7 +213,7 @@ contains
     !> the classes by the share kept, best first, ties in class order, those without a prediction last
     subroutine test_kept_order()
         class(ptcl_sieve2), allocatable :: sieve
-        integer, allocatable :: order(:)
+        integer,            allocatable :: order(:)
         write(*,'(A)') 'test_kept_order'
         allocate(sieve)
         order = sieve%kept_order([4, 0, 10, 2, 8], [1, 0, 9, 1, 4])
@@ -224,7 +224,7 @@ contains
     !> the populations count the masked rows by class; classes outside 1..ncls count in none
     subroutine test_class_pops()
         class(ptcl_sieve2), allocatable :: sieve
-        integer, allocatable :: pops(:)
+        integer,            allocatable :: pops(:)
         write(*,'(A)') 'test_class_pops'
         allocate(sieve)
         call sieve%class_pops([.true., .true., .false., .true., .true.], [2, 2, 1, 0, 3], 3, pops)
@@ -251,7 +251,7 @@ contains
     !! threshold, none for the rest (an empty or unpopulated class included)
     subroutine test_frame_codes()
         class(ptcl_sieve2), allocatable :: sieve
-        integer,  allocatable :: codes(:)
+        integer,            allocatable :: codes(:)
         real(dp) :: pclass(3,5)
         write(*,'(A)') 'test_frame_codes'
         allocate(sieve)
@@ -329,7 +329,7 @@ contains
     subroutine run_classes_left( self, cline )
         class(classes_left_run), intent(inout) :: self
         class(cmdline),          intent(inout) :: cline
-        class(ptcl_sieve2), allocatable :: sieve
+        class(ptcl_sieve2),      allocatable   :: sieve
         allocate(sieve)
         if( self%l_violate )then
             ! the empty class is no class left
@@ -343,7 +343,7 @@ contains
     subroutine run_none_pending( self, cline )
         class(none_pending_run), intent(inout) :: self
         class(cmdline),          intent(inout) :: cline
-        class(ptcl_sieve2), allocatable :: sieve
+        class(ptcl_sieve2),      allocatable   :: sieve
         allocate(sieve)
         if( self%l_violate )then
             call sieve%check_none_pending([.true., .true., .false.], [.true., .false., .false.])

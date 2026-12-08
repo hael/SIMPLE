@@ -143,8 +143,8 @@ contains
         !> the calculator's shift arguments (argtransf) on a half ring of n angles: 2 pi / box times the polar
         !! coordinate (h, k) of each sample, h = k sin(theta_p), kc = -k cos(theta_p), theta_p = (p-1) pi / n
         subroutine ramp_args( n, ax, ay )
-            integer,               intent(in)               :: n
-            real(dp),              allocatable, intent(out) :: ax(:,:), ay(:,:)
+            integer,  intent(in)               :: n
+            real(dp), allocatable, intent(out) :: ax(:,:), ay(:,:)
             real(dp) :: theta, a
             integer  :: p, k
             allocate(ax(n,kfromto(1):kfromto(2)), ay(n,kfromto(1):kfromto(2)))
@@ -173,8 +173,8 @@ contains
     !! angular harmonics |j| < m kept, as the Dirichlet kernel D. With f(theta + pi) = conj(f(theta)), entry q is
     !! sum_p (D(dq_p) + D(dq_p - pi)) Re f_p / 2n for the real channel and (D(dq_p) - D(dq_p - pi)) for the imaginary
     subroutine resampling_matrices( n, m, rs_re, rs_im )
-        integer,               intent(in)               :: n, m
-        real(sp),              allocatable, intent(out) :: rs_re(:,:), rs_im(:,:)
+        integer,  intent(in)               :: n, m
+        real(sp), allocatable, intent(out) :: rs_re(:,:), rs_im(:,:)
         real(dp) :: d0, d1, phi
         integer  :: p, q
         allocate(rs_re(m,n), rs_im(m,n))
@@ -254,12 +254,12 @@ contains
     !> the particle's tensor from the calculator: its half ring over the band, its CTF matrix and its half, read
     !! through the calculator's getters into work; the one routine training and prediction build their input with
     subroutine build( self, pftc, iptcl, feat, work, normalise )
-        class(polar_feats),    intent(in)               :: self
-        class(polarft_calc),   intent(in)               :: pftc
-        integer,               intent(in)               :: iptcl
-        type(polar_feat),      intent(inout)            :: feat
-        type(polar_feat_work), intent(inout)            :: work
-        logical,               optional,     intent(in) :: normalise
+        class(polar_feats),    intent(in)           :: self
+        class(polarft_calc),   intent(in)           :: pftc
+        integer,               intent(in)           :: iptcl
+        type(polar_feat),      intent(inout)        :: feat
+        type(polar_feat_work), intent(inout)        :: work
+        logical,               optional, intent(in) :: normalise
         integer :: kfromto(2), nk
         logical :: l_fits
         if( .not. self%exists ) THROW_HARD('polar_feats not constructed; build')
@@ -291,12 +291,12 @@ contains
     !! norm; the ring mean of the CTF squared and its azimuthal variation beside it; the log of the weighted power
     !! as the side scalar
     subroutine build_from_pft( self, pft, ctfmat, iseven, feat, normalise )
-        class(polar_feats), intent(in)            :: self
-        complex(sp),        intent(in)            :: pft(self%pftsz_in,self%kfromto(1):self%kfromto(2))
-        real(sp),           intent(in)            :: ctfmat(self%pftsz_in,self%kfromto(1):self%kfromto(2))
-        logical,            intent(in)            :: iseven
-        type(polar_feat),   intent(inout)         :: feat
-        logical,            optional,  intent(in) :: normalise
+        class(polar_feats), intent(in)           :: self
+        complex(sp),        intent(in)           :: pft(self%pftsz_in,self%kfromto(1):self%kfromto(2))
+        real(sp),           intent(in)           :: ctfmat(self%pftsz_in,self%kfromto(1):self%kfromto(2))
+        logical,            intent(in)           :: iseven
+        type(polar_feat),   intent(inout)        :: feat
+        logical,            optional, intent(in) :: normalise
         complex(sp) :: c(self%pftsz_in)
         real(sp)    :: xin(self%pftsz_in,self%kfromto(1):self%kfromto(2),2)
         real(dp)    :: wsq, scale, sk, t2(self%pftsz_in), tm, tv, taz, s
@@ -469,7 +469,7 @@ contains
 
     !> the hash of an integer list (order matters); the two generators' states packed into 62 bits
     pure function polar_feats_hash_ints( vals ) result( h )
-        integer,        intent(in) :: vals(:)
+        integer, intent(in) :: vals(:)
         integer(int64) :: h, h1, h2
         integer        :: i
         h1 = 1_int64
@@ -483,7 +483,7 @@ contains
 
     !> the hash of a real list by its single-precision bit patterns (order matters)
     pure function polar_feats_hash_reals( vals ) result( h )
-        real(sp),       intent(in) :: vals(:)
+        real(sp), intent(in) :: vals(:)
         integer(int64) :: h, h1, h2
         integer(int32) :: bits
         integer        :: i

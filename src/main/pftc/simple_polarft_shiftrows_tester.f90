@@ -22,13 +22,13 @@ contains
     !> a Euclidean calculator on random references and CTF-weighted particles of both halves (box 64, 48 ring
     !! positions), its noise spectra, and the polar data it holds
     subroutine make_rows_calc( p, pftc, nthr, nrefs, nptcls, sigma2, refs, ptcls, ctfs, kfromto )
-        class(parameters),   target,      intent(inout) :: p
-        class(polarft_calc),              intent(inout) :: pftc
-        integer,                          intent(in)    :: nthr, nrefs, nptcls
+        class(parameters),   target, intent(inout)              :: p
+        class(polarft_calc), intent(inout)                      :: pftc
+        integer,             intent(in)                         :: nthr, nrefs, nptcls
         real,                allocatable, target, intent(inout) :: sigma2(:,:)
-        complex(sp),         allocatable, intent(out)   :: refs(:,:,:,:), ptcls(:,:,:)
-        real(sp),            allocatable, intent(out)   :: ctfs(:,:,:)
-        integer,                          intent(out)   :: kfromto(2)
+        complex(sp),         allocatable, intent(out)           :: refs(:,:,:,:), ptcls(:,:,:)
+        real(sp),            allocatable, intent(out)           :: ctfs(:,:,:)
+        integer,             intent(out)                        :: kfromto(2)
         type(cmdline) :: cline
         real          :: theta
         integer       :: k, pp, pdim(3), iref, iptcl, pftsz, ieo
@@ -92,8 +92,8 @@ contains
         real,                allocatable         :: sigma2(:,:)
         complex(sp),         allocatable         :: refs(:,:,:,:), ptcls(:,:,:)
         real(sp),            allocatable         :: ctfs(:,:,:)
-        real(dp)                                 :: maxdiff, worst
-        integer                                  :: kb(2), ip, ir, ncells, ncoin, ntot
+        real(dp) :: maxdiff, worst
+        integer  :: kb(2), ip, ir, ncells, ncoin, ntot
         write(*,'(A)') 'test_rows_agree_with_map'
         allocate(p, pftc)
         call make_rows_calc(p, pftc, 1, 3, 2, sigma2, refs, ptcls, ctfs, kb)
@@ -137,12 +137,12 @@ contains
         complex(sp),         allocatable         :: refs(:,:,:,:), ptcls(:,:,:), rot(:,:)
         real(sp),            allocatable         :: ctfs(:,:,:)
         real(dp),            allocatable         :: ax(:,:), ay(:,:), oracle(:,:), osh(:,:), ologa(:), omult(:), orho2(:)
-        complex(dp)                              :: obs
-        real(dp)                                 :: num, den, wk, arg, lw, lwmax, lph, lphmax, wsum, wx, wy, wr2, w, sd
-        real(dp)                                 :: maxloss, maxwidth
-        real(sp)                                 :: xy(2), loss(1), sdev(1), xyo(2)
-        integer                                  :: kb(2), ip, ieo, ih, nsh, m, r, k, j, nrots, it, ipr, irot(1), mo, ro
-        integer                                  :: nmode, ir, ia
+        complex(dp) :: obs
+        real(dp)    :: num, den, wk, arg, lw, lwmax, lph, lphmax, wsum, wx, wy, wr2, w, sd
+        real(dp)    :: maxloss, maxwidth
+        real(sp)    :: xy(2), loss(1), sdev(1), xyo(2)
+        integer     :: kb(2), ip, ieo, ih, nsh, m, r, k, j, nrots, it, ipr, irot(1), mo, ro
+        integer     :: nmode, ir, ia
         write(*,'(A)') 'test_rows_oracle'
         allocate(p, pftc)
         call make_rows_calc(p, pftc, 1, 2, 2, sigma2, refs, ptcls, ctfs, kb)
@@ -252,16 +252,16 @@ contains
     !! another column, which the BLAS rounds otherwise) the same mode and the values within rounding
     subroutine test_rows_tiles()
         real(dp),            parameter           :: RHOS(3) = [0.d0, 1.5d0, 3.d0]
-        integer,             parameter           :: NREFS = 45
+        integer,             parameter           :: NREFS   = 45
         class(parameters),   allocatable, target :: p
         class(polarft_calc), allocatable         :: pftc
         real,                allocatable         :: sigma2(:,:)
         complex(sp),         allocatable         :: refs(:,:,:,:), ptcls(:,:,:)
         real(sp),            allocatable         :: ctfs(:,:,:)
-        real(sp)                                 :: xy(2,NREFS), loss(NREFS), sdev(NREFS), xy1(2), loss1(1), sdev1(1)
-        real(sp)                                 :: xy2(2,NREFS), loss2(NREFS), sdev2(NREFS)
-        integer                                  :: kb(2), irot(NREFS), irot1(1), irot2(NREFS), ir, nsame, nkept, nclose
-        integer                                  :: pool(NREFS), pool2(NREFS)
+        real(sp) :: xy(2,NREFS), loss(NREFS), sdev(NREFS), xy1(2), loss1(1), sdev1(1)
+        real(sp) :: xy2(2,NREFS), loss2(NREFS), sdev2(NREFS)
+        integer  :: kb(2), irot(NREFS), irot1(1), irot2(NREFS), ir, nsame, nkept, nclose
+        integer  :: pool(NREFS), pool2(NREFS)
         write(*,'(A)') 'test_rows_tiles'
         allocate(p, pftc)
         call make_rows_calc(p, pftc, 1, NREFS, 1, sigma2, refs, ptcls, ctfs, kb)
@@ -298,15 +298,15 @@ contains
     !> The screen of every particle's pool at one thread and on a forced team (four in the gate) is the same bit for bit
     subroutine test_rows_threads()
         real(dp),            parameter           :: RHOS(4) = [0.d0, 1.5d0, 3.d0, 4.5d0]
-        integer,             parameter           :: NREFS = 40
+        integer,             parameter           :: NREFS   = 40
         class(parameters),   allocatable, target :: p
         class(polarft_calc), allocatable         :: pftc
         real,                allocatable         :: sigma2(:,:)
         complex(sp),         allocatable         :: refs(:,:,:,:), ptcls(:,:,:)
         real(sp),            allocatable         :: ctfs(:,:,:), xy_s(:,:,:), xy_p(:,:,:), l_s(:,:), l_p(:,:), w_s(:,:), w_p(:,:)
         integer,             allocatable         :: r_s(:,:), r_p(:,:)
-        integer                                  :: kb(2), nthr_test, nptcls, ip, nthr_prev, actual_team, expected_team, ir
-        integer                                  :: pool(NREFS)
+        integer :: kb(2), nthr_test, nptcls, ip, nthr_prev, actual_team, expected_team, ir
+        integer :: pool(NREFS)
         write(*,'(A)') 'test_rows_threads'
         allocate(p, pftc)
         nthr_test = 4
@@ -362,9 +362,9 @@ contains
         real,                allocatable         :: sigma2(:,:)
         complex(sp),         allocatable         :: refs(:,:,:,:), ptcls(:,:,:)
         real(sp),            allocatable         :: ctfs(:,:,:)
-        real(sp)                                 :: xy1(2,3), loss1(3), sdev1(3), xy2(2,3), loss2(3), sdev2(3)
-        integer                                  :: kb(2), irot1(3), irot2(3)
-        integer(int64)                           :: builds
+        real(sp)       :: xy1(2,3), loss1(3), sdev1(3), xy2(2,3), loss2(3), sdev2(3)
+        integer        :: kb(2), irot1(3), irot2(3)
+        integer(int64) :: builds
         write(*,'(A)') 'test_rows_setup_reuse'
         allocate(p, pftc)
         call make_rows_calc(p, pftc, 1, 3, 1, sigma2, refs, ptcls, ctfs, kb)

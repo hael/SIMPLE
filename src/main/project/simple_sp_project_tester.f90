@@ -88,9 +88,9 @@ contains
 
     subroutine test_remove_duplicate_particles()
         class(sp_project), allocatable :: proj
-        integer                        :: i, istk, nrejected
-        integer, parameter             :: X(13) = [10,13,20,22,23,10,40,43,62,61,60,62,62]
-        integer, parameter             :: Y(13) = [10,10,20,21,21,10,40,40,60,60,60,60,60]
+        integer :: i, istk, nrejected
+        integer, parameter :: X(13) = [10,13,20,22,23,10,40,43,62,61,60,62,62]
+        integer, parameter :: Y(13) = [10,10,20,21,21,10,40,40,60,60,60,60,60]
         write(*,'(A)') 'test_remove_duplicate_particles'
         allocate(proj)
         call proj%os_mic%new(3, is_ptcl=.false.)
@@ -144,8 +144,8 @@ contains
 
     !> one owner per project: a partition worker writes its part files, never its master's project
     subroutine test_worker_writes_no_project()
-        type(sp_project)            :: proj
-        type(worker_writer)         :: child
+        type(sp_project)    :: proj
+        type(worker_writer) :: child
         character(len=*), parameter :: WPROJ = 'worker_owner.simple', WPART = 'worker_algndoc_1.simple'
         write(*,'(A)') 'test_worker_writes_no_project'
         call proj%os_ptcl2D%new(4, is_ptcl=.true.)
@@ -249,9 +249,9 @@ contains
 
     ! writes an 8x8 image (or box x box) to fname (nimgs times) so the add_* front doors find a stack on disk
     subroutine write_dummy_stack( fname, nimgs, box )
-        character(len=*),  intent(in)           :: fname
-        integer,           intent(in)           :: nimgs
-        integer,           optional, intent(in) :: box
+        character(len=*), intent(in)           :: fname
+        integer,          intent(in)           :: nimgs
+        integer,          optional, intent(in) :: box
         type(image) :: img
         integer     :: i, bbox
         bbox = 8
@@ -592,9 +592,9 @@ contains
         integer,           parameter   :: CLASSES(N)  = [1, 2, 3, 3, 0, 1]
         integer,           parameter   :: EXPECTED(N) = [2, 0, 1, 0, 0, 2]
         class(sp_project), allocatable :: proj
-        logical                        :: active(N)
-        real                           :: e1_before(N)
-        integer                        :: i
+        logical :: active(N)
+        real    :: e1_before(N)
+        integer :: i
         write(*,'(A)') 'test_map_cls3D_states2ptcls'
         allocate(proj)
         call proj%os_ptcl2D%new(N, is_ptcl=.true.)
@@ -624,11 +624,11 @@ contains
 
     subroutine test_validate_mic2stk()
         class(mic_mapping_validator), allocatable, target :: child
-        class(sp_project), pointer                        :: proj
-        integer                                           :: i, nremoved
-        integer, parameter                                :: MIC_COUNTS(4) = [0, 2, 0, 1]
-        integer, parameter                                :: STK_COUNTS(2) = [2, 1]
-        integer, parameter                                :: STKINDS(3)    = [1, 1, 2]
+        class(sp_project),            pointer             :: proj
+        integer :: i, nremoved
+        integer, parameter :: MIC_COUNTS(4) = [0, 2, 0, 1]
+        integer, parameter :: STK_COUNTS(2) = [2, 1]
+        integer, parameter :: STKINDS(3)    = [1, 1, 2]
         write(*,'(A)') 'test_validate_mic2stk'
         allocate(child)
         allocate(child%project)
@@ -735,7 +735,7 @@ contains
         integer,           parameter   :: NEW_STKINDS(6) = [1,1,1, 2,2,2]
         integer,           parameter   :: NEW_INDSTKS(6) = [1,2,3, 1,3,4]
         class(sp_project), allocatable :: proj
-        integer                        :: i
+        integer :: i
         write(*,'(A)') 'test_prune_particles'
         allocate(proj)
         call proj%os_stk%new(3, is_ptcl=.false.)
@@ -793,8 +793,8 @@ contains
         integer,           parameter   :: WORK_INDSTKS(5) = [1,3, 1,3,4]
         character(len=11), parameter   :: STKS(3)         = ['stack_a.mrc', 'stack_b.mrc', 'stack_c.mrc']
         class(sp_project), allocatable :: parent, work
-        character(len=STDLEN)          :: msg
-        integer                        :: i
+        character(len=STDLEN) :: msg
+        integer               :: i
         write(*,'(A)') 'test_ptcl_rows_match'
         allocate(parent, work)
         call make_rows_project(parent)
@@ -901,21 +901,21 @@ contains
     !! the child's records with the parent's label, stack number and identity; other rows stay as they are; a
     !! reordered or foreign work project, or a changed half, is refused and leaves the parent unchanged
     subroutine test_merge_state_rows()
-        integer,           parameter   :: N             = 10
-        integer,           parameter   :: STATE         = 2
-        integer,           parameter   :: STK_FROMP(3)  = [1, 4, 7]
-        integer,           parameter   :: STK_TOP(3)    = [3, 6, 10]
-        integer,           parameter   :: STKINDS(N)    = [1,1,1, 2,2,2, 3,3,3,3]
-        integer,           parameter   :: INDSTKS(N)    = [1,2,3, 1,2,3, 1,2,3,4]
-        integer,           parameter   :: LABELS(N)     = [1,1,1, 2,1,2, 2,1,2,2]
+        integer, parameter :: N            = 10
+        integer, parameter :: STATE        = 2
+        integer, parameter :: STK_FROMP(3) = [1, 4, 7]
+        integer, parameter :: STK_TOP(3)   = [3, 6, 10]
+        integer, parameter :: STKINDS(N)   = [1,1,1, 2,2,2, 3,3,3,3]
+        integer, parameter :: INDSTKS(N)   = [1,2,3, 1,2,3, 1,2,3,4]
+        integer, parameter :: LABELS(N)    = [1,1,1, 2,1,2, 2,1,2,2]
         ! the hard selection of the state, and a weighted one that also holds row 5, labelled with another state
-        integer,           parameter   :: HARD_ROWS(5)  = [4,6, 7,9,10]
-        integer,           parameter   :: FLEX_ROWS(6)  = [4,5,6, 7,9,10]
-        character(len=11), parameter   :: STKS(3)       = ['stack_a.mrc', 'stack_b.mrc', 'stack_c.mrc']
+        integer,           parameter   :: HARD_ROWS(5) = [4,6, 7,9,10]
+        integer,           parameter   :: FLEX_ROWS(6) = [4,5,6, 7,9,10]
+        character(len=11), parameter   :: STKS(3)      = ['stack_a.mrc', 'stack_b.mrc', 'stack_c.mrc']
         class(sp_project), allocatable :: parent, merged, work
-        character(len=STDLEN)          :: msg
-        type(string)                   :: stk
-        integer                        :: i, j, stkind, ind
+        character(len=STDLEN) :: msg
+        type(string)          :: stk
+        integer               :: i, j, stkind, ind
         write(*,'(A)') 'test_merge_state_rows'
         allocate(parent, merged, work)
         call make_merge_project(parent)
@@ -1102,15 +1102,15 @@ contains
     ! it back: the data window, the indices before/after it, sorting in both directions, and the
     ! histogram and plot blocks
     subroutine test_print_segment_json()
-        type(sp_project)              :: proj
-        type(json_core)               :: json
-        type(json_value), pointer     :: root, data, child, block
-        real(RK)                      :: dval, prev
-        real(RK),         allocatable :: dvec(:)
-        integer(IK),      allocatable :: ivec(:)
-        real                          :: dfx_sorted(NMICS)
-        integer                       :: order(NMICS), i, unit, logfhandle_saved, n
-        logical                       :: found, l_sorted
+        type(sp_project) :: proj
+        type(json_core)  :: json
+        type(json_value), pointer :: root, data, child, block
+        real(RK) :: dval, prev
+        real(RK),    allocatable :: dvec(:)
+        integer(IK), allocatable :: ivec(:)
+        real    :: dfx_sorted(NMICS)
+        integer :: order(NMICS), i, unit, logfhandle_saved, n
+        logical :: found, l_sorted
         write(*,'(A)') 'test_print_segment_json'
         call make_project(proj)
         dfx_sorted = proj%os_mic%get_all('dfx')
@@ -1256,10 +1256,10 @@ contains
 
             ! absent optionals are passed on as absent
             subroutine dump_json( proj, oritype, fromto, sort_key, sort_asc, hist, plot_key )
-                type(sp_project),           intent(inout)        :: proj
-                character(len=*),           intent(in)           :: oritype
-                integer,                    optional, intent(in) :: fromto(2)
-                character(len=*),           optional, intent(in) :: sort_key, sort_asc, hist, plot_key
+                type(sp_project), intent(inout)        :: proj
+                character(len=*), intent(in)           :: oritype
+                integer,          optional, intent(in) :: fromto(2)
+                character(len=*), optional, intent(in) :: sort_key, sort_asc, hist, plot_key
                 logfhandle_saved = logfhandle
                 open(newunit=unit, file=JSON_FILE, status='replace', action='write')
                 logfhandle = unit

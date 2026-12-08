@@ -35,10 +35,10 @@ program simple_persistent_worker
     ! ------------------------------------------------------------------
     ! Constants
     ! ------------------------------------------------------------------
-    integer, parameter :: HEARTBEAT_TIMEOUT_MS = 5000  !< unused; send_recv_msg uses the client's TCP_TIMEOUT_MS
-    integer, parameter :: HEARTBEAT_MAX_RETRY  = 5     !< unused
-    integer, parameter :: POLL_TIME_US         = 200000  !< unused
-    integer, parameter :: JOIN_TIMEOUT_MS      = 10000 !< max wait before abandoning blocking join
+    integer, parameter :: HEARTBEAT_TIMEOUT_MS = 5000   !< unused; send_recv_msg uses the client's TCP_TIMEOUT_MS
+    integer, parameter :: HEARTBEAT_MAX_RETRY  = 5      !< unused
+    integer, parameter :: POLL_TIME_US         = 200000 !< unused
+    integer, parameter :: JOIN_TIMEOUT_MS      = 10000  !< max wait before abandoning blocking join
     integer, parameter :: JOIN_POLL_US         = 100000 !< polling interval while waiting for completion
 
     ! ------------------------------------------------------------------
@@ -58,18 +58,18 @@ program simple_persistent_worker
     ! Variables
     ! ------------------------------------------------------------------
     ! Communication buffers
-    character(len=:), allocatable, target :: buffer              !< serialised outgoing message
-    character(kind=c_char),        target :: reply_buffer(TCP_BUFSZ)
+    character(len=:),       allocatable, target :: buffer !< serialised outgoing message
+    character(kind=c_char), target              :: reply_buffer(TCP_BUFSZ)
 
     ! Argument parsing temporaries
-    character(len=STDLEN)  :: xarg
-    type(string)           :: arg_kv, arg_val
+    character(len=STDLEN) :: xarg
+    type(string)          :: arg_kv, arg_val
 
     ! Worker identity / configuration
-    type(string)           :: server_list                        !< comma-separated server IPs
-    integer                :: nthr      = 1                      !< total thread slots
-    integer                :: port      = -1                     !< server TCP port
-    integer                :: worker_id = 0                      !< this worker's ID
+    type(string) :: server_list    !< comma-separated server IPs
+    integer      :: nthr      = 1  !< total thread slots
+    integer      :: port      = -1 !< server TCP port
+    integer      :: worker_id = 0  !< this worker's ID
 
     ! IPC + message objects
     type(ipc_tcp_socket_client)                    :: ipc_socket_client
@@ -80,19 +80,19 @@ program simple_persistent_worker
     type(worker_thread_args), allocatable, target :: threads(:)
 
     ! Loop / scratch
-    logical                :: found, l_terminate
-    logical                :: cleanup_hard_fail
-    logical                :: joined_ok
-    logical                :: slot_started, slot_complete
-    logical                :: safe_path
-    integer                :: argcnt, iarg, cmdlen, reply_len, buffer_type, i, rc, server_len
-    integer(timer_int_kind):: t0
-    real(timer_int_kind)   :: rt_exec
-    type(c_ptr)            :: thread_retval
+    logical                 :: found, l_terminate
+    logical                 :: cleanup_hard_fail
+    logical                 :: joined_ok
+    logical                 :: slot_started, slot_complete
+    logical                 :: safe_path
+    integer                 :: argcnt, iarg, cmdlen, reply_len, buffer_type, i, rc, server_len
+    integer(timer_int_kind) :: t0
+    real(timer_int_kind)    :: rt_exec
+    type(c_ptr)             :: thread_retval
     ! Unique worker identifier: <hostname>_<PID>
-    character(len=256)      :: worker_uid  !< identifies this worker instance across log files
-    character(len=256)      :: hostname
-    integer(kind=c_pid_t)   :: pid
+    character(len=256)    :: worker_uid !< identifies this worker instance across log files
+    character(len=256)    :: hostname
+    integer(kind=c_pid_t) :: pid
 
     ! ------------------------------------------------------------------
     ! Initialise
@@ -391,10 +391,10 @@ contains
     !> Runs in its own OS thread; communicates with the main thread via
     !> the mutex-protected fields of worker_thread_args.
     subroutine worker_task_thread( arg_ptr ) bind(c)
-        type(c_ptr), value,        intent(in) :: arg_ptr
-        type(worker_thread_args),     pointer :: thread_args
+        type(c_ptr),              value, intent(in) :: arg_ptr
+        type(worker_thread_args), pointer           :: thread_args
         integer(kind=c_int) :: cancel_old_state, cancel_old_type
-        integer :: lock_rc, exitstat
+        integer             :: lock_rc, exitstat
         call c_f_pointer(arg_ptr, thread_args)
         ! Make cancellation as aggressive as possible for cleanup timeouts.
         lock_rc = c_pthread_setcancelstate(PTHREAD_CANCEL_ENABLE, cancel_old_state)
@@ -462,8 +462,8 @@ contains
         integer, intent(in)  :: slot_i
         integer, intent(in)  :: timeout_ms
         logical, intent(out) :: joined_ok
-        integer  :: elapsed_us, lock_rc, sleep_rc
-        logical  :: is_complete
+        integer :: elapsed_us, lock_rc, sleep_rc
+        logical :: is_complete
 
         joined_ok   = .false.
         elapsed_us  = 0
@@ -503,7 +503,7 @@ contains
     !> Validate script path from server before execution.
     !> Rules: absolute path, file exists, and only safe ASCII path chars.
     logical function is_safe_script_path( script_path )
-        character(len=*), intent(in) :: script_path
+        character(len=*), intent(in)  :: script_path
         character(len=*), parameter   :: allowed = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/._-'
         character(len=:), allocatable :: path_trim
         logical :: exists

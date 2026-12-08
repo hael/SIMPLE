@@ -197,17 +197,17 @@ interface
 
     module subroutine exec_test_rec3D_solve( self, cline )
         class(commander_test_rec3D_solve), intent(inout) :: self
-        class(cmdline),                  intent(inout) :: cline
+        class(cmdline),                    intent(inout) :: cline
     end subroutine exec_test_rec3D_solve
 
     module subroutine exec_test_rec3D_precond_bench( self, cline )
         class(commander_test_rec3D_precond_bench), intent(inout) :: self
-        class(cmdline),                          intent(inout) :: cline
+        class(cmdline),                            intent(inout) :: cline
     end subroutine exec_test_rec3D_precond_bench
 
     module subroutine exec_test_rec3D_frac_update( self, cline )
         class(commander_test_rec3D_frac_update), intent(inout) :: self
-        class(cmdline),                        intent(inout) :: cline
+        class(cmdline),                          intent(inout) :: cline
     end subroutine exec_test_rec3D_frac_update
 
     module subroutine exec_test_automask_modes( self, cline )
@@ -267,7 +267,7 @@ interface
 
     module subroutine exec_test_rec3D_accum_bench( self, cline )
         class(commander_test_rec3D_accum_bench), intent(inout) :: self
-        class(cmdline),                        intent(inout) :: cline
+        class(cmdline),                          intent(inout) :: cline
     end subroutine exec_test_rec3D_accum_bench
 
     module subroutine exec_test_flex_pca_blobs( self, cline )

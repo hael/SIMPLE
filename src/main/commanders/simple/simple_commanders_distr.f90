@@ -17,10 +17,10 @@ contains
         use simple_map_reduce ! use all in there
         class(commander_split), intent(inout) :: self
         class(cmdline),         intent(inout) :: cline
-        type(parameters)     :: p
-        type(image)          :: img
-        type(stack_io)       :: stkio_r, stkio_w
-        integer              :: iptcl, ipart, ldim(3), cnt, nimgs
+        type(parameters) :: p
+        type(image)      :: img
+        type(stack_io)   :: stkio_r, stkio_w
+        integer          :: iptcl, ipart, ldim(3), cnt, nimgs
         integer, allocatable :: parts(:,:)
         call p%new(cline)
         call find_ldim_nptcls(p%stk, ldim, nimgs)

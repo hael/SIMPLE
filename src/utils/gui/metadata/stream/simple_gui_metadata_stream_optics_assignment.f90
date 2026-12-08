@@ -49,12 +49,12 @@ contains
 
   ! Retrieve all fields. Returns .true. if the object has been assigned.
   function get( self, stage, micrographs_assigned, optics_groups_assigned, last_import_time, micrographs_imported ) result( l_assigned )
-    class(gui_metadata_stream_optics_assignment), intent(in)    :: self
-    type(string),                                 intent(out)   :: stage
-    integer,                                      intent(out)   :: micrographs_assigned, optics_groups_assigned
-    integer,                                      intent(out)   :: last_import_time
-    integer,                                      intent(out)   :: micrographs_imported
-    logical                                                     :: l_assigned
+    class(gui_metadata_stream_optics_assignment), intent(in)  :: self
+    type(string),                                 intent(out) :: stage
+    integer,                                      intent(out) :: micrographs_assigned, optics_groups_assigned
+    integer,                                      intent(out) :: last_import_time
+    integer,                                      intent(out) :: micrographs_imported
+    logical :: l_assigned
     if( .not. self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
     l_assigned               = self%l_assigned
     stage                    = trim(self%stage)
@@ -67,9 +67,9 @@ contains
   ! Serialise all fields to a JSON object. Returns a null pointer when
   ! the object has not yet been assigned.
   function jsonise_override( self ) result( json_ptr )
-    class(gui_metadata_stream_optics_assignment), intent(in)    :: self
-    type(json_core)                                             :: json
-    type(json_value),                             pointer       :: json_ptr
+    class(gui_metadata_stream_optics_assignment), intent(in) :: self
+    type(json_core) :: json
+    type(json_value), pointer :: json_ptr
     if( .not. self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
     if( self%l_assigned ) then
       call json%create_object(json_ptr, '')

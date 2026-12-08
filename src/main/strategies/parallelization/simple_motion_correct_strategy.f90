@@ -94,8 +94,8 @@ abstract interface
 
     function endmsg_interface(self) result(msg)
         import :: motion_correct_strategy
-        class(motion_correct_strategy), intent(in) :: self
-        character(len=:), allocatable :: msg
+        class(motion_correct_strategy), intent(in)  :: self
+        character(len=:),               allocatable :: msg
     end function endmsg_interface
 end interface
 
@@ -106,9 +106,9 @@ contains
     ! --------------------------------------------------------------------
 
     function create_motion_correct_strategy(cline) result(strategy)
-        class(cmdline), intent(in) :: cline
+        class(cmdline),                 intent(in)  :: cline
         class(motion_correct_strategy), allocatable :: strategy
-        logical                                     :: is_master
+        logical :: is_master
         ! Master heuristic: nparts defined, but no explicit worker range/part.
         is_master = cline%defined('nparts') .and. (.not.cline%defined('part')) &
                    .and. (.not.cline%defined('fromp')) .and. (.not.cline%defined('top'))
@@ -257,8 +257,8 @@ contains
     end subroutine inmem_cleanup
 
     function inmem_end_message(self) result(msg)
-        class(motion_correct_inmem_strategy), intent(in) :: self
-        character(len=:), allocatable :: msg
+        class(motion_correct_inmem_strategy), intent(in)  :: self
+        character(len=:),                     allocatable :: msg
         msg = '**** SIMPLE_MOTION_CORRECT NORMAL STOP ****'
     end function inmem_end_message
 
@@ -271,8 +271,8 @@ contains
         class(motion_correct_distr_strategy), intent(inout) :: self
         type(parameters),                     intent(inout) :: params
         class(cmdline),                       intent(inout) :: cline
-        type(string)                                        :: cwd, gain_thumb_abspath
-        integer                                             :: nmovies
+        type(string) :: cwd, gain_thumb_abspath
+        integer      :: nmovies
         call set_motion_correct_defaults(cline)
         call params%new(cline)
         ! Preserve original behavior: set numlen from params as parsed/derived
@@ -339,8 +339,8 @@ contains
     end subroutine distr_cleanup
 
     function distr_end_message(self) result(msg)
-        class(motion_correct_distr_strategy), intent(in) :: self
-        character(len=:), allocatable :: msg
+        class(motion_correct_distr_strategy), intent(in)  :: self
+        character(len=:),                     allocatable :: msg
         msg = '**** SIMPLE_DISTR_MOTION_CORRECT NORMAL STOP ****'
     end function distr_end_message
 

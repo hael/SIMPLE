@@ -19,10 +19,10 @@ contains
 module subroutine exec_test_cont_refine3D_1jxy( self, cline )
     class(commander_test_cont_refine3D_1jxy), intent(inout) :: self
     class(cmdline),                           intent(inout) :: cline
-    class(parameters), allocatable :: params
-    type(string)                   :: cwd_saved, fixture_root
-    integer                        :: status
-    logical                        :: all_ok, nu_handoff_only
+    class(parameters),                        allocatable   :: params
+    type(string) :: cwd_saved, fixture_root
+    integer      :: status
+    logical      :: all_ok, nu_handoff_only
     allocate(params)
     call simple_getcwd(cwd_saved)
     fixture_root = filepath(cwd_saved, 'test_cont_refine3D_1jxy_'//int2str(get_process_id()))
@@ -114,49 +114,49 @@ subroutine run_cont_refine3D_gate( nthr, metrics_file, all_ok, nu_handoff_only )
     use simple_test_gate,          only: test_gate, NO_FLOOR
     use simple_test_truth_metrics, only: pair_pose_error, group_errors, axis_operator
     use simple_test_state_fixture, only: betagal_frame
-    integer,       intent(in)    :: nthr
-    class(string), intent(in)    :: metrics_file
-    logical,       intent(inout) :: all_ok
-    logical,       intent(in)    :: nu_handoff_only
-    character(len=*), parameter :: GATE_DIR             = 'cont_refine3D_gate'
-    character(len=*), parameter :: ATOM_VOL             = '1JYX_atoms.mrc'
-    character(len=*), parameter :: TRUTH_VOL            = '1JYX.mrc'
-    character(len=*), parameter :: PTCL_STK             = 'simulated_particles.mrc'
-    character(len=*), parameter :: TRUTH_ORIS           = 'simulated_oris.txt'
-    character(len=*), parameter :: PROJNAME             = 'cont_gate'
-    integer,          parameter :: BOX                  = 144
-    integer,          parameter :: NPTCLS               = 1000
-    real,             parameter :: SMPD                 = 1.3
-    real,             parameter :: MSKDIAM              = 120.
-    real,             parameter :: MSKRAD               = 46.                   !< pixels, the soft mask of the truth reference (E25)
-    real,             parameter :: SNR                  = 1.
-    real,             parameter :: LP                   = 8.
-    real,             parameter :: TRS                  = 5., ATHRES_CONT = 15. !< the bounds of E25 and of Phase 0 (O6)
-    real,             parameter :: ROT_ERR              = 15.                   !< injected rotation (deg)
-    real,             parameter :: SH_ERR               = 2.                    !< injected shift (pixels)
-    integer,          parameter :: PERTURBATION_SEED    = 20260915
-    integer,          parameter :: NPAIRS               = 20000
-    integer,          parameter :: GATE_SEED            = 20260930
-    integer,          parameter :: AUTO_MAXITS          = 4, AUTO_NSAMPLE = 500, CONT_MAXITS = 2
-    integer,          parameter :: FOLLOWUP_MAXITS      = 2
-    real,             parameter :: FOLLOWUP_UPDATE_FRAC = 0.3
+    integer,          intent(in)    :: nthr
+    class(string),    intent(in)    :: metrics_file
+    logical,          intent(inout) :: all_ok
+    logical,          intent(in)    :: nu_handoff_only
+    character(len=*), parameter     :: GATE_DIR             = 'cont_refine3D_gate'
+    character(len=*), parameter     :: ATOM_VOL             = '1JYX_atoms.mrc'
+    character(len=*), parameter     :: TRUTH_VOL            = '1JYX.mrc'
+    character(len=*), parameter     :: PTCL_STK             = 'simulated_particles.mrc'
+    character(len=*), parameter     :: TRUTH_ORIS           = 'simulated_oris.txt'
+    character(len=*), parameter     :: PROJNAME             = 'cont_gate'
+    integer,          parameter     :: BOX                  = 144
+    integer,          parameter     :: NPTCLS               = 1000
+    real,             parameter     :: SMPD                 = 1.3
+    real,             parameter     :: MSKDIAM              = 120.
+    real,             parameter     :: MSKRAD               = 46.                   !< pixels, the soft mask of the truth reference (E25)
+    real,             parameter     :: SNR                  = 1.
+    real,             parameter     :: LP                   = 8.
+    real,             parameter     :: TRS                  = 5., ATHRES_CONT = 15. !< the bounds of E25 and of Phase 0 (O6)
+    real,             parameter     :: ROT_ERR              = 15.                   !< injected rotation (deg)
+    real,             parameter     :: SH_ERR               = 2.                    !< injected shift (pixels)
+    integer,          parameter     :: PERTURBATION_SEED    = 20260915
+    integer,          parameter     :: NPAIRS               = 20000
+    integer,          parameter     :: GATE_SEED            = 20260930
+    integer,          parameter     :: AUTO_MAXITS          = 4, AUTO_NSAMPLE = 500, CONT_MAXITS = 2
+    integer,          parameter     :: FOLLOWUP_MAXITS      = 2
+    real,             parameter     :: FOLLOWUP_UPDATE_FRAC = 0.3
     ! Floors, declared before the first run (section 10.1; ruling R5: no map or FSC floor).
     ! Stages a-c run E25 through the production path: E25's floors at 8 A apply, F1 a tenth of
     ! the injected error (median rotation <= 1.5 deg, median shift <= 0.2 px) and F2 the
     ! fraction inside the basin width lp/(mskdiam/2) = 7.64 deg >= 0.95.
-    real,    parameter :: MAX_MED_ROT = 0.1*ROT_ERR, MAX_MED_SH = 0.1*SH_ERR, MIN_BASIN = 0.95
+    real, parameter :: MAX_MED_ROT = 0.1*ROT_ERR, MAX_MED_SH = 0.1*SH_ERR, MIN_BASIN = 0.95
     ! Stage c: the distributed run prepares the same references and particles; it differs from
     ! stage a only at the rounding level of threaded evaluation (E25 differs between threaded
     ! runs in the third decimal of a degree): median difference <= 0.01 deg, at most 1% of the
     ! particles differing by more than 0.1 deg.
-    real,    parameter :: MAX_MED_DIFF = 0.01, DIFF_LIM = 0.1, MAX_FRAC_DIFF = 0.01
+    real, parameter :: MAX_MED_DIFF = 0.01, DIFF_LIM = 0.1, MAX_FRAC_DIFF = 0.01
     ! Stage e refines from a reference reconstructed from the perturbed seeds, each particle in
     ! 2 of the 4 iterations: the floor is the reduction rule of 10.1 at half the injected error
     ! (median rotation <= 7.5 deg, median shift <= 1 px), and below the seed's error.
-    real,    parameter :: MAX_MED_ROT_E = 0.5*ROT_ERR, MAX_MED_SH_E = 0.5*SH_ERR
+    real, parameter :: MAX_MED_ROT_E = 0.5*ROT_ERR, MAX_MED_SH_E = 0.5*SH_ERR
     ! Stage h: the continuation leaves the pair pose error no worse than the polar run's, within
     ! 0.1 deg (the rounding-level variation of a 20 000-pair median)
-    real,    parameter :: MAX_PAIR_GAIN_LOSS = 0.1
+    real, parameter :: MAX_PAIR_GAIN_LOSS = 0.1
     ! Stages f and g (Phase 9; declared before their first run): the continuous pass leaves the error
     ! (symmetry-aware, over the particles the passes updated) no worse than the same run without
     ! it, within the 0.1 deg of stage h
@@ -178,24 +178,24 @@ subroutine run_cont_refine3D_gate( nthr, metrics_file, all_ok, nu_handoff_only )
     type(commander_refine3D)           :: xrefine3D
     type(commander_refine3D_auto)      :: xauto
     type(commander_refine3D_local)     :: xlocal
-    class(cmdline),    allocatable     :: cl
-    type(atoms)                        :: molecule
-    type(molecule_data)                :: mol
-    type(image)                        :: vol
-    class(sp_project), allocatable     :: seeded, out_a, out_c, run_proj
-    type(oris)                         :: truth, shuffled, stats
-    type(ori)                          :: o_shuffled
-    type(ctfparams)                    :: ctfvars
-    type(test_gate)                    :: gate
-    type(string)                       :: root, gate_root, stk_abs, truth_abs, proj_dir
-    integer,           allocatable     :: inds(:), before_updates(:)
-    real                               :: med_rot, med_sh, basin, seed_rot, seed_sh, pair_seed, pair_before, pair_after, frac5
-    real                               :: sym_seed, sym_before, sym_after, sym_nofollowup, sym_followup, d2ops(3,3,4), o(3), f(3,3)
-    real                               :: corr_mean
-    logical                            :: updated(NPTCLS), l_sample_ok, l_finite
-    class(sp_project), allocatable     :: out_f
-    real                               :: diffs(NPTCLS)
-    integer                            :: i, status, fsc_bytes
+    class(cmdline), allocatable :: cl
+    type(atoms)         :: molecule
+    type(molecule_data) :: mol
+    type(image)         :: vol
+    class(sp_project), allocatable :: seeded, out_a, out_c, run_proj
+    type(oris)      :: truth, shuffled, stats
+    type(ori)       :: o_shuffled
+    type(ctfparams) :: ctfvars
+    type(test_gate) :: gate
+    type(string)    :: root, gate_root, stk_abs, truth_abs, proj_dir
+    integer, allocatable :: inds(:), before_updates(:)
+    real    :: med_rot, med_sh, basin, seed_rot, seed_sh, pair_seed, pair_before, pair_after, frac5
+    real    :: sym_seed, sym_before, sym_after, sym_nofollowup, sym_followup, d2ops(3,3,4), o(3), f(3,3)
+    real    :: corr_mean
+    logical :: updated(NPTCLS), l_sample_ok, l_finite
+    class(sp_project), allocatable :: out_f
+    real    :: diffs(NPTCLS)
+    integer :: i, status, fsc_bytes
     allocate(cl, seeded, out_a, out_c, run_proj, out_f)
     call make_ui
     write(logfhandle,'(a)') '>>> TEST_CONT_REFINE3D_1JXY: refine=cont gate'
@@ -516,18 +516,18 @@ subroutine run_cont_refine3D_gate( nthr, metrics_file, all_ok, nu_handoff_only )
         use simple_fileio,               only: file2rarr
         use simple_test_truth_metrics,   only: final_record_field
         type(refine3D_provenance) :: source_reference
-        type(cmdline) :: replay
+        type(cmdline)             :: replay
         character(len=24), parameter :: DISPLAYS(*) = [character(len=24) :: PPROC_NU_SUFFIX]
         type(string) :: live_name, replay_name
         class(image), allocatable :: base_even, base_odd
-        real, allocatable         :: base_fsc(:), reported_fsc(:)
-        type(string)              :: source_files(12), staged_files(4), staged_base, producer_dir
-        integer(int64)            :: digests(12)
-        integer                   :: j, ref_status, vol_box, halves(NPTCLS)
-        real                      :: vol_smpd, saved_lp, used_lp, expected_lp
-        logical                   :: support_verified, sigma_found, l_final_mask, l_final_nu
-        character(len=STDLEN)     :: message
-        type(string)              :: final_bfac
+        real,         allocatable :: base_fsc(:), reported_fsc(:)
+        type(string)          :: source_files(12), staged_files(4), staged_base, producer_dir
+        integer(int64)        :: digests(12)
+        integer               :: j, ref_status, vol_box, halves(NPTCLS)
+        real                  :: vol_smpd, saved_lp, used_lp, expected_lp
+        logical               :: support_verified, sigma_found, l_final_mask, l_final_nu
+        character(len=STDLEN) :: message
+        type(string)          :: final_bfac
         write(logfhandle,'(A)') '>>> CONT_REFINE3D_1JXY STAGE nu_handoff'
         call run_refine3D_cont('k_nu_producer', 'euclid', 0, run_proj, l_nu_producer=.true.)
         producer_dir = filepath(gate_root, 'k_nu_producer')
@@ -693,9 +693,9 @@ subroutine run_cont_refine3D_gate( nthr, metrics_file, all_ok, nu_handoff_only )
     !> median rotation (deg) and shift (pixels) errors against the truth (or against ref), and the
     !! fraction of particles inside the basin width at LP
     subroutine pose_errors( os, med_rot_out, med_sh_out, basin_out, ref )
-        class(oris),           intent(in)           :: os
-        real,                  intent(out)          :: med_rot_out, med_sh_out, basin_out
-        class(oris),           optional, intent(in) :: ref
+        class(oris), intent(in)           :: os
+        real,        intent(out)          :: med_rot_out, med_sh_out, basin_out
+        class(oris), optional, intent(in) :: ref
         real    :: rot(NPTCLS), sh(NPTCLS)
         integer :: j
         do j = 1, NPTCLS
@@ -715,8 +715,8 @@ subroutine run_cont_refine3D_gate( nthr, metrics_file, all_ok, nu_handoff_only )
     !> The median rotation error (deg) against the truth up to the declared D2 of 1JYX, over the
     !! particles sel (all by default)
     real function sym_err( os, sel )
-        class(oris),       intent(in)           :: os
-        logical,           optional, intent(in) :: sel(NPTCLS)
+        class(oris), intent(in)           :: os
+        logical,     optional, intent(in) :: sel(NPTCLS)
         real    :: re(3,3,NPTCLS), rt(3,3,NPTCLS), errs(NPTCLS)
         logical :: lsel(NPTCLS)
         integer :: j
@@ -745,11 +745,11 @@ subroutine run_cont_refine3D_gate( nthr, metrics_file, all_ok, nu_handoff_only )
         use simple_defs_fname,      only: PPROC_SUFFIX, PPROC_NU_SUFFIX
         use simple_refine3D_fnames, only: refine3D_state_vol_fname, refine3D_iter_vol_fname
         use simple_syslib,          only: simple_list_files
-        character(len=*),   intent(in)           :: dir, objfun
-        integer,            intent(in)           :: nparts
-        class(sp_project),  intent(inout)        :: out
-        logical,            optional, intent(in) :: l_nu_producer
-        type(string), allocatable :: bench_parts(:)
+        character(len=*),  intent(in)           :: dir, objfun
+        integer,           intent(in)           :: nparts
+        class(sp_project), intent(inout)        :: out
+        logical,           optional, intent(in) :: l_nu_producer
+        type(string),      allocatable          :: bench_parts(:)
         logical :: l_nu
         call enter_stage(dir)
         call cl%set('prg',      'refine3D')
@@ -803,8 +803,8 @@ subroutine run_cont_refine3D_gate( nthr, metrics_file, all_ok, nu_handoff_only )
         character(len=*),  intent(in)    :: dir, pose_cont
         class(sp_project), intent(inout) :: out
         type(trail_chain_manifest) :: manifest
-        integer, allocatable       :: nrep(:), nsmp(:)
-        integer                    :: mstatus
+        integer, allocatable :: nrep(:), nsmp(:)
+        integer :: mstatus
         call enter_stage(dir)
         call cl%set('prg',         'refine3D')
         call cl%set('projfile',    simple_abspath(string(PROJNAME//'.simple')))
@@ -854,11 +854,11 @@ subroutine run_cont_refine3D_gate( nthr, metrics_file, all_ok, nu_handoff_only )
     !> stage d: no polar reprojection model, no readout record of a probabilistic part, and the seed's
     !! projection direction in every particle (a discrete pass would assign its own)
     subroutine check_no_polar( tag, out )
-        character(len=*),  intent(in) :: tag
-        class(sp_project), intent(in) :: out
-        type(string), allocatable :: files(:)
-        integer                   :: j, npolar
-        logical                   :: l_seed_proj
+        character(len=*),  intent(in)  :: tag
+        class(sp_project), intent(in)  :: out
+        type(string),      allocatable :: files(:)
+        integer :: j, npolar
+        logical :: l_seed_proj
         npolar = 0
         if( file_exists(refine3D_reproj_model_fname('even')) ) npolar = npolar + 1
         if( file_exists(refine3D_reproj_model_fname('odd'))  ) npolar = npolar + 1
@@ -883,14 +883,14 @@ module subroutine exec_test_cont_refine3D_bench( self, cline )
     use simple_ui, only: make_ui
     class(commander_test_cont_refine3D_bench), intent(inout) :: self
     class(cmdline),                            intent(inout) :: cline
-    character(len=12), parameter   :: STAGE_KEYS(6) = [character(len=12) :: 'automsk', 'mskfile', 'ml_reg', &
+    character(len=12),                         parameter     :: STAGE_KEYS(6) = [character(len=12) :: 'automsk', 'mskfile', 'ml_reg', &
         &'filt_mode', 'box_crop', 'postprocess']
-    class(parameters), allocatable :: params
-    class(cmdline),    allocatable :: stage
-    type(string)                   :: cwd_saved, root, suite, objfun, projfile_in
-    integer                        :: nthr, nparts, nptcls, status, i
-    real                           :: snr
-    logical                        :: l_final
+    class(parameters),                         allocatable   :: params
+    class(cmdline),                            allocatable   :: stage
+    type(string) :: cwd_saved, root, suite, objfun, projfile_in
+    integer      :: nthr, nparts, nptcls, status, i
+    real         :: snr
+    logical      :: l_final
     suite       = ''
     objfun      = ''
     projfile_in = ''
@@ -991,31 +991,31 @@ subroutine run_cont_refine3D_bench( suite, objfun, nthr, nparts, nptcls, snr )
     character(len=*), intent(in) :: suite, objfun
     integer,          intent(in) :: nthr, nparts, nptcls
     real,             intent(in) :: snr
-    character(len=*), parameter :: ATOM_VOL   = '1JYX_atoms.mrc'
-    character(len=*), parameter :: PTCL_STK   = 'simulated_particles.mrc'
-    character(len=*), parameter :: TRUTH_ORIS = 'simulated_oris.txt'
-    character(len=*), parameter :: PROJNAME   = 'cont_bench'
-    character(len=*), parameter :: REF_DIR    = 'reference'
-    real,             parameter :: MSKDIAM    = 120. !< Angstroms, as E25
-    real,             parameter :: TRS_A      = 6.5  !< Angstroms, E25's 5 pixels
-    real,             parameter :: LOCAL_ROT  = 2.,  LOCAL_SH_A  = 1.,  LOCAL_LP  = 3.
+    character(len=*), parameter  :: ATOM_VOL   = '1JYX_atoms.mrc'
+    character(len=*), parameter  :: PTCL_STK   = 'simulated_particles.mrc'
+    character(len=*), parameter  :: TRUTH_ORIS = 'simulated_oris.txt'
+    character(len=*), parameter  :: PROJNAME   = 'cont_bench'
+    character(len=*), parameter  :: REF_DIR    = 'reference'
+    real,             parameter  :: MSKDIAM    = 120. !< Angstroms, as E25
+    real,             parameter  :: TRS_A      = 6.5  !< Angstroms, E25's 5 pixels
+    real,             parameter  :: LOCAL_ROT  = 2.,  LOCAL_SH_A  = 1.,  LOCAL_LP  = 3.
     ! the capture bound clears the seed error, so no particle's optimum lies against it
-    real,              parameter       :: CAPTURE_ROT       = 15., CAPTURE_SH_A = 2.6, CAPTURE_LP = 8., CAPTURE_ATHRES = 20.
-    integer,           parameter       :: PERTURBATION_SEED = 20260915
+    real,    parameter :: CAPTURE_ROT       = 15., CAPTURE_SH_A = 2.6, CAPTURE_LP = 8., CAPTURE_ATHRES = 20.
+    integer, parameter :: PERTURBATION_SEED = 20260915
     type(commander_simulate_particles) :: xsim
     type(commander_new_project)        :: xnew_project
     type(commander_rec3D)              :: xrec
     type(commander_refine3D)           :: xrefine3D
-    class(cmdline),    allocatable     :: cl
-    type(atoms)                        :: molecule
-    type(molecule_data)                :: mol
-    class(sp_project), allocatable     :: seeded, out
-    type(oris)                         :: truth
-    type(ctfparams)                    :: ctfvars
-    type(test_gate)                    :: gate
-    type(string)                       :: bench_root, stk_abs, ref_abs
-    real                               :: smpd, med_rot, med_sh, basin
-    integer                            :: i, status
+    class(cmdline), allocatable :: cl
+    type(atoms)         :: molecule
+    type(molecule_data) :: mol
+    class(sp_project), allocatable :: seeded, out
+    type(oris)      :: truth
+    type(ctfparams) :: ctfvars
+    type(test_gate) :: gate
+    type(string)    :: bench_root, stk_abs, ref_abs
+    real            :: smpd, med_rot, med_sh, basin
+    integer         :: i, status
     allocate(cl, seeded, out)
     smpd = CONT_BENCH_EXTENT/real(CONT_BENCH_BOX)
     write(logfhandle,'(a)') '>>> CONT_REFINE3D_BENCH: refine=cont benchmark'
@@ -1195,9 +1195,9 @@ subroutine run_cont_refine3D_bench( suite, objfun, nthr, nparts, nptcls, snr )
         class(oris), intent(in)  :: os
         real,        intent(in)  :: lp
         real,        intent(out) :: med_rot_out, med_sh_out, basin_out
-        real, allocatable :: rot(:), sh(:)
-        real(dp)          :: m1(3,3), m2(3,3)
-        integer           :: j
+        real,        allocatable :: rot(:), sh(:)
+        real(dp) :: m1(3,3), m2(3,3)
+        integer  :: j
         allocate(rot(nptcls), sh(nptcls))
         do j = 1, nptcls
             m1 = real(os%get_mat(j), dp)
@@ -1235,41 +1235,41 @@ subroutine run_final_bench( l_planted, stage, projfile_in, nthr, nparts, nptcls,
     use simple_bench_io,              only: BENCH_DIR
     use simple_defs_solve3D,          only: FINAL_FSC_SUFFIX
     use simple_test_truth_metrics,    only: published_final_fsc_matches, final_record_field
-    logical,           intent(in)    :: l_planted
-    class(cmdline),    intent(inout) :: stage
-    class(string),     intent(in)    :: projfile_in
-    integer,           intent(in)    :: nthr, nparts, nptcls
-    real,              intent(in)    :: snr
-    character(len=*), parameter :: ATOM_VOL    = '1JYX_atoms.mrc'
-    character(len=*), parameter :: PTCL_STK    = 'simulated_particles.mrc'
-    character(len=*), parameter :: PLANTED_STK = 'planted_particles.mrc'
-    character(len=*), parameter :: TRUTH_ORIS  = 'simulated_oris.txt'
-    character(len=*), parameter :: PROJNAME    = 'final_bench'
-    character(len=*), parameter :: FINAL_DIR   = 'final'
-    character(len=*), parameter :: FINAL_LOG   = 'final_bench.log'
-    integer,          parameter :: BOX = 144, PLANTED_SHELL = 31, PLANT_SEED = 20261207
-    real,             parameter :: SMPD = 1.3, MSKDIAM = 120., LP_SNAPSHOT = 8.
+    logical,          intent(in)    :: l_planted
+    class(cmdline),   intent(inout) :: stage
+    class(string),    intent(in)    :: projfile_in
+    integer,          intent(in)    :: nthr, nparts, nptcls
+    real,             intent(in)    :: snr
+    character(len=*), parameter     :: ATOM_VOL    = '1JYX_atoms.mrc'
+    character(len=*), parameter     :: PTCL_STK    = 'simulated_particles.mrc'
+    character(len=*), parameter     :: PLANTED_STK = 'planted_particles.mrc'
+    character(len=*), parameter     :: TRUTH_ORIS  = 'simulated_oris.txt'
+    character(len=*), parameter     :: PROJNAME    = 'final_bench'
+    character(len=*), parameter     :: FINAL_DIR   = 'final'
+    character(len=*), parameter     :: FINAL_LOG   = 'final_bench.log'
+    integer,          parameter     :: BOX = 144, PLANTED_SHELL = 31, PLANT_SEED = 20261207
+    real,             parameter     :: SMPD = 1.3, MSKDIAM = 120., LP_SNAPSHOT = 8.
     type(commander_simulate_particles) :: xsim
     type(commander_new_project)        :: xnew_project
     type(commander_rec3D)              :: xrec
-    class(cmdline),    allocatable     :: cl
-    class(sp_project), allocatable     :: spproj
-    class(parameters), allocatable     :: params
-    type(atoms)                        :: molecule
-    type(molecule_data)                :: mol
-    type(oris)                         :: truth
-    type(ctfparams)                    :: ctfvars
-    type(test_gate)                    :: gate
-    type(string)                       :: bench_root, stk_abs, projfile, truth_abs, final_root, postprocess
-    type(string),      allocatable     :: bench_files(:)
-    real,              allocatable     :: fsc(:), res(:)
-    integer(timer_int_kind)            :: t0
-    real(timer_int_kind)               :: rt_final
-    integer(int64)                     :: rss_before, rss_peak
-    integer                            :: i, status, ldim(3), n, box_native, box_stage, saved_log, funit
-    integer(int64)                     :: nrecords, nrequests, nbytes, ninserted
-    real                               :: smpd_native, bfac, rt_assembly
-    logical                            :: l_bfac, l_ml, l_record
+    class(cmdline),    allocatable :: cl
+    class(sp_project), allocatable :: spproj
+    class(parameters), allocatable :: params
+    type(atoms)         :: molecule
+    type(molecule_data) :: mol
+    type(oris)          :: truth
+    type(ctfparams)     :: ctfvars
+    type(test_gate)     :: gate
+    type(string)        :: bench_root, stk_abs, projfile, truth_abs, final_root, postprocess
+    type(string), allocatable :: bench_files(:)
+    real,         allocatable :: fsc(:), res(:)
+    integer(timer_int_kind) :: t0
+    real(timer_int_kind)    :: rt_final
+    integer(int64)          :: rss_before, rss_peak
+    integer                 :: i, status, ldim(3), n, box_native, box_stage, saved_log, funit
+    integer(int64)          :: nrecords, nrequests, nbytes, ninserted
+    real                    :: smpd_native, bfac, rt_assembly
+    logical                 :: l_bfac, l_ml, l_record
     allocate(cl, spproj, params)
     write(logfhandle,'(a)') '>>> CONT_REFINE3D_BENCH: final reconstruction'
     call simple_getcwd(bench_root)
@@ -1506,11 +1506,11 @@ subroutine run_final_bench( l_planted, stage, projfile_in, nthr, nparts, nptcls,
     !> A4's truth: M*A against M*generating volume, A and M bound by the final's record; without a record (the
     !! base) the delivered average times the density envelope built here from it
     subroutine report_truth
-        type(image)       :: avg, gen, odd
-        type(image_msk)   :: envelope
-        type(string)      :: avg_fname
+        type(image)     :: avg, gen, odd
+        type(image_msk) :: envelope
+        type(string)    :: avg_fname
         real, allocatable :: corrs(:), voxels(:,:,:)
-        real              :: r05, r0143, k_c
+        real :: r05, r0143, k_c
         call avg%new([box_native,box_native,box_native], smpd_native)
         call gen%new([box_native,box_native,box_native], smpd_native)
         call gen%read(truth_abs)
@@ -1558,8 +1558,8 @@ subroutine run_final_bench( l_planted, stage, projfile_in, nthr, nparts, nptcls,
         logical, intent(out) :: found
         real,    intent(out) :: b
         character(len=XLONGSTRLEN) :: line
-        integer :: unit, ios, ipos
-        real    :: val
+        integer                    :: unit, ios, ipos
+        real                       :: val
         found = .false.
         b     = 0.
         call fopen(unit, string(FINAL_LOG), status='old', action='read')
@@ -1582,7 +1582,7 @@ subroutine run_final_bench( l_planted, stage, projfile_in, nthr, nparts, nptcls,
         integer(int64), intent(out) :: nrec, nreq, nbyt, nins
         real,           intent(out) :: rt_asm
         character(len=XLONGSTRLEN) :: line
-        integer :: j, unit, ios
+        integer                    :: j, unit, ios
         nrec   = 0_int64
         nreq   = 0_int64
         nbyt   = 0_int64

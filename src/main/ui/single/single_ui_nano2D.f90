@@ -53,7 +53,7 @@ subroutine new_analysis2D_nano( prgtab )
     end subroutine new_analysis2D_nano
 
     subroutine new_center2D_nano( prgtab )
-        class(ui_hash), intent(inout) :: prgtab       
+        class(ui_hash), intent(inout) :: prgtab
         ! PROGRAM SPECIFICATION
         call center2D_nano%new(&
         &'center2D_nano',&                                                      ! name

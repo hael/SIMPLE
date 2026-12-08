@@ -56,7 +56,7 @@ contains
     end function inv_cos_decay
 
     function calc_nsampl_fromto( nptcls, nsample_minmax ) result( nsampl_fromto )
-        integer, intent(in)  :: nptcls, nsample_minmax(2)
+        integer, intent(in) :: nptcls, nsample_minmax(2)
         integer :: nsampl_fromto(2)
         if( nint(0.5 * real(nptcls)) < nsample_minmax(1) )then
             nsampl_fromto(1) = nptcls/4
@@ -83,9 +83,9 @@ contains
     ! to NEIGH_FRAC_STOP (50% of refs searched) over [1, maxits], then holds at NEIGH_FRAC_STOP
     pure real function extremal_decay( it, maxits )
         integer, intent(in) :: it, maxits
-        real, parameter :: NEIGH_FRAC_START = 0.95  ! 5% of refs searched at it=1
-        real, parameter :: NEIGH_FRAC_STOP  = 0.3   ! 70% of refs searched at it=maxits
-        real            :: t
+        real,    parameter  :: NEIGH_FRAC_START = 0.95 ! 5% of refs searched at it=1
+        real,    parameter  :: NEIGH_FRAC_STOP  = 0.3  ! 70% of refs searched at it=maxits
+        real :: t
         if( it <= maxits )then
             t = real(it - 1) / real(max(1, maxits - 1))
             extremal_decay = NEIGH_FRAC_STOP + (NEIGH_FRAC_START - NEIGH_FRAC_STOP) &

@@ -91,7 +91,7 @@ end interface
 contains
 
     function create_flex_tree_strategy( cline ) result( strategy )
-        class(cmdline), intent(in) :: cline
+        class(cmdline),            intent(in)  :: cline
         class(flex_tree_strategy), allocatable :: strategy
         if( cline%defined('nparts') .and. .not. cline%defined('part') )then
             allocate(flex_tree_distr_strategy :: strategy)
@@ -101,8 +101,8 @@ contains
     end function create_flex_tree_strategy
 
     subroutine set_runners( self, flex_runner, refine_runner )
-        class(flex_tree_strategy),     intent(inout) :: self
-        class(commander_base), target, intent(inout) :: flex_runner, refine_runner
+        class(flex_tree_strategy), intent(inout)         :: self
+        class(commander_base),     target, intent(inout) :: flex_runner, refine_runner
         self%flex_runner   => flex_runner
         self%refine_runner => refine_runner
     end subroutine set_runners
@@ -190,7 +190,7 @@ contains
         class(flex_tree_distr_strategy), intent(inout) :: self
         type(parameters),                intent(in)    :: params
         class(cmdline),                  intent(in)    :: cline
-        type(string)                                   :: cwd
+        type(string) :: cwd
         if( .not. self%initialized ) THROW_HARD('FLEX tree strategy is not initialized')
         if( self%completed ) THROW_HARD('FLEX tree strategy has already completed')
         call simple_getcwd(cwd)
@@ -214,8 +214,8 @@ contains
         use simple_flex_tree_project_gateway, only: tree_node_rows, write_tree_record, read_tree_record, tree_value, &
             &get_tree_node
         class(flex_tree_distr_strategy), intent(inout) :: self
-        type(parameters),               intent(in)    :: params
-        class(cmdline),                 intent(in)    :: cline
+        type(parameters),                intent(in)    :: params
+        class(cmdline),                  intent(in)    :: cline
         type(qsys_env) :: qstd, qwide
         type(qsys_async_job), allocatable :: jobs(:)
         type(flex_tree_node), allocatable :: children(:), recs(:)
@@ -223,10 +223,10 @@ contains
         integer,              allocatable :: jnode(:)
         type(flex_tree_node)     :: node
         type(flex_tree_decision) :: decision
-        type(cmdline) :: jcline
-        type(string)  :: dir
-        integer :: inode, slot, nrows, nwide, i, nch, iparent
-        logical :: l_leaf
+        type(cmdline)            :: jcline
+        type(string)             :: dir
+        integer                  :: inode, slot, nrows, nwide, i, nch, iparent
+        logical                  :: l_leaf
         nwide = max(params%nthr, FLEX_MASTER_NTHR)
         call qstd%new(params, 1, exec_bin=string('simple_exec'), qsys_nthr=params%nthr)
         call qwide%new(params, 1, exec_bin=string('simple_exec'), qsys_nthr=nwide)
@@ -317,15 +317,15 @@ contains
         use simple_flex_tree_project_gateway, only: tree_node_rows, write_tree_record, read_tree_record, tree_value, &
             &get_tree_node
         class(flex_tree_inmem_strategy), intent(inout) :: self
-        type(parameters),               intent(in)    :: params
-        class(cmdline),                 intent(in)    :: cline
-        type(flex_tree_node), allocatable :: children(:)
-        type(string),         allocatable :: lines(:), head(:), tags(:)
+        type(parameters),                intent(in)    :: params
+        class(cmdline),                  intent(in)    :: cline
+        type(flex_tree_node),            allocatable   :: children(:)
+        type(string),                    allocatable   :: lines(:), head(:), tags(:)
         type(flex_tree_node)     :: node
         type(flex_tree_decision) :: decision
-        type(string) :: cwd, v
-        integer :: inode, i
-        logical :: l_leaf
+        type(string)             :: cwd, v
+        integer                  :: inode, i
+        logical                  :: l_leaf
         if( .not. self%initialized ) THROW_HARD('FLEX tree strategy is not initialized')
         if( self%completed ) THROW_HARD('FLEX tree strategy has already completed')
         call simple_getcwd(cwd)
@@ -415,7 +415,7 @@ contains
         use simple_syslib,       only: simple_mkdir
         class(flex_tree_strategy), intent(in) :: self
         integer,                   intent(in) :: inode
-        type(string)                          :: dir
+        type(string) :: dir
         dir = self%workdir%to_char()//'/node_'//int2str_pad(inode, 6)
         call simple_mkdir(dir)
     end function node_dir
@@ -424,9 +424,9 @@ contains
         use simple_string_utils, only: int2str
         use simple_flex_tree_project_gateway, only: write_tree_record
         class(flex_tree_strategy), intent(inout) :: self
-        type(string),         allocatable :: head(:), tags(:)
-        type(flex_tree_node), allocatable :: nodes(:)
-        integer                           :: i, n
+        type(string),              allocatable   :: head(:), tags(:)
+        type(flex_tree_node),      allocatable   :: nodes(:)
+        integer :: i, n
         n = self%tree%get_nnodes()
         allocate(head(n), tags(n), nodes(n))
         do i = 1, n
@@ -441,11 +441,11 @@ contains
         use simple_string_utils, only: int2str, str2int
         use simple_flex_tree_project_gateway, only: read_tree_record, get_tree_node
         class(flex_tree_strategy), intent(inout) :: self
-        type(string),         allocatable :: lines(:)
-        type(flex_tree_node), allocatable :: nodes(:)
-        integer,              allocatable :: parents(:)
-        character(len=:), allocatable     :: line
-        integer                           :: i, n, id, ip, k
+        type(string),              allocatable   :: lines(:)
+        type(flex_tree_node),      allocatable   :: nodes(:)
+        integer,                   allocatable   :: parents(:)
+        character(len=:),          allocatable   :: line
+        integer :: i, n, id, ip, k
         call read_tree_record(self%workdir//'/'//TREE_STATE, lines)
         n = count([(index(lines(i)%to_char(), 'tree parent ') == 1, i=1,size(lines))])
         allocate(parents(n), nodes(n))
@@ -503,12 +503,12 @@ contains
         integer,                   intent(in)    :: inode
         type(flex_tree_node),      intent(inout) :: node
         logical,                   intent(out)   :: ready
-        type(commander_rec3D)      :: xrec3D
+        type(commander_rec3D) :: xrec3D
         type(cmdline), allocatable :: rec_cline
-        type(flex_tree_node)       :: parent
-        type(string)               :: directory, project, mean, mask, gdir, gproj, pmap
-        integer                    :: ngroups, nmaps
-        logical                    :: l_done, l_gdone
+        type(flex_tree_node) :: parent
+        type(string)         :: directory, project, mean, mask, gdir, gproj, pmap
+        integer              :: ngroups, nmaps
+        logical              :: l_done, l_gdone
         character(len=24), parameter :: keys(*) = [character(len=24) :: &
             'neigs', 'npreimages', 'preimage_auto', 'n_probe_iters', 'nkern', 'state_axis', &
             'state_placement', 'min_neff', 'min_state_frac', 'column_separation', &
@@ -572,9 +572,9 @@ contains
     contains
 
         subroutine fit( stage_dir, stage_project )
-            type(string), intent(in) :: stage_dir, stage_project
+            type(string),  intent(in)  :: stage_dir, stage_project
             type(cmdline), allocatable :: flex_cline
-            integer                    :: i
+            integer :: i
             allocate(flex_cline)
             call self%stage_command(params, stage_project, 'flex_pca', flex_cline)
             do i = 1, size(keys)
@@ -601,9 +601,9 @@ contains
         integer,                   intent(in)    :: inode
         type(flex_tree_node),      intent(inout) :: node
         logical,                   intent(out)   :: l_seeded
-        integer, allocatable :: labels(:), best(:)
+        integer,                   allocatable   :: labels(:), best(:)
         type(string) :: fit, sdir
-        logical :: l_done
+        logical      :: l_done
         l_seeded = .false.
         fit = node%models(1)%project_file
         ! stA0 only relabels the rows: no maps (volrec=no), so a state it empties cannot stop the reconstruction
@@ -623,10 +623,10 @@ contains
         subroutine tail_seeds( maps, halves )
             use simple_srch_sort_loc, only: hpsort
             integer, allocatable, intent(out) :: maps(:), halves(:)
-            integer, allocatable :: pinds(:), rows(:), ord(:)
-            real,    allocatable :: zq(:,:), key(:), z(:)
+            integer, allocatable              :: pinds(:), rows(:), ord(:)
+            real,    allocatable              :: zq(:,:), key(:), z(:)
             type(string) :: cfile
-            integer :: n, nt, j
+            integer      :: n, nt, j
             cfile = get_fpath(fit)//'flex_pca_coordinates.txt'
             call read_flex_coords(cfile%to_char(), pinds, zq)
             allocate(z(size(self%entry_rows)), source=0.)
@@ -668,23 +668,23 @@ contains
     subroutine refine_stage( self, params, cline, inode, node, stage, lp, box_crop, nspace, maxits, l_done, npeaks, volrec )
         use simple_string_utils,              only: int2str
         use simple_flex_tree_project_gateway, only: prepare_tree_refine
-        class(flex_tree_strategy), intent(inout) :: self
-        type(parameters),          intent(in)    :: params
-        class(cmdline),            intent(in)    :: cline
-        integer,                   intent(in)    :: inode, box_crop, nspace, maxits
-        type(flex_tree_node),      intent(inout) :: node
-        character(len=*),          intent(in)    :: stage
-        real,                      intent(in)    :: lp
-        logical,                   intent(out)   :: l_done
-        integer, optional,         intent(in)    :: npeaks
-        character(len=*), optional, intent(in)   :: volrec
-        character(len=24), parameter :: keys(*) = [character(len=24) :: &
+        class(flex_tree_strategy), intent(inout)        :: self
+        type(parameters),          intent(in)           :: params
+        class(cmdline),            intent(in)           :: cline
+        integer,                   intent(in)           :: inode, box_crop, nspace, maxits
+        type(flex_tree_node),      intent(inout)        :: node
+        character(len=*),          intent(in)           :: stage
+        real,                      intent(in)           :: lp
+        logical,                   intent(out)          :: l_done
+        integer,                   optional, intent(in) :: npeaks
+        character(len=*),          optional, intent(in) :: volrec
+        character(len=24),         parameter            :: keys(*) = [character(len=24) :: &
             'nspace_sub', 'trs', 'ml_reg', 'automsk', 'filt_mode', 'athres_cont']
-        type(cmdline), allocatable :: refine_cline
-        type(string),  allocatable :: volumes(:)
-        type(string)               :: directory, project
-        integer                    :: i
-        logical                    :: l_sdone
+        type(cmdline),             allocatable          :: refine_cline
+        type(string),              allocatable          :: volumes(:)
+        type(string) :: directory, project
+        integer      :: i
+        logical      :: l_sdone
         directory = self%stage_directory(inode, stage, l_sdone)
         project   = directory%to_char()//'/refine.simple'
         call prepare_tree_refine(node, project, volumes, l_write=.not. l_sdone)
@@ -727,13 +727,13 @@ contains
     subroutine rec_stage( self, params, inode, node, stage, box_crop, labels )
         use simple_commanders_rec,            only: commander_rec3D
         use simple_flex_tree_project_gateway, only: prepare_tree_refine, write_tree_labels, register_tree_maps
-        class(flex_tree_strategy), intent(inout) :: self
-        type(parameters),          intent(in)    :: params
-        integer,                   intent(in)    :: inode, box_crop
-        type(flex_tree_node),      intent(inout) :: node
-        character(len=*),          intent(in)    :: stage
-        integer, optional,         intent(in)    :: labels(:)
-        type(commander_rec3D)      :: xrec3D
+        class(flex_tree_strategy), intent(inout)        :: self
+        type(parameters),          intent(in)           :: params
+        integer,                   intent(in)           :: inode, box_crop
+        type(flex_tree_node),      intent(inout)        :: node
+        character(len=*),          intent(in)           :: stage
+        integer,                   optional, intent(in) :: labels(:)
+        type(commander_rec3D) :: xrec3D
         type(cmdline), allocatable :: rec_cline
         type(string),  allocatable :: volumes(:)
         type(string) :: directory, project
@@ -781,8 +781,8 @@ contains
         integer,                   intent(in)  :: inode
         character(len=*),          intent(in)  :: stage
         logical,                   intent(out) :: l_done
-        type(string)                           :: directory
-        integer                                :: k
+        type(string) :: directory
+        integer      :: k
         directory = self%node_dir(inode)//'/'//stage
         l_done = file_exists(directory//'/'//STEP_DONE)
         if( l_done ) return
@@ -826,9 +826,9 @@ contains
         class(commander_base), intent(inout) :: runner
         type(cmdline),         intent(inout) :: cline
         type(string),          intent(in)    :: directory
-        type(string)                  :: previous_cwd
+        type(string) :: previous_cwd
         character(len=:), allocatable :: previous_global, previous_origin
-        integer                       :: nthr, previous_nthr_glob
+        integer :: nthr, previous_nthr_glob
         call simple_getcwd(previous_cwd)
         if( allocated(CWD_GLOB) ) previous_global = CWD_GLOB
         if( allocated(CWD_GLOB_ORIG) ) previous_origin = CWD_GLOB_ORIG
@@ -897,9 +897,9 @@ contains
         integer,                   intent(in)    :: inode
         type(flex_tree_node),      intent(inout) :: node
         logical,                   intent(out)   :: l_leaf
-        type(flex_tree_node), allocatable :: children(:)
+        type(flex_tree_node),      allocatable   :: children(:)
         type(flex_tree_decision) :: decision
-        integer :: depth, j
+        integer                  :: depth, j
         depth = 0
         j     = self%tree%get_parent(inode)
         do while( j > 0 )
@@ -940,8 +940,8 @@ contains
     end subroutine tree_cleanup
 
     function tree_end_message( self ) result( msg )
-        class(flex_tree_strategy), intent(in) :: self
-        character(len=:), allocatable :: msg
+        class(flex_tree_strategy), intent(in)  :: self
+        character(len=:),          allocatable :: msg
         msg = '**** SIMPLE_FLEX_PCA TREE NORMAL STOP ****'
     end function tree_end_message
 

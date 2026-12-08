@@ -60,14 +60,14 @@ contains
     subroutine exec_screen( cline, prg, executable )
         class(cmdline),        intent(inout) :: cline
         class(string),         intent(in)    :: prg, executable
-        type(string),            allocatable :: lines(:)
-        type(chash),             allocatable :: parms(:)
-        character(len=STDLEN),   allocatable :: vals(:), pairs(:)
-        type(cmdline)                        :: cline_screen
-        type(string)                         :: cmd, str, fname, key, val
-        type(chash)                          :: job_descr
-        character(len=LONGSTRLEN)            :: line
-        integer                              :: nrepeats, i, j, irepeat, nvals, npairs, njobs, n
+        type(string),          allocatable   :: lines(:)
+        type(chash),           allocatable   :: parms(:)
+        character(len=STDLEN), allocatable   :: vals(:), pairs(:)
+        type(cmdline)             :: cline_screen
+        type(string)              :: cmd, str, fname, key, val
+        type(chash)               :: job_descr
+        character(len=LONGSTRLEN) :: line
+        integer                   :: nrepeats, i, j, irepeat, nvals, npairs, njobs, n
         if( .not. cline%defined('projfile') )then
             THROW_HARD('projfile needs to be defined on command line for exec_screens')
         endif
@@ -168,11 +168,11 @@ contains
     end subroutine async_exec
 
     function gen_exec_cmd( cline, executable, output ) result( cmd )
-        class(cmdline),          intent(inout)        :: cline
-        class(string),           intent(in)           :: executable
-        class(string),           optional, intent(in) :: output
-        type(string)  :: cmd
-        type(chash)   :: job_descr
+        class(cmdline), intent(inout)        :: cline
+        class(string),  intent(in)           :: executable
+        class(string),  optional, intent(in) :: output
+        type(string) :: cmd
+        type(chash)  :: job_descr
         call cline%gen_job_descr(job_descr)
         if( present(output) )then
             cmd = executable//' '//job_descr%chash2str()//' > '//output

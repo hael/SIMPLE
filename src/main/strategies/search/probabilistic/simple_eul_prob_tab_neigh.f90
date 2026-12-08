@@ -167,15 +167,15 @@ contains
     subroutine fill_geom_views( self, i_first, i_last )
         class(eul_prob_tab_neigh), intent(inout) :: self
         integer,                   intent(in)    :: i_first, i_last
-        class(strategy3D_srch), allocatable :: srch(:)
-        type(strategy3D_spec)               :: spec
-        integer,                allocatable :: refs(:,:)
-        real,                   allocatable :: seeds(:,:,:)
-        integer                             :: i, iptcl, ithr, nteam, kcap, k, nseed, inpl
-        real                                :: seed(3), cone, corr, sh(2), coord, refined_coord
-        logical                             :: valid_coord, mirror
-        real(dp)                            :: t0, temp, sigma2
-        integer(int64)                      :: nevals, ngrads, nalts, ngrid, ncalls
+        class(strategy3D_srch),    allocatable   :: srch(:)
+        type(strategy3D_spec) :: spec
+        integer, allocatable :: refs(:,:)
+        real,    allocatable :: seeds(:,:,:)
+        integer        :: i, iptcl, ithr, nteam, kcap, k, nseed, inpl
+        real           :: seed(3), cone, corr, sh(2), coord, refined_coord
+        logical        :: valid_coord, mirror
+        real(dp)       :: t0, temp, sigma2
+        integer(int64) :: nevals, ngrads, nalts, ngrid, ncalls
         if( .not. self%l_model_set ) THROW_HARD('geometry view fill requires the iteration model')
         kcap = min(self%p_ptr%topk, self%p_ptr%nspace)
         nteam = omp_get_max_threads()
@@ -251,22 +251,22 @@ contains
     subroutine fill_tab_stoch_range( self, i_first, i_last )
         class(eul_prob_tab_neigh), intent(inout) :: self
         integer,                   intent(in)    :: i_first, i_last
-        type(pftc_shsrch_grad), target      :: grad_shsrch_obj(nthr_glob)
-        type(pftc_shsrch_grad), target      :: grad_shsrch_disk(nthr_glob) !< the disk's (shift_sigma > 0)
-        type(eval_ws)                       :: eval_work
-        integer,                allocatable :: direct_srch_order(:,:)
-        real,                   allocatable :: corrs_inpl(:,:)
-        complex(sp),            allocatable :: seed_bank(:,:,:)            !< per thread: the seed-shifted particle memo
-        integer                             :: i, ithr, max_refs_to_refine, nfull_refs
-        real                                :: sigma2_prior                !< the shift prior's variance per axis (shift_prior=yes)
-        integer                             :: iptcl, i_from, i_to, nrots
-        real                                :: lims(2,2), lims_init(2,2), shift_seed(3)
-        logical                             :: l_shc_neigh, l_snhc_neigh, l_seed_sh_first, l_bank(nthr_glob), l_map
-        real(dp)                            :: ts_seed(nthr_glob), ts_score(nthr_glob), ts_refine(nthr_glob), t_region
-        real(dp)                            :: prior_w
-        real                                :: step_win, step_disk, lims_disk(2,2)
-        integer                             :: kscreen
-        integer(int64)                      :: nscored(nthr_glob), nbank(nthr_glob)
+        type(pftc_shsrch_grad),    target        :: grad_shsrch_obj(nthr_glob)
+        type(pftc_shsrch_grad),    target        :: grad_shsrch_disk(nthr_glob) !< the disk's (shift_sigma > 0)
+        type(eval_ws) :: eval_work
+        integer,     allocatable :: direct_srch_order(:,:)
+        real,        allocatable :: corrs_inpl(:,:)
+        complex(sp), allocatable :: seed_bank(:,:,:) !< per thread: the seed-shifted particle memo
+        integer        :: i, ithr, max_refs_to_refine, nfull_refs
+        real           :: sigma2_prior !< the shift prior's variance per axis (shift_prior=yes)
+        integer        :: iptcl, i_from, i_to, nrots
+        real           :: lims(2,2), lims_init(2,2), shift_seed(3)
+        logical        :: l_shc_neigh, l_snhc_neigh, l_seed_sh_first, l_bank(nthr_glob), l_map
+        real(dp)       :: ts_seed(nthr_glob), ts_score(nthr_glob), ts_refine(nthr_glob), t_region
+        real(dp)       :: prior_w
+        real           :: step_win, step_disk, lims_disk(2,2)
+        integer        :: kscreen
+        integer(int64) :: nscored(nthr_glob), nbank(nthr_glob)
         nrots = self%b_ptr%pftc%get_nrots()
         self%seed_nrots = nrots
         l_shc_neigh     = (trim(self%p_ptr%prob_neigh_mode) == 'shc')
@@ -492,7 +492,7 @@ contains
             logical, intent(in)  :: l_with_shift
             real,    intent(out) :: dist_loc, corr_loc, dmin_loc
             integer, intent(out) :: irot_loc
-            real    :: sh_loc(2)
+            real :: sh_loc(2)
             sh_loc = 0.
             if( l_with_shift .and. l_seed_sh_first ) sh_loc = shift_seed_loc(2:3)
             call score_seeded_ref(self, full_ref_loc, iptcl_loc, sh_loc, seed_bank(:,:,ithr_loc), l_bank(ithr_loc),&
@@ -509,27 +509,27 @@ contains
     subroutine fill_tab_subspace_range( self, i_first, i_last )
         class(eul_prob_tab_neigh), intent(inout) :: self
         integer,                   intent(in)    :: i_first, i_last
-        type(pftc_shsrch_grad), target      :: grad_shsrch_obj(nthr_glob)
-        type(pftc_shsrch_grad), target      :: grad_shsrch_disk(nthr_glob)            !< the disk's (shift_sigma > 0)
-        type(coarse_search_ws)              :: coarse_ws
-        type(eval_ws)                       :: eval_work
-        complex(sp),            allocatable :: seed_bank(:,:,:,:)                     !< per thread: the seed-shifted particle memos of a block's slots
-        logical,                allocatable :: l_bank(:,:)                            !< per thread: which slots hold one
-        real(sp),               allocatable :: dists_blk(:,:)                         !< per thread: the block kernel's drawn distances (representatives x block)
-        integer,                allocatable :: irots_blk(:,:)                         !< per thread: its drawn in-plane indices
-        integer,                allocatable :: rep_full(:), rep_isub(:), rep_state(:) !< the representatives the state mode scores, in order
-        integer,                allocatable :: prev_projs(:)                          !< the batch's previous directions (state mode)
-        integer,                allocatable :: porder(:), blocks(:,:)                 !< the batch by half and previous cell, its blocks in porder
-        integer                             :: i, ithr, max_refs_to_refine, nsubs, npeak_target, npooled_capacity, nteam, nrep, nblocks, ib, nslots
-        real                                :: sigma2_prior                           !< the shift prior's variance per axis (shift_prior=yes)
-        integer                             :: iptcl, i_from, i_to, nrots, kfromto_loc(2)
-        real                                :: lims(2,2), lims_init(2,2), shift_seed(3)
-        logical                             :: l_state_neigh, l_seed_sh_first, l_map
-        real(dp)                            :: ts_seed(nthr_glob), ts_score(nthr_glob), ts_refine(nthr_glob), t_region
-        real(dp)                            :: prior_w
-        real                                :: step_win, step_disk, lims_disk(2,2)
-        integer                             :: kscreen
-        integer(int64)                      :: nscored(nthr_glob), nbank(nthr_glob)
+        type(pftc_shsrch_grad),    target        :: grad_shsrch_obj(nthr_glob)
+        type(pftc_shsrch_grad),    target        :: grad_shsrch_disk(nthr_glob) !< the disk's (shift_sigma > 0)
+        type(coarse_search_ws) :: coarse_ws
+        type(eval_ws)          :: eval_work
+        complex(sp), allocatable :: seed_bank(:,:,:,:)                     !< per thread: the seed-shifted particle memos of a block's slots
+        logical,     allocatable :: l_bank(:,:)                            !< per thread: which slots hold one
+        real(sp),    allocatable :: dists_blk(:,:)                         !< per thread: the block kernel's drawn distances (representatives x block)
+        integer,     allocatable :: irots_blk(:,:)                         !< per thread: its drawn in-plane indices
+        integer,     allocatable :: rep_full(:), rep_isub(:), rep_state(:) !< the representatives the state mode scores, in order
+        integer,     allocatable :: prev_projs(:)                          !< the batch's previous directions (state mode)
+        integer,     allocatable :: porder(:), blocks(:,:)                 !< the batch by half and previous cell, its blocks in porder
+        integer        :: i, ithr, max_refs_to_refine, nsubs, npeak_target, npooled_capacity, nteam, nrep, nblocks, ib, nslots
+        real           :: sigma2_prior !< the shift prior's variance per axis (shift_prior=yes)
+        integer        :: iptcl, i_from, i_to, nrots, kfromto_loc(2)
+        real           :: lims(2,2), lims_init(2,2), shift_seed(3)
+        logical        :: l_state_neigh, l_seed_sh_first, l_map
+        real(dp)       :: ts_seed(nthr_glob), ts_score(nthr_glob), ts_refine(nthr_glob), t_region
+        real(dp)       :: prior_w
+        real           :: step_win, step_disk, lims_disk(2,2)
+        integer        :: kscreen
+        integer(int64) :: nscored(nthr_glob), nbank(nthr_glob)
         nrots = self%b_ptr%pftc%get_nrots()
         self%seed_nrots = nrots
         l_state_neigh   = (trim(self%p_ptr%prob_neigh_mode) == 'state')
@@ -662,8 +662,8 @@ contains
         subroutine cut_blocks_state
             type(ori), allocatable :: o_thr(:)
             integer,   allocatable :: cell(:)
-            integer                :: ih_loc, n_loc, j0_loc, j_loc, bsz_loc, i_loc, c_loc, ithr_loc
-            logical                :: l_even
+            integer :: ih_loc, n_loc, j0_loc, j_loc, bsz_loc, i_loc, c_loc, ithr_loc
+            logical :: l_even
             allocate(prev_projs(i_from:i_to), cell(i_from:i_to), o_thr(nteam))
             !$omp parallel do default(shared) private(i_loc,ithr_loc) proc_bind(close) schedule(static)
             do i_loc = i_from,i_to
@@ -1036,8 +1036,8 @@ contains
     !! rank before this table's first row: a part's offset), the draws' scope on the table and the calculator (the
     !! fallback's in-plane draw), the counts close_assignment reports
     subroutine open_assignment_neigh( self, nglob, rank0 )
-        class(eul_prob_tab_neigh), intent(inout)                :: self
-        integer,                   optional,         intent(in) :: nglob, rank0
+        class(eul_prob_tab_neigh), intent(inout)        :: self
+        integer,                   optional, intent(in) :: nglob, rank0
         integer :: nglob_here, rank0_here
         nglob_here = self%nptcls
         rank0_here = 0
@@ -1092,12 +1092,12 @@ contains
     subroutine assign_geom_views( self, i_first, i_last )
         class(eul_prob_tab_neigh), intent(inout) :: self
         integer,                   intent(in)    :: i_first, i_last
-        type(prob_candidate), allocatable :: cands(:)
-        real,                 allocatable :: rmats(:,:,:), shifts(:,:), scores(:), wd(:), wp(:), losses(:), masses(:), kw(:)
-        integer,              allocatable :: pos(:), basin(:), reps(:), kept(:)
-        logical,              allocatable :: valid(:), best(:), eligible(:)
-        integer                           :: i, k, j, nv, nb, nbphys, nc, which, nk, nelig, cap
-        real                              :: euler(3), temp, dist
+        type(prob_candidate),      allocatable   :: cands(:)
+        real,                      allocatable   :: rmats(:,:,:), shifts(:,:), scores(:), wd(:), wp(:), losses(:), masses(:), kw(:)
+        integer,                   allocatable   :: pos(:), basin(:), reps(:), kept(:)
+        logical,                   allocatable   :: valid(:), best(:), eligible(:)
+        integer :: i, k, j, nv, nb, nbphys, nc, which, nk, nelig, cap
+        real    :: euler(3), temp, dist
         if( .not. self%l_assign_open ) THROW_HARD('geometry view assignment is not open')
         cap = size(self%geom_views,1)
         allocate(cands(cap), rmats(3,3,0:cap-1), shifts(2,0:cap-1), scores(0:cap-1), &
@@ -1174,8 +1174,8 @@ contains
     subroutine batch_store_from_buffers( self, i_first, i_last )
         class(eul_prob_tab_neigh), intent(inout) :: self
         integer,                   intent(in)    :: i_first, i_last
-        integer, allocatable :: counts(:), filled(:)
-        integer              :: ithr, j, i_loc, pos
+        integer,                   allocatable   :: counts(:), filled(:)
+        integer :: ithr, j, i_loc, pos
         allocate(counts(self%nptcls), filled(self%nptcls), source=0)
         do ithr = 1,size(self%candidate_buffers)
             do j = 1,self%candidate_buffers(ithr)%nused
@@ -1275,9 +1275,9 @@ contains
             real,    allocatable :: w(:), dists_c(:)
             integer, allocatable :: pos_c(:), which_pos(:), states_c(:)
             logical, allocatable :: l_refined(:), l_ref_c(:)
-            integer              :: i_loc, n_loc, which, ibest, maxcand, r_loc
-            real                 :: temp, dist
-            logical              :: l_neff_row
+            integer :: i_loc, n_loc, which, ibest, maxcand, r_loc
+            real    :: temp, dist
+            logical :: l_neff_row
             maxcand = 0
             do i_loc = i_first,i_last
                 maxcand = max(maxcand, int(self%candidate_store%offsets(i_loc+1) - self%candidate_store%offsets(i_loc)))
@@ -1351,9 +1351,9 @@ contains
             integer, allocatable :: kpos(:,:), kinds(:,:), nkeep(:), nelig(:), pos_c(:,:)
             real,    allocatable :: kw(:,:), dists_c(:,:)
             logical, allocatable :: eligible(:,:)
-            integer              :: i_loc, n_loc, ibest, istate_com, r_loc, proj_r, k, ithr, nthr_team, rcom
-            real(dp)             :: prior_w_ins
-            logical              :: l_prior_ins
+            integer  :: i_loc, n_loc, ibest, istate_com, r_loc, proj_r, k, ithr, nthr_team, rcom
+            real(dp) :: prior_w_ins
+            logical  :: l_prior_ins
             l_prior_ins = self%p_ptr%l_centring
             prior_w_ins = 0.d0
             if( l_prior_ins ) prior_w_ins = map_prior_weight(self%p_ptr%shift_sigma, self%p_ptr%smpd)
@@ -1709,8 +1709,8 @@ contains
     end subroutine setup_shiftmap_neigh
 
     subroutine alloc_seed_bank( self, seed_bank )
-        class(eul_prob_tab_neigh), intent(in)                  :: self
-        complex(sp),               allocatable,  intent(inout) :: seed_bank(:,:,:)
+        class(eul_prob_tab_neigh), intent(in)                 :: self
+        complex(sp),               allocatable, intent(inout) :: seed_bank(:,:,:)
         integer :: kfromto(2)
         kfromto = self%b_ptr%pftc%get_kfromto()
         allocate(seed_bank(2*(kfromto(2)-kfromto(1)+1), self%b_ptr%pftc%get_pftsz()+1, nthr_glob))
@@ -1762,23 +1762,23 @@ contains
     !! the best of the screen refined in the disk's search object
     subroutine refine_best_neighbors( self, ew, grad_obj, l_seed_sh_first, max_refs_to_refine,&
         &i, ithr, iptcl, shift_seed, neval, l_map, kscreen, step_win, step_disk, l_disk, l_prior, grad_disk, prior_w)
-        class(eul_prob_tab_neigh),      intent(inout)         :: self
-        type(eval_ws),                  intent(inout)         :: ew
-        type(pftc_shsrch_grad),         target, intent(inout) :: grad_obj(:), grad_disk(:)
-        logical,                        intent(in)            :: l_seed_sh_first
-        integer,                        intent(in)            :: max_refs_to_refine, i, ithr, iptcl, neval
-        real,                           intent(in)            :: shift_seed(3)
-        logical,                        intent(in)            :: l_map, l_disk, l_prior
-        integer,                        intent(in)            :: kscreen
-        real,                           intent(in)            :: step_win, step_disk
-        real(dp),                       intent(in)            :: prior_w
-        type(pftc_shsrch_grad), pointer :: gso
-        integer                         :: nrefs_to_refine, nstate_eval, j, k, eval_slot, ri, istate, iproj, irot, irho, ialpha, imap, npool
-        integer                         :: si, state_eval, pool(neval), scr_irot(neval), loc(1)
-        real                            :: refined_shift(3), xy_start(2), loss_cell, dist, sdev, step, dists_sorted(neval)
-        real                            :: scr_xy(2,neval), scr_loss(neval), scr_sdev(neval), width_best(max(1,max_refs_to_refine))
-        real(dp)                        :: temp_s, temp_i, prior_w_map
-        logical                         :: l_cont_refined
+        class(eul_prob_tab_neigh), intent(inout)         :: self
+        type(eval_ws),             intent(inout)         :: ew
+        type(pftc_shsrch_grad),    target, intent(inout) :: grad_obj(:), grad_disk(:)
+        logical,                   intent(in)            :: l_seed_sh_first
+        integer,                   intent(in)            :: max_refs_to_refine, i, ithr, iptcl, neval
+        real,                      intent(in)            :: shift_seed(3)
+        logical,                   intent(in)            :: l_map, l_disk, l_prior
+        integer,                   intent(in)            :: kscreen
+        real,                      intent(in)            :: step_win, step_disk
+        real(dp),                  intent(in)            :: prior_w
+        type(pftc_shsrch_grad),    pointer               :: gso
+        integer  :: nrefs_to_refine, nstate_eval, j, k, eval_slot, ri, istate, iproj, irot, irho, ialpha, imap, npool
+        integer  :: si, state_eval, pool(neval), scr_irot(neval), loc(1)
+        real     :: refined_shift(3), xy_start(2), loss_cell, dist, sdev, step, dists_sorted(neval)
+        real     :: scr_xy(2,neval), scr_loss(neval), scr_sdev(neval), width_best(max(1,max_refs_to_refine))
+        real(dp) :: temp_s, temp_i, prior_w_map
+        logical  :: l_cont_refined
         ew%best_evals(:,ithr) = 0
         if( neval <= 0 ) return
         gso         => grad_obj(ithr)
@@ -1925,8 +1925,8 @@ contains
 
     ! Allocates all stochastic-path arrays
     subroutine alloc_eval_stoch_ws( self, nrefs, nstates, nspace, max_refine, nthr )
-        class(eval_ws),    intent(inout) :: self
-        integer,           intent(in)    :: nrefs, nstates, nspace, max_refine, nthr
+        class(eval_ws), intent(inout) :: self
+        integer,        intent(in)    :: nrefs, nstates, nspace, max_refine, nthr
         call self%dealloc_eval_ws
         allocate(self%best_evals(max(1,max_refine),nthr), self%evaluated_ref_ids(nrefs,nthr), source=0)
         allocate(self%fullref_to_sparse_ref(nstates*nspace), source=0)
@@ -1937,8 +1937,8 @@ contains
 
     ! Allocates all subspace-path arrays
     subroutine alloc_eval_subspace_ws( self, nrefs, nstates, nspace, nsubs, max_refine, nthr )
-        class(eval_ws),    intent(inout) :: self
-        integer,           intent(in)    :: nrefs, nstates, nspace, nsubs, max_refine, nthr
+        class(eval_ws), intent(inout) :: self
+        integer,        intent(in)    :: nrefs, nstates, nspace, nsubs, max_refine, nthr
         call self%dealloc_eval_ws
         allocate(self%best_evals(max(1,max_refine),nthr), self%evaluated_ref_ids(nrefs,nthr), source=0)
         allocate(self%fullref_to_sparse_ref(nstates*nspace), source=0)

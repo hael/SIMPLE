@@ -145,9 +145,9 @@ interface
     !
 
     module subroutine new_stack( self, ldim, nslices, alloc_ctfsq )
-        class(stack),      intent(inout)        :: self
-        integer,           intent(in)           :: ldim(2), nslices
-        logical,           optional, intent(in) :: alloc_ctfsq
+        class(stack), intent(inout)        :: self
+        integer,      intent(in)           :: ldim(2), nslices
+        logical,      optional, intent(in) :: alloc_ctfsq
     end subroutine new_stack
 
     module subroutine zero( self, ft )
@@ -246,11 +246,11 @@ interface
     end subroutine add_invnoisepower2rho
 
     module subroutine stack_accumulate_fplane( self, e3, fpl, islice, weight )
-        class(stack),      intent(inout)           :: self
-        real,              intent(in)              :: e3
-        type(fplane_type), intent(in)              :: fpl
-        integer,           intent(in)              :: islice
-        real,              optional,    intent(in) :: weight
+        class(stack),      intent(inout)        :: self
+        real,              intent(in)           :: e3
+        type(fplane_type), intent(in)           :: fpl
+        integer,           intent(in)           :: islice
+        real,              optional, intent(in) :: weight
     end subroutine stack_accumulate_fplane
 
     module subroutine kill_stack( self )
@@ -284,20 +284,20 @@ interface
     ! Restoration
 
     module subroutine cavger_init_online( maxbatchsz, cropped_ptcls )
-        integer,           intent(in)           :: maxbatchsz
-        logical,           optional, intent(in) :: cropped_ptcls
+        integer, intent(in)           :: maxbatchsz
+        logical, optional, intent(in) :: cropped_ptcls
     end subroutine cavger_init_online
 
     module subroutine cavger_dealloc_online()
     end subroutine cavger_dealloc_online
 
     module subroutine cavger_update_sums( nptcls, ptcl_imgs, ts_sum, wall_region, ent_n, ent_e3, ent_w )
-        integer,            intent(in)              :: nptcls
-        class(image),       intent(inout)           :: ptcl_imgs(nptcls)
-        real(dp),           optional, intent(inout) :: ts_sum, wall_region
-        integer,            optional, intent(in)    :: ent_n(:)    !< per batch particle the in-plane entries it is summed at (0: its committed pose)
-        real,               optional, intent(in)    :: ent_e3(:,:) !< (entry, batch particle) the entries' angles, degrees
-        real,               optional, intent(in)    :: ent_w(:,:)  !< (entry, batch particle) their weights, summing to 1 per particle
+        integer,      intent(in)              :: nptcls
+        class(image), intent(inout)           :: ptcl_imgs(nptcls)
+        real(dp),     optional, intent(inout) :: ts_sum, wall_region
+        integer,      optional, intent(in)    :: ent_n(:)    !< per batch particle the in-plane entries it is summed at (0: its committed pose)
+        real,         optional, intent(in)    :: ent_e3(:,:) !< (entry, batch particle) the entries' angles, degrees
+        real,         optional, intent(in)    :: ent_w(:,:)  !< (entry, batch particle) their weights, summing to 1 per particle
     end subroutine cavger_update_sums
 
     module subroutine run_all_cavger_insert_tests()
@@ -366,19 +366,19 @@ interface
         &keep_ft, gridcorr)
         use simple_sp_project,          only: sp_project
         use simple_memoize_ft_maps
-        class(parameters),                  target,          intent(in)          :: params
-        class(builder),                     target, intent(inout)                :: build
-        class(sp_project),                  intent(inout)                        :: spproj
-        character(len=*),                   intent(in)                           :: oritype
-        integer,                            intent(in)                           :: icls
-        type(image),                        allocatable, intent(inout)           :: timgs(:)
-        integer,                            allocatable, intent(inout)           :: pinds(:)
-        logical,                            optional,              intent(in)    :: phflip
-        type(image),                        optional,              intent(inout) :: cavg
-        type(image),                        optional, allocatable, intent(inout) :: imgs_ori(:)
-        integer,                            optional,              intent(in)    :: pinds_in(:)
-        logical,                            optional,              intent(in)    :: keep_ft
-        type(image),                        optional,              intent(inout) :: gridcorr
+        class(parameters), target, intent(in)                   :: params
+        class(builder),    target, intent(inout)                :: build
+        class(sp_project), intent(inout)                        :: spproj
+        character(len=*),  intent(in)                           :: oritype
+        integer,           intent(in)                           :: icls
+        type(image),       allocatable, intent(inout)           :: timgs(:)
+        integer,           allocatable, intent(inout)           :: pinds(:)
+        logical,           optional, intent(in)                 :: phflip
+        type(image),       optional, intent(inout)              :: cavg
+        type(image),       optional, allocatable, intent(inout) :: imgs_ori(:)
+        integer,           optional, intent(in)                 :: pinds_in(:)
+        logical,           optional, intent(in)                 :: keep_ft
+        type(image),       optional, intent(inout)              :: gridcorr
     end subroutine transform_ptcls
 
 end interface

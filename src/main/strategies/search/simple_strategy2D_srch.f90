@@ -88,10 +88,10 @@ end type strategy2D_srch
 contains
 
     subroutine new( self, params, spec, build )
-        class(strategy2D_srch),    intent(inout)      :: self
-        class(parameters),         target, intent(in) :: params
-        class(strategy2D_spec),    intent(in)         :: spec
-        class(builder),            target, intent(in) :: build
+        class(strategy2D_srch), intent(inout)      :: self
+        class(parameters),      target, intent(in) :: params
+        class(strategy2D_spec), intent(in)         :: spec
+        class(builder),         target, intent(in) :: build
         real    :: lims(2,2), lims_init(2,2), joint_lims(3,2)
         logical :: continuous_eligible
         call self%kill
@@ -348,11 +348,11 @@ contains
         class(strategy2D_srch), intent(inout) :: self
         integer,                intent(in)    :: npeaks
         logical,                intent(in)    :: l_peaks
-        integer, allocatable :: refs(:), irots0(:)
-        real,    allocatable :: corrs0(:), best0(:)
-        real                 :: corr, sh(2), sdev
-        integer              :: iref, irot_m, i, n
-        logical              :: found, valid
+        integer,                allocatable   :: refs(:), irots0(:)
+        real,                   allocatable   :: corrs0(:), best0(:)
+        real    :: corr, sh(2), sdev
+        integer :: iref, irot_m, i, n
+        logical :: found, valid
         n = count(s2D%cls_pops > 0 .and. s2D%class_space_inplinds(:,self%ithr) > 0)
         allocate(refs(n), irots0(n), corrs0(n), best0(n))
         n = 0
@@ -399,8 +399,8 @@ contains
     !! An invalid solve retains the incoming assignment untouched; a valid
     !! non-improving solve retains the pose with its re-scored objective value.
     subroutine refine_selected_continuously( self, l_refine_shifts )
-        class(strategy2D_srch), intent(inout)             :: self
-        logical,                optional,      intent(in) :: l_refine_shifts
+        class(strategy2D_srch), intent(inout)        :: self
+        logical,                optional, intent(in) :: l_refine_shifts
         real    :: rotmat(2,2), xy_native(2)
         logical :: l_sh
         if( .not. self%continuous_active ) return
@@ -472,8 +472,8 @@ contains
     end subroutine refine_selected_continuously
 
     subroutine store_continuous_e3( self, rotind_frac )
-        class(strategy2D_srch),  intent(inout) :: self
-        real(dp),                intent(in)    :: rotind_frac
+        class(strategy2D_srch), intent(inout) :: self
+        real(dp),               intent(in)    :: rotind_frac
         real(dp) :: e3
         e3 = (rotind_frac - 1.d0) * real(self%b_ptr%pftc%get_dang(),dp)
         self%continuous_e3 = real(modulo(360.d0 - e3,360.d0))

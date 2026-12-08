@@ -24,7 +24,7 @@ contains
         use simple_parameters,                         only: parameters
         class(commander_fractionate_model), intent(inout) :: self
         class(cmdline),                     intent(inout) :: cline
-        class(fractionate_model_strategy), allocatable :: strategy
+        class(fractionate_model_strategy),  allocatable   :: strategy
         type(parameters) :: params
         type(string)     :: oritype
         call cline%set('prg', 'fractionate_model')

@@ -163,10 +163,10 @@ contains
     !! set_solution (before record_artifacts), set_sampling, set_stage_line,
     !! set_ladder, record_inputs.
     subroutine new( self, run_id, program_name, eligible, spproj )
-        class(solve3D_manifest),    intent(inout) :: self
-        character(len=*),           intent(in)    :: run_id, program_name
-        logical,                    intent(in)    :: eligible
-        class(sp_project),          intent(inout) :: spproj
+        class(solve3D_manifest), intent(inout) :: self
+        character(len=*),        intent(in)    :: run_id, program_name
+        logical,                 intent(in)    :: eligible
+        class(sp_project),       intent(inout) :: spproj
         call self%kill
         self%run_id        = run_id
         self%program       = program_name
@@ -180,10 +180,10 @@ contains
 
     !> the completed solution: state layout, point group, native grid and mask
     subroutine set_solution( self, nstates, pgrp, box, smpd, mskdiam )
-        class(solve3D_manifest),    intent(inout) :: self
-        integer,                    intent(in)    :: nstates, box
-        character(len=*),           intent(in)    :: pgrp
-        real,                       intent(in)    :: smpd, mskdiam
+        class(solve3D_manifest), intent(inout) :: self
+        integer,                 intent(in)    :: nstates, box
+        character(len=*),        intent(in)    :: pgrp
+        real,                    intent(in)    :: smpd, mskdiam
         self%nstates            = nstates
         self%pgrp               = trim(pgrp)
         self%box                = box
@@ -193,10 +193,10 @@ contains
 
     !> the effective sampling of the base population
     subroutine set_sampling( self, nsample, nptcls_eff, update_frac, full_sampling )
-        class(solve3D_manifest),    intent(inout) :: self
-        integer,                    intent(in)    :: nsample, nptcls_eff
-        real,                       intent(in)    :: update_frac
-        logical,                    intent(in)    :: full_sampling
+        class(solve3D_manifest), intent(inout) :: self
+        integer,                 intent(in)    :: nsample, nptcls_eff
+        real,                    intent(in)    :: update_frac
+        logical,                 intent(in)    :: full_sampling
         self%nsample       = nsample
         self%nptcls_eff    = nptcls_eff
         self%update_frac   = update_frac
@@ -205,9 +205,9 @@ contains
 
     !> the stage command line's shape at planning time: which limits were on it
     subroutine set_stage_line( self, lp_on_line, lp, lpstop_on_line, lpstop )
-        class(solve3D_manifest),    intent(inout) :: self
-        logical,                    intent(in)    :: lp_on_line, lpstop_on_line
-        real,                       intent(in)    :: lp, lpstop
+        class(solve3D_manifest), intent(inout) :: self
+        logical,                 intent(in)    :: lp_on_line, lpstop_on_line
+        real,                    intent(in)    :: lp, lpstop
         self%lp_on_line     = lp_on_line
         self%lp_line        = lp
         self%lpstop_on_line = lpstop_on_line
@@ -216,9 +216,9 @@ contains
 
     !> the ladder as planned and emitted, and the stage range the run executed
     subroutine set_ladder( self, first_stage, last_stage, stages )
-        class(solve3D_manifest),       intent(inout) :: self
-        integer,                       intent(in)    :: first_stage, last_stage
-        type(solve3D_stage_record),    intent(in)    :: stages(:)
+        class(solve3D_manifest),    intent(inout) :: self
+        integer,                    intent(in)    :: first_stage, last_stage
+        type(solve3D_stage_record), intent(in)    :: stages(:)
         self%first_stage = first_stage
         self%last_stage  = last_stage
         self%stages      = stages
@@ -229,12 +229,12 @@ contains
     !! the manifest defective: write then refuses to publish it, and the
     !! completed run is left as it is.
     subroutine record_inputs( self, cline )
-        class(solve3D_manifest),    intent(inout) :: self
-        class(cmdline),             intent(in)    :: cline
-        type(chash)                   :: descr
-        type(string)                  :: val
+        class(solve3D_manifest), intent(inout) :: self
+        class(cmdline),          intent(in)    :: cline
+        type(chash)  :: descr
+        type(string) :: val
         character(len=:), allocatable :: key, raw
-        integer                       :: i
+        integer :: i
         call cline%gen_job_descr(descr)
         do i = 1, size(MANIFEST_INPUT_KEYS)
             key = trim(MANIFEST_INPUT_KEYS(i))
@@ -257,9 +257,9 @@ contains
     !! small manifest (its sets' manifests hold their sizes): the sums
     !! themselves are never read for a digest.
     subroutine record_artifacts( self, spproj, carried_bundle )
-        class(solve3D_manifest),    intent(inout)           :: self
-        class(sp_project),          intent(inout)           :: spproj
-        class(string),              optional,    intent(in) :: carried_bundle
+        class(solve3D_manifest), intent(inout)        :: self
+        class(sp_project),       intent(inout)        :: spproj
+        class(string),           optional, intent(in) :: carried_bundle
         type(string)   :: fname, halfvol
         integer(int64) :: sigma_signature
         integer        :: state, box_vol
@@ -298,11 +298,11 @@ contains
     end subroutine record_artifacts
 
     subroutine add_input( self, key, val )
-        class(solve3D_manifest),    intent(inout) :: self
-        character(len=*),           intent(in)    :: key, val
-        character(len=KLEN), allocatable :: keys(:)
-        type(string),        allocatable :: vals(:)
-        integer                          :: n
+        class(solve3D_manifest), intent(inout) :: self
+        character(len=*),        intent(in)    :: key, val
+        character(len=KLEN),     allocatable   :: keys(:)
+        type(string),            allocatable   :: vals(:)
+        integer :: n
         if( .not. allocated(self%input_keys) )then
             allocate(self%input_keys(0), self%input_vals(0))
         endif
@@ -317,16 +317,16 @@ contains
     end subroutine add_input
 
     subroutine add_artifact( self, kind, state, digest, path )
-        class(solve3D_manifest),    intent(inout) :: self
-        character(len=*),           intent(in)    :: kind
-        integer,                    intent(in)    :: state
-        integer(int64),             intent(in)    :: digest
-        class(string),              intent(in)    :: path
-        character(len=16), allocatable :: kinds(:)
-        integer,           allocatable :: states(:)
-        integer(int64),    allocatable :: digests(:)
-        type(string),      allocatable :: paths(:)
-        integer                        :: n
+        class(solve3D_manifest), intent(inout) :: self
+        character(len=*),        intent(in)    :: kind
+        integer,                 intent(in)    :: state
+        integer(int64),          intent(in)    :: digest
+        class(string),           intent(in)    :: path
+        character(len=16),       allocatable   :: kinds(:)
+        integer,                 allocatable   :: states(:)
+        integer(int64),          allocatable   :: digests(:)
+        type(string),            allocatable   :: paths(:)
+        integer :: n
         if( .not. allocated(self%artifact_kind) )then
             allocate(self%artifact_kind(0), self%artifact_state(0), self%artifact_digest(0), self%artifact_path(0))
         endif
@@ -347,14 +347,14 @@ contains
     !> Publish the manifest atomically (.tmp then rename). Never fatal: returns
     !! status /= 0 with a message, and a failed write leaves no manifest.
     subroutine write( self, fname, status, msg )
-        class(solve3D_manifest),    intent(in)  :: self
-        class(string),              intent(in)  :: fname
-        integer,                    intent(out) :: status
-        character(len=*),           intent(out) :: msg
-        type(string), allocatable :: lines(:)
-        type(string)              :: tmpname
-        integer(int64)            :: checksum
-        integer                   :: funit, io_stat, i, n
+        class(solve3D_manifest), intent(in)  :: self
+        class(string),           intent(in)  :: fname
+        integer,                 intent(out) :: status
+        character(len=*),        intent(out) :: msg
+        type(string),            allocatable :: lines(:)
+        type(string)   :: tmpname
+        integer(int64) :: checksum
+        integer        :: funit, io_stat, i, n
         status = 1
         msg    = ''
         if( len_trim(self%defect) > 0 )then
@@ -396,11 +396,11 @@ contains
 
     !> the records of the manifest
     subroutine build_lines( self, lines )
-        class(solve3D_manifest), intent(in)                :: self
-        type(string),            allocatable,  intent(out) :: lines(:)
-        type(string), allocatable     :: buf(:)
-        integer                       :: n, i
-        type(solve3D_stage_record)    :: st
+        class(solve3D_manifest), intent(in)               :: self
+        type(string),            allocatable, intent(out) :: lines(:)
+        type(string),            allocatable              :: buf(:)
+        integer                    :: n, i
+        type(solve3D_stage_record) :: st
         n = 0
         allocate(buf(512))
         call push(MANIFEST_SCHEMA)
@@ -455,8 +455,8 @@ contains
     contains
 
         subroutine push( line )
-            character(len=*), intent(in) :: line
-            type(string), allocatable :: grown(:)
+            character(len=*), intent(in)  :: line
+            type(string),     allocatable :: grown(:)
             if( n >= size(buf) )then
                 allocate(grown(2*size(buf)))
                 grown(1:n) = buf(1:n)
@@ -474,17 +474,17 @@ contains
     !! preceding line, completion marker, no unknown field. Validation against
     !! a project is validate_frozen.
     subroutine read( self, fname, status, msg )
-        class(solve3D_manifest),    intent(inout) :: self
-        class(string),              intent(in)    :: fname
-        integer,                    intent(out)   :: status
-        character(len=*),           intent(out)   :: msg
-        type(string)                  :: rec
+        class(solve3D_manifest), intent(inout) :: self
+        class(string),           intent(in)    :: fname
+        integer,                 intent(out)   :: status
+        character(len=*),        intent(out)   :: msg
+        type(string) :: rec
         character(len=:), allocatable :: line, rest, val
-        character(len=64)             :: key, word, word2
-        character(len=24)             :: flag
-        integer(int64)                :: checksum, checksum_file
-        integer                       :: funit, io_stat, io_stat_tail, istage, nstages, state, pos
-        logical                       :: l_end, l_checksum
+        character(len=64) :: key, word, word2
+        character(len=24) :: flag
+        integer(int64)    :: checksum, checksum_file
+        integer           :: funit, io_stat, io_stat_tail, istage, nstages, state, pos
+        logical           :: l_end, l_checksum
         call self%kill
         status     = 1
         msg        = ''
@@ -667,9 +667,9 @@ contains
 
     !> register the manifest in the project by name, with its run identifier
     subroutine register( self, spproj, name )
-        class(solve3D_manifest),    intent(in)    :: self
-        class(sp_project),          intent(inout) :: spproj
-        character(len=*),           intent(in)    :: name
+        class(solve3D_manifest), intent(in)    :: self
+        class(sp_project),       intent(inout) :: spproj
+        character(len=*),        intent(in)    :: name
         if( spproj%projinfo%get_noris() /= 1 ) call spproj%projinfo%new(1, is_ptcl=.false.)
         call spproj%projinfo%set(1, MANIFEST_PROJINFO_KEY, trim(name))
         call spproj%projinfo%set(1, RUN_ID_PROJINFO_KEY,   trim(self%run_id))
@@ -681,15 +681,15 @@ contains
     !! project directory), and the manifest must carry the run identifier
     !! registered beside it.
     subroutine read_registered( self, spproj, projfile, status, msg )
-        class(solve3D_manifest),    intent(inout) :: self
-        class(sp_project),          intent(in)    :: spproj
-        class(string),              intent(in)    :: projfile
-        integer,                    intent(out)   :: status
-        character(len=*),           intent(out)   :: msg
-        type(string)                  :: registered, projdir, path
+        class(solve3D_manifest), intent(inout) :: self
+        class(sp_project),       intent(in)    :: spproj
+        class(string),           intent(in)    :: projfile
+        integer,                 intent(out)   :: status
+        character(len=*),        intent(out)   :: msg
+        type(string) :: registered, projdir, path
         character(len=:), allocatable :: raw
-        character(len=64)             :: run_id_reg
-        logical                       :: l_registered
+        character(len=64) :: run_id_reg
+        logical           :: l_registered
         call self%kill
         status = 1
         msg    = ''
@@ -730,10 +730,10 @@ contains
     !! optics/CTF identity, and every registered state map with the recorded
     !! digest. The registered run identifier is checked by read_registered.
     subroutine validate_frozen( self, spproj, status, msg )
-        class(solve3D_manifest),    intent(in)    :: self
-        class(sp_project),          intent(inout) :: spproj
-        integer,                    intent(out)   :: status
-        character(len=*),           intent(out)   :: msg
+        class(solve3D_manifest), intent(in)    :: self
+        class(sp_project),       intent(inout) :: spproj
+        integer,                 intent(out)   :: status
+        character(len=*),        intent(out)   :: msg
         type(string) :: vol
         integer      :: state, box
         real         :: smpd
@@ -787,8 +787,8 @@ contains
     !! planning time (not the input text), and the completed solution (state
     !! layout, point group, mask, ladder end and effective nsample)
     subroutine replay( self, cline )
-        class(solve3D_manifest),    intent(in)    :: self
-        class(cmdline),             intent(inout) :: cline
+        class(solve3D_manifest), intent(in)    :: self
+        class(cmdline),          intent(inout) :: cline
         type(string) :: val
         logical      :: found
         integer      :: i
@@ -811,11 +811,11 @@ contains
 
     !> the recorded path of an artifact; found=.false. when none is recorded
     subroutine get_artifact( self, kind, state, fname, found )
-        class(solve3D_manifest),    intent(in)    :: self
-        character(len=*),           intent(in)    :: kind
-        integer,                    intent(in)    :: state
-        type(string),               intent(inout) :: fname
-        logical,                    intent(out)   :: found
+        class(solve3D_manifest), intent(in)    :: self
+        character(len=*),        intent(in)    :: kind
+        integer,                 intent(in)    :: state
+        type(string),            intent(inout) :: fname
+        logical,                 intent(out)   :: found
         integer :: ind
         call fname%kill
         ind   = self%find_artifact(kind, state)
@@ -826,10 +826,10 @@ contains
     !> The file carries the recorded identity for artifact (kind, state).
     !! Sigma2 checks structure and file size, then compares the generation.
     logical function matches_artifact( self, kind, state, fname ) result( l_match )
-        class(solve3D_manifest),    intent(in) :: self
-        character(len=*),           intent(in) :: kind
-        integer,                    intent(in) :: state
-        class(string),              intent(in) :: fname
+        class(solve3D_manifest), intent(in) :: self
+        character(len=*),        intent(in) :: kind
+        integer,                 intent(in) :: state
+        class(string),           intent(in) :: fname
         integer(int64) :: digest
         integer        :: ind
         l_match = .false.
@@ -845,10 +845,10 @@ contains
 
     !> the recorded value of an input key; found=.false. when the base run did not give it
     subroutine get_input( self, key, val, found )
-        class(solve3D_manifest),    intent(in)    :: self
-        character(len=*),           intent(in)    :: key
-        type(string),               intent(inout) :: val
-        logical,                    intent(out)   :: found
+        class(solve3D_manifest), intent(in)    :: self
+        character(len=*),        intent(in)    :: key
+        type(string),            intent(inout) :: val
+        logical,                 intent(out)   :: found
         integer :: i
         call val%kill
         found = .false.
@@ -863,9 +863,9 @@ contains
     end subroutine get_input
 
     integer function find_artifact( self, kind, state ) result( ind )
-        class(solve3D_manifest),    intent(in) :: self
-        character(len=*),           intent(in) :: kind
-        integer,                    intent(in) :: state
+        class(solve3D_manifest), intent(in) :: self
+        character(len=*),        intent(in) :: kind
+        integer,                 intent(in) :: state
         integer :: i
         ind = 0
         if( .not. allocated(self%artifact_kind) ) return
@@ -923,8 +923,8 @@ contains
     end function get_nstages
 
     function get_stage( self, istage ) result( stage )
-        class(solve3D_manifest),    intent(in) :: self
-        integer,                    intent(in) :: istage
+        class(solve3D_manifest), intent(in) :: self
+        integer,                 intent(in) :: istage
         type(solve3D_stage_record) :: stage
         if( istage < 1 .or. istage > self%get_nstages() ) THROW_HARD('stage is outside the solve3D manifest ladder')
         stage = self%stages(istage)

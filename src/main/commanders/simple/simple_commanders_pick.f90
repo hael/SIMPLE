@@ -47,9 +47,9 @@ contains
         use simple_parameters,      only: parameters
         class(commander_pick), intent(inout) :: self
         class(cmdline),        intent(inout) :: cline
-        class(pick_strategy), allocatable    :: strategy
-        type(parameters)                     :: params
-        type(gui_communicator)               :: gui_comm
+        class(pick_strategy),  allocatable   :: strategy
+        type(parameters)       :: params
+        type(gui_communicator) :: gui_comm
         call cline%set('prg', 'pick')
         strategy = create_pick_strategy(cline)
         call strategy%initialize(params, cline)
@@ -70,9 +70,9 @@ contains
         use simple_parameters,        only: parameters
         class(commander_extract), intent(inout) :: self
         class(cmdline),           intent(inout) :: cline
-        class(extract_strategy), allocatable    :: strategy
-        type(parameters)                        :: params
-        type(gui_communicator)                  :: gui_comm
+        class(extract_strategy),  allocatable   :: strategy
+        type(parameters)       :: params
+        type(gui_communicator) :: gui_comm
         ! Helps distributed job script generation if it relies on 'prg'
         call cline%set('prg', 'extract')
         strategy = create_extract_strategy(cline)
@@ -95,8 +95,8 @@ contains
         use simple_parameters,           only: parameters
         class(commander_reextract), intent(inout) :: self
         class(cmdline),             intent(inout) :: cline
-        class(reextract_strategy), allocatable :: strategy
-        type(parameters)                       :: params
+        class(reextract_strategy),  allocatable   :: strategy
+        type(parameters) :: params
         call cline%set('prg', 'reextract')
         strategy = create_reextract_strategy(cline)
         call strategy%initialize(params, cline)
@@ -112,17 +112,17 @@ contains
         use simple_picker_iter, only: picker_iter
         class(commander_pick_extract), intent(inout) :: self
         class(cmdline),                intent(inout) :: cline
-        type(parameters)              :: params
-        type(oris)                    :: os_mic
-        type(ori)                     :: o_mic
-        type(picker_iter)             :: piter
-        type(commander_extract)       :: xextract
-        type(cmdline)                 :: cline_extract
-        type(sp_project)              :: spproj
-        type(string)                  :: micname, output_dir_picker, fbody, output_dir_extract
-        type(string)                  :: boxfile, thumb_den
-        integer                       :: fromto(2), imic, ntot, state, nvalid, i, nptcls
-        logical                       :: l_extract
+        type(parameters)        :: params
+        type(oris)              :: os_mic
+        type(ori)               :: o_mic
+        type(picker_iter)       :: piter
+        type(commander_extract) :: xextract
+        type(cmdline)           :: cline_extract
+        type(sp_project)        :: spproj
+        type(string)            :: micname, output_dir_picker, fbody, output_dir_extract
+        type(string)            :: boxfile, thumb_den
+        integer                 :: fromto(2), imic, ntot, state, nvalid, i, nptcls
+        logical                 :: l_extract
         ! set oritype
         call cline%set('oritype', 'mic')
         ! parse parameters

@@ -29,8 +29,8 @@ contains
     function fsc2ssnr( corrs ) result( ssnr )
         real, intent(in)  :: corrs(:) !< FSC
         real, allocatable :: ssnr(:)  !< SSNR
-        integer           :: nyq, k
-        real              :: fsc
+        integer :: nyq, k
+        real    :: fsc
         nyq = size(corrs)
         allocate( ssnr(nyq) )
         do k=1,nyq
@@ -43,9 +43,9 @@ contains
     !! Wiener CTF correction. nobs is the number of independent original
     !! observations represented by the merged FSC, not the number per half-map.
     function fsc2wiener_regularizer( corrs, nobs ) result( noise_to_signal )
-        real,    intent(in) :: corrs(:)
-        integer, intent(in) :: nobs
-        real, allocatable :: noise_to_signal(:), ssnr(:)
+        real,    intent(in)  :: corrs(:)
+        integer, intent(in)  :: nobs
+        real,    allocatable :: noise_to_signal(:), ssnr(:)
         if( nobs < 1 ) THROW_HARD('nobs must be positive; fsc2wiener_regularizer')
         ssnr = fsc2ssnr(corrs)
         allocate(noise_to_signal(size(ssnr)), source=1. / TINY)
@@ -56,7 +56,7 @@ contains
     function fsc2optlp( corrs ) result( filt )
         real, intent(in)  :: corrs(:) !< fsc plot (correlations)
         real, allocatable :: filt(:)  !< output filter coefficients
-        integer           :: nyq
+        integer :: nyq
         nyq = size(corrs)
         allocate( filt(nyq) )
         filt = 0.
@@ -74,7 +74,7 @@ contains
     function fsc2cref( corrs ) result( filt )
         real, intent(in)  :: corrs(:) !< fsc plot (correlations)
         real, allocatable :: filt(:)  !< output weights
-        integer           :: k
+        integer :: k
         filt = sqrt(fsc2optlp(corrs))
         do k = 1,size(corrs)
             if( corrs(k) < 1.e-4 )then
@@ -107,7 +107,7 @@ contains
     function ssnr2fsc( ssnr ) result( corrs )
         real, intent(in)  :: ssnr(:)  !< input SSNR array
         real, allocatable :: corrs(:) !< output FSC result
-        integer           :: nyq, k
+        integer :: nyq, k
         nyq = size(ssnr)
         allocate( corrs(nyq) )
         do k=1,nyq
@@ -118,8 +118,8 @@ contains
     ! !> \brief  converts the SSNR 2 the optimal low-pass filter
     function ssnr2optlp( ssnr ) result( w )
         real, intent(in)  :: ssnr(:) !<  instrument SSNR
-        real, allocatable :: w(:) !<  FIR low-pass filter
-        integer           :: nyq, k
+        real, allocatable :: w(:)    !<  FIR low-pass filter
+        integer :: nyq, k
         nyq = size(ssnr)
         allocate( w(nyq) )
         do k=1,nyq
@@ -128,9 +128,9 @@ contains
     end function ssnr2optlp
 
     subroutine lowpass_from_klim( klim, nyq, filter, width )
-        integer,        intent(in)           :: klim, nyq
-        real,           intent(inout)        :: filter(nyq)
-        real,           optional, intent(in) :: width
+        integer, intent(in)           :: klim, nyq
+        real,    intent(inout)        :: filter(nyq)
+        real,    optional, intent(in) :: width
         real    :: freq, lplim_freq, wwidth
         integer :: k
         wwidth = 10.
@@ -198,13 +198,13 @@ contains
 
     ! Following Grant & Grigorieff; eLife 2015;4:e06980
     subroutine calc_dose_weights( nframes, box, smpd, kV, total_dose, weights )
-        integer,           intent(in)                 :: nframes, box
-        real,              intent(in)                 :: smpd, kV, total_dose
-        real,              allocatable, intent(inout) :: weights(:,:)
-        real, parameter :: A=0.245, B=-1.665, C=2.81
-        real            :: acc_doses(nframes), spaFreq
-        real            :: twoNe, limksq, dose_per_frame
-        integer         :: filtsz, iframe, k
+        integer, intent(in)                 :: nframes, box
+        real,    intent(in)                 :: smpd, kV, total_dose
+        real,    allocatable, intent(inout) :: weights(:,:)
+        real,    parameter                  :: A=0.245, B=-1.665, C=2.81
+        real    :: acc_doses(nframes), spaFreq
+        real    :: twoNe, limksq, dose_per_frame
+        integer :: filtsz, iframe, k
         filtsz = fdim(box) - 1
         ! accumulated doses
         dose_per_frame = total_dose / real(nframes) ! e-/Angs2/frame
@@ -235,7 +235,7 @@ contains
     subroutine get_resolution( corrs, res, fsc05, fsc0143 )
         real, intent(in)  :: corrs(:), res(:) !<  corrs Fourier shell correlation
         real, intent(out) :: fsc05, fsc0143   !<  fsc05 resolution at FSC=0.5,  fsc0143 resolution at FSC=0.143
-        integer           :: n, ires0143, ires05
+        integer :: n, ires0143, ires05
         n        = size(corrs)
         ! Start the scan from the first shell that is above the 0.143 threshold.
         ! For a normal monotonically-decreasing FSC this is always shell 1.
@@ -291,7 +291,7 @@ contains
     subroutine get_resolution_at_fsc( corrs, res, fsc_val, res_at_fsc )
         real, intent(in)  :: corrs(:), res(:), fsc_val
         real, intent(out) :: res_at_fsc
-        integer           :: n, ires
+        integer :: n, ires
         n    = size(corrs)
         ires = 1
         do while( ires <= n )
@@ -346,11 +346,11 @@ contains
         type(lp_crop_inf), intent(out)          :: lpinfo(nstages)
         logical,           optional, intent(in) :: force_lpstart, verbose
         real,              optional, intent(in) :: trslim_override
-        real,    parameter :: LP2SMPD_TARGET   = 0.4
-        real,    parameter :: SMPD_TARGET_MIN  = 2.5
-        integer            :: i
-        real               :: lpstart_eff
-        logical            :: l_verbose
+        real,              parameter            :: LP2SMPD_TARGET  = 0.4
+        real,              parameter            :: SMPD_TARGET_MIN = 2.5
+        integer :: i
+        real    :: lpstart_eff
+        logical :: l_verbose
         l_verbose = .true.
         if( present(verbose) ) l_verbose = verbose
         if( nstages < 1 ) THROW_HARD('nstages must be >= 1 in lpstages_fast')
@@ -387,11 +387,11 @@ contains
         logical,           optional, intent(in) :: verbose
         integer,           optional, intent(in) :: first_stage
         real,              optional, intent(in) :: trslim_override
-        real,    parameter :: LP2SMPD_TARGET   = 1./3.
-        real,    parameter :: SMPD_TARGET_MIN  = 2.0
-        integer            :: i, box_trial, ifirst
-        real               :: rbox_stepsz
-        logical            :: l_verbose
+        real,              parameter            :: LP2SMPD_TARGET  = 1./3.
+        real,              parameter            :: SMPD_TARGET_MIN = 2.0
+        integer :: i, box_trial, ifirst
+        real    :: rbox_stepsz
+        logical :: l_verbose
         l_verbose = .true.
         if( present(verbose) ) l_verbose = verbose
         if( nstages < 1 ) THROW_HARD('nstages must be >= 1 in lpstages_setlims')

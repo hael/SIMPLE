@@ -57,9 +57,9 @@ contains
         integer,            intent(in)    :: kstart
         real,               intent(in)    :: sigma2(kstart:,:)
         integer,            intent(in)    :: kfrom
-        real,             allocatable :: resampled(:)
-        character(len=:), allocatable :: msg
-        integer                       :: sigma_nyq, ih
+        real,               allocatable   :: resampled(:)
+        character(len=:),   allocatable   :: msg
+        integer :: sigma_nyq, ih
         if( .not. allocated(self%shell_lut) ) THROW_HARD('the plane grid has not been built; set_sigma2')
         if( size(sigma2,2) /= 2 ) THROW_HARD('one spectrum per even/odd half; set_sigma2')
         sigma_nyq = (self%box_croppd / OSMPL_PAD_FAC) / 2

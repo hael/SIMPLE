@@ -170,8 +170,8 @@ contains
     function resample_filter( filt_orig, res_orig, res_new ) result( filt_resamp )
         real, intent(in)  :: filt_orig(:), res_orig(:), res_new(:)
         real, allocatable :: filt_resamp(:) !< output filter array
-        integer           :: filtsz_orig, filtsz_resamp, k, ind
-        real              :: dist
+        integer :: filtsz_orig, filtsz_resamp, k, ind
+        real    :: dist
         filtsz_orig   = size(filt_orig)
         filtsz_resamp = size(res_new)
         allocate(filt_resamp(filtsz_resamp))
@@ -186,9 +186,9 @@ contains
         class(class_frcs), intent(in)           :: self
         integer,           intent(in)           :: cls, box
         integer,           optional, intent(in) :: state
-        real, allocatable :: frc(:)
-        real, allocatable :: res(:)
-        integer           :: sstate
+        real,              allocatable          :: frc(:)
+        real,              allocatable          :: res(:)
+        integer :: sstate
         sstate = 1
         if( present(state) ) sstate = state
         call self%raise_exception( cls, sstate, 'ERROR, out of bounds in get_frc')
@@ -214,10 +214,10 @@ contains
     end subroutine frc_getter
 
     subroutine avg_frc_getter( self, frcs_avg, states, state )
-        class(class_frcs),    intent(in)           :: self
-        real,                 intent(out)          :: frcs_avg(self%filtsz)
-        integer,              intent(in)           :: states(self%ncls)
-        integer,              optional, intent(in) :: state
+        class(class_frcs), intent(in)           :: self
+        real,              intent(out)          :: frcs_avg(self%filtsz)
+        integer,           intent(in)           :: states(self%ncls)
+        integer,           optional, intent(in) :: state
         integer :: sstate, k
         sstate = 1
         if( present(state) ) sstate = state
@@ -297,10 +297,10 @@ contains
 
     ! Zero-padding of FRC vectors given new signal size
     subroutine pad( self, newsmpd, newbox, self_out )
-        class(class_frcs),           intent(inout)         :: self
-        real,                        intent(in)            :: newsmpd
-        integer,                     intent(in)            :: newbox
-        type(class_frcs),            optional, intent(out) :: self_out ! in/out-of-place
+        class(class_frcs), intent(inout)         :: self
+        real,              intent(in)            :: newsmpd
+        integer,           intent(in)            :: newbox
+        type(class_frcs),  optional, intent(out) :: self_out ! in/out-of-place
         type(class_frcs) :: tmp
         if( newbox < self%box4frc_calc )then
             THROW_HARD('New < old filter size; pad')
@@ -338,10 +338,10 @@ contains
 
     ! Zero-padding of FRC vectors given new signal size
     subroutine crop( self, newsmpd, newbox, self_out )
-        class(class_frcs),           intent(inout)         :: self
-        real,                        intent(in)            :: newsmpd
-        integer,                     intent(in)            :: newbox
-        type(class_frcs),            optional, intent(out) :: self_out ! in/out-of-place
+        class(class_frcs), intent(inout)         :: self
+        real,              intent(in)            :: newsmpd
+        integer,           intent(in)            :: newbox
+        type(class_frcs),  optional, intent(out) :: self_out ! in/out-of-place
         type(class_frcs) :: tmp
         if( newbox < self%box4frc_calc )then
             if( present(self_out) )then
@@ -380,7 +380,7 @@ contains
     subroutine read( self, fname )
         class(class_frcs), intent(inout) :: self
         class(string),     intent(in)    :: fname
-        integer          :: funit, io_stat
+        integer :: funit, io_stat
         call fopen(funit,fname,access='STREAM',action='READ',status='OLD', iostat=io_stat)
         call fileiochk('class_frcs; read; open for read '//fname%to_char(), io_stat)
         read(unit=funit,pos=1) self%file_header
@@ -393,7 +393,7 @@ contains
     subroutine write( self, fname )
         class(class_frcs), intent(in) :: self
         class(string),     intent(in) :: fname
-        integer          :: funit, io_stat
+        integer :: funit, io_stat
         call fopen(funit,fname,access='STREAM',action='WRITE',status='REPLACE', iostat=io_stat)
         call fileiochk('class_frcs; write; open for write '//fname%to_char(), io_stat)
         write(unit=funit,pos=1) self%file_header
@@ -405,8 +405,8 @@ contains
         class(class_frcs), intent(inout)        :: self
         class(string),     intent(in)           :: fname
         integer,           optional, intent(in) :: state
-        real, allocatable :: res(:)
-        integer           :: j, sstate, icls
+        real,              allocatable          :: res(:)
+        integer :: j, sstate, icls
         sstate = 1
         if( present(state) ) sstate = state
         call self%read(fname)
@@ -425,10 +425,10 @@ contains
         use simple_fsc, only: plot_fsc
         class(class_frcs), intent(inout) :: self
         class(string),     intent(in)    :: tmpl_fname
-        character(len=:), allocatable :: tmp, all_pdfs, cmd
-        real,             allocatable :: frc(:)
-        type(string)                  :: fname
-        integer                       :: s, icls
+        character(len=:),  allocatable   :: tmp, all_pdfs, cmd
+        real,              allocatable   :: frc(:)
+        type(string) :: fname
+        integer      :: s, icls
         allocate(frc(self%filtsz))
         all_pdfs = ''
         do s = 1,self%nstates

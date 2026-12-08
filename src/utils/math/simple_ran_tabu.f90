@@ -40,8 +40,8 @@ contains
 
     !>  \brief  is a constructor
     function constructor( NP ) result( self )
-        integer, intent(in) :: NP    !< max number of tabus
-        type(ran_tabu)      :: self
+        integer, intent(in) :: NP !< max number of tabus
+        type(ran_tabu) :: self
         call self%kill
         self%NP = NP
         self%N_tabus = 0
@@ -82,7 +82,7 @@ contains
     !>  \brief  is for removal of a tabu
     subroutine remove( self, i )
         class(ran_tabu), intent(inout) :: self
-        integer,         intent(in)    :: i  !< remove tabu
+        integer,         intent(in)    :: i !< remove tabu
         if( .not. self%avail(i) )then
             self%N_tabus = self%N_tabus - 1
         endif
@@ -210,7 +210,7 @@ contains
     !>  \brief  shuffles an integer array
     subroutine shuffle_int( self, shuffled )
         class(ran_tabu), intent(inout) :: self
-        integer,         intent(inout) :: shuffled(self%NP)  !< integer array for shuffling
+        integer,         intent(inout) :: shuffled(self%NP) !< integer array for shuffling
         integer :: tmp(self%NP), irnd, i
         call self%reset
         do i=1,self%NP
@@ -225,7 +225,7 @@ contains
     !>  \brief  shuffles a real array
     subroutine shuffle_real( self, shuffled )
         class(ran_tabu), intent(inout) :: self
-        real,            intent(inout) :: shuffled(self%NP)  !< integer array for shuffling
+        real,            intent(inout) :: shuffled(self%NP) !< integer array for shuffling
         real    :: tmp(self%NP)
         integer :: irnd, i
         call self%reset

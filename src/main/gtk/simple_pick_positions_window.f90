@@ -41,11 +41,11 @@ end type picking_window
 contains
 
     subroutine run_pick_positions_window( picks, disp, filename, frame, outfile )
-        type(manual_picker), target, intent(inout) :: picks
-        type(stack_display), target, intent(inout) :: disp
-        character(len=*), intent(in) :: filename, outfile
-        integer, intent(in) :: frame
-        type(picking_window), target :: w
+        type(manual_picker),  target, intent(inout) :: picks
+        type(stack_display),  target, intent(inout) :: disp
+        character(len=*),     intent(in)            :: filename, outfile
+        integer,              intent(in)            :: frame
+        type(picking_window), target                :: w
         integer :: status
         w%picks => picks
         w%disp => disp
@@ -59,10 +59,10 @@ contains
     end subroutine run_pick_positions_window
 
     subroutine on_activate( app, data ) bind(c, name='pick_positions_on_activate')
-        type(c_ptr), value :: app, data
+        type(c_ptr),          value   :: app, data
         type(picking_window), pointer :: w
         type(c_ptr) :: root, toolbar, controls, label, button, adj, scale, spin
-        integer :: dims(2)
+        integer     :: dims(2)
         call c_f_pointer(data, w)
         dims = w%disp%get_box()
         w%window = gtk_application_window_new(app)
@@ -125,11 +125,11 @@ contains
     function on_draw( widget, cr, data ) bind(c, name='pick_positions_on_draw') result( handled )
         type(c_ptr), value :: widget, cr, data
         integer(c_int) :: handled
-        type(picking_window), pointer :: w
-        integer, allocatable :: gray(:,:)
-        real(dp), allocatable :: xy(:,:)
+        type(picking_window), pointer     :: w
+        integer,              allocatable :: gray(:,:)
+        real(dp),             allocatable :: xy(:,:)
         real(dp) :: top(2), bottom(2), corner(2), other(2), factor, half
-        integer :: dims(2), i
+        integer  :: dims(2), i
         call c_f_pointer(data, w)
         if( .not. w%fitted )then
             call w%picks%fit(int(gtk_widget_get_allocated_width(widget)), int(gtk_widget_get_allocated_height(widget)))
@@ -177,8 +177,8 @@ contains
 
     subroutine refresh( w )
         type(picking_window), intent(inout) :: w
-        real(dp), allocatable :: xy(:,:)
-        character(len=:), allocatable :: text
+        real(dp),             allocatable   :: xy(:,:)
+        character(len=:),     allocatable   :: text
         integer :: i
         text = int2str(w%picks%count_boxes())//' picks'
         i = w%picks%get_selected()
@@ -280,7 +280,7 @@ contains
     end function on_key
 
     subroutine on_box_size( adjustment, data ) bind(c, name='pick_positions_on_box_size')
-        type(c_ptr), value :: adjustment, data
+        type(c_ptr),          value   :: adjustment, data
         type(picking_window), pointer :: w
         call c_f_pointer(data, w)
         w%dragging = .false.
@@ -289,7 +289,7 @@ contains
     end subroutine on_box_size
 
     subroutine on_remove( button, data ) bind(c, name='pick_positions_on_remove')
-        type(c_ptr), value :: button, data
+        type(c_ptr),          value   :: button, data
         type(picking_window), pointer :: w
         call c_f_pointer(data, w)
         call w%picks%delete_selected()
@@ -297,7 +297,7 @@ contains
     end subroutine on_remove
 
     subroutine on_fit( button, data ) bind(c, name='pick_positions_on_fit')
-        type(c_ptr), value :: button, data
+        type(c_ptr),          value   :: button, data
         type(picking_window), pointer :: w
         call c_f_pointer(data, w)
         w%fitted = .false.
@@ -306,7 +306,7 @@ contains
 
     logical function save_positions( w ) result( saved )
         type(picking_window), intent(inout) :: w
-        integer :: status, choice
+        integer             :: status, choice
         character(len=1024) :: message
         call w%picks%save(w%outfile, status, message)
         saved = status == 0
@@ -320,7 +320,7 @@ contains
     end function save_positions
 
     subroutine on_save( button, data ) bind(c, name='pick_positions_on_save')
-        type(c_ptr), value :: button, data
+        type(c_ptr),          value   :: button, data
         type(picking_window), pointer :: w
         logical :: saved
         call c_f_pointer(data, w)

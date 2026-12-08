@@ -105,15 +105,15 @@ contains
 
     !> the field's values, for the pointwise operations of its owner
     function ptr( self ) result( p )
-        class(wave_field), intent(in) :: self
-        complex(c_float_complex), pointer :: p(:,:)
+        class(wave_field),        intent(in) :: self
+        complex(c_float_complex), pointer    :: p(:,:)
         p => self%cmat
     end function ptr
 
     !> the real field, for the pointwise operations of its owner
     function rptr( self ) result( p )
         class(wave_field), intent(in) :: self
-        real(c_float), pointer :: p(:,:)
+        real(c_float),     pointer    :: p(:,:)
         p => self%rmat
     end function rptr
 

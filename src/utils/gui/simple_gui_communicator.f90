@@ -54,9 +54,9 @@ contains
     subroutine new( self, params )
         class(gui_communicator), intent(inout) :: self
         type(parameters),        intent(inout) :: params
-        integer(c_int)                         :: stat
-        character(len=:), allocatable          :: niceserver_url
-        integer                                :: url_len
+        integer(c_int) :: stat
+        character(len=:), allocatable :: niceserver_url
+        integer :: url_len
         if( self%is_active ) return
         self%is_active = .true.
         ncomms_active  = ncomms_active + 1
@@ -90,9 +90,9 @@ contains
 
     subroutine kill_gui_communicator( self )
         class(gui_communicator), intent(inout) :: self
-        type(c_ptr)                            :: ptr
-        type(gui_assembler)                    :: assembler
-        type(string)                           :: metadata_backup
+        type(c_ptr)         :: ptr
+        type(gui_assembler) :: assembler
+        type(string)        :: metadata_backup
         if( .not. self%is_active) return
         self%is_active = .false.
         ncomms_active  = ncomms_active - 1
@@ -123,16 +123,16 @@ contains
     end subroutine kill_gui_communicator
 
     subroutine add_metadata_spproj( self, spproj, oritype, stage, selection, vol_kind )
-        class(gui_communicator),    intent(inout)        :: self
-        type(sp_project),           intent(inout)        :: spproj
-        character(len=*),           optional, intent(in) :: oritype
-        integer,                    optional, intent(in) :: stage
-        logical,                    optional, intent(in) :: selection
-        character(len=*),           optional, intent(in) :: vol_kind
-        type(gui_project_builder)                 :: builder
-        character(len=SHORTSTRLEN)                :: md_oritype
-        integer                                   :: i_stage
-        logical                                   :: l_selection
+        class(gui_communicator), intent(inout)        :: self
+        type(sp_project),        intent(inout)        :: spproj
+        character(len=*),        optional, intent(in) :: oritype
+        integer,                 optional, intent(in) :: stage
+        logical,                 optional, intent(in) :: selection
+        character(len=*),        optional, intent(in) :: vol_kind
+        type(gui_project_builder)  :: builder
+        character(len=SHORTSTRLEN) :: md_oritype
+        integer                    :: i_stage
+        logical                    :: l_selection
         if( .not. self%is_active) return
         i_stage = 1
         md_oritype = 'all'
@@ -149,16 +149,16 @@ contains
     end subroutine add_metadata_spproj
 
     subroutine add_metadata_projfile( self, projfile, oritype, stage, selection )
-        class(gui_communicator),    intent(inout)        :: self
-        type(string),               intent(in)           :: projfile
-        character(len=*),           optional, intent(in) :: oritype
-        integer,                    optional, intent(in) :: stage
-        logical,                    optional, intent(in) :: selection
-        type(sp_project)                          :: spproj
-        type(gui_project_builder)                 :: builder
-        character(len=SHORTSTRLEN)                :: md_oritype
-        integer                                   :: i_stage
-        logical                                   :: l_selection
+        class(gui_communicator), intent(inout)        :: self
+        type(string),            intent(in)           :: projfile
+        character(len=*),        optional, intent(in) :: oritype
+        integer,                 optional, intent(in) :: stage
+        logical,                 optional, intent(in) :: selection
+        type(sp_project)           :: spproj
+        type(gui_project_builder)  :: builder
+        character(len=SHORTSTRLEN) :: md_oritype
+        integer                    :: i_stage
+        logical                    :: l_selection
         if( .not. self%is_active        ) return
         if( .not. file_exists(projfile) ) return
         l_selection = .false.
@@ -198,14 +198,14 @@ contains
         type(gui_comm_args),        pointer   :: comm_args
         type(gui_metadata_project), pointer   :: metadata_project  => null()
         type(json_value),           pointer   :: json_response_ptr => null()
-        type(http_post)                       :: post
-        type(http_response)                   :: response
-        type(gui_assembler)                   :: assembler
-        type(string)                          :: my_niceserver_url, my_request
-        type(json_core)                       :: json
-        character(len=STDLEN)                 :: url_buffer
-        integer                               :: my_rc, last_send_time, now
-        logical                               :: my_l_continue, my_l_terminate, my_l_found, my_l_terminate_requested
+        type(http_post)       :: post
+        type(http_response)   :: response
+        type(gui_assembler)   :: assembler
+        type(string)          :: my_niceserver_url, my_request
+        type(json_core)       :: json
+        character(len=STDLEN) :: url_buffer
+        integer               :: my_rc, last_send_time, now
+        logical               :: my_l_continue, my_l_terminate, my_l_found, my_l_terminate_requested
         call c_f_pointer(carg, comm_args)
         call c_f_pointer(comm_args%metadata_project, metadata_project)
         url_buffer          = transfer(comm_args%url, url_buffer)

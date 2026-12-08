@@ -56,16 +56,16 @@ contains
     !> the phantom, its multislice images and the project of the particles with their truth
     subroutine make_data()
         type(commander_simulate_scattering) :: xsim
-        class(cmdline),    allocatable      :: cline
-        type(image)                         :: vol
-        class(oris),       allocatable      :: os
-        class(sp_project), allocatable      :: project
-        type(ori)                           :: o
-        type(ctfparams)                     :: ctf
-        class(cmdline),    allocatable      :: cline_compenv
-        real,              allocatable      :: v(:,:,:)
-        real                                :: c(3,NATOMS), d2, r(5)
-        integer                             :: i, j, k, a
+        class(cmdline), allocatable :: cline
+        type(image) :: vol
+        class(oris),       allocatable :: os
+        class(sp_project), allocatable :: project
+        type(ori)       :: o
+        type(ctfparams) :: ctf
+        class(cmdline), allocatable :: cline_compenv
+        real,           allocatable :: v(:,:,:)
+        real    :: c(3,NATOMS), d2, r(5)
+        integer :: i, j, k, a
         ! Gaussian atoms within the sphere
         allocate(cline, cline_compenv)
         a = 0
@@ -167,13 +167,13 @@ contains
     !> reconstruct3D_wave (Rytov, ewald) in its own directory; fsc the band mean of the truth FSC of the half-map
     !! mean, fsc_flat that of the flat start
     subroutine reconstruct( ewald, fsc, fsc_flat )
-        character(len=*), intent(in)              :: ewald
-        real,             intent(out)             :: fsc
-        real,             optional,   intent(out) :: fsc_flat
-        type(commander_rec3D_wave)  :: xwave
+        character(len=*), intent(in)            :: ewald
+        real,             intent(out)           :: fsc
+        real,             optional, intent(out) :: fsc_flat
+        type(commander_rec3D_wave) :: xwave
         class(cmdline), allocatable :: cline
-        type(string)                :: dir
-        integer                     :: status
+        type(string) :: dir
+        integer      :: status
         allocate(cline)
         dir = 'rytov_'//trim(ewald)
         call simple_mkdir(dir)
@@ -200,9 +200,9 @@ contains
     !> the mean truth FSC of the half-map mean over the shells from BAND_LO to Nyquist, in a soft sphere
     real function band_fsc( even, odd )
         character(len=*), intent(in) :: even, odd
-        type(image)       :: e, o, t
+        type(image) :: e, o, t
         real, allocatable :: corrs(:)
-        integer           :: k, n, klo
+        integer :: k, n, klo
         call e%new([BOX,BOX,BOX], SMPD)
         call o%new([BOX,BOX,BOX], SMPD)
         call t%new([BOX,BOX,BOX], SMPD)

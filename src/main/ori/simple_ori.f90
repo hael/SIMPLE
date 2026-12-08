@@ -181,11 +181,11 @@ contains
     end subroutine reject
 
     subroutine copy( self_out, self_in )
-        class(ori), intent(in)     :: self_in
-        class(ori), intent(inout)  :: self_out
-        character(len=KEYLEN)      :: key
-        type(string), allocatable  :: keys(:)
-        integer                    :: sz, i, ind
+        class(ori), intent(in)    :: self_in
+        class(ori), intent(inout) :: self_out
+        character(len=KEYLEN) :: key
+        type(string), allocatable :: keys(:)
+        integer :: sz, i, ind
         if( self_out%existence )then
             self_out%pparms = self_in%pparms
             self_out%htab   = self_in%htab
@@ -218,11 +218,11 @@ contains
     end subroutine copy
 
     subroutine append_ori( self_out, self_in )
-        class(ori), intent(in)     :: self_in
-        class(ori), intent(inout)  :: self_out
-        type(string), allocatable :: keys(:)
-        type(string)              :: key, val
-        integer                   :: sz, i
+        class(ori),   intent(in)    :: self_in
+        class(ori),   intent(inout) :: self_out
+        type(string), allocatable   :: keys(:)
+        type(string) :: key, val
+        integer      :: sz, i
         if(.not. self_out%is_ptcl .and. .not. self_in%is_ptcl) then
             sz   = self_in%htab%size_of()
             keys = self_in%htab%get_keys()
@@ -251,8 +251,8 @@ contains
     end subroutine delete_entry
 
     subroutine delete_2Dclustering( self, keepshifts, keepcls )
-        class(ori),        intent(inout)        :: self
-        logical,           optional, intent(in) :: keepshifts, keepcls
+        class(ori), intent(inout)        :: self
+        logical,    optional, intent(in) :: keepshifts, keepcls
         logical :: kkeepshifts, kkeepcls
         kkeepshifts = .true.
         if( present(keepshifts) ) kkeepshifts = keepshifts
@@ -280,8 +280,8 @@ contains
     end subroutine delete_2Dclustering
 
     subroutine delete_3Dalignment( self, keepshifts )
-        class(ori),        intent(inout)        :: self
-        logical,           optional, intent(in) :: keepshifts
+        class(ori), intent(inout)        :: self
+        logical,    optional, intent(in) :: keepshifts
         logical :: kkeepshifts
         kkeepshifts = .false.
         if( present(keepshifts) ) kkeepshifts = keepshifts
@@ -557,7 +557,7 @@ contains
     !>  \brief  for generating a random Euler angle
     subroutine rnd_euler_full( self )
         class(ori), intent(inout) :: self
-        real    :: euls(3), rmat(3,3)
+        real :: euls(3), rmat(3,3)
         call rnd_romat(rmat)
         euls = m2euler(rmat)
         call self%set_euler(euls)
@@ -649,9 +649,9 @@ contains
 
     !>  \brief  for generating random ori
     subroutine rnd_ori( self, trs, eullims )
-        class(ori),     intent(inout)           :: self
-        real,           optional, intent(in)    :: trs          !< threshold
-        real,           optional, intent(inout) :: eullims(3,2) !< Euler angles
+        class(ori), intent(inout)           :: self
+        real,       optional, intent(in)    :: trs          !< threshold
+        real,       optional, intent(inout) :: eullims(3,2) !< Euler angles
         real :: x, y, z
         if( present(trs) )then
             if( abs(trs) < 1e-3 )then
@@ -789,9 +789,9 @@ contains
     end function get_normal
 
     pure function get_mat( self ) result( mat )
-        class(ori), intent(in) :: self
-        real, dimension(3,3) :: mat
-        real                 :: euls(3)
+        class(ori), intent(in)     :: self
+        real,       dimension(3,3) :: mat
+        real :: euls(3)
         euls = self%get_euler()
         mat  = euler2m(euls)
     end function get_mat
@@ -997,8 +997,8 @@ contains
     end function get_dfy
 
     elemental function isthere( self, key ) result( found )
-        class(ori),        intent(in) :: self
-        character(len=*),  intent(in) :: key
+        class(ori),       intent(in) :: self
+        character(len=*), intent(in) :: key
         logical :: hash_found, chash_found, found
         integer :: ind
         found = .false.
@@ -1053,11 +1053,11 @@ contains
     end function has_been_searched
 
     function pparms2str( self ) result( str_out )
-        class(ori), intent(in)     :: self
-        type(string)                  :: str_out
-        character(len=XLONGSTRLEN)    :: str_tmp
+        class(ori), intent(in) :: self
+        type(string)               :: str_out
+        character(len=XLONGSTRLEN) :: str_tmp
         character(len=:), allocatable :: str
-        integer                       :: i, cnt, n
+        integer :: i, cnt, n
         write(str_tmp, *)(trim(get_oriparam_flag(i)),'=',self%pparms(i),'/', i=1,I_LAST_NAMED_ORIPARAM)
         n   = len_trim(str_tmp)
         str = repeat(' ',n)
@@ -1119,17 +1119,17 @@ contains
     end function ori2str
 
     subroutine ori2json( self, json_ori, boxes )
-        class(ori),                 intent(in)              :: self
-        logical,                    optional, intent(in)    :: boxes
-        type(json_value),           pointer,  intent(inout) :: json_ori
-        type(json_core)                           :: json
-        type(json_value), pointer                 :: box, boxes_array
-        type(nrtxtfile)                           :: boxfile
-        type(string),     allocatable             :: keys(:), hkeys(:)
-        real,             allocatable             :: boxdata(:,:)
-        type(string)                              :: str_tmp, box_tmp
-        integer                                   :: sz_chash, sz_hash, i, j, x, y, diameter, type
-        logical                                   :: l_boxes = .false.
+        class(ori),       intent(in)             :: self
+        logical,          optional, intent(in)   :: boxes
+        type(json_value), pointer, intent(inout) :: json_ori
+        type(json_core) :: json
+        type(json_value), pointer :: box, boxes_array
+        type(nrtxtfile) :: boxfile
+        type(string), allocatable :: keys(:), hkeys(:)
+        real,         allocatable :: boxdata(:,:)
+        type(string) :: str_tmp, box_tmp
+        integer      :: sz_chash, sz_hash, i, j, x, y, diameter, type
+        logical      :: l_boxes = .false.
         if(present(boxes)) l_boxes = boxes
         sz_chash = self%chtab%size_of()
         if( self%is_ptcl )then

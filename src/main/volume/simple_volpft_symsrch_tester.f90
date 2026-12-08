@@ -13,12 +13,12 @@ contains
     subroutine test_distinct_scored_candidates()
         integer, parameter :: NAXES = 24, NSCORED = 20
         ! Binary fractions give exact scores; the descending indices are ordered by hand.
-        real, parameter :: SCORES(NSCORED) = real([1,17,3,15,5,13,20,7,14,4,12,10,19,2,11,9,18,6,16,8]) / 32.
-        integer, parameter :: EXPECTED_TOP(10) = [7,13,17,2,19,4,9,6,11,15]
+        real,        parameter   :: SCORES(NSCORED)  = real([1,17,3,15,5,13,20,7,14,4,12,10,19,2,11,9,18,6,16,8]) / 32.
+        integer,     parameter   :: EXPECTED_TOP(10) = [7,13,17,2,19,4,9,6,11,15]
         class(oris), allocatable :: espace, candidates
-        integer, allocatable     :: ranked(:)
-        integer                  :: i
-        real                     :: euler(3), input_axes(3,NAXES)
+        integer,     allocatable :: ranked(:)
+        integer :: i
+        real    :: euler(3), input_axes(3,NAXES)
         write(*,'(A)') 'test_distinct_scored_candidates'
         allocate(espace, candidates)
         call espace%new(NAXES, is_ptcl=.false.)

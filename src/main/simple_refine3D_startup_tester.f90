@@ -10,9 +10,9 @@ contains
         use simple_test_utils,       only: assert_true, assert_false, assert_real, assert_int
         class(cmdline),    allocatable :: cline
         class(parameters), allocatable :: params
-        type(refine3D_startup)         :: producer, consumer
-        integer                        :: mode
-        logical                        :: full_update
+        type(refine3D_startup) :: producer, consumer
+        integer                :: mode
+        logical                :: full_update
         allocate(cline, params)
         params%startit = 3
         params%which_iter = 3

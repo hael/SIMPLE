@@ -22,8 +22,8 @@ contains
         class(oris), intent(in)    :: self
         integer,     intent(in)    :: k
         integer,     intent(inout) :: nnmat(k,self%n)
-        real      :: dists(self%n)
-        integer   :: inds(self%n), i, j
+        real    :: dists(self%n)
+        integer :: inds(self%n), i, j
         if( k >= self%n ) THROW_HARD('need to identify fewer nearest_proj_neighbors')
         !$omp parallel do default(shared) proc_bind(close) private(i,j,inds,dists)
         do i=1,self%n
@@ -104,12 +104,12 @@ contains
 
     module subroutine diststat_between( self1, self2, sumd, avgd, sdevd, mind, maxd )
         use simple_linalg, only: vector_angle_norm
-        class(oris), intent(inout)  :: self1, self2
-        real,        intent(out)    :: mind, maxd, avgd, sdevd, sumd
-        real, allocatable :: onormals1(:,:),onormals2(:,:)
-        real              :: dists(self1%n), vard, x
-        integer           :: i
-        logical           :: err
+        class(oris), intent(inout) :: self1, self2
+        real,        intent(out)   :: mind, maxd, avgd, sdevd, sumd
+        real,        allocatable   :: onormals1(:,:),onormals2(:,:)
+        real    :: dists(self1%n), vard, x
+        integer :: i
+        logical :: err
         if( self1%n /= self2%n )then
             THROW_HARD('cannot calculate distance between sets of different size; euldist_ori')
         endif
@@ -135,9 +135,9 @@ contains
         class(oris),      intent(inout) :: self1, self2
         character(len=*), intent(in)    :: which
         integer,          intent(in)    :: state
-        real,    allocatable :: arr1(:), arr2(:), tmp(:), ows(:), states(:)
-        logical, allocatable :: mask1(:), mask2(:)
-        integer              :: n1, n2, sz, n_min, i
+        real,             allocatable   :: arr1(:), arr2(:), tmp(:), ows(:), states(:)
+        logical,          allocatable   :: mask1(:), mask2(:)
+        integer :: n1, n2, sz, n_min, i
         overlap = 0.
         if( self1%n == 0 .or. self2%n == 0 ) return
         if( .not. self1%isthere(trim(which)) )then

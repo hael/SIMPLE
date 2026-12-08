@@ -112,9 +112,9 @@ end type motion_align_hybrid
 contains
 
     subroutine new( self, params, frames_ptr )
-        class(motion_align_hybrid),       intent(inout)                   :: self
-        class(parameters),                intent(in)                      :: params
-        type(image),                      allocatable, target, intent(in) :: frames_ptr(:)
+        class(motion_align_hybrid), intent(inout)                   :: self
+        class(parameters),          intent(in)                      :: params
+        type(image),                allocatable, target, intent(in) :: frames_ptr(:)
         call self%kill
         self%trs            = params%trs
         self%ftol           = CFTOL
@@ -429,14 +429,14 @@ contains
 
     ! continuous search
     subroutine align_corr( self, frameweights )
-        class(motion_align_hybrid), intent(inout)                    :: self
-        real,                       optional,             intent(in) :: frameweights(self%nframes)
-        type(ftexp_shsrch), allocatable :: ftexp_srch(:)
-        complex,            allocatable :: cmat_sum(:,:)
-        real                            :: opt_shifts_saved(self%nframes,2), opt_shifts_prev(self%nframes, 2), corrfrac
-        real                            :: frameweights_saved(self%nframes), cxy(3), rmsd, corr_prev, corr_saved, trs
-        integer                         :: flims(3,2), iter, iframe
-        logical                         :: l_calc_frameweights
+        class(motion_align_hybrid), intent(inout)        :: self
+        real,                       optional, intent(in) :: frameweights(self%nframes)
+        type(ftexp_shsrch),         allocatable          :: ftexp_srch(:)
+        complex,                    allocatable          :: cmat_sum(:,:)
+        real    :: opt_shifts_saved(self%nframes,2), opt_shifts_prev(self%nframes, 2), corrfrac
+        real    :: frameweights_saved(self%nframes), cxy(3), rmsd, corr_prev, corr_saved, trs
+        integer :: flims(3,2), iter, iframe
+        logical :: l_calc_frameweights
         ! frameweights
         if( present(frameweights) )then
             l_calc_frameweights = .false.
@@ -543,10 +543,10 @@ contains
         class(motion_align_hybrid), intent(inout) :: self
         integer,                    intent(in)    :: iframe
         logical,                    intent(out)   :: valid
-        real, pointer :: pcorrs(:,:,:)
-        real          :: sqsum_ref,sqsum_frame,normalizer
-        real          :: dshift(2),alpha,beta,gamma,weight
-        integer       :: pos(2),center(2),trs(2)
+        real,                       pointer       :: pcorrs(:,:,:)
+        real    :: sqsum_ref,sqsum_frame,normalizer
+        real    :: dshift(2),alpha,beta,gamma,weight
+        integer :: pos(2),center(2),trs(2)
         weight = self%frameweights(iframe)
         ! Reserve the interpolation neighbours on both cropped axes.
         trs = max(0, min(max(1,floor(self%trs*self%scale_factors)),self%ldim_sc(1:2)/2-2))
@@ -632,8 +632,8 @@ contains
     end subroutine set_trs
 
     subroutine set_weights( self, frameweights )
-        class(motion_align_hybrid), intent(inout)                    :: self
-        real,                       allocatable,          intent(in) :: frameweights(:)
+        class(motion_align_hybrid), intent(inout)           :: self
+        real,                       allocatable, intent(in) :: frameweights(:)
         if (size(frameweights) /= self%nframes) then
             THROW_HARD('inconsistency; simple_motion_align_hybrid: set_weights')
         end if
@@ -641,8 +641,8 @@ contains
     end subroutine set_weights
 
     subroutine get_weights( self, frameweights )
-        class(motion_align_hybrid), intent(inout)                     :: self
-        real,                       allocatable,          intent(out) :: frameweights(:)
+        class(motion_align_hybrid), intent(inout)            :: self
+        real,                       allocatable, intent(out) :: frameweights(:)
         allocate(frameweights(self%nframes), source=self%frameweights)
     end subroutine get_weights
 
@@ -658,20 +658,20 @@ contains
     end function get_corr
 
     subroutine get_corrs( self, corrs )
-        class(motion_align_hybrid), intent(inout)                     :: self
-        real,                       allocatable,          intent(out) :: corrs(:)
+        class(motion_align_hybrid), intent(inout)            :: self
+        real,                       allocatable, intent(out) :: corrs(:)
         allocate( corrs(self%nframes), source=self%corrs )
     end subroutine get_corrs
 
     subroutine get_opt_shifts( self, opt_shifts )
-        class(motion_align_hybrid), intent(inout)                     :: self
-        real,                       allocatable,          intent(out) :: opt_shifts(:,:)
+        class(motion_align_hybrid), intent(inout)            :: self
+        real,                       allocatable, intent(out) :: opt_shifts(:,:)
         allocate( opt_shifts(self%nframes, 2), source=self%opt_shifts )
     end subroutine get_opt_shifts
 
     subroutine get_shifts_toplot( self, shifts_toplot )
-        class(motion_align_hybrid), intent(inout)                     :: self
-        real,                       allocatable,          intent(out) :: shifts_toplot(:,:)
+        class(motion_align_hybrid), intent(inout)            :: self
+        real,                       allocatable, intent(out) :: shifts_toplot(:,:)
         allocate( shifts_toplot(self%nframes, 2), source=self%shifts_toplot )
     end subroutine get_shifts_toplot
 

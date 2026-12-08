@@ -263,18 +263,18 @@ contains
         class(sp_project), intent(in)  :: project
         integer,           intent(in)  :: state
         character(len=*),  intent(out) :: message
-        character(len=32), parameter :: MASK_FBODIES(3) = [character(len=32) :: AUTOMASK_FBODY, NU_ENVMASK_FBODY, &
+        character(len=32), parameter   :: MASK_FBODIES(3) = [character(len=32) :: AUTOMASK_FBODY, NU_ENVMASK_FBODY, &
             &ORDER_ENVMASK_FBODY]
-        type(refine3D_provenance)       :: record, current
-        type(string)                    :: record_file, pending, dir, fsc, producer, renamed
-        type(string),       allocatable :: names(:)
-        character(len=LONGSTRLEN)       :: line, settings_line, lp_line
+        type(refine3D_provenance) :: record, current
+        type(string)              :: record_file, pending, dir, fsc, producer, renamed
+        type(string), allocatable :: names(:)
+        character(len=LONGSTRLEN) :: line, settings_line, lp_line
         character(len=LONGSTRLEN), allocatable :: size_lines(:)
-        character(len=STDLEN)           :: kind_read
-        integer(int64)                  :: digests(6), settings
-        integer                         :: unit, ios, version_read, n, state_read, iteration, box, nrows, i, j
-        real                            :: smpd
-        logical                         :: support_verified, valid
+        character(len=STDLEN) :: kind_read
+        integer(int64)        :: digests(6), settings
+        integer               :: unit, ios, version_read, n, state_read, iteration, box, nrows, i, j
+        real                  :: smpd
+        logical               :: support_verified, valid
         call record%new(volume, 'reference', message)
         status = record%validate_reference_set(fsc, support_verified, message)
         call record%kill
@@ -523,9 +523,9 @@ contains
     end subroutine particle_identity
 
     subroutine hash_observations( hash, os )
-        integer(int64), intent(inout) :: hash
-        class(oris),    intent(in)    :: os
-        character(len=8), parameter :: KEYS(10) = [character(len=8) :: &
+        integer(int64),   intent(inout) :: hash
+        class(oris),      intent(in)    :: os
+        character(len=8), parameter     :: KEYS(10) = [character(len=8) :: &
             &'dfx','dfy','angast','phshift','kv','cs','fraca','smpd','w','ogid']
         type(string) :: flag
         real         :: value
@@ -624,9 +624,9 @@ contains
         character(len=*),           intent(out)   :: message
         type(string)          :: record, pending, dir
         character(len=STDLEN) :: name, producer, stored_kind, producer_settings
-        real :: tau, amsklp, nu_msk_sig
-        character(len=32) :: pgrp, filt, ml, noise
-        integer :: settings_status
+        real                  :: tau, amsklp, nu_msk_sig
+        character(len=32)     :: pgrp, filt, ml, noise
+        integer               :: settings_status
         integer(int64)        :: bytes, digest, actual_size
         integer               :: unit, status, version_read, n, i, state, iteration, box, nrows
         real                  :: smpd

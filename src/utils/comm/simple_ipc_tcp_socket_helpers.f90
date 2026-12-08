@@ -36,9 +36,9 @@ module simple_ipc_tcp_socket_helpers
     function c_poll(fds, nfds, timeout) result(rc) bind(c, name='poll')
       import :: c_int, c_long, c_pollfd
       type(c_pollfd),       intent(inout) :: fds(*)
-      integer(kind=c_long), value         :: nfds     ! nfds_t = unsigned long on Linux
-      integer(kind=c_int),  value         :: timeout  ! milliseconds; -1 = block, 0 = nowait
-      integer(kind=c_int)                 :: rc
+      integer(kind=c_long), value         :: nfds    ! nfds_t = unsigned long on Linux
+      integer(kind=c_int),  value         :: timeout ! milliseconds; -1 = block, 0 = nowait
+      integer(kind=c_int) :: rc
     end function c_poll
 
     function c_recv(sockfd, buf, len, flags) result(nr) bind(c, name='recv')
@@ -47,7 +47,7 @@ module simple_ipc_tcp_socket_helpers
       type(c_ptr),            value :: buf
       integer(kind=c_size_t), value :: len
       integer(kind=c_int),    value :: flags
-      integer(kind=c_size_t)        :: nr   ! ssize_t; EOF=0, error wraps to large positive
+      integer(kind=c_size_t) :: nr ! ssize_t; EOF=0, error wraps to large positive
     end function c_recv
 
   end interface
@@ -63,10 +63,10 @@ module simple_ipc_tcp_socket_helpers
   !> This routine never consumes payload bytes from the socket.
   logical function fd_is_healthy( fd )
     integer(kind=c_int), intent(in) :: fd
-    type(c_pollfd)                   :: pfd(1)
-    character(kind=c_char), target   :: peek_buf(1)
-    integer(kind=c_int)              :: rc
-    integer(kind=c_size_t)           :: nr
+    type(c_pollfd) :: pfd(1)
+    character(kind=c_char), target :: peek_buf(1)
+    integer(kind=c_int)    :: rc
+    integer(kind=c_size_t) :: nr
     fd_is_healthy = .false.
     if( fd < 0 ) return
     pfd(1)%fd      = fd
@@ -117,7 +117,7 @@ module simple_ipc_tcp_socket_helpers
   !> Returns the accepted connection fd, or < 0 on failure.
   function accept_connection( fd ) result( conn_fd )
     integer(kind=c_int), intent(in) :: fd
-    integer(kind=c_int)             :: conn_fd
+    integer(kind=c_int) :: conn_fd
     conn_fd = c_accept(fd, c_null_ptr, int(0, c_socklen_t))
   end function accept_connection
 

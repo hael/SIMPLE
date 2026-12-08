@@ -38,15 +38,15 @@ contains
     subroutine certify_spherical_fsc(file,state,box,smpd,diameter,iteration,radius,nu_lp)
         use simple_file_digest, only: file_digest
         use simple_syslib, only: simple_atomic_replace
-        class(string), intent(in) :: file
-        integer, intent(in) :: state,box,iteration
-        real, intent(in) :: smpd,diameter
-        real, intent(in) :: radius
-        real, optional, intent(in) :: nu_lp
-        real :: nu_handoff
+        class(string), intent(in)           :: file
+        integer,       intent(in)           :: state,box,iteration
+        real,          intent(in)           :: smpd,diameter
+        real,          intent(in)           :: radius
+        real,          optional, intent(in) :: nu_lp
+        real           :: nu_handoff
         integer(int64) :: curve_digest
         namelist /sphere_pcg_v2/ state,box,smpd,diameter,radius,iteration,nu_handoff,curve_digest
-        integer :: unit,status
+        integer      :: unit,status
         type(string) :: record
         nu_handoff = 0.
         if( present(nu_lp) ) nu_handoff = nu_lp
@@ -61,13 +61,13 @@ contains
 
     ! The first version used an ordered line. Keep its digest and geometry gates on restart.
     subroutine read_sphere_record(unit,state,box,smpd,diameter,radius,iteration,nu_handoff,curve_digest,ios)
-        integer, intent(in) :: unit
-        integer, intent(out) :: state,box,iteration,ios
-        real, intent(out) :: smpd,diameter,radius,nu_handoff
+        integer,        intent(in)  :: unit
+        integer,        intent(out) :: state,box,iteration,ios
+        real,           intent(out) :: smpd,diameter,radius,nu_handoff
         integer(int64), intent(out) :: curve_digest
         namelist /sphere_pcg_v2/ state,box,smpd,diameter,radius,iteration,nu_handoff,curve_digest
         character(len=256) :: line
-        character(len=20) :: version
+        character(len=20)  :: version
         state = 0
         box = 0
         smpd = -1.
@@ -92,15 +92,15 @@ contains
     logical function spherical_fsc_valid(file,state,box,smpd,diameter,radius,require_nu,nu_lp) result(valid)
         use simple_file_digest, only: file_digest
         use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
-        class(string), intent(in) :: file
-        integer, intent(in) :: state,box
-        real, intent(in) :: smpd,diameter
-        real, optional, intent(in) :: radius
-        logical, optional, intent(in) :: require_nu
-        real, optional, intent(out) :: nu_lp
-        integer :: unit,ios,s,b,iteration
+        class(string), intent(in)            :: file
+        integer,       intent(in)            :: state,box
+        real,          intent(in)            :: smpd,diameter
+        real,          optional, intent(in)  :: radius
+        logical,       optional, intent(in)  :: require_nu
+        real,          optional, intent(out) :: nu_lp
+        integer        :: unit,ios,s,b,iteration
         integer(int64) :: digest
-        real :: sampling,mskdiam,mskrad,handoff
+        real           :: sampling,mskdiam,mskrad,handoff
         valid = .false.
         if( present(nu_lp) ) nu_lp = 0.
         if( file%is_blank() ) return
@@ -174,7 +174,7 @@ contains
     subroutine write_halfmap_diagnostics( diagnostics, fname )
         class(halfmap_diagnostics_result), intent(in) :: diagnostics
         class(string),                     intent(in) :: fname
-        integer           :: k, fnr
+        integer :: k, fnr
         if( .not. allocated(diagnostics%fsc) ) THROW_HARD('No half-map FSC available to write')
         call fopen(fnr, FILE=fname, STATUS='REPLACE', action='WRITE')
         do k = 1, size(diagnostics%fsc)
@@ -204,7 +204,7 @@ contains
         logical,          intent(in)           :: l_constrained
         character(len=*), intent(in)           :: solve_kind
         character(len=*), optional, intent(in) :: support_kind
-        character(len=*), optional, intent(in) :: atomic_prior  !< e.g. 'lambda_rel=0.50 natoms=23000' (atm_prior=yes)
+        character(len=*), optional, intent(in) :: atomic_prior !< e.g. 'lambda_rel=0.50 natoms=23000' (atm_prior=yes)
         logical,          optional, intent(in) :: current_density
         type(string)      :: fname
         character(len=16) :: support_kind_here
@@ -233,13 +233,13 @@ contains
 
     subroutine read_support_provenance( volname, l_constrained, l_found, solve_kind, l_kind_found, &
         &support_kind, current_density, atomic )
-        type(string),               intent(in)            :: volname
-        logical,                    intent(out)           :: l_constrained, l_found
-        character(len=*),           optional, intent(out) :: solve_kind
-        logical,                    optional, intent(out) :: l_kind_found
-        character(len=*),           optional, intent(out) :: support_kind
-        logical,                    optional, intent(out) :: atomic
-        integer,                    optional, intent(out) :: current_density
+        type(string),     intent(in)            :: volname
+        logical,          intent(out)           :: l_constrained, l_found
+        character(len=*), optional, intent(out) :: solve_kind
+        logical,          optional, intent(out) :: l_kind_found
+        character(len=*), optional, intent(out) :: support_kind
+        logical,          optional, intent(out) :: atomic
+        integer,          optional, intent(out) :: current_density
         type(string)      :: fname
         character(len=64) :: line
         character(len=16) :: support_here

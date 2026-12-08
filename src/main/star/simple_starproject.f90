@@ -61,7 +61,7 @@ contains
     ! constructor
 
     subroutine initialise( self )
-        class(starproject),  intent(inout) :: self
+        class(starproject), intent(inout) :: self
         ! assign optics flags
         if (.not. allocated(self%starfile%optics%flags)) allocate(self%starfile%optics%flags(0))
         self%starfile%optics%flags = [self%starfile%optics%flags, star_flag(rlnflag="rlnVoltage", splflag="kv")]
@@ -163,8 +163,8 @@ contains
         class(cmdline),     intent(inout) :: cline
         class(sp_project),  intent(inout) :: spproj
         class(string),      intent(in)    :: filename
-        type(string)                      :: msg
-        integer                           :: i
+        type(string) :: msg
+        integer      :: i
         if( VERBOSE_OUTPUT )then
             write(logfhandle,*) ''
             write(logfhandle,*) char(9), 'importing ' // filename%to_char() // " to mics"
@@ -307,17 +307,17 @@ contains
     end subroutine import_ptcls
 
     subroutine import_stardata(self, stardata, sporis, isptcl, spoptics)
-        class(starproject),    intent(inout)           :: self
-        class(star_data),      intent(inout)           :: stardata
-        class(oris),           intent(inout)           :: sporis
-        class(oris),           optional, intent(inout) :: spoptics
-        type(string), allocatable :: splitline(:)
-        logical,      allocatable :: fieldmask(:)
-        type(string)              :: cwd, line, entrystr, splitimage, fname
-        type(ori)                 :: opticsori, spori
-        logical                   :: isptcl
-        real                      :: rval
-        integer                   :: ios, flagsindex, lineindex, ival, ogid, ogmapid, projindex, fhandle
+        class(starproject), intent(inout)           :: self
+        class(star_data),   intent(inout)           :: stardata
+        class(oris),        intent(inout)           :: sporis
+        class(oris),        optional, intent(inout) :: spoptics
+        type(string),       allocatable             :: splitline(:)
+        logical,            allocatable             :: fieldmask(:)
+        type(string) :: cwd, line, entrystr, splitimage, fname
+        type(ori)    :: opticsori, spori
+        logical      :: isptcl
+        real         :: rval
+        integer      :: ios, flagsindex, lineindex, ival, ogid, ogmapid, projindex, fhandle
         call simple_getcwd(cwd)
         allocate(splitline(stardata%flagscount), fieldmask(stardata%flagscount))
         fieldmask = .false.
@@ -425,16 +425,16 @@ contains
     end subroutine import_stardata
 
     subroutine populate_stkmap(self, stkoris, opticsoris)
-        class(starproject), intent(inout)    :: self
-        class(oris),        intent(inout)    :: stkoris
-        class(oris),        intent(inout)    :: opticsoris
-        type(string), allocatable :: stknames(:), stks(:)
-        integer,      allocatable :: stkcounts(:), stkoriids(:)
-        type(string)              :: entrystr, stkname
-        type(oris)                :: stktmp
-        type(ori)                 :: oritmpin, oritmpout
-        integer                   :: ldim(3),i, j, top, fromp, stkind, nstks, nptcls_stk
-        logical                   :: newstack, stkexists
+        class(starproject), intent(inout) :: self
+        class(oris),        intent(inout) :: stkoris
+        class(oris),        intent(inout) :: opticsoris
+        type(string),       allocatable   :: stknames(:), stks(:)
+        integer,            allocatable   :: stkcounts(:), stkoriids(:)
+        type(string) :: entrystr, stkname
+        type(oris)   :: stktmp
+        type(ori)    :: oritmpin, oritmpout
+        integer      :: ldim(3),i, j, top, fromp, stkind, nstks, nptcls_stk
+        logical      :: newstack, stkexists
         allocate(stknames(0))
         allocate(stkcounts(0))
         allocate(stkoriids(0))
@@ -530,10 +530,10 @@ contains
 
     subroutine read_starheaders( self )
         class(starproject), intent(inout) :: self
-        character(len=:), allocatable :: flagname, blockname
-        type(string)                  :: line
-        logical                       :: flagsopen, dataopen
-        integer                       :: ios, delimindex, flagindex, lineindex, fhandle, end
+        character(len=:),   allocatable   :: flagname, blockname
+        type(string) :: line
+        logical      :: flagsopen, dataopen
+        integer      :: ios, delimindex, flagindex, lineindex, fhandle, end
         if( .not.file_exists(self%starfile%filename) )then
             THROW_HARD("Star file does not exist: "//self%starfile%filename%to_char())
         endif
@@ -641,10 +641,10 @@ contains
     subroutine finalise_ptcl_import(self, spproj)
         class(starproject), intent(inout) :: self
         class(sp_project),  intent(inout) :: spproj
-        integer           :: i, fromp, top, ogid, stkbox, box, ldim(3), nstk_imgs, irow
-        real              :: foundval, detpix, mag
+        integer :: i, fromp, top, ogid, stkbox, box, ldim(3), nstk_imgs, irow
+        real    :: foundval, detpix, mag
         real, allocatable :: optics_ids(:)
-        type(string)      :: datapath
+        type(string) :: datapath
         ! once per import, after the import and the copy into the other field: a second run is not idempotent
         if( .not. self%starfile%ptcl_import_open ) THROW_HARD('no particle import to finalise; finalise_ptcl_import runs once per import')
         ! a group's row from its id: ids need not be row numbers (stream optics groups keep theirs)
@@ -785,7 +785,7 @@ contains
     subroutine export_mics(self, spproj)
         class(starproject), intent(inout) :: self
         class(sp_project),  intent(inout) :: spproj
-        integer                           :: i
+        integer :: i
         if( self%starfile%ptcl_import_open ) THROW_HARD('export of an unfinalised particle import; export_mics')
         if( L_VERBOSE_GLOB ) VERBOSE_OUTPUT = .true.
         self%starfile%filename = "micrographs.star"
@@ -810,9 +810,9 @@ contains
     end subroutine export_mics
 
     subroutine export_cls2D(self, spproj, iter)
-        class(starproject), intent(inout)         :: self
-        class(sp_project),  intent(inout)         :: spproj
-        integer,            optional,  intent(in) :: iter
+        class(starproject), intent(inout)        :: self
+        class(sp_project),  intent(inout)        :: spproj
+        integer,            optional, intent(in) :: iter
         type(oris)   :: cls2D
         type(string) :: stkname
         integer      :: i, ncls
@@ -858,16 +858,16 @@ contains
     end subroutine export_cls2D
 
     subroutine export_stardata(self, flags, sporis, blockname, exclude)
-        class(starproject),         intent(inout)        :: self
-        type(star_flag),            intent(in)           :: flags(:)
-        class(oris),                intent(inout)        :: sporis
-        character(len=*),           intent(in)           :: blockname
-        character(len=*),           optional, intent(in) :: exclude
-        type(string)                  :: cwd, strtmp
+        class(starproject), intent(inout)        :: self
+        type(star_flag),    intent(in)           :: flags(:)
+        class(oris),        intent(inout)        :: sporis
+        character(len=*),   intent(in)           :: blockname
+        character(len=*),   optional, intent(in) :: exclude
+        type(string) :: cwd, strtmp
         character(len=:), allocatable :: fname
-        integer                       :: iflag, iori, ok, fhandle, end, n
-        real                          :: rval
-        logical                       :: ex, excludeflag
+        integer :: iflag, iori, ok, fhandle, end, n
+        real    :: rval
+        logical :: ex, excludeflag
         ! a writer writes name.tmp and renames it when complete: a reader never meets a partial file
         fname = self%starfile%filename%to_char()
         n     = len_trim(fname)
@@ -955,9 +955,9 @@ contains
     subroutine assign_initial_tiltgroups(self, beamtilt)
         class(starproject), intent(inout) :: self
         logical,            intent(in)    :: beamtilt
-        type(string),     allocatable :: epugroups(:)
-        type(string)                  :: eputilt
-        integer                       :: i, epugroupid
+        type(string),       allocatable   :: epugroups(:)
+        type(string) :: eputilt
+        integer      :: i, epugroupid
         if( VERBOSE_OUTPUT ) write(logfhandle,*) ''
         if(.not. beamtilt) then
             if( VERBOSE_OUTPUT ) write(logfhandle,*) char(9), 'beamtilts not being used. assigning single initial beamtilt group'
@@ -987,8 +987,8 @@ contains
     end subroutine assign_initial_tiltgroups
 
     subroutine assign_xml_tiltinfo(self, xmldir)
-        class(starproject),         target, intent(inout) :: self
-        class(string),              intent(in)            :: xmldir
+        class(starproject), target, intent(inout) :: self
+        class(string),      intent(in)            :: xmldir
         type(string) :: xmlname
         real         :: tiltx, tilty
         integer      :: i
@@ -1015,9 +1015,9 @@ contains
     subroutine cluster_tiltinfo(self, threshold)
         class(starproject), intent(inout) :: self
         real,               intent(in)    :: threshold
-        integer, allocatable              :: populations(:), labels(:), tiltinfopos(:)
-        real,    allocatable              :: tilts(:,:), centroids(:,:)
-        integer                           :: i, j, tiltcount, groupcount, matchcount
+        integer,            allocatable   :: populations(:), labels(:), tiltinfopos(:)
+        real,               allocatable   :: tilts(:,:), centroids(:,:)
+        integer :: i, j, tiltcount, groupcount, matchcount
         if( VERBOSE_OUTPUT ) write(logfhandle,*) ''
         if( VERBOSE_OUTPUT ) write(logfhandle,*) char(9), "clustering initial beamtilt groups using tilt info and a threshold of ", threshold, " ... "
         groupcount = 0
@@ -1056,10 +1056,10 @@ contains
     ! optics
 
     subroutine assign_optics(self, cline, spproj, propagate)
-        class(starproject), intent(inout)         :: self
-        class(cmdline),     intent(inout)         :: cline
-        class(sp_project),  intent(inout)         :: spproj
-        logical,            optional,  intent(in) :: propagate
+        class(starproject), intent(inout)        :: self
+        class(cmdline),     intent(inout)        :: cline
+        class(sp_project),  intent(inout)        :: spproj
+        logical,            optional, intent(in) :: propagate
         integer      :: i, element, noptics, ogid, box, stkbox
         integer      :: ptclstkid, nmics, nstks
         type(string) :: ogname, cwd, str
@@ -1206,9 +1206,9 @@ contains
     subroutine populate_opticsmap(self, opticsoris)
         class(starproject), intent(inout) :: self
         class(oris),        intent(inout) :: opticsoris
-        type(oris)                        :: tmp
-        type(ori)                         :: tmp_ori
-        integer                           :: i, old_n, maxori, ogid
+        type(oris) :: tmp
+        type(ori)  :: tmp_ori
+        integer    :: i, old_n, maxori, ogid
         call self%import_stardata(self%starfile%optics, opticsoris, .false.)
          maxori = int(maxval(opticsoris%get_all("ogid")))
         allocate(self%starfile%opticsmap(maxori))
@@ -1310,8 +1310,8 @@ contains
     subroutine sort_optics_maxpop(self, maxpop)
         class(starproject), intent(inout) :: self
         integer,            intent(in)    :: maxpop
-        integer, allocatable :: nextidpop(:,:)
-        integer              :: i
+        integer,            allocatable   :: nextidpop(:,:)
+        integer :: i
         allocate(nextidpop(maxval(self%tiltinfo%finaltiltgroupid) , 2))
         do i = 1, size(nextidpop,1)
             nextidpop(i,1) = i
@@ -1343,9 +1343,9 @@ contains
         class(oris),        intent(inout) :: sporis
         character(len=*),   intent(in)    :: splflag
         type(tilt_info),    allocatable   :: tiltinfotmp(:)
-        type(tilt_info)                   :: tiltinfo
-        type(string)                      :: path, filename
-        integer                           :: i, itmp, ntiltinfo
+        type(tilt_info) :: tiltinfo
+        type(string)    :: path, filename
+        integer         :: i, itmp, ntiltinfo
         allocate(tiltinfotmp(sporis%get_noris()))
         ntiltinfo = size(self%tiltinfo)
         itmp = 1

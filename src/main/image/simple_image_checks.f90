@@ -13,12 +13,12 @@ contains
     end function exists
 
     module pure logical function is_2d(self)
-        class(image), intent(in)  ::  self
+        class(image), intent(in) :: self
         is_2d = count(self%ldim .eq. 1) .eq. 1
     end function is_2d
 
     module pure logical function is_3d(self)
-        class(image), intent(in)  ::  self
+        class(image), intent(in) :: self
         is_3d = .not. any(self%ldim .eq. 1)
     end function is_3d
 

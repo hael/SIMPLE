@@ -300,9 +300,9 @@ contains
     !! the sequence continues instead of overwriting a publication 3D may be reading.
     subroutine restore_export_id( self )
         class(stream_stage_pool2D), intent(inout) :: self
-        type(string), allocatable :: exports(:)
-        type(string)              :: fbody
-        integer                   :: i, id, iostat
+        type(string),               allocatable   :: exports(:)
+        type(string) :: fbody
+        integer      :: i, id, iostat
         self%last_export_id = 1
         call simple_list_files_regexp(string(PATH_HERE//DIR_STREAM_COMPLETED), '\.simple$', exports)
         if( .not. allocated(exports) ) return
@@ -477,9 +477,9 @@ contains
     ! mask diameter.
     subroutine watch_sets( self )
         class(stream_stage_pool2D), intent(inout) :: self
-        type(string), allocatable :: projects(:)
-        type(sp_project)          :: set
-        integer                   :: nprojects, i
+        type(string),               allocatable   :: projects(:)
+        type(sp_project) :: set
+        integer          :: nprojects, i
         call self%project_buff%watch(nprojects, projects)
         if( nprojects == 0 ) return
         call sort_sets(projects)
@@ -558,12 +558,12 @@ contains
     subroutine transfer_sets( self, nimported )
         class(stream_stage_pool2D), intent(inout) :: self
         integer,                    intent(out)   :: nimported
-        type(sp_project), allocatable :: sets(:)
-        logical,          allocatable :: l_included(:)
-        type(rec_iterator)            :: it
-        type(chunk_rec)               :: crec
-        integer                       :: nsets, iset, irec, nmics_new, nptcls_new, nsel, nsel_tot, nsel_cum, target_sel
-        integer                       :: nmics_pool, nsel_pool
+        type(sp_project),           allocatable   :: sets(:)
+        logical,                    allocatable   :: l_included(:)
+        type(rec_iterator) :: it
+        type(chunk_rec)    :: crec
+        integer            :: nsets, iset, irec, nmics_new, nptcls_new, nsel, nsel_tot, nsel_cum, target_sel
+        integer            :: nmics_pool, nsel_pool
         nimported  = 0
         l_included = self%setslist%get_included_flags()
         if( count(.not. l_included) == 0 ) return
@@ -668,11 +668,11 @@ contains
     ! (SIEVE_FINAL_SET_FBODY) after every other; ties by name.
     subroutine sort_sets( projects )
         type(string), allocatable, intent(inout) :: projects(:)
-        type(string), allocatable :: sorted(:)
-        integer,      allocatable :: order(:), keys(:)
-        logical,      allocatable :: l_final(:)
-        type(string)              :: fbody
-        integer                   :: n, i
+        type(string), allocatable                :: sorted(:)
+        integer,      allocatable                :: order(:), keys(:)
+        logical,      allocatable                :: l_final(:)
+        type(string) :: fbody
+        integer      :: n, i
         n = size(projects)
         if( n < 2 ) return
         allocate(keys(n), l_final(n))
@@ -825,8 +825,8 @@ contains
     subroutine apply_gui_updates( self )
         class(stream_stage_pool2D), intent(inout) :: self
         type(gui_metadata_stream_update) :: update
-        character(len=:), allocatable    :: buffer
-        integer                          :: mskdiam
+        character(len=:), allocatable :: buffer
+        integer :: mskdiam
         do while( self%pipe%receive(buffer) )
             update  = transfer(buffer, update)
             mskdiam = nint(update%get_mskdiam2D_update())
@@ -846,9 +846,9 @@ contains
     subroutine write_snapshot( self, update )
         class(stream_stage_pool2D),       intent(inout) :: self
         type(gui_metadata_stream_update), intent(in)    :: update
-        integer, allocatable :: selection(:)
-        type(string)         :: cwd, stem
-        integer              :: snapshot_id, iteration
+        integer,                          allocatable   :: selection(:)
+        type(string) :: cwd, stem
+        integer      :: snapshot_id, iteration
         call update%get_snapshot2D_update(snapshot_id, iteration, selection, self%snapshot_filename)
         if( snapshot_id <= self%last_snapshot_id ) return
         if( self%l_pool_started )then
@@ -982,14 +982,14 @@ contains
         class(stream_stage_pool2D), intent(inout) :: self
         class(string),              intent(in)    :: projfile
         integer,                    intent(out)   :: nstks
-        type(sp_project), allocatable :: sets(:)
-        type(string),     allocatable :: stks(:), frcs(:)
-        integer,          allocatable :: ncls_sets(:)
-        type(sp_project)              :: pub
-        type(rec_iterator)            :: it
-        type(chunk_rec)               :: crec
-        type(string)                  :: dir, cavgsfname, frcsfname
-        integer                       :: nsets, iset, irec, ncls, lastmap
+        type(sp_project),           allocatable   :: sets(:)
+        type(string),               allocatable   :: stks(:), frcs(:)
+        integer,                    allocatable   :: ncls_sets(:)
+        type(sp_project)   :: pub
+        type(rec_iterator) :: it
+        type(chunk_rec)    :: crec
+        type(string)       :: dir, cavgsfname, frcsfname
+        integer            :: nsets, iset, irec, ncls, lastmap
         nstks = 0
         if( self%sieve_smpd <= 0. ) return
         nsets = self%setslist%size()

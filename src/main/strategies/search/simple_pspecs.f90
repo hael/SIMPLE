@@ -41,9 +41,9 @@ contains
         class(pspecs), intent(inout) :: self
         class(image),  intent(inout) :: imgs(:)
         real,          intent(in)    :: msk, hp, lp
-        type(image), allocatable :: cavg_threads(:)
-        real,        allocatable :: pspec(:)
-        integer                  :: ldim(3), ispec, ithr, nthr_team
+        type(image),   allocatable   :: cavg_threads(:)
+        real,          allocatable   :: pspec(:)
+        integer :: ldim(3), ispec, ithr, nthr_team
         call self%kill
         self%nspecs     = size(imgs)
         ldim            = imgs(1)%get_ldim()
@@ -96,8 +96,8 @@ contains
 
     function calc_distmat_1( self ) result( distmat )
         class(pspecs), intent(inout) :: self
-        real, allocatable :: distmat(:,:)
-        integer           :: i, j
+        real,          allocatable   :: distmat(:,:)
+        integer :: i, j
         allocate(distmat(self%nspecs,self%nspecs), source=0.)
         !$omp parallel do default(shared) private(i,j) proc_bind(close) schedule(dynamic)
         do i = 1, self%nspecs - 1
@@ -111,8 +111,8 @@ contains
 
     function calc_distmat_2( self1, self2 ) result( distmat )
         class(pspecs), intent(inout) :: self1, self2
-        real, allocatable :: distmat(:,:)
-        integer           :: i, j
+        real,          allocatable   :: distmat(:,:)
+        integer :: i, j
         allocate(distmat(self1%nspecs,self2%nspecs), source=0.)      
         !$omp parallel do default(shared) private(i,j) proc_bind(close) schedule(dynamic)
         do i = 1, self1%nspecs

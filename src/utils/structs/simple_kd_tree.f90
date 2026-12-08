@@ -186,9 +186,9 @@ contains
         integer,        allocatable, intent(out) :: neighbors(:)
         real,           allocatable, intent(out) :: distances2(:)
         integer,        optional, intent(in)     :: exclude
-        integer,  allocatable :: heap_ids(:)
-        real(dp), allocatable :: heap_d2(:)
-        integer               :: exclude_here,heap_size,visited
+        integer,        allocatable              :: heap_ids(:)
+        real(dp),       allocatable              :: heap_d2(:)
+        integer :: exclude_here,heap_size,visited
         call validate_query(self,features,query,k)
         exclude_here = 0
         if( present(exclude) ) exclude_here = exclude
@@ -211,10 +211,10 @@ contains
         integer,         intent(in)            :: k
         type(knn_table), intent(inout)         :: table
         real,            optional, intent(out) :: mean_nodes_visited
-        integer,  allocatable :: heap_ids(:)
-        real(dp), allocatable :: heap_d2(:)
-        integer               :: i,heap_size,visited
-        integer(kind=8)       :: total_visited
+        integer,         allocatable           :: heap_ids(:)
+        real(dp),        allocatable           :: heap_d2(:)
+        integer         :: i,heap_size,visited
+        integer(kind=8) :: total_visited
         if( any(shape(features)/=[self%ndim,self%npoints]) ) THROW_HARD('kd_tree query feature shape mismatch')
         if( k < 1 .or. k >= self%npoints ) THROW_HARD('kd_tree all-point query requires 1 <= k < npoints')
         call table%kill()
@@ -401,9 +401,9 @@ contains
 
     subroutine grow_nodes( self )
         class(kd_tree), intent(inout) :: self
-        integer, allocatable :: left(:),right(:),first(:),count(:),split_dim(:)
-        real,    allocatable :: split_value(:)
-        integer              :: old_capacity,new_capacity
+        integer,        allocatable   :: left(:),right(:),first(:),count(:),split_dim(:)
+        real,           allocatable   :: split_value(:)
+        integer :: old_capacity,new_capacity
         old_capacity = size(self%left)
         new_capacity = max(old_capacity+1,2*old_capacity)
         allocate(left(new_capacity),right(new_capacity),first(new_capacity),count(new_capacity), &

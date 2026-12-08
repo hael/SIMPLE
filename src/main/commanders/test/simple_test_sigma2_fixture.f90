@@ -36,9 +36,9 @@ contains
         integer,          intent(in) :: nptcls, box
         type(sigma2_state_header) :: header
         real(real32), allocatable :: records(:,:)
-        real(real32)              :: globals(box/2,2)
-        character(len=128)        :: candidate, message
-        integer                   :: status
+        real(real32)       :: globals(box/2,2)
+        character(len=128) :: candidate, message
+        integer            :: status
         candidate = trim(fname)//'.next'
         call del_file(fname)
         call del_file(candidate)

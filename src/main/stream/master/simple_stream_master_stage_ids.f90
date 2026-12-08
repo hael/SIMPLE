@@ -49,7 +49,7 @@ contains
 
     !> The job name: the stage's folder, and its log is <name>.log.
     function stage_job_name( id ) result( name )
-        integer, intent(in) :: id
+        integer,          intent(in)  :: id
         character(len=:), allocatable :: name
         select case(id)
             case(STAGE_PREPROCESS);        name = PREPROC_JOB_NAME
@@ -65,7 +65,7 @@ contains
 
     !> The stem of the stage's GUI keys: terminate_<key>, restart_<key>.
     function stage_gui_key( id ) result( key )
-        integer, intent(in) :: id
+        integer,          intent(in)  :: id
         character(len=:), allocatable :: key
         select case(id)
             case(STAGE_PREPROCESS);        key = 'preprocess'
@@ -81,7 +81,7 @@ contains
 
     !> The stage's name in the master's log.
     function stage_label( id ) result( label )
-        integer, intent(in) :: id
+        integer,          intent(in)  :: id
         character(len=:), allocatable :: label
         select case(id)
             case(STAGE_PREPROCESS);        label = 'PREPROCESS'

@@ -47,13 +47,13 @@ contains
     function parse( self, text ) result( l_ok )
         class(stream_master_gui_commands), intent(inout) :: self
         character(len=*),                  intent(in)    :: text
-        type(json_core)                        :: json
+        type(json_core) :: json
         type(json_value),          pointer     :: root, snapshot
         character(kind=CK, len=:), allocatable :: str_val
         integer,                   allocatable :: i_arr(:)
-        real(kind=dp)                          :: r_val
-        integer                                :: i_val, id, snapshot_id
-        logical                                :: l_ok, l_found, l_id, l_iter, l_sel, l_file
+        real(kind=dp) :: r_val
+        integer       :: i_val, id, snapshot_id
+        logical       :: l_ok, l_found, l_id, l_iter, l_sel, l_file
         call self%kill()
         call self%update%new(GUI_METADATA_STREAM_UPDATE_TYPE)
         nullify(root, snapshot)

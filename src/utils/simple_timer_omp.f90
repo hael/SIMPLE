@@ -41,7 +41,7 @@ contains
    !> Complete the timing regime using a reference timestamp or the one
    !  in last_time_point_mp
    real(dp) function toc_omp(start_optional)
-      real(dp), intent(in), optional ::  start_optional
+      real(dp), intent(in), optional :: start_optional
       real(dp) :: end_point_mp = REAL(0.0, dp)
       if (present(start_optional)) last_time_point_mp = start_optional
       end_point_mp = OMP_get_wtime()
@@ -52,7 +52,7 @@ contains
    !> Complete the timing regime using a reference timestamp or the one
    !  in last_time_point_mp then print the results
    real(dp) function tocprint_omp(start_optional)
-      real(dp), intent(in), optional ::  start_optional
+      real(dp), intent(in), optional :: start_optional
       real(dp) :: end_point = REAL(0.0, dp)
       if (present(start_optional)) last_time_point_mp = start_optional
       end_point = OMP_get_wtime()

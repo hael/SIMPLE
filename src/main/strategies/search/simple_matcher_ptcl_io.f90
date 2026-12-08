@@ -254,9 +254,9 @@ contains
         class(parameters),        intent(in)    :: params
         class(builder),           intent(inout) :: build
         integer,                  intent(in)    :: n, pinds(n), batchlims(2)
-        type(stack_read_counts)   :: c0, c1
-        integer(timer_int_kind)   :: t_read
-        integer                   :: nbatch, nexp
+        type(stack_read_counts) :: c0, c1
+        integer(timer_int_kind) :: t_read
+        integer                 :: nbatch, nexp
         if( batchlims(1) < 1 .or. batchlims(2) > n .or. batchlims(1) > batchlims(2) )then
             write(logfhandle,*) 'batchlims: ', batchlims
             write(logfhandle,*) 'n        : ', n
@@ -304,11 +304,11 @@ contains
 
         !> reads the particles into build%imgbatch, or (ahead) opens their stacks and reads them into the window
         subroutine read_particles( pinds_here, l_ahead )
-            integer, intent(in) :: pinds_here(:)
-            logical, intent(in) :: l_ahead
+            integer,      intent(in)  :: pinds_here(:)
+            logical,      intent(in)  :: l_ahead
             type(string), allocatable :: stknames(:)
             integer,      allocatable :: inds_in_stk(:)
-            integer                   :: i
+            integer :: i
             allocate(stknames(size(pinds_here)), inds_in_stk(size(pinds_here)))
             do i = 1, size(pinds_here)
                 call build%spproj%get_stkname_and_ind(params%oritype, pinds_here(i), stknames(i), inds_in_stk(i))
@@ -509,7 +509,7 @@ contains
     end function pass_buffer_bytes
 
     function pass_buffer_status_name( status ) result( name )
-        integer, intent(in) :: status
+        integer,          intent(in)  :: status
         character(len=:), allocatable :: name
         select case(status)
             case(BUFFER_FILLED);      name = 'filled'
@@ -591,9 +591,9 @@ contains
 
     !> The particles of pinds in state state_here and half eo_here, in the order of pinds
     subroutine rec_state_half( build, state_here, eo_here, pinds, selected )
-        class(builder),       intent(in)               :: build
-        integer,              intent(in)               :: state_here, eo_here, pinds(:)
-        integer,              allocatable, intent(out) :: selected(:)
+        class(builder), intent(in)               :: build
+        integer,        intent(in)               :: state_here, eo_here, pinds(:)
+        integer,        allocatable, intent(out) :: selected(:)
         integer :: i, n, p
         n = 0
         do i = 1, size(pinds)
@@ -647,13 +647,13 @@ contains
     !! per thread at box_crop, sized by omp_get_max_threads at their allocation); rt_prep accumulates
     !! the preparation's wall time (L_BENCH_GLOB)
     subroutine read_rec_obs_batch( params, build, rsess, pinds, batchlims, obs, lims2, sqlp, y_batch, rt_prep )
-        class(parameters),       intent(in)    :: params
-        class(builder),          intent(inout) :: build
-        class(ptcl_read_session),intent(inout) :: rsess
-        integer,                 intent(in)    :: pinds(:), batchlims(2), lims2(2,2), sqlp
-        class(image),            intent(inout) :: obs(:)
-        complex,                 intent(inout) :: y_batch(lims2(1,1):,lims2(2,1):,:)
-        real(timer_int_kind),    intent(inout) :: rt_prep
+        class(parameters),        intent(in)    :: params
+        class(builder),           intent(inout) :: build
+        class(ptcl_read_session), intent(inout) :: rsess
+        integer,                  intent(in)    :: pinds(:), batchlims(2), lims2(2,2), sqlp
+        class(image),             intent(inout) :: obs(:)
+        complex,                  intent(inout) :: y_batch(lims2(1,1):,lims2(2,1):,:)
+        real(timer_int_kind),     intent(inout) :: rt_prep
         integer(timer_int_kind) :: t_prep
         integer                 :: ii, ithr, nthr, batchsz
         logical                 :: l_records

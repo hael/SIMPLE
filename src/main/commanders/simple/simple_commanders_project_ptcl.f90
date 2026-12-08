@@ -58,18 +58,18 @@ contains
         use simple_starproject, only: starproject
         class(commander_import_particles), intent(inout) :: self
         class(cmdline),                    intent(inout) :: cline
-        type(string), allocatable :: stkfnames(:)
-        real,         allocatable :: line(:)
-        type(string)              :: ctfstr
-        type(parameters)          :: params
-        type(sp_project)          :: spproj
-        type(oris)                :: os
-        type(nrtxtfile)           :: paramfile
-        type(ctfparams)           :: ctfvars
-        type(starproject)         :: starproj
-        integer                   :: ldim1(3), i, ndatlines, nrecs, n_ori_inputs, nstks
-        logical                   :: inputted_oritab, inputted_plaintexttab, inputted_deftab
-        logical                   :: l_stktab_per_stk_parms, is_ptcl, inputted_star
+        type(string),                      allocatable   :: stkfnames(:)
+        real,                              allocatable   :: line(:)
+        type(string)      :: ctfstr
+        type(parameters)  :: params
+        type(sp_project)  :: spproj
+        type(oris)        :: os
+        type(nrtxtfile)   :: paramfile
+        type(ctfparams)   :: ctfvars
+        type(starproject) :: starproj
+        integer           :: ldim1(3), i, ndatlines, nrecs, n_ori_inputs, nstks
+        logical           :: inputted_oritab, inputted_plaintexttab, inputted_deftab
+        logical           :: l_stktab_per_stk_parms, is_ptcl, inputted_star
         if( .not. cline%defined('mkdir') ) call cline%set('mkdir', 'yes')
         if( .not. cline%defined('ctf')   ) call cline%set('ctf',   'yes')
         l_stktab_per_stk_parms = .true.
@@ -381,12 +381,12 @@ contains
     subroutine exec_import_boxes( self, cline )
         class(commander_import_boxes), intent(inout) :: self
         class(cmdline),                intent(inout) :: cline
-        type(gui_communicator)    :: gui_comm
-        type(parameters)          :: params
-        type(sp_project)          :: spproj
-        integer                   :: nos_mic, nboxf, i
+        type(gui_communicator) :: gui_comm
+        type(parameters)       :: params
+        type(sp_project)       :: spproj
+        integer                :: nos_mic, nboxf, i
         type(string), allocatable :: boxfnames(:)
-        type(string)              :: boxfname, intg, cwd, boxname
+        type(string) :: boxfname, intg, cwd, boxname
         if( .not. cline%defined('mkdir') ) call cline%set('mkdir', 'yes')
         call params%new(cline)
         call gui_comm%new(params)
@@ -440,8 +440,8 @@ contains
     subroutine exec_zero_project_shifts( self, cline )
         class(commander_zero_project_shifts), intent(inout) :: self
         class(cmdline),                       intent(inout) :: cline
-        type(parameters)       :: params
-        type(sp_project)       :: spproj
+        type(parameters) :: params
+        type(sp_project) :: spproj
         call cline%set('mkdir', 'yes')
         call params%new(cline, silent=.true.)
         call spproj%read(params%projfile)
@@ -454,19 +454,19 @@ contains
     subroutine exec_prune_project_distr( self, cline )
         class(commander_prune_project_distr), intent(inout) :: self
         class(cmdline),                       intent(inout) :: cline !< command line input
-        type(parameters)              :: params
-        type(cmdline)                 :: cline_distr
-        type(sp_project)              :: spproj
+        type(parameters) :: params
+        type(cmdline)    :: cline_distr
+        type(sp_project) :: spproj
         type(sp_project), allocatable :: spproj_part(:)
-        type(qsys_env)                :: qenv
-        type(chash)                   :: job_descr
-        type(chash),      allocatable :: part_params(:)
-        integer,          allocatable :: parts(:,:), pinds(:)
-        real,             allocatable :: states(:)
-        type(string)                  :: fname
-        logical,          allocatable :: part_mask(:)
-        integer                       :: imic,nmics,cnt,istk,nstks,ipart,nptcls,nparts,iptcl,numlen
-        integer                       :: nstks_orig,nptcls_orig,nmics_orig,i
+        type(qsys_env) :: qenv
+        type(chash)    :: job_descr
+        type(chash), allocatable :: part_params(:)
+        integer,     allocatable :: parts(:,:), pinds(:)
+        real,        allocatable :: states(:)
+        type(string) :: fname
+        logical, allocatable :: part_mask(:)
+        integer :: imic,nmics,cnt,istk,nstks,ipart,nptcls,nparts,iptcl,numlen
+        integer :: nstks_orig,nptcls_orig,nmics_orig,i
         ! init
         if( .not. cline%defined('mkdir') ) call cline%set('mkdir', 'yes')
         call params%new(cline)
@@ -629,21 +629,21 @@ contains
     subroutine exec_prune_project( self, cline )
         class(commander_prune_project), intent(inout) :: self
         class(cmdline),                 intent(inout) :: cline
-        type(parameters)     :: params
-        type(image)          :: img
-        type(sp_project)     :: spproj, spproj_out
-        type(ori)            :: o_stk
-        type(string)         :: newstkname,stkname,ext
+        type(parameters) :: params
+        type(image)      :: img
+        type(sp_project) :: spproj, spproj_out
+        type(ori)        :: o_stk
+        type(string)     :: newstkname,stkname,ext
         logical, allocatable :: stks_mask(:), ptcls_mask(:)
         integer, allocatable :: stkinds(:), stk2mic_inds(:), mic2stk_inds(:)
-        type(string)         :: absstkname, stkdir
-        real                 :: smpd
-        integer              :: iptcl, istk, stk_cnt, nptcls_tot, ptcl_cnt
-        integer              :: box, nstks, nstks_tot, fromp, top, fromp_glob, top_glob, nmics_tot
-        integer              :: nstks_part, nptcls_part, stkind, nstks_prev, ptcl_glob
-        integer              :: src_stkind, ind_in_stk
-        integer              :: numlen, state_select
-        logical              :: l_state_select
+        type(string) :: absstkname, stkdir
+        real         :: smpd
+        integer      :: iptcl, istk, stk_cnt, nptcls_tot, ptcl_cnt
+        integer      :: box, nstks, nstks_tot, fromp, top, fromp_glob, top_glob, nmics_tot
+        integer      :: nstks_part, nptcls_part, stkind, nstks_prev, ptcl_glob
+        integer      :: src_stkind, ind_in_stk
+        integer      :: numlen, state_select
+        logical      :: l_state_select
         ! init
         call params%new(cline)
         if( params%dir .eq. '' )then
@@ -802,22 +802,22 @@ contains
     subroutine exec_consolidate_particles( self, cline )
         class(commander_consolidate_particles), intent(inout) :: self
         class(cmdline),                         intent(inout) :: cline
-        character(len=*),     parameter   :: STKFBODY    = 'consolidated_particles'
-        integer(kind=8),      parameter   :: BUFBYTES    = 268435456_8        ! copy buffer cap, 256 MB
-        real(timer_int_kind), parameter   :: REPORT_SECS = 30._timer_int_kind ! seconds between progress lines
-        real(timer_int_kind), parameter   :: RATE_WEIGHT = 0.2_timer_int_kind ! weight of the latest interval in the rate
-        type(parameters)                  :: params
-        type(sp_project)                  :: spproj
-        type(MrcImgHead)                  :: hed_out, hed_src
-        type(string)                      :: stkname, stkout, cwd
-        integer(kind=1),      allocatable :: buf(:)
-        integer(kind=8)                   :: imgbytes, ncopied, ncopied_rep, nbytes_tot
-        integer(timer_int_kind)           :: t0, t_copy
-        real(timer_int_kind)              :: t_report, rate_avg
-        integer                           :: ldim_ref(3), mode_ref, nptcls, nstks, istk, iptcl, fromp, top
-        integer                           :: run_row, run_ind, run_len, max_run, stkind, indstk, src_unit, out_unit, ios
-        logical                           :: l_ref
-        real                              :: smpd
+        character(len=*),                       parameter     :: STKFBODY    = 'consolidated_particles'
+        integer(kind=8),                        parameter     :: BUFBYTES    = 268435456_8        ! copy buffer cap, 256 MB
+        real(timer_int_kind),                   parameter     :: REPORT_SECS = 30._timer_int_kind ! seconds between progress lines
+        real(timer_int_kind),                   parameter     :: RATE_WEIGHT = 0.2_timer_int_kind ! weight of the latest interval in the rate
+        type(parameters) :: params
+        type(sp_project) :: spproj
+        type(MrcImgHead) :: hed_out, hed_src
+        type(string)     :: stkname, stkout, cwd
+        integer(kind=1), allocatable :: buf(:)
+        integer(kind=8)         :: imgbytes, ncopied, ncopied_rep, nbytes_tot
+        integer(timer_int_kind) :: t0, t_copy
+        real(timer_int_kind)    :: t_report, rate_avg
+        integer                 :: ldim_ref(3), mode_ref, nptcls, nstks, istk, iptcl, fromp, top
+        integer                 :: run_row, run_ind, run_len, max_run, stkind, indstk, src_unit, out_unit, ios
+        logical                 :: l_ref
+        real                    :: smpd
         if( .not. cline%defined('mkdir') ) call cline%set('mkdir', 'yes')
         call params%new(cline)
         t0 = tic()
@@ -970,20 +970,20 @@ contains
     end subroutine exec_consolidate_particles
 
     subroutine exec_scale_project( self, cline )
-        class(commander_scale_project),       intent(inout) :: self
-        class(cmdline),                       intent(inout) :: cline
-        type(chash),      allocatable :: part_params(:)
-        integer,          allocatable :: parts(:,:)
-        integer,          parameter   :: MAX_NCUNITS = 64
-        type(string)                  :: dir_target, projfile_sc
-        type(qsys_env)                :: qenv
-        type(chash)                   :: job_descr
-        type(cmdline)                 :: cline_scale
-        type(parameters)              :: params
-        type(builder)                 :: build
-        real                          :: smpd, smpd_target
-        integer                       :: ipart, nparts, nstks, box, newbox, nthr_orig, nparts_orig, ncunits_orig
-        logical                       :: gen_sc_project
+        class(commander_scale_project), intent(inout) :: self
+        class(cmdline),                 intent(inout) :: cline
+        type(chash),                    allocatable   :: part_params(:)
+        integer,                        allocatable   :: parts(:,:)
+        integer,                        parameter     :: MAX_NCUNITS = 64
+        type(string)     :: dir_target, projfile_sc
+        type(qsys_env)   :: qenv
+        type(chash)      :: job_descr
+        type(cmdline)    :: cline_scale
+        type(parameters) :: params
+        type(builder)    :: build
+        real             :: smpd, smpd_target
+        integer          :: ipart, nparts, nstks, box, newbox, nthr_orig, nparts_orig, ncunits_orig
+        logical          :: gen_sc_project
         ! mkdir=yes: a new *_sc project + stacks are generated
         ! mkdir=no : only stacks are scaled
         if( .not. cline%defined('mkdir') ) call cline%set('mkdir', 'yes')

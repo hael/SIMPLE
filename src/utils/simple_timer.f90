@@ -124,8 +124,8 @@ end function cast_time_char
 !< Complete the timing regime using a reference timestamp or the one
 !  in last_time_point
    real(timer_int_kind) function toc(tstart)
-      integer(timer_int_kind), intent(in), optional ::  tstart
-      integer(timer_int_kind)                       ::  end_point
+      integer(timer_int_kind), intent(in), optional :: tstart
+      integer(timer_int_kind) :: end_point
       if (present(tstart)) last_time_point = tstart
       call system_clock(count=end_point)
       toc = tdiff(end_point, last_time_point)
@@ -137,8 +137,8 @@ end function cast_time_char
    subroutine tocprint(tstart, comment)
       character(len=*),        intent(inout), optional :: comment
       integer(timer_int_kind), intent(in), optional    :: tstart
-      integer(timer_int_kind)                     :: end_point
-      real(timer_int_kind)                        :: elapsed
+      integer(timer_int_kind) :: end_point
+      real(timer_int_kind)    :: elapsed
       if (.not. present(comment)) comment = " Simple timer "
 
       if (present(tstart)) last_time_point = tstart
@@ -177,7 +177,7 @@ end function cast_time_char
 !<Begin timer loop
    subroutine timer_loop_start(num)
       integer, intent(in), optional :: num
-      integer(timer_int_kind)  :: dummytimestamp
+      integer(timer_int_kind) :: dummytimestamp
       num_elapsed = 3
       if (present(num)) num_elapsed = num
       call reset_timer()
@@ -230,11 +230,11 @@ end function cast_time_char
    !< Setup profiling
    subroutine timer_profile_setup(nLoops, nVars, vin)
       use simple_string_utils
-      integer,          intent(in)    :: nLoops
-      integer,          intent(in)    :: nVars
-      character(len=*), intent(inout) :: vin
-      character(len=20), allocatable  :: v(:)
-      integer                         :: nargs_parse, ind, tmp_nargs=0
+      integer,           intent(in)    :: nLoops
+      integer,           intent(in)    :: nVars
+      character(len=*),  intent(inout) :: vin
+      character(len=20), allocatable   :: v(:)
+      integer :: nargs_parse, ind, tmp_nargs=0
       ! define number of tokens
       if(nVars .le. 0)then
           call removepunct(vin)
@@ -360,7 +360,7 @@ end function cast_time_char
    !< Within profile loop - start timer with token
    subroutine timer_profile_start(token)
       character(len=*), intent(in) :: token
-      integer ::  ival
+      integer :: ival
       do ival = 1, num_profile_vars
          if (.not. (INDEX(profile_labels(ival), trim(adjustl(token))) == 0)) then
             profile_last_timerstamp(ival) = tic()
@@ -409,11 +409,11 @@ end function cast_time_char
 
 !< Profile report
    subroutine timer_profile_report(COMMENT, totaltime)
-      character(len=*),      intent(in) :: COMMENT
-      real(timer_int_kind),  intent(in) :: totaltime
-      real(timer_int_kind)              :: total_avg
+      character(len=*),     intent(in) :: COMMENT
+      real(timer_int_kind), intent(in) :: totaltime
+      real(timer_int_kind) :: total_avg
       real(timer_int_kind), allocatable :: avgtime_token(:)
-      integer                           :: ival
+      integer :: ival
 
       if (allocated(profile_matrix)) then
          total_avg = totaltime/REAL(num_profile_loops, timer_int_kind)
@@ -482,8 +482,8 @@ end function cast_time_char
    !< Complete the timing regime using a reference timestamp or the one
    !  in last_time_point
    real function toc_i4(tstart)
-      integer(kind=4), intent(inout), optional ::  tstart
-      integer(kind=4)                          ::  end_point
+      integer(kind=4), intent(inout), optional :: tstart
+      integer(kind=4) :: end_point
       if (.not.present(tstart))  tstart = INT(last_time_point, kind=4)
       call system_clock(count=end_point)
       toc_i4 = tdiff_i4(end_point, tstart)

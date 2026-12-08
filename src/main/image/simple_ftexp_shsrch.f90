@@ -42,11 +42,11 @@ contains
     !> Initialise  ftexp_shsrch
     subroutine ftexp_shsrch_new( self, ref, ptcl, trs, motion_correct_ftol, motion_correct_gtol, solver )
         use simple_opt_factory, only: opt_factory
-        class(ftexp_shsrch),        intent(inout)        :: self
-        class(ft_expanded),         target, intent(in)   :: ref, ptcl
-        real,                       intent(in)           :: trs
-        real,                       optional, intent(in) :: motion_correct_ftol, motion_correct_gtol
-        character(len=*),           optional, intent(in) :: solver !< testers only: 'lbfgsb' or 'lm'
+        class(ftexp_shsrch), intent(inout)        :: self
+        class(ft_expanded),  target, intent(in)   :: ref, ptcl
+        real,                intent(in)           :: trs
+        real,                optional, intent(in) :: motion_correct_ftol, motion_correct_gtol
+        character(len=*),    optional, intent(in) :: solver !< testers only: 'lbfgsb' or 'lm'
         type(opt_factory) :: ofac
         real              :: opt_lims(2,2)
         call self%kill()
@@ -86,9 +86,9 @@ contains
 
     !> Main search routine
     function ftexp_shsrch_minimize( self, prev_corr ) result( cxy )
-        class(ftexp_shsrch), intent(inout)             :: self
-        real,                optional,      intent(in) :: prev_corr
-        real :: cxy(3)
+        class(ftexp_shsrch), intent(inout)        :: self
+        real,                optional, intent(in) :: prev_corr
+        real    :: cxy(3)
         logical :: valid
         self%ospec%limits(1,1) = - self%maxHWshift
         self%ospec%limits(1,2) =   self%maxHWshift

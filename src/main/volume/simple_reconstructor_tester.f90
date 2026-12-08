@@ -53,12 +53,12 @@ contains
     subroutine test_plane_value_records()
         !$ use omp_lib, only: omp_get_max_threads, omp_set_num_threads
         class(reconstructor), allocatable :: op
-        type(oris)           :: os
+        type(oris) :: os
         complex, allocatable :: y(:,:,:), wref(:,:)
         real,    allocatable :: w(:), isig2(:), pv(:,:,:,:), aref(:,:), pv_ctf(:,:,:,:)
-        character(len=120)   :: msg
-        integer(int64)       :: nd, ndc(2)
-        integer              :: ibx, ictf, it, ib, nthr_prev, iplant
+        character(len=120) :: msg
+        integer(int64)     :: nd, ndc(2)
+        integer            :: ibx, ictf, it, ib, nthr_prev, iplant
         nthr_prev = 1
         !$ nthr_prev = omp_get_max_threads()
         allocate(op)
@@ -113,11 +113,11 @@ contains
     !! order, the planted controls (without the CTF only copies remain, which they do not change)
     subroutine base_plane_values( op, iptcl, y_plane, weighted, absT2, iplant )
         class(reconstructor), intent(in)  :: op
-        integer,                  intent(in)  :: iptcl
-        complex,                  intent(in)  :: y_plane(op%lims2(1,1):op%lims2(1,2), op%lims2(2,1):op%lims2(2,2))
-        complex,                  intent(out) :: weighted(op%lims2(1,1):op%lims2(1,2), op%lims2(2,1):op%lims2(2,2))
-        real,                     intent(out) :: absT2(op%lims2(1,1):op%lims2(1,2), op%lims2(2,1):op%lims2(2,2))
-        integer,                  intent(in)  :: iplant
+        integer,              intent(in)  :: iptcl
+        complex,              intent(in)  :: y_plane(op%lims2(1,1):op%lims2(1,2), op%lims2(2,1):op%lims2(2,2))
+        complex,              intent(out) :: weighted(op%lims2(1,1):op%lims2(1,2), op%lims2(2,1):op%lims2(2,2))
+        real,                 intent(out) :: absT2(op%lims2(1,1):op%lims2(1,2), op%lims2(2,1):op%lims2(2,2))
+        integer,              intent(in)  :: iplant
         type(ctf)     :: tfun
         type(ctfvars) :: ctfvals
         complex       :: tval
@@ -175,9 +175,9 @@ contains
     !> the words of one plane's records that differ from the reference values
     integer(int64) function record_diff( op, pv, weighted, absT2 ) result( nd )
         class(reconstructor), intent(in) :: op
-        real,                     intent(in) :: pv(3, op%lims2(2,1):op%lims2(2,2), op%lims2(1,1):op%lims2(1,2))
-        complex,                  intent(in) :: weighted(op%lims2(1,1):op%lims2(1,2), op%lims2(2,1):op%lims2(2,2))
-        real,                     intent(in) :: absT2(op%lims2(1,1):op%lims2(1,2), op%lims2(2,1):op%lims2(2,2))
+        real,                 intent(in) :: pv(3, op%lims2(2,1):op%lims2(2,2), op%lims2(1,1):op%lims2(1,2))
+        complex,              intent(in) :: weighted(op%lims2(1,1):op%lims2(1,2), op%lims2(2,1):op%lims2(2,2))
+        real,                 intent(in) :: absT2(op%lims2(1,1):op%lims2(1,2), op%lims2(2,1):op%lims2(2,2))
         integer :: h, k
         nd = 0_int64
         do h = op%lims2(1,1),op%lims2(1,2)
@@ -192,16 +192,16 @@ contains
     !> the walk's location (row_sample_loc) against plane_loc on the rows of a box-256 disk, for random,
     !! symmetry-copied and rounding-critical rotations. Planted control: the rotation's first row one spacing off differs
     subroutine test_row_sample_loc()
-        integer, parameter :: BX = 32, RDISK = 128
+        integer,              parameter   :: BX = 32, RDISK = 128
         class(reconstructor), allocatable :: op
-        type(oris)           :: os
-        type(sym)            :: se
+        type(oris) :: os
+        type(sym)  :: se
         complex, allocatable :: y(:,:,:)
         real,    allocatable :: w(:), isig2(:), rots(:,:,:)
-        character(len=200)   :: msg
-        real                 :: loc(3), ref(3), rctl(3,3)
-        integer(int64)       :: nsmp, nmiss, nctl
-        integer              :: i, g, h, k, kmax, nrot, ir
+        character(len=200) :: msg
+        real               :: loc(3), ref(3), rctl(3,3)
+        integer(int64)     :: nsmp, nmiss, nctl
+        integer            :: i, g, h, k, kmax, nrot, ir
         allocate(op)
         call se%new('d2')
         call make_particles(BX, .false., op, os, y, w, isig2)
@@ -252,15 +252,15 @@ contains
     subroutine test_walk_identity()
         !$ use omp_lib, only: omp_get_max_threads, omp_set_num_threads
         class(reconstructor), allocatable :: op
-        type(oris)           :: os
-        type(sym)            :: se
+        type(oris) :: os
+        type(sym)  :: se
         complex, allocatable :: y(:,:,:), bref(:,:,:)
         real,    allocatable :: w(:), isig2(:), dref(:,:,:)
         integer, allocatable :: bounds(:)
-        character(len=200)   :: msg
-        integer              :: ibx, ipg, ictf, it, idx, il, nthr_prev, n, lo, nr, ich, idxu, nru
-        integer              :: chunks(3)
-        logical              :: l_ctf
+        character(len=200) :: msg
+        integer            :: ibx, ipg, ictf, it, idx, il, nthr_prev, n, lo, nr, ich, idxu, nru
+        integer            :: chunks(3)
+        logical            :: l_ctf
         nthr_prev = 1
         !$ nthr_prev = omp_get_max_threads()
         allocate(op)
@@ -363,18 +363,18 @@ contains
     !! teams of one to four. Planted controls: the base's three-pass order and a range layer left out must differ
     subroutine test_complete_accumulation()
         !$ use omp_lib, only: omp_get_max_threads, omp_set_num_threads
-        integer,          parameter :: BX = 32
-        character(len=2), parameter :: PGRPS(3) = ['c1', 'c4', 'd2']
-        character(len=8), parameter :: KINDS(3) = ['rounding', 'grid    ', 'random  ']
+        integer,              parameter   :: BX       = 32
+        character(len=2),     parameter   :: PGRPS(3) = ['c1', 'c4', 'd2']
+        character(len=8),     parameter   :: KINDS(3) = ['rounding', 'grid    ', 'random  ']
         class(reconstructor), allocatable :: op
-        type(oris)           :: os
-        type(ori)            :: o
-        type(sym)            :: se
+        type(oris) :: os
+        type(ori)  :: o
+        type(sym)  :: se
         complex, allocatable :: y(:,:,:), bref(:,:,:), bctl(:,:,:)
         real,    allocatable :: w(:), isig2(:), dref(:,:,:), dctl(:,:,:)
-        character(len=200)   :: msg
-        real                 :: rot(3,3), e3
-        integer              :: i, ipg, ik, it, idx, n, lo, nthr_prev, nr
+        character(len=200) :: msg
+        real               :: rot(3,3), e3
+        integer            :: i, ipg, ik, it, idx, n, lo, nthr_prev, nr
         nthr_prev = 1
         !$ nthr_prev = omp_get_max_threads()
         allocate(op)
@@ -462,18 +462,18 @@ contains
     !! full-lattice accumulation. Controls: the low end's taps on the mate row dropped; the mate row dropped on reading
     subroutine test_half_edges()
         !$ use omp_lib, only: omp_get_max_threads, omp_set_num_threads
-        integer,          parameter :: BX = 32
-        character(len=2), parameter :: PGRPS(2) = ['c1', 'd2']
-        character(len=*), parameter :: PROVENANCE = 'reconstructor_tester'
+        integer,              parameter   :: BX         = 32
+        character(len=2),     parameter   :: PGRPS(2)   = ['c1', 'd2']
+        character(len=*),     parameter   :: PROVENANCE = 'reconstructor_tester'
         class(reconstructor), allocatable :: op, op2
-        type(oris)           :: os
-        type(sym)            :: se
-        type(string)         :: fname
+        type(oris)   :: os
+        type(sym)    :: se
+        type(string) :: fname
         complex, allocatable :: y(:,:,:), bref(:,:,:), bctl(:,:,:)
         real,    allocatable :: w(:), isig2(:), dref(:,:,:), dctl(:,:,:)
-        character(len=200)   :: msg
-        real                 :: rot(3,3), th, loc(3)
-        integer              :: i, g, h, k, i0(3), ipg, it, idx, n, lo, nthr_prev, ncls(4), cnt
+        character(len=200) :: msg
+        real               :: rot(3,3), th, loc(3)
+        integer            :: i, g, h, k, i0(3), ipg, it, idx, n, lo, nthr_prev, ncls(4), cnt
         nthr_prev = 1
         !$ nthr_prev = omp_get_max_threads()
         allocate(op)
@@ -573,14 +573,14 @@ contains
     !! accumulation in forward order (the comparison sees the order of the sums), and equal it in reverse order
     subroutine test_walk_planted_reverse()
         !$ use omp_lib, only: omp_get_max_threads, omp_set_num_threads
-        integer, parameter :: BX = 32
+        integer,              parameter   :: BX = 32
         class(reconstructor), allocatable :: ref, rev
-        type(oris)           :: os, osr
-        type(ori)            :: o
-        type(sym)            :: se
+        type(oris) :: os, osr
+        type(ori)  :: o
+        type(sym)  :: se
         complex, allocatable :: y(:,:,:), bref(:,:,:), brev(:,:,:)
         real,    allocatable :: w(:), isig2(:), dref(:,:,:), drev(:,:,:)
-        integer              :: i, n, lo, nthr_prev
+        integer :: i, n, lo, nthr_prev
         nthr_prev = 1
         !$ nthr_prev = omp_get_max_threads()
         allocate(ref, rev)
@@ -619,10 +619,10 @@ contains
     subroutine test_zeroed_accumulators()
         !$ use omp_lib, only: omp_get_max_threads, omp_set_num_threads
         class(reconstructor), allocatable :: op
-        type(oris)           :: os
+        type(oris) :: os
         complex, allocatable :: y(:,:,:)
         real,    allocatable :: w(:), isig2(:)
-        integer              :: it, nthr_prev
+        integer :: it, nthr_prev
         nthr_prev = 1
         !$ nthr_prev = omp_get_max_threads()
         allocate(op)
@@ -645,8 +645,8 @@ contains
     !> an operator that prepares, accumulates and writes its raw accumulators makes no work image; end_accum does
     subroutine test_no_work_image()
         class(reconstructor), allocatable :: op
-        type(oris)           :: os
-        type(string)         :: fname
+        type(oris)   :: os
+        type(string) :: fname
         complex, allocatable :: y(:,:,:)
         real,    allocatable :: w(:), isig2(:)
         allocate(op)
@@ -668,9 +668,9 @@ contains
 
     !> Two readers stream distinct halves concurrently, summing their parts in order on separate units.
     subroutine test_raw_half_reductions()
-        integer,          parameter :: BOX = 8, NPARTS = 2
-        character(len=*), parameter :: PROVENANCE = 'reconstructor_tester'
-        character(len=4), parameter :: HALVES(2) = ['even', 'odd ']
+        integer,              parameter   :: BOX = 8, NPARTS = 2
+        character(len=*),     parameter   :: PROVENANCE = 'reconstructor_tester'
+        character(len=4),     parameter   :: HALVES(2)  = ['even', 'odd ']
         class(reconstructor), allocatable :: source, even, odd
         type(string) :: fnames(NPARTS,2)
         complex      :: rhs
@@ -722,12 +722,12 @@ contains
     !! of the larger lattice word for word, and its mate, which the larger lattice does not read, on no row a reader
     !! takes. Planted control: that mate added to the larger lattice's mate row differs
     subroutine test_raw_nested_mate()
-        integer,          parameter :: BOX_SMALL = 16, BOX_LARGE = 32
-        character(len=*), parameter :: PROVENANCE = 'reconstructor_tester'
-        real,             parameter :: WEIGHT = 0.75
+        integer,              parameter   :: BOX_SMALL = 16, BOX_LARGE = 32
+        character(len=*),     parameter   :: PROVENANCE = 'reconstructor_tester'
+        real,                 parameter   :: WEIGHT     = 0.75
         class(reconstructor), allocatable :: small, large
-        complex, allocatable :: bs(:,:,:), be(:,:,:)
-        real,    allocatable :: ds(:,:,:), de(:,:,:), re(:,:,:), im(:,:,:)
+        complex,              allocatable :: bs(:,:,:), be(:,:,:)
+        real,                 allocatable :: ds(:,:,:), de(:,:,:), re(:,:,:), im(:,:,:)
         type(string) :: fname
         integer      :: ns, cnt, kl, kh, ml, mh
         allocate(small, large)
@@ -772,20 +772,20 @@ contains
     !! Planted control: the layers' sums added per block of contiguous layers (a static team of four) differ
     subroutine test_shell_statistics()
         !$ use omp_lib, only: omp_get_max_threads, omp_set_num_threads
-        integer,  parameter :: BX = 32, NBLK = 4
-        integer,  parameter :: KINDS(3) = [DSUM_SCALE, DSUM_PRIOR, DSUM_FLOOR]
+        integer,              parameter   :: BX = 32, NBLK = 4
+        integer,              parameter   :: KINDS(3) = [DSUM_SCALE, DSUM_PRIOR, DSUM_FLOOR]
         class(reconstructor), allocatable :: op
-        type(oris)            :: os
-        type(sym)             :: se
+        type(oris) :: os
+        type(sym)  :: se
         complex,  allocatable :: y(:,:,:), b0(:,:,:)
         real,     allocatable :: w(:), isig2(:), d0(:,:,:), fsc(:), prior1(:,:,:), precond1(:,:,:)
         real(dp), allocatable :: s1(:), st(:), sblk(:), sctl(:), lsum(:,:)
         integer,  allocatable :: c1(:), ct(:), lcnt(:,:)
-        character(len=200)    :: msg
-        real                  :: dsc1, rsd1
-        integer               :: it, ik, nsh(3), s, nthr_prev, ib, m, nlay, mlo
-        integer(int64)        :: nctl
-        logical               :: l_inv, l_same
+        character(len=200) :: msg
+        real               :: dsc1, rsd1
+        integer            :: it, ik, nsh(3), s, nthr_prev, ib, m, nlay, mlo
+        integer(int64)     :: nctl
+        logical            :: l_inv, l_same
         nthr_prev = 1
         !$ nthr_prev = omp_get_max_threads()
         allocate(op)
@@ -869,17 +869,17 @@ contains
     !> TW_NP particles at box bx, prepared on op: random orientations, shifts and defocus, one weight each (one of
     !! them zero), a noise spectrum, random planes on the operator's limits
     subroutine make_particles( bx, l_ctf, op, os, y, w, isig2 )
-        integer,                  intent(in)    :: bx
-        logical,                  intent(in)    :: l_ctf
-        class(reconstructor), intent(inout) :: op
-        type(oris),               intent(inout) :: os
-        complex, allocatable,     intent(out)   :: y(:,:,:)
-        real,    allocatable,     intent(out)   :: w(:), isig2(:)
-        type(ori)        :: o
-        type(ctfparams)  :: cp
+        integer,              intent(in)               :: bx
+        logical,              intent(in)               :: l_ctf
+        class(reconstructor), intent(inout)            :: op
+        type(oris),           intent(inout)            :: os
+        complex,              allocatable, intent(out) :: y(:,:,:)
+        real,                 allocatable, intent(out) :: w(:), isig2(:)
+        type(ori)       :: o
+        type(ctfparams) :: cp
         real, allocatable :: re(:,:), im(:,:)
-        real             :: r(6)
-        integer          :: i, s
+        real    :: r(6)
+        integer :: i, s
         call set_fixed_seed(TW_SEED + bx)
         call op%new(bx, TW_SMPD)
         allocate(y(op%lims2(1,1):op%lims2(1,2), op%lims2(2,1):op%lims2(2,2), TW_NP))
@@ -922,7 +922,7 @@ contains
     !! single precision gives one; columns of norm at most one keep every point on the lattice), or axis-aligned
     function rounding_rotation( op, i ) result( rot )
         class(reconstructor), intent(in) :: op
-        integer,                  intent(in) :: i
+        integer,              intent(in) :: i
         real    :: rot(3,3)
         integer :: h, lo
         lo  = op%wlims(1)
@@ -961,13 +961,13 @@ contains
     !! ascending, wrapping windows in place). Controls: l_base_order, the base's three passes (even slabs, odd slabs,
     !! wrapping windows); l_drop_low_mate, the lowest-h tap of each window starting at or below it at weight zero
     subroutine accumulate_fullrow( op, y, nb, ifrom, bfull, dfull, l_base_order, l_drop_low_mate )
-        class(reconstructor), intent(inout) :: op
-        complex,                  intent(in)    :: y(:,:,:)
-        integer,                  intent(in)    :: nb, ifrom
-        complex, allocatable,     intent(out)   :: bfull(:,:,:)
-        real,    allocatable,     intent(out)   :: dfull(:,:,:)
-        logical, optional,        intent(in)    :: l_base_order, l_drop_low_mate
-        real, allocatable :: pv(:,:,:)
+        class(reconstructor), intent(inout)            :: op
+        complex,              intent(in)               :: y(:,:,:)
+        integer,              intent(in)               :: nb, ifrom
+        complex,              allocatable, intent(out) :: bfull(:,:,:)
+        real,                 allocatable, intent(out) :: dfull(:,:,:)
+        logical,              optional, intent(in)     :: l_base_order, l_drop_low_mate
+        real,                 allocatable              :: pv(:,:,:)
         real    :: loc(3), w(op%wdim,op%wdim,op%wdim), rot(3,3)
         integer :: ib, i, g, ipass, npass, h, k, i0(3)
         logical :: l_base, l_drop, l_wrap
@@ -1033,13 +1033,13 @@ contains
     !! accumulators (l_gap: the second from b + 1, layer b left out); the words that differ from bref and dref
     integer(int64) function walk_gapped( op, y, idx, b, l_gap, bref, dref ) result( nd )
         class(reconstructor), intent(inout) :: op
-        complex,                  intent(in)    :: y(:,:,:)
-        integer,                  intent(in)    :: idx, b
-        logical,                  intent(in)    :: l_gap
-        complex,                  intent(in)    :: bref(op%lims3(1,1):,op%lims3(2,1):,op%lims3(3,1):)
-        real,                     intent(in)    :: dref(op%lims3(1,1):,op%lims3(2,1):,op%lims3(3,1):)
-        complex, allocatable :: bacc(:,:,:)
-        real,    allocatable :: dacc(:,:,:), pv(:,:,:,:)
+        complex,              intent(in)    :: y(:,:,:)
+        integer,              intent(in)    :: idx, b
+        logical,              intent(in)    :: l_gap
+        complex,              intent(in)    :: bref(op%lims3(1,1):,op%lims3(2,1):,op%lims3(3,1):)
+        real,                 intent(in)    :: dref(op%lims3(1,1):,op%lims3(2,1):,op%lims3(3,1):)
+        complex,              allocatable   :: bacc(:,:,:)
+        real,                 allocatable   :: dacc(:,:,:), pv(:,:,:,:)
         integer :: nb, b2
         nb = size(y,3)
         allocate(pv(3, op%lims2(2,1):op%lims2(2,2), op%lims2(1,1):op%lims2(1,2), nb))
@@ -1061,7 +1061,7 @@ contains
     !! outside the range's k-interval: an end range takes them from the rows' rim (walk_range)
     integer function rim_only_windows( op, idx, lo, hi ) result( n )
         class(reconstructor), intent(in) :: op
-        integer,                  intent(in) :: idx, lo, hi
+        integer,              intent(in) :: idx, lo, hi
         real    :: loc(3), rot(3,3)
         integer :: i, g, h, k, i0(3), klo, khi, d, j
         logical :: l_reach
@@ -1094,12 +1094,12 @@ contains
     !! the half accumulator keeps: hlims(1) to lims3(1,2) - 1 and the mate at lims3(1,1); l_artifact_rows leaves out
     !! the margin rows below h = 0, which a raw artifact does not carry
     integer(int64) function differing_words( op, b, d, l_artifact_rows ) result( nd )
-        class(reconstructor), intent(in) :: op
-        complex,                  intent(in) :: b(op%lims3(1,1):,op%lims3(2,1):,op%lims3(3,1):)
-        real,                     intent(in) :: d(op%lims3(1,1):,op%lims3(2,1):,op%lims3(3,1):)
-        logical, optional,        intent(in) :: l_artifact_rows
-        complex, allocatable :: bo(:,:,:)
-        real,    allocatable :: dd(:,:,:)
+        class(reconstructor), intent(in)           :: op
+        complex,              intent(in)           :: b(op%lims3(1,1):,op%lims3(2,1):,op%lims3(3,1):)
+        real,                 intent(in)           :: d(op%lims3(1,1):,op%lims3(2,1):,op%lims3(3,1):)
+        logical,              optional, intent(in) :: l_artifact_rows
+        complex,              allocatable          :: bo(:,:,:)
+        real,                 allocatable          :: dd(:,:,:)
         integer :: m, hl, hm, hn
         call op%get_raw_accum(bo, dd)
         hl = op%hlims(1)

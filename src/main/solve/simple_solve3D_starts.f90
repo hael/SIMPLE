@@ -70,9 +70,9 @@ contains
 
     !> copy every regular file of the run directory to stash k
     subroutine stash( self, k )
-        class(solve3D_starts), intent(in) :: self
-        integer,               intent(in) :: k
-        type(string), allocatable :: files(:)
+        class(solve3D_starts), intent(in)  :: self
+        integer,               intent(in)  :: k
+        type(string),          allocatable :: files(:)
         type(string) :: dir
         integer      :: i
         if( k < 0 .or. k > self%n ) THROW_HARD('stash index out of range; stash')
@@ -89,9 +89,9 @@ contains
     !> make the regular files of the run directory those of stash k: files the stash lacks are removed, files that
     !! differ are copied back
     subroutine restore( self, k )
-        class(solve3D_starts), intent(in) :: self
-        integer,               intent(in) :: k
-        type(string), allocatable :: files(:)
+        class(solve3D_starts), intent(in)  :: self
+        integer,               intent(in)  :: k
+        type(string),          allocatable :: files(:)
         type(string) :: dir, fname
         integer      :: i
         if( k < 0 .or. k > self%n ) THROW_HARD('stash index out of range; restore')
@@ -135,9 +135,9 @@ contains
         class(string),         intent(in)    :: snapshot
         real,                  intent(in)    :: smpd, lp, mskdiam
         type(dock_vols) :: docker
-        real    :: a, logsum(self%n), total
-        integer :: i, j
-        logical :: l_m
+        real            :: a, logsum(self%n), total
+        integer         :: i, j
+        logical         :: l_m
         do i = 1, self%n - 1
             do j = i + 1, self%n
                 call dock_pair(docker, stash_dir(i)//snapshot, stash_dir(j)//snapshot, smpd, lp, mskdiam, a, l_m)
@@ -203,9 +203,9 @@ contains
 
     !> mean FSC of two maps in one frame over the shells from STARTS_AGREE_HP to lp (A)
     real function band_agreement( fname1, fname2, lp, mskdiam ) result( a )
-        class(string), intent(in) :: fname1, fname2
-        real,          intent(in) :: lp, mskdiam
-        real, allocatable :: fsc(:), res(:)
+        class(string), intent(in)  :: fname1, fname2
+        real,          intent(in)  :: lp, mskdiam
+        real,          allocatable :: fsc(:), res(:)
         real    :: corr
         integer :: k, nk
         logical :: ok

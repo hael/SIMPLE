@@ -59,10 +59,10 @@ contains
     !! iref_from onwards, inside this object's range (a model loaded beside another one, as the
     !! pose-posterior diagnostic loads the real halves beside the matcher's references).
     module subroutine read_ref_pfts( self, fname, iseven, iref_from )
-        class(polarft_calc), intent(inout)          :: self
-        class(string),       intent(in)             :: fname
-        logical,             intent(in)             :: iseven
-        integer,             optional,   intent(in) :: iref_from
+        class(polarft_calc), intent(inout)        :: self
+        class(string),       intent(in)           :: fname
+        logical,             intent(in)           :: iseven
+        integer,             optional, intent(in) :: iref_from
         integer         :: funit, io_stat, ieo, ifrom, ito
         integer         :: header(4)
         integer(kind=8) :: payload_pos

@@ -82,7 +82,7 @@ module simple_ipc_tcp_socket_client
   !> Close an open socket (if any) and reset object fields.
   subroutine kill(self)
     class(ipc_tcp_socket_client), intent(inout) :: self
-    integer(kind=c_int)                         :: rc
+    integer(kind=c_int) :: rc
     if( self%fd >= 0 ) then
       rc = c_close(self%fd)
       if( rc /= 0 ) write(logfhandle,'(A,I0)') '>>> IPC_TCP_SOCKET_CLIENT: c_close failed in kill(), rc=', rc
@@ -98,16 +98,16 @@ module simple_ipc_tcp_socket_client
   !> per-socket send/receive timeouts are always set on new connections.
   !> self%fd remains -1 if every IP is unreachable.
   subroutine connect( self )
-    class(ipc_tcp_socket_client), intent(inout) :: self
-    type(tcp_sockaddr_in),               target :: addr
-    character(kind=c_char, len=65),      target :: ip_cstr
-    integer(kind=c_int),                 target :: optval
-    type(c_timeval),                     target :: tv
-    integer(kind=c_socklen_t)                   :: addrlen, tv_sz
-    integer(kind=c_int)                         :: fd, rc
-    character(len=512)                          :: iplist
-    character(len=64)                           :: token
-    integer                                     :: i, tok_start, iplen, tok_len, tlen
+    class(ipc_tcp_socket_client),   intent(inout) :: self
+    type(tcp_sockaddr_in),          target        :: addr
+    character(kind=c_char, len=65), target        :: ip_cstr
+    integer(kind=c_int),            target        :: optval
+    type(c_timeval),                target        :: tv
+    integer(kind=c_socklen_t) :: addrlen, tv_sz
+    integer(kind=c_int)       :: fd, rc
+    character(len=512)        :: iplist
+    character(len=64)         :: token
+    integer                   :: i, tok_start, iplen, tok_len, tlen
     if( self%port < 0 )                        return
     if( .not. self%server_ips%is_allocated() ) return
     ! reuse the existing connection if it is still open and healthy
@@ -241,14 +241,14 @@ module simple_ipc_tcp_socket_client
   ! end subroutine send_recv_msg
 
   subroutine send_recv_msg( self, snd_buffer, rcv_buffer, sent, nread )
-    class(ipc_tcp_socket_client),          intent(inout)                   :: self
-    character(kind=c_char),                target, intent(inout)           :: rcv_buffer(TCP_MAX_MSG)
-    character(len=:),                      allocatable, target, intent(in) :: snd_buffer
-    logical,                               intent(out)                     :: sent
-    integer,                               intent(out)                     :: nread
-    integer(kind=c_int)                                  :: rc
-    integer(kind=c_size_t)                               :: nr
-    integer                                              :: itry
+    class(ipc_tcp_socket_client), intent(inout)                   :: self
+    character(kind=c_char),       target, intent(inout)           :: rcv_buffer(TCP_MAX_MSG)
+    character(len=:),             allocatable, target, intent(in) :: snd_buffer
+    logical,                      intent(out)                     :: sent
+    integer,                      intent(out)                     :: nread
+    integer(kind=c_int)    :: rc
+    integer(kind=c_size_t) :: nr
+    integer                :: itry
     sent  = .false.
     nread = 0
     do itry = 1, TCP_MAX_RETRIES

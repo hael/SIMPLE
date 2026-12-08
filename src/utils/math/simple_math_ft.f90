@@ -35,7 +35,7 @@ contains
         integer, parameter   :: NSHELLS = 3
         real,    allocatable :: res(:), sqdiff(:)
         logical, allocatable :: mask(:)
-        integer              :: loc(NSHELLS), n, i, iband
+        integer :: loc(NSHELLS), n, i, iband
         res = get_resarr( box, smpd )
         n   = size(res)
         allocate(mask(n), source=.true.)
@@ -232,7 +232,7 @@ contains
     end function fplane_get_ctfsq
 
     function get_find_at_res( res, crit_res ) result( find )
-        real,    intent(in) :: res(:), crit_res
+        real, intent(in) :: res(:), crit_res
         integer :: n, h, find
         n = size(res)
         find = n - 1
@@ -272,10 +272,10 @@ contains
 
     !>  \brief get array of resolution steps
     function get_resarr( box, smpd ) result( res )
-        integer, intent(in) :: box
-        real,    intent(in) :: smpd
-        real, allocatable   :: res(:)
-        integer             :: n, k
+        integer, intent(in)  :: box
+        real,    intent(in)  :: smpd
+        real,    allocatable :: res(:)
+        integer :: n, k
         n = fdim(box) - 1
         allocate( res(n) )
         do k=1,n
@@ -285,8 +285,8 @@ contains
 
     !>   is for calculating complex arg/abs/modulus, from numerical recipes
     pure elemental function mycabs( a ) result( myabs )
-        complex, intent(in) :: a      !< complx component
-        real                :: myabs, x, y, frac
+        complex, intent(in) :: a !< complx component
+        real :: myabs, x, y, frac
         x = abs(real(a))
         y = abs(aimag(a))
         if( is_zero(x) ) then
@@ -325,8 +325,8 @@ contains
     !>   get the resolution in angstrom, given angle and diameter
     !! \param ang,diam angular resolution (degrees) and diameter (\f$\si{\angstrom}\f$)
     pure function resang( ang, diam ) result( res )
-        real, intent(in)  :: ang, diam
-        real :: res                      !< spatial resolution (\f$\si{\per\angstrom}\f$)
+        real, intent(in) :: ang, diam
+        real :: res !< spatial resolution (\f$\si{\per\angstrom}\f$)
         res = (ang/360.)*(pi*diam)
     end function resang
 

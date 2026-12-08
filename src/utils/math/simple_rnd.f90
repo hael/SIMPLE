@@ -128,9 +128,9 @@ contains
     subroutine seed_rnd
         use iso_fortran_env, only: int64
         integer, allocatable :: seed(:)
-        integer              :: i, n, istat, dt(8), pid, icall
-        integer(int64)       :: t, base
-        integer, parameter   :: un=703
+        integer        :: i, n, istat, dt(8), pid, icall
+        integer(int64) :: t, base
+        integer, parameter :: un = 703
         if( simple_seed_base(base) )then
             run_seed_cache    = base
             l_run_seed_cached = .true.
@@ -174,7 +174,7 @@ contains
     contains
 
         function lcg(s) result(res)
-            integer                       :: res
+            integer :: res
             integer(int64), intent(inout) :: s
             if (s == 0) then
                 s = 104729
@@ -200,8 +200,8 @@ contains
     !> as seed_rnd_fixed_i4, for a 64-bit base (SIMPLE_SEED and the generator take one)
     subroutine seed_rnd_fixed_i8( base, propagate )
         use iso_fortran_env, only: int64
-        integer(int64),    intent(in)           :: base
-        logical,           optional, intent(in) :: propagate
+        integer(int64), intent(in)           :: base
+        logical,        optional, intent(in) :: propagate
         if( present(propagate) )then
             if( propagate ) call put_simple_seed(base)
         endif
@@ -213,14 +213,14 @@ contains
         use, intrinsic :: iso_c_binding, only: c_char, c_int, c_null_char
         use iso_fortran_env, only: int64
         integer(int64), intent(in) :: seed
-        character(len=32)   :: seed_string
-        integer(c_int)      :: status
+        character(len=32) :: seed_string
+        integer(c_int)    :: status
         interface
             function c_setenv( name, value, overwrite ) bind(C, name='setenv') result(ierr)
                 import :: c_char, c_int
                 character(kind=c_char), intent(in)        :: name(*), value(*)
                 integer(c_int),         intent(in), value :: overwrite
-                integer(c_int)                      :: ierr
+                integer(c_int) :: ierr
             end function c_setenv
         end interface
         write(seed_string,'(i0)') seed
@@ -233,8 +233,8 @@ contains
     !> the intrinsic generator's state and the reseed count: a routine that must build a parameters object
     !! (which reseeds) puts them back, so its caller's stream is as if it had not
     subroutine get_rnd_state( seed, ncalls )
-        integer,              allocatable, intent(out) :: seed(:)
-        integer,              intent(out)              :: ncalls
+        integer, allocatable, intent(out) :: seed(:)
+        integer, intent(out)              :: ncalls
         integer :: n
         call random_seed(size=n)
         allocate(seed(n))
@@ -251,9 +251,9 @@ contains
 
     subroutine put_fixed_seed( base )
         use iso_fortran_env, only: int64
-        integer(int64), intent(in) :: base
-        integer, allocatable :: seed(:)
-        integer              :: i, n
+        integer(int64), intent(in)  :: base
+        integer,        allocatable :: seed(:)
+        integer :: i, n
         call random_seed(size=n)
         allocate(seed(n))
         do i = 1, n
@@ -306,8 +306,8 @@ contains
     !>  \brief  returns a random array [-1,1]
     !! \param n dimension of required rand array
     function randn_1d( n ) result( a )
-        integer, intent(in) :: n
-        real, allocatable   :: a(:)
+        integer, intent(in)  :: n
+        real,    allocatable :: a(:)
         allocate( a(n) )
         call random_number(a)
         a = a * 2. - 1.
@@ -316,8 +316,8 @@ contains
     !>  \brief  returns a random matrix [-1,1]
     !! \param n1,n2 dimensions of required rand array
     function randn_2d( n1, n2 ) result( a )
-        integer, intent(in) :: n1, n2
-        real, allocatable   :: a(:,:)
+        integer, intent(in)  :: n1, n2
+        real,    allocatable :: a(:,:)
         allocate( a(n1,n2) )
         call random_number(a)
         a = a * 2. - 1.
@@ -391,8 +391,8 @@ contains
         real, intent(in) :: mean
         ! the smallest normal single (tiny(1.0); simple_defs' TINY shadows the intrinsic here)
         real, parameter :: FLT_MIN = scale(1.0, minexponent(1.0) - 1)
-        real            :: a, b, inv_alpha, kreal, log_mean, product, sqrt_mean, u, us, v, vr
-        integer         :: k
+        real    :: a, b, inv_alpha, kreal, log_mean, product, sqrt_mean, u, us, v, vr
+        integer :: k
         if( mean <= 0.0 )then
             poisson_rnd = 0
         else if( mean < 30.0 )then
@@ -431,11 +431,11 @@ contains
     !!          distribution in pvec
     function multinomal( pvec ) result( which )
         use simple_math, only: hpsort
-        real,     intent(in) :: pvec(:) !< probabilities
+        real,    intent(in)  :: pvec(:) !< probabilities
         real,    allocatable :: pvec_sorted(:)
         integer, allocatable :: inds(:)
-        integer              :: i, n, which
-        real                 :: rnd, bound
+        integer :: i, n, which
+        real    :: rnd, bound
         n = size(pvec)
         allocate(pvec_sorted(n), source=pvec)
         inds = (/(i,i=1,n)/)
@@ -452,12 +452,12 @@ contains
     ! using the multinomal sampling idea to be more greedy towards the best probabilistic candidates
     function greedy_sampling_alloc( pvec, nsmpl_ub, nsmpl_lb ) result( which )
         use simple_math, only: hpsort
-        real,              intent(in)           :: pvec(:) !< probabilities
-        integer,           intent(in)           :: nsmpl_ub
-        integer,           optional, intent(in) :: nsmpl_lb
-        real,    allocatable :: pvec_sorted(:)
-        integer, allocatable :: sorted_inds(:)
-        integer              :: which, n
+        real,    intent(in)           :: pvec(:) !< probabilities
+        integer, intent(in)           :: nsmpl_ub
+        integer, optional, intent(in) :: nsmpl_lb
+        real,    allocatable          :: pvec_sorted(:)
+        integer, allocatable          :: sorted_inds(:)
+        integer :: which, n
         n = size(pvec)
         allocate(pvec_sorted(n),sorted_inds(n))
         which = greedy_sampling_prealloc(pvec, pvec_sorted, sorted_inds, nsmpl_ub, nsmpl_lb)
@@ -465,11 +465,11 @@ contains
 
     function greedy_sampling_prealloc( pvec, pvec_sorted, sorted_inds, nsmpl_ub, nsmpl_lb_in ) result( which )
         use simple_math, only: hpsort
-        real,              intent(in)           :: pvec(:)        !< probabilities
-        real,              intent(inout)        :: pvec_sorted(:) !< sorted probabilities
-        integer,           intent(inout)        :: sorted_inds(:)
-        integer,           intent(in)           :: nsmpl_ub
-        integer,           optional, intent(in) :: nsmpl_lb_in
+        real,    intent(in)           :: pvec(:)        !< probabilities
+        real,    intent(inout)        :: pvec_sorted(:) !< sorted probabilities
+        integer, intent(inout)        :: sorted_inds(:)
+        integer, intent(in)           :: nsmpl_ub
+        integer, optional, intent(in) :: nsmpl_lb_in
         integer :: which, i, nsmpl_lb
         real    :: sum_pvec, rnd
         nsmpl_lb = 1
@@ -517,7 +517,7 @@ contains
     !!          and _stdev_ values are 0 and 1, respectively
     function gasdev_mean_sdev( mean, stdev ) result( harvest )
         real, intent(in) :: mean, stdev
-        real             :: harvest
+        real :: harvest
         harvest = stdev * gasdev( ) + mean
     end function gasdev_mean_sdev
 
@@ -525,11 +525,11 @@ contains
     !!          given mean and stdev (from NR). Added acceptance-rejection
     !!          according to limits (for constrained CE optimization)
     function gasdev_bounded( mean, stdev, limits ) result( harvest )
-        real, intent(in)   :: mean, stdev
-        real, intent(in)   :: limits(2)
-        real               :: harvest
-        integer, parameter :: maxits=500
-        integer            :: cnt
+        real, intent(in) :: mean, stdev
+        real, intent(in) :: limits(2)
+        real :: harvest
+        integer, parameter :: maxits = 500
+        integer :: cnt
         harvest = limits(2) + 99.
         cnt = 0
         do while( harvest < limits(1) .or. harvest > limits(2) )
@@ -545,8 +545,8 @@ contains
     !>  \brief  generate a uniformly distributed random integer [_1_,_NP_]
     function irnd_uni( NP ) result( irnd )
         integer, intent(in) :: NP
-        integer             :: irnd
-        real(dp)            :: harvest
+        integer  :: irnd
+        real(dp) :: harvest
         irnd = 1
         if( NP <= 0 )then
             write(logfhandle,*) 'Uniform random integer requires a positive upper bound!'
@@ -564,7 +564,7 @@ contains
     !>  \brief  generate a pair of disjoint uniformly distributed random integers [_1_,_NP_]
     function irnd_uni_pair( NP ) result( rp )
         integer, intent(in) :: NP
-        integer             :: rp(2)
+        integer :: rp(2)
         rp(1) = irnd_uni( NP )
         rp(2) = irnd_uni( NP )
         do while( rp(1) == rp(2) )
@@ -576,8 +576,8 @@ contains
     function irnd_gasdev( mean, stdev, NP )result( irnd )
         real,    intent(in) :: mean, stdev
         integer, intent(in) :: NP
-        integer             :: irnd
-        real                :: limits(2)
+        integer :: irnd
+        real    :: limits(2)
         irnd = 1
         if( NP == 0 )then
             write(logfhandle,*) 'Gaussian random integer must be generated from a non-empty (.ne. 0) set!'
@@ -638,8 +638,8 @@ contains
     function rnd_inds( num ) result(array)
         integer, intent(in)  :: num
         integer, allocatable :: array(:)
-        integer              :: i, j, k, m, n, temp
-        real                 :: u
+        integer :: i, j, k, m, n, temp
+        real    :: u
         array = [(i,i=1,num)]
         n     = 1
         m     = num
@@ -666,8 +666,8 @@ contains
     function mnorm_smp( cov, m, means ) result( x )
         integer, intent(in) :: m
         real,    intent(in) :: cov(m,m), means(m)
-        integer             :: info, i
-        real                :: r(m,m), x(m), xtmp(1,m)
+        integer :: info, i
+        real    :: r(m,m), x(m), xtmp(1,m)
         ! Compute the upper triangular Cholesky factor R of the variance-covariance matrix.
         r = cov
         call r8po_fa ( m, r, info )
@@ -882,7 +882,7 @@ contains
             function c_unsetenv( name ) bind(C, name='unsetenv') result(ierr)
                 import :: c_char, c_int
                 character(kind=c_char), intent(in) :: name(*)
-                integer(c_int)                     :: ierr
+                integer(c_int) :: ierr
             end function c_unsetenv
         end interface
         status = c_unsetenv('SIMPLE_SEED'//c_null_char)
@@ -906,9 +906,9 @@ contains
 
     !> the key of one draw within a scope
     pure function rnd_draw_key( scope, particle, family, reference, ordinal ) result( key )
-        type(rnd_key),     intent(in)           :: scope
-        integer,           intent(in)           :: particle, family
-        integer,           optional, intent(in) :: reference, ordinal
+        type(rnd_key), intent(in)           :: scope
+        integer,       intent(in)           :: particle, family
+        integer,       optional, intent(in) :: reference, ordinal
         type(rnd_key) :: key
         key           = scope
         key%particle  = particle

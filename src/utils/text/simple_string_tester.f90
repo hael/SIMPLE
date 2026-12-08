@@ -119,7 +119,7 @@ contains
     !---------------- to_char overloads ----------------
 
     subroutine test_to_char()
-        type(string)              :: s
+        type(string) :: s
         character(:), allocatable :: sub
         write(*,'(A)') 'test_to_char'
         s = string('abcdef  ')
@@ -338,8 +338,8 @@ contains
     end subroutine test_readline_writeline
 
     subroutine test_readline_multiple_lines()
-        type(string)              :: s_in, s_out
-        integer                   :: unit, ios, i
+        type(string) :: s_in, s_out
+        integer      :: unit, ios, i
         character(:), allocatable :: line
         write(*,'(A)') 'test_readline_multiple_lines'
         open(newunit=unit, status='scratch', action='readwrite', iostat=ios)
@@ -377,8 +377,8 @@ contains
     end subroutine test_readline_multiple_lines
 
     subroutine test_readline_empty_line()
-        type(string)              :: s_in, s_out
-        integer                   :: unit, ios
+        type(string) :: s_in, s_out
+        integer      :: unit, ios
         character(:), allocatable :: line
         write(*,'(A)') 'test_readline_empty_line'
         open(newunit=unit, status='scratch', action='readwrite', iostat=ios)
@@ -413,8 +413,8 @@ contains
     end subroutine test_readline_empty_line
 
     subroutine test_readline_long_line()
-        type(string)              :: s_in, s_out
-        integer                   :: unit, ios, i, long_len
+        type(string) :: s_in, s_out
+        integer      :: unit, ios, i, long_len
         character(:), allocatable :: expected, actual
         write(*,'(A)') 'test_readline_long_line'
         ! pick a length safely below XLONGSTRLEN
@@ -439,8 +439,8 @@ contains
     end subroutine test_readline_long_line
 
     subroutine test_readline_eof_behavior()
-        type(string)              :: s_in, s_out
-        integer                   :: unit, ios
+        type(string) :: s_in, s_out
+        integer      :: unit, ios
         character(:), allocatable :: line
         write(*,'(A)') 'test_readline_eof_behavior'
         open(newunit=unit, status='scratch', action='readwrite', iostat=ios)

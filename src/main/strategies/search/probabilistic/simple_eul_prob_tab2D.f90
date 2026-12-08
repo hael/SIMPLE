@@ -117,10 +117,10 @@ contains
     ! CONSTRUCTORS
 
     subroutine new_common( self, params, build, pinds )
-        class(eul_prob_tab2D),     intent(inout)      :: self
-        class(parameters),         target, intent(in) :: params
-        class(builder),            target, intent(in) :: build
-        integer,                   intent(in)         :: pinds(:)
+        class(eul_prob_tab2D), intent(inout)      :: self
+        class(parameters),     target, intent(in) :: params
+        class(builder),        target, intent(in) :: build
+        integer,               intent(in)         :: pinds(:)
         integer :: nactive
         call self%kill
         self%p_ptr     => params
@@ -152,7 +152,7 @@ contains
         !! and the table runs without it
         subroutine open_class_candidates
             character(len=:), allocatable :: msg
-            integer                       :: status
+            integer :: status
             if( .not. associated(build%spproj_field) ) return   ! no particle field to tie the artifact to
             allocate(self%cands)
             call self%cands%new(build%spproj, build%spproj_field, params%ncls, status, msg)
@@ -191,10 +191,10 @@ contains
     !> the pipeline's table of a part (the shared-memory matcher): the assignment map and the thread buffers the fills
     !! keep for the batch's own selection (assign_batch)
     subroutine new_pipeline( self, params, build, pinds )
-        class(eul_prob_tab2D),     intent(inout)      :: self
-        class(parameters),         target, intent(in) :: params
-        class(builder),            target, intent(in) :: build
-        integer,                   intent(in)         :: pinds(:)
+        class(eul_prob_tab2D), intent(inout)      :: self
+        class(parameters),     target, intent(in) :: params
+        class(builder),        target, intent(in) :: build
+        integer,               intent(in)         :: pinds(:)
         call self%new_common(params,build,pinds)
         allocate(self%assgn_map(self%nptcls))
         allocate(self%candidate_buffers(nthr_glob))
@@ -221,31 +221,31 @@ contains
     end subroutine set_iteration_model
 
     subroutine fill_tab_range( self, i_first, i_last )
-        class(eul_prob_tab2D), intent(inout) :: self
-        integer,               intent(in)    :: i_first, i_last
-        type(pftc_shsrch_grad), target      :: grad_shsrch_obj(nthr_glob)  !< shift search object, L-BFGS with gradient
-        type(pftc_shsrch_grad), target      :: grad_shsrch_disk(nthr_glob) !< the disk's (shift_sigma > 0): its limits bound the refinement box
-        type(pftc_shsrch_grad), pointer     :: gso => null()
-        type(ori)                           :: o_prev
-        integer                             :: i, icls, iptcl, ithr, irot, irot0, icls_prev, iref_n, nactive, nhood_sz_loc, npool, imap
-        integer,                allocatable :: pool(:)
-        integer                             :: i_from, i_to
-        integer                             :: active_cls(self%nclasses)
-        integer                             :: loc(1)
-        real                                :: lims(2,2), lims_init(2,2), cxy(3), cxy_prob(3), xy0(2)
-        real                                :: cls_dists(self%nclasses), cls_dists_work(self%nclasses)
-        real                                :: cls_dmins(self%nclasses)  !< each class's least loss over the rotations
-        real                                :: inpl_dist, sigma2_prior, step_map(NSHIFTMAPS), shsig_loc
-        logical                             :: class_active(self%nclasses)
-        real(dp)                            :: ts_seed(nthr_glob), ts_score(nthr_glob), ts_refine(nthr_glob), t_region, t0
-        integer(int64)                      :: nscored(nthr_glob), nbank(nthr_glob), nrefined(nthr_glob), ndisk(nthr_glob), nscreens(nthr_glob)
-        complex(sp),            allocatable :: seed_bank(:,:,:)            !< per thread: the seed-shifted particle memo
-        real(dp)                            :: prior_w, prior_w_map, temp_i, temp_s
-        real                                :: loss_cell, scr_xy(2,self%nclasses), scr_sdev(self%nclasses), width_best(self%nclasses)
-        integer                             :: irho, ialpha, kscreen, scr_irot(self%nclasses)
-        logical                             :: l_bank, l_map, l_disk, l_cont_refined
-        integer,                allocatable :: marg_icls(:)                !< the students' teacher: the classes in order
-        real,                   allocatable :: marg_shifts(:,:,:)          !< per thread: the shift each entry was last scored at
+        class(eul_prob_tab2D),  intent(inout) :: self
+        integer,                intent(in)    :: i_first, i_last
+        type(pftc_shsrch_grad), target        :: grad_shsrch_obj(nthr_glob)  !< shift search object, L-BFGS with gradient
+        type(pftc_shsrch_grad), target        :: grad_shsrch_disk(nthr_glob) !< the disk's (shift_sigma > 0): its limits bound the refinement box
+        type(pftc_shsrch_grad), pointer       :: gso => null()
+        type(ori) :: o_prev
+        integer   :: i, icls, iptcl, ithr, irot, irot0, icls_prev, iref_n, nactive, nhood_sz_loc, npool, imap
+        integer, allocatable :: pool(:)
+        integer        :: i_from, i_to
+        integer        :: active_cls(self%nclasses)
+        integer        :: loc(1)
+        real           :: lims(2,2), lims_init(2,2), cxy(3), cxy_prob(3), xy0(2)
+        real           :: cls_dists(self%nclasses), cls_dists_work(self%nclasses)
+        real           :: cls_dmins(self%nclasses) !< each class's least loss over the rotations
+        real           :: inpl_dist, sigma2_prior, step_map(NSHIFTMAPS), shsig_loc
+        logical        :: class_active(self%nclasses)
+        real(dp)       :: ts_seed(nthr_glob), ts_score(nthr_glob), ts_refine(nthr_glob), t_region, t0
+        integer(int64) :: nscored(nthr_glob), nbank(nthr_glob), nrefined(nthr_glob), ndisk(nthr_glob), nscreens(nthr_glob)
+        complex(sp), allocatable :: seed_bank(:,:,:) !< per thread: the seed-shifted particle memo
+        real(dp) :: prior_w, prior_w_map, temp_i, temp_s
+        real     :: loss_cell, scr_xy(2,self%nclasses), scr_sdev(self%nclasses), width_best(self%nclasses)
+        integer  :: irho, ialpha, kscreen, scr_irot(self%nclasses)
+        logical  :: l_bank, l_map, l_disk, l_cont_refined
+        integer, allocatable :: marg_icls(:)       !< the students' teacher: the classes in order
+        real,    allocatable :: marg_shifts(:,:,:) !< per thread: the shift each entry was last scored at
         if( self%l_sparse_snhc )then
             call self%fill_tab_prob_neigh_range(i_first, i_last)
             return
@@ -497,21 +497,21 @@ contains
     end subroutine fill_tab_range
 
     subroutine fill_tab_prob_neigh_range( self, i_first, i_last )
-        class(eul_prob_tab2D), intent(inout) :: self
-        integer,               intent(in)    :: i_first, i_last
-        type(pftc_shsrch_grad), target      :: grad_shsrch_obj(nthr_glob)
-        type(pftc_shsrch_grad), target      :: grad_shsrch_disk(nthr_glob) !< the disk's (shift_sigma > 0)
-        type(eval2D_sparse_ws)              :: eval_work
-        integer                             :: ithr, i, iptcl, nrefs_bound, smpl_ncls, nrots
-        integer                             :: i_from, i_to
-        real                                :: lims(2,2), lims_init(2,2), neigh_frac, cxy(3), sigma2_prior
-        real(dp)                            :: ts_seed(nthr_glob), ts_score(nthr_glob), ts_refine(nthr_glob), t_region
-        integer(int64)                      :: nscored(nthr_glob), nbank(nthr_glob), nrefined(nthr_glob), ndisk(nthr_glob), nscreens(nthr_glob)
-        complex(sp),            allocatable :: seed_bank(:,:,:)            !< per thread: the seed-shifted particle memo
-        logical                             :: l_bank(nthr_glob), l_map
-        real(dp)                            :: prior_w
-        real                                :: step_map(NSHIFTMAPS)
-        integer                             :: kscreen
+        class(eul_prob_tab2D),  intent(inout) :: self
+        integer,                intent(in)    :: i_first, i_last
+        type(pftc_shsrch_grad), target        :: grad_shsrch_obj(nthr_glob)
+        type(pftc_shsrch_grad), target        :: grad_shsrch_disk(nthr_glob) !< the disk's (shift_sigma > 0)
+        type(eval2D_sparse_ws) :: eval_work
+        integer                :: ithr, i, iptcl, nrefs_bound, smpl_ncls, nrots
+        integer                :: i_from, i_to
+        real                   :: lims(2,2), lims_init(2,2), neigh_frac, cxy(3), sigma2_prior
+        real(dp)               :: ts_seed(nthr_glob), ts_score(nthr_glob), ts_refine(nthr_glob), t_region
+        integer(int64)         :: nscored(nthr_glob), nbank(nthr_glob), nrefined(nthr_glob), ndisk(nthr_glob), nscreens(nthr_glob)
+        complex(sp), allocatable :: seed_bank(:,:,:) !< per thread: the seed-shifted particle memo
+        logical  :: l_bank(nthr_glob), l_map
+        real(dp) :: prior_w
+        real     :: step_map(NSHIFTMAPS)
+        integer  :: kscreen
         i_from = max(1, i_first)
         i_to   = min(self%nptcls, i_last)
         if( i_to < i_from ) return
@@ -680,10 +680,10 @@ contains
 
         !> one class scored at the seed, its row's least loss over the rotations in dmin_loc
         subroutine score_class(icls_loc, ithr_loc, iptcl_loc, sh_loc, dist_loc, irot_loc, dmin_loc)
-            integer,  intent(in)  :: icls_loc, ithr_loc, iptcl_loc
-            real,     intent(in)  :: sh_loc(2)
-            real,     intent(out) :: dist_loc, dmin_loc
-            integer,  intent(out) :: irot_loc
+            integer, intent(in)  :: icls_loc, ithr_loc, iptcl_loc
+            real,    intent(in)  :: sh_loc(2)
+            real,    intent(out) :: dist_loc, dmin_loc
+            integer, intent(out) :: irot_loc
             call score_seeded_class(self, icls_loc, iptcl_loc, sh_loc, seed_bank(:,:,ithr_loc), l_bank(ithr_loc),&
                 &dist_loc, irot_loc, dmin_loc)
             if( irot_loc < 1 .or. irot_loc > nrots ) irot_loc = 1
@@ -694,17 +694,17 @@ contains
         !! window map at the best classes; for a particle on the disk, the screen of the classes holding
         !! SCREEN_QUANTILE of its posterior at the origin with the disk map under the prior, the best of the screen refined
         subroutine refine_best_classes(i_loc, ithr_loc, iptcl_loc, sh_loc, neval_loc, l_with_shift, l_disk_loc, l_prior_loc)
-            integer,  intent(in) :: i_loc, ithr_loc, iptcl_loc, neval_loc
-            real,     intent(in) :: sh_loc(2)
-            logical,  intent(in) :: l_with_shift, l_disk_loc, l_prior_loc
-            type(pftc_shsrch_grad), pointer :: gso
-            integer                         :: nrefine_loc, j_loc, eval_slot_loc, icls_loc, irot_loc, irho_loc, ialpha_loc, imap_loc, npool_loc
-            integer                         :: pool_loc(neval_loc), scr_irot_loc(self%nclasses), slot_of_loc(self%nclasses), loc_loc(1)
-            real                            :: cxy_prob_loc(3), xy0_loc(2), loss_cell_loc, dist_loc, sdev_loc, dists_sorted_loc(neval_loc)
-            real                            :: scr_xy_loc(2,self%nclasses), scr_loss_loc(self%nclasses), scr_sdev_loc(self%nclasses)
-            real                            :: width_best_loc(max(1,smpl_ncls))
-            real(dp)                        :: temp_s_loc, temp_i_loc, prior_w_loc
-            logical                         :: l_cont_refined_loc
+            integer,                intent(in) :: i_loc, ithr_loc, iptcl_loc, neval_loc
+            real,                   intent(in) :: sh_loc(2)
+            logical,                intent(in) :: l_with_shift, l_disk_loc, l_prior_loc
+            type(pftc_shsrch_grad), pointer    :: gso
+            integer  :: nrefine_loc, j_loc, eval_slot_loc, icls_loc, irot_loc, irho_loc, ialpha_loc, imap_loc, npool_loc
+            integer  :: pool_loc(neval_loc), scr_irot_loc(self%nclasses), slot_of_loc(self%nclasses), loc_loc(1)
+            real     :: cxy_prob_loc(3), xy0_loc(2), loss_cell_loc, dist_loc, sdev_loc, dists_sorted_loc(neval_loc)
+            real     :: scr_xy_loc(2,self%nclasses), scr_loss_loc(self%nclasses), scr_sdev_loc(self%nclasses)
+            real     :: width_best_loc(max(1,smpl_ncls))
+            real(dp) :: temp_s_loc, temp_i_loc, prior_w_loc
+            logical  :: l_cont_refined_loc
             if( .not. l_with_shift ) return
             if( neval_loc < 1 ) return
             gso => grad_shsrch_obj(ithr_loc)
@@ -853,8 +853,8 @@ contains
     !> the per-thread memo of the particle shifted by its particle-frame seed, which every class of the particle is
     !! scored against (a seed below SHERRSQ scores against the plain particle memo)
     subroutine alloc_seed_bank2D( self, seed_bank )
-        class(eul_prob_tab2D),    intent(in)                 :: self
-        complex(sp),              allocatable, intent(inout) :: seed_bank(:,:,:)
+        class(eul_prob_tab2D), intent(in)                 :: self
+        complex(sp),           allocatable, intent(inout) :: seed_bank(:,:,:)
         integer :: kfromto(2)
         kfromto = self%b_ptr%pftc%get_kfromto()
         allocate(seed_bank(2*(kfromto(2)-kfromto(1)+1), self%b_ptr%pftc%get_pftsz()+1, nthr_glob))
@@ -1040,10 +1040,10 @@ contains
     !! rank0 the rank before this table's first row: a part's offset), the draws' scope, the counts; by default the
     !! table's own rows are the sample
     subroutine open_assignment( self, nglob, rank0 )
-        class(eul_prob_tab2D), intent(inout)            :: self
-        integer,               optional,     intent(in) :: nglob, rank0
-        logical, allocatable :: class_active(:)
-        integer              :: icls, nglob_here, rank0_here
+        class(eul_prob_tab2D), intent(inout)        :: self
+        integer,               optional, intent(in) :: nglob, rank0
+        logical,               allocatable          :: class_active(:)
+        integer :: icls, nglob_here, rank0_here
         if( self%l_assign_open ) THROW_HARD('the assignment is open; eul_prob_tab2D%open_assignment')
         nglob_here = self%nptcls
         rank0_here = 0
@@ -1113,16 +1113,16 @@ contains
     !! fill refined it at, when it did; the optional dists return the whole row's losses. A row without a temperature
     !! is read at its argmin, as the assignment draws it (the 3D table's get_posterior_row)
     subroutine get_posterior_row( self, i, beta, kmax, rec, dists )
-        class(eul_prob_tab2D), intent(in)                     :: self
-        integer,               intent(in)                     :: i, kmax
-        real,                  intent(in)                     :: beta
-        type(prob_row_record), intent(inout)                  :: rec
-        real,                  optional,        intent(inout) :: dists(:)
+        class(eul_prob_tab2D), intent(in)              :: self
+        integer,               intent(in)              :: i, kmax
+        real,                  intent(in)              :: beta
+        type(prob_row_record), intent(inout)           :: rec
+        real,                  optional, intent(inout) :: dists(:)
         type(prob_row_marginal) :: marg
-        real,    allocatable    :: w(:), drow(:)
-        integer, allocatable    :: inds(:)
-        real(dp)                :: tot
-        integer                 :: j, k, n
+        real,    allocatable :: w(:), drow(:)
+        integer, allocatable :: inds(:)
+        real(dp) :: tot
+        integer  :: j, k, n
         if( .not. allocated(self%batch_rows) ) THROW_HARD('no rows kept; eul_prob_tab2D%get_posterior_row')
         if( i < lbound(self%batch_rows,2) .or. i > ubound(self%batch_rows,2) )&
             &THROW_HARD('the row is not in the kept batch; eul_prob_tab2D%get_posterior_row')
@@ -1218,9 +1218,9 @@ contains
         type(ptcl_ref)        :: assgn
         real(dp), allocatable :: lnz_ins(:,:), pen_ins(:,:), devs(:,:)
         real,     allocatable :: dmin_ins(:,:), drow(:,:)
-        real(dp)              :: dev(7), vdev(2)
-        real                  :: sh(2)
-        integer               :: i, icls, ithr
+        real(dp) :: dev(7), vdev(2)
+        real     :: sh(2)
+        integer  :: i, icls, ithr
         if( .not. (self%l_marg .and. allocated(self%marg)) ) THROW_HARD('no marginals were filled; eul_prob_tab2D%audit_inpl_marginal')
         allocate(lnz_ins(self%nclasses,i_first:i_last), pen_ins(self%nclasses,i_first:i_last), source=0.d0)
         allocate(dmin_ins(self%nclasses,i_first:i_last), drow(self%nclasses,i_first:i_last), source=0.)
@@ -1338,7 +1338,7 @@ contains
         integer,               intent(in)    :: i_first, i_last
         type(prob_candidate) :: candidate
         logical, allocatable :: filled(:,:)
-        integer              :: ithr, j, i_loc, icls, maxref
+        integer :: ithr, j, i_loc, icls, maxref
         if( allocated(self%batch_rows) ) THROW_HARD('the previous batch is not assigned yet; eul_prob_tab2D%batch_rows_from_buffers')
         allocate(self%batch_nrefined(i_first:i_last), source=0)
         do ithr = 1,size(self%candidate_buffers)
@@ -1378,9 +1378,9 @@ contains
     subroutine batch_store_from_buffers( self, i_first, i_last )
         class(eul_prob_tab2D), intent(inout) :: self
         integer,               intent(in)    :: i_first, i_last
-        integer, allocatable :: counts(:), filled(:)
-        integer              :: ithr, j, i_loc, i_batch
-        integer(int64)       :: pos
+        integer,               allocatable   :: counts(:), filled(:)
+        integer        :: ithr, j, i_loc, i_batch
+        integer(int64) :: pos
         allocate(counts(i_first:i_last), filled(i_first:i_last), source=0)
         do ithr = 1,size(self%candidate_buffers)
             do j = 1,self%candidate_buffers(ithr)%nused
@@ -1412,9 +1412,9 @@ contains
     subroutine assign_rows_dense( self, i_first, i_last )
         class(eul_prob_tab2D), intent(inout) :: self
         integer,               intent(in)    :: i_first, i_last
-        real,    allocatable :: w(:), dists_act(:)
-        real                 :: temp, dist, best_loc, invalid_loc
-        integer              :: i_loc, iact_loc, which, iact_best, icls
+        real,                  allocatable   :: w(:), dists_act(:)
+        real    :: temp, dist, best_loc, invalid_loc
+        integer :: i_loc, iact_loc, which, iact_best, icls
         if( .not. self%l_assign_open ) THROW_HARD('no open assignment; eul_prob_tab2D%assign_rows_dense')
         invalid_loc = 0.1 * huge(invalid_loc)
         allocate(w(self%nactive), dists_act(self%nactive))
@@ -1459,10 +1459,10 @@ contains
     subroutine assign_rows_sparse( self, i_first, i_last )
         class(eul_prob_tab2D), intent(inout) :: self
         integer,               intent(in)    :: i_first, i_last
-        real,    allocatable :: w(:), dists_c(:)
-        integer, allocatable :: pos_c(:)
-        integer              :: i_loc, i_batch, n_loc, which, ibest, maxcand, npeaks_loc
-        real                 :: temp, dist
+        real,                  allocatable   :: w(:), dists_c(:)
+        integer,               allocatable   :: pos_c(:)
+        integer :: i_loc, i_batch, n_loc, which, ibest, maxcand, npeaks_loc
+        real    :: temp, dist
         if( .not. self%l_assign_open ) THROW_HARD('no open assignment; eul_prob_tab2D%assign_rows_sparse')
         if( size(self%candidate_store%pinds) /= i_last - i_first + 1 ) &
             &THROW_HARD('sparse store is not this batch; eul_prob_tab2D%assign_rows_sparse')

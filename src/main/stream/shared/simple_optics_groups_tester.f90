@@ -31,9 +31,9 @@ contains
 
     !> equal shifts (no dir_meta: all 0) form one group, quickly and without a distance matrix
     subroutine test_equal_shifts_one_group()
-        integer, parameter   :: NMANY = 50000
-        type(sp_project)     :: spproj
-        real,    allocatable :: xs(:)
+        integer, parameter :: NMANY = 50000
+        type(sp_project) :: spproj
+        real, allocatable :: xs(:)
         write(*,'(A)') 'test_equal_shifts_one_group'
         allocate(xs(NMANY), source=0.)
         call make_line(spproj, xs)

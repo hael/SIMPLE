@@ -56,7 +56,7 @@ contains
     subroutine new( self, disp, notify )
         class(gtkui_display_panel), target, intent(inout) :: self
         type(stack_display),        target, intent(inout) :: disp
-        type(c_ptr),                        intent(in)    :: notify
+        type(c_ptr),                intent(in)            :: notify
         type(c_ptr) :: data, label, scale, spin, unit, button, adj
         integer     :: k
         call self%kill
@@ -216,7 +216,7 @@ contains
     subroutine draw_markers( p, cr, layout )
         type(gtkui_display_panel), intent(inout) :: p
         type(c_ptr),               intent(in)    :: cr, layout
-        real(c_double), target :: dashes(2)
+        real(c_double),            target        :: dashes(2)
         real(dp) :: win(2), x, y, dir, rgb(3), top, bottom
         logical  :: l_focus, l_active
         integer  :: k
@@ -265,7 +265,7 @@ contains
     ! ---- GTK handlers (user data: the panel) -------------------------------
 
     subroutine on_brightness( adj, data ) bind(c)
-        type(c_ptr), value :: adj, data
+        type(c_ptr),               value   :: adj, data
         type(gtkui_display_panel), pointer :: p
         real(dp) :: v
         call c_f_pointer(data, p)
@@ -276,7 +276,7 @@ contains
     end subroutine on_brightness
 
     subroutine on_contrast( adj, data ) bind(c)
-        type(c_ptr), value :: adj, data
+        type(c_ptr),               value   :: adj, data
         type(gtkui_display_panel), pointer :: p
         real(dp) :: v
         call c_f_pointer(data, p)
@@ -287,7 +287,7 @@ contains
     end subroutine on_contrast
 
     subroutine on_reset( button, data ) bind(c)
-        type(c_ptr), value :: button, data
+        type(c_ptr),               value   :: button, data
         type(gtkui_display_panel), pointer :: p
         call c_f_pointer(data, p)
         call p%disp%reset()
@@ -298,7 +298,7 @@ contains
 
     function on_hist_draw( widget, cr, data ) bind(c) result( ret )
         type(c_ptr), value :: widget, cr, data
-        integer(c_int)     :: ret
+        integer(c_int) :: ret
         type(gtkui_display_panel), pointer :: p
         type(c_ptr)     :: layout
         integer(kind=8) :: counts(GTKUI_HIST_NBINS), cmax
@@ -367,7 +367,7 @@ contains
 
     function on_hist_press( widget, event, data ) bind(c) result( handled )
         type(c_ptr), value :: widget, event, data
-        integer(c_int)     :: handled
+        integer(c_int) :: handled
         type(gtkui_display_panel), pointer :: p
         real(dp) :: x, y, win(2)
         integer  :: k
@@ -387,7 +387,7 @@ contains
 
     function on_hist_motion( widget, event, data ) bind(c) result( handled )
         type(c_ptr), value :: widget, event, data
-        integer(c_int)     :: handled
+        integer(c_int) :: handled
         type(gtkui_display_panel), pointer :: p
         real(dp) :: x, y
         call c_f_pointer(data, p)
@@ -409,7 +409,7 @@ contains
 
     function on_hist_release( widget, event, data ) bind(c) result( handled )
         type(c_ptr), value :: widget, event, data
-        integer(c_int)     :: handled
+        integer(c_int) :: handled
         type(gtkui_display_panel), pointer :: p
         real(dp) :: x, y
         call c_f_pointer(data, p)
@@ -423,7 +423,7 @@ contains
     ! Up/Down choose Min/Max, Left/Right move it by a thousandth of the range
     function on_hist_key( widget, event, data ) bind(c) result( handled )
         type(c_ptr), value :: widget, event, data
-        integer(c_int)     :: handled
+        integer(c_int) :: handled
         type(gtkui_display_panel), pointer :: p
         integer(c_int) :: keyval
         real(dp)       :: lims(2), win(2), step
@@ -450,7 +450,7 @@ contains
 
     function on_hist_focus( widget, event, data ) bind(c) result( handled )
         type(c_ptr), value :: widget, event, data
-        integer(c_int)     :: handled
+        integer(c_int) :: handled
         call gtk_widget_queue_draw(widget)
         handled = FALSE
     end function on_hist_focus

@@ -16,7 +16,7 @@ abstract interface
         class(*), intent(inout) :: fun_self
         integer,  intent(in)    :: D
         real,     intent(in)    :: vec(D)
-        real                    :: cost
+        real :: cost
     end function
 end interface
 
@@ -24,8 +24,8 @@ contains
 
     !>  \brief  for getting global minimum value, search domain (range), and pointer to testfun i
     subroutine get_testfun( i, d, gmin, range, ptr )
-        integer, intent(in)         :: i, d
-        real,    intent(out)        :: gmin, range(2)
+        integer, intent(in)  :: i, d
+        real,    intent(out) :: gmin, range(2)
         procedure(testfun), pointer :: ptr
         if( d < 2 ) stop 'none of these functions are defined for d < 2; get_testfun; simple_testfuns'
         if( i < 20 ) then
@@ -320,8 +320,8 @@ contains
         class(*), intent(inout) :: fun_self
         integer,  intent(in)    :: d
         real,     intent(in)    :: x(d)
-        integer                 :: i
-        real                    :: r, s
+        integer :: i
+        real    :: r, s
         r = 0.
         s = 0.
         do i=1,d
@@ -338,8 +338,8 @@ contains
         class(*), intent(inout) :: fun_self
         integer,  intent(in)    :: d
         real,     intent(in)    :: x(d)
-        integer                 :: i
-        real                    :: r, s
+        integer :: i
+        real    :: r, s
         r = 0.
         s = 1.
         do i=1,d
@@ -356,9 +356,9 @@ contains
         class(*), intent(inout) :: fun_self
         integer,  intent(in)    :: d
         real,     intent(in)    :: x(d)
-        real                :: w(d)
-        integer             :: i
-        real                :: r, var, var2, last
+        real    :: w(d)
+        integer :: i
+        real    :: r, var, var2, last
         w     = (x-1.)/4.+1
         var   = sin(pi*w(1))
         r     = var*var

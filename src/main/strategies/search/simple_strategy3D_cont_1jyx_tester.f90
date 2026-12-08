@@ -94,12 +94,12 @@ contains
     end subroutine run_all_strategy3D_cont_1jyx_tests
 
     subroutine run_pose_cont_1jyx_reconstruction()
-        type(atoms)                            :: molecule
-        type(commander_simulate_particles)     :: simulator
-        type(image)                            :: mask_image, particle_reader, truth_image
-        type(molecule_data)                    :: molecule_record
-        type(ori)                              :: truth_orientation
-        type(oris)                             :: truth_orientations
+        type(atoms)                        :: molecule
+        type(commander_simulate_particles) :: simulator
+        type(image)                        :: mask_image, particle_reader, truth_image
+        type(molecule_data)                :: molecule_record
+        type(ori)                          :: truth_orientation
+        type(oris)                         :: truth_orientations
         class(builder),    allocatable, target :: b
         class(parameters), allocatable, target :: p
         type(cartft_calc), pointer             :: calc
@@ -112,11 +112,11 @@ contains
         real(dp),          allocatable         :: initial_rotation_errors(:), terminal_rotation_errors(:)
         real(dp),          allocatable         :: initial_shift_errors(:), terminal_shift_errors(:)
         real(dp),          allocatable         :: objectives_before(:), objectives_after(:), objectives_truth(:)
-        real(dp)                               :: median_rotation(NOBJFUNS, size(TEST_LPS)), gain, basin_width
-        integer,           allocatable         :: statuses(:)
-        logical,           allocatable         :: noise_mask(:, :, :)
-        integer                                :: i, iband, iobj, iroute, ldim(3), nsections, nworkers, upper_shell
-        integer                                :: route_checks_before, route_failures_before
+        real(dp) :: median_rotation(NOBJFUNS, size(TEST_LPS)), gain, basin_width
+        integer, allocatable :: statuses(:)
+        logical, allocatable :: noise_mask(:, :, :)
+        integer :: i, iband, iobj, iroute, ldim(3), nsections, nworkers, upper_shell
+        integer :: route_checks_before, route_failures_before
         allocate(b, p, simulation_command)
 
         call make_ui
@@ -358,7 +358,7 @@ contains
         real(dp),           intent(in)    :: stored_shift(2)
         integer,            intent(in)    :: objfun, upper_shell, islot
         type(image),        intent(inout) :: raw_work, fourier_work
-        type(ctfparams)      :: cropped_ctf
+        type(ctfparams) :: cropped_ctf
         complex, allocatable :: observed(:, :)
 
         call raw_work%set_rmat(particle, .false.)
@@ -394,11 +394,11 @@ contains
         integer,            intent(in)               :: upper_shell, nworkers
         real(dp),           intent(out)              :: gain
         real,               allocatable, intent(out) :: sigma2(:)
-        type(image), allocatable :: raw_work(:), fourier_work(:)
-        real,        allocatable :: unit_sigma2(:)
-        real(dp),    allocatable :: residual_sum(:, :), ref_sum(:, :), ptcl_sum(:, :)
-        real(dp)                 :: cross(2:upper_shell), ref_mean(2:upper_shell), ptcl_mean(2:upper_shell), npix(2:upper_shell)
-        integer                  :: h, k, shell
+        type(image),        allocatable              :: raw_work(:), fourier_work(:)
+        real,               allocatable              :: unit_sigma2(:)
+        real(dp),           allocatable              :: residual_sum(:, :), ref_sum(:, :), ptcl_sum(:, :)
+        real(dp) :: cross(2:upper_shell), ref_mean(2:upper_shell), ptcl_mean(2:upper_shell), npix(2:upper_shell)
+        integer  :: h, k, shell
 
         allocate (unit_sigma2(0:TEST_BOX/2), source=1.)
         allocate (residual_sum(2:upper_shell, nworkers), ref_sum(2:upper_shell, nworkers), &
@@ -412,8 +412,8 @@ contains
 !$omp parallel default(shared)
         block
             real, allocatable :: sigma_contrib(:), ref_pow(:), ptcl_pow(:)
-            real              :: v
-            integer           :: iparticle, thread_index
+            real    :: v
+            integer :: iparticle, thread_index
 
             thread_index = 1
 !$          thread_index = omp_get_thread_num() + 1
@@ -473,8 +473,8 @@ contains
         real(dp),          intent(out)           :: terminal_rotations(:, :, :), terminal_shifts(:, :)
         real(dp),          intent(out)           :: objectives_before(:), objectives_after(:), objectives_truth(:)
         integer,           intent(out)           :: statuses(:)
-        type(image), allocatable :: raw_work(:), fourier_work(:)
-        integer                  :: i
+        type(image),       allocatable           :: raw_work(:), fourier_work(:)
+        integer :: i
 
         ! The policy of the pass the matcher runs.
         p%oritype = 'ptcl3D'
@@ -513,10 +513,10 @@ contains
 !$omp parallel default(shared)
         block
             class(strategy3D), pointer :: strat
-            type(strategy3D_spec)      :: spec
-            type(ori)                  :: seed
-            real(dp)                   :: gradient(5)
-            integer                    :: iparticle, thread_index
+            type(strategy3D_spec) :: spec
+            type(ori)             :: seed
+            real(dp)              :: gradient(5)
+            integer               :: iparticle, thread_index
 
             thread_index = 1
 !$          thread_index = omp_get_thread_num() + 1
@@ -606,18 +606,18 @@ contains
         real(dp),        intent(in) :: truth_rotations(:, :, :), truth_shifts(:, :)
         real(dp),        intent(in) :: initial_rotations(:, :, :), initial_shifts(:, :)
         real(dp),        intent(in) :: terminal_rotations(:, :, :, :), terminal_shifts(:, :, :)
-        integer,           parameter           :: NMAPS = 2 + NOBJFUNS !< exact, perturbed, refined per objective
-        integer,           parameter           :: REC_MAXITS = 2       !< the production budget
-        type(image)                            :: particle, maps(NMAPS), truth_metric, metric
-        type(ori)                              :: orientation
-        type(oris)                             :: arm_oris
-        complex,           allocatable         :: planes(:, :, :)
-        real,              allocatable         :: map_array(:, :, :), truth_array(:, :, :), fsc(:), resolutions(:), vol(:, :, :)
-        real(dp)                               :: correlations(NMAPS)
-        real                                   :: fsc05(NMAPS), fsc0143(NMAPS)
-        integer                                :: i, imap, lims2(2, 2), sqlp
-        logical                                :: finite_fsc(NMAPS)
-        character(len=16)                      :: map_names(NMAPS)
+        integer,         parameter  :: NMAPS      = 2 + NOBJFUNS !< exact, perturbed, refined per objective
+        integer,         parameter  :: REC_MAXITS = 2            !< the production budget
+        type(image) :: particle, maps(NMAPS), truth_metric, metric
+        type(ori)   :: orientation
+        type(oris)  :: arm_oris
+        complex, allocatable :: planes(:, :, :)
+        real,    allocatable :: map_array(:, :, :), truth_array(:, :, :), fsc(:), resolutions(:), vol(:, :, :)
+        real(dp)          :: correlations(NMAPS)
+        real              :: fsc05(NMAPS), fsc0143(NMAPS)
+        integer           :: i, imap, lims2(2, 2), sqlp
+        logical           :: finite_fsc(NMAPS)
+        character(len=16) :: map_names(NMAPS)
 
         map_names(1) = 'exact'
         map_names(2) = 'perturbed'
@@ -695,8 +695,8 @@ contains
 
         !> map imap: the planes at the pose set (rotations, shifts) with each particle's CTF, solved from zero
         subroutine solve_arm( imap_solve, rotations, shifts )
-            integer,  intent(in) :: imap_solve
-            real(dp), intent(in) :: rotations(:, :, :), shifts(:, :)
+            integer,              intent(in)  :: imap_solve
+            real(dp),             intent(in)  :: rotations(:, :, :), shifts(:, :)
             class(reconstructor), allocatable :: recop
             integer :: ip, niters
             do ip = 1, size(particles, 3)
@@ -744,12 +744,12 @@ contains
         real(dp),         intent(in)  :: objectives_before(:), objectives_after(:)
         real(dp),         intent(in)  :: rotation_before(:), rotation_after(:), shift_before(:), shift_after(:)
         real(dp),         intent(out) :: rotation_median
-        logical, allocatable :: finite_objective(:)
-        real(dp)             :: objective_before_mean, objective_after_mean
-        real(dp)             :: rotation_before_rms, rotation_after_rms, shift_before_rms, shift_after_rms
-        real(dp)             :: basin_width, shift_median, basin_fraction
-        integer              :: accepted, status_code
-        character(len=80)    :: tag
+        logical,          allocatable :: finite_objective(:)
+        real(dp)          :: objective_before_mean, objective_after_mean
+        real(dp)          :: rotation_before_rms, rotation_after_rms, shift_before_rms, shift_after_rms
+        real(dp)          :: basin_width, shift_median, basin_fraction
+        integer           :: accepted, status_code
+        character(len=80) :: tag
 
         tag = 'POSE_CONT_1JYX ['//trim(label)//']'
         finite_objective = ieee_is_finite(objectives_before) .and. ieee_is_finite(objectives_after) .and. &

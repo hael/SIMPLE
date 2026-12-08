@@ -89,10 +89,10 @@ contains
 
     !> a fresh phantom project in dir (entered), states set to labels
     subroutine make_project( dir, labels )
-        character(len=*), intent(in) :: dir
-        integer,          intent(in) :: labels(FLEX_PHANTOM_NPTCLS)
+        character(len=*),  intent(in)  :: dir
+        integer,           intent(in)  :: labels(FLEX_PHANTOM_NPTCLS)
         class(sp_project), allocatable :: project
-        integer                        :: i
+        integer :: i
         allocate(project)
         call simple_chdir(root)
         call simple_mkdir(string(dir))
@@ -109,11 +109,11 @@ contains
     !> the weights the reconstruction applies: the members' weights of the published set, zero elsewhere
     subroutine read_applied_weights( applied )
         use, intrinsic :: iso_fortran_env, only: real32
-        real, intent(out) :: applied(FLEX_PHANTOM_NPTCLS,NSTATES)
+        real,              intent(out) :: applied(FLEX_PHANTOM_NPTCLS,NSTATES)
         class(sp_project), allocatable :: project
-        type(state_weight_set)         :: wset
-        real(real32),      allocatable :: column(:)
-        integer                        :: s
+        type(state_weight_set) :: wset
+        real(real32), allocatable :: column(:)
+        integer :: s
         allocate(project)
         call project%read(string('phantom.simple'))
         call wset%new(project, project%os_ptcl3D)
@@ -126,11 +126,11 @@ contains
     end subroutine read_applied_weights
 
     subroutine publish_weights( weights, labels )
-        real,    intent(in) :: weights(FLEX_PHANTOM_NPTCLS,NSTATES)
-        integer, intent(in) :: labels(FLEX_PHANTOM_NPTCLS)
+        real,              intent(in)  :: weights(FLEX_PHANTOM_NPTCLS,NSTATES)
+        integer,           intent(in)  :: labels(FLEX_PHANTOM_NPTCLS)
         class(sp_project), allocatable :: project
-        type(state_weight_set)         :: wset
-        integer                        :: i
+        type(state_weight_set) :: wset
+        integer                :: i
         allocate(project)
         call project%read(string('phantom.simple'))
         call wset%publish(project, project%os_ptcl3D, string('phantom.simple'), &
@@ -153,8 +153,8 @@ contains
         class(builder),      allocatable :: build
         class(cmdline),      allocatable :: cline, cline_rec
         type(rec3D_service), allocatable :: service
-        type(rec3D_request)              :: request
-        integer                          :: truth_labels(FLEX_PHANTOM_NPTCLS), i
+        type(rec3D_request) :: request
+        integer             :: truth_labels(FLEX_PHANTOM_NPTCLS), i
         write(*,'(A)') 'test_request_settings'
         truth_labels = [(conformer(i), i = 1, FLEX_PHANTOM_NPTCLS)]
         call make_project('request', truth_labels)
@@ -208,11 +208,11 @@ contains
 
     !> reconstruct3D in this process and directory
     subroutine run_rec3D( l_weighted, extra_key, extra_val )
-        logical,                    intent(in)           :: l_weighted
-        character(len=*),           optional, intent(in) :: extra_key(:), extra_val(:)
-        type(commander_rec3D)       :: xrec3D
+        logical,          intent(in)           :: l_weighted
+        character(len=*), optional, intent(in) :: extra_key(:), extra_val(:)
+        type(commander_rec3D) :: xrec3D
         class(cmdline), allocatable :: cline
-        integer                     :: i
+        integer :: i
         allocate(cline)
         call cline%set('prg',         'reconstruct3D')
         call cline%set('projfile',    'phantom.simple')
@@ -241,17 +241,17 @@ contains
         use simple_halfmap_diagnostics, only: spherical_fsc_valid, certify_spherical_fsc
         use simple_refine3D_fnames, only: refine3D_fsc_fname
         use simple_sigma2_bootstrap, only: ensure_sigma2_for_iteration
-        character(len=*), intent(in) :: mode
-        logical, intent(in) :: ml
-        integer, parameter :: BOX = 32
-        real, parameter :: SMPD = FLEX_PHANTOM_SMPD*FLEX_PHANTOM_BOX/BOX
-        character(len=12), parameter :: KEYS(*) = [character(len=12) :: 'automsk','objfun','state','box_crop','maxits_rec', &
+        character(len=*),  intent(in) :: mode
+        logical,           intent(in) :: ml
+        integer,           parameter  :: BOX  = 32
+        real,              parameter  :: SMPD = FLEX_PHANTOM_SMPD*FLEX_PHANTOM_BOX/BOX
+        character(len=12), parameter  :: KEYS(*) = [character(len=12) :: 'automsk','objfun','state','box_crop','maxits_rec', &
             &'ml_reg','filt_mode']
         character(len=12) :: args(size(KEYS)), window_key, window_file
         character(len=*), parameter :: SUFFIX(2) = [character(len=11) :: '_even_unfil','_odd_unfil']
         logical :: seeded
-        class(image), allocatable :: even,odd
-        class(cmdline), allocatable :: restart
+        class(image),      allocatable :: even,odd
+        class(cmdline),    allocatable :: restart
         class(parameters), allocatable :: params,default_params
         class(sp_project), allocatable :: project
         type(string) :: curve,half
@@ -366,7 +366,7 @@ contains
         type(halfmap_diagnostics_result) :: diag
         complex, allocatable :: spectrum(:,:,:)
         integer :: box,k
-        real :: smpd
+        real    :: smpd
         allocate(even,odd)
         do box=24,48,24
             smpd = 48./real(box)
@@ -408,14 +408,14 @@ contains
         use simple_halfmap_diagnostics, only: read_support_provenance
         class(parameters), allocatable :: params
         class(sp_project), allocatable :: project
-        class(cmdline), allocatable    :: stage
-        type(commander_rec3D)          :: rec
-        class(image), allocatable      :: ones
-        type(string)                   :: half, stem, stale(6)
-        character(len=2)               :: state_id
-        character(len=16)              :: args(5), support_kind
-        logical                        :: constrained, found
-        integer :: i, state
+        class(cmdline),    allocatable :: stage
+        type(commander_rec3D) :: rec
+        class(image), allocatable :: ones
+        type(string)      :: half, stem, stale(6)
+        character(len=2)  :: state_id
+        character(len=16) :: args(5), support_kind
+        logical           :: constrained, found
+        integer           :: i, state
         call make_project('native_final', [(conformer(i),i=1,FLEX_PHANTOM_NPTCLS)])
         allocate(params, project, stage)
         params%pgrp     = 'c1'
@@ -556,14 +556,14 @@ contains
         use simple_defs_solve3D,     only: FINAL_FSC_SUFFIX
         class(parameters), allocatable :: params
         class(sp_project), allocatable :: project
-        class(cmdline), allocatable    :: stage
-        type(commander_rec3D)          :: rec
-        class(image), allocatable      :: vol, even, odd, mask
-        real, allocatable              :: fsc(:)
-        type(string)                   :: report, copied, source, b_source
-        character(len=512)             :: line
-        real    :: default_mskdiam, bfac, fit_from, fit_to
-        integer :: i, state, in, out, io
+        class(cmdline),    allocatable :: stage
+        type(commander_rec3D) :: rec
+        class(image), allocatable :: vol, even, odd, mask
+        real,         allocatable :: fsc(:)
+        type(string)       :: report, copied, source, b_source
+        character(len=512) :: line
+        real               :: default_mskdiam, bfac, fit_from, fit_to
+        integer            :: i, state, in, out, io
         default_mskdiam = (real(FLEX_PHANTOM_BOX) - COSMSKHALFWIDTH) * FLEX_PHANTOM_SMPD
         allocate(params, project, stage)
         params%pgrp        = 'c1'
@@ -690,9 +690,9 @@ contains
 
         subroutine read_final_inputs( s, e, o, m, curve )
             use simple_final_halfmaps, only: read_final_record
-            integer,           intent(in)    :: s
-            class(image),      intent(inout) :: e, o, m
-            real, allocatable, intent(out)   :: curve(:)
+            integer,      intent(in)               :: s
+            class(image), intent(inout)            :: e, o, m
+            real,         allocatable, intent(out) :: curve(:)
             real    :: nu_mskdiam, record_bfac
             logical :: l_mask, l_explicit
             call read_final_record(string('.'), s, params%box, params%smpd, e, o, m, l_mask, curve, nu_mskdiam, &
@@ -730,13 +730,13 @@ contains
         class(sp_project),     intent(inout) :: project
         class(cmdline),        intent(inout) :: stage
         type(commander_rec3D), intent(inout) :: rec
-        type(final_measurement)   :: meas
+        type(final_measurement) :: meas
         class(image), allocatable :: even, odd, mask, working, e, o, m
-        real, allocatable         :: fsc(:), envelope(:,:,:)
-        type(string)              :: source
-        real    :: nu_mskdiam, record_bfac, bfac, fit_from, fit_to
-        integer :: state
-        logical :: l_mask, l_explicit
+        real,         allocatable :: fsc(:), envelope(:,:,:)
+        type(string) :: source
+        real         :: nu_mskdiam, record_bfac, bfac, fit_from, fit_to
+        integer      :: state
+        logical      :: l_mask, l_explicit
         params%postprocess = 'no'
         call calc_final_rec(params, project, string('phantom.simple'), stage, rec, .true., CORR_LP, particle_final=.true.)
         do state = 1, NSTATES
@@ -794,8 +794,8 @@ contains
         character(len=32) :: retired(7)
         type(string), allocatable :: found(:)
         type(string) :: stem, name, tag
-        integer :: n, i, k
-        logical :: hit
+        integer      :: n, i, k
+        logical      :: hit
         tag  = int2str_pad(s,2)
         stem = 'rec_final_state'//tag%to_char()
         n = 0
@@ -864,12 +864,12 @@ contains
         use simple_final_halfmaps, only: final_measurement, final_window_on_mask
         use simple_fileio,         only: fopen, fclose, del_file
         class(parameters), intent(in) :: params
-        type(final_measurement)   :: meas
+        type(final_measurement) :: meas
         class(image), allocatable :: even, odd, mask
-        real, allocatable         :: window(:,:,:), nowindow(:,:,:)
-        character(len=512)        :: line
-        integer                   :: box, u, io
-        logical                   :: l_none, l_record_none, l_na
+        real,         allocatable :: window(:,:,:), nowindow(:,:,:)
+        character(len=512) :: line
+        integer            :: box, u, io
+        logical            :: l_none, l_record_none, l_na
         box = params%box
         allocate(even, odd, mask)
         call even%new([box,box,box], params%smpd)
@@ -923,7 +923,7 @@ contains
         use simple_fileio, only: fopen, fclose, del_file
         use simple_defs_solve3D, only: FINAL_FSC_SUFFIX
         integer, intent(in) :: box
-        real, intent(in) :: smpd
+        real,    intent(in) :: smpd
         type(string) :: report, mask
         class(image), allocatable :: vol
         character(len=512) :: line, swapped
@@ -995,11 +995,11 @@ contains
         use simple_sigma2_state_file, only: SIGMA2_STATE_FNAME
         character(len=*), intent(in) :: dir
         real,             intent(in) :: w_other
-        character(len=5), parameter :: SUFFIXES(3) = [character(len=5) :: '', '_even', '_odd']
-        real                        :: weights(FLEX_PHANTOM_NPTCLS,NSTATES)
-        integer                     :: truth_labels(FLEX_PHANTOM_NPTCLS), i, s, k
-        type(string)                :: fname, fname_hard
-        logical                     :: l_equal
+        character(len=5), parameter  :: SUFFIXES(3) = [character(len=5) :: '', '_even', '_odd']
+        real         :: weights(FLEX_PHANTOM_NPTCLS,NSTATES)
+        integer      :: truth_labels(FLEX_PHANTOM_NPTCLS), i, s, k
+        type(string) :: fname, fname_hard
+        logical      :: l_equal
         write(*,'(A)') 'test_labels_equal_hard '//dir
         truth_labels = [(conformer(i), i = 1, FLEX_PHANTOM_NPTCLS)]
         call make_project(dir, truth_labels)
@@ -1037,9 +1037,9 @@ contains
     subroutine test_empty_state_carried()
         character(len=5),  parameter   :: SUFFIXES(3) = [character(len=5) :: '', '_even', '_odd']
         class(sp_project), allocatable :: project
-        type(string)                   :: fname, fname_prev
-        integer                        :: truth_labels(FLEX_PHANTOM_NPTCLS), i, k, status
-        logical                        :: l_kept
+        type(string) :: fname, fname_prev
+        integer      :: truth_labels(FLEX_PHANTOM_NPTCLS), i, k, status
+        logical      :: l_kept
         allocate(project)
         write(*,'(A)') 'test_empty_state_carried'
         truth_labels = [(conformer(i), i = 1, FLEX_PHANTOM_NPTCLS)]
@@ -1184,10 +1184,10 @@ contains
     !> every row updated once, half of them in the current sample; then the weights republished, so the
     !! set's generation (its identity) changes
     subroutine fractional_update_then_new_generation( weights, labels )
-        real,    intent(in) :: weights(FLEX_PHANTOM_NPTCLS,NSTATES)
-        integer, intent(in) :: labels(FLEX_PHANTOM_NPTCLS)
+        real,              intent(in)  :: weights(FLEX_PHANTOM_NPTCLS,NSTATES)
+        integer,           intent(in)  :: labels(FLEX_PHANTOM_NPTCLS)
         class(sp_project), allocatable :: project
-        integer                        :: i
+        integer :: i
         allocate(project)
         call project%read(string('phantom.simple'))
         do i = 1, FLEX_PHANTOM_NPTCLS

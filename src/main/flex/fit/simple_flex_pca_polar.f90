@@ -63,9 +63,9 @@ contains
     !> Ring-wise polar grid over kfrom..kto. gate_lo makes the measure exclude h^2+k^2 <= gate_lo
     !! (nint shells: above shell r starts at r*(r+1)+1) instead of h^2+k^2 < kfrom^2.
     subroutine polar_grid_build( g, kfrom, kto, hlo, hhi, klo, gate_lo )
-        class(polar_grid_t), intent(inout)         :: g
-        integer,             intent(in)            :: kfrom, kto, hlo, hhi, klo
-        integer,             optional,  intent(in) :: gate_lo
+        class(polar_grid_t), intent(inout)        :: g
+        integer,             intent(in)           :: kfrom, kto, hlo, hhi, klo
+        integer,             optional, intent(in) :: gate_lo
         integer :: r, t, nang, j, ncart, h, k, nyq_disk, hk2
         real    :: phi, dphi, wtot, scal
         logical :: l_gate_lo
@@ -181,16 +181,16 @@ contains
     !> Polar central sections (S) of the mean and `nrec` basis volumes at ONE direction, all at once: one
     !! sample set (window geometry once per sample), gathered from every volume
     subroutine polar_project_recs( rec0, recs, nrec, rotmat, g, out )
-        type(flex_lattice_volume), intent(in)  :: rec0        !< slot 0 (the mean)
-        type(flex_lattice_volume), intent(in)  :: recs(nrec)  !< slots 1..nrec (the basis)
+        type(flex_lattice_volume), intent(in)  :: rec0       !< slot 0 (the mean)
+        type(flex_lattice_volume), intent(in)  :: recs(nrec) !< slots 1..nrec (the basis)
         integer,                   intent(in)  :: nrec
         real,                      intent(in)  :: rotmat(3,3)
         type(polar_grid_t),        intent(in)  :: g
-        complex,                   intent(out) :: out(:,0:)   !< (nsamp, 0:nrec)
+        complex,                   intent(out) :: out(:,0:)  !< (nsamp, 0:nrec)
         type(rec_samples) :: samples
         real, allocatable :: locs(:,:)
-        real              :: hb, kb
-        integer           :: j, q
+        real    :: hb, kb
+        integer :: j, q
         allocate(locs(3,g%nsamp))
         do j = 1, g%nsamp
             hb        =  g%rad(j) * g%cs(j)
@@ -324,8 +324,8 @@ contains
         integer, intent(out) :: dir_of(nptcls)
         integer, parameter   :: ASSIGN_CHUNK = 128 !< particles per product: the products of a thread stay in its cache
         real,    allocatable :: dots(:,:,:)
-        integer              :: nthr, ithr, ic, i0, nc, i, j, jbest
-        real                 :: best
+        integer :: nthr, ithr, ic, i0, nc, i, j, jbest
+        real    :: best
         nthr = 1
         !$ nthr = omp_get_max_threads()
         allocate(dots(ndir,ASSIGN_CHUNK,nthr))

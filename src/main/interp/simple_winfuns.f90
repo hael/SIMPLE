@@ -72,7 +72,7 @@ contains
     function constructor( wfun_str, Whalf, alpha ) result( self )
         character(len=*), intent(in) :: wfun_str
         real,             intent(in) :: Whalf, alpha
-        type(winfuns)                :: self
+        type(winfuns) :: self
         ! set window function constants
         self%wfun_str = wfun_str
         self%Whalf = Whalf
@@ -163,7 +163,7 @@ contains
     function bman_apod( self, x ) result( r ) ! OK
         class(winfuns), intent(in) :: self
         real,           intent(in) :: x
-        real             :: r
+        real :: r
         if( abs(x) > self%Whalf )then
             r = 0.
             return
@@ -175,7 +175,7 @@ contains
     function bman_instr( self, x ) result( r )
         class(winfuns), intent(in) :: self
         real,           intent(in) :: x
-        real             :: r, sincarg, arg, div
+        real :: r, sincarg, arg, div
         sincarg = self%bmanc7*x
         if( abs(sincarg) < 0.00000001 ) then
             r = 1.
@@ -198,7 +198,7 @@ contains
     function hann_apod( self, x ) result( r )
         class(winfuns), intent(in) :: self
         real,           intent(in) :: x
-        real             :: r
+        real :: r
         if( abs(x) > self%Whalf )then
             r = 0.
             return
@@ -211,7 +211,7 @@ contains
     function hann_instr( self, x ) result( r )
         class(winfuns), intent(in) :: self
         real,           intent(in) :: x
-        real             :: r, arg1, arg2, div
+        real :: r, arg1, arg2, div
         arg1 = self%piW*x
         if( abs(arg1) < 0.00000001 ) then
             r = 1.
@@ -234,7 +234,7 @@ contains
     function kb_apod( self, x ) result( r ) ! OK
         class(winfuns), intent(in) :: self
         real,           intent(in) :: x
-        real             :: r, arg
+        real :: r, arg
         if( abs(x) > self%Whalf )then
             r = 0.
             return
@@ -248,7 +248,7 @@ contains
     function kb_instr( self, x ) result( r )
         class(winfuns), intent(in) :: self
         real,           intent(in) :: x
-        real             :: r, arg1, arg2
+        real :: r, arg1, arg2
         arg1 = self%piW*x
         arg1 = self%betasq-arg1*arg1
         if( arg1 > 0. )then
@@ -318,7 +318,7 @@ contains
     function sinc_apod( self, x ) result( r )
         class(winfuns), intent(in) :: self
         real,           intent(in) :: x
-        real             :: r, arg
+        real :: r, arg
         if( abs(x) > self%Whalf )then
             r = 0.
             return

@@ -134,7 +134,7 @@ interface
     module subroutine polar_ring_gram( Us, ldu, ncomp, row0, nrow, Csp, Cout, Mout )
         integer,  intent(in)    :: ldu, ncomp, row0, nrow
         real,     intent(in)    :: Us(ldu,0:ncomp)
-        real,     intent(inout) :: Csp(0:ncomp,0:ncomp)      !< caller-owned scratch
+        real,     intent(inout) :: Csp(0:ncomp,0:ncomp) !< caller-owned scratch
         real(dp), intent(out)   :: Cout(ncomp*ncomp), Mout(ncomp)
     end subroutine polar_ring_gram
 
@@ -238,16 +238,16 @@ interface
 
     module subroutine probe_subspace_iteration( params, build, plane_store, rec_env, model, sel, niters, it_glob, &
         &niters_glob, fprefix, meta_fname, rounds )
-        class(flex_pca_rounds),      intent(inout)         :: rounds
-        class(parameters),           intent(inout)         :: params
-        type(builder),               intent(inout)         :: build
-        class(flex_plane_store),     intent(inout)         :: plane_store
+        class(flex_pca_rounds),          intent(inout)         :: rounds
+        class(parameters),               intent(inout)         :: params
+        type(builder),                   intent(inout)         :: build
+        class(flex_plane_store),         intent(inout)         :: plane_store
         class(flex_support_environment), intent(in)            :: rec_env
-        type(flex_fit_model),        intent(inout), target :: model
-        type(flex_selection),        intent(in)            :: sel
-        integer,                     intent(in)            :: niters
-        integer,                     optional, intent(in)  :: it_glob, niters_glob
-        character(len=*),            optional, intent(in)  :: fprefix, meta_fname
+        type(flex_fit_model),            intent(inout), target :: model
+        type(flex_selection),            intent(in)            :: sel
+        integer,                         intent(in)            :: niters
+        integer,                         optional, intent(in)  :: it_glob, niters_glob
+        character(len=*),                optional, intent(in)  :: fprefix, meta_fname
     end subroutine probe_subspace_iteration
 
     module subroutine fit_engine_iterate( params, build, plane_store, fits, means, nfits, niters, &

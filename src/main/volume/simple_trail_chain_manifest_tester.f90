@@ -19,7 +19,7 @@ contains
     subroutine test_compatibility()
         type(trail_chain_manifest) :: man
         integer(kind=8), parameter :: sizes(4) = [10_8,20_8,30_8,40_8], weights(2) = [2_8,3_8]
-        character(len=256)         :: message
+        character(len=256) :: message
         write(*,'(A)') 'test_compatibility'
         call man%new(16, 2., 100, 3, 2, 1, sizes, 80., 80, weights)
         call assert_true(man%compatible(100,3,2,16,2.,sizes,weights,message), 'chain: identical identity is reusable')
@@ -86,14 +86,14 @@ contains
         integer,          parameter :: MREP_HALF = 37
         character(len=*), parameter :: PROV_OLD  = 'rectrail-v2|pgrp=c1|objfun=euclid'
         character(len=*), parameter :: PROV_NEW  = 'rectrail-v3|pgrp=c1|objfun=euclid'
-        type(reconstructor)     :: op
-        type(oris)                  :: os
-        type(string)                :: fname
-        character(len=256)          :: prov
-        real(dp)                    :: mass
-        integer(int64)              :: wset_id(2)
-        real                        :: smpd_file
-        integer                     :: state, eo, part, nparts, nptcls, box_file, status
+        type(reconstructor) :: op
+        type(oris)          :: os
+        type(string)        :: fname
+        character(len=256)  :: prov
+        real(dp)            :: mass
+        integer(int64)      :: wset_id(2)
+        real                :: smpd_file
+        integer             :: state, eo, part, nparts, nptcls, box_file, status
         write(*,'(A)') 'test_rec_chain_header'
         fname = 'rec_trail_chain_test.bin'
         call os%new(1, .false.)

@@ -380,12 +380,12 @@ interface
 
    module subroutine new(self, params, nrefs, pfromto, kfromto, nmany_refs, fftw_measure)
         use simple_parameters, only: parameters
-        class(polarft_calc),         target, intent(inout)          :: self
-        class(parameters),           target, intent(in)             :: params
-        integer,                     intent(in)                     :: nrefs
-        integer,                     intent(in)                     :: pfromto(2), kfromto(2)
-        integer,                     optional,           intent(in) :: nmany_refs
-        logical,                     optional,           intent(in) :: fftw_measure
+        class(polarft_calc), target, intent(inout) :: self
+        class(parameters),   target, intent(in)    :: params
+        integer,             intent(in)            :: nrefs
+        integer,             intent(in)            :: pfromto(2), kfromto(2)
+        integer,             optional, intent(in)  :: nmany_refs
+        logical,             optional, intent(in)  :: fftw_measure
     end subroutine new
 
     module subroutine kill(self)
@@ -475,9 +475,9 @@ interface
     end subroutine set_rnd_scope
 
     module subroutine assign_sigma2_noise(self, sigma2_noise, spectra_gen)
-        class(polarft_calc),                     intent(inout)                                    :: self
-        real,                                    allocatable,               target, intent(inout) :: sigma2_noise(:,:)
-        integer(int64),                          optional, target,        intent(inout)           :: spectra_gen
+        class(polarft_calc), intent(inout)                      :: self
+        real,                allocatable, target, intent(inout) :: sigma2_noise(:,:)
+        integer(int64),      optional, target, intent(inout)    :: spectra_gen
     end subroutine assign_sigma2_noise
 
     module subroutine vol_pad2ref_pfts_opt(self, vol_pad, eulspace, state, iseven)
@@ -590,8 +590,8 @@ interface
     end subroutine get_ptcl_ctfmat
 
     module subroutine get_sigma2_weights(self, wk)
-        class(polarft_calc),   intent(in)               :: self
-        real(sp),              allocatable, intent(out) :: wk(:,:)
+        class(polarft_calc), intent(in)               :: self
+        real(sp),            allocatable, intent(out) :: wk(:,:)
     end subroutine get_sigma2_weights
 
     module subroutine get_ptcl_line(self, iptcl, irot, line)
@@ -618,8 +618,8 @@ interface
     end function get_nptcls
 
     module subroutine get_pinds(self, pinds)
-        class(polarft_calc),  intent(in)               :: self
-        integer,              allocatable, intent(out) :: pinds(:)
+        class(polarft_calc), intent(in)               :: self
+        integer,             allocatable, intent(out) :: pinds(:)
     end subroutine get_pinds
 
     module pure logical function is_with_ctf( self )
@@ -627,39 +627,39 @@ interface
     end function is_with_ctf
 
     module function allocate_pft( self ) result( pft )
-        class(polarft_calc),  intent(in)  :: self
-        complex(sp), allocatable :: pft(:,:)
+        class(polarft_calc), intent(in)  :: self
+        complex(sp),         allocatable :: pft(:,:)
     end function allocate_pft
 
     module pure subroutine get_precalc_objfun_vals(self, ind, ithr, vals)
-        class(polarft_calc),  intent(in)  :: self
-        integer,              intent(in)  :: ind, ithr
-        real,                 intent(out) :: vals(self%nrots)
+        class(polarft_calc), intent(in)  :: self
+        integer,             intent(in)  :: ind, ithr
+        real,                intent(out) :: vals(self%nrots)
     end subroutine get_precalc_objfun_vals
 
     ! ===== CTF =====
 
     module subroutine create_polar_absctfmats(self, spproj, oritype, pfromto)
-        class(polarft_calc),       intent(inout)                :: self
-        class(sp_project),         target, intent(inout)        :: spproj
-        character(len=*),          intent(in)                   :: oritype
-        integer,                   optional,         intent(in) :: pfromto(2)
+        class(polarft_calc), intent(inout)         :: self
+        class(sp_project),   target, intent(inout) :: spproj
+        character(len=*),    intent(in)            :: oritype
+        integer,             optional, intent(in)  :: pfromto(2)
     end subroutine create_polar_absctfmats
 
     ! ===== GEOM (rotation & shift of matrices) =====
 
     module subroutine gen_shmat4aln(self, ithr, shift, shmat)
-        class(polarft_calc),  intent(inout)          :: self
-        integer,              intent(in)             :: ithr
-        real(sp),             intent(in)             :: shift(2)
-        complex(sp),          pointer, intent(inout) :: shmat(:,:)
+        class(polarft_calc), intent(inout)          :: self
+        integer,             intent(in)             :: ithr
+        real(sp),            intent(in)             :: shift(2)
+        complex(sp),         pointer, intent(inout) :: shmat(:,:)
     end subroutine gen_shmat4aln
 
     module subroutine gen_shmat4aln_8(self, ithr, shift_8, shmat_8)
-        class(polarft_calc),  intent(inout)          :: self
-        integer,              intent(in)             :: ithr
-        real(dp),             intent(in)             :: shift_8(2)
-        complex(dp),          pointer, intent(inout) :: shmat_8(:,:)
+        class(polarft_calc), intent(inout)          :: self
+        integer,             intent(in)             :: ithr
+        real(dp),            intent(in)             :: shift_8(2)
+        complex(dp),         pointer, intent(inout) :: shmat_8(:,:)
     end subroutine gen_shmat4aln_8
 
     module subroutine mirror_ref_bank(self, refs, partners, frame_angles)
@@ -739,8 +739,8 @@ interface
     end subroutine bump_ptcl_gen
 
     module subroutine memoize_refs( self, eulspace )
-        class(polarft_calc),           intent(inout)        :: self
-        class(oris),                   optional, intent(in) :: eulspace
+        class(polarft_calc), intent(inout)        :: self
+        class(oris),         optional, intent(in) :: eulspace
     end subroutine memoize_refs
 
     module subroutine memoize_shifted_ptcl(self, iptcl, shift, bank)
@@ -799,10 +799,10 @@ interface
     end subroutine gen_objfun_vals_bank
 
     module subroutine gen_euclid_dists(self, iref, iptcl, shift, dists)
-        class(polarft_calc),         target, intent(inout) :: self
-        integer,                     intent(in)            :: iref, iptcl
-        real(sp),                    intent(in)            :: shift(2)
-        real(sp),                    intent(out)           :: dists(self%nrots)
+        class(polarft_calc), target, intent(inout) :: self
+        integer,             intent(in)            :: iref, iptcl
+        real(sp),            intent(in)            :: shift(2)
+        real(sp),            intent(out)           :: dists(self%nrots)
     end subroutine gen_euclid_dists
 
     module subroutine gen_euclid_dists_bank(self, iref, iptcl, bank, dists)
@@ -813,22 +813,22 @@ interface
     end subroutine gen_euclid_dists_bank
 
     module subroutine gen_posterior_val(self, iref, iptcl, shift, temp, dist, irot, dmin)
-        class(polarft_calc),         target, intent(inout) :: self
-        integer,                     intent(in)            :: iref, iptcl
-        real(sp),                    intent(in)            :: shift(2), temp
-        real(sp),                    intent(out)           :: dist
-        integer,                     intent(out)           :: irot
-        real(sp),          optional, intent(out)           :: dmin
+        class(polarft_calc), target, intent(inout) :: self
+        integer,             intent(in)            :: iref, iptcl
+        real(sp),            intent(in)            :: shift(2), temp
+        real(sp),            intent(out)           :: dist
+        integer,             intent(out)           :: irot
+        real(sp),            optional, intent(out) :: dmin
     end subroutine gen_posterior_val
 
     module subroutine gen_posterior_val_bank(self, iref, iptcl, bank, temp, dist, irot, dmin)
-        class(polarft_calc), intent(inout) :: self
-        integer,             intent(in)    :: iref, iptcl
-        complex(sp),         intent(in)    :: bank(:,:)
-        real(sp),            intent(in)    :: temp
-        real(sp),            intent(out)   :: dist
-        integer,             intent(out)   :: irot
-        real(sp), optional,  intent(out)   :: dmin
+        class(polarft_calc), intent(inout)         :: self
+        integer,             intent(in)            :: iref, iptcl
+        complex(sp),         intent(in)            :: bank(:,:)
+        real(sp),            intent(in)            :: temp
+        real(sp),            intent(out)           :: dist
+        integer,             intent(out)           :: irot
+        real(sp),            optional, intent(out) :: dmin
     end subroutine gen_posterior_val_bank
 
     ! acc(p) = sum_k conj(g(k,p)) t(k,p) over n shell terms of the bins 1..np: the sums of the memo kernels as one
@@ -890,63 +890,63 @@ interface
     end subroutine gen_prob_power_objfun_val
 
     module subroutine gen_corrs(self, iref, iptcl, shift, cc)
-        class(polarft_calc),         target, intent(inout) :: self
-        integer,                     intent(in)            :: iref, iptcl
-        real(sp),                    intent(in)            :: shift(2)
-        real(sp),                    intent(out)           :: cc(self%nrots)
+        class(polarft_calc), target, intent(inout) :: self
+        integer,             intent(in)            :: iref, iptcl
+        real(sp),            intent(in)            :: shift(2)
+        real(sp),            intent(out)           :: cc(self%nrots)
     end subroutine gen_corrs
 
     module subroutine gen_euclids(self, iref, iptcl, shift, euclids)
-        class(polarft_calc),         target, intent(inout) :: self
-        integer,                     intent(in)            :: iref, iptcl
-        real,                        intent(in)            :: shift(2)
-        real(sp),                    intent(out)           :: euclids(self%nrots)
+        class(polarft_calc), target, intent(inout) :: self
+        integer,             intent(in)            :: iref, iptcl
+        real,                intent(in)            :: shift(2)
+        real(sp),            intent(out)           :: euclids(self%nrots)
     end subroutine gen_euclids
 
     module subroutine gen_best_euclid_val(self, iref, iptcl, shift, dist, irot)
-        class(polarft_calc),         target, intent(inout) :: self
-        integer,                     intent(in)            :: iref, iptcl
-        real(sp),                    intent(in)            :: shift(2)
-        real(sp),                    intent(out)           :: dist
-        integer,                     intent(out)           :: irot
+        class(polarft_calc), target, intent(inout) :: self
+        integer,             intent(in)            :: iref, iptcl
+        real(sp),            intent(in)            :: shift(2)
+        real(sp),            intent(out)           :: dist
+        integer,             intent(out)           :: irot
     end subroutine gen_best_euclid_val
 
     !> the Euclidean loss at the best in-plane rotation against the OTHER half's reference, with the
     !! particle's own noise weights (prob_post_diag: the posterior against a reference it did not enter)
     module subroutine gen_best_euclid_val_cross(self, iref, iptcl, shift, dist, irot)
-        class(polarft_calc),         target, intent(inout) :: self
-        integer,                     intent(in)            :: iref, iptcl
-        real(sp),                    intent(in)            :: shift(2)
-        real(sp),                    intent(out)           :: dist
-        integer,                     intent(out)           :: irot
+        class(polarft_calc), target, intent(inout) :: self
+        integer,             intent(in)            :: iref, iptcl
+        real(sp),            intent(in)            :: shift(2)
+        real(sp),            intent(out)           :: dist
+        integer,             intent(out)           :: irot
     end subroutine gen_best_euclid_val_cross
 
     !> the Euclidean loss at one grid rotation and shift (the kernel's frame), own or other slot
     module subroutine gen_euclid_val_at(self, iref, iptcl, shift, irot, dist, cross)
-        class(polarft_calc),         target, intent(inout)          :: self
-        integer,                     intent(in)                     :: iref, iptcl, irot
-        real(sp),                    intent(in)                     :: shift(2)
-        real(sp),                    intent(out)                    :: dist
-        logical,                     optional,           intent(in) :: cross
+        class(polarft_calc), target, intent(inout) :: self
+        integer,             intent(in)            :: iref, iptcl, irot
+        real(sp),            intent(in)            :: shift(2)
+        real(sp),            intent(out)           :: dist
+        logical,             optional, intent(in)  :: cross
     end subroutine gen_euclid_val_at
 
     !> the Euclidean loss of a bank entry at its best grid rotation, own or other slot
     module subroutine gen_best_euclid_val_bank(self, iref, iptcl, bank, dist, irot, cross)
-        class(polarft_calc),         target, intent(inout)          :: self
-        integer,                     intent(in)                     :: iref, iptcl
-        complex(sp),                 intent(in)                     :: bank(:,:)
-        real(sp),                    intent(out)                    :: dist
-        integer,                     intent(out)                    :: irot
-        logical,                     optional,           intent(in) :: cross
+        class(polarft_calc), target, intent(inout) :: self
+        integer,             intent(in)            :: iref, iptcl
+        complex(sp),         intent(in)            :: bank(:,:)
+        real(sp),            intent(out)           :: dist
+        integer,             intent(out)           :: irot
+        logical,             optional, intent(in)  :: cross
     end subroutine gen_best_euclid_val_bank
 
     !> the Euclidean loss of a bank entry at one grid rotation, own or other slot
     module subroutine gen_euclid_val_at_bank(self, iref, iptcl, bank, irot, dist, cross)
-        class(polarft_calc),         target, intent(inout)          :: self
-        integer,                     intent(in)                     :: iref, iptcl, irot
-        complex(sp),                 intent(in)                     :: bank(:,:)
-        real(sp),                    intent(out)                    :: dist
-        logical,                     optional,           intent(in) :: cross
+        class(polarft_calc), target, intent(inout) :: self
+        integer,             intent(in)            :: iref, iptcl, irot
+        complex(sp),         intent(in)            :: bank(:,:)
+        real(sp),            intent(out)           :: dist
+        logical,             optional, intent(in)  :: cross
     end subroutine gen_euclid_val_at_bank
 
     !> whether the two half slots of reference iref hold the same section
@@ -962,131 +962,131 @@ interface
     end function ptcl_posterior_temp
 
     module subroutine gen_prob_euclid_val(self, iref, iptcl, shift, athres_ub, prob_athres, dist, irot, pvec_sorted, sorted_inds)
-        class(polarft_calc),         target, intent(inout) :: self
-        integer,                     intent(in)            :: iref, iptcl
-        real(sp),                    intent(in)            :: shift(2)
-        real(sp),                    intent(in)            :: athres_ub, prob_athres
-        real(sp),                    intent(out)           :: dist
-        integer,                     intent(out)           :: irot
-        real(sp),                    intent(inout)         :: pvec_sorted(self%nrots)
-        integer,                     intent(inout)         :: sorted_inds(self%nrots)
+        class(polarft_calc), target, intent(inout) :: self
+        integer,             intent(in)            :: iref, iptcl
+        real(sp),            intent(in)            :: shift(2)
+        real(sp),            intent(in)            :: athres_ub, prob_athres
+        real(sp),            intent(out)           :: dist
+        integer,             intent(out)           :: irot
+        real(sp),            intent(inout)         :: pvec_sorted(self%nrots)
+        integer,             intent(inout)         :: sorted_inds(self%nrots)
     end subroutine gen_prob_euclid_val
 
     module subroutine gen_prob_power_euclid_val(self, iref, iptcl, shift, power, nsample, dist, corr, irot,&
         &pvec_sorted, sorted_inds)
-        class(polarft_calc),         target, intent(inout) :: self
-        integer,                     intent(in)            :: iref, iptcl, nsample
-        real(sp),                    intent(in)            :: shift(2)
-        real(sp),                    intent(in)            :: power
-        real(sp),                    intent(out)           :: dist, corr
-        integer,                     intent(out)           :: irot
-        real(sp),                    intent(inout)         :: pvec_sorted(self%nrots)
-        integer,                     intent(inout)         :: sorted_inds(self%nrots)
+        class(polarft_calc), target, intent(inout) :: self
+        integer,             intent(in)            :: iref, iptcl, nsample
+        real(sp),            intent(in)            :: shift(2)
+        real(sp),            intent(in)            :: power
+        real(sp),            intent(out)           :: dist, corr
+        integer,             intent(out)           :: irot
+        real(sp),            intent(inout)         :: pvec_sorted(self%nrots)
+        integer,             intent(inout)         :: sorted_inds(self%nrots)
     end subroutine gen_prob_power_euclid_val
 
     module real(dp) function gen_corr_for_rot_8_noshift( self, iref, iptcl, irot )
-        class(polarft_calc),         target, intent(inout) :: self
-        integer,                     intent(in)            :: iref, iptcl, irot
+        class(polarft_calc), target, intent(inout) :: self
+        integer,             intent(in)            :: iref, iptcl, irot
     end function gen_corr_for_rot_8_noshift
 
     module real(dp) function gen_corr_for_rot_8_shifted( self, iref, iptcl, shvec, irot )
-        class(polarft_calc),         target, intent(inout) :: self
-        integer,                     intent(in)            :: iref, iptcl
-        real(dp),                    intent(in)            :: shvec(2)
-        integer,                     intent(in)            :: irot
+        class(polarft_calc), target, intent(inout) :: self
+        integer,             intent(in)            :: iref, iptcl
+        real(dp),            intent(in)            :: shvec(2)
+        integer,             intent(in)            :: irot
     end function gen_corr_for_rot_8_shifted
 
     module real(dp) function gen_corr_cc_for_rot_8_noshift( self, pft_ref, i, irot )
-        class(polarft_calc),  intent(inout)          :: self
-        complex(dp),          pointer, intent(inout) :: pft_ref(:,:)
-        integer,              intent(in)             :: i, irot
+        class(polarft_calc), intent(inout)          :: self
+        complex(dp),         pointer, intent(inout) :: pft_ref(:,:)
+        integer,             intent(in)             :: i, irot
     end function gen_corr_cc_for_rot_8_noshift
 
     module real(dp) function gen_corr_cc_for_rot_8_shifted( self, pft_ref, i, shvec, irot )
-        class(polarft_calc),         target, intent(inout)  :: self
-        complex(dp),                 pointer, intent(inout) :: pft_ref(:,:)
-        integer,                     intent(in)             :: i, irot
-        real(dp),                    intent(in)             :: shvec(2)
+        class(polarft_calc), target, intent(inout)  :: self
+        complex(dp),         pointer, intent(inout) :: pft_ref(:,:)
+        integer,             intent(in)             :: i, irot
+        real(dp),            intent(in)             :: shvec(2)
     end function gen_corr_cc_for_rot_8_shifted
 
     module real(dp) function gen_euclid_for_rot_8_noshift( self, pft_ref, iptcl, irot )
-        class(polarft_calc),         target, intent(inout)  :: self
-        complex(dp),                 pointer, intent(inout) :: pft_ref(:,:)
-        integer,                     intent(in)             :: iptcl, irot
+        class(polarft_calc), target, intent(inout)  :: self
+        complex(dp),         pointer, intent(inout) :: pft_ref(:,:)
+        integer,             intent(in)             :: iptcl, irot
     end function gen_euclid_for_rot_8_noshift
 
     module real(dp) function gen_euclid_for_rot_8_shifted( self, pft_ref, iptcl, shvec, irot )
-        class(polarft_calc),         target, intent(inout)  :: self
-        complex(dp),                 pointer, intent(inout) :: pft_ref(:,:)
-        integer,                     intent(in)             :: iptcl, irot
-        real(dp),                    intent(in)             :: shvec(2)
+        class(polarft_calc), target, intent(inout)  :: self
+        complex(dp),         pointer, intent(inout) :: pft_ref(:,:)
+        integer,             intent(in)             :: iptcl, irot
+        real(dp),            intent(in)             :: shvec(2)
     end function gen_euclid_for_rot_8_shifted
 
     module subroutine gen_raw_euclid_grad_for_rot_8(self, iref, iptcl, shvec, irot, f, grad)
-        class(polarft_calc),         target, intent(inout) :: self
-        integer,                     intent(in)            :: iref, iptcl, irot
-        real(dp),                    intent(in)            :: shvec(2)
-        real(dp),                    intent(out)           :: f, grad(2)
+        class(polarft_calc), target, intent(inout) :: self
+        integer,             intent(in)            :: iref, iptcl, irot
+        real(dp),            intent(in)            :: shvec(2)
+        real(dp),            intent(out)           :: f, grad(2)
     end subroutine gen_raw_euclid_grad_for_rot_8
 
     module subroutine gen_raw_euclid_grad_at_angle(self, iref, iptcl, shvec, rotind_frac, f, grad)
-        class(polarft_calc),         target, intent(inout) :: self
-        integer,                     intent(in)            :: iref, iptcl
-        real(dp),                    intent(in)            :: shvec(2), rotind_frac
-        real(dp),                    intent(out)           :: f, grad(3)
+        class(polarft_calc), target, intent(inout) :: self
+        integer,             intent(in)            :: iref, iptcl
+        real(dp),            intent(in)            :: shvec(2), rotind_frac
+        real(dp),            intent(out)           :: f, grad(3)
     end subroutine gen_raw_euclid_grad_at_angle
 
     module subroutine gen_corr_grad_at_angle(self, iref, iptcl, shvec, rotind_frac, f, grad)
-        class(polarft_calc),         target, intent(inout) :: self
-        integer,                     intent(in)            :: iref, iptcl
-        real(dp),                    intent(in)            :: shvec(2), rotind_frac
-        real(dp),                    intent(out)           :: f, grad(3)
+        class(polarft_calc), target, intent(inout) :: self
+        integer,             intent(in)            :: iref, iptcl
+        real(dp),            intent(in)            :: shvec(2), rotind_frac
+        real(dp),            intent(out)           :: f, grad(3)
     end subroutine gen_corr_grad_at_angle
 
     module subroutine gen_shift_curv_for_rot_8_aln( self, iref, iptcl, shvec, irot, f, grad, curv )
-        class(polarft_calc),         target, intent(inout)          :: self
-        integer,                     intent(in)                     :: iref, iptcl, irot
-        real(dp),                    intent(in)                     :: shvec(2)
-        real(dp),                    intent(out)                    :: f, grad(2)
-        real(dp),                    optional,          intent(out) :: curv(2,2)
+        class(polarft_calc), target, intent(inout) :: self
+        integer,             intent(in)            :: iref, iptcl, irot
+        real(dp),            intent(in)            :: shvec(2)
+        real(dp),            intent(out)           :: f, grad(2)
+        real(dp),            optional, intent(out) :: curv(2,2)
     end subroutine gen_shift_curv_for_rot_8_aln
 
     module subroutine load_ref_joint_curv_8( self, iref, iptcl )
-        class(polarft_calc),         target, intent(inout) :: self
-        integer,                     intent(in)            :: iref, iptcl
+        class(polarft_calc), target, intent(inout) :: self
+        integer,             intent(in)            :: iref, iptcl
     end subroutine load_ref_joint_curv_8
 
     module subroutine gen_joint_curv_at_angle( self, iref, iptcl, shvec, rotind_frac, curv )
-        class(polarft_calc),         target, intent(inout) :: self
-        integer,                     intent(in)            :: iref, iptcl
-        real(dp),                    intent(in)            :: shvec(2), rotind_frac
-        real(dp),                    intent(out)           :: curv(3,3)
+        class(polarft_calc), target, intent(inout) :: self
+        integer,             intent(in)            :: iref, iptcl
+        real(dp),            intent(in)            :: shvec(2), rotind_frac
+        real(dp),            intent(out)           :: curv(3,3)
     end subroutine gen_joint_curv_at_angle
 
     module subroutine gen_sect_euclid_grad_at_angle( self, iptcl, sect, dsect, shvec, rotind_frac, f, grad, curv )
-        class(polarft_calc),         target, intent(inout)          :: self
-        integer,                     intent(in)                     :: iptcl
-        complex(sp),                 intent(in)                     :: sect(self%pftsz,self%kfromto(1):self%kfromto(2))
-        complex(sp),                 intent(in)                     :: dsect(self%pftsz,self%kfromto(1):self%kfromto(2),2)
-        real(dp),                    intent(in)                     :: shvec(2), rotind_frac
-        real(dp),                    intent(out)                    :: f, grad(5)
-        real(dp),                    optional,          intent(out) :: curv(5,5)
+        class(polarft_calc), target, intent(inout) :: self
+        integer,             intent(in)            :: iptcl
+        complex(sp),         intent(in)            :: sect(self%pftsz,self%kfromto(1):self%kfromto(2))
+        complex(sp),         intent(in)            :: dsect(self%pftsz,self%kfromto(1):self%kfromto(2),2)
+        real(dp),            intent(in)            :: shvec(2), rotind_frac
+        real(dp),            intent(out)           :: f, grad(5)
+        real(dp),            optional, intent(out) :: curv(5,5)
     end subroutine gen_sect_euclid_grad_at_angle
 
     module subroutine gen_corr_cc_grad_for_rot_8( self, pft_ref, i, shvec, irot, f, grad)
-        class(polarft_calc),         target, intent(inout)  :: self
-        complex(dp),                 pointer, intent(inout) :: pft_ref(:,:)
-        integer,                     intent(in)             :: i, irot
-        real(dp),                    intent(in)             :: shvec(2)
-        real(dp),                    intent(out)            :: f, grad(2)
+        class(polarft_calc), target, intent(inout)  :: self
+        complex(dp),         pointer, intent(inout) :: pft_ref(:,:)
+        integer,             intent(in)             :: i, irot
+        real(dp),            intent(in)             :: shvec(2)
+        real(dp),            intent(out)            :: f, grad(2)
     end subroutine gen_corr_cc_grad_for_rot_8
 
     module subroutine gen_euclid_grad_for_rot_8(self, pft_ref, iptcl, shvec, irot, f, grad)
-        class(polarft_calc),         target, intent(inout)         :: self
-        complex(dp),                 pointer,        intent(inout) :: pft_ref(:,:)
-        integer,                     intent(in)                    :: iptcl, irot
-        real(dp),                    intent(in)                    :: shvec(2)
-        real(dp),                    intent(out)                   :: f, grad(2)
+        class(polarft_calc), target, intent(inout)  :: self
+        complex(dp),         pointer, intent(inout) :: pft_ref(:,:)
+        integer,             intent(in)             :: iptcl, irot
+        real(dp),            intent(in)             :: shvec(2)
+        real(dp),            intent(out)            :: f, grad(2)
     end subroutine gen_euclid_grad_for_rot_8
 
     module subroutine load_ref_aln_8( self, iref, iptcl )
@@ -1095,35 +1095,35 @@ interface
     end subroutine load_ref_aln_8
 
     module real(dp) function gen_corr_for_rot_8_aln( self, iref, iptcl, shvec, irot )
-        class(polarft_calc),         target, intent(inout) :: self
-        integer,                     intent(in)            :: iref, iptcl, irot
-        real(dp),                    intent(in)            :: shvec(2)
+        class(polarft_calc), target, intent(inout) :: self
+        integer,             intent(in)            :: iref, iptcl, irot
+        real(dp),            intent(in)            :: shvec(2)
     end function gen_corr_for_rot_8_aln
 
     module subroutine gen_corr_grad_for_rot_8_aln( self, iref, iptcl, shvec, irot, f, grad )
-        class(polarft_calc),         target, intent(inout) :: self
-        integer,                     intent(in)            :: iref, iptcl, irot
-        real(dp),                    intent(in)            :: shvec(2)
-        real(dp),                    intent(out)           :: f, grad(2)
+        class(polarft_calc), target, intent(inout) :: self
+        integer,             intent(in)            :: iref, iptcl, irot
+        real(dp),            intent(in)            :: shvec(2)
+        real(dp),            intent(out)           :: f, grad(2)
     end subroutine gen_corr_grad_for_rot_8_aln
 
     module subroutine gen_sigma_contrib(self, iref, iptcl, shvec, irot, sigma_contrib, ref_pow, ptcl_pow, v)
-        class(polarft_calc),         target, intent(inout)          :: self
-        integer,                     intent(in)                     :: iref, iptcl, irot
-        real(sp),                    intent(in)                     :: shvec(2)
-        real(sp),                    intent(out)                    :: sigma_contrib(self%kfromto(1):self%kfromto(2))
-        real(sp),                    optional,          intent(out) :: ref_pow(self%kfromto(1):self%kfromto(2))
-        real(sp),                    optional,          intent(out) :: ptcl_pow(self%kfromto(1):self%kfromto(2))
-        real(sp),                    optional,          intent(out) :: v
+        class(polarft_calc), target, intent(inout) :: self
+        integer,             intent(in)            :: iref, iptcl, irot
+        real(sp),            intent(in)            :: shvec(2)
+        real(sp),            intent(out)           :: sigma_contrib(self%kfromto(1):self%kfromto(2))
+        real(sp),            optional, intent(out) :: ref_pow(self%kfromto(1):self%kfromto(2))
+        real(sp),            optional, intent(out) :: ptcl_pow(self%kfromto(1):self%kfromto(2))
+        real(sp),            optional, intent(out) :: v
     end subroutine gen_sigma_contrib
 
     module subroutine gen_sigma_contrib_sect( self, iptcl, sect, shvec, irot, sigma_contrib )
-        class(polarft_calc),         target, intent(inout) :: self
-        integer,                     intent(in)            :: iptcl
-        complex(sp),                 intent(in)            :: sect(self%pftsz,self%kfromto(1):self%kfromto(2))
-        real(sp),                    intent(in)            :: shvec(2)
-        integer,                     intent(in)            :: irot
-        real(sp),                    intent(out)           :: sigma_contrib(self%kfromto(1):self%kfromto(2))
+        class(polarft_calc), target, intent(inout) :: self
+        integer,             intent(in)            :: iptcl
+        complex(sp),         intent(in)            :: sect(self%pftsz,self%kfromto(1):self%kfromto(2))
+        real(sp),            intent(in)            :: shvec(2)
+        integer,             intent(in)            :: irot
+        real(sp),            intent(out)           :: sigma_contrib(self%kfromto(1):self%kfromto(2))
     end subroutine gen_sigma_contrib_sect
 
     module subroutine gen_many_objfun_vals( self, nr, irefs, iptcl, shift )
@@ -1135,11 +1135,11 @@ interface
     end subroutine gen_many_objfun_vals
 
     module subroutine gen_many_euclids( self, nr, irefs, iptcl, shift )
-        class(polarft_calc),         target, intent(inout) :: self
-        integer,                     intent(in)            :: nr
-        integer,                     intent(in)            :: irefs(nr)
-        integer,                     intent(in)            :: iptcl
-        real(sp),                    intent(in)            :: shift(2)
+        class(polarft_calc), target, intent(inout) :: self
+        integer,             intent(in)            :: nr
+        integer,             intent(in)            :: irefs(nr)
+        integer,             intent(in)            :: iptcl
+        real(sp),            intent(in)            :: shift(2)
     end subroutine gen_many_euclids
 
     ! ===== BLOCK: simple_polarft_block.f90
@@ -1155,15 +1155,15 @@ interface
     end subroutine kill_block_work
 
     module subroutine score_block_posterior( self, nb, iptcls, nr, irefs, temps, dists, irots, banks, l_bank, dmins )
-        class(polarft_calc),   intent(inout)         :: self
-        integer,               intent(in)            :: nb, nr
-        integer,               intent(in)            :: iptcls(nb), irefs(nr)
-        real(sp),              intent(in)            :: temps(nb)
-        real(sp),              intent(out)           :: dists(nr,nb)
-        integer,               intent(out)           :: irots(nr,nb)
-        complex(sp),           optional, intent(in)  :: banks(:,:,:)
-        logical,               optional, intent(in)  :: l_bank(nb)
-        real(sp),              optional, intent(out) :: dmins(nr,nb)
+        class(polarft_calc), intent(inout)         :: self
+        integer,             intent(in)            :: nb, nr
+        integer,             intent(in)            :: iptcls(nb), irefs(nr)
+        real(sp),            intent(in)            :: temps(nb)
+        real(sp),            intent(out)           :: dists(nr,nb)
+        integer,             intent(out)           :: irots(nr,nb)
+        complex(sp),         optional, intent(in)  :: banks(:,:,:)
+        logical,             optional, intent(in)  :: l_bank(nb)
+        real(sp),            optional, intent(out) :: dmins(nr,nb)
     end subroutine score_block_posterior
 
     ! ===== SHIFT MAP: simple_polarft_shiftmap.f90
@@ -1220,8 +1220,8 @@ interface
     end function wsqsum_ptcl_band
 
     module subroutine gen_shiftmap( self, imap, iref, iptcl )
-        class(polarft_calc),         target, intent(inout) :: self
-        integer,                     intent(in)            :: imap, iref, iptcl
+        class(polarft_calc), target, intent(inout) :: self
+        integer,             intent(in)            :: imap, iref, iptcl
     end subroutine gen_shiftmap
 
     module real(dp) function shiftmap_cross( self, imap, irot, irho, alpha )
@@ -1231,9 +1231,9 @@ interface
     end function shiftmap_cross
 
     module subroutine shiftmap_objfun_grid( self, imap, vals )
-        class(polarft_calc),         target, intent(inout) :: self
-        integer,                     intent(in)            :: imap
-        real(sp),                    intent(out)           :: vals(:,:,:)
+        class(polarft_calc), target, intent(inout) :: self
+        integer,             intent(in)            :: imap
+        real(sp),            intent(out)           :: vals(:,:,:)
     end subroutine shiftmap_objfun_grid
 
     module subroutine shiftmap_prior( self, imap, prior_w, lse_prior, logp0 )
@@ -1245,28 +1245,28 @@ interface
 
     module subroutine shiftmap_draw( self, imap, temp, prior_w, lse_prior, l_greedy, logz, irot, irho, ialpha, loss,&
             &temp_phys, sdev, width_cutoff, ordinal )
-        class(polarft_calc),         target, intent(inout) :: self
-        integer,                     intent(in)            :: imap
-        real(dp),                    intent(in)            :: temp, prior_w, lse_prior
-        logical,                     intent(in)            :: l_greedy
-        real(dp),                    optional, intent(out) :: logz
-        integer,                     intent(out)           :: irot, irho, ialpha
-        real(sp),                    intent(out)           :: loss
-        real(dp),                    optional, intent(in)  :: temp_phys
-        real(sp),                    optional, intent(out) :: sdev
-        real(sp),                    optional, intent(in)  :: width_cutoff
-        integer,                     optional, intent(in)  :: ordinal
+        class(polarft_calc), target, intent(inout) :: self
+        integer,             intent(in)            :: imap
+        real(dp),            intent(in)            :: temp, prior_w, lse_prior
+        logical,             intent(in)            :: l_greedy
+        real(dp),            optional, intent(out) :: logz
+        integer,             intent(out)           :: irot, irho, ialpha
+        real(sp),            intent(out)           :: loss
+        real(dp),            optional, intent(in)  :: temp_phys
+        real(sp),            optional, intent(out) :: sdev
+        real(sp),            optional, intent(in)  :: width_cutoff
+        integer,             optional, intent(in)  :: ordinal
     end subroutine shiftmap_draw
 
     module subroutine shiftmap_mode( self, imap, temp, prior_w, irot, irho, ialpha, loss, temp_phys, sdev, width_cutoff )
-        class(polarft_calc),         target, intent(inout) :: self
-        integer,                     intent(in)            :: imap
-        real(dp),                    intent(in)            :: temp, prior_w
-        integer,                     intent(out)           :: irot, irho, ialpha
-        real(sp),                    intent(out)           :: loss
-        real(dp),                    optional, intent(in)  :: temp_phys
-        real(sp),                    optional, intent(out) :: sdev
-        real(sp),                    optional, intent(in)  :: width_cutoff
+        class(polarft_calc), target, intent(inout) :: self
+        integer,             intent(in)            :: imap
+        real(dp),            intent(in)            :: temp, prior_w
+        integer,             intent(out)           :: irot, irho, ialpha
+        real(sp),            intent(out)           :: loss
+        real(dp),            optional, intent(in)  :: temp_phys
+        real(sp),            optional, intent(out) :: sdev
+        real(sp),            optional, intent(in)  :: width_cutoff
     end subroutine shiftmap_mode
 
 
@@ -1310,10 +1310,10 @@ interface
     end subroutine shiftrows_agreement
 
     module subroutine get_shiftrows_profile( self, times, counts, map_pairs )
-        class(polarft_calc),      intent(in)  :: self
-        real(dp),                 intent(out) :: times(4)
-        integer(int64),           intent(out) :: counts(3)
-        integer(int64), optional, intent(out) :: map_pairs(NSHIFTMAPS)
+        class(polarft_calc), intent(in)            :: self
+        real(dp),            intent(out)           :: times(4)
+        integer(int64),      intent(out)           :: counts(3)
+        integer(int64),      optional, intent(out) :: map_pairs(NSHIFTMAPS)
     end subroutine get_shiftrows_profile
 
     ! ===== I/O: simple_polarft_ops_io.f90
@@ -1332,10 +1332,10 @@ interface
     end subroutine write_ref_pfts
 
     module subroutine read_ref_pfts( self, fname, iseven, iref_from )
-        class(polarft_calc), intent(inout)          :: self
-        class(string),       intent(in)             :: fname
-        logical,             intent(in)             :: iseven
-        integer,             optional,   intent(in) :: iref_from
+        class(polarft_calc), intent(inout)        :: self
+        class(string),       intent(in)           :: fname
+        logical,             intent(in)           :: iseven
+        integer,             optional, intent(in) :: iref_from
     end subroutine read_ref_pfts
 
 end interface

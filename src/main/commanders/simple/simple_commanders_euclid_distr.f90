@@ -24,24 +24,24 @@ contains
         use simple_sigma2_anchor, only: prepare_sigma2_anchor
         class(commander_calc_pspec_assemble), intent(inout) :: self
         class(cmdline),                       intent(inout) :: cline
-        type(parameters)                 :: params
-        type(image)                      :: avg_img
-        type(builder)                    :: build
-        type(sigma2_state_header)        :: state_header, previous_header
-        type(string)                     :: part_fname
-        type(string)                     :: state_path,candidate_path
-        integer(int64)                   :: generation,layout_digest,prefix_digest
-        integer(int64)                   :: global_counts(2), ninvalid
-        integer                          :: iptcl,ipart,nptcls,nptcls_sel,eo,nyq,pspec_l,pspec_u
-        integer                          :: first_row,last_row,nprefix,nshell,half,i
-        integer                          :: state_status, nactive(2), part_nimgs, nimgs
-        real(dp),          allocatable   :: seeds(:,:), half_sums(:,:), part_sums(:,:), global_sums(:,:)
-        real,              allocatable   :: pspec_ave(:)
-        real(real32),      allocatable   :: block(:,:), seed_records(:,:), global_means(:,:)
-        integer,           allocatable   :: eo_ids(:)
-        logical,           allocatable   :: pspec_covered(:), active(:)
-        logical                          :: state_path_found, preserve_prefix
-        character(len=STDLEN)            :: state_message
+        type(parameters)          :: params
+        type(image)               :: avg_img
+        type(builder)             :: build
+        type(sigma2_state_header) :: state_header, previous_header
+        type(string)              :: part_fname
+        type(string)              :: state_path,candidate_path
+        integer(int64)            :: generation,layout_digest,prefix_digest
+        integer(int64)            :: global_counts(2), ninvalid
+        integer                   :: iptcl,ipart,nptcls,nptcls_sel,eo,nyq,pspec_l,pspec_u
+        integer                   :: first_row,last_row,nprefix,nshell,half,i
+        integer                   :: state_status, nactive(2), part_nimgs, nimgs
+        real(dp),     allocatable :: seeds(:,:), half_sums(:,:), part_sums(:,:), global_sums(:,:)
+        real,         allocatable :: pspec_ave(:)
+        real(real32), allocatable :: block(:,:), seed_records(:,:), global_means(:,:)
+        integer,      allocatable :: eo_ids(:)
+        logical,      allocatable :: pspec_covered(:), active(:)
+        logical               :: state_path_found, preserve_prefix
+        character(len=STDLEN) :: state_message
         call cline%set('mkdir', 'no')
         call cline%set('stream','no')
         if( .not. cline%defined('oritype') ) call cline%set('oritype', 'ptcl3D')

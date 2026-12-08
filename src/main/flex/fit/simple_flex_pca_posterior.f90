@@ -211,10 +211,10 @@ contains
         integer,  intent(in)  :: nptcls, ncomp, kmix, nval
         real(dp), intent(in)  :: z(nptcls,ncomp), gam_sum(ncomp)
         real(dp), intent(out) :: xi(ncomp,kmix), ppi(kmix), Om(ncomp,ncomp)
-        type(kmeans)          :: km
+        type(kmeans) :: km
         real(dp), allocatable :: zrows(:,:)
         integer,  allocatable :: lab(:), cnt(:)
-        integer               :: n, i, j, k
+        integer :: n, i, j, k
         if( kmix == 1 )then
             xi  = 0.d0
             ppi = 1.d0
@@ -316,7 +316,7 @@ contains
         class(flex_fit), intent(inout) :: fit
         real(dp),        intent(in)    :: sr(fit%spec%kmix), sm(fit%model%ncomp,fit%spec%kmix)
         real(dp),        intent(in)    :: smm(fit%model%ncomp,fit%model%ncomp,fit%spec%kmix), sai(fit%model%ncomp,fit%model%ncomp)
-        integer  :: k, r2
+        integer :: k, r2
         associate( ncomp => fit%model%ncomp, kmix => fit%spec%kmix, nval => fit%iter%nval, pin_origin => (fit%spec%kmix == 1), &
             &ppi => fit%history%mix_pi, xi => fit%history%mix_xi, Om => fit%history%mix_Om, Ominv => fit%history%mix_Ominv, ldOm => fit%history%ldOm_mix )
             do k = 1, kmix

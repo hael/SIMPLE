@@ -28,7 +28,7 @@ interface
         import :: dp
         integer,  intent(in) :: n, incx, incy
         real(dp), intent(in) :: dx(*), dy(*)
-        real(dp)             :: res
+        real(dp) :: res
     end function ddot
 
     subroutine dscal(n, da, dx, incx)
@@ -69,7 +69,7 @@ contains
         use simple_opt_spec, only: opt_spec
         class(opt_lbfgsb), intent(inout) :: self !< instance
         class(opt_spec),   intent(inout) :: spec !< specification
-        integer                          :: n, m
+        integer :: n, m
         call self%kill
         n = spec%ndim
         m = spec%lbfgsb_m
@@ -2293,7 +2293,7 @@ contains
             !
             !
             !     ************
-            integer  :: j,pointr
+            integer :: j,pointr
             ! Set pointers for matrices WS and WY.
             if (iupdat .le. m) then
                 col = iupdat
@@ -2688,9 +2688,9 @@ contains
         subroutine dcsrch(f,g,stp,ftol,gtol,xtol,stpmin,stpmax, &
             &             task,isave,dsave)
             character(len=*), intent(inout) :: task
-            integer       :: isave(2)
-            real(dp)      :: f,g,stp,ftol,gtol,xtol,stpmin,stpmax
-            real(dp)      :: dsave(13)
+            integer  :: isave(2)
+            real(dp) :: f,g,stp,ftol,gtol,xtol,stpmin,stpmax
+            real(dp) :: dsave(13)
             !     **********
             !
             !     Subroutine dcsrch

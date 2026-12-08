@@ -75,11 +75,11 @@ contains
     !> feature indices of the policy (into the caller's bank), the number of observations, the extra column, lambda;
     !! solver ('lbfgsb' or 'lm') only from testers
     subroutine new( self, linear_features, nobs, has_extra, lambda, solver )
-        class(quality_logistic_problem), intent(inout)             :: self
-        integer,                         intent(in)                :: linear_features(:), nobs
-        logical,                         intent(in)                :: has_extra
-        real,                            intent(in)                :: lambda
-        character(len=*),                optional,      intent(in) :: solver
+        class(quality_logistic_problem), intent(inout)        :: self
+        integer,                         intent(in)           :: linear_features(:), nobs
+        logical,                         intent(in)           :: has_extra
+        real,                            intent(in)           :: lambda
+        character(len=*),                optional, intent(in) :: solver
         integer :: ilinear, jlinear
         call self%kill()
         if( present(solver) ) self%solver = solver
@@ -106,12 +106,12 @@ contains
 
     !> row iobs from the full feature vector of the caller's bank (single precision, as the training tables hold it)
     subroutine set_row( self, iobs, features, good, weight, extra )
-        class(quality_logistic_problem), intent(inout)                         :: self
-        integer,                         intent(in)                            :: iobs
-        real,                            intent(in)                            :: features(:)
-        logical,                         intent(in)                            :: good
-        real(kind=8),                    intent(in)                            :: weight
-        real,                            optional,                  intent(in) :: extra
+        class(quality_logistic_problem), intent(inout)        :: self
+        integer,                         intent(in)           :: iobs
+        real,                            intent(in)           :: features(:)
+        logical,                         intent(in)           :: good
+        real(kind=8),                    intent(in)           :: weight
+        real,                            optional, intent(in) :: extra
         integer :: ilinear, iterm, ifeat, jfeat
         if( iobs < 1 .or. iobs > self%nobs ) THROW_HARD('row out of range; quality_logistic_problem%set_row')
         self%design(iobs,1) = 1.0d0
@@ -145,16 +145,16 @@ contains
     !> LOGISTIC_SOLVER (or the solver new was given) from the weighted log-odds intercept, coefficients bounded by
     !! LOGISTIC_COEFF_ABS_BOUND; nevals and niter (testers) are the optimiser's counts
     subroutine fit( self, solution, objective, nevals, niter )
-        class(quality_logistic_problem), intent(inout)                       :: self
-        real(kind=8),                    allocatable,       intent(inout)    :: solution(:)
-        real,                            intent(out)                         :: objective
-        integer,                         optional,               intent(out) :: nevals, niter
-        type(opt_factory)             :: ofac
-        type(opt_spec)                :: ospec
+        class(quality_logistic_problem), intent(inout)              :: self
+        real(kind=8),                    allocatable, intent(inout) :: solution(:)
+        real,                            intent(out)                :: objective
+        integer,                         optional, intent(out)      :: nevals, niter
+        type(opt_factory) :: ofac
+        type(opt_spec)    :: ospec
         class(optimizer), pointer     :: opt_obj
         real,             allocatable :: limits(:,:)
-        real(kind=8)                  :: pos_weight, neg_weight
-        integer                       :: i
+        real(kind=8) :: pos_weight, neg_weight
+        integer      :: i
         if( allocated(solution) ) deallocate(solution)
         allocate(solution(self%ndim), source=0.0d0)
         allocate(limits(self%ndim,2), source=0.0)
@@ -271,8 +271,8 @@ contains
         class(*),     intent(inout) :: fun_self
         integer,      intent(in)    :: D
         real(kind=8), intent(in)    :: vec(D)
-        real(kind=8)                :: cost
-        real(kind=8)                :: grad(D)
+        real(kind=8) :: cost
+        real(kind=8) :: grad(D)
         select type(problem => fun_self)
         class is(quality_logistic_problem)
             call problem%fdf(vec, cost, grad, D)

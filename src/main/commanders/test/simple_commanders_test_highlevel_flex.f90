@@ -94,12 +94,12 @@ end type flex_gate_result
 contains
 
 module subroutine exec_test_flex_pca_blobs( self, cline )
-    class(commander_test_flex_pca_blobs),  intent(inout) :: self
-    class(cmdline),                        intent(inout) :: cline
-    class(parameters), allocatable :: params
-    type(string)                   :: cwd_saved, fixture_root
-    integer                        :: nthr, status
-    logical                        :: all_ok
+    class(commander_test_flex_pca_blobs), intent(inout) :: self
+    class(cmdline),                       intent(inout) :: cline
+    class(parameters),                    allocatable   :: params
+    type(string) :: cwd_saved, fixture_root
+    integer      :: nthr, status
+    logical      :: all_ok
     call simple_getcwd(cwd_saved)
     fixture_root = filepath(cwd_saved, 'test_flex_pca_blobs_'//int2str(get_process_id()))
     if( dir_exists(fixture_root) ) call simple_rmdir(fixture_root)
@@ -181,15 +181,15 @@ subroutine run_flex_pca_blobs_gate( nthr, metrics_file, all_ok )
 end subroutine run_flex_pca_blobs_gate
 
 subroutine run_flex_mode( tag, nparts, nthr, root, truth_a, truth_b, truth_mean, truth_diff, phantom, gate, result )
-    character(len=*),       intent(in)    :: tag
-    integer,                intent(in)    :: nparts, nthr
-    class(string),          intent(in)    :: root, truth_a, truth_b, truth_mean, truth_diff, phantom
-    type(test_gate),        intent(inout) :: gate
-    type(flex_gate_result), intent(out)   :: result
-    class(commander_flex_pca), allocatable :: flex_pca
-    class(cmdline),            allocatable :: cline
-    type(string)                           :: run_dir
-    integer                                :: status, i
+    character(len=*),          intent(in)    :: tag
+    integer,                   intent(in)    :: nparts, nthr
+    class(string),             intent(in)    :: root, truth_a, truth_b, truth_mean, truth_diff, phantom
+    type(test_gate),           intent(inout) :: gate
+    type(flex_gate_result),    intent(out)   :: result
+    class(commander_flex_pca), allocatable   :: flex_pca
+    class(cmdline),            allocatable   :: cline
+    type(string) :: run_dir
+    integer      :: status, i
     run_dir = root//'/'//trim(tag)
     call simple_mkdir(run_dir)
     call simple_copy_file(phantom, run_dir//'/phantom.simple')
@@ -232,16 +232,16 @@ subroutine inspect_flex_result( tag, truth_a, truth_b, truth_diff, gate, result 
     class(string),          intent(in)    :: truth_a, truth_b, truth_diff
     type(test_gate),        intent(inout) :: gate
     type(flex_gate_result), intent(out)   :: result
-    class(sp_project), allocatable :: project
-    class(oris),       allocatable :: field
-    real(real32),      allocatable :: weights(:,:)
-    real(real64),      allocatable :: precision(:,:,:)
-    integer,           allocatable :: labels(:), deconv_labels(:), truth_counts(:,:), state_truth(:), map_states(:), shuffled(:)
-    real,              allocatable :: corr(:,:)
-    type(string)                   :: map
-    character(len=STDLEN)          :: message
-    integer                        :: status, i, state, truth_label, predicted, nlabel_mismatch, nweight_mismatch, map_box
-    real                           :: best_score, fsc05, fsc0143, map_smpd
+    class(sp_project),      allocatable   :: project
+    class(oris),            allocatable   :: field
+    real(real32),           allocatable   :: weights(:,:)
+    real(real64),           allocatable   :: precision(:,:,:)
+    integer,                allocatable   :: labels(:), deconv_labels(:), truth_counts(:,:), state_truth(:), map_states(:), shuffled(:)
+    real,                   allocatable   :: corr(:,:)
+    type(string)          :: map
+    character(len=STDLEN) :: message
+    integer               :: status, i, state, truth_label, predicted, nlabel_mismatch, nweight_mismatch, map_box
+    real                  :: best_score, fsc05, fsc0143, map_smpd
     result = flex_gate_result()
     allocate(project, field)
     call project%read(string('phantom.simple'))
@@ -351,8 +351,8 @@ subroutine inspect_eigenvolume( tag, truth_diff, gate, corr )
     class(string),    intent(in)    :: truth_diff
     type(test_gate),  intent(inout) :: gate
     real,             intent(out)   :: corr
-    class(image), allocatable :: truth, pc
-    type(string)              :: pcfile
+    class(image),     allocatable   :: truth, pc
+    type(string) :: pcfile
     pcfile = 'flex_pca_fullset_pc001.mrc'
     corr = 0.0
     call gate%check(trim(tag)//': full-set leading eigenvolume is delivered', file_exists(pcfile))
@@ -415,21 +415,21 @@ end subroutine run_state_refinements
 !> refine3D_auto state=X m_estimator=mode in a new run directory of run_dir, from projfile; corr is the
 !! refined map's correlation with its truth; mskfile, a file of run_dir, is given as mskfile by its name
 subroutine refine_flex_state( run_dir, projfile, state, mode, nthr, truth, gate, corr, mskfile )
-    class(string),              intent(in)    :: run_dir, projfile, truth
-    integer,                    intent(in)    :: state, nthr
-    character(len=*),           intent(in)    :: mode
-    type(test_gate),            intent(inout) :: gate
-    real,                       intent(out)   :: corr
-    character(len=*), optional, intent(in)    :: mskfile
-    class(commander_refine3D_auto), allocatable :: xrefine
-    class(cmdline),                 allocatable :: cline
-    class(sp_project),              allocatable :: work
-    type(state_weight_set)                      :: wset
-    type(string)                                :: work_dir, work_projfile, map, imgkind
-    character(len=STDLEN)                       :: tag, message
-    real                                        :: map_smpd, fsc05, fsc0143
-    integer                                     :: map_box, status, i, ind
-    logical                                     :: l_registered
+    class(string),                  intent(in)           :: run_dir, projfile, truth
+    integer,                        intent(in)           :: state, nthr
+    character(len=*),               intent(in)           :: mode
+    type(test_gate),                intent(inout)        :: gate
+    real,                           intent(out)          :: corr
+    character(len=*),               optional, intent(in) :: mskfile
+    class(commander_refine3D_auto), allocatable          :: xrefine
+    class(cmdline),                 allocatable          :: cline
+    class(sp_project),              allocatable          :: work
+    type(state_weight_set) :: wset
+    type(string)           :: work_dir, work_projfile, map, imgkind
+    character(len=STDLEN)  :: tag, message
+    real                   :: map_smpd, fsc05, fsc0143
+    integer                :: map_box, status, i, ind
+    logical                :: l_registered
     corr = 0.
     tag  = 'state'//int2str(state)//'_'//trim(mode)
     call simple_chdir(run_dir, status)
@@ -494,14 +494,14 @@ subroutine run_state_sweeps( root, nthr, truth_a, truth_b, shared, direct_corr, 
     type(flex_gate_result), intent(in)    :: shared
     real,                   intent(in)    :: direct_corr(2,2)
     type(test_gate),        intent(inout) :: gate
-    type(string)              :: run_dir, parent, merged
+    type(string) :: run_dir, parent, merged
     type(string), allocatable :: child_dirs(:)
     integer,      allocatable :: states(:)
     real,         allocatable :: corr_auto(:)
-    integer(int64)            :: checksum_before
-    integer                   :: status
+    integer(int64) :: checksum_before
+    integer        :: status
     character(len=4), parameter :: MODES(2) = ['no  ', 'flex']
-    integer                   :: imode
+    integer :: imode
     run_dir = root//'/shared'
     parent  = run_dir//'/phantom.simple'
     checksum_before = sigma2_state_digest_file(parent)
@@ -534,28 +534,28 @@ subroutine sweep_states( run_dir, projfile, mode, nthr, truth_a, truth_b, shared
     use simple_refine3D_fnames, only: refine3D_state_sweep_fname
     use simple_test_truth_metrics, only: published_final_fsc_matches, final_record_field
     use simple_final_halfmaps, only: final_fsc_valid
-    class(string),              intent(in)    :: run_dir, projfile, truth_a, truth_b
-    character(len=*),           intent(in)    :: mode
-    integer,                    intent(in)    :: nthr
-    type(flex_gate_result),     intent(in)    :: shared
-    real,                       intent(in)    :: direct(2)
-    type(test_gate),            intent(inout) :: gate
-    type(string),               intent(out)   :: merged_projfile
-    integer,      allocatable,  intent(out)   :: states(:)
-    type(string), allocatable,  intent(out)   :: child_dirs(:)
-    real,         allocatable,  intent(out)   :: corr_auto(:)
-    character(len=*), optional, intent(in)    :: mskfile
-    class(commander_refine3D_auto), allocatable :: xrefine
-    class(cmdline),                 allocatable :: cline
-    class(sp_project),              allocatable :: input, merged, work
-    type(state_weight_set)                      :: wset
-    type(string)                                :: sweep_dir, map, fsc, merged_map, merged_fsc
-    type(string),                   allocatable :: work_projfiles(:)
-    integer,                        allocatable :: expected(:)
-    character(len=STDLEN)                       :: tag, message
-    real                                        :: map_smpd, corr_a, corr_b, fsc05, fsc0143
-    integer                                     :: status, k, i, s, map_box, fsc_box
-    logical                                     :: l_flex, l_states, l_dirs, l_entries, l_resolved
+    class(string),                  intent(in)               :: run_dir, projfile, truth_a, truth_b
+    character(len=*),               intent(in)               :: mode
+    integer,                        intent(in)               :: nthr
+    type(flex_gate_result),         intent(in)               :: shared
+    real,                           intent(in)               :: direct(2)
+    type(test_gate),                intent(inout)            :: gate
+    type(string),                   intent(out)              :: merged_projfile
+    integer,                        allocatable, intent(out) :: states(:)
+    type(string),                   allocatable, intent(out) :: child_dirs(:)
+    real,                           allocatable, intent(out) :: corr_auto(:)
+    character(len=*),               optional, intent(in)     :: mskfile
+    class(commander_refine3D_auto), allocatable              :: xrefine
+    class(cmdline),                 allocatable              :: cline
+    class(sp_project),              allocatable              :: input, merged, work
+    type(state_weight_set) :: wset
+    type(string)           :: sweep_dir, map, fsc, merged_map, merged_fsc
+    type(string), allocatable :: work_projfiles(:)
+    integer,      allocatable :: expected(:)
+    character(len=STDLEN) :: tag, message
+    real                  :: map_smpd, corr_a, corr_b, fsc05, fsc0143
+    integer               :: status, k, i, s, map_box, fsc_box
+    logical               :: l_flex, l_states, l_dirs, l_entries, l_resolved
     tag    = 'sweep_'//trim(mode)
     l_flex = trim(mode) == 'flex'
     call simple_chdir(run_dir, status)
@@ -734,28 +734,28 @@ subroutine chain_states( run_dir, projfile, mode, nthr, truth_a, truth_b, shared
     use simple_defs_fname,          only: AUTOMASK_FBODY, NU_ENVMASK_FBODY, MRC_EXT
     use simple_defs_automask,       only: ORDER_ENVMASK_FBODY
     use simple_test_truth_metrics,  only: final_record_field
-    class(string),          intent(in)    :: run_dir, projfile, truth_a, truth_b
-    character(len=*),       intent(in)    :: mode
-    integer,                intent(in)    :: nthr
-    type(flex_gate_result), intent(in)    :: shared
-    integer,                intent(in)    :: auto_states(:)
-    type(string),           intent(in)    :: auto_dirs(:)
-    real,                   intent(in)    :: corr_auto(:)
-    type(test_gate),        intent(inout) :: gate
-    character(len=32), parameter :: MASKS(3) = [character(len=32) :: AUTOMASK_FBODY, NU_ENVMASK_FBODY, ORDER_ENVMASK_FBODY]
-    class(commander_refine3D_local), allocatable :: xlocal
-    class(cmdline),                  allocatable :: cline
-    class(sp_project),               allocatable :: source, merged, work
-    type(refine3D_provenance)                    :: record
-    type(state_weight_set)                       :: wset
-    type(string)                                 :: sweep_dir, map, fsc, original, copy
-    type(string),                    allocatable :: child_dirs(:), work_projfiles(:)
-    integer,                         allocatable :: states(:)
-    character(len=STDLEN)                        :: tag, message
-    integer(int64)                               :: checksum_before
-    real                                         :: map_smpd, corr, corr_a, corr_b, fsc05, fsc0143
-    integer                                      :: status, k, i, s, map_box, nmasks
-    logical                                      :: l_valid, l_masks, l_support, l_states, l_dirs
+    class(string),                   intent(in)    :: run_dir, projfile, truth_a, truth_b
+    character(len=*),                intent(in)    :: mode
+    integer,                         intent(in)    :: nthr
+    type(flex_gate_result),          intent(in)    :: shared
+    integer,                         intent(in)    :: auto_states(:)
+    type(string),                    intent(in)    :: auto_dirs(:)
+    real,                            intent(in)    :: corr_auto(:)
+    type(test_gate),                 intent(inout) :: gate
+    character(len=32),               parameter     :: MASKS(3) = [character(len=32) :: AUTOMASK_FBODY, NU_ENVMASK_FBODY, ORDER_ENVMASK_FBODY]
+    class(commander_refine3D_local), allocatable   :: xlocal
+    class(cmdline),                  allocatable   :: cline
+    class(sp_project),               allocatable   :: source, merged, work
+    type(refine3D_provenance) :: record
+    type(state_weight_set)    :: wset
+    type(string)              :: sweep_dir, map, fsc, original, copy
+    type(string), allocatable :: child_dirs(:), work_projfiles(:)
+    integer,      allocatable :: states(:)
+    character(len=STDLEN) :: tag, message
+    integer(int64)        :: checksum_before
+    real                  :: map_smpd, corr, corr_a, corr_b, fsc05, fsc0143
+    integer               :: status, k, i, s, map_box, nmasks
+    logical               :: l_valid, l_masks, l_support, l_states, l_dirs
     tag = 'chain_'//trim(mode)
     allocate(xlocal, cline, source, merged, work)
     call source%read(projfile)
@@ -873,24 +873,24 @@ end subroutine chain_states
 !! name the child's files and two distinct child maps prefer the two truths. The correlations are reported (no profile).
 subroutine run_flex_init_sweep( root, nthr, truth_a, truth_b, truth_mean, phantom, gate )
     use simple_refine3D_fnames, only: refine3D_state_sweep_fname
-    class(string),   intent(in)    :: root, truth_a, truth_b, truth_mean, phantom
-    integer,         intent(in)    :: nthr
-    type(test_gate), intent(inout) :: gate
-    integer,          parameter :: NSTATES_INIT = 3
-    character(len=*), parameter :: TAG          = 'flex_init_sweep'
-    class(commander_refine3D_auto), allocatable :: xrefine
-    class(cmdline),                 allocatable :: cline
-    class(sp_project),              allocatable :: input, merged, work
-    type(state_weight_set)                      :: wset
-    type(string)                                :: run_dir, projfile, sweep_dir, merged_projfile, map, fsc, merged_map, merged_fsc
-    type(string),                   allocatable :: child_dirs(:), work_projfiles(:)
-    integer,                        allocatable :: states(:), expected(:), labels(:)
-    real,                           allocatable :: corr(:,:)
-    character(len=STDLEN)                       :: message
-    integer(int64)                              :: checksum_before
-    real                                        :: map_smpd, fsc05, fsc0143, best_score
-    integer                                     :: status, k, s, map_box, fsc_box, matched_a, matched_b
-    logical                                     :: l_states, l_entries, l_soft
+    class(string),                  intent(in)    :: root, truth_a, truth_b, truth_mean, phantom
+    integer,                        intent(in)    :: nthr
+    type(test_gate),                intent(inout) :: gate
+    integer,                        parameter     :: NSTATES_INIT = 3
+    character(len=*),               parameter     :: TAG          = 'flex_init_sweep'
+    class(commander_refine3D_auto), allocatable   :: xrefine
+    class(cmdline),                 allocatable   :: cline
+    class(sp_project),              allocatable   :: input, merged, work
+    type(state_weight_set) :: wset
+    type(string)           :: run_dir, projfile, sweep_dir, merged_projfile, map, fsc, merged_map, merged_fsc
+    type(string), allocatable :: child_dirs(:), work_projfiles(:)
+    integer,      allocatable :: states(:), expected(:), labels(:)
+    real,         allocatable :: corr(:,:)
+    character(len=STDLEN) :: message
+    integer(int64)        :: checksum_before
+    real                  :: map_smpd, fsc05, fsc0143, best_score
+    integer               :: status, k, s, map_box, fsc_box, matched_a, matched_b
+    logical               :: l_states, l_entries, l_soft
     run_dir  = root//'/flex_init'
     projfile = run_dir//'/phantom.simple'
     call simple_mkdir(run_dir)
@@ -999,12 +999,12 @@ end subroutine run_flex_init_sweep
 !> the states a sweep must refine: the hard labels with particles, or the weight set's states with a positive
 !! applied weight on some row (the test's own reading of decision 4)
 function sweep_expected_states( project, l_flex ) result( states )
-    class(sp_project), intent(in) :: project
-    logical,           intent(in) :: l_flex
-    integer, allocatable :: states(:), labels(:)
-    real(real32), allocatable :: column(:)
-    type(state_weight_set)    :: wset
-    integer :: s
+    class(sp_project), intent(in)  :: project
+    logical,           intent(in)  :: l_flex
+    integer,           allocatable :: states(:), labels(:)
+    real(real32),      allocatable :: column(:)
+    type(state_weight_set) :: wset
+    integer                :: s
     allocate(states(0))
     if( l_flex )then
         call wset%new(project, project%os_ptcl3D)
@@ -1023,11 +1023,11 @@ end function sweep_expected_states
 
 !> the sweep table: per line, a state, its child's directory and its work project
 subroutine read_sweep_table( fname, states, dirs, projfiles )
-    class(string),             intent(in)  :: fname
-    integer,      allocatable, intent(out) :: states(:)
-    type(string), allocatable, intent(out) :: dirs(:), projfiles(:)
+    class(string), intent(in)               :: fname
+    integer,       allocatable, intent(out) :: states(:)
+    type(string),  allocatable, intent(out) :: dirs(:), projfiles(:)
     character(len=LONGSTRLEN) :: line, rest
-    integer :: funit, ios, n, ipass, k, i1, i2
+    integer                   :: funit, ios, n, ipass, k, i1, i2
     n = 0
     do ipass = 1, 2
         if( ipass == 2 ) allocate(states(n), dirs(n), projfiles(n))
@@ -1062,11 +1062,11 @@ end subroutine read_sweep_table
 real function halfmap_resolution( fsc_fname, box, smpd ) result( res0143 )
     use simple_estimate_ssnr, only: get_resolution
     use simple_math_ft,       only: get_resarr
-    class(string), intent(in) :: fsc_fname
-    integer,       intent(in) :: box
-    real,          intent(in) :: smpd
-    real, allocatable :: fsc(:), res(:)
-    real              :: res05
+    class(string), intent(in)  :: fsc_fname
+    integer,       intent(in)  :: box
+    real,          intent(in)  :: smpd
+    real,          allocatable :: fsc(:), res(:)
+    real :: res05
     res0143 = 0.
     if( .not. file_exists(fsc_fname) ) return
     fsc = file2rarr(fsc_fname)
@@ -1087,14 +1087,14 @@ subroutine report_pose_divergence( tag, input, states, work_projfiles, gate )
     integer,           intent(in)    :: states(:)
     type(string),      intent(in)    :: work_projfiles(:)
     type(test_gate),   intent(inout) :: gate
-    class(sp_project), allocatable :: work_a, work_b
-    type(state_weight_set)         :: wset
-    type(ori)                      :: oa, ob
-    logical,           allocatable :: sel_a(:), sel_b(:)
-    integer,           allocatable :: pos_a(:), pos_b(:)
-    real,              allocatable :: angles(:), shifts(:)
-    character(len=STDLEN)          :: pair
-    integer                        :: ka, kb, j, n, nparent
+    class(sp_project), allocatable   :: work_a, work_b
+    type(state_weight_set) :: wset
+    type(ori)              :: oa, ob
+    logical, allocatable :: sel_a(:), sel_b(:)
+    integer, allocatable :: pos_a(:), pos_b(:)
+    real,    allocatable :: angles(:), shifts(:)
+    character(len=STDLEN) :: pair
+    integer               :: ka, kb, j, n, nparent
     nparent = input%os_ptcl3D%get_noris()
     allocate(work_a, work_b, pos_a(nparent), pos_b(nparent))
     do ka = 1, size(states)
@@ -1233,10 +1233,10 @@ end subroutine write_mean_and_difference
 
 !> the true state of each of the n particles of a fixture truth document
 function read_truth_states( doc, n ) result( states )
-    class(string), intent(in) :: doc
-    integer,       intent(in) :: n
-    integer, allocatable :: states(:)
-    type(oris)           :: truth
+    class(string), intent(in)  :: doc
+    integer,       intent(in)  :: n
+    integer,       allocatable :: states(:)
+    type(oris) :: truth
     call truth%new(n, is_ptcl=.true.)
     call truth%read(doc, [1, n])
     states = nint(truth%get_all('state'))
@@ -1255,13 +1255,13 @@ end subroutine kill_result
 !> cls_expansion, then refine3D_states_cavgs against the truth mean, on three beta-galactosidase states
 !! under root/states_cavgs; the products against the truth, the contract against the cls_expansion project
 subroutine run_states_cavgs_gate( root, nthr, gate )
-    class(string),   intent(in)    :: root
-    integer,         intent(in)    :: nthr
-    type(test_gate), intent(inout) :: gate
-    class(sp_project), allocatable :: expanded, sorted
-    type(string)                   :: fixture, run_dir, expansion_projfile, sorted_projfile, work_projfile, truth_mean
-    type(string)                   :: truths(CAVGS_NSTATES)
-    integer                        :: status, nsel
+    class(string),     intent(in)    :: root
+    integer,           intent(in)    :: nthr
+    type(test_gate),   intent(inout) :: gate
+    class(sp_project), allocatable   :: expanded, sorted
+    type(string) :: fixture, run_dir, expansion_projfile, sorted_projfile, work_projfile, truth_mean
+    type(string) :: truths(CAVGS_NSTATES)
+    integer      :: status, nsel
     fixture = root//'/states_cavgs'
     run_dir = fixture//'/run'
     call simple_mkdir(fixture)
@@ -1307,14 +1307,14 @@ subroutine check_memberless_halves( spproj, gate )
     use simple_fileio, only: add2fbody, fname2ext
     class(sp_project), intent(inout) :: spproj
     type(test_gate),   intent(inout) :: gate
-    character(len=4), parameter   :: HALVES(2) = ['even', 'odd ']
-    type(image)                   :: img
-    type(string)                  :: stk, ext, stk_half
-    real,             allocatable :: rmat(:,:,:)
-    integer,          allocatable :: npop(:,:), parent_eo(:,:)
-    real                          :: smpd
-    integer                       :: ncavgs, icls, ih, iptcl, ldim(3), nflag(2), nmismatch, nblank_active, half_state, eo, parent
-    logical                       :: l_blank
+    character(len=4),  parameter     :: HALVES(2) = ['even', 'odd ']
+    type(image)  :: img
+    type(string) :: stk, ext, stk_half
+    real,    allocatable :: rmat(:,:,:)
+    integer, allocatable :: npop(:,:), parent_eo(:,:)
+    real    :: smpd
+    integer :: ncavgs, icls, ih, iptcl, ldim(3), nflag(2), nmismatch, nblank_active, half_state, eo, parent
+    logical :: l_blank
     call spproj%get_cavgs_stk(stk, ncavgs, smpd)
     ! the members of every sub-class in each half, and which halves each parent class has at all
     allocate(npop(2,ncavgs), source=0)
@@ -1364,13 +1364,13 @@ end subroutine check_memberless_halves
 !! class over the three states), in run_dir/phantom.simple with the truth mean registered as the
 !! consensus map (vol, state 1)
 subroutine prepare_states_cavgs_project( fixture, run_dir, nthr, truths, truth_mean )
-    class(string), intent(in)  :: fixture, run_dir
-    integer,       intent(in)  :: nthr
-    type(string),  intent(out) :: truths(CAVGS_NSTATES), truth_mean
+    class(string),     intent(in)  :: fixture, run_dir
+    integer,           intent(in)  :: nthr
+    type(string),      intent(out) :: truths(CAVGS_NSTATES), truth_mean
     class(sp_project), allocatable :: project
-    type(state_fixture)            :: fix
-    type(string)                   :: truth_diff, projfile, cwd
-    integer                        :: k, status
+    type(state_fixture) :: fix
+    type(string)        :: truth_diff, projfile, cwd
+    integer             :: k, status
     call simple_getcwd(cwd)
     call simple_chdir(fixture, status)
     if( status /= 0 ) THROW_HARD('FLEX_PCA_BLOBS FAILED: could not enter the states_cavgs fixture directory')
@@ -1401,13 +1401,13 @@ end subroutine prepare_states_cavgs_project
 
 !> cls_expansion in a new run directory of run_dir; projfile_out is the project it writes there
 subroutine run_cls_expansion_stage( run_dir, nthr, projfile_out )
-    class(string), intent(in)  :: run_dir
-    integer,       intent(in)  :: nthr
-    type(string),  intent(out) :: projfile_out
+    class(string),                  intent(in)  :: run_dir
+    integer,                        intent(in)  :: nthr
+    type(string),                   intent(out) :: projfile_out
     class(commander_cls_expansion), allocatable :: xexpansion
     class(cmdline),                 allocatable :: cline
-    type(string)                                :: exec_dir
-    integer                                     :: status
+    type(string) :: exec_dir
+    integer      :: status
     call simple_chdir(run_dir, status)
     if( status /= 0 ) THROW_HARD('FLEX_PCA_BLOBS FAILED: could not enter the class-average run directory')
     CWD_GLOB = run_dir%to_char()
@@ -1432,13 +1432,13 @@ end subroutine run_cls_expansion_stage
 !> refine3D_states_cavgs on projfile_in in a new run directory of run_dir; projfile_out is the project it
 !! writes there and work_projfile the work project it must have deleted
 subroutine run_states_cavgs_stage( run_dir, projfile_in, nthr, projfile_out, work_projfile )
-    class(string), intent(in)  :: run_dir, projfile_in
-    integer,       intent(in)  :: nthr
-    type(string),  intent(out) :: projfile_out, work_projfile
+    class(string),                          intent(in)  :: run_dir, projfile_in
+    integer,                                intent(in)  :: nthr
+    type(string),                           intent(out) :: projfile_out, work_projfile
     class(commander_refine3D_states_cavgs), allocatable :: xstates
     class(cmdline),                         allocatable :: cline
-    type(string)                                        :: exec_dir
-    integer                                             :: status
+    type(string) :: exec_dir
+    integer      :: status
     call simple_chdir(run_dir, status)
     if( status /= 0 ) THROW_HARD('FLEX_PCA_BLOBS FAILED: could not enter the class-average run directory')
     CWD_GLOB = run_dir%to_char()
@@ -1465,18 +1465,18 @@ subroutine inspect_states_cavgs( expanded, sorted, truths, truth_mean, gate )
     class(sp_project), intent(in)    :: expanded, sorted
     class(string),     intent(in)    :: truths(:), truth_mean
     type(test_gate),   intent(inout) :: gate
-    character(len=8), parameter   :: CLS2D_KEYS(3) = [character(len=8) :: 'state', 'pop', 'cluster']
-    character(len=8), parameter   :: CLS3D_KEYS(2) = [character(len=8) :: 'cluster', 'accept']
-    character(len=8), parameter   :: POSE_KEYS(5)  = [character(len=8) :: 'e1', 'e2', 'e3', 'x', 'y']
-    class(oris),      allocatable :: poses, est, tru
-    integer,          allocatable :: sub_counts(:,:), sub_views(:,:), sub_truth(:), sub_view(:), states(:), ptcl_states(:)
-    integer,          allocatable :: cavg_counts(:,:), ptcl_counts(:,:), committed(:), expected(:), best_truth(:), map_states(:)
-    real,             allocatable :: corr(:,:)
-    type(string)                  :: map
-    real                          :: smpd, fsc05, fsc0143, err, frac5, acc_null_med, acc_null_p999
-    integer                       :: nsub, nposes, nposes_per_view, i, k, s, t, nstates_out, ncommitted, view, box
-    integer                       :: nmajority, nmembers
-    logical                       :: l_ok
+    character(len=8),  parameter     :: CLS2D_KEYS(3) = [character(len=8) :: 'state', 'pop', 'cluster']
+    character(len=8),  parameter     :: CLS3D_KEYS(2) = [character(len=8) :: 'cluster', 'accept']
+    character(len=8),  parameter     :: POSE_KEYS(5)  = [character(len=8) :: 'e1', 'e2', 'e3', 'x', 'y']
+    class(oris),       allocatable   :: poses, est, tru
+    integer,           allocatable   :: sub_counts(:,:), sub_views(:,:), sub_truth(:), sub_view(:), states(:), ptcl_states(:)
+    integer,           allocatable   :: cavg_counts(:,:), ptcl_counts(:,:), committed(:), expected(:), best_truth(:), map_states(:)
+    real,              allocatable   :: corr(:,:)
+    type(string) :: map
+    real         :: smpd, fsc05, fsc0143, err, frac5, acc_null_med, acc_null_p999
+    integer      :: nsub, nposes, nposes_per_view, i, k, s, t, nstates_out, ncommitted, view, box
+    integer      :: nmajority, nmembers
+    logical      :: l_ok
     nsub            = expanded%os_cls2D%get_noris()
     nposes          = CAVGS_NPTCLS
     nposes_per_view = CAVGS_NPTCLS / CAVGS_NVIEWS
@@ -1659,14 +1659,14 @@ end subroutine exec_test_write_state_weights_mixed
 !! Written in the working directory and registered in the project (nstates from the command line).
 subroutine write_state_weights_from_labels( cline, w_own )
     use simple_state_weight_set, only: state_weight_set
-    class(cmdline), intent(inout) :: cline
-    real,           intent(in)    :: w_own
-    class(sp_project), allocatable :: project
-    type(state_weight_set)         :: wset
-    type(string)                   :: projfile
-    real,              allocatable :: weights(:,:)
-    integer,           allocatable :: pinds(:), labels(:)
-    integer                        :: nstates, nsel, i, s
+    class(cmdline),    intent(inout) :: cline
+    real,              intent(in)    :: w_own
+    class(sp_project), allocatable   :: project
+    type(state_weight_set) :: wset
+    type(string)           :: projfile
+    real,    allocatable :: weights(:,:)
+    integer, allocatable :: pinds(:), labels(:)
+    integer :: nstates, nsel, i, s
     if( .not. cline%defined('projfile') ) THROW_HARD('projfile= is required')
     if( .not. cline%defined('nstates')  ) THROW_HARD('nstates= is required')
     projfile = cline%get_carg('projfile')

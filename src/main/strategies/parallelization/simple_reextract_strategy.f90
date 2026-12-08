@@ -90,8 +90,8 @@ abstract interface
 
     function endmsg_interface(self) result(msg)
         import :: reextract_strategy
-        class(reextract_strategy), intent(in) :: self
-        character(len=:), allocatable :: msg
+        class(reextract_strategy), intent(in)  :: self
+        character(len=:),          allocatable :: msg
     end function endmsg_interface
 end interface
 
@@ -101,9 +101,9 @@ contains
     ! Factory
     ! --------------------------------------------------------------------
     function create_reextract_strategy(cline) result(strategy)
-        class(cmdline), intent(in) :: cline
+        class(cmdline),            intent(in)  :: cline
         class(reextract_strategy), allocatable :: strategy
-        logical                                :: is_master
+        logical :: is_master
         ! master if nparts defined but no explicit worker range/part.
         is_master = cline%defined('nparts') .and. (.not.cline%defined('part')) &
                    .and. (.not.cline%defined('fromp')) .and. (.not.cline%defined('top'))
@@ -181,24 +181,24 @@ contains
         class(reextract_inmem_strategy), intent(inout) :: self
         type(parameters),                intent(inout) :: params
         class(cmdline),                  intent(inout) :: cline
-        type(sp_project)              :: spproj, spproj_in
-        type(builder)                 :: build
-        type(image)                   :: micrograph, micrograph_sc
-        type(ori)                     :: o_mic, o_stk
-        type(ctfparams)               :: ctfparms
-        type(stack_io)                :: stkio_w
-        type(ptcl_extractor)          :: extractor
-        type(dose_curve)              :: curve
-        type(string)                  :: mic_name, imgkind, ext, message
-        logical,          allocatable :: mic_mask(:), ptcl_mask(:)
-        integer,          allocatable :: mic2stk_inds(:), boxcoords(:,:), ptcl_inds(:), mic_dims(:,:)
-        type(string)                  :: stack
-        real                          :: prev_shift(2),shift2d(2),shift3d(2),prev_shift_sc(2), translation(2), prev_center_sc(2)
-        real                          :: stk_min, stk_max, stk_mean, stk_sdev, scale
-        integer                       :: prev_pos(2), new_pos(2), ishift(2), ldim(3), prev_center(2), new_center(2), ldim_sc(3)
-        integer                       :: i, nframes, imic, iptcl, nmics, prev_box, box_foo, cnt, nmics_tot, stk_ind
-        integer                       :: fromp, top, istk, nptcls2extract, nptcls, nrejected
-        logical                       :: l_3d, l_scale_particles, l_movie_frames, l_measured
+        type(sp_project)     :: spproj, spproj_in
+        type(builder)        :: build
+        type(image)          :: micrograph, micrograph_sc
+        type(ori)            :: o_mic, o_stk
+        type(ctfparams)      :: ctfparms
+        type(stack_io)       :: stkio_w
+        type(ptcl_extractor) :: extractor
+        type(dose_curve)     :: curve
+        type(string)         :: mic_name, imgkind, ext, message
+        logical, allocatable :: mic_mask(:), ptcl_mask(:)
+        integer, allocatable :: mic2stk_inds(:), boxcoords(:,:), ptcl_inds(:), mic_dims(:,:)
+        type(string) :: stack
+        real         :: prev_shift(2),shift2d(2),shift3d(2),prev_shift_sc(2), translation(2), prev_center_sc(2)
+        real         :: stk_min, stk_max, stk_mean, stk_sdev, scale
+        integer      :: prev_pos(2), new_pos(2), ishift(2), ldim(3), prev_center(2), new_center(2), ldim_sc(3)
+        integer      :: i, nframes, imic, iptcl, nmics, prev_box, box_foo, cnt, nmics_tot, stk_ind
+        integer      :: fromp, top, istk, nptcls2extract, nptcls, nrejected
+        logical      :: l_3d, l_scale_particles, l_movie_frames, l_measured
         l_movie_frames    = trim(params%extractfrommov).eq.'yes'
         l_measured        = trim(params%dose_weighting).eq.'measured'
         l_scale_particles = cline%defined('osmpd')
@@ -534,8 +534,8 @@ contains
     end subroutine inmem_cleanup
 
     function inmem_end_message(self) result(msg)
-        class(reextract_inmem_strategy), intent(in) :: self
-        character(len=:), allocatable :: msg
+        class(reextract_inmem_strategy), intent(in)  :: self
+        character(len=:),                allocatable :: msg
         msg = '**** SIMPLE_REEXTRACT NORMAL STOP ****'
     end function inmem_end_message
 
@@ -622,11 +622,11 @@ contains
         class(reextract_distr_strategy), intent(inout) :: self
         type(parameters),                intent(inout) :: params
         class(cmdline),                  intent(inout) :: cline
-        type(sp_project), allocatable :: spproj_parts(:)
-        type(oris)                    :: os_stk
-        type(string),     allocatable :: stktab(:), parts_fname(:)
-        integer                       :: numlen, ipart, imic, istk
-        integer                       :: nmics, cnt, nstks, nptcls, i, stkind
+        type(sp_project),                allocatable   :: spproj_parts(:)
+        type(oris) :: os_stk
+        type(string), allocatable :: stktab(:), parts_fname(:)
+        integer :: numlen, ipart, imic, istk
+        integer :: nmics, cnt, nstks, nptcls, i, stkind
         if( self%skip_run ) return
         ! schedule & run
         call self%qenv%gen_scripts_and_schedule_jobs( self%job_descr, algnfbody=string(ALGN_FBODY), &
@@ -727,8 +727,8 @@ contains
     end subroutine distr_cleanup
 
     function distr_end_message(self) result(msg)
-        class(reextract_distr_strategy), intent(in) :: self
-        character(len=:), allocatable :: msg
+        class(reextract_distr_strategy), intent(in)  :: self
+        character(len=:),                allocatable :: msg
         msg = '**** SIMPLE_REEXTRACT_DISTR NORMAL STOP ****'
     end function distr_end_message
 

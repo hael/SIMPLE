@@ -30,12 +30,12 @@ contains
     subroutine test_undefined_energy_tracks()
         use, intrinsic :: ieee_arithmetic, only: ieee_is_finite, ieee_value, ieee_quiet_nan
         !$ use omp_lib, only: omp_get_max_threads, omp_set_num_threads
-        class(parameters), allocatable :: params
-        class(motion_align_hybrid), allocatable :: aligner
-        type(image), allocatable, target :: frames(:)
+        class(parameters),          allocatable         :: params
+        class(motion_align_hybrid), allocatable         :: aligner
+        type(image),                allocatable, target :: frames(:)
         type(image) :: base
-        complex, pointer :: cmat(:,:,:)
-        real, allocatable :: shifts(:,:), corrs(:), weights(:)
+        complex, pointer     :: cmat(:,:,:)
+        real,    allocatable :: shifts(:,:), corrs(:), weights(:)
         real :: saved_shifts(4,2), saved_corrs(4), saved_weights(4), supplied(4)
         ! Allow SP FFT/reduction rounding in the mixed-signal threaded controls.
         real, parameter :: SHIFT_TOL = 2.e-5, CORR_TOL = 2.e-6
@@ -124,10 +124,10 @@ contains
     end subroutine test_undefined_energy_tracks
 
     subroutine test_fitting_frame_threshold()
-        integer, parameter :: COUNTS(3) = [11,12,13]
-        class(parameters), allocatable :: params
-        class(motion_align_hybrid), allocatable :: aligner
-        type(image), allocatable, target :: frames(:)
+        integer,                    parameter           :: COUNTS(3) = [11,12,13]
+        class(parameters),          allocatable         :: params
+        class(motion_align_hybrid), allocatable         :: aligner
+        type(image),                allocatable, target :: frames(:)
         type(image) :: base
         real, allocatable :: weights(:), found(:,:)
         integer :: icase, nframes, request, mode, i
@@ -180,11 +180,11 @@ contains
 
     subroutine test_crop_units( ldim )
         !$ use omp_lib, only: omp_get_max_threads, omp_set_num_threads
-        integer, intent(in) :: ldim(3)
-        class(parameters), allocatable :: params
-        class(motion_align_hybrid), allocatable :: aligner
-        type(image), allocatable, target :: frames(:)
-        real, allocatable :: found(:,:)
+        integer,                    intent(in)          :: ldim(3)
+        class(parameters),          allocatable         :: params
+        class(motion_align_hybrid), allocatable         :: aligner
+        type(image),                allocatable, target :: frames(:)
+        real,                       allocatable         :: found(:,:)
         real :: truth(4,2), weights(4), expected(4,2)
         real, parameter :: UNIT_TOL = 64.*epsilon(1.)
         integer :: i, team, mode, repeat
@@ -237,13 +237,13 @@ contains
 
     subroutine test_search_edges( ldim )
         use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
-        integer, intent(in) :: ldim(3)
-        class(parameters), allocatable :: params
-        class(motion_align_hybrid), allocatable :: aligner
-        type(image), allocatable, target :: frames(:)
+        integer,                    intent(in)          :: ldim(3)
+        class(parameters),          allocatable         :: params
+        class(motion_align_hybrid), allocatable         :: aligner
+        type(image),                allocatable, target :: frames(:)
         type(image) :: base
         real, allocatable :: found(:,:)
-        real :: weights(4)
+        real    :: weights(4)
         integer :: i
         write(*,'(A)') 'test_search_edges'
         allocate(params,aligner,frames(4))
@@ -278,15 +278,15 @@ contains
     end subroutine test_search_edges
 
     subroutine test_rectangular_tracks( ldim )
-        integer, intent(in) :: ldim(3)
-        integer, parameter :: NFRAMES = 13, FIXED = 7
-        real, parameter :: COARSE_TOL = 2.e-4, CONT_TOL = 0.03
-        class(parameters), allocatable :: params
+        integer,                    intent(in)  :: ldim(3)
+        integer,                    parameter   :: NFRAMES = 13, FIXED = 7
+        real,                       parameter   :: COARSE_TOL = 2.e-4, CONT_TOL = 0.03
+        class(parameters),          allocatable :: params
         class(motion_align_hybrid), allocatable :: aligner
         type(image) :: base
         type(image), allocatable, target :: frames(:)
-        real, allocatable :: found(:,:)
-        real :: truth(NFRAMES,2), weights(NFRAMES)
+        real,        allocatable         :: found(:,:)
+        real    :: truth(NFRAMES,2), weights(NFRAMES)
         integer :: i
         write(*,'(A)') 'test_rectangular_tracks'
         allocate(params, aligner, frames(NFRAMES))

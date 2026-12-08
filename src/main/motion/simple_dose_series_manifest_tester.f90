@@ -34,8 +34,8 @@ contains
     !> Write six distinct half maps on one known grid; the manifest carries their dose coordinates.
     subroutine make_maps()
         class(image), allocatable :: vol
-        integer                   :: i
-        type(string)              :: name
+        integer      :: i
+        type(string) :: name
         allocate(vol)
         call simple_mkdir('data')
         call simple_mkdir('data/volume_dir')
@@ -269,11 +269,11 @@ contains
 
     !> A complete last row without a terminating newline is still a complete manifest.
     subroutine test_final_line()
-        type(dose_series_manifest)    :: series
-        type(string)                  :: message
+        type(dose_series_manifest) :: series
+        type(string)               :: message
         character(len=:), allocatable :: content
-        integer                       :: unit, length
-        logical                       :: ok
+        integer :: unit, length
+        logical :: ok
         call write_case(0)
         inquire(file='data/case.txt',size=length)
         allocate(character(len=length) :: content)

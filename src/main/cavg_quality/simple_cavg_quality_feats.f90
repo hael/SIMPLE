@@ -206,26 +206,26 @@ contains
     end subroutine write_cavg_quality_feature_inventory
 
     subroutine extract_cavg_quality_features( imgs, cls_oris, mskdiam, quality, quality_context, threshold_pop )
-        class(image),               intent(inout)        :: imgs(:)
-        type(cavg_quality_result),  intent(inout)        :: quality
-        type(oris),                 intent(in)           :: cls_oris
-        real,                       intent(in)           :: mskdiam
-        character(len=*),           optional, intent(in) :: quality_context
-        logical,                    optional, intent(in) :: threshold_pop
-        type(image_bin),            allocatable   :: bin_img(:), cc_img(:), disc_img(:)
-        integer,                    allocatable   :: pop(:), disc_area(:)
-        real,                       allocatable   :: res(:), corr(:), corr_in(:)
-        real,                       allocatable   :: rmat_cc(:,:,:,:), rmat_disc(:,:,:,:)
-        character(len=32)                         :: context
-        integer                                   :: ncls, i, ldim(3), pop_hard_threshold, pool_pop_hard_threshold, nworkers
-        real                                      :: smpd, rad_px
-        real                                      :: centroid_norm, locvar_fg, locvar_bg
-        real                                      :: cc_area_frac
-        real                                      :: center_edge_snr, presence_score, bp_center_edge_var
-        integer                                   :: ithr
-        logical                                   :: no_component, mask_hard_reject, bad_pixels, l_nano
-        type(cavg_quality_lattice)                :: lattice
-        logical,                    allocatable   :: blank(:)
+        class(image),              intent(inout)        :: imgs(:)
+        type(cavg_quality_result), intent(inout)        :: quality
+        type(oris),                intent(in)           :: cls_oris
+        real,                      intent(in)           :: mskdiam
+        character(len=*),          optional, intent(in) :: quality_context
+        logical,                   optional, intent(in) :: threshold_pop
+        type(image_bin),           allocatable          :: bin_img(:), cc_img(:), disc_img(:)
+        integer,                   allocatable          :: pop(:), disc_area(:)
+        real,                      allocatable          :: res(:), corr(:), corr_in(:)
+        real,                      allocatable          :: rmat_cc(:,:,:,:), rmat_disc(:,:,:,:)
+        character(len=32)          :: context
+        integer                    :: ncls, i, ldim(3), pop_hard_threshold, pool_pop_hard_threshold, nworkers
+        real                       :: smpd, rad_px
+        real                       :: centroid_norm, locvar_fg, locvar_bg
+        real                       :: cc_area_frac
+        real                       :: center_edge_snr, presence_score, bp_center_edge_var
+        integer                    :: ithr
+        logical                    :: no_component, mask_hard_reject, bad_pixels, l_nano
+        type(cavg_quality_lattice) :: lattice
+        logical, allocatable :: blank(:)
         ncls = size(imgs)
         if( ncls == 0                    ) THROW_HARD('extract_cavg_quality_features: no class averages')
         if( cls_oris%get_noris() /= ncls ) THROW_HARD('extract_cavg_quality_features: # cls oris /= # cavgs')
@@ -463,12 +463,12 @@ contains
     end subroutine normalize_cavg_quality_features
 
     subroutine normalize_robust( raw, hard_reject, features )
-        real,                 intent(in)                 :: raw(:,:)
-        logical,              intent(in)                 :: hard_reject(:)
-        real,                 allocatable, intent(inout) :: features(:,:)
-        real, allocatable :: vals(:)
-        integer           :: ncls, nfeats, j
-        real              :: med, dev
+        real,    intent(in)                 :: raw(:,:)
+        logical, intent(in)                 :: hard_reject(:)
+        real,    allocatable, intent(inout) :: features(:,:)
+        real,    allocatable                :: vals(:)
+        integer :: ncls, nfeats, j
+        real    :: med, dev
         ncls   = size(raw, dim=1)
         nfeats = size(raw, dim=2)
         if( size(hard_reject) /= ncls ) THROW_HARD('normalize_cavg_quality_features: invalid mask size')
@@ -494,17 +494,17 @@ contains
 
     subroutine measure_cavg_foreground_geometry( img, bin_img, cc_img, rmat_cc, rmat_disc, disc_area, rad_px, &
                                                  centroid_norm, cc_area_frac, no_component, mask_hard_reject )
-        class(image),     intent(inout) :: img
-        type(image_bin),  intent(inout) :: bin_img, cc_img
-        real,             intent(inout) :: rmat_cc(:,:,:)
-        real,             intent(in)    :: rmat_disc(:,:,:)
-        integer,          intent(in)    :: disc_area
-        real,             intent(in)    :: rad_px
-        real,             intent(out)   :: centroid_norm, cc_area_frac
-        logical,          intent(out)   :: no_component, mask_hard_reject
-        real, allocatable :: ccsizes(:)
-        integer           :: j, loc, nccs, nccs_valid, area, outside
-        real              :: cc_diam, xy(2)
+        class(image),    intent(inout) :: img
+        type(image_bin), intent(inout) :: bin_img, cc_img
+        real,            intent(inout) :: rmat_cc(:,:,:)
+        real,            intent(in)    :: rmat_disc(:,:,:)
+        integer,         intent(in)    :: disc_area
+        real,            intent(in)    :: rad_px
+        real,            intent(out)   :: centroid_norm, cc_area_frac
+        logical,         intent(out)   :: no_component, mask_hard_reject
+        real,            allocatable   :: ccsizes(:)
+        integer :: j, loc, nccs, nccs_valid, area, outside
+        real    :: cc_diam, xy(2)
         centroid_norm = 2.0
         cc_area_frac  = 0.0
         nccs_valid    = 0
@@ -556,10 +556,10 @@ contains
         real,         intent(in)    :: rad_px
         real,         intent(out)   :: locvar_fg, locvar_bg, center_edge_snr
         real,         intent(out)   :: presence_score, bp_center_edge_var
-        type(image)       :: img, img_bin, img_bp
+        type(image) :: img, img_bin, img_bp
         real, allocatable :: bin_mask(:,:,:)
-        real              :: bp_center_edge_std, smpd
-        integer           :: ldim(3), ldim_target(3)
+        real    :: bp_center_edge_std, smpd
+        integer :: ldim(3), ldim_target(3)
         ldim = img_src%get_ldim()
         smpd = img_src%get_smpd()
         call img%new(ldim, smpd, wthreads=.false.)
@@ -598,9 +598,9 @@ contains
     subroutine measure_nano_locvar( img_src, locvar_fg, locvar_bg )
         class(image), intent(inout) :: img_src
         real,         intent(out)   :: locvar_fg, locvar_bg
-        type(image)       :: img, img_bin
+        type(image) :: img, img_bin
         real, allocatable :: bin_mask(:,:,:)
-        integer           :: ldim(3)
+        integer :: ldim(3)
         ldim = img_src%get_ldim()
         call img%new(ldim, img_src%get_smpd(), wthreads=.false.)
         call img%copy_fast(img_src)

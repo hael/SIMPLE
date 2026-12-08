@@ -7,18 +7,18 @@ implicit none
 contains
 
     module subroutine setup_nu_dmats( vol_even, vol_odd, mskdiam, aux_resolutions, aux_even, aux_odd, fsc_res )
-        class(image),          intent(in)           :: vol_even, vol_odd
-        real,                  intent(in)           :: mskdiam
-        real,                  intent(in)           :: aux_resolutions(:)
-        type(image),           optional, intent(in) :: aux_even(:), aux_odd(:)
-        real,                  optional, intent(in) :: fsc_res
-        type(image)             :: vol_even_filt, vol_odd_filt, vol_support, vol_even_ft, vol_odd_ft
-        real,    allocatable    :: dmat_tmp(:,:,:), dmat_cand(:,:,:)
-        real                    :: noise_scale, finest_lp
-        integer                 :: i, n_candidates, aux_replacement_idx, aux_find
-        real                    :: x
-        real,    allocatable    :: bwfilters_tmp(:,:)
-        integer, allocatable    :: cutoff_finds_tmp(:)
+        class(image), intent(in)           :: vol_even, vol_odd
+        real,         intent(in)           :: mskdiam
+        real,         intent(in)           :: aux_resolutions(:)
+        type(image),  optional, intent(in) :: aux_even(:), aux_odd(:)
+        real,         optional, intent(in) :: fsc_res
+        type(image) :: vol_even_filt, vol_odd_filt, vol_support, vol_even_ft, vol_odd_ft
+        real, allocatable :: dmat_tmp(:,:,:), dmat_cand(:,:,:)
+        real    :: noise_scale, finest_lp
+        integer :: i, n_candidates, aux_replacement_idx, aux_find
+        real    :: x
+        real,    allocatable :: bwfilters_tmp(:,:)
+        integer, allocatable :: cutoff_finds_tmp(:)
         integer(timer_int_kind) :: t0
         ! the previous pair's background clamp and null shell would carry into this one
         if( nu_l_solvent_clamp ) THROW_HARD('the previous pair''s solvent clamp is still set: cleanup_nu_filter first')
@@ -186,10 +186,10 @@ contains
     module subroutine optimize_nu_cutoff_finds( display, density_envelope )
         type(nu_display_field), optional, intent(out) :: display
         class(image),           optional, intent(in)  :: density_envelope
-        integer                 :: nx, ny, nz, icand, n_base, n_candidates, imask, n_clamped, ilevel
-        integer, allocatable    :: sel(:)
-        real,    allocatable    :: lvl(:,:), full(:,:,:), tmp(:,:,:)
-        logical, allocatable    :: solvent(:,:,:)
+        integer :: nx, ny, nz, icand, n_base, n_candidates, imask, n_clamped, ilevel
+        integer, allocatable :: sel(:)
+        real,    allocatable :: lvl(:,:), full(:,:,:), tmp(:,:,:)
+        logical, allocatable :: solvent(:,:,:)
         real                    :: lp_level, beta
         integer(timer_int_kind) :: t0, t1
         if( L_BENCH_GLOB ) t0 = tic()
@@ -336,14 +336,14 @@ contains
     end subroutine clamp_nu_filtmap_labels
 
     module subroutine log_nu_candidate_selection_counts( candmap, n_base, stage )
-        integer(kind=NU_LABEL_KIND), intent(in) :: candmap(:,:,:)
-        integer,                     intent(in) :: n_base
-        character(len=*),            intent(in) :: stage
-        integer, allocatable :: cand_counts(:)
-        integer              :: icand, n_candidates, nmask, nvox
-        integer              :: i, j, k, imask
-        real                 :: pct
-        character(len=16)    :: source_tag
+        integer(kind=NU_LABEL_KIND), intent(in)  :: candmap(:,:,:)
+        integer,                     intent(in)  :: n_base
+        character(len=*),            intent(in)  :: stage
+        integer,                     allocatable :: cand_counts(:)
+        integer           :: icand, n_candidates, nmask, nvox
+        integer           :: i, j, k, imask
+        real              :: pct
+        character(len=16) :: source_tag
         if( .not.allocated(nu_lmask) ) return
         if( .not.allocated(candidate_coords) ) return
         n_candidates = size(candidate_coords)

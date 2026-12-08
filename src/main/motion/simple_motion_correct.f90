@@ -83,14 +83,14 @@ contains
 
     subroutine motion_correct_init( params, movie_stack_fname, ctfvars, movie_sum, gainref )
         use simple_motion_correct_utils, only: eer_scale_movie_convention
-        class(parameters),         target, intent(in)     :: params
-        class(string),             intent(in)             :: movie_stack_fname !< input filename of stack
-        type(ctfparams),           intent(in)             :: ctfvars           !< CTF parameters
-        type(image),               intent(inout)          :: movie_sum
-        class(string),             optional,   intent(in) :: gainref           !< gain reference filename
-        type(image), allocatable :: movie_frames(:)
-        real                     :: dimo4
-        integer                  :: shp(3), iframe, n_eer_frames, ldim_input(2)
+        class(parameters), target, intent(in)   :: params
+        class(string),     intent(in)           :: movie_stack_fname !< input filename of stack
+        type(ctfparams),   intent(in)           :: ctfvars           !< CTF parameters
+        type(image),       intent(inout)        :: movie_sum
+        class(string),     optional, intent(in) :: gainref           !< gain reference filename
+        type(image),       allocatable          :: movie_frames(:)
+        real    :: dimo4
+        integer :: shp(3), iframe, n_eer_frames, ldim_input(2)
         p_ptr => params
         total_dose = p_ptr%total_dose
         ! get number of frames & dim from stack
@@ -253,12 +253,12 @@ contains
 
     !> isotropic motion_correction of DDD movie
     subroutine motion_correct_iso( params, movie_stack_fname, ctfvars, bfactor, movie_sum, gainref_fname )
-        class(parameters),       intent(in)           :: params
-        class(string),           intent(in)           :: movie_stack_fname !< input filename of stack
-        type(ctfparams),         intent(inout)        :: ctfvars           !< CTF params
-        real,                    intent(in)           :: bfactor           !< B-factor
-        type(image),             intent(inout)        :: movie_sum
-        class(string),           optional, intent(in) :: gainref_fname     !< gain reference filename
+        class(parameters), intent(in)           :: params
+        class(string),     intent(in)           :: movie_stack_fname !< input filename of stack
+        type(ctfparams),   intent(inout)        :: ctfvars           !< CTF params
+        real,              intent(in)           :: bfactor           !< B-factor
+        type(image),       intent(inout)        :: movie_sum
+        class(string),     optional, intent(in) :: gainref_fname     !< gain reference filename
         real                      :: ave, sdev, var, minw, maxw, corr
         logical                   :: err_stat
         type(motion_align_hybrid) :: hybrid_srch
@@ -335,8 +335,8 @@ contains
     !>  Generates sums, movie_frames_scaled are assumed shifted
     subroutine motion_correct_iso_calc_sums( movie_sum_corrected, movie_sum_ctf )
         type(image), intent(inout) :: movie_sum_corrected, movie_sum_ctf
-        real                       :: scalar_weight
-        integer                    :: iframe
+        real    :: scalar_weight
+        integer :: iframe
         ! for CTF estimation
         if( l_BENCH ) t_forctf = tic()
         call movie_sum_ctf%new(ldim_scaled, smpd_scaled)
@@ -409,7 +409,7 @@ contains
         class(parameters), intent(in)  :: params
         real,              intent(in)  :: bfac, rmsd_threshold
         integer,           intent(in)  :: npatch(2)
-        real,              intent(out) :: rmsd(2)     !< whether polynomial fitting was within threshold
+        real,              intent(out) :: rmsd(2) !< whether polynomial fitting was within threshold
         integer :: iframe, polysz
         if( l_BENCH ) t_patched = tic()
         call mmodel%add_patches(npatch(1), npatch(2))
@@ -443,8 +443,8 @@ contains
     ! movie_frames_shifted assumed in real-space
     subroutine motion_correct_patched_calc_sums( movie_sum_corrected, movie_sum_ctf )
         type(image), intent(inout) :: movie_sum_corrected, movie_sum_ctf
-        real                       :: scalar_weight, weights(nframes)
-        integer                    :: iframe
+        real    :: scalar_weight, weights(nframes)
+        integer :: iframe
         scalar_weight = 1. / real(nframes)
         ! for CTF estimation
         if( l_BENCH ) t_patched_forctf = tic()
@@ -495,16 +495,16 @@ contains
     !> mic2spec calculates the average powerspectrum over a micrograph
     !!          the resulting spectrum has dampened central cross and subtracted background
     subroutine motion_correct_mic2spec( img_in, box, speckind, lp_backgr_subtr, img_out )
-        class(image),      intent(inout) :: img_in
-        integer,           intent(in)    :: box
-        character(len=*),  intent(in)    :: speckind
-        real,              intent(in)    :: lp_backgr_subtr
-        type(image),       intent(inout) :: img_out
-        type(image)       :: tiles(nthr_glob), tmp(nthr_glob)
+        class(image),     intent(inout) :: img_in
+        integer,          intent(in)    :: box
+        character(len=*), intent(in)    :: speckind
+        real,             intent(in)    :: lp_backgr_subtr
+        type(image),      intent(inout) :: img_out
+        type(image) :: tiles(nthr_glob), tmp(nthr_glob)
         real, allocatable :: rmat_sum(:,:,:)
-        real              :: smpd
-        integer           :: ldim(3), i,j, n, hbox, ithr
-        logical           :: outside
+        real    :: smpd
+        integer :: ldim(3), i,j, n, hbox, ithr
+        logical :: outside
         if( L_BENCH ) t_mic2spec = tic()
         hbox = box/2
         call img_in%ifft
@@ -576,12 +576,12 @@ contains
     ! identify and cure outliers
     subroutine cure_outliers( frames )
         class(image), intent(inout) :: frames(nframes)
-        integer, parameter   :: hwinsz = 5
-        real,    allocatable :: rsum(:,:), new_vals(:,:), vals(:)
-        integer, allocatable :: pos_outliers_here(:,:)
-        real                 :: ave, sdev, var, lthresh,uthresh, l,u,localave
-        integer              :: iframe, noutliers, i,j,k,ii,jj, nvals, winsz, n
-        logical              :: outliers(ldim(1),ldim(2)), err
+        integer,      parameter     :: hwinsz = 5
+        real,         allocatable   :: rsum(:,:), new_vals(:,:), vals(:)
+        integer,      allocatable   :: pos_outliers_here(:,:)
+        real    :: ave, sdev, var, lthresh,uthresh, l,u,localave
+        integer :: iframe, noutliers, i,j,k,ii,jj, nvals, winsz, n
+        logical :: outliers(ldim(1),ldim(2)), err
         allocate(rsum(ldim(1),ldim(2)),source=0.)
         if( l_BENCH ) t_cure = tic()
         ! sum

@@ -142,7 +142,7 @@ contains
     contains
 
         subroutine log_rec_outcome( half, res )
-            character(len=*),         intent(in) :: half
+            character(len=*),           intent(in) :: half
             type(flex_mstep_outcome_t), intent(in) :: res
             write(logfhandle,'(A,I0,A,A,A,I0,A,ES10.3,A,ES10.3,A,ES10.3,A,A,A,ES10.3,A,ES10.3,A,F7.4,A,ES10.3,A,F8.1)') &
                 &'>>> FLEX_PCA PCG MSTEP it=', it_eff, ' ', trim(half), '  iters=', res%iteration_count, &
@@ -159,9 +159,9 @@ contains
     !! iteration: any iteration can turn out to be the last. prev_real holds the PREVIOUS iteration's
     !! delivered basis == the frame the statistics' latents live in.
     subroutine mstep_snapshot_for_pair_merge( self, ncomp, prev_real )
-        class(flex_fit_mstep),    intent(inout)           :: self
-        integer,                  intent(in)              :: ncomp
-        type(image),              allocatable, intent(in) :: prev_real(:)
+        class(flex_fit_mstep), intent(inout)           :: self
+        integer,               intent(in)              :: ncomp
+        type(image),           allocatable, intent(in) :: prev_real(:)
         integer :: q
         if( .not. (allocated(self%kpk_e) .and. allocated(self%rpk_e)) ) &
             &THROW_HARD('snapshot_for_pair_merge: no live M-step sums to stash')

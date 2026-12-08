@@ -59,9 +59,9 @@ end type relion_project
 contains
 
     subroutine write_corrected_micrographs_star(self, cline, spproj)
-        class(relion_project),  intent(inout) :: self
-        class(sp_project),      intent(inout) :: spproj
-        class(cmdline),         intent(inout) :: cline
+        class(relion_project), intent(inout) :: self
+        class(sp_project),     intent(inout) :: spproj
+        class(cmdline),        intent(inout) :: cline
         type(string)              :: getstring, getstring_base
         type(starfile_table_type) :: table
         integer                   :: i,j
@@ -148,9 +148,9 @@ contains
     end subroutine write_corrected_micrographs_star
 
     subroutine write_micrographs_star(self, cline, spproj)
-        class(relion_project),  intent(inout)   :: self
-        class(sp_project),      intent(inout)   :: spproj
-        class(cmdline),         intent(inout)   :: cline
+        class(relion_project), intent(inout) :: self
+        class(sp_project),     intent(inout) :: spproj
+        class(cmdline),        intent(inout) :: cline
         type(string)              :: getstring, getstring_base
         type(starfile_table_type) :: table
         real(dp)                  :: dfx, dfy
@@ -481,8 +481,8 @@ contains
     end subroutine write_particles2D_star
 
     subroutine find_movienames(self, spproj)
-        class(relion_project),  intent(inout)   :: self
-        class(sp_project),      intent(inout)   :: spproj
+        class(relion_project), intent(inout) :: self
+        class(sp_project),     intent(inout) :: spproj
         integer      :: moviecount, i
         logical      :: micsource
         type(string) :: moviename, tmpname
@@ -516,10 +516,10 @@ contains
     end subroutine find_movienames
 
     subroutine generate_epu_tiltgroups(self)
-        class(relion_project),  intent(inout)   :: self
-        integer                                 :: i,j,k
-        character(len=20), allocatable          :: tiltgroups(:)
-        type(string)                            :: tiltname, tmpname
+        class(relion_project), intent(inout) :: self
+        integer :: i,j,k
+        character(len=20), allocatable :: tiltgroups(:)
+        type(string) :: tiltname, tmpname
         if(.NOT. allocated(tiltgroups)) then
             allocate(tiltgroups(50))            ! Max 50 raw groups set here(ie per stage movement)
         end if
@@ -551,8 +551,8 @@ contains
     end subroutine generate_epu_tiltgroups
 
     subroutine generate_single_tiltgroup(self)
-        class(relion_project),  intent(inout)   :: self
-        integer                                 :: i
+        class(relion_project), intent(inout) :: self
+        integer :: i
         do i=1, size(self%movienames)
             self%moviegroup(i) = 1
         end do
@@ -566,19 +566,19 @@ contains
             CPlot2D__SetXAxisTitle, CPlot2D__SetYAxisTitle, CPlot2D__AddDataSet, &
             CPlot2D__OutputPostScriptPlot, CDataSet__new, CDataSet__delete, CDataSet__SetDrawMarker, &
             CDataSet__SetMarkerSize, CDataSet__SetDatasetColor, CDataSet_addpoint
-        class(relion_project),  intent(inout)   :: self
-        class(cmdline),         intent(inout)   :: cline
-        character(len=20), allocatable :: tiltgroups(:)
-        integer                        :: i,j
-        type(string)                   :: tiltname, tmpname, fname, fname_eps, xmlloc_file
-        type(string)                   :: title
-        type(CPlot2D_type)             :: plot2D
-        type(CDataSet_type)            :: dataSet
-        real                           :: beamtiltx, beamtilty, threshold
-        logical                        :: l_beamshift
-        real,              allocatable :: tilts(:,:), centroids(:,:)
-        integer,           allocatable :: populations(:)
-        integer                        :: pos
+        class(relion_project), intent(inout) :: self
+        class(cmdline),        intent(inout) :: cline
+        character(len=20),     allocatable   :: tiltgroups(:)
+        integer             :: i,j
+        type(string)        :: tiltname, tmpname, fname, fname_eps, xmlloc_file
+        type(string)        :: title
+        type(CPlot2D_type)  :: plot2D
+        type(CDataSet_type) :: dataSet
+        real                :: beamtiltx, beamtilty, threshold
+        logical             :: l_beamshift
+        real,    allocatable :: tilts(:,:), centroids(:,:)
+        integer, allocatable :: populations(:)
+        integer :: pos
         call seed_rnd
         write(logfhandle, *) "Parsing movie XML files ... "
         if(cline%get_carg('xmlloc') .eq. '') then
@@ -689,13 +689,13 @@ contains
     end subroutine generate_xml_tiltgroups
 
     subroutine allocate_opticsgroups(self, cline, spproj)
-        class(relion_project),  intent(inout) :: self
-        class(sp_project),      intent(inout) :: spproj
-        class(cmdline),         intent(inout) :: cline
-        integer, allocatable :: opticsgroupmap(:,:)
-        type(string)         :: moviename
-        integer              :: i, j
-        real                 :: tiltgroupmax
+        class(relion_project), intent(inout) :: self
+        class(sp_project),     intent(inout) :: spproj
+        class(cmdline),        intent(inout) :: cline
+        integer,               allocatable   :: opticsgroupmap(:,:)
+        type(string) :: moviename
+        integer      :: i, j
+        real         :: tiltgroupmax
         tiltgroupmax = cline%get_rarg('tiltgroupmax')
         if(.NOT. allocated(opticsgroupmap)) then
             allocate(opticsgroupmap(2, self%opticsgroups)) !1:count, 2: current mapped cluster id
@@ -777,11 +777,11 @@ contains
         integer, intent(out)              :: labels(:)      ! labels of the elements in vec
         real,    allocatable, intent(out) :: centroids(:,:) ! centroids of the classes
         integer, allocatable, intent(out) :: populations(:) ! number of elements belonging to each class
-        real,    allocatable :: mat(:,:)                    ! pariwise distances matrix
-        logical, allocatable :: mask(:), outliers(:)
-        integer              :: N, i, j, cnt, ncls
-        integer              :: index(1), loc1(1), loc2(1)
-        real                 :: d
+        real,    allocatable              :: mat(:,:)       ! pariwise distances matrix
+        logical, allocatable              :: mask(:), outliers(:)
+        integer :: N, i, j, cnt, ncls
+        integer :: index(1), loc1(1), loc2(1)
+        real    :: d
         if( size(data_in, dim = 2) .ne. 2 ) THROW_HARD('Input data shouldbe two dimensional!; h_clust')
         N = size(data_in, dim = 1) ! number of data points
         ! 1) calc all the couples of distances, using euclid dist

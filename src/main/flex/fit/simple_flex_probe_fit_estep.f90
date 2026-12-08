@@ -23,12 +23,12 @@ contains
         type(flex_lattice_volume), intent(inout) :: mean_vol
         type(fplane_type),         intent(in)    :: fpl1
         integer,                   intent(in)    :: nthr
-        type(oris)                               :: dirs_es
-        type(ori)                                :: o_es
-        real,                      allocatable   :: rmatp_es(:,:,:), nrmp_es(:,:)
-        real                                     :: ca1, sa1
-        real(dp)                                 :: t_bank0, t_bank1
-        integer                                  :: i, q, r, ir, id_es, ithr, jx_es, kx_es
+        type(oris) :: dirs_es
+        type(ori)  :: o_es
+        real, allocatable :: rmatp_es(:,:,:), nrmp_es(:,:)
+        real     :: ca1, sa1
+        real(dp) :: t_bank0, t_bank1
+        integer  :: i, q, r, ir, id_es, ithr, jx_es, kx_es
         if( .not. fit%estep%l_pol_grid )then
             ! grid geometry from the first prepped plane: the identical derivation
             ! embed_accumulate_polar uses, so polar embed and polar E-step share
@@ -166,9 +166,9 @@ contains
         type(fplane_type),         intent(inout) :: fpl
         integer,                   intent(in)    :: row, ithr
         real(dp),                  intent(out)   :: a, e_mm, myv
-        integer                                  :: idp_es, q
-        real                                     :: taz_es
-        real(dp)                                 :: twp0, twp1, twp2
+        integer  :: idp_es, q
+        real     :: taz_es
+        real(dp) :: twp0, twp1, twp2
         twp0 = omp_get_wtime()
         idp_es  = fit%estep%dir_es(row)
         ! mean only, in Cartesian: the M-step backprojects y - a*(T mu) and there is no polar->volume
@@ -275,8 +275,8 @@ contains
         type(flex_lattice_volume), intent(inout) :: mean_vol
         type(fplane_type),         intent(in)    :: fpl1
         integer,                   intent(in)    :: nthr, it_eff
-        character(len=*),          intent(in)    :: tag   !< ' ' single fit; '  fit=A' / '  fit=B' paired
-        integer(timer_int_kind)                  :: t_bank
+        character(len=*),          intent(in)    :: tag !< ' ' single fit; '  fit=A' / '  fit=B' paired
+        integer(timer_int_kind) :: t_bank
         if( fit%estep%l_pol_bank_it ) return
         t_bank = tic()
         call fit_polar_bank_build(build, fit, mean_vol, fpl1, nthr)
@@ -306,7 +306,7 @@ contains
         class(ori),                intent(inout) :: o
         type(fplane_type),         intent(inout) :: fpl
         integer,                   intent(in)    :: row, i, ithr
-        real(dp)                                 :: a, e_mm, myv
+        real(dp) :: a, e_mm, myv
         call fit_estep_former_polar(fit, mean_vol, o, fpl, row, ithr, a, e_mm, myv)
         call fit_estep_solve_stats(fit, fpl, i, row, ithr, a)
     end subroutine fit_estep_particle
@@ -359,7 +359,7 @@ contains
             if( fit%history%l_mix_active )then
                 block
                     real(dp), allocatable :: rr_sr(:), rr_sm(:,:), rr_smm(:,:,:), rr_sai(:,:)
-                    integer               :: tt, kk3
+                    integer :: tt, kk3
                     allocate(rr_sr(fit%spec%kmix), rr_sm(fit%model%ncomp,fit%spec%kmix), &
                         &rr_smm(fit%model%ncomp,fit%model%ncomp,fit%spec%kmix), rr_sai(fit%model%ncomp,fit%model%ncomp))
                     rr_sr = 0.d0; rr_sm = 0.d0; rr_smm = 0.d0; rr_sai = 0.d0
@@ -424,16 +424,16 @@ contains
         type(flex_probe_fit),    intent(inout) :: fits(nfits)
         type(flex_mean_ref),     intent(in)    :: means(nfits)
         integer,                 intent(in)    :: it_eff, nthr
-        type(fplane_type), allocatable :: fpls(:)
-        type(ori),         allocatable :: orientations(:)
-        integer,           allocatable :: eo(:)
-        integer,           allocatable :: mrg_pinds(:), mrg_owner(:), mrg_row(:)
-        character(len=:),  allocatable :: pfx, btag, ftag
-        integer                        :: f, i, ithr, nmrg, ibatch, batchlims(2), batchsz, row, head(nfits), fmin
-        real(timer_int_kind)           :: sec_read, sec_prep, sec_estep, sec_ins
-        logical                        :: l_pcache
-        integer(timer_int_kind)        :: t_sec
-        type(ptcl_read_session)        :: reads
+        type(fplane_type),       allocatable   :: fpls(:)
+        type(ori),               allocatable   :: orientations(:)
+        integer,                 allocatable   :: eo(:)
+        integer,                 allocatable   :: mrg_pinds(:), mrg_owner(:), mrg_row(:)
+        character(len=:),        allocatable   :: pfx, btag, ftag
+        integer                 :: f, i, ithr, nmrg, ibatch, batchlims(2), batchsz, row, head(nfits), fmin
+        real(timer_int_kind)    :: sec_read, sec_prep, sec_estep, sec_ins
+        logical                 :: l_pcache
+        integer(timer_int_kind) :: t_sec
+        type(ptcl_read_session) :: reads
         pfx = 'PROBE'
         if( nfits == 2 ) pfx = 'PAIRED'
         sec_read = 0.; sec_prep = 0.; sec_estep = 0.; sec_ins = 0.
@@ -555,7 +555,7 @@ contains
     module subroutine polar_ring_gram( Us, ldu, ncomp, row0, nrow, Csp, Cout, Mout )
         integer,  intent(in)    :: ldu, ncomp, row0, nrow
         real,     intent(in)    :: Us(ldu,0:ncomp)
-        real,     intent(inout) :: Csp(0:ncomp,0:ncomp)      !< caller-owned scratch
+        real,     intent(inout) :: Csp(0:ncomp,0:ncomp) !< caller-owned scratch
         real(dp), intent(out)   :: Cout(ncomp*ncomp), Mout(ncomp)
         integer :: q, r, i0, n2
         i0 = 2*row0 - 1

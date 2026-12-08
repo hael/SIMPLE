@@ -24,24 +24,24 @@ contains
     !! every particle an Epanechnikov weight per state from its Mahalanobis distance to that target. Each
     !! bandwidth is floored so at least min_neff particles fall inside its support.
     subroutine build_covariance_state_weights( latent, nkern, axis, min_neff, states, macro_in, equal_occ )
-        type(flex_latent),    intent(in)    :: latent  !< z, precision and (when allocated) comp_rho
-        type(flex_state_set), intent(inout) :: states  !< nstates in: the requested count; weights, targets, bandwidths, neff, labels, kdist, kfloor out
+        type(flex_latent),    intent(in)    :: latent !< z, precision and (when allocated) comp_rho
+        type(flex_state_set), intent(inout) :: states !< nstates in: the requested count; weights, targets, bandwidths, neff, labels, kdist, kfloor out
         integer :: nptcls, ncomp, nstates
-        integer,              intent(in)    :: nkern, axis, min_neff
+        integer, intent(in) :: nkern, axis, min_neff
         ! macro-cluster label per particle from the latent deconvolution's mixture; replaces GMM AUTO's discovery fit
-        integer, optional,    intent(in)    :: macro_in(:)
+        integer, optional, intent(in) :: macro_in(:)
         ! per-particle viewing AXIS; only needed for the GMM's orientation-coverage term
         real,     allocatable :: sorted(:)
         real(dp), allocatable :: wcomp(:), tvec(:), tcen(:,:), dist(:), dvec(:), mvec(:)
         real(dp), allocatable :: pk(:,:,:), cfull(:,:), cblk(:,:), edges(:)
-        real(dp), allocatable :: ppath(:), tpath(:)   ! per-particle / per-target coordinate along the path
+        real(dp), allocatable :: ppath(:), tpath(:) ! per-particle / per-target coordinate along the path
         integer,  allocatable :: occ(:)
-        real(dp)              :: h, d2, u2, best, zspread, bmin, chi2med
-        integer               :: ispace
-        integer               :: i, q, r, state, best_state, grow, nfed, occmax, ifloor, nunassigned, nsupp
-        integer               :: nk, errflg
+        real(dp) :: h, d2, u2, best, zspread, bmin, chi2med
+        integer  :: ispace
+        integer  :: i, q, r, state, best_state, grow, nfed, occmax, ifloor, nunassigned, nsupp
+        integer  :: nk, errflg
         !> state_placement=equal_occ: at axis=0 the reliability-ordered equal-occupancy path replaces diffusion k-center
-        logical, optional,    intent(in)    :: equal_occ
+        logical, optional, intent(in) :: equal_occ
         logical           :: l_relpath, l_diffuse, l_gmm, l_gmm_auto, l_equal_occ
         character(len=12) :: bwsrc
         nptcls  = size(latent%z,1)
@@ -324,9 +324,9 @@ contains
         type(flex_state_set), intent(in)  :: states
         integer,              intent(in)  :: nbins
         real(dp),             intent(out) :: bins(nbins,states%nstates)
-        real, allocatable :: sorted(:)
-        real(dp)          :: b_lo, b_hi, t
-        integer           :: state, ib, p95, nptcls
+        real,                 allocatable :: sorted(:)
+        real(dp) :: b_lo, b_hi, t
+        integer  :: state, ib, p95, nptcls
         nptcls = size(states%kdist,1)
         p95    = max(1, min(nptcls, nint(0.95*real(nptcls))))
         allocate(sorted(nptcls))

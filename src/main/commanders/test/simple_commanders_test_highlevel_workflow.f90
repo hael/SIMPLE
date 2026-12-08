@@ -25,64 +25,64 @@ module subroutine exec_test_simulated_workflow( self, cline )
     use simple_syslib,             only: simple_list_files
     class(commander_test_simulated_workflow), intent(inout) :: self
     class(cmdline),                           intent(inout) :: cline
-    character(len=*), parameter :: PROJNAME       = 'simulated_workflow'
-    character(len=*), parameter :: PROJFILE       = PROJNAME//'.simple'
-    character(len=*), parameter :: MOVIE_FILE     = 'simulate_movie.mrc'
-    character(len=*), parameter :: SUBSET_FILE    = 'random_reprojections.mrcs'
-    character(len=*), parameter :: OPTIMAL_FILE   = 'optimal_movie_average.mrc'
-    character(len=*), parameter :: PARAMS_FILE    = 'simulate_movie_params.txt'
-    character(len=*), parameter :: PTCLS_FILE     = 'simulate_movie_ptcls.box'
-    character(len=*), parameter :: REPROJ_ORIS    = 'reproject_oris.txt'
-    character(len=*), parameter :: PICKREFS_FILE  = 'pickrefs.mrc'
-    character(len=*), parameter :: FILETAB_FILE   = 'simulated_movies.txt'
-    character(len=*), parameter :: VOL_DIR        = '0_pdb2mrc'
-    character(len=*), parameter :: REPROJ_DIR     = '1_reproject'
-    character(len=*), parameter :: IMPORT_DIR     = '1_import_movies'
-    character(len=*), parameter :: MOTION_DIR     = '2_motion_correct'
-    character(len=*), parameter :: CTF_DIR        = '3_ctf_estimate'
-    character(len=*), parameter :: PICK_DIR       = '4_pick'
-    character(len=*), parameter :: EXTRACT_DIR    = '5_extract'
-    character(len=*), parameter :: ABINIT2D_DIR   = '6_solve2D'
-    real,             parameter :: SMPD           = 1.3
-    real,             parameter :: MSKDIAM        = 180.0
-    real,             parameter :: CS             = 2.7
-    real,             parameter :: KV             = 300.0
-    real,             parameter :: FRACA          = 0.1
-    integer,          parameter :: NREPROJS_6VXX  = 100
-    integer,          parameter :: NREPROJS_1JXY  = 240
-    integer,          parameter :: GOLD_STD_2D_6VXX = 6 ! half-specific references in the last of the 6 solve2D stages only
-    integer,          parameter :: GOLD_STD_3D_6VXX = 9 ! past the 8 solve3D stages: no gold-standard stage
-    integer,          parameter :: NPROJS_6VXX    = 160
-    integer,          parameter :: NPROJS_1JXY    = NREPROJS_1JXY
-    integer,          parameter :: MOVIE_DIM      = 1536
-    integer,          parameter :: NFRAMES        = 16
-    integer,          parameter :: NMOVIES_6VXX   = 16
-    integer,          parameter :: NMOVIES_1JXY   = 24
-    integer,          parameter :: EXTRACT_BOX    = 192
-    integer,          parameter :: NTHR           = 1
-    integer,          parameter :: SEED_6VXX      = 20260923
-    integer,          parameter :: SEED_1JXY      = 20260923
-    integer,          parameter :: SOLVE3D_SEED_1JXY = 20261120
-    integer,          parameter :: MIN_PTCLS_1JXY = 96 ! six particles per class and half with eight classes
+    character(len=*),                         parameter     :: PROJNAME          = 'simulated_workflow'
+    character(len=*),                         parameter     :: PROJFILE          = PROJNAME//'.simple'
+    character(len=*),                         parameter     :: MOVIE_FILE        = 'simulate_movie.mrc'
+    character(len=*),                         parameter     :: SUBSET_FILE       = 'random_reprojections.mrcs'
+    character(len=*),                         parameter     :: OPTIMAL_FILE      = 'optimal_movie_average.mrc'
+    character(len=*),                         parameter     :: PARAMS_FILE       = 'simulate_movie_params.txt'
+    character(len=*),                         parameter     :: PTCLS_FILE        = 'simulate_movie_ptcls.box'
+    character(len=*),                         parameter     :: REPROJ_ORIS       = 'reproject_oris.txt'
+    character(len=*),                         parameter     :: PICKREFS_FILE     = 'pickrefs.mrc'
+    character(len=*),                         parameter     :: FILETAB_FILE      = 'simulated_movies.txt'
+    character(len=*),                         parameter     :: VOL_DIR           = '0_pdb2mrc'
+    character(len=*),                         parameter     :: REPROJ_DIR        = '1_reproject'
+    character(len=*),                         parameter     :: IMPORT_DIR        = '1_import_movies'
+    character(len=*),                         parameter     :: MOTION_DIR        = '2_motion_correct'
+    character(len=*),                         parameter     :: CTF_DIR           = '3_ctf_estimate'
+    character(len=*),                         parameter     :: PICK_DIR          = '4_pick'
+    character(len=*),                         parameter     :: EXTRACT_DIR       = '5_extract'
+    character(len=*),                         parameter     :: ABINIT2D_DIR      = '6_solve2D'
+    real,                                     parameter     :: SMPD              = 1.3
+    real,                                     parameter     :: MSKDIAM           = 180.0
+    real,                                     parameter     :: CS                = 2.7
+    real,                                     parameter     :: KV                = 300.0
+    real,                                     parameter     :: FRACA             = 0.1
+    integer,                                  parameter     :: NREPROJS_6VXX     = 100
+    integer,                                  parameter     :: NREPROJS_1JXY     = 240
+    integer,                                  parameter     :: GOLD_STD_2D_6VXX  = 6  ! half-specific references in the last of the 6 solve2D stages only
+    integer,                                  parameter     :: GOLD_STD_3D_6VXX  = 9  ! past the 8 solve3D stages: no gold-standard stage
+    integer,                                  parameter     :: NPROJS_6VXX       = 160
+    integer,                                  parameter     :: NPROJS_1JXY       = NREPROJS_1JXY
+    integer,                                  parameter     :: MOVIE_DIM         = 1536
+    integer,                                  parameter     :: NFRAMES           = 16
+    integer,                                  parameter     :: NMOVIES_6VXX      = 16
+    integer,                                  parameter     :: NMOVIES_1JXY      = 24
+    integer,                                  parameter     :: EXTRACT_BOX       = 192
+    integer,                                  parameter     :: NTHR              = 1
+    integer,                                  parameter     :: SEED_6VXX         = 20260923
+    integer,                                  parameter     :: SEED_1JXY         = 20260923
+    integer,                                  parameter     :: SOLVE3D_SEED_1JXY = 20261120
+    integer,                                  parameter     :: MIN_PTCLS_1JXY    = 96 ! six particles per class and half with eight classes
     ! The correlation remains gated for the legacy fixture and diagnostic for 1JXY; the
     ! 1JXY pass/fail map-quality contract uses its substantially more stable truth FSC.
-    real,             parameter :: MIN_VOL_CORR   = 0.80
+    real, parameter :: MIN_VOL_CORR = 0.80
     ! Pose recovery is checked against the planted particles up to frame, hand and point group.
-    real,              parameter   :: MAX_PAIR_POSE_ERR = 15.0
-    real,              parameter   :: MIN_PAIR_FRAC5    = 0.45
-    integer,           parameter   :: MATCH_TOL         = EXTRACT_BOX / 4
-    real,              parameter   :: MAX_FSC0143       = 6.0
-    real,              parameter   :: DOCK_HP           = 100.0
-    real,              parameter   :: DOCK_LP           = 20.0
-    integer,           parameter   :: NPARTS_DISTR      = 2
+    real,    parameter :: MAX_PAIR_POSE_ERR = 15.0
+    real,    parameter :: MIN_PAIR_FRAC5    = 0.45
+    integer, parameter :: MATCH_TOL         = EXTRACT_BOX / 4
+    real,    parameter :: MAX_FSC0143       = 6.0
+    real,    parameter :: DOCK_HP           = 100.0
+    real,    parameter :: DOCK_LP           = 20.0
+    integer, parameter :: NPARTS_DISTR      = 2
     ! Two distinct generic D2 orbits make the beta-galactosidase fixture identifiable at the
     ! coarse solve3D limits without changing its declared point group.  One orbit was not enough:
     ! a gold-standard half could still occupy two internally coherent pseudo-symmetry basins.
-    integer,           parameter   :: NFIDUCIALS_1JXY = 2
-    real,              parameter   :: FIDUCIAL_SIGMA_1JXY(NFIDUCIALS_1JXY) = [8.0, 8.0]
+    integer, parameter :: NFIDUCIALS_1JXY                      = 2
+    real,    parameter :: FIDUCIAL_SIGMA_1JXY(NFIDUCIALS_1JXY) = [8.0, 8.0]
     ! The secondary orbit encodes the frame without becoming a second dominant object.
-    real,              parameter   :: FIDUCIAL_AMP_1JXY(NFIDUCIALS_1JXY)   = [1.00, 0.20]
-    real,              parameter   :: FIDUCIAL_POS_1JXY(3,4,NFIDUCIALS_1JXY) = reshape([ &
+    real,           parameter   :: FIDUCIAL_AMP_1JXY(NFIDUCIALS_1JXY) = [1.00, 0.20]
+    real,           parameter   :: FIDUCIAL_POS_1JXY(3,4,NFIDUCIALS_1JXY) = reshape([ &
         &45.0,  30.0,  50.0, &
         &45.0, -30.0, -50.0, &
         &-45.0,  30.0, -50.0, &
@@ -91,41 +91,41 @@ module subroutine exec_test_simulated_workflow( self, cline )
         &25.0, -60.0, -45.0, &
         &-25.0,  60.0, -45.0, &
         &-25.0, -60.0,  45.0], [3,4,NFIDUCIALS_1JXY])
-    class(cmdline),     allocatable :: cline_projection, cline_sim_mov, cline_new_project
-    class(cmdline),     allocatable :: cline_import_movies, cline_mot_corr, cline_ctf_est
-    class(cmdline),     allocatable :: cline_pick, cline_extract, cline_solve2D, cline_solve3D
-    type(commander_new_project)         :: xnew_project
-    type(commander_reproject)           :: xreproject
-    type(commander_simulate_movie)      :: xsimov
-    type(commander_motion_correct)      :: xmotcorr
-    type(commander_ctf_estimate)        :: xctf_estimate
-    type(commander_import_movies)       :: ximport_movies
-    type(commander_pick)                :: xpick
-    type(commander_extract)             :: xextract
-    type(commander_solve2D)             :: xsolve2D
-    type(commander_solve3D)             :: xsolve3D
-    type(molecule_data)                 :: mol
-    type(atoms)                         :: molecule
-    type(image)                         :: projection
-    class(sp_project), allocatable      :: spproj
-    type(test_gate)                     :: gate
-    type(string)                        :: cwd_root, workflow_root, project_path, reproj_path, subset_path, filetab_path
-    type(string)                        :: system_name, workflow_picker, pgrp, test_workdir, vol_file, reproj_file
-    type(string)                        :: movie_fname, subset_fname, optimal_fname, params_fname, ptcls_fname
-    type(oris)                          :: reproj_poses
-    type(string)                        :: truth_volume, solve3D_dir, solve3D_project, final_volume
-    type(string),      allocatable      :: movie_files(:), bench_parts(:), ptcls_files(:)
-    character(len=XLONGSTRLEN)          :: workflow_root_path
-    integer                             :: i, j, ldim(3), nreprojs, nprojs_stk, nmovies, nprojs, nper_movie
-    integer,           allocatable      :: proj_inds(:), projection_order(:)
-    integer                             :: reproj_box, npickrefs, nptcls, ncls, status
-    real                                :: pickref_smpd, pickref_width, sim_snr
-    real                                :: volume_corr, volume_fsc0143
-    real                                :: dock_corr_direct, dock_corr_mirrored, dock_corr_selected
-    real                                :: distr_corr, distr_fsc0143
-    real                                :: distr_dock_direct, distr_dock_mirrored, distr_dock_selected
-    integer                             :: rnd_defocus, test_seed
-    logical                             :: volume_ok, distr_ok, gate_ok
+    class(cmdline), allocatable :: cline_projection, cline_sim_mov, cline_new_project
+    class(cmdline), allocatable :: cline_import_movies, cline_mot_corr, cline_ctf_est
+    class(cmdline), allocatable :: cline_pick, cline_extract, cline_solve2D, cline_solve3D
+    type(commander_new_project)    :: xnew_project
+    type(commander_reproject)      :: xreproject
+    type(commander_simulate_movie) :: xsimov
+    type(commander_motion_correct) :: xmotcorr
+    type(commander_ctf_estimate)   :: xctf_estimate
+    type(commander_import_movies)  :: ximport_movies
+    type(commander_pick)           :: xpick
+    type(commander_extract)        :: xextract
+    type(commander_solve2D)        :: xsolve2D
+    type(commander_solve3D)        :: xsolve3D
+    type(molecule_data)            :: mol
+    type(atoms)                    :: molecule
+    type(image)                    :: projection
+    class(sp_project), allocatable :: spproj
+    type(test_gate) :: gate
+    type(string)    :: cwd_root, workflow_root, project_path, reproj_path, subset_path, filetab_path
+    type(string)    :: system_name, workflow_picker, pgrp, test_workdir, vol_file, reproj_file
+    type(string)    :: movie_fname, subset_fname, optimal_fname, params_fname, ptcls_fname
+    type(oris)      :: reproj_poses
+    type(string)    :: truth_volume, solve3D_dir, solve3D_project, final_volume
+    type(string), allocatable :: movie_files(:), bench_parts(:), ptcls_files(:)
+    character(len=XLONGSTRLEN) :: workflow_root_path
+    integer                    :: i, j, ldim(3), nreprojs, nprojs_stk, nmovies, nprojs, nper_movie
+    integer, allocatable :: proj_inds(:), projection_order(:)
+    integer :: reproj_box, npickrefs, nptcls, ncls, status
+    real    :: pickref_smpd, pickref_width, sim_snr
+    real    :: volume_corr, volume_fsc0143
+    real    :: dock_corr_direct, dock_corr_mirrored, dock_corr_selected
+    real    :: distr_corr, distr_fsc0143
+    real    :: distr_dock_direct, distr_dock_mirrored, distr_dock_selected
+    integer :: rnd_defocus, test_seed
+    logical :: volume_ok, distr_ok, gate_ok
 
     ! The test executable initializes only the test UI.  Directly invoked SIMPLE
     ! commanders need the regular UI metadata to implement mkdir=yes correctly.
@@ -528,18 +528,18 @@ module subroutine exec_test_simulated_workflow( self, cline )
     !! pair pose error up to the frame, hand and point group of a de novo map defines the profiled
     !! recovery outcome
     subroutine pose_recovery( tag )
-        character(len=*), intent(in) :: tag
+        character(len=*),  intent(in)  :: tag
         class(sp_project), allocatable :: proj
         class(oris),       allocatable :: truth_poses, shuffled_truth
-        type(string)                   :: stkname
-        character(len=:),  allocatable :: stk
-        integer,           allocatable :: inds(:), planted(:,:,:), eo_m(:)
-        real,              allocatable :: ptcl_err(:)
-        real                           :: err, frac5, err_all, frac_all, err_even, err_odd, frac_even, frac_odd, te(3), ee(3)
-        real                           :: control_err, control_frac, control_err_even, control_err_odd
-        real                           :: control_frac_even, control_frac_odd
-        integer                        :: funit, i, j, imov, istk, nptcls3D, coords(2), centre(2), corner(2), bx, by
-        integer                        :: best, d2, d2best, nmatched, pos, ios, neven, nodd
+        type(string) :: stkname
+        character(len=:), allocatable :: stk
+        integer,          allocatable :: inds(:), planted(:,:,:), eo_m(:)
+        real,             allocatable :: ptcl_err(:)
+        real    :: err, frac5, err_all, frac_all, err_even, err_odd, frac_even, frac_odd, te(3), ee(3)
+        real    :: control_err, control_frac, control_err_even, control_err_odd
+        real    :: control_frac_even, control_frac_odd
+        integer :: funit, i, j, imov, istk, nptcls3D, coords(2), centre(2), corner(2), bx, by
+        integer :: best, d2, d2best, nmatched, pos, ios, neven, nodd
         ! the planted centres (base-0) of every movie, in the order of its reprojection subset
         allocate(planted(2, nper_movie, nmovies), source=-1)
         do imov = 1, nmovies

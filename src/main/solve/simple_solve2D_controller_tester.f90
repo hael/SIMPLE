@@ -24,8 +24,8 @@ contains
         class(parameters),  allocatable :: params
         class(cmdline),     allocatable :: cline, child
         type(stage_params), allocatable :: stages(:)
-        real                            :: first, last, hist(2)
-        integer                         :: nstages, stage, it
+        real    :: first, last, hist(2)
+        integer :: nstages, stage, it
         write(*,'(A)') 'test_sigma2_annealing'
         allocate(params,cline,child)
         params%sigma2_anneal='yes'
@@ -96,7 +96,7 @@ contains
 
     !> the lower population-weighted quantile and the fraction past a limit
     subroutine test_quantile_median()
-        real    :: res05_q, frac_past
+        real :: res05_q, frac_past
         write(*,'(A)') 'test_quantile_median'
         ! the dominant class decides the median particle
         call frc05_ptcl_quantile([6.,8.,10.,12.], [10,10,10,70], 0.5, res05_q, lp=11., frac_past=frac_past)
@@ -149,7 +149,7 @@ contains
     !> omitted when the resolution at the ends of the last two executed stages is finer than the planned limit
     subroutine test_omission_rule()
         type(stage_params), allocatable :: stage_parms(:)
-        real                            :: hist(6)
+        real :: hist(6)
         write(*,'(A)') 'test_omission_rule'
         call make_ladder(stage_parms)
         hist = 0.
@@ -175,7 +175,7 @@ contains
     !! or on fewer than two recorded ends or a missing estimate
     subroutine test_omission_never()
         type(stage_params), allocatable :: stage_parms(:)
-        real                            :: hist(6)
+        real :: hist(6)
         write(*,'(A)') 'test_omission_never'
         call make_ladder(stage_parms)
         hist = 0.

@@ -111,10 +111,10 @@ end interface
 contains
 
     function create_cls_expansion_strategy(cline) result(strategy)
-        class(cmdline), intent(in) :: cline
+        class(cmdline),                intent(in)  :: cline
         class(cls_expansion_strategy), allocatable :: strategy
-        integer                                    :: nparts
-        logical                                    :: is_worker, is_master
+        integer :: nparts
+        logical :: is_worker, is_master
         nparts = 1
         if( cline%defined('nparts') ) nparts = max(1, cline%get_iarg('nparts'))
         is_worker = cline%defined('part')
@@ -232,7 +232,7 @@ contains
         type(parameters),                     intent(inout) :: params
         type(builder),                        intent(inout) :: build
         class(cmdline),                       intent(inout) :: cline
-        type(sp_project)     :: spproj
+        type(sp_project) :: spproj
         integer, allocatable :: cls_inds(:), cls_pops(:), nsub(:)
         call init_common(params, build, cline)
         call collect_split_classes(cline, params, build, cls_inds, cls_pops)
@@ -300,11 +300,11 @@ contains
         type(parameters),                     intent(in)    :: params
         class(cmdline),                       intent(inout) :: cline
         integer,                              intent(in)    :: cls_inds(:), cls_pops(:)
-        integer                      :: order(size(cls_inds))
+        integer :: order(size(cls_inds))
         integer,         allocatable :: part_counts(:), part_cls(:,:)
         integer(kind=8), allocatable :: part_weights(:)
-        integer                      :: ncls, ipart, iord, icls, lightest
-        type(string)                 :: fname
+        integer      :: ncls, ipart, iord, icls, lightest
+        type(string) :: fname
         ncls = size(cls_inds)
         allocate(part_counts(self%nparts_run), part_cls(ncls, self%nparts_run), part_weights(self%nparts_run))
         order = [(icls, icls=1,ncls)]
@@ -332,14 +332,14 @@ contains
     end subroutine prepare_class_partitions
 
     subroutine collect_split_classes(cline, params, build, cls_inds, cls_pops)
-        class(cmdline),       intent(inout)            :: cline
-        type(parameters),     intent(inout)            :: params
-        type(builder),        intent(inout)            :: build
-        integer,              allocatable, intent(out) :: cls_inds(:), cls_pops(:)
-        integer, allocatable :: pinds(:), assigned_classes(:)
-        logical, allocatable :: keep_mask(:)
-        type(string)         :: label
-        integer              :: i
+        class(cmdline),   intent(inout)            :: cline
+        type(parameters), intent(inout)            :: params
+        type(builder),    intent(inout)            :: build
+        integer,          allocatable, intent(out) :: cls_inds(:), cls_pops(:)
+        integer,          allocatable              :: pinds(:), assigned_classes(:)
+        logical,          allocatable              :: keep_mask(:)
+        type(string) :: label
+        integer      :: i
         label = 'class'
         ! the distinct values of the label among the active particles
         cls_inds = split_label_inds(build, label)
@@ -373,9 +373,9 @@ contains
     function split_label_inds( build, label ) result( inds )
         type(builder), intent(inout) :: build
         type(string),  intent(in)    :: label
-        integer, allocatable :: inds(:)
-        logical, allocatable :: isthere(:)
-        integer              :: i, v, vmax
+        integer,       allocatable   :: inds(:)
+        logical,       allocatable   :: isthere(:)
+        integer :: i, v, vmax
         vmax = 0
         do i = 1, build%spproj_field%get_noris()
             if( build%spproj_field%get_state(i) <= 0 ) cycle
@@ -399,15 +399,15 @@ contains
         type(sp_project), intent(inout) :: spproj
         integer,          intent(in)    :: part
         logical,          intent(in)    :: l_write_project
-        type(string)             :: map_fname, assign_fname, frc_fname, stk_fname, stk_even, stk_odd
+        type(string) :: map_fname, assign_fname, frc_fname, stk_fname, stk_even, stk_odd
         type(image), allocatable :: cavgs(:), cavgs_even(:), cavgs_odd(:)
         integer,     allocatable :: cls_inds(:), cls_pops(:), nsub(:), pinds(:), labels(:), half_pops(:,:)
         integer,     allocatable :: new_class(:), new_parent(:), parent_of_subcls(:), pop_of_subcls(:)
         integer,     allocatable :: pop_even_of_subcls(:), pop_odd_of_subcls(:)
         real,        allocatable :: repro(:), frcs(:,:), neff_of_subcls(:), sep_of_subcls(:), repro_of_subcls(:), neffs(:)
-        real                     :: separation
-        integer                  :: i, iglob, ntot_sub, funit_map, funit_assign, funit_frc, kfit, nsplit
-        logical                  :: l_sigma
+        real    :: separation
+        integer :: i, iglob, ntot_sub, funit_map, funit_assign, funit_frc, kfit, nsplit
+        logical :: l_sigma
         call collect_split_classes(cline, params, build, cls_inds, cls_pops)
         if( l_write_project )then
             call allocate_subclasses(params, spproj, cls_inds, cls_pops, params%nthr, nsub)
@@ -495,13 +495,13 @@ contains
         !> one class into the map, FRCs, stacks and assignments (part) or project arrays (whole run); neff is the Kish
         !! effective population of the kernel weights (the population of a class kept whole)
         subroutine record_class( cls_id, nsplit, pinds, labels, cavgs, separation, repro, cavgs_even, cavgs_odd, neffs )
-            integer,                  intent(in)                 :: cls_id, nsplit
-            integer,                  intent(in)                 :: pinds(:), labels(:)
-            type(image),              allocatable, intent(inout) :: cavgs(:)
-            real,                     intent(in)                 :: separation
-            real,                     allocatable, intent(in)    :: repro(:)
-            type(image),              allocatable, intent(inout) :: cavgs_even(:), cavgs_odd(:)
-            real,                     intent(in)                 :: neffs(:)
+            integer,     intent(in)                 :: cls_id, nsplit
+            integer,     intent(in)                 :: pinds(:), labels(:)
+            type(image), allocatable, intent(inout) :: cavgs(:)
+            real,        intent(in)                 :: separation
+            real,        allocatable, intent(in)    :: repro(:)
+            type(image), allocatable, intent(inout) :: cavgs_even(:), cavgs_odd(:)
+            real,        intent(in)                 :: neffs(:)
             integer :: j, k
             write(logfhandle,'(A,I8,A,I8,A,I8)') 'Cls expansion summary: class=', cls_id, ' nptcls=', size(labels), ' nsubcls=', nsplit
             call flush(logfhandle)
@@ -542,12 +542,12 @@ contains
     subroutine allocate_subclasses( params, spproj, cls_inds, cls_pops, nthr, nsub )
         use simple_view_partition_sampling, only: has_clusterable_cavgs, cluster_cavgs_into_groups
         use simple_flex_cls_expansion,      only: flex_cls_allocate_subclasses, flex_cls_split_floor
-        type(parameters),     intent(in)               :: params
-        type(sp_project),     intent(inout)            :: spproj
-        integer,              intent(in)               :: cls_inds(:), cls_pops(:), nthr
-        integer,              allocatable, intent(out) :: nsub(:)
-        integer, allocatable  :: groups(:)
-        logical, allocatable  :: l_sel(:)
+        type(parameters), intent(in)               :: params
+        type(sp_project), intent(inout)            :: spproj
+        integer,          intent(in)               :: cls_inds(:), cls_pops(:), nthr
+        integer,          allocatable, intent(out) :: nsub(:)
+        integer,          allocatable              :: groups(:)
+        logical,          allocatable              :: l_sel(:)
         character(len=STDLEN) :: msg
         integer               :: m, ncls2D, minsplit, ngot, ngroups, funit, i, g
         m = size(cls_inds)
@@ -599,8 +599,8 @@ contains
 
     !> a worker's subclass counts, from the master's budget file
     subroutine read_allocation( cls_inds, nsub )
-        integer,              intent(in)               :: cls_inds(:)
-        integer,              allocatable, intent(out) :: nsub(:)
+        integer, intent(in)               :: cls_inds(:)
+        integer, allocatable, intent(out) :: nsub(:)
         character(len=XLONGSTRLEN) :: line
         integer                    :: funit, ios, cls, grp, pop, n, i
         allocate(nsub(size(cls_inds)), source=0)
@@ -622,8 +622,8 @@ contains
     ! ===== the flex model
 
     function flex_cavgs_part_fname( part, numlen, which ) result( fname )
-        integer,                    intent(in)           :: part, numlen
-        character(len=*),           optional, intent(in) :: which !< 'even' or 'odd' for the half stacks
+        integer,          intent(in)           :: part, numlen
+        character(len=*), optional, intent(in) :: which !< 'even' or 'odd' for the half stacks
         type(string) :: fname
         if( present(which) )then
             fname = string('cls_expansion_cavgs_'//trim(which)//'_part')//int2str_pad(part, numlen)//MRC_EXT
@@ -676,26 +676,26 @@ contains
         use simple_euclid_sigma2,       only: sigma2_half
         use simple_memoize_ft_maps, only: memoize_ft_maps, forget_ft_maps, ft_map_lims, ft_map_phys_addrh, ft_map_phys_addrk
         use simple_ctf,             only: ctf
-        type(parameters),         intent(inout)            :: params
-        type(builder),            intent(inout)            :: build
-        type(sp_project),         intent(inout)            :: spproj
-        integer,                  intent(in)               :: cls_id, kfit
-        logical,                  intent(in)               :: l_sigma
-        integer,                  allocatable, intent(out) :: pinds(:), hidx(:), kidx(:), shell(:)
-        complex(sp),              allocatable, intent(out) :: y(:,:)
-        real(sp),                 allocatable, intent(out) :: c(:,:), w(:,:), wq(:)
-        logical,                  allocatable, intent(out) :: fitmask(:)
-        type(image),              intent(inout)            :: gridcorr_img
-        integer,                  intent(out)              :: ldim(3), ncoeff, nptcls
-        type(image), allocatable :: imgs(:)
-        type(ctfparams)          :: ctfparms
-        type(ctf)                :: tfun
-        type(ctfvars)            :: ctfvals
-        real(sp),    allocatable :: s2(:)
-        real                     :: mat(2,2), loc(2), sfsq, ang, df, tval, e3, sum_df, diff_df, angast, phshift, amp_contr, wl, half_wl2_cs
-        integer                  :: lims(3,2), nyq, i, j, h, k, sh, iptcl, ih
-        logical                  :: l_ctf, l_flip
-        integer,     allocatable :: members(:)
+        type(parameters), intent(inout)            :: params
+        type(builder),    intent(inout)            :: build
+        type(sp_project), intent(inout)            :: spproj
+        integer,          intent(in)               :: cls_id, kfit
+        logical,          intent(in)               :: l_sigma
+        integer,          allocatable, intent(out) :: pinds(:), hidx(:), kidx(:), shell(:)
+        complex(sp),      allocatable, intent(out) :: y(:,:)
+        real(sp),         allocatable, intent(out) :: c(:,:), w(:,:), wq(:)
+        logical,          allocatable, intent(out) :: fitmask(:)
+        type(image),      intent(inout)            :: gridcorr_img
+        integer,          intent(out)              :: ldim(3), ncoeff, nptcls
+        type(image),      allocatable              :: imgs(:)
+        type(ctfparams) :: ctfparms
+        type(ctf)       :: tfun
+        type(ctfvars)   :: ctfvals
+        real(sp), allocatable :: s2(:)
+        real    :: mat(2,2), loc(2), sfsq, ang, df, tval, e3, sum_df, diff_df, angast, phshift, amp_contr, wl, half_wl2_cs
+        integer :: lims(3,2), nyq, i, j, h, k, sh, iptcl, ih
+        logical :: l_ctf, l_flip
+        integer, allocatable :: members(:)
         nptcls = 0
         ncoeff = 0
         if( allocated(pinds) ) deallocate(pinds)
@@ -830,22 +830,22 @@ contains
         use simple_flex_cls_expansion, only: flex_cls_ctf_mean, flex_cls_shell_frc
         use simple_estimate_ssnr,      only: fsc2optlp_sub
         use simple_memoize_ft_maps,    only: memoize_ft_maps, forget_ft_maps
-        type(parameters),         intent(in)                 :: params
-        integer,                  intent(in)                 :: cls_id, ldim(3)
-        complex(sp),              intent(in)                 :: y(:,:)
-        real(sp),                 intent(in)                 :: c(:,:), w(:,:)
-        logical,                  intent(in)                 :: even(:)
-        integer,                  intent(in)                 :: shell(:), hidx(:), kidx(:)
-        type(image),              intent(inout)              :: gridcorr_img
-        type(image),              allocatable, intent(inout) :: cavgs(:), cavgs_even(:), cavgs_odd(:)
-        real,                     allocatable, intent(inout) :: frcs(:,:)
-        real,                     allocatable, intent(out)   :: repro(:)
-        complex(sp), allocatable :: planes(:,:), yh(:,:)
-        real(sp),    allocatable :: ch(:,:), wh(:,:)
-        integer,     allocatable :: idx(:)
-        real                     :: filt(maxval(shell))
-        integer                  :: ncoeff, nsh, n, h, i, j, sh
-        integer(timer_int_kind)  :: t0
+        type(parameters), intent(in)                 :: params
+        integer,          intent(in)                 :: cls_id, ldim(3)
+        complex(sp),      intent(in)                 :: y(:,:)
+        real(sp),         intent(in)                 :: c(:,:), w(:,:)
+        logical,          intent(in)                 :: even(:)
+        integer,          intent(in)                 :: shell(:), hidx(:), kidx(:)
+        type(image),      intent(inout)              :: gridcorr_img
+        type(image),      allocatable, intent(inout) :: cavgs(:), cavgs_even(:), cavgs_odd(:)
+        real,             allocatable, intent(inout) :: frcs(:,:)
+        real,             allocatable, intent(out)   :: repro(:)
+        complex(sp),      allocatable                :: planes(:,:), yh(:,:)
+        real(sp),         allocatable                :: ch(:,:), wh(:,:)
+        integer,          allocatable                :: idx(:)
+        real                    :: filt(maxval(shell))
+        integer                 :: ncoeff, nsh, n, h, i, j, sh
+        integer(timer_int_kind) :: t0
         t0 = tic()
         ncoeff = size(y,1); n = size(y,2); nsh = maxval(shell)
         ! the parent, then the even and the odd half parents (the halves share no particles)
@@ -901,11 +901,11 @@ contains
     !! Fourier maps of ldim (memoize_ft_maps)
     subroutine flex_planes_to_images( params, pl, hidx, kidx, ldim, gridcorr_img, imgs )
         use simple_memoize_ft_maps, only: ft_map_phys_addrh, ft_map_phys_addrk
-        type(parameters),         intent(in)                 :: params
-        complex(sp),              intent(in)                 :: pl(:,:)
-        integer,                  intent(in)                 :: hidx(:), kidx(:), ldim(3)
-        type(image),              intent(inout)              :: gridcorr_img
-        type(image),              allocatable, intent(inout) :: imgs(:)
+        type(parameters), intent(in)                 :: params
+        complex(sp),      intent(in)                 :: pl(:,:)
+        integer,          intent(in)                 :: hidx(:), kidx(:), ldim(3)
+        type(image),      intent(inout)              :: gridcorr_img
+        type(image),      allocatable, intent(inout) :: imgs(:)
         integer :: jj, ss
         if( allocated(imgs) ) call dealloc_imgarr(imgs)
         call alloc_imgarr(size(pl,2), ldim, params%smpd, imgs)
@@ -940,27 +940,27 @@ contains
         use simple_flex_cls_expansion,  only: flex_cls_model, flex_cls_fit, flex_cls_half_frc, flex_cls_frc_cutoff, &
             &flex_cls_extend_basis, flex_cls_weighted_mean, flex_cls_pose_tangents, flex_cls_split_floor
         use simple_rnd,             only: seed_rnd_fixed
-        type(parameters),         intent(inout)              :: params
-        type(builder),            intent(inout)              :: build
-        type(sp_project),         intent(inout)              :: spproj
-        integer,                  intent(in)                 :: cls_id, nsub, ncomp, kfit
-        logical,                  intent(in)                 :: l_sigma
-        integer,                  allocatable, intent(out)   :: pinds(:), labels(:)
-        type(image),              allocatable, intent(inout) :: cavgs(:)
-        real,                     intent(out)                :: separation
-        real,                     allocatable, intent(out)   :: repro(:)
-        type(image),              allocatable, intent(inout) :: cavgs_even(:), cavgs_odd(:)
-        real,                     allocatable, intent(inout) :: frcs(:,:)
-        integer,                  allocatable, intent(out)   :: half_pops(:,:) !< (2,nsplit) members of each subclass in the even, odd half
-        integer,                  intent(out)                :: nsplit         !< subclasses delivered (the budget; 1 when the class is kept whole)
-        real,                     allocatable, intent(out)   :: neffs(:)       !< (nsplit) effective population of every delivered subclass
-        type(image)              :: gridcorr_img
-        type(flex_cls_model)     :: model
+        type(parameters), intent(inout)              :: params
+        type(builder),    intent(inout)              :: build
+        type(sp_project), intent(inout)              :: spproj
+        integer,          intent(in)                 :: cls_id, nsub, ncomp, kfit
+        logical,          intent(in)                 :: l_sigma
+        integer,          allocatable, intent(out)   :: pinds(:), labels(:)
+        type(image),      allocatable, intent(inout) :: cavgs(:)
+        real,             intent(out)                :: separation
+        real,             allocatable, intent(out)   :: repro(:)
+        type(image),      allocatable, intent(inout) :: cavgs_even(:), cavgs_odd(:)
+        real,             allocatable, intent(inout) :: frcs(:,:)
+        integer,          allocatable, intent(out)   :: half_pops(:,:) !< (2,nsplit) members of each subclass in the even, odd half
+        integer,          intent(out)                :: nsplit         !< subclasses delivered (the budget; 1 when the class is kept whole)
+        real,             allocatable, intent(out)   :: neffs(:)       !< (nsplit) effective population of every delivered subclass
+        type(image)          :: gridcorr_img
+        type(flex_cls_model) :: model
         complex(sp), allocatable :: y(:,:), nuis(:,:)
         real(sp),    allocatable :: c(:,:), w(:,:), wq(:)
         integer,     allocatable :: hidx(:), kidx(:), shell(:)
         logical,     allocatable :: fitmask(:), even(:)
-        integer                  :: ldim(3), ncoeff, nptcls, j
+        integer :: ldim(3), ncoeff, nptcls, j
         separation = 0.
         if( allocated(cavgs) ) call dealloc_imgarr(cavgs)
         call flex_class_planes(params, build, spproj, cls_id, kfit, l_sigma, pinds, y, c, w, wq, &
@@ -1005,11 +1005,11 @@ contains
         !> the class model: the bands, then one in-sample fit on the global band with the pose tangents and the class
         !! mean (per-particle contrast) as nuisance columns (kept in nuis for the kernel route's set models)
         subroutine fit_class_model
-            type(flex_cls_model)     :: model0
+            type(flex_cls_model) :: model0
             complex(dp), allocatable :: uext(:,:), mu_all(:)
             real(dp),    allocatable :: frc(:)
-            integer(timer_int_kind)  :: t0
-            integer                  :: nsh, k0, kres, kglob
+            integer(timer_int_kind) :: t0
+            integer                 :: nsh, k0, kres, kglob
             t0  = tic()
             nsh = maxval(shell)
             ! nuisance columns: the in-plane pose tangents of the class mean (d/dx, d/dy, d/dtheta) and the class mean
@@ -1060,12 +1060,12 @@ contains
             use simple_flex_cls_expansion, only: flex_cls_shell_frc
             use simple_estimate_ssnr,      only: fsc2optlp_sub
             use simple_memoize_ft_maps,    only: memoize_ft_maps, forget_ft_maps
-            type(flex_cls_kernel)    :: kern
+            type(flex_cls_kernel) :: kern
             complex(sp), allocatable :: planes(:,:), parh(:,:), de(:), do_(:)
             logical,     allocatable :: l_all(:)
-            real                     :: filt(maxval(shell))
-            integer                  :: nrep, nsh, s, jj, sh
-            integer(timer_int_kind)  :: t0
+            real                    :: filt(maxval(shell))
+            integer                 :: nrep, nsh, s, jj, sh
+            integer(timer_int_kind) :: t0
             t0 = tic()
             call kern%new(model, nuis, y, c, w, wq, hidx, kidx, FLEX_CLS_SEED_BASE + cls_id + 2000)
             call kern%select(nsub, params%minpop)
@@ -1161,12 +1161,12 @@ contains
     !! rows map to global subclasses directly, or through row_global(:,ifile) for part files
     subroutine flex_frcs_txt2bin( params, fnames, ntot, row_global )
         use simple_class_frcs, only: class_frcs
-        type(parameters),  intent(in)           :: params
-        type(string),      intent(in)           :: fnames(:)
-        integer,           intent(in)           :: ntot
-        integer,           optional, intent(in) :: row_global(:,:)
-        type(class_frcs)           :: frcs
-        real, allocatable          :: frc(:)
+        type(parameters), intent(in)           :: params
+        type(string),     intent(in)           :: fnames(:)
+        integer,          intent(in)           :: ntot
+        integer,          optional, intent(in) :: row_global(:,:)
+        type(class_frcs) :: frcs
+        real, allocatable :: frc(:)
         character(len=XLONGSTRLEN) :: line
         integer                    :: ifile, funit, ios, row, iglob, nyq
         if( ntot < 1 ) return
@@ -1254,15 +1254,15 @@ contains
     subroutine merge_worker_outputs(params, nparts_run)
         type(parameters), intent(inout) :: params
         integer,          intent(in)    :: nparts_run
-        type(sp_project)           :: spproj
-        integer,      allocatable  :: part_counts(:), part_parent(:,:), part_local(:,:), part_pop(:,:), part_global(:,:)
-        real,         allocatable  :: part_neff(:,:), part_sep(:,:), part_repro(:,:)
-        integer,      allocatable  :: part_pop_even(:,:), part_pop_odd(:,:), pop_even(:), pop_odd(:)
-        integer,      allocatable  :: comb_part(:), comb_row(:), comb_parent(:), comb_local(:), comb_pop(:)
-        integer,      allocatable  :: new_class(:), new_parent(:), first_glob(:), nsub_of(:)
-        real,         allocatable  :: neff(:), sep(:), repro(:)
-        type(string)               :: map_fname, assign_fname
-        type(string), allocatable  :: frc_fnames(:)
+        type(sp_project) :: spproj
+        integer, allocatable :: part_counts(:), part_parent(:,:), part_local(:,:), part_pop(:,:), part_global(:,:)
+        real,    allocatable :: part_neff(:,:), part_sep(:,:), part_repro(:,:)
+        integer, allocatable :: part_pop_even(:,:), part_pop_odd(:,:), pop_even(:), pop_odd(:)
+        integer, allocatable :: comb_part(:), comb_row(:), comb_parent(:), comb_local(:), comb_pop(:)
+        integer, allocatable :: new_class(:), new_parent(:), first_glob(:), nsub_of(:)
+        real,    allocatable :: neff(:), sep(:), repro(:)
+        type(string) :: map_fname, assign_fname
+        type(string), allocatable :: frc_fnames(:)
         integer                    :: ipart, nlocal, total, max_count, idx, i, funit, ios, pind, parent_cls, local_cls, p
         character(len=XLONGSTRLEN) :: line
         call spproj%read(params%projfile)
@@ -1456,8 +1456,8 @@ contains
     end subroutine read_part_map
 
     subroutine read_int_file(fname, vals)
-        type(string),         intent(in)               :: fname
-        integer,              allocatable, intent(out) :: vals(:)
+        type(string), intent(in)               :: fname
+        integer,      allocatable, intent(out) :: vals(:)
         integer                    :: nvals, funit, ios, i
         character(len=XLONGSTRLEN) :: line
         call count_data_lines(fname, nvals)

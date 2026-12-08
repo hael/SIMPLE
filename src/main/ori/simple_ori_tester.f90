@@ -145,8 +145,8 @@ contains
         real, parameter :: PHIS(5)   = [-170., -60., 0., 33., 145.]
         real, parameter :: THETAS(5) = [0., 20., 90., 135., 180.]
         real, parameter :: PSIS(3)   = [-120., 0., 75.]
-        real            :: e(3), e2(3), a(3), a2(3), dev, dang
-        integer         :: i, j, k
+        real    :: e(3), e2(3), a(3), a2(3), dev, dang
+        integer :: i, j, k
         write(*,'(A)') 'test_genfire_conversion'
         do i = 1, size(TILTS)
             e = genfire2euler([TILTS(i), 0., 0.])
@@ -581,9 +581,9 @@ contains
     !! rotations, a sample in which that round-off occurs.
     subroutine test_geodesic_trace_self_distance()
         integer, parameter :: NROT = 1000
-        type(ori)          :: a
-        real               :: e(3), r(3), d, dmax
-        integer            :: i
+        type(ori) :: a
+        real      :: e(3), r(3), d, dmax
+        integer   :: i
         call a%new_ori(.false.)
         call set_fixed_seed(20260926)
         dmax = 0.
@@ -943,7 +943,7 @@ contains
     !---------------- get_keys ----------------
 
     subroutine test_get_keys()
-        type(ori)                 :: on, op
+        type(ori) :: on, op
         type(string), allocatable :: keys(:)
         write(*,'(A)') 'test_get_keys'
         call on%new_ori(.false.)
@@ -1060,12 +1060,12 @@ contains
     !---------------- ori2json ----------------
 
     subroutine test_ori2json()
-        type(ori)                             :: o
-        type(json_core)                       :: json
-        type(json_value),         pointer     :: json_ori
-        real(dp)                              :: dval
+        type(ori)       :: o
+        type(json_core) :: json
+        type(json_value), pointer :: json_ori
+        real(dp) :: dval
         character(kind=CK,len=:), allocatable :: cval
-        logical                               :: found
+        logical :: found
         write(*,'(A)') 'test_ori2json'
         call o%new_ori(.false.)
         call o%set('kv',  300.0)

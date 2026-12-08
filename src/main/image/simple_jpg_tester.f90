@@ -131,14 +131,14 @@ contains
     end subroutine write_source_stack
 
     subroutine verify_jpeg(section)
-        integer, intent(in) :: section
+        integer,                       intent(in)  :: section
         character(kind=c_char, len=:), allocatable :: c_filename
         integer(c_signed_char),        pointer     :: pixels(:)
-        type(c_ptr)                                :: buffer
-        integer(c_int)                             :: width_read, height_read, components
-        integer                                    :: x, y, channel, idx, actual, expected, max_error, max_channel_delta, rgb(3)
-        real                                       :: mean_abs_error
-        character(len=:),              allocatable :: filename
+        type(c_ptr)    :: buffer
+        integer(c_int) :: width_read, height_read, components
+        integer        :: x, y, channel, idx, actual, expected, max_error, max_channel_delta, rgb(3)
+        real           :: mean_abs_error
+        character(len=:), allocatable :: filename
         filename = jpeg_name(section)
         call assert_true(file_exists(string(filename)), 'mrc2jpeg writes section '//section_name(section))
         if( .not. file_exists(string(filename)) ) return

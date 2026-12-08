@@ -6,14 +6,14 @@ use simple_memory_monitor, only: mem_monitor_init, mem_monitor_finish
 use simple_test_utils,     only: fix_test_seed, set_test_seed_offset
 implicit none
 #include "simple_local_flags.inc"
-character(len=STDLEN)             :: xarg, prg
-character(len=XLONGSTRLEN)        :: entire_line
-type(cmdline)                     :: cline
-type(ui_program), pointer         :: ptr2prg
-integer                           :: cmdstat, cmdlen, pos
-integer(timer_int_kind)           :: t0
-real(timer_int_kind)              :: rt_exec
-logical                           :: l_silent, l_did_execute
+character(len=STDLEN)      :: xarg, prg
+character(len=XLONGSTRLEN) :: entire_line
+type(cmdline)              :: cline
+type(ui_program), pointer :: ptr2prg
+integer                 :: cmdstat, cmdlen, pos
+integer(timer_int_kind) :: t0
+real(timer_int_kind)    :: rt_exec
+logical                 :: l_silent, l_did_execute
 ! start timer
 t0 = tic()
 ! one fixed seed for every test run, inherited by the commanders and the distributed workers

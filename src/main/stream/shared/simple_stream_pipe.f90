@@ -104,13 +104,13 @@ contains
     !> Sends @p buffer as one frame; a no-op without a write end, with an empty buffer or on a
     !! broken channel.
     subroutine send( self, buffer )
-        class(stream_pipe), intent(inout) :: self
-        character(len=*),   intent(in)    :: buffer
+        class(stream_pipe),     intent(inout)       :: self
+        character(len=*),       intent(in)          :: buffer
         character(kind=c_char), allocatable, target :: frame(:)
         character(len=:),       allocatable         :: warning
-        integer(c_int)                              :: msg_len
-        integer(c_size_t)                           :: nwritten
-        integer                                     :: header_bytes, nbytes, nframe, sent, nretries, err_no, rc
+        integer(c_int)    :: msg_len
+        integer(c_size_t) :: nwritten
+        integer           :: header_bytes, nbytes, nframe, sent, nretries, err_no, rc
         if( self%fd_write < 0 ) return
         if( self%l_broken ) return
         nbytes = len(buffer)
@@ -159,7 +159,7 @@ contains
     subroutine send_meta( self, meta )
         class(stream_pipe),       intent(inout) :: self
         class(gui_metadata_base), intent(in)    :: meta
-        character(len=:), allocatable :: buffer
+        character(len=:),         allocatable   :: buffer
         if( .not. meta%assigned() ) return
         call meta%serialise(buffer)
         call self%send(buffer)
@@ -167,13 +167,13 @@ contains
 
     !> Returns .true. with the next complete frame in @p buffer; reads what the pipe holds when none is buffered.
     function receive( self, buffer ) result( got )
-        class(stream_pipe),            intent(inout)              :: self
-        character(len=:),              allocatable, intent(inout) :: buffer
-        logical                                     :: got
+        class(stream_pipe), intent(inout)              :: self
+        character(len=:),   allocatable, intent(inout) :: buffer
+        logical :: got
         character(kind=c_char), allocatable, target :: raw(:)
         character(len=:),       allocatable         :: chunk
-        integer(c_size_t)                           :: nread
-        integer                                     :: n
+        integer(c_size_t) :: nread
+        integer           :: n
         got = .false.
         if( allocated(buffer) ) deallocate(buffer)
         if( self%fd_read < 0 ) return
@@ -198,9 +198,9 @@ contains
 
     !> Drops the bytes buffered and those waiting in the pipe, and any partial frame.
     subroutine discard( self )
-        class(stream_pipe), intent(inout) :: self
+        class(stream_pipe),     intent(inout)       :: self
         character(kind=c_char), allocatable, target :: raw(:)
-        integer(c_size_t)                           :: nread
+        integer(c_size_t) :: nread
         self%expected_len = -1
         self%l_broken     = .false.
         if( allocated(self%pending) ) deallocate(self%pending)
@@ -235,12 +235,12 @@ contains
 
     ! Moves the next complete frame from the pending bytes into buffer.
     function extract_frame( self, buffer ) result( got )
-        class(stream_pipe),            intent(inout)              :: self
-        character(len=:),              allocatable, intent(inout) :: buffer
-        logical                       :: got
+        class(stream_pipe), intent(inout)              :: self
+        character(len=:),   allocatable, intent(inout) :: buffer
+        logical :: got
         character(len=:), allocatable :: error_message
-        integer(c_int)                :: msg_len
-        integer                       :: header_bytes
+        integer(c_int) :: msg_len
+        integer        :: header_bytes
         got = .false.
         if( .not. allocated(self%pending) ) return
         if( self%expected_len < 0 )then

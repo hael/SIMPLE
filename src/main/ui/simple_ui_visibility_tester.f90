@@ -142,8 +142,8 @@ contains
 
     !> a program descriptor: display name, category, input visibility, groups, activation, overrides, requirements
     subroutine test_program_descriptor()
-        type(ui_param)            :: param
-        type(ui_program)          :: ui_prg
+        type(ui_param)   :: param
+        type(ui_program) :: ui_prg
         type(string), allocatable :: supplied_keys(:)
         write(*,'(A)') 'test_program_descriptor'
         call param%set_param('binary_param', 'binary', 'Binary parameter', 'Binary parameter help', &
@@ -499,10 +499,10 @@ contains
         character(len=*),  intent(in)  :: key
         logical,           intent(out) :: found
         type(string),      intent(out) :: choices
-        type(list_iterator)           :: iterator
+        type(list_iterator) :: iterator
         class(*),         allocatable :: value
         character(len=:), allocatable :: joined
-        integer                       :: i
+        integer :: i
         found  = .false.
         joined = ''
         iterator = params%begin()
@@ -559,8 +559,8 @@ contains
         character(len=*), intent(in)           :: name, expected_category, expected_display_name
         integer,          intent(in)           :: expected_order
         character(len=*), intent(in), optional :: expected_required_key
-        type(string), allocatable :: required_keys(:)
-        integer                   :: nrequired
+        type(string),     allocatable          :: required_keys(:)
+        integer :: nrequired
         program_name = name
         call get_test_prg_ptr(program_name, registered_prg)
         call assert_true(associated(registered_prg), trim(name)//' test is registered')
@@ -586,11 +586,11 @@ contains
     !> a public program's executable and its required keys, in any order (the private worker of the same
     !! name is checked against them)
     subroutine assert_registered_required_keys( name, expected_keys )
-        character(len=*), intent(in) :: name
-        character(len=*), intent(in) :: expected_keys(:)
-        type(string), allocatable :: required_keys(:)
-        integer                   :: i, j, nrequired
-        logical                   :: found
+        character(len=*), intent(in)  :: name
+        character(len=*), intent(in)  :: expected_keys(:)
+        type(string),     allocatable :: required_keys(:)
+        integer :: i, j, nrequired
+        logical :: found
         program_name = name
         call get_prg_ptr(program_name, registered_prg)
         call assert_true(associated(registered_prg), trim(name)//' is registered')
@@ -630,7 +630,7 @@ contains
 
     subroutine assert_registered_cli_summary(name, key, expected_summary)
         character(len=*), intent(in) :: name, key, expected_summary
-        type(list_iterator)   :: iterator
+        type(list_iterator) :: iterator
         class(*), allocatable :: value
         program_name = name
         call get_prg_ptr(program_name, registered_prg)
@@ -656,7 +656,7 @@ contains
 
     subroutine assert_registered_search_cli_summary(name, key, expected_summary)
         character(len=*), intent(in) :: name, key, expected_summary
-        type(list_iterator)   :: iterator
+        type(list_iterator) :: iterator
         class(*), allocatable :: value
         program_name = name
         call get_prg_ptr(program_name, registered_prg)
@@ -684,7 +684,7 @@ contains
         type(linked_list), intent(in) :: inputs
         character(len=*),  intent(in) :: key
         integer,           intent(in) :: expected_visibility
-        type(list_iterator)   :: iterator
+        type(list_iterator) :: iterator
         class(*), allocatable :: value
 
         iterator = inputs%begin()
@@ -709,7 +709,7 @@ contains
     subroutine assert_input_choice( inputs, key, expected_choice )
         type(linked_list), intent(in) :: inputs
         character(len=*),  intent(in) :: key, expected_choice
-        type(list_iterator)   :: iterator
+        type(list_iterator) :: iterator
         class(*), allocatable :: value
 
         iterator = inputs%begin()
@@ -735,7 +735,7 @@ contains
     subroutine assert_input_placeholder( inputs, key, expected_placeholder )
         type(linked_list), intent(in) :: inputs
         character(len=*),  intent(in) :: key, expected_placeholder
-        type(list_iterator)   :: iterator
+        type(list_iterator) :: iterator
         class(*), allocatable :: value
 
         iterator = inputs%begin()
@@ -761,7 +761,7 @@ contains
     subroutine assert_input_binding( inputs, key )
         type(linked_list), intent(in) :: inputs
         character(len=*),  intent(in) :: key
-        type(list_iterator)   :: iterator
+        type(list_iterator) :: iterator
         class(*), allocatable :: value
 
         iterator = inputs%begin()
@@ -791,9 +791,9 @@ contains
         character(len=*),  intent(in)           :: key, prg_name
         character(len=*),  intent(in), optional :: expected_type, expected_default
         integer,           intent(in), optional :: expected_visibility
-        type(list_iterator)   :: iterator
+        type(list_iterator) :: iterator
         class(*), allocatable :: value
-        logical               :: found
+        logical :: found
         found    = .false.
         iterator = params%begin()
         do while( iterator%has_value() )

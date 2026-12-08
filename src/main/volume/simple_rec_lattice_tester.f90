@@ -39,7 +39,7 @@ contains
 
     subroutine test_solve_window_equality()
         class(rec_lattice), allocatable :: base, shipped
-        class(image), allocatable :: density
+        class(image),       allocatable :: density
         allocate(base, shipped, density)
         call base%new_lattice(BOX, SMPD)
         call shipped%new_lattice(BOX, SMPD)
@@ -62,14 +62,14 @@ contains
     !! mate to lims3(1,2)), the margin rows below h = 0 to themselves and the rest to the sink; its fold lays the same
     !! values as the full accumulator's, word for word; the control (the mate row left out) differs
     subroutine test_half_accum()
-        type(image)                     :: wimg
+        type(image) :: wimg
         class(rec_lattice), allocatable :: lat
         complex,            allocatable :: full(:,:,:), half(:,:,:)
         real,               allocatable :: zf(:,:,:), zh(:,:,:), re(:,:,:), im(:,:,:)
         integer,            parameter   :: NTHR(4) = [1, 11, 16, 24]
         integer,            allocatable :: hrow_plant(:)
-        integer                         :: hm, it, irep, nthr0
-        logical                         :: l_same
+        integer :: hm, it, irep, nthr0
+        logical :: l_same
         allocate(lat)
         call lat%new_lattice(BOX, SMPD)
         hm = lat%lims3(1,2)
@@ -151,9 +151,9 @@ contains
     subroutine test_adjoint()
         class(rec_lattice), allocatable :: lat
         complex,            allocatable :: cmat(:,:,:), accum(:,:,:), plane(:,:), q(:,:)
-        real                            :: rots(3,3,2), curv
-        real(dp)                        :: lhs, rhs
-        integer                         :: ic, g
+        real     :: rots(3,3,2), curv
+        real(dp) :: lhs, rhs
+        integer  :: ic, g
         allocate(lat)
         call lat%new_lattice(BOX, SMPD)
         cmat = random_lattice(lat)
@@ -194,9 +194,9 @@ contains
         integer,            parameter   :: Z0 = 5, X0 = 5
         class(rec_lattice), allocatable :: lat
         complex,            allocatable :: cz(:,:,:), cx(:,:,:), c0(:,:,:), pflat(:,:), pcurv(:,:), px(:,:), p0(:,:)
-        real                            :: ident(3,3), rot(3,3), curv, kz, s, loc(3), w(15,15,15), dphase, err_loc, err_phase
-        complex                         :: expected
-        integer                         :: h, k, kappa, i0(3)
+        real    :: ident(3,3), rot(3,3), curv, kz, s, loc(3), w(15,15,15), dphase, err_loc, err_phase
+        complex :: expected
+        integer :: h, k, kappa, i0(3)
         allocate(lat)
         call lat%new_lattice(BOX, SMPD)
         if( lat%wdim > size(w,1) ) error stop 'test_curvature_phase: KB window larger than the work stencil'
@@ -268,9 +268,9 @@ contains
         integer,            parameter   :: NTHR(4) = [1, 11, 16, 24]
         class(rec_lattice), allocatable :: lat
         complex,            allocatable :: cmat(:,:,:), q(:,:), plane(:,:), plane_ref(:,:), accum(:,:,:), accum_ref(:,:,:)
-        real                            :: rots(3,3,3), curv
-        integer                         :: it, irep, nthr0
-        logical                         :: l_same
+        real    :: rots(3,3,3), curv
+        integer :: it, irep, nthr0
+        logical :: l_same
         allocate(lat)
         call lat%new_lattice(BOX, SMPD)
         cmat = random_lattice(lat)
@@ -311,7 +311,7 @@ contains
     subroutine test_cube()
         integer,            parameter   :: NTHR(4) = [1, 11, 16, 24]
         class(rec_lattice), allocatable :: lat
-        complex, allocatable :: cmat(:,:,:), cube(:,:,:), q(:,:,:), cube_ref(:,:,:), plane(:,:), accum(:,:,:), &
+        complex,            allocatable :: cmat(:,:,:), cube(:,:,:), q(:,:,:), cube_ref(:,:,:), plane(:,:), accum(:,:,:), &
             &accum_ref(:,:,:)
         real     :: rots(3,3,2), re
         real(dp) :: lhs, rhs
@@ -381,10 +381,10 @@ contains
 
     !> the packed transform of a random real volume on the padded lattice
     function random_lattice( lat ) result( cmat )
-        class(rec_lattice), intent(in) :: lat
-        complex, allocatable :: cmat(:,:,:)
-        type(image)          :: vol
-        real,    allocatable :: r(:,:,:)
+        class(rec_lattice), intent(in)  :: lat
+        complex,            allocatable :: cmat(:,:,:)
+        type(image) :: vol
+        real, allocatable :: r(:,:,:)
         allocate(r(lat%boxpd,lat%boxpd,lat%boxpd))
         call random_number(r)
         call vol%new([lat%boxpd,lat%boxpd,lat%boxpd], SMPD)
@@ -396,12 +396,12 @@ contains
 
     !> the packed transform of a unit point at voxel offset off from the padded lattice's centre
     function point_lattice( lat, off ) result( cmat )
-        class(rec_lattice), intent(in) :: lat
-        integer,            intent(in) :: off(3)
-        complex, allocatable :: cmat(:,:,:)
-        type(image)          :: vol
-        real,    allocatable :: r(:,:,:)
-        integer              :: c
+        class(rec_lattice), intent(in)  :: lat
+        integer,            intent(in)  :: off(3)
+        complex,            allocatable :: cmat(:,:,:)
+        type(image) :: vol
+        real, allocatable :: r(:,:,:)
+        integer :: c
         allocate(r(lat%boxpd,lat%boxpd,lat%boxpd), source=0.)
         c = lat%boxpd/2 + 1
         r(c+off(1), c+off(2), c+off(3)) = 1.
@@ -413,10 +413,10 @@ contains
     end function point_lattice
 
     function random_plane( lat ) result( q )
-        class(rec_lattice), intent(in) :: lat
-        complex, allocatable :: q(:,:)
-        real,    allocatable :: re(:,:), im(:,:)
-        integer              :: h, k
+        class(rec_lattice), intent(in)  :: lat
+        complex,            allocatable :: q(:,:)
+        real,               allocatable :: re(:,:), im(:,:)
+        integer :: h, k
         allocate(re(lat%lims2(1,1):lat%lims2(1,2), lat%lims2(2,1):lat%lims2(2,2)))
         allocate(im, mold=re)
         call random_number(re)

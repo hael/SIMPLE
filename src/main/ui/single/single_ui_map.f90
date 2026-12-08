@@ -16,7 +16,7 @@ contains
     end subroutine construct_single_map_programs
 
 subroutine new_conv_atom_denoise( prgtab )
-        class(ui_hash), intent(inout) :: prgtab           
+        class(ui_hash), intent(inout) :: prgtab
         ! PROGRAM SPECIFICATION
         call conv_atom_denoise%new(&
         &'conv_atom_denoise', &                                                  ! name
@@ -52,7 +52,7 @@ subroutine new_conv_atom_denoise( prgtab )
     end subroutine new_conv_atom_denoise
 
     subroutine new_tsegmaps_core_finder( prgtab )
-         class(ui_hash), intent(inout) :: prgtab       
+         class(ui_hash), intent(inout) :: prgtab
         ! PROGRAM SPECIFICATION
         call tsegmaps_core_finder%new(&
         &'tsegmaps_core_finder',&                                                         ! name

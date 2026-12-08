@@ -265,8 +265,8 @@ contains
     subroutine import_new_projects( self, nimported )
         class(stream_stage_optics), intent(inout) :: self
         integer,                    intent(out)   :: nimported
-        type(string), allocatable :: projects(:)
-        integer                   :: nprojects, nbefore, imic, importind, ogid
+        type(string),               allocatable   :: projects(:)
+        integer :: nprojects, nbefore, imic, importind, ogid
         nimported = 0
         call self%project_buff%watch(nprojects, projects, max_nmovies=MAX_PROJECTS_IMPORT)
         if( nprojects == 0 ) return
@@ -291,8 +291,8 @@ contains
     ! back when it is imported again, and the highest id given; no map until they are all back.
     subroutine restore_groups( self )
         class(stream_stage_optics), intent(inout) :: self
-        integer, allocatable :: importinds(:), ogids(:)
-        integer              :: id, i
+        integer,                    allocatable   :: importinds(:), ogids(:)
+        integer :: id, i
         id = latest_optics_map_table(self%map_dir, importinds, ogids)
         if( size(importinds) == 0 ) return
         allocate(self%restored_ogid(max(1, maxval(importinds))), source=0)
@@ -334,9 +334,9 @@ contains
     ! One GUI message per optics group with the shifts of its newest micrographs.
     subroutine send_group_shifts( self )
         class(stream_stage_optics), intent(inout) :: self
-        real,    allocatable :: xshifts(:,:), yshifts(:,:), xs(:), ys(:)
-        integer, allocatable :: npoints(:)
-        integer              :: ngroups, igroup
+        real,                       allocatable   :: xshifts(:,:), yshifts(:,:), xs(:), ys(:)
+        integer,                    allocatable   :: npoints(:)
+        integer :: ngroups, igroup
         call recent_shifts_by_optics_group(self%spproj%os_mic, self%spproj%os_optics, MAX_OPTICS_SHIFTS,&
             &xshifts, yshifts, npoints)
         ngroups = size(npoints)

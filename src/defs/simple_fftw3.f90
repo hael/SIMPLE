@@ -50,126 +50,126 @@ module simple_fftw3
   interface
     type(C_PTR) function fftw_plan_dft(rank,n,in,out,sign,flags) bind(C, name='fftw_plan_dft')
       import
-      integer(C_INT), value :: rank
+      integer(C_INT),            value                     :: rank
       integer(C_INT),            dimension(*), intent(in)  :: n
       complex(C_DOUBLE_COMPLEX), dimension(*), intent(out) :: in
       complex(C_DOUBLE_COMPLEX), dimension(*), intent(out) :: out
-      integer(C_INT), value :: sign
-      integer(C_INT), value :: flags
+      integer(C_INT),            value                     :: sign
+      integer(C_INT),            value                     :: flags
     end function fftw_plan_dft
 
     type(C_PTR) function fftw_plan_dft_1d(n,in,out,sign,flags) bind(C, name='fftw_plan_dft_1d')
       import
-      integer(C_INT), value :: n
+      integer(C_INT),            value                     :: n
       complex(C_DOUBLE_COMPLEX), dimension(*), intent(out) :: in
       complex(C_DOUBLE_COMPLEX), dimension(*), intent(out) :: out
-      integer(C_INT), value :: sign
-      integer(C_INT), value :: flags
+      integer(C_INT),            value                     :: sign
+      integer(C_INT),            value                     :: flags
     end function fftw_plan_dft_1d
 
     type(C_PTR) function fftw_plan_dft_2d(n0,n1,in,out,sign,flags) bind(C, name='fftw_plan_dft_2d')
       import
-      integer(C_INT), value :: n0
-      integer(C_INT), value :: n1
+      integer(C_INT),            value                     :: n0
+      integer(C_INT),            value                     :: n1
       complex(C_DOUBLE_COMPLEX), dimension(*), intent(out) :: in
       complex(C_DOUBLE_COMPLEX), dimension(*), intent(out) :: out
-      integer(C_INT), value :: sign
-      integer(C_INT), value :: flags
+      integer(C_INT),            value                     :: sign
+      integer(C_INT),            value                     :: flags
     end function fftw_plan_dft_2d
 
     type(C_PTR) function fftw_plan_dft_3d(n0,n1,n2,in,out,sign,flags) bind(C, name='fftw_plan_dft_3d')
       import
-      integer(C_INT), value :: n0
-      integer(C_INT), value :: n1
-      integer(C_INT), value :: n2
+      integer(C_INT),            value                     :: n0
+      integer(C_INT),            value                     :: n1
+      integer(C_INT),            value                     :: n2
       complex(C_DOUBLE_COMPLEX), dimension(*), intent(out) :: in
       complex(C_DOUBLE_COMPLEX), dimension(*), intent(out) :: out
-      integer(C_INT), value :: sign
-      integer(C_INT), value :: flags
+      integer(C_INT),            value                     :: sign
+      integer(C_INT),            value                     :: flags
     end function fftw_plan_dft_3d
 
     type(C_PTR) function fftw_plan_many_dft(rank,n,howmany,in,inembed,istride,idist,out,onembed,ostride,odist,sign,flags) &
                          bind(C, name='fftw_plan_many_dft')
       import
-      integer(C_INT), value :: rank
-      integer(C_INT), dimension(*), intent(in) :: n
-      integer(C_INT), value :: howmany
+      integer(C_INT),            value                     :: rank
+      integer(C_INT),            dimension(*), intent(in)  :: n
+      integer(C_INT),            value                     :: howmany
       complex(C_DOUBLE_COMPLEX), dimension(*), intent(out) :: in
       integer(C_INT),            dimension(*), intent(in)  :: inembed
-      integer(C_INT), value :: istride
-      integer(C_INT), value :: idist
+      integer(C_INT),            value                     :: istride
+      integer(C_INT),            value                     :: idist
       complex(C_DOUBLE_COMPLEX), dimension(*), intent(out) :: out
       integer(C_INT),            dimension(*), intent(in)  :: onembed
-      integer(C_INT), value :: ostride
-      integer(C_INT), value :: odist
-      integer(C_INT), value :: sign
-      integer(C_INT), value :: flags
+      integer(C_INT),            value                     :: ostride
+      integer(C_INT),            value                     :: odist
+      integer(C_INT),            value                     :: sign
+      integer(C_INT),            value                     :: flags
     end function fftw_plan_many_dft
 
     type(C_PTR) function fftw_plan_guru_dft(rank,dims,howmany_rank,howmany_dims,in,out,sign,flags) &
                          bind(C, name='fftw_plan_guru_dft')
       import
-      integer(C_INT), value :: rank
-      type(fftw_iodim), dimension(*), intent(in) :: dims
-      integer(C_INT), value :: howmany_rank
+      integer(C_INT),            value                     :: rank
+      type(fftw_iodim),          dimension(*), intent(in)  :: dims
+      integer(C_INT),            value                     :: howmany_rank
       type(fftw_iodim),          dimension(*), intent(in)  :: howmany_dims
       complex(C_DOUBLE_COMPLEX), dimension(*), intent(out) :: in
       complex(C_DOUBLE_COMPLEX), dimension(*), intent(out) :: out
-      integer(C_INT), value :: sign
-      integer(C_INT), value :: flags
+      integer(C_INT),            value                     :: sign
+      integer(C_INT),            value                     :: flags
     end function fftw_plan_guru_dft
 
     type(C_PTR) function fftw_plan_guru_split_dft(rank,dims,howmany_rank,howmany_dims,ri,ii,ro,io,flags) &
                          bind(C, name='fftw_plan_guru_split_dft')
       import
-      integer(C_INT), value :: rank
-      type(fftw_iodim), dimension(*), intent(in) :: dims
-      integer(C_INT), value :: howmany_rank
+      integer(C_INT),   value                     :: rank
+      type(fftw_iodim), dimension(*), intent(in)  :: dims
+      integer(C_INT),   value                     :: howmany_rank
       type(fftw_iodim), dimension(*), intent(in)  :: howmany_dims
       real(C_DOUBLE),   dimension(*), intent(out) :: ri
       real(C_DOUBLE),   dimension(*), intent(out) :: ii
       real(C_DOUBLE),   dimension(*), intent(out) :: ro
       real(C_DOUBLE),   dimension(*), intent(out) :: io
-      integer(C_INT), value :: flags
+      integer(C_INT),   value                     :: flags
     end function fftw_plan_guru_split_dft
 
     type(C_PTR) function fftw_plan_guru64_dft(rank,dims,howmany_rank,howmany_dims,in,out,sign,flags) &
                          bind(C, name='fftw_plan_guru64_dft')
       import
-      integer(C_INT), value :: rank
-      type(fftw_iodim64), dimension(*), intent(in) :: dims
-      integer(C_INT), value :: howmany_rank
+      integer(C_INT),            value                     :: rank
+      type(fftw_iodim64),        dimension(*), intent(in)  :: dims
+      integer(C_INT),            value                     :: howmany_rank
       type(fftw_iodim64),        dimension(*), intent(in)  :: howmany_dims
       complex(C_DOUBLE_COMPLEX), dimension(*), intent(out) :: in
       complex(C_DOUBLE_COMPLEX), dimension(*), intent(out) :: out
-      integer(C_INT), value :: sign
-      integer(C_INT), value :: flags
+      integer(C_INT),            value                     :: sign
+      integer(C_INT),            value                     :: flags
     end function fftw_plan_guru64_dft
 
     type(C_PTR) function fftw_plan_guru64_split_dft(rank,dims,howmany_rank,howmany_dims,ri,ii,ro,io,flags) &
                          bind(C, name='fftw_plan_guru64_split_dft')
       import
-      integer(C_INT), value :: rank
-      type(fftw_iodim64), dimension(*), intent(in) :: dims
-      integer(C_INT), value :: howmany_rank
+      integer(C_INT),     value                     :: rank
+      type(fftw_iodim64), dimension(*), intent(in)  :: dims
+      integer(C_INT),     value                     :: howmany_rank
       type(fftw_iodim64), dimension(*), intent(in)  :: howmany_dims
       real(C_DOUBLE),     dimension(*), intent(out) :: ri
       real(C_DOUBLE),     dimension(*), intent(out) :: ii
       real(C_DOUBLE),     dimension(*), intent(out) :: ro
       real(C_DOUBLE),     dimension(*), intent(out) :: io
-      integer(C_INT), value :: flags
+      integer(C_INT),     value                     :: flags
     end function fftw_plan_guru64_split_dft
 
     subroutine fftw_execute_dft(p,in,out) bind(C, name='fftw_execute_dft')
       import
-      type(C_PTR), value :: p
+      type(C_PTR),               value                       :: p
       complex(C_DOUBLE_COMPLEX), dimension(*), intent(inout) :: in
       complex(C_DOUBLE_COMPLEX), dimension(*), intent(out)   :: out
     end subroutine fftw_execute_dft
 
     subroutine fftw_execute_split_dft(p,ri,ii,ro,io) bind(C, name='fftw_execute_split_dft')
       import
-      type(C_PTR), value :: p
+      type(C_PTR),    value                       :: p
       real(C_DOUBLE), dimension(*), intent(inout) :: ri
       real(C_DOUBLE), dimension(*), intent(inout) :: ii
       real(C_DOUBLE), dimension(*), intent(out)   :: ro
@@ -179,226 +179,226 @@ module simple_fftw3
     type(C_PTR) function fftw_plan_many_dft_r2c(rank,n,howmany,in,inembed,istride,idist,out,onembed,ostride,odist,flags) &
                          bind(C, name='fftw_plan_many_dft_r2c')
       import
-      integer(C_INT), value :: rank
-      integer(C_INT), dimension(*), intent(in) :: n
-      integer(C_INT), value :: howmany
-      real(C_DOUBLE), dimension(*), intent(out) :: in
-      integer(C_INT), dimension(*), intent(in)  :: inembed
-      integer(C_INT), value :: istride
-      integer(C_INT), value :: idist
+      integer(C_INT),            value                     :: rank
+      integer(C_INT),            dimension(*), intent(in)  :: n
+      integer(C_INT),            value                     :: howmany
+      real(C_DOUBLE),            dimension(*), intent(out) :: in
+      integer(C_INT),            dimension(*), intent(in)  :: inembed
+      integer(C_INT),            value                     :: istride
+      integer(C_INT),            value                     :: idist
       complex(C_DOUBLE_COMPLEX), dimension(*), intent(out) :: out
       integer(C_INT),            dimension(*), intent(in)  :: onembed
-      integer(C_INT), value :: ostride
-      integer(C_INT), value :: odist
-      integer(C_INT), value :: flags
+      integer(C_INT),            value                     :: ostride
+      integer(C_INT),            value                     :: odist
+      integer(C_INT),            value                     :: flags
     end function fftw_plan_many_dft_r2c
 
     type(C_PTR) function fftw_plan_dft_r2c(rank,n,in,out,flags) bind(C, name='fftw_plan_dft_r2c')
       import
-      integer(C_INT), value :: rank
+      integer(C_INT),            value                     :: rank
       integer(C_INT),            dimension(*), intent(in)  :: n
       real(C_DOUBLE),            dimension(*), intent(out) :: in
       complex(C_DOUBLE_COMPLEX), dimension(*), intent(out) :: out
-      integer(C_INT), value :: flags
+      integer(C_INT),            value                     :: flags
     end function fftw_plan_dft_r2c
 
     type(C_PTR) function fftw_plan_dft_r2c_1d(n,in,out,flags) bind(C, name='fftw_plan_dft_r2c_1d')
       import
-      integer(C_INT), value :: n
+      integer(C_INT),            value                     :: n
       real(C_DOUBLE),            dimension(*), intent(out) :: in
       complex(C_DOUBLE_COMPLEX), dimension(*), intent(out) :: out
-      integer(C_INT), value :: flags
+      integer(C_INT),            value                     :: flags
     end function fftw_plan_dft_r2c_1d
 
     type(C_PTR) function fftw_plan_dft_r2c_2d(n0,n1,in,out,flags) bind(C, name='fftw_plan_dft_r2c_2d')
       import
-      integer(C_INT), value :: n0
-      integer(C_INT), value :: n1
+      integer(C_INT),            value                     :: n0
+      integer(C_INT),            value                     :: n1
       real(C_DOUBLE),            dimension(*), intent(out) :: in
       complex(C_DOUBLE_COMPLEX), dimension(*), intent(out) :: out
-      integer(C_INT), value :: flags
+      integer(C_INT),            value                     :: flags
     end function fftw_plan_dft_r2c_2d
 
     type(C_PTR) function fftw_plan_dft_r2c_3d(n0,n1,n2,in,out,flags) bind(C, name='fftw_plan_dft_r2c_3d')
       import
-      integer(C_INT), value :: n0
-      integer(C_INT), value :: n1
-      integer(C_INT), value :: n2
+      integer(C_INT),            value                     :: n0
+      integer(C_INT),            value                     :: n1
+      integer(C_INT),            value                     :: n2
       real(C_DOUBLE),            dimension(*), intent(out) :: in
       complex(C_DOUBLE_COMPLEX), dimension(*), intent(out) :: out
-      integer(C_INT), value :: flags
+      integer(C_INT),            value                     :: flags
     end function fftw_plan_dft_r2c_3d
 
     type(C_PTR) function fftw_plan_many_dft_c2r(rank,n,howmany,in,inembed,istride,idist,out,onembed,ostride,odist,flags) &
                          bind(C, name='fftw_plan_many_dft_c2r')
       import
-      integer(C_INT), value :: rank
-      integer(C_INT), dimension(*), intent(in) :: n
-      integer(C_INT), value :: howmany
+      integer(C_INT),            value                     :: rank
+      integer(C_INT),            dimension(*), intent(in)  :: n
+      integer(C_INT),            value                     :: howmany
       complex(C_DOUBLE_COMPLEX), dimension(*), intent(out) :: in
       integer(C_INT),            dimension(*), intent(in)  :: inembed
-      integer(C_INT), value :: istride
-      integer(C_INT), value :: idist
-      real(C_DOUBLE), dimension(*), intent(out) :: out
-      integer(C_INT), dimension(*), intent(in)  :: onembed
-      integer(C_INT), value :: ostride
-      integer(C_INT), value :: odist
-      integer(C_INT), value :: flags
+      integer(C_INT),            value                     :: istride
+      integer(C_INT),            value                     :: idist
+      real(C_DOUBLE),            dimension(*), intent(out) :: out
+      integer(C_INT),            dimension(*), intent(in)  :: onembed
+      integer(C_INT),            value                     :: ostride
+      integer(C_INT),            value                     :: odist
+      integer(C_INT),            value                     :: flags
     end function fftw_plan_many_dft_c2r
 
     type(C_PTR) function fftw_plan_dft_c2r(rank,n,in,out,flags) bind(C, name='fftw_plan_dft_c2r')
       import
-      integer(C_INT), value :: rank
+      integer(C_INT),            value                     :: rank
       integer(C_INT),            dimension(*), intent(in)  :: n
       complex(C_DOUBLE_COMPLEX), dimension(*), intent(out) :: in
       real(C_DOUBLE),            dimension(*), intent(out) :: out
-      integer(C_INT), value :: flags
+      integer(C_INT),            value                     :: flags
     end function fftw_plan_dft_c2r
 
     type(C_PTR) function fftw_plan_dft_c2r_1d(n,in,out,flags) bind(C, name='fftw_plan_dft_c2r_1d')
       import
-      integer(C_INT), value :: n
+      integer(C_INT),            value                     :: n
       complex(C_DOUBLE_COMPLEX), dimension(*), intent(out) :: in
       real(C_DOUBLE),            dimension(*), intent(out) :: out
-      integer(C_INT), value :: flags
+      integer(C_INT),            value                     :: flags
     end function fftw_plan_dft_c2r_1d
 
     type(C_PTR) function fftw_plan_dft_c2r_2d(n0,n1,in,out,flags) bind(C, name='fftw_plan_dft_c2r_2d')
       import
-      integer(C_INT), value :: n0
-      integer(C_INT), value :: n1
+      integer(C_INT),            value                     :: n0
+      integer(C_INT),            value                     :: n1
       complex(C_DOUBLE_COMPLEX), dimension(*), intent(out) :: in
       real(C_DOUBLE),            dimension(*), intent(out) :: out
-      integer(C_INT), value :: flags
+      integer(C_INT),            value                     :: flags
     end function fftw_plan_dft_c2r_2d
 
     type(C_PTR) function fftw_plan_dft_c2r_3d(n0,n1,n2,in,out,flags) bind(C, name='fftw_plan_dft_c2r_3d')
       import
-      integer(C_INT), value :: n0
-      integer(C_INT), value :: n1
-      integer(C_INT), value :: n2
+      integer(C_INT),            value                     :: n0
+      integer(C_INT),            value                     :: n1
+      integer(C_INT),            value                     :: n2
       complex(C_DOUBLE_COMPLEX), dimension(*), intent(out) :: in
       real(C_DOUBLE),            dimension(*), intent(out) :: out
-      integer(C_INT), value :: flags
+      integer(C_INT),            value                     :: flags
     end function fftw_plan_dft_c2r_3d
 
     type(C_PTR) function fftw_plan_guru_dft_r2c(rank,dims,howmany_rank,howmany_dims,in,out,flags) &
                          bind(C, name='fftw_plan_guru_dft_r2c')
       import
-      integer(C_INT), value :: rank
-      type(fftw_iodim), dimension(*), intent(in) :: dims
-      integer(C_INT), value :: howmany_rank
+      integer(C_INT),            value                     :: rank
+      type(fftw_iodim),          dimension(*), intent(in)  :: dims
+      integer(C_INT),            value                     :: howmany_rank
       type(fftw_iodim),          dimension(*), intent(in)  :: howmany_dims
       real(C_DOUBLE),            dimension(*), intent(out) :: in
       complex(C_DOUBLE_COMPLEX), dimension(*), intent(out) :: out
-      integer(C_INT), value :: flags
+      integer(C_INT),            value                     :: flags
     end function fftw_plan_guru_dft_r2c
 
     type(C_PTR) function fftw_plan_guru_dft_c2r(rank,dims,howmany_rank,howmany_dims,in,out,flags) &
                          bind(C, name='fftw_plan_guru_dft_c2r')
       import
-      integer(C_INT), value :: rank
-      type(fftw_iodim), dimension(*), intent(in) :: dims
-      integer(C_INT), value :: howmany_rank
+      integer(C_INT),            value                     :: rank
+      type(fftw_iodim),          dimension(*), intent(in)  :: dims
+      integer(C_INT),            value                     :: howmany_rank
       type(fftw_iodim),          dimension(*), intent(in)  :: howmany_dims
       complex(C_DOUBLE_COMPLEX), dimension(*), intent(out) :: in
       real(C_DOUBLE),            dimension(*), intent(out) :: out
-      integer(C_INT), value :: flags
+      integer(C_INT),            value                     :: flags
     end function fftw_plan_guru_dft_c2r
 
     type(C_PTR) function fftw_plan_guru_split_dft_r2c(rank,dims,howmany_rank,howmany_dims,in,ro,io,flags) &
                          bind(C, name='fftw_plan_guru_split_dft_r2c')
       import
-      integer(C_INT), value :: rank
-      type(fftw_iodim), dimension(*), intent(in) :: dims
-      integer(C_INT), value :: howmany_rank
+      integer(C_INT),   value                     :: rank
+      type(fftw_iodim), dimension(*), intent(in)  :: dims
+      integer(C_INT),   value                     :: howmany_rank
       type(fftw_iodim), dimension(*), intent(in)  :: howmany_dims
       real(C_DOUBLE),   dimension(*), intent(out) :: in
       real(C_DOUBLE),   dimension(*), intent(out) :: ro
       real(C_DOUBLE),   dimension(*), intent(out) :: io
-      integer(C_INT), value :: flags
+      integer(C_INT),   value                     :: flags
     end function fftw_plan_guru_split_dft_r2c
 
     type(C_PTR) function fftw_plan_guru_split_dft_c2r(rank,dims,howmany_rank,howmany_dims,ri,ii,out,flags) &
                          bind(C, name='fftw_plan_guru_split_dft_c2r')
       import
-      integer(C_INT), value :: rank
-      type(fftw_iodim), dimension(*), intent(in) :: dims
-      integer(C_INT), value :: howmany_rank
+      integer(C_INT),   value                     :: rank
+      type(fftw_iodim), dimension(*), intent(in)  :: dims
+      integer(C_INT),   value                     :: howmany_rank
       type(fftw_iodim), dimension(*), intent(in)  :: howmany_dims
       real(C_DOUBLE),   dimension(*), intent(out) :: ri
       real(C_DOUBLE),   dimension(*), intent(out) :: ii
       real(C_DOUBLE),   dimension(*), intent(out) :: out
-      integer(C_INT), value :: flags
+      integer(C_INT),   value                     :: flags
     end function fftw_plan_guru_split_dft_c2r
 
     type(C_PTR) function fftw_plan_guru64_dft_r2c(rank,dims,howmany_rank,howmany_dims,in,out,flags) &
                          bind(C, name='fftw_plan_guru64_dft_r2c')
       import
-      integer(C_INT), value :: rank
-      type(fftw_iodim64), dimension(*), intent(in) :: dims
-      integer(C_INT), value :: howmany_rank
+      integer(C_INT),            value                     :: rank
+      type(fftw_iodim64),        dimension(*), intent(in)  :: dims
+      integer(C_INT),            value                     :: howmany_rank
       type(fftw_iodim64),        dimension(*), intent(in)  :: howmany_dims
       real(C_DOUBLE),            dimension(*), intent(out) :: in
       complex(C_DOUBLE_COMPLEX), dimension(*), intent(out) :: out
-      integer(C_INT), value :: flags
+      integer(C_INT),            value                     :: flags
     end function fftw_plan_guru64_dft_r2c
 
     type(C_PTR) function fftw_plan_guru64_dft_c2r(rank,dims,howmany_rank,howmany_dims,in,out,flags) &
                          bind(C, name='fftw_plan_guru64_dft_c2r')
       import
-      integer(C_INT), value :: rank
-      type(fftw_iodim64), dimension(*), intent(in) :: dims
-      integer(C_INT), value :: howmany_rank
+      integer(C_INT),            value                     :: rank
+      type(fftw_iodim64),        dimension(*), intent(in)  :: dims
+      integer(C_INT),            value                     :: howmany_rank
       type(fftw_iodim64),        dimension(*), intent(in)  :: howmany_dims
       complex(C_DOUBLE_COMPLEX), dimension(*), intent(out) :: in
       real(C_DOUBLE),            dimension(*), intent(out) :: out
-      integer(C_INT), value :: flags
+      integer(C_INT),            value                     :: flags
     end function fftw_plan_guru64_dft_c2r
 
     type(C_PTR) function fftw_plan_guru64_split_dft_r2c(rank,dims,howmany_rank,howmany_dims,in,ro,io,flags) &
                          bind(C, name='fftw_plan_guru64_split_dft_r2c')
       import
-      integer(C_INT), value :: rank
-      type(fftw_iodim64), dimension(*), intent(in) :: dims
-      integer(C_INT), value :: howmany_rank
+      integer(C_INT),     value                     :: rank
+      type(fftw_iodim64), dimension(*), intent(in)  :: dims
+      integer(C_INT),     value                     :: howmany_rank
       type(fftw_iodim64), dimension(*), intent(in)  :: howmany_dims
       real(C_DOUBLE),     dimension(*), intent(out) :: in
       real(C_DOUBLE),     dimension(*), intent(out) :: ro
       real(C_DOUBLE),     dimension(*), intent(out) :: io
-      integer(C_INT), value :: flags
+      integer(C_INT),     value                     :: flags
     end function fftw_plan_guru64_split_dft_r2c
 
     type(C_PTR) function fftw_plan_guru64_split_dft_c2r(rank,dims,howmany_rank,howmany_dims,ri,ii,out,flags) &
                          bind(C, name='fftw_plan_guru64_split_dft_c2r')
       import
-      integer(C_INT), value :: rank
-      type(fftw_iodim64), dimension(*), intent(in) :: dims
-      integer(C_INT), value :: howmany_rank
+      integer(C_INT),     value                     :: rank
+      type(fftw_iodim64), dimension(*), intent(in)  :: dims
+      integer(C_INT),     value                     :: howmany_rank
       type(fftw_iodim64), dimension(*), intent(in)  :: howmany_dims
       real(C_DOUBLE),     dimension(*), intent(out) :: ri
       real(C_DOUBLE),     dimension(*), intent(out) :: ii
       real(C_DOUBLE),     dimension(*), intent(out) :: out
-      integer(C_INT), value :: flags
+      integer(C_INT),     value                     :: flags
     end function fftw_plan_guru64_split_dft_c2r
 
     subroutine fftw_execute_dft_r2c(p,in,out) bind(C, name='fftw_execute_dft_r2c')
       import
-      type(C_PTR), value :: p
+      type(C_PTR),               value                       :: p
       real(C_DOUBLE),            dimension(*), intent(inout) :: in
       complex(C_DOUBLE_COMPLEX), dimension(*), intent(out)   :: out
     end subroutine fftw_execute_dft_r2c
 
     subroutine fftw_execute_dft_c2r(p,in,out) bind(C, name='fftw_execute_dft_c2r')
       import
-      type(C_PTR), value :: p
+      type(C_PTR),               value                       :: p
       complex(C_DOUBLE_COMPLEX), dimension(*), intent(inout) :: in
       real(C_DOUBLE),            dimension(*), intent(out)   :: out
     end subroutine fftw_execute_dft_c2r
 
     subroutine fftw_execute_split_dft_r2c(p,in,ro,io) bind(C, name='fftw_execute_split_dft_r2c')
       import
-      type(C_PTR), value :: p
+      type(C_PTR),    value                       :: p
       real(C_DOUBLE), dimension(*), intent(inout) :: in
       real(C_DOUBLE), dimension(*), intent(out)   :: ro
       real(C_DOUBLE), dimension(*), intent(out)   :: io
@@ -406,7 +406,7 @@ module simple_fftw3
 
     subroutine fftw_execute_split_dft_c2r(p,ri,ii,out) bind(C, name='fftw_execute_split_dft_c2r')
       import
-      type(C_PTR), value :: p
+      type(C_PTR),    value                       :: p
       real(C_DOUBLE), dimension(*), intent(inout) :: ri
       real(C_DOUBLE), dimension(*), intent(inout) :: ii
       real(C_DOUBLE), dimension(*), intent(out)   :: out
@@ -415,93 +415,93 @@ module simple_fftw3
     type(C_PTR) function fftw_plan_many_r2r(rank,n,howmany,in,inembed,istride,idist,out,onembed,ostride,odist,kind,flags) &
                          bind(C, name='fftw_plan_many_r2r')
       import
-      integer(C_INT), value :: rank
-      integer(C_INT), dimension(*), intent(in) :: n
-      integer(C_INT), value :: howmany
-      real(C_DOUBLE), dimension(*), intent(out) :: in
-      integer(C_INT), dimension(*), intent(in)  :: inembed
-      integer(C_INT), value :: istride
-      integer(C_INT), value :: idist
-      real(C_DOUBLE), dimension(*), intent(out) :: out
-      integer(C_INT), dimension(*), intent(in)  :: onembed
-      integer(C_INT), value :: ostride
-      integer(C_INT), value :: odist
-      integer(C_FFTW_R2R_KIND), dimension(*), intent(in) :: kind
-      integer(C_INT), value :: flags
+      integer(C_INT),           value                     :: rank
+      integer(C_INT),           dimension(*), intent(in)  :: n
+      integer(C_INT),           value                     :: howmany
+      real(C_DOUBLE),           dimension(*), intent(out) :: in
+      integer(C_INT),           dimension(*), intent(in)  :: inembed
+      integer(C_INT),           value                     :: istride
+      integer(C_INT),           value                     :: idist
+      real(C_DOUBLE),           dimension(*), intent(out) :: out
+      integer(C_INT),           dimension(*), intent(in)  :: onembed
+      integer(C_INT),           value                     :: ostride
+      integer(C_INT),           value                     :: odist
+      integer(C_FFTW_R2R_KIND), dimension(*), intent(in)  :: kind
+      integer(C_INT),           value                     :: flags
     end function fftw_plan_many_r2r
 
     type(C_PTR) function fftw_plan_r2r(rank,n,in,out,kind,flags) bind(C, name='fftw_plan_r2r')
       import
-      integer(C_INT), value :: rank
+      integer(C_INT),           value                     :: rank
       integer(C_INT),           dimension(*), intent(in)  :: n
       real(C_DOUBLE),           dimension(*), intent(out) :: in
       real(C_DOUBLE),           dimension(*), intent(out) :: out
       integer(C_FFTW_R2R_KIND), dimension(*), intent(in)  :: kind
-      integer(C_INT), value :: flags
+      integer(C_INT),           value                     :: flags
     end function fftw_plan_r2r
 
     type(C_PTR) function fftw_plan_r2r_1d(n,in,out,kind,flags) bind(C, name='fftw_plan_r2r_1d')
       import
-      integer(C_INT), value :: n
-      real(C_DOUBLE), dimension(*), intent(out) :: in
-      real(C_DOUBLE), dimension(*), intent(out) :: out
-      integer(C_FFTW_R2R_KIND), value :: kind
-      integer(C_INT),           value :: flags
+      integer(C_INT),           value                     :: n
+      real(C_DOUBLE),           dimension(*), intent(out) :: in
+      real(C_DOUBLE),           dimension(*), intent(out) :: out
+      integer(C_FFTW_R2R_KIND), value                     :: kind
+      integer(C_INT),           value                     :: flags
     end function fftw_plan_r2r_1d
 
     type(C_PTR) function fftw_plan_r2r_2d(n0,n1,in,out,kind0,kind1,flags) bind(C, name='fftw_plan_r2r_2d')
       import
-      integer(C_INT), value :: n0
-      integer(C_INT), value :: n1
-      real(C_DOUBLE), dimension(*), intent(out) :: in
-      real(C_DOUBLE), dimension(*), intent(out) :: out
-      integer(C_FFTW_R2R_KIND), value :: kind0
-      integer(C_FFTW_R2R_KIND), value :: kind1
-      integer(C_INT),           value :: flags
+      integer(C_INT),           value                     :: n0
+      integer(C_INT),           value                     :: n1
+      real(C_DOUBLE),           dimension(*), intent(out) :: in
+      real(C_DOUBLE),           dimension(*), intent(out) :: out
+      integer(C_FFTW_R2R_KIND), value                     :: kind0
+      integer(C_FFTW_R2R_KIND), value                     :: kind1
+      integer(C_INT),           value                     :: flags
     end function fftw_plan_r2r_2d
 
     type(C_PTR) function fftw_plan_r2r_3d(n0,n1,n2,in,out,kind0,kind1,kind2,flags) bind(C, name='fftw_plan_r2r_3d')
       import
-      integer(C_INT), value :: n0
-      integer(C_INT), value :: n1
-      integer(C_INT), value :: n2
-      real(C_DOUBLE), dimension(*), intent(out) :: in
-      real(C_DOUBLE), dimension(*), intent(out) :: out
-      integer(C_FFTW_R2R_KIND), value :: kind0
-      integer(C_FFTW_R2R_KIND), value :: kind1
-      integer(C_FFTW_R2R_KIND), value :: kind2
-      integer(C_INT),           value :: flags
+      integer(C_INT),           value                     :: n0
+      integer(C_INT),           value                     :: n1
+      integer(C_INT),           value                     :: n2
+      real(C_DOUBLE),           dimension(*), intent(out) :: in
+      real(C_DOUBLE),           dimension(*), intent(out) :: out
+      integer(C_FFTW_R2R_KIND), value                     :: kind0
+      integer(C_FFTW_R2R_KIND), value                     :: kind1
+      integer(C_FFTW_R2R_KIND), value                     :: kind2
+      integer(C_INT),           value                     :: flags
     end function fftw_plan_r2r_3d
 
     type(C_PTR) function fftw_plan_guru_r2r(rank,dims,howmany_rank,howmany_dims,in,out,kind,flags) &
                          bind(C, name='fftw_plan_guru_r2r')
       import
-      integer(C_INT), value :: rank
-      type(fftw_iodim), dimension(*), intent(in) :: dims
-      integer(C_INT), value :: howmany_rank
+      integer(C_INT),           value                     :: rank
+      type(fftw_iodim),         dimension(*), intent(in)  :: dims
+      integer(C_INT),           value                     :: howmany_rank
       type(fftw_iodim),         dimension(*), intent(in)  :: howmany_dims
       real(C_DOUBLE),           dimension(*), intent(out) :: in
       real(C_DOUBLE),           dimension(*), intent(out) :: out
       integer(C_FFTW_R2R_KIND), dimension(*), intent(in)  :: kind
-      integer(C_INT), value :: flags
+      integer(C_INT),           value                     :: flags
     end function fftw_plan_guru_r2r
 
     type(C_PTR) function fftw_plan_guru64_r2r(rank,dims,howmany_rank,howmany_dims,in,out,kind,flags) &
                          bind(C, name='fftw_plan_guru64_r2r')
       import
-      integer(C_INT), value :: rank
-      type(fftw_iodim64), dimension(*), intent(in) :: dims
-      integer(C_INT), value :: howmany_rank
+      integer(C_INT),           value                     :: rank
+      type(fftw_iodim64),       dimension(*), intent(in)  :: dims
+      integer(C_INT),           value                     :: howmany_rank
       type(fftw_iodim64),       dimension(*), intent(in)  :: howmany_dims
       real(C_DOUBLE),           dimension(*), intent(out) :: in
       real(C_DOUBLE),           dimension(*), intent(out) :: out
       integer(C_FFTW_R2R_KIND), dimension(*), intent(in)  :: kind
-      integer(C_INT), value :: flags
+      integer(C_INT),           value                     :: flags
     end function fftw_plan_guru64_r2r
 
     subroutine fftw_execute_r2r(p,in,out) bind(C, name='fftw_execute_r2r')
       import
-      type(C_PTR), value :: p
+      type(C_PTR),    value                       :: p
       real(C_DOUBLE), dimension(*), intent(inout) :: in
       real(C_DOUBLE), dimension(*), intent(out)   :: out
     end subroutine fftw_execute_r2r
@@ -620,7 +620,7 @@ module simple_fftw3
 
     subroutine fftw_flops(p,add,mul,fmas) bind(C, name='fftw_flops')
       import
-      type(C_PTR), value :: p
+      type(C_PTR),    value       :: p
       real(C_DOUBLE), intent(out) :: add
       real(C_DOUBLE), intent(out) :: mul
       real(C_DOUBLE), intent(out) :: fmas
@@ -653,126 +653,126 @@ module simple_fftw3
   interface
     type(C_PTR) function fftwf_plan_dft(rank,n,in,out,sign,flags) bind(C, name='fftwf_plan_dft')
       import
-      integer(C_INT), value :: rank
+      integer(C_INT),           value                     :: rank
       integer(C_INT),           dimension(*), intent(in)  :: n
       complex(C_FLOAT_COMPLEX), dimension(*), intent(out) :: in
       complex(C_FLOAT_COMPLEX), dimension(*), intent(out) :: out
-      integer(C_INT), value :: sign
-      integer(C_INT), value :: flags
+      integer(C_INT),           value                     :: sign
+      integer(C_INT),           value                     :: flags
     end function fftwf_plan_dft
 
     type(C_PTR) function fftwf_plan_dft_1d(n,in,out,sign,flags) bind(C, name='fftwf_plan_dft_1d')
       import
-      integer(C_INT), value :: n
+      integer(C_INT),           value                     :: n
       complex(C_FLOAT_COMPLEX), dimension(*), intent(out) :: in
       complex(C_FLOAT_COMPLEX), dimension(*), intent(out) :: out
-      integer(C_INT), value :: sign
-      integer(C_INT), value :: flags
+      integer(C_INT),           value                     :: sign
+      integer(C_INT),           value                     :: flags
     end function fftwf_plan_dft_1d
 
     type(C_PTR) function fftwf_plan_dft_2d(n0,n1,in,out,sign,flags) bind(C, name='fftwf_plan_dft_2d')
       import
-      integer(C_INT), value :: n0
-      integer(C_INT), value :: n1
+      integer(C_INT),           value                     :: n0
+      integer(C_INT),           value                     :: n1
       complex(C_FLOAT_COMPLEX), dimension(*), intent(out) :: in
       complex(C_FLOAT_COMPLEX), dimension(*), intent(out) :: out
-      integer(C_INT), value :: sign
-      integer(C_INT), value :: flags
+      integer(C_INT),           value                     :: sign
+      integer(C_INT),           value                     :: flags
     end function fftwf_plan_dft_2d
 
     type(C_PTR) function fftwf_plan_dft_3d(n0,n1,n2,in,out,sign,flags) bind(C, name='fftwf_plan_dft_3d')
       import
-      integer(C_INT), value :: n0
-      integer(C_INT), value :: n1
-      integer(C_INT), value :: n2
+      integer(C_INT),           value                     :: n0
+      integer(C_INT),           value                     :: n1
+      integer(C_INT),           value                     :: n2
       complex(C_FLOAT_COMPLEX), dimension(*), intent(out) :: in
       complex(C_FLOAT_COMPLEX), dimension(*), intent(out) :: out
-      integer(C_INT), value :: sign
-      integer(C_INT), value :: flags
+      integer(C_INT),           value                     :: sign
+      integer(C_INT),           value                     :: flags
     end function fftwf_plan_dft_3d
 
     type(C_PTR) function fftwf_plan_many_dft(rank,n,howmany,in,inembed,istride,idist,out,onembed,ostride,odist,sign,flags) &
                          bind(C, name='fftwf_plan_many_dft')
       import
-      integer(C_INT), value :: rank
-      integer(C_INT), dimension(*), intent(in) :: n
-      integer(C_INT), value :: howmany
+      integer(C_INT),           value                     :: rank
+      integer(C_INT),           dimension(*), intent(in)  :: n
+      integer(C_INT),           value                     :: howmany
       complex(C_FLOAT_COMPLEX), dimension(*), intent(out) :: in
       integer(C_INT),           dimension(*), intent(in)  :: inembed
-      integer(C_INT), value :: istride
-      integer(C_INT), value :: idist
+      integer(C_INT),           value                     :: istride
+      integer(C_INT),           value                     :: idist
       complex(C_FLOAT_COMPLEX), dimension(*), intent(out) :: out
       integer(C_INT),           dimension(*), intent(in)  :: onembed
-      integer(C_INT), value :: ostride
-      integer(C_INT), value :: odist
-      integer(C_INT), value :: sign
-      integer(C_INT), value :: flags
+      integer(C_INT),           value                     :: ostride
+      integer(C_INT),           value                     :: odist
+      integer(C_INT),           value                     :: sign
+      integer(C_INT),           value                     :: flags
     end function fftwf_plan_many_dft
 
     type(C_PTR) function fftwf_plan_guru_dft(rank,dims,howmany_rank,howmany_dims,in,out,sign,flags) &
                          bind(C, name='fftwf_plan_guru_dft')
       import
-      integer(C_INT), value :: rank
-      type(fftwf_iodim), dimension(*), intent(in) :: dims
-      integer(C_INT), value :: howmany_rank
+      integer(C_INT),           value                     :: rank
+      type(fftwf_iodim),        dimension(*), intent(in)  :: dims
+      integer(C_INT),           value                     :: howmany_rank
       type(fftwf_iodim),        dimension(*), intent(in)  :: howmany_dims
       complex(C_FLOAT_COMPLEX), dimension(*), intent(out) :: in
       complex(C_FLOAT_COMPLEX), dimension(*), intent(out) :: out
-      integer(C_INT), value :: sign
-      integer(C_INT), value :: flags
+      integer(C_INT),           value                     :: sign
+      integer(C_INT),           value                     :: flags
     end function fftwf_plan_guru_dft
 
     type(C_PTR) function fftwf_plan_guru_split_dft(rank,dims,howmany_rank,howmany_dims,ri,ii,ro,io,flags) &
                          bind(C, name='fftwf_plan_guru_split_dft')
       import
-      integer(C_INT), value :: rank
-      type(fftwf_iodim), dimension(*), intent(in) :: dims
-      integer(C_INT), value :: howmany_rank
+      integer(C_INT),    value                     :: rank
+      type(fftwf_iodim), dimension(*), intent(in)  :: dims
+      integer(C_INT),    value                     :: howmany_rank
       type(fftwf_iodim), dimension(*), intent(in)  :: howmany_dims
       real(C_FLOAT),     dimension(*), intent(out) :: ri
       real(C_FLOAT),     dimension(*), intent(out) :: ii
       real(C_FLOAT),     dimension(*), intent(out) :: ro
       real(C_FLOAT),     dimension(*), intent(out) :: io
-      integer(C_INT), value :: flags
+      integer(C_INT),    value                     :: flags
     end function fftwf_plan_guru_split_dft
 
     type(C_PTR) function fftwf_plan_guru64_dft(rank,dims,howmany_rank,howmany_dims,in,out,sign,flags) &
                          bind(C, name='fftwf_plan_guru64_dft')
       import
-      integer(C_INT), value :: rank
-      type(fftwf_iodim64), dimension(*), intent(in) :: dims
-      integer(C_INT), value :: howmany_rank
+      integer(C_INT),           value                     :: rank
+      type(fftwf_iodim64),      dimension(*), intent(in)  :: dims
+      integer(C_INT),           value                     :: howmany_rank
       type(fftwf_iodim64),      dimension(*), intent(in)  :: howmany_dims
       complex(C_FLOAT_COMPLEX), dimension(*), intent(out) :: in
       complex(C_FLOAT_COMPLEX), dimension(*), intent(out) :: out
-      integer(C_INT), value :: sign
-      integer(C_INT), value :: flags
+      integer(C_INT),           value                     :: sign
+      integer(C_INT),           value                     :: flags
     end function fftwf_plan_guru64_dft
 
     type(C_PTR) function fftwf_plan_guru64_split_dft(rank,dims,howmany_rank,howmany_dims,ri,ii,ro,io,flags) &
                          bind(C, name='fftwf_plan_guru64_split_dft')
       import
-      integer(C_INT), value :: rank
-      type(fftwf_iodim64), dimension(*), intent(in) :: dims
-      integer(C_INT), value :: howmany_rank
+      integer(C_INT),      value                     :: rank
+      type(fftwf_iodim64), dimension(*), intent(in)  :: dims
+      integer(C_INT),      value                     :: howmany_rank
       type(fftwf_iodim64), dimension(*), intent(in)  :: howmany_dims
       real(C_FLOAT),       dimension(*), intent(out) :: ri
       real(C_FLOAT),       dimension(*), intent(out) :: ii
       real(C_FLOAT),       dimension(*), intent(out) :: ro
       real(C_FLOAT),       dimension(*), intent(out) :: io
-      integer(C_INT), value :: flags
+      integer(C_INT),      value                     :: flags
     end function fftwf_plan_guru64_split_dft
 
     subroutine fftwf_execute_dft(p,in,out) bind(C, name='fftwf_execute_dft')
       import
-      type(C_PTR), value :: p
+      type(C_PTR),              value                       :: p
       complex(C_FLOAT_COMPLEX), dimension(*), intent(inout) :: in
       complex(C_FLOAT_COMPLEX), dimension(*), intent(out)   :: out
     end subroutine fftwf_execute_dft
 
     subroutine fftwf_execute_split_dft(p,ri,ii,ro,io) bind(C, name='fftwf_execute_split_dft')
       import
-      type(C_PTR), value :: p
+      type(C_PTR),   value                       :: p
       real(C_FLOAT), dimension(*), intent(inout) :: ri
       real(C_FLOAT), dimension(*), intent(inout) :: ii
       real(C_FLOAT), dimension(*), intent(out)   :: ro
@@ -782,226 +782,226 @@ module simple_fftw3
     type(C_PTR) function fftwf_plan_many_dft_r2c(rank,n,howmany,in,inembed,istride,idist,out,onembed,ostride,odist,flags) &
                          bind(C, name='fftwf_plan_many_dft_r2c')
       import
-      integer(C_INT), value :: rank
-      integer(C_INT), dimension(*), intent(in) :: n
-      integer(C_INT), value :: howmany
-      real(C_FLOAT),  dimension(*), intent(out) :: in
-      integer(C_INT), dimension(*), intent(in)  :: inembed
-      integer(C_INT), value :: istride
-      integer(C_INT), value :: idist
+      integer(C_INT),           value                     :: rank
+      integer(C_INT),           dimension(*), intent(in)  :: n
+      integer(C_INT),           value                     :: howmany
+      real(C_FLOAT),            dimension(*), intent(out) :: in
+      integer(C_INT),           dimension(*), intent(in)  :: inembed
+      integer(C_INT),           value                     :: istride
+      integer(C_INT),           value                     :: idist
       complex(C_FLOAT_COMPLEX), dimension(*), intent(out) :: out
       integer(C_INT),           dimension(*), intent(in)  :: onembed
-      integer(C_INT), value :: ostride
-      integer(C_INT), value :: odist
-      integer(C_INT), value :: flags
+      integer(C_INT),           value                     :: ostride
+      integer(C_INT),           value                     :: odist
+      integer(C_INT),           value                     :: flags
     end function fftwf_plan_many_dft_r2c
 
     type(C_PTR) function fftwf_plan_dft_r2c(rank,n,in,out,flags) bind(C, name='fftwf_plan_dft_r2c')
       import
-      integer(C_INT), value :: rank
+      integer(C_INT),           value                     :: rank
       integer(C_INT),           dimension(*), intent(in)  :: n
       real(C_FLOAT),            dimension(*), intent(out) :: in
       complex(C_FLOAT_COMPLEX), dimension(*), intent(out) :: out
-      integer(C_INT), value :: flags
+      integer(C_INT),           value                     :: flags
     end function fftwf_plan_dft_r2c
 
     type(C_PTR) function fftwf_plan_dft_r2c_1d(n,in,out,flags) bind(C, name='fftwf_plan_dft_r2c_1d')
       import
-      integer(C_INT), value :: n
+      integer(C_INT),           value                     :: n
       real(C_FLOAT),            dimension(*), intent(out) :: in
       complex(C_FLOAT_COMPLEX), dimension(*), intent(out) :: out
-      integer(C_INT), value :: flags
+      integer(C_INT),           value                     :: flags
     end function fftwf_plan_dft_r2c_1d
 
     type(C_PTR) function fftwf_plan_dft_r2c_2d(n0,n1,in,out,flags) bind(C, name='fftwf_plan_dft_r2c_2d')
       import
-      integer(C_INT), value :: n0
-      integer(C_INT), value :: n1
+      integer(C_INT),           value                     :: n0
+      integer(C_INT),           value                     :: n1
       real(C_FLOAT),            dimension(*), intent(out) :: in
       complex(C_FLOAT_COMPLEX), dimension(*), intent(out) :: out
-      integer(C_INT), value :: flags
+      integer(C_INT),           value                     :: flags
     end function fftwf_plan_dft_r2c_2d
 
     type(C_PTR) function fftwf_plan_dft_r2c_3d(n0,n1,n2,in,out,flags) bind(C, name='fftwf_plan_dft_r2c_3d')
       import
-      integer(C_INT), value :: n0
-      integer(C_INT), value :: n1
-      integer(C_INT), value :: n2
+      integer(C_INT),           value                     :: n0
+      integer(C_INT),           value                     :: n1
+      integer(C_INT),           value                     :: n2
       real(C_FLOAT),            dimension(*), intent(out) :: in
       complex(C_FLOAT_COMPLEX), dimension(*), intent(out) :: out
-      integer(C_INT), value :: flags
+      integer(C_INT),           value                     :: flags
     end function fftwf_plan_dft_r2c_3d
 
     type(C_PTR) function fftwf_plan_many_dft_c2r(rank,n,howmany,in,inembed,istride,idist,out,onembed,ostride,odist,flags) &
                          bind(C, name='fftwf_plan_many_dft_c2r')
       import
-      integer(C_INT), value :: rank
-      integer(C_INT), dimension(*), intent(in) :: n
-      integer(C_INT), value :: howmany
+      integer(C_INT),           value                     :: rank
+      integer(C_INT),           dimension(*), intent(in)  :: n
+      integer(C_INT),           value                     :: howmany
       complex(C_FLOAT_COMPLEX), dimension(*), intent(out) :: in
       integer(C_INT),           dimension(*), intent(in)  :: inembed
-      integer(C_INT), value :: istride
-      integer(C_INT), value :: idist
-      real(C_FLOAT),  dimension(*), intent(out) :: out
-      integer(C_INT), dimension(*), intent(in)  :: onembed
-      integer(C_INT), value :: ostride
-      integer(C_INT), value :: odist
-      integer(C_INT), value :: flags
+      integer(C_INT),           value                     :: istride
+      integer(C_INT),           value                     :: idist
+      real(C_FLOAT),            dimension(*), intent(out) :: out
+      integer(C_INT),           dimension(*), intent(in)  :: onembed
+      integer(C_INT),           value                     :: ostride
+      integer(C_INT),           value                     :: odist
+      integer(C_INT),           value                     :: flags
     end function fftwf_plan_many_dft_c2r
 
     type(C_PTR) function fftwf_plan_dft_c2r(rank,n,in,out,flags) bind(C, name='fftwf_plan_dft_c2r')
       import
-      integer(C_INT), value :: rank
+      integer(C_INT),           value                     :: rank
       integer(C_INT),           dimension(*), intent(in)  :: n
       complex(C_FLOAT_COMPLEX), dimension(*), intent(out) :: in
       real(C_FLOAT),            dimension(*), intent(out) :: out
-      integer(C_INT), value :: flags
+      integer(C_INT),           value                     :: flags
     end function fftwf_plan_dft_c2r
 
     type(C_PTR) function fftwf_plan_dft_c2r_1d(n,in,out,flags) bind(C, name='fftwf_plan_dft_c2r_1d')
       import
-      integer(C_INT), value :: n
+      integer(C_INT),           value                     :: n
       complex(C_FLOAT_COMPLEX), dimension(*), intent(out) :: in
       real(C_FLOAT),            dimension(*), intent(out) :: out
-      integer(C_INT), value :: flags
+      integer(C_INT),           value                     :: flags
     end function fftwf_plan_dft_c2r_1d
 
     type(C_PTR) function fftwf_plan_dft_c2r_2d(n0,n1,in,out,flags) bind(C, name='fftwf_plan_dft_c2r_2d')
       import
-      integer(C_INT), value :: n0
-      integer(C_INT), value :: n1
+      integer(C_INT),           value                     :: n0
+      integer(C_INT),           value                     :: n1
       complex(C_FLOAT_COMPLEX), dimension(*), intent(out) :: in
       real(C_FLOAT),            dimension(*), intent(out) :: out
-      integer(C_INT), value :: flags
+      integer(C_INT),           value                     :: flags
     end function fftwf_plan_dft_c2r_2d
 
     type(C_PTR) function fftwf_plan_dft_c2r_3d(n0,n1,n2,in,out,flags) bind(C, name='fftwf_plan_dft_c2r_3d')
       import
-      integer(C_INT), value :: n0
-      integer(C_INT), value :: n1
-      integer(C_INT), value :: n2
+      integer(C_INT),           value                     :: n0
+      integer(C_INT),           value                     :: n1
+      integer(C_INT),           value                     :: n2
       complex(C_FLOAT_COMPLEX), dimension(*), intent(out) :: in
       real(C_FLOAT),            dimension(*), intent(out) :: out
-      integer(C_INT), value :: flags
+      integer(C_INT),           value                     :: flags
     end function fftwf_plan_dft_c2r_3d
 
     type(C_PTR) function fftwf_plan_guru_dft_r2c(rank,dims,howmany_rank,howmany_dims,in,out,flags) &
                          bind(C, name='fftwf_plan_guru_dft_r2c')
       import
-      integer(C_INT), value :: rank
-      type(fftwf_iodim), dimension(*), intent(in) :: dims
-      integer(C_INT), value :: howmany_rank
+      integer(C_INT),           value                     :: rank
+      type(fftwf_iodim),        dimension(*), intent(in)  :: dims
+      integer(C_INT),           value                     :: howmany_rank
       type(fftwf_iodim),        dimension(*), intent(in)  :: howmany_dims
       real(C_FLOAT),            dimension(*), intent(out) :: in
       complex(C_FLOAT_COMPLEX), dimension(*), intent(out) :: out
-      integer(C_INT), value :: flags
+      integer(C_INT),           value                     :: flags
     end function fftwf_plan_guru_dft_r2c
 
     type(C_PTR) function fftwf_plan_guru_dft_c2r(rank,dims,howmany_rank,howmany_dims,in,out,flags) &
                          bind(C, name='fftwf_plan_guru_dft_c2r')
       import
-      integer(C_INT), value :: rank
-      type(fftwf_iodim), dimension(*), intent(in) :: dims
-      integer(C_INT), value :: howmany_rank
+      integer(C_INT),           value                     :: rank
+      type(fftwf_iodim),        dimension(*), intent(in)  :: dims
+      integer(C_INT),           value                     :: howmany_rank
       type(fftwf_iodim),        dimension(*), intent(in)  :: howmany_dims
       complex(C_FLOAT_COMPLEX), dimension(*), intent(out) :: in
       real(C_FLOAT),            dimension(*), intent(out) :: out
-      integer(C_INT), value :: flags
+      integer(C_INT),           value                     :: flags
     end function fftwf_plan_guru_dft_c2r
 
     type(C_PTR) function fftwf_plan_guru_split_dft_r2c(rank,dims,howmany_rank,howmany_dims,in,ro,io,flags) &
                          bind(C, name='fftwf_plan_guru_split_dft_r2c')
       import
-      integer(C_INT), value :: rank
-      type(fftwf_iodim), dimension(*), intent(in) :: dims
-      integer(C_INT), value :: howmany_rank
+      integer(C_INT),    value                     :: rank
+      type(fftwf_iodim), dimension(*), intent(in)  :: dims
+      integer(C_INT),    value                     :: howmany_rank
       type(fftwf_iodim), dimension(*), intent(in)  :: howmany_dims
       real(C_FLOAT),     dimension(*), intent(out) :: in
       real(C_FLOAT),     dimension(*), intent(out) :: ro
       real(C_FLOAT),     dimension(*), intent(out) :: io
-      integer(C_INT), value :: flags
+      integer(C_INT),    value                     :: flags
     end function fftwf_plan_guru_split_dft_r2c
 
     type(C_PTR) function fftwf_plan_guru_split_dft_c2r(rank,dims,howmany_rank,howmany_dims,ri,ii,out,flags) &
                          bind(C, name='fftwf_plan_guru_split_dft_c2r')
       import
-      integer(C_INT), value :: rank
-      type(fftwf_iodim), dimension(*), intent(in) :: dims
-      integer(C_INT), value :: howmany_rank
+      integer(C_INT),    value                     :: rank
+      type(fftwf_iodim), dimension(*), intent(in)  :: dims
+      integer(C_INT),    value                     :: howmany_rank
       type(fftwf_iodim), dimension(*), intent(in)  :: howmany_dims
       real(C_FLOAT),     dimension(*), intent(out) :: ri
       real(C_FLOAT),     dimension(*), intent(out) :: ii
       real(C_FLOAT),     dimension(*), intent(out) :: out
-      integer(C_INT), value :: flags
+      integer(C_INT),    value                     :: flags
     end function fftwf_plan_guru_split_dft_c2r
 
     type(C_PTR) function fftwf_plan_guru64_dft_r2c(rank,dims,howmany_rank,howmany_dims,in,out,flags) &
                          bind(C, name='fftwf_plan_guru64_dft_r2c')
       import
-      integer(C_INT), value :: rank
-      type(fftwf_iodim64), dimension(*), intent(in) :: dims
-      integer(C_INT), value :: howmany_rank
+      integer(C_INT),           value                     :: rank
+      type(fftwf_iodim64),      dimension(*), intent(in)  :: dims
+      integer(C_INT),           value                     :: howmany_rank
       type(fftwf_iodim64),      dimension(*), intent(in)  :: howmany_dims
       real(C_FLOAT),            dimension(*), intent(out) :: in
       complex(C_FLOAT_COMPLEX), dimension(*), intent(out) :: out
-      integer(C_INT), value :: flags
+      integer(C_INT),           value                     :: flags
     end function fftwf_plan_guru64_dft_r2c
 
     type(C_PTR) function fftwf_plan_guru64_dft_c2r(rank,dims,howmany_rank,howmany_dims,in,out,flags) &
                          bind(C, name='fftwf_plan_guru64_dft_c2r')
       import
-      integer(C_INT), value :: rank
-      type(fftwf_iodim64), dimension(*), intent(in) :: dims
-      integer(C_INT), value :: howmany_rank
+      integer(C_INT),           value                     :: rank
+      type(fftwf_iodim64),      dimension(*), intent(in)  :: dims
+      integer(C_INT),           value                     :: howmany_rank
       type(fftwf_iodim64),      dimension(*), intent(in)  :: howmany_dims
       complex(C_FLOAT_COMPLEX), dimension(*), intent(out) :: in
       real(C_FLOAT),            dimension(*), intent(out) :: out
-      integer(C_INT), value :: flags
+      integer(C_INT),           value                     :: flags
     end function fftwf_plan_guru64_dft_c2r
 
     type(C_PTR) function fftwf_plan_guru64_split_dft_r2c(rank,dims,howmany_rank,howmany_dims,in,ro,io,flags) &
                          bind(C, name='fftwf_plan_guru64_split_dft_r2c')
       import
-      integer(C_INT), value :: rank
-      type(fftwf_iodim64), dimension(*), intent(in) :: dims
-      integer(C_INT), value :: howmany_rank
+      integer(C_INT),      value                     :: rank
+      type(fftwf_iodim64), dimension(*), intent(in)  :: dims
+      integer(C_INT),      value                     :: howmany_rank
       type(fftwf_iodim64), dimension(*), intent(in)  :: howmany_dims
       real(C_FLOAT),       dimension(*), intent(out) :: in
       real(C_FLOAT),       dimension(*), intent(out) :: ro
       real(C_FLOAT),       dimension(*), intent(out) :: io
-      integer(C_INT), value :: flags
+      integer(C_INT),      value                     :: flags
     end function fftwf_plan_guru64_split_dft_r2c
 
     type(C_PTR) function fftwf_plan_guru64_split_dft_c2r(rank,dims,howmany_rank,howmany_dims,ri,ii,out,flags) &
                          bind(C, name='fftwf_plan_guru64_split_dft_c2r')
       import
-      integer(C_INT), value :: rank
-      type(fftwf_iodim64), dimension(*), intent(in) :: dims
-      integer(C_INT), value :: howmany_rank
+      integer(C_INT),      value                     :: rank
+      type(fftwf_iodim64), dimension(*), intent(in)  :: dims
+      integer(C_INT),      value                     :: howmany_rank
       type(fftwf_iodim64), dimension(*), intent(in)  :: howmany_dims
       real(C_FLOAT),       dimension(*), intent(out) :: ri
       real(C_FLOAT),       dimension(*), intent(out) :: ii
       real(C_FLOAT),       dimension(*), intent(out) :: out
-      integer(C_INT), value :: flags
+      integer(C_INT),      value                     :: flags
     end function fftwf_plan_guru64_split_dft_c2r
 
     subroutine fftwf_execute_dft_r2c(p,in,out) bind(C, name='fftwf_execute_dft_r2c')
       import
-      type(C_PTR), value :: p
+      type(C_PTR),              value                       :: p
       real(C_FLOAT),            dimension(*), intent(inout) :: in
       complex(C_FLOAT_COMPLEX), dimension(*), intent(out)   :: out
     end subroutine fftwf_execute_dft_r2c
 
     subroutine fftwf_execute_dft_c2r(p,in,out) bind(C, name='fftwf_execute_dft_c2r')
       import
-      type(C_PTR), value :: p
+      type(C_PTR),              value                       :: p
       complex(C_FLOAT_COMPLEX), dimension(*), intent(inout) :: in
       real(C_FLOAT),            dimension(*), intent(out)   :: out
     end subroutine fftwf_execute_dft_c2r
 
     subroutine fftwf_execute_split_dft_r2c(p,in,ro,io) bind(C, name='fftwf_execute_split_dft_r2c')
       import
-      type(C_PTR), value :: p
+      type(C_PTR),   value                       :: p
       real(C_FLOAT), dimension(*), intent(inout) :: in
       real(C_FLOAT), dimension(*), intent(out)   :: ro
       real(C_FLOAT), dimension(*), intent(out)   :: io
@@ -1009,7 +1009,7 @@ module simple_fftw3
 
     subroutine fftwf_execute_split_dft_c2r(p,ri,ii,out) bind(C, name='fftwf_execute_split_dft_c2r')
       import
-      type(C_PTR), value :: p
+      type(C_PTR),   value                       :: p
       real(C_FLOAT), dimension(*), intent(inout) :: ri
       real(C_FLOAT), dimension(*), intent(inout) :: ii
       real(C_FLOAT), dimension(*), intent(out)   :: out
@@ -1018,93 +1018,93 @@ module simple_fftw3
     type(C_PTR) function fftwf_plan_many_r2r(rank,n,howmany,in,inembed,istride,idist,out,onembed,ostride,odist,kind,flags) &
                          bind(C, name='fftwf_plan_many_r2r')
       import
-      integer(C_INT), value :: rank
-      integer(C_INT), dimension(*), intent(in) :: n
-      integer(C_INT), value :: howmany
-      real(C_FLOAT),  dimension(*), intent(out) :: in
-      integer(C_INT), dimension(*), intent(in)  :: inembed
-      integer(C_INT), value :: istride
-      integer(C_INT), value :: idist
-      real(C_FLOAT),  dimension(*), intent(out) :: out
-      integer(C_INT), dimension(*), intent(in)  :: onembed
-      integer(C_INT), value :: ostride
-      integer(C_INT), value :: odist
-      integer(C_FFTW_R2R_KIND), dimension(*), intent(in) :: kind
-      integer(C_INT), value :: flags
+      integer(C_INT),           value                     :: rank
+      integer(C_INT),           dimension(*), intent(in)  :: n
+      integer(C_INT),           value                     :: howmany
+      real(C_FLOAT),            dimension(*), intent(out) :: in
+      integer(C_INT),           dimension(*), intent(in)  :: inembed
+      integer(C_INT),           value                     :: istride
+      integer(C_INT),           value                     :: idist
+      real(C_FLOAT),            dimension(*), intent(out) :: out
+      integer(C_INT),           dimension(*), intent(in)  :: onembed
+      integer(C_INT),           value                     :: ostride
+      integer(C_INT),           value                     :: odist
+      integer(C_FFTW_R2R_KIND), dimension(*), intent(in)  :: kind
+      integer(C_INT),           value                     :: flags
     end function fftwf_plan_many_r2r
 
     type(C_PTR) function fftwf_plan_r2r(rank,n,in,out,kind,flags) bind(C, name='fftwf_plan_r2r')
       import
-      integer(C_INT), value :: rank
+      integer(C_INT),           value                     :: rank
       integer(C_INT),           dimension(*), intent(in)  :: n
       real(C_FLOAT),            dimension(*), intent(out) :: in
       real(C_FLOAT),            dimension(*), intent(out) :: out
       integer(C_FFTW_R2R_KIND), dimension(*), intent(in)  :: kind
-      integer(C_INT), value :: flags
+      integer(C_INT),           value                     :: flags
     end function fftwf_plan_r2r
 
     type(C_PTR) function fftwf_plan_r2r_1d(n,in,out,kind,flags) bind(C, name='fftwf_plan_r2r_1d')
       import
-      integer(C_INT), value :: n
-      real(C_FLOAT), dimension(*), intent(out) :: in
-      real(C_FLOAT), dimension(*), intent(out) :: out
-      integer(C_FFTW_R2R_KIND), value :: kind
-      integer(C_INT),           value :: flags
+      integer(C_INT),           value                     :: n
+      real(C_FLOAT),            dimension(*), intent(out) :: in
+      real(C_FLOAT),            dimension(*), intent(out) :: out
+      integer(C_FFTW_R2R_KIND), value                     :: kind
+      integer(C_INT),           value                     :: flags
     end function fftwf_plan_r2r_1d
 
     type(C_PTR) function fftwf_plan_r2r_2d(n0,n1,in,out,kind0,kind1,flags) bind(C, name='fftwf_plan_r2r_2d')
       import
-      integer(C_INT), value :: n0
-      integer(C_INT), value :: n1
-      real(C_FLOAT), dimension(*), intent(out) :: in
-      real(C_FLOAT), dimension(*), intent(out) :: out
-      integer(C_FFTW_R2R_KIND), value :: kind0
-      integer(C_FFTW_R2R_KIND), value :: kind1
-      integer(C_INT),           value :: flags
+      integer(C_INT),           value                     :: n0
+      integer(C_INT),           value                     :: n1
+      real(C_FLOAT),            dimension(*), intent(out) :: in
+      real(C_FLOAT),            dimension(*), intent(out) :: out
+      integer(C_FFTW_R2R_KIND), value                     :: kind0
+      integer(C_FFTW_R2R_KIND), value                     :: kind1
+      integer(C_INT),           value                     :: flags
     end function fftwf_plan_r2r_2d
 
     type(C_PTR) function fftwf_plan_r2r_3d(n0,n1,n2,in,out,kind0,kind1,kind2,flags) bind(C, name='fftwf_plan_r2r_3d')
       import
-      integer(C_INT), value :: n0
-      integer(C_INT), value :: n1
-      integer(C_INT), value :: n2
-      real(C_FLOAT), dimension(*), intent(out) :: in
-      real(C_FLOAT), dimension(*), intent(out) :: out
-      integer(C_FFTW_R2R_KIND), value :: kind0
-      integer(C_FFTW_R2R_KIND), value :: kind1
-      integer(C_FFTW_R2R_KIND), value :: kind2
-      integer(C_INT),           value :: flags
+      integer(C_INT),           value                     :: n0
+      integer(C_INT),           value                     :: n1
+      integer(C_INT),           value                     :: n2
+      real(C_FLOAT),            dimension(*), intent(out) :: in
+      real(C_FLOAT),            dimension(*), intent(out) :: out
+      integer(C_FFTW_R2R_KIND), value                     :: kind0
+      integer(C_FFTW_R2R_KIND), value                     :: kind1
+      integer(C_FFTW_R2R_KIND), value                     :: kind2
+      integer(C_INT),           value                     :: flags
     end function fftwf_plan_r2r_3d
 
     type(C_PTR) function fftwf_plan_guru_r2r(rank,dims,howmany_rank,howmany_dims,in,out,kind,flags) &
                          bind(C, name='fftwf_plan_guru_r2r')
       import
-      integer(C_INT), value :: rank
-      type(fftwf_iodim), dimension(*), intent(in) :: dims
-      integer(C_INT), value :: howmany_rank
+      integer(C_INT),           value                     :: rank
+      type(fftwf_iodim),        dimension(*), intent(in)  :: dims
+      integer(C_INT),           value                     :: howmany_rank
       type(fftwf_iodim),        dimension(*), intent(in)  :: howmany_dims
       real(C_FLOAT),            dimension(*), intent(out) :: in
       real(C_FLOAT),            dimension(*), intent(out) :: out
       integer(C_FFTW_R2R_KIND), dimension(*), intent(in)  :: kind
-      integer(C_INT), value :: flags
+      integer(C_INT),           value                     :: flags
     end function fftwf_plan_guru_r2r
 
     type(C_PTR) function fftwf_plan_guru64_r2r(rank,dims,howmany_rank,howmany_dims,in,out,kind,flags) &
                          bind(C, name='fftwf_plan_guru64_r2r')
       import
-      integer(C_INT), value :: rank
-      type(fftwf_iodim64), dimension(*), intent(in) :: dims
-      integer(C_INT), value :: howmany_rank
+      integer(C_INT),           value                     :: rank
+      type(fftwf_iodim64),      dimension(*), intent(in)  :: dims
+      integer(C_INT),           value                     :: howmany_rank
       type(fftwf_iodim64),      dimension(*), intent(in)  :: howmany_dims
       real(C_FLOAT),            dimension(*), intent(out) :: in
       real(C_FLOAT),            dimension(*), intent(out) :: out
       integer(C_FFTW_R2R_KIND), dimension(*), intent(in)  :: kind
-      integer(C_INT), value :: flags
+      integer(C_INT),           value                     :: flags
     end function fftwf_plan_guru64_r2r
 
     subroutine fftwf_execute_r2r(p,in,out) bind(C, name='fftwf_execute_r2r')
       import
-      type(C_PTR), value :: p
+      type(C_PTR),   value                       :: p
       real(C_FLOAT), dimension(*), intent(inout) :: in
       real(C_FLOAT), dimension(*), intent(out)   :: out
     end subroutine fftwf_execute_r2r
@@ -1223,7 +1223,7 @@ module simple_fftw3
 
     subroutine fftwf_flops(p,add,mul,fmas) bind(C, name='fftwf_flops')
       import
-      type(C_PTR), value :: p
+      type(C_PTR),    value       :: p
       real(C_DOUBLE), intent(out) :: add
       real(C_DOUBLE), intent(out) :: mul
       real(C_DOUBLE), intent(out) :: fmas

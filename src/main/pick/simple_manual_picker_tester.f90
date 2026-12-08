@@ -22,7 +22,7 @@ contains
 
     subroutine test_selection_and_resize()
         class(manual_picker), allocatable :: p
-        real(dp), allocatable :: xy(:,:)
+        real(dp),             allocatable :: xy(:,:)
         write(logfhandle,'(a)') 'test_selection_and_resize'
         allocate(p)
         call p%new([101,79], 11)
@@ -85,8 +85,8 @@ contains
 
     subroutine test_box_output()
         class(manual_picker), allocatable :: p
-        type(string) :: cwd, root
-        integer :: nfail0, status, unit, values(4)
+        type(string)        :: cwd, root
+        integer             :: nfail0, status, unit, values(4)
         character(len=1024) :: message
         write(logfhandle,'(a)') 'test_box_output'
         nfail0 = tests_failed
@@ -125,9 +125,9 @@ contains
     subroutine test_display_percentiles()
         type(image) :: imgs(1)
         class(stack_display), allocatable :: disp
-        real :: ramp(10,10,1)
+        real     :: ramp(10,10,1)
         real(dp) :: bounds(2)
-        integer :: i
+        integer  :: i
         write(logfhandle,'(a)') 'test_display_percentiles'
         allocate(disp)
         ramp = reshape([(real(i),i=0,99)],[10,10,1])

@@ -77,15 +77,15 @@ contains
         use simple_parameters, only: parameters
         use simple_polarft_calc, only: polarft_calc
         use simple_euclid_sigma2, only: euclid_sigma2
-        character(len=*), intent(in) :: oritype
+        character(len=*),     intent(in)          :: oritype
         class(parameters),    allocatable, target :: params
         class(polarft_calc),  allocatable         :: calc
         class(euclid_sigma2), allocatable, target :: esig
         real(real32),         allocatable         :: anchor(:,:), wk(:,:)
-        real                                      :: bootstrap(NSH,2), measured(NSH,2), expected(NSH,2), flat(2), weight, denom
-        complex                                   :: particle(12,2:NSH), reference(12,2:NSH)
-        integer                                   :: half, k, status, step
-        character(len=512)                        :: message
+        real               :: bootstrap(NSH,2), measured(NSH,2), expected(NSH,2), flat(2), weight, denom
+        complex            :: particle(12,2:NSH), reference(12,2:NSH)
+        integer            :: half, k, status, step
+        character(len=512) :: message
         write(*,'(A)') 'test_flat_start_scoring'
         allocate(params, calc, esig)
         params%box = 2*NSH
@@ -173,10 +173,10 @@ contains
     end subroutine write_store
 
     subroutine test_smoothing_and_persistence()
-        real(real32)              :: input(NSH,2), expected(NSH)
+        real(real32) :: input(NSH,2), expected(NSH)
         real(real32), allocatable :: anchor(:,:), measured(:,:), again(:,:)
-        integer                   :: k, status
-        character(len=512)        :: message
+        integer            :: k, status
+        character(len=512) :: message
         input(:,1) = 1.
         input(8,1) = exp(1.)
         input(:,2) = [(exp(-2.+0.1*k+0.002*k*k), k=1,NSH)]
@@ -210,10 +210,10 @@ contains
 
     !> A refinement controller's start smooths the committed spectra of any provenance and replaces the companion.
     subroutine test_current_anchor()
-        real(real32)              :: input(NSH,2)
+        real(real32) :: input(NSH,2)
         real(real32), allocatable :: anchor(:,:)
-        integer                   :: k, status
-        character(len=512)        :: message
+        integer            :: k, status
+        character(len=512) :: message
         write(*,'(A)') 'test_current_anchor'
         input(:,1) = [(exp(-1.+0.05*k-0.001*k*k), k=1,NSH)]
         input(:,2) = [(exp(-2.+0.1*k+0.002*k*k), k=1,NSH)]
@@ -237,10 +237,10 @@ contains
     end subroutine test_current_anchor
 
     subroutine test_invalid_companions()
-        real(real32)              :: input(NSH,2)
+        real(real32) :: input(NSH,2)
         real(real32), allocatable :: anchor(:,:)
-        integer                   :: status, unit
-        character(len=512)        :: message
+        integer            :: status, unit
+        character(len=512) :: message
         input = 1.
         call write_store(input, 4_int64, SIGMA2_PROV_RESIDUAL, 456_int64)
         call read_sigma2_anchor(STORE, anchor, status, message)
@@ -304,16 +304,16 @@ contains
         use simple_polarft_calc, only: polarft_calc
         use simple_euclid_sigma2, only: euclid_sigma2
         use simple_ori, only: ori
-        character(len=*), intent(in) :: oritype
+        character(len=*),     intent(in)          :: oritype
         class(parameters),    allocatable, target :: params
         class(polarft_calc),  allocatable         :: calc
         class(euclid_sigma2), allocatable, target :: esig
-        type(ori)                                 :: pose
-        real                                      :: bootstrap(NSH,2), measured(NSH,2), expected(NSH,2), dists(24), weight, denom, loss
-        real,                 allocatable         :: plane_before(:,:), residual_before(:), residual_after(:)
-        complex                                   :: particle(12,2:NSH), reference(12,2:NSH)
-        integer                                   :: stage, half, k, status, last, blend_step
-        character(len=512)                        :: message
+        type(ori) :: pose
+        real      :: bootstrap(NSH,2), measured(NSH,2), expected(NSH,2), dists(24), weight, denom, loss
+        real, allocatable :: plane_before(:,:), residual_before(:), residual_after(:)
+        complex            :: particle(12,2:NSH), reference(12,2:NSH)
+        integer            :: stage, half, k, status, last, blend_step
+        character(len=512) :: message
         allocate(params, calc, esig)
         params%box = 2*NSH
         params%box_crop = 2*NSH
@@ -422,12 +422,12 @@ contains
         class(parameters),    allocatable, target :: params
         class(polarft_calc),  allocatable         :: calc
         class(euclid_sigma2), allocatable, target :: esig
-        type(ori)                                 :: pose
-        type(oris)                                :: directions
-        complex                                   :: particle(NPFT,2:NSH), reference(NPFT,2:NSH)
-        real                                      :: spectra(NSH,2), amplitude, euls(3), theta
-        real,                 allocatable         :: residual(:)
-        integer                                   :: half, r, iproj
+        type(ori)  :: pose
+        type(oris) :: directions
+        complex    :: particle(NPFT,2:NSH), reference(NPFT,2:NSH)
+        real       :: spectra(NSH,2), amplitude, euls(3), theta
+        real, allocatable :: residual(:)
+        integer :: half, r, iproj
         write(*,'(A)') 'test_pole_residuals'
         allocate(params, calc, esig)
         params%box = 2*NSH
@@ -506,12 +506,12 @@ contains
         class(parameters),    allocatable, target :: params
         class(polarft_calc),  allocatable         :: calc
         class(euclid_sigma2), allocatable, target :: esig
-        type(ori)                                 :: pose
-        complex                                   :: particle(NPFT,2:NSH), reference(NPFT,2:NSH)
-        real                                      :: spectra(NSH,2), theta, sh_ref(2)
-        real                                      :: c_ref(2:NSH), c_unrot(2:NSH)
-        real,                 allocatable         :: residual(:)
-        integer                                   :: r, k
+        type(ori) :: pose
+        complex   :: particle(NPFT,2:NSH), reference(NPFT,2:NSH)
+        real      :: spectra(NSH,2), theta, sh_ref(2)
+        real      :: c_ref(2:NSH), c_unrot(2:NSH)
+        real, allocatable :: residual(:)
+        integer :: r, k
         write(*,'(A)') 'test_shift_frame'
         allocate(params, calc, esig)
         params%box = 2*NSH

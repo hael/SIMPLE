@@ -6,14 +6,14 @@ contains
 
     ! static for OpenMP safety
     module subroutine map_ptcl_ind2stk_ind( self, oritype, iptcl, stkind, ind_in_stk )
-        class(sp_project),         target, intent(inout) :: self
-        character(len=*),          intent(in)            :: oritype
-        integer,                   intent(in)            :: iptcl
-        integer,                   intent(out)           :: stkind
-        integer,                   intent(out)           :: ind_in_stk
-        class(oris), pointer                     :: ptcl_field
-        real                                     :: smpd
-        integer                                  :: nptcls, nptcls_stk, box, nstks
+        class(sp_project), target, intent(inout) :: self
+        character(len=*),  intent(in)            :: oritype
+        integer,           intent(in)            :: iptcl
+        integer,           intent(out)           :: stkind
+        integer,           intent(out)           :: ind_in_stk
+        class(oris),       pointer               :: ptcl_field
+        real    :: smpd
+        integer :: nptcls, nptcls_stk, box, nstks
         nullify(ptcl_field)
         ! set field pointer
         select case(trim(oritype))
@@ -133,7 +133,7 @@ contains
     ! starting model is used for initializing 3D refinement (nanoparticles)
     module subroutine map2Dshifts23D( self )
         class(sp_project), intent(inout) :: self
-        integer           :: noris_ptcl3D, noris_ptcl2D
+        integer :: noris_ptcl3D, noris_ptcl2D
         real, allocatable :: shifts(:)
         if( self%is_virgin_field('ptcl2D') )then
             return
@@ -160,10 +160,10 @@ contains
     ! exclusively by state=0 flagging without any physical deletion
     module subroutine map2ptcls( self )
         class(sp_project), intent(inout) :: self
-        integer, allocatable :: particles(:)
-        type(ori)            :: ori2d, ori_comp, o
-        integer              :: ncls, icls, iptcl, pind, noris_ptcl3D, noris_ptcl2D
-        real                 :: corr, rproj, rstate
+        integer,           allocatable   :: particles(:)
+        type(ori) :: ori2d, ori_comp, o
+        integer   :: ncls, icls, iptcl, pind, noris_ptcl3D, noris_ptcl2D
+        real      :: corr, rproj, rstate
         if( self%is_virgin_field('cls3D') )then
             THROW_HARD('os_cls3D is virgin field; nothing to map back; map2ptcls')
         endif
@@ -226,10 +226,10 @@ contains
         class(sp_project), intent(inout)        :: self
         logical,           optional, intent(in) :: append
         integer,           optional, intent(in) :: maxpop
-        integer, allocatable             :: particles(:)
-        integer                          :: ncls, icls, iptcl, i, nptcls, noris_ptcl3D, noris_ptcl2D
-        integer                          :: maxnptcls, istate
-        logical                          :: l_append
+        integer,           allocatable          :: particles(:)
+        integer :: ncls, icls, iptcl, i, nptcls, noris_ptcl3D, noris_ptcl2D
+        integer :: maxnptcls, istate
+        logical :: l_append
         noris_ptcl2D = self%os_ptcl2D%get_noris()
         if( noris_ptcl2D == 0 )then
             THROW_WARN('empty PTCL2D field. Nothing to do; map2ptcls_state')
@@ -310,9 +310,9 @@ contains
     module subroutine map_cls2D_flag_to_ptcls( self, flag )
         class(sp_project), intent(inout) :: self
         character(len=*),  intent(in)    :: flag
-        integer, allocatable             :: particles(:)
-        real                             :: val
-        integer                          :: icls, iptcl, nptcl3D, nptcl2D, ncls2D, pind
+        integer,           allocatable   :: particles(:)
+        real    :: val
+        integer :: icls, iptcl, nptcl3D, nptcl2D, ncls2D, pind
         nptcl2D = self%os_ptcl2D%get_noris()
         nptcl3D = self%os_ptcl3D%get_noris()
         ncls2D  = self%os_cls2D%get_noris()
@@ -373,8 +373,8 @@ contains
     ! this updates cls fields with respect to ptcl2D/3D states
     module subroutine map_ptcls_state_to_cls( self )
         class(sp_project), intent(inout) :: self
-        integer, allocatable :: cls_states(:), cls_pops(:)
-        integer              :: icls, iptcl, noris_ptcl2D, ncls2D, ncls3D
+        integer,           allocatable   :: cls_states(:), cls_pops(:)
+        integer :: icls, iptcl, noris_ptcl2D, ncls2D, ncls3D
         noris_ptcl2D = self%os_ptcl2D%get_noris()
         if( noris_ptcl2D == 0 ) return
         ncls2D = self%os_cls2D%get_noris()
@@ -427,13 +427,13 @@ contains
     ! New images are not generated, so positive physical indstk values are preserved.
     module subroutine prune_particles( self )
         class(sp_project), target, intent(inout) :: self
-        type(oris)                :: os_ptcl2d, os_ptcl3d, os_stk, os_mic
-        logical,      allocatable :: stks_mask(:), ptcls_mask(:)
-        integer,      allocatable :: stkinds(:), stk2mic_inds(:), mic2stk_inds(:), stk_pop(:)
-        integer,      allocatable :: stk_new_ind(:), stk_offset(:)
-        integer                   :: iptcl, istk, stk_cnt, nptcls_tot, ptcl_cnt
-        integer                   :: nstks, nstks_tot, fromp, top, fromp_glob, top_glob, nmics_tot
-        integer                   :: stkind, ptcl_glob, nptcls_eff, indstk
+        type(oris) :: os_ptcl2d, os_ptcl3d, os_stk, os_mic
+        logical, allocatable :: stks_mask(:), ptcls_mask(:)
+        integer, allocatable :: stkinds(:), stk2mic_inds(:), mic2stk_inds(:), stk_pop(:)
+        integer, allocatable :: stk_new_ind(:), stk_offset(:)
+        integer :: iptcl, istk, stk_cnt, nptcls_tot, ptcl_cnt
+        integer :: nstks, nstks_tot, fromp, top, fromp_glob, top_glob, nmics_tot
+        integer :: stkind, ptcl_glob, nptcls_eff, indstk
         nstks_tot  = self%get_nstks()
         if( nstks_tot == 0 ) THROW_HARD('No particles to operate on!')
         ! particles reverse indexing
@@ -549,12 +549,12 @@ contains
 
     module subroutine scale_projfile( self, smpd_target, new_projfile, cline, cline_scale, dir )
         ! this probably needs an oritype input for dealing with scale class averages
-        class(sp_project),       intent(inout)        :: self
-        real,                    intent(inout)        :: smpd_target
-        class(string),           intent(out)          :: new_projfile
-        class(cmdline),          intent(inout)        :: cline
-        class(cmdline),          intent(out)          :: cline_scale
-        class(string),           optional, intent(in) :: dir
+        class(sp_project), intent(inout)        :: self
+        real,              intent(inout)        :: smpd_target
+        class(string),     intent(out)          :: new_projfile
+        class(cmdline),    intent(inout)        :: cline
+        class(cmdline),    intent(out)          :: cline_scale
+        class(string),     optional, intent(in) :: dir
         type(string) :: projfile, projname, new_projname, str_tmp
         real         :: scale_factor, smpd_sc, smpd
         integer      :: box, box_sc, istk, n_os_stk
@@ -615,15 +615,15 @@ contains
         class(string),     intent(in)    :: projfile
         integer,           intent(in)    :: indices(:)
         integer,           intent(out)   :: boxsize
-        type(string)          :: thumbfile, tmpfile
-        type(string)          :: stkname
-        integer, allocatable  :: arr(:)
-        real,    allocatable  :: sort_vals(:)
-        type(image)           :: stkimg
-        type(stack_io)        :: stkio_w
-        integer               :: iori, iidx, idx, ldim_stk(3), nptcls
-        real                  :: smpd
-        logical               :: first = .true.
+        type(string) :: thumbfile, tmpfile
+        type(string) :: stkname
+        integer, allocatable :: arr(:)
+        real,    allocatable :: sort_vals(:)
+        type(image)    :: stkimg
+        type(stack_io) :: stkio_w
+        integer        :: iori, iidx, idx, ldim_stk(3), nptcls
+        real           :: smpd
+        logical        :: first = .true.
         thumbfile = stemname(projfile) // "/thumbptcl2D.jpeg"
         ! always recreate
         if(file_exists(thumbfile)) call del_file(thumbfile)
@@ -658,10 +658,10 @@ contains
     end subroutine set_ptcl2D_thumb
 
     module logical function is_virgin_field( self, oritype )
-        class(sp_project),         target, intent(inout) :: self
-        character(len=*),          intent(in)            :: oritype
-        class(oris), pointer :: os
-        integer              :: i, n
+        class(sp_project), target, intent(inout) :: self
+        character(len=*),  intent(in)            :: oritype
+        class(oris),       pointer               :: os
+        integer :: i, n
         nullify(os)
         is_virgin_field = .false.
         ! set field pointer
@@ -695,12 +695,12 @@ contains
     !! file and index in the stack (a pruned selection renumbers stacks). msg names the first disagreement.
     module logical function ptcl_rows_match( self, source, oritype, rows, msg )
         class(sp_project), target, intent(inout) :: self, source
-        character(len=*),          intent(in)    :: oritype
-        integer,                   intent(in)    :: rows(:)
-        character(len=*),          intent(out)   :: msg
-        class(oris), pointer :: os, os_src
-        type(string)         :: stk, stk_src
-        integer              :: i, n, n_src, stkind, ind, stkind_src, ind_src
+        character(len=*),  intent(in)            :: oritype
+        integer,           intent(in)            :: rows(:)
+        character(len=*),  intent(out)           :: msg
+        class(oris),       pointer               :: os, os_src
+        type(string) :: stk, stk_src
+        integer      :: i, n, n_src, stkind, ind, stkind_src, ind_src
         ptcl_rows_match = .false.
         msg = ''
         select case(trim(oritype))
@@ -741,9 +741,9 @@ contains
     !! self unchanged, when the rows do not match or a row's half, image or observation differs from self's.
     module logical function merge_state_rows( self, work, state, rows, msg )
         class(sp_project), target, intent(inout) :: self, work
-        integer,                   intent(in)    :: state
-        integer,                   intent(in)    :: rows(:)
-        character(len=*),          intent(out)   :: msg
+        integer,           intent(in)            :: state
+        integer,           intent(in)            :: rows(:)
+        character(len=*),  intent(out)           :: msg
         ! the row's identity: never the child's to change (the stack number and the label are restored)
         character(len=7), parameter :: IDENTITY_KEYS(12) = [character(len=7) :: 'eo', 'indstk', 'pind', 'ogid', &
             &'gid', 'dfx', 'dfy', 'angast', 'phshift', 'xpos', 'ypos', 'frame']
@@ -822,9 +822,9 @@ contains
     end function get_nptcls
 
     module subroutine get_boxcoords( self, iptcl, coords )
-        class(sp_project),         target, intent(in) :: self
-        integer,                   intent(in)         :: iptcl
-        integer,                   intent(out)        :: coords(2)
+        class(sp_project), target, intent(in) :: self
+        integer,           intent(in)         :: iptcl
+        integer,           intent(out)        :: coords(2)
         coords(1) = self%os_ptcl2D%get_int(iptcl,'xpos')
         coords(2) = self%os_ptcl2D%get_int(iptcl,'ypos')
     end subroutine get_boxcoords
@@ -842,10 +842,10 @@ contains
         class(sp_project), intent(inout) :: self
         character(len=*),  intent(in)    :: oritype
         integer,           intent(out)   :: nrejected
-        real, parameter                  :: DUPLICATE_DISTANCE_PX = 1.1
-        integer, allocatable             :: mic2stk(:), stk2mic(:), stkind(:), counts(:), starts(:), next(:), grouped(:), inds(:)
-        real,    allocatable             :: x(:), y(:), xsorted(:)
-        logical, allocatable             :: rejected(:)
+        real,              parameter     :: DUPLICATE_DISTANCE_PX = 1.1
+        integer,           allocatable   :: mic2stk(:), stk2mic(:), stkind(:), counts(:), starts(:), next(:), grouped(:), inds(:)
+        real,              allocatable   :: x(:), y(:), xsorted(:)
+        logical,           allocatable   :: rejected(:)
         real    :: shift(2), dist2, dy
         integer :: nptcls, nstks, iptcl, istk, i, j, k, n
         logical :: has_ptcl3D

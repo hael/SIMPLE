@@ -73,15 +73,15 @@ contains
         character(len=*),              optional, intent(out)   :: support_kind
         type(nu_iteration_display),    optional, intent(in)    :: display
         class(image),                  optional, intent(in)    :: shipped
-        type(nu_display_field)   :: display_field
+        type(nu_display_field) :: display_field
         type(image), allocatable :: nu_aux_even(:), nu_aux_odd(:)
-        type(image)              :: vol_even_nu, vol_odd_nu, vol_base_avg, envelope_core, envelope_dilated, order_mask
-        type(image_msk)          :: density_envelope, active_envelope, fit_envelope
-        type(string)             :: nu_envmask_file, order_mask_file, bfac_source
-        type(nu_order_stats)     :: order_stats
-        integer(timer_int_kind)  :: t_filter, t_envmask
-        real                     :: aux_resolution, bank_cap_res, display_bfac
-        logical                  :: l_constrained, l_nu_envelope_valid, need_display_envelope
+        type(image)             :: vol_even_nu, vol_odd_nu, vol_base_avg, envelope_core, envelope_dilated, order_mask
+        type(image_msk)         :: density_envelope, active_envelope, fit_envelope
+        type(string)            :: nu_envmask_file, order_mask_file, bfac_source
+        type(nu_order_stats)    :: order_stats
+        integer(timer_int_kind) :: t_filter, t_envmask
+        real                    :: aux_resolution, bank_cap_res, display_bfac
+        logical                 :: l_constrained, l_nu_envelope_valid, need_display_envelope
         align_lp = 0.
         need_display_envelope = .false.
         if( present(display) ) need_display_envelope = display_needs_envelope(display%explicit_bfac, params%bfac, res0143, .true.)
@@ -249,7 +249,7 @@ contains
 
         subroutine write_iteration_display()
             type(image) :: density
-            logical :: current_skirt
+            logical     :: current_skirt
             if( display%classical .or. display_bfac == 0. )then
                 if( .not. present(shipped) ) THROW_HARD('classical display needs its shipped map')
                 current_skirt = display%current_density .and. (params%automsk == 'density' .or. params%automsk == 'order' &
@@ -309,8 +309,8 @@ contains
         end subroutine write_nonuniform_outputs
 
         subroutine record_nu_alignment_lowpass_limit()
-            real                          :: raw_lp, populated_lp
-            integer                       :: n_signal
+            real    :: raw_lp, populated_lp
+            integer :: n_signal
             character(len=:), allocatable :: label
             ! handoff = finest bank member, independent of which labels won voxels; the population statistics
             ! are diagnostics (doc/policies/NU/nonuniform_filtering_policy.md section 12)

@@ -114,9 +114,9 @@ contains
     !> The flex_pca commander's role from the command-line shape: nparts>1 makes the distributed
     !! master, anything else runs in shared memory (a part is the worker commander's)
     function create_flex_pca_strategy( cline ) result( strategy )
-        class(cmdline), intent(in) :: cline
+        class(cmdline),           intent(in)  :: cline
         class(flex_pca_strategy), allocatable :: strategy
-        integer                               :: nparts
+        integer :: nparts
         if( cline%defined('part') ) THROW_HARD('a flex_pca part runs through the worker commander (simple_private_exec)')
         nparts = 1
         if( cline%defined('nparts') ) nparts = max(1, cline%get_iarg('nparts'))

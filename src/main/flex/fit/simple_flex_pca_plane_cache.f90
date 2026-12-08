@@ -156,13 +156,13 @@ contains
     !> Encode the persistent header contract from values independent of the cache implementation.
     function plane_cache_contract_header( project_path, project_mtime, project_rows, box, box_crop, smpd, pinds ) &
         &result( key )
-        character(len=*), intent(in) :: project_path
-        integer(8),       intent(in) :: project_mtime
-        integer,          intent(in) :: project_rows, box, box_crop
-        real,             intent(in) :: smpd
-        integer,          intent(in) :: pinds(:)
-        integer(8), allocatable :: key(:)
-        integer                 :: highrow
+        character(len=*), intent(in)  :: project_path
+        integer(8),       intent(in)  :: project_mtime
+        integer,          intent(in)  :: project_rows, box, box_crop
+        real,             intent(in)  :: smpd
+        integer,          intent(in)  :: pinds(:)
+        integer(8),       allocatable :: key(:)
+        integer :: highrow
         highrow = 0
         if( size(pinds) > 0 ) highrow = maxval(pinds)
         allocate(key(NHEAD))
@@ -196,8 +196,8 @@ contains
         class(parameters), intent(in)  :: params
         type(string),      intent(out) :: path
         integer(8),        intent(out) :: mtime
-        integer, allocatable :: statbuf(:)
-        integer              :: stat_status
+        integer,           allocatable :: statbuf(:)
+        integer :: stat_status
         path = simple_abspath(params%projfile)
         stat_status = 0
         call simple_file_stat(path, stat_status, statbuf)
@@ -211,9 +211,9 @@ contains
         class(parameters), intent(in)    :: params
         class(builder),    intent(inout) :: build
         integer,           intent(in)    :: pinds(:), nptcls
-        integer(8)              :: key(NHEAD), mtime
+        integer(8) :: key(NHEAD), mtime
         integer(8), allocatable :: encoded(:)
-        type(string)            :: project_path
+        type(string) :: project_path
         call project_provenance(params, project_path, mtime)
         encoded = plane_cache_contract_header(project_path%to_char(), mtime, &
             &build%spproj_field%get_noris(), params%box, params%box_crop, params%smpd, pinds(1:nptcls))
@@ -330,15 +330,15 @@ contains
         class(parameters),           intent(inout) :: params
         class(builder),              intent(inout) :: build
         integer,                     intent(in)    :: pinds(:), nptcls
-        type(fplane_type), allocatable :: fpls(:)
-        type(image)                    :: probe_img, tmp_img
-        type(string)                   :: dirname, tmpname
-        complex,           allocatable :: blk1(:,:,:)
-        integer(8)                     :: key(NHEAD), want_bytes
-        type(ptcl_read_session)        :: reads
-        integer(timer_int_kind)        :: t0
-        integer                        :: ibatch, batchlims(2), batchsz, i, ithr, h, k, kp, io, u
-        real                           :: maxdiff
+        type(fplane_type),           allocatable   :: fpls(:)
+        type(image)  :: probe_img, tmp_img
+        type(string) :: dirname, tmpname
+        complex, allocatable :: blk1(:,:,:)
+        integer(8)              :: key(NHEAD), want_bytes
+        type(ptcl_read_session) :: reads
+        integer(timer_int_kind) :: t0
+        integer                 :: ibatch, batchlims(2), batchsz, i, ithr, h, k, kp, io, u
+        real                    :: maxdiff
         if( .not. plane_cache_applicable(params) ) return
         if( nptcls < 1 .or. nptcls > size(pinds) ) return
         if( plane_cache_probe(self, params, build, pinds, nptcls) )then

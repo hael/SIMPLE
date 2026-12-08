@@ -176,14 +176,14 @@ contains
     !! (@p l_rej), the worst first, at most FIT_REJECT_MAX of the candidates (@p nmax_out). The
     !! median, the deviation and the threshold are returned for the log (0 without candidates).
     pure subroutine reject_by_fit( corrs, l_cand, l_rej, med_out, mad_out, thres_out, nmax_out )
-        real,                 intent(in)                 :: corrs(:)
-        logical,              intent(in)                 :: l_cand(:)
-        logical,              allocatable, intent(inout) :: l_rej(:)
-        real,                 optional,    intent(out)   :: med_out, mad_out, thres_out
-        integer,              optional,    intent(out)   :: nmax_out
-        real, allocatable :: vals(:)
-        real              :: med, mad, thres, worst
-        integer           :: ncand, nmax, i, iworst
+        real,    intent(in)                 :: corrs(:)
+        logical, intent(in)                 :: l_cand(:)
+        logical, allocatable, intent(inout) :: l_rej(:)
+        real,    optional, intent(out)      :: med_out, mad_out, thres_out
+        integer, optional, intent(out)      :: nmax_out
+        real,    allocatable                :: vals(:)
+        real    :: med, mad, thres, worst
+        integer :: ncand, nmax, i, iworst
         if( allocated(l_rej) ) deallocate(l_rej)
         allocate(l_rej(size(corrs)), source=.false.)
         if( present(med_out)   ) med_out   = 0.
@@ -230,9 +230,9 @@ contains
     !> The positive states of @p states renumbered from 1 in ascending order, in place; @p newind(s)
     !! is state s's new number (0 for a state none holds) and @p nstates its count.
     pure subroutine compact_states( states, newind, nstates )
-        integer,              intent(inout)              :: states(:)
-        integer,              allocatable, intent(inout) :: newind(:)
-        integer,              intent(out)                :: nstates
+        integer, intent(inout)              :: states(:)
+        integer, allocatable, intent(inout) :: newind(:)
+        integer, intent(out)                :: nstates
         integer :: s, smax, i
         nstates = 0
         smax    = 0
@@ -262,9 +262,9 @@ contains
     !> The classes cls_expansion splits: the distinct positive class labels @p classes of the rows
     !! with a positive state @p states (its active particles).
     pure integer function count_active_classes( states, classes ) result( n )
-        integer, intent(in) :: states(:), classes(:)
+        integer, intent(in)  :: states(:), classes(:)
         logical, allocatable :: l_seen(:)
-        integer              :: i, cmax
+        integer :: i, cmax
         n    = 0
         cmax = 0
         do i = 1,min(size(states), size(classes))
@@ -343,17 +343,17 @@ contains
     !! rejected). The selected and rejected class averages are written with JPEGs in @p dir.
     !! Nothing in @p proj changes. .false. when @p proj has no class averages.
     logical function score_cavgs_with_model( proj, preset, mskdiam, dir, cls_states ) result( l_ok )
-        class(sp_project),    intent(inout)              :: proj
-        character(len=*),     intent(in)                 :: preset
-        real,                 intent(in)                 :: mskdiam
-        class(string),        intent(in)                 :: dir
-        integer,              allocatable, intent(inout) :: cls_states(:)
+        class(sp_project), intent(inout)              :: proj
+        character(len=*),  intent(in)                 :: preset
+        real,              intent(in)                 :: mskdiam
+        class(string),     intent(in)                 :: dir
+        integer,           allocatable, intent(inout) :: cls_states(:)
         type(cavg_quality_model)  :: model
         type(cavg_quality_result) :: quality
-        type(image), allocatable  :: cavg_imgs(:)
-        type(string)              :: stk
-        real                      :: smpd, box_stk
-        integer                   :: ncls
+        type(image), allocatable :: cavg_imgs(:)
+        type(string) :: stk
+        real         :: smpd, box_stk
+        integer      :: ncls
         l_ok    = .false.
         box_stk = 0.
         call proj%get_cavgs_stk(stk, ncls, smpd, fail=.false., box=box_stk) ! the os_out entry's box, as a real
@@ -387,8 +387,8 @@ contains
         logical,           intent(in)    :: l_model
         real,              intent(in)    :: mskdiam
         class(string),     intent(in)    :: dir
-        integer, allocatable :: states2D(:), states3D(:), cls_states(:)
-        logical              :: l_kept
+        integer,           allocatable   :: states2D(:), states3D(:), cls_states(:)
+        logical :: l_kept
         states2D = proj%os_ptcl2D%get_all_asint('state')
         states3D = proj%os_ptcl3D%get_all_asint('state')
         l_kept   = .false.
@@ -417,8 +417,8 @@ contains
     function model_rejected_rows( proj, cls_states ) result( l_rej )
         class(sp_project), intent(inout) :: proj
         integer,           intent(in)    :: cls_states(:)
-        logical, allocatable :: l_rej(:)
-        integer              :: n, i, icls
+        logical,           allocatable   :: l_rej(:)
+        integer :: n, i, icls
         n = proj%os_ptcl2D%get_noris()
         allocate(l_rej(n), source=.false.)
         do i = 1,n
@@ -451,11 +451,11 @@ contains
         character(len=*),  intent(in)    :: label
         logical,           intent(in)    :: l_dock
         type(refs_check),  intent(out)   :: chk
-        integer,      allocatable :: cls_states(:), newind(:)
-        type(string), allocatable :: names(:)
-        type(string)              :: volpath, src
-        real                      :: smpd, cc, cc_direct, cc_mirror, msk
-        integer                   :: s, s2, i, box, ncopied, funit, ios
+        integer,           allocatable   :: cls_states(:), newind(:)
+        type(string),      allocatable   :: names(:)
+        type(string) :: volpath, src
+        real         :: smpd, cc, cc_direct, cc_mirror, msk
+        integer      :: s, s2, i, box, ncopied, funit, ios
         if( res%os_cls3D%get_noris() > 0 ) cls_states = res%os_cls3D%get_all_asint('state')
         if( .not. allocated(cls_states) ) allocate(cls_states(0))
         call compact_states(cls_states, newind, chk%nheld)
@@ -554,9 +554,9 @@ contains
         ! grouped by their renumbered state into dir: none when they are not on disk
         subroutine write_check_cavgs()
             type(image), allocatable :: cavgs(:)
-            type(string)             :: stk
-            real                     :: smpd_stk
-            integer                  :: ncls_stk
+            type(string) :: stk
+            real         :: smpd_stk
+            integer      :: ncls_stk
             ncls_stk = 0
             call res%get_cavgs_stk(stk, ncls_stk, smpd_stk, fail=.false.)
             if( ncls_stk < 1 .or. ncls_stk /= size(cls_states) .or. .not. file_exists(stk) )then
@@ -613,14 +613,14 @@ contains
     !! absolute paths, @p box and @p smpd. .false., with none taken, when the record is missing or
     !! unreadable, holds more than @p nstates_max, or a volume is not on disk.
     logical function read_refs_record( dir, nstates_max, vols, box, smpd ) result( l_ok )
-        class(string),             intent(in)                 :: dir
-        integer,                   intent(in)                 :: nstates_max
-        type(string),              allocatable, intent(inout) :: vols(:)
-        integer,                   intent(out)                :: box
-        real,                      intent(out)                :: smpd
-        type(string), allocatable :: names(:)
-        character(len=1024)       :: line
-        integer                   :: funit, ios, n, s
+        class(string), intent(in)                 :: dir
+        integer,       intent(in)                 :: nstates_max
+        type(string),  allocatable, intent(inout) :: vols(:)
+        integer,       intent(out)                :: box
+        real,          intent(out)                :: smpd
+        type(string),  allocatable                :: names(:)
+        character(len=1024) :: line
+        integer             :: funit, ios, n, s
         l_ok = .false.
         box  = 0
         smpd = 0.
@@ -668,16 +668,16 @@ contains
     !! @p stats returns them. .false., with @p spproj and @p desel unchanged, when @p res holds
     !! other rows or no matching.
     logical function map_assignment( spproj, res, nrefs, what, stats, desel, model_rej ) result( l_ok )
-        class(sp_project),    intent(inout)              :: spproj, res
-        integer,              intent(in)                 :: nrefs
-        character(len=*),     intent(in)                 :: what
-        type(assign_stats),   intent(out)                :: stats
-        logical,              allocatable, intent(inout) :: desel(:)
-        logical,              optional,    intent(in)    :: model_rej(:)
-        integer, allocatable :: cls_states(:)
-        real,    allocatable :: corrs(:), margins(:), pops(:)
-        logical, allocatable :: l_cand(:), l_rej(:), l_amb(:), l_sel(:), l_mapped(:)
-        integer              :: n, ncls, icls, i, s
+        class(sp_project),  intent(inout)              :: spproj, res
+        integer,            intent(in)                 :: nrefs
+        character(len=*),   intent(in)                 :: what
+        type(assign_stats), intent(out)                :: stats
+        logical,            allocatable, intent(inout) :: desel(:)
+        logical,            optional, intent(in)       :: model_rej(:)
+        integer,            allocatable                :: cls_states(:)
+        real,               allocatable                :: corrs(:), margins(:), pops(:)
+        logical,            allocatable                :: l_cand(:), l_rej(:), l_amb(:), l_sel(:), l_mapped(:)
+        integer :: n, ncls, icls, i, s
         l_ok = .false.
         n    = spproj%os_ptcl3D%get_noris()
         ncls = res%os_cls2D%get_noris()
@@ -770,8 +770,8 @@ contains
         ! the rejection follows the classes' sizes more than their fit)
         subroutine log_fit()
             real, allocatable :: x(:), y(:)
-            real              :: r, sx, sy
-            integer           :: j
+            real    :: r, sx, sy
+            integer :: j
             write(logfhandle,'(A,F7.4,A,F7.4,A,F7.4,A,I6,A,I6,A)') '>>> FIT: MEDIAN BEST CORRELATION ', stats%med, ', MAD ',&
                 &stats%mad, ', THRESHOLD ', stats%thres, ' (', count(l_cand .and. corrs < stats%thres),&
                 &' CANDIDATES BELOW IT, AT MOST ', stats%nmax, ' REJECTED)'
@@ -809,12 +809,12 @@ contains
         integer,           intent(in)    :: states_matched(:), nrefs
         class(string),     intent(in)    :: dir
         character(len=*),  intent(in)    :: label
-        type(image), allocatable :: cavgs(:)
-        integer,     allocatable :: states(:)
-        logical,     allocatable :: l_rej(:), l_amb(:)
-        type(string)             :: stk
-        real                     :: smpd_stk
-        integer                  :: ncls, ncls_stk, icls
+        type(image),       allocatable   :: cavgs(:)
+        integer,           allocatable   :: states(:)
+        logical,           allocatable   :: l_rej(:), l_amb(:)
+        type(string) :: stk
+        real         :: smpd_stk
+        integer      :: ncls, ncls_stk, icls
         ncls     = res%os_cls3D%get_noris()
         ncls_stk = 0
         call res%get_cavgs_stk(stk, ncls_stk, smpd_stk, fail=.false.)
@@ -866,7 +866,7 @@ contains
         class(sp_project), intent(inout) :: spproj
         class(string),     intent(in)    :: projfile
         integer,           intent(out)   :: nheld
-        integer, allocatable :: states(:), states_job(:), newind(:)
+        integer,           allocatable   :: states(:), states_job(:), newind(:)
         states     = spproj%os_ptcl3D%get_all_asint('state')
         states_job = states
         call compact_states(states_job, newind, nheld)
@@ -884,11 +884,11 @@ contains
     integer function map_refine_result( spproj, res, nstates_max ) result( nreg )
         class(sp_project), intent(inout) :: spproj, res
         integer,           intent(in)    :: nstates_max
-        integer, allocatable :: states_job(:), newind(:)
-        logical, allocatable :: l_vol(:)
-        type(string)         :: vol, fsc
-        real                 :: smpd
-        integer              :: n, s, i, box, fsc_box, nposes, nheld
+        integer,           allocatable   :: states_job(:), newind(:)
+        logical,           allocatable   :: l_vol(:)
+        type(string) :: vol, fsc
+        real         :: smpd
+        integer      :: n, s, i, box, fsc_box, nposes, nheld
         nreg = 0
         n    = spproj%os_ptcl3D%get_noris()
         if( n == 0 .or. res%os_ptcl3D%get_noris() /= n ) return
@@ -934,11 +934,11 @@ contains
     !! (cavgs_rejected) and one of those @p l_amb marks (cavgs_ambiguous); each JPEG logged
     !! (log_jpeg) under @p label. A group without class averages writes nothing and is logged.
     subroutine write_state_cavgs( cavgs, states, nstates, dir, label, l_rej, l_amb )
-        class(image),      intent(inout)        :: cavgs(:)
-        integer,           intent(in)           :: states(:), nstates
-        class(string),     intent(in)           :: dir
-        character(len=*),  intent(in)           :: label
-        logical,           optional, intent(in) :: l_rej(:), l_amb(:)
+        class(image),     intent(inout)        :: cavgs(:)
+        integer,          intent(in)           :: states(:), nstates
+        class(string),    intent(in)           :: dir
+        character(len=*), intent(in)           :: label
+        logical,          optional, intent(in) :: l_rej(:), l_amb(:)
         integer :: s
         if( size(states) /= size(cavgs) ) THROW_HARD('# states /= # class averages; write_state_cavgs')
         do s = 1,nstates
@@ -978,7 +978,7 @@ contains
 
     !> The file body of state @p s's stack of class averages (cavgs_state<NN>).
     function cavgs_fbody( s ) result( fbody )
-        integer, intent(in) :: s
+        integer,          intent(in)  :: s
         character(len=:), allocatable :: fbody
         fbody = 'cavgs_state'//int2str_pad(s, 2)
     end function cavgs_fbody

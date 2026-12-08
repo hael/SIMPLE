@@ -59,7 +59,7 @@ contains
         class(parameters),    intent(in)    :: params
         type(flex_probe_fit), intent(inout) :: fit
         integer,              intent(in)    :: it_eff
-        character(len=*),     intent(in)    :: tag   !< '' single-fit; '  fit=A'/'  fit=B' paired
+        character(len=*),     intent(in)    :: tag !< '' single-fit; '  fit=A'/'  fit=B' paired
         logical :: l_fitb
         integer :: irec
         fit%diag%l_xf_harvest = ctx%l_writer
@@ -91,7 +91,7 @@ contains
         type(crossfsc_record), intent(in)  :: rec
         integer,               intent(in)  :: it_eff
         logical,               intent(in)  :: l_fitb
-        real,                  intent(out) :: invtau2(:,:)   !< (ncomp, filtsz)
+        real,                  intent(out) :: invtau2(:,:) !< (ncomp, filtsz)
         real    :: fcur(ctx%filtsz), hcur(ctx%filtsz)
         integer :: qc, kc, kmatch_q, ncomp_fit, nun
         invtau2 = 0.0
@@ -155,8 +155,8 @@ contains
         real(dp), allocatable :: cosm(:,:)
         real,     allocatable :: corrs(:)
         logical,  allocatable :: used_a(:), used_b(:)
-        integer               :: nc_a, nc_b, km, q, p, k, best_q, best_p
-        real(dp)              :: nrm_a, nrm_b, c, best_c, cos_lead
+        integer  :: nc_a, nc_b, km, q, p, k, best_q, best_p
+        real(dp) :: nrm_a, nrm_b, c, best_c, cos_lead
         if( .not. (allocated(fits(1)%diag%xf_h_e) .and. allocated(fits(2)%diag%xf_h_e) .and. &
             &allocated(fits(1)%diag%xf_h_o) .and. allocated(fits(2)%diag%xf_h_o)) ) &
             &THROW_HARD('xfsc_paired_record: writer payloads missing (l_xf_harvest not set?)')

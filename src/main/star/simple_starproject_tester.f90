@@ -107,7 +107,7 @@ contains
     !! pi would negate the transfer function relative to what RELION computes from the same STAR file
     subroutine test_relion_phase_shift()
         real, parameter :: PHASE_DEG = 45., BEYOND_PI_DEG = 250.
-        real            :: phase_internal, phase_exported
+        real :: phase_internal, phase_exported
         write(*,'(A)') 'test_relion_phase_shift'
         phase_internal = PHASE_DEG * RELION_PHASE_DEG2RAD
         call assert_real(PI/4., phase_internal, 1.e-6, 'RELION phase-shift import converts degrees to SIMPLE radians')
@@ -494,13 +494,13 @@ contains
     ! 2.5 write_corrected_micrographs_star
     !-----------------------------------------------------------------------
     subroutine test_relion_write_corrected_micrographs_star()
-        type(relion_project)           :: rp
-        type(sp_project)               :: proj
+        type(relion_project) :: rp
+        type(sp_project)     :: proj
         class(sp_project), allocatable :: proj_without_state
-        type(cmdline)                  :: cl
-        type(starfile_table_type)      :: checktbl
-        type(string)                   :: fname
-        integer                        :: i, ok
+        type(cmdline)             :: cl
+        type(starfile_table_type) :: checktbl
+        type(string)              :: fname
+        integer                   :: i, ok
         write(*,'(A)') "test_relion_write_corrected_micrographs_star"
         call proj%os_mic%new(2, .false.)
         do i=1,2
@@ -545,13 +545,13 @@ contains
     ! 2.6 write_micrographs_star
     !-----------------------------------------------------------------------
     subroutine test_relion_write_micrographs_star()
-        type(relion_project)           :: rp
-        type(sp_project)               :: proj
+        type(relion_project) :: rp
+        type(sp_project)     :: proj
         class(sp_project), allocatable :: proj_without_state
-        type(cmdline)                  :: cl
-        type(starfile_table_type)      :: checktbl
-        type(string)                   :: fname
-        integer                        :: i, ok
+        type(cmdline)             :: cl
+        type(starfile_table_type) :: checktbl
+        type(string)              :: fname
+        integer                   :: i, ok
         write(*,'(A)') "test_relion_write_micrographs_star"
         call proj%os_mic%new(2, .false.)
         do i=1,2
@@ -596,15 +596,15 @@ contains
     ! 2.7 write_particles2D_star
     !-----------------------------------------------------------------------
     subroutine test_relion_write_particles2D_star()
-        type(relion_project)           :: rp
-        type(sp_project)               :: proj
+        type(relion_project) :: rp
+        type(sp_project)     :: proj
         class(sp_project), allocatable :: proj_without_state
-        type(cmdline)                  :: cl
-        type(starfile_table_type)      :: checktbl
-        type(string)                   :: fname
-        character(:),      allocatable :: image_name
-        logical                        :: found
-        integer                        :: i, ok
+        type(cmdline)             :: cl
+        type(starfile_table_type) :: checktbl
+        type(string)              :: fname
+        character(:), allocatable :: image_name
+        logical :: found
+        integer :: i, ok
         write(*,'(A)') "test_relion_write_particles2D_star"
         call proj%os_ptcl2D%new(3,.true.)
         call proj%os_stk%new(2,.false.)
@@ -670,16 +670,16 @@ contains
     end subroutine test_relion_write_particles2D_star
 
     subroutine test_relion_export_names()
-        type(relion_project)          :: rp
-        type(sp_project)              :: proj
-        type(cmdline)                 :: cl
-        type(starfile_table_type)     :: table
-        character(:),     allocatable :: name, mic_name
-        logical                       :: found
-        integer                       :: obj
-        character(len=*), parameter   :: MIC_SOURCE  = TMPDIR//'/relion_alias_intg.mrc'
-        character(len=*), parameter   :: META_SOURCE = TMPDIR//'/relion_alias.star'
-        character(len=*), parameter   :: STK_SOURCE  = TMPDIR//'/ptcls_from_relion_alias_intg.mrcs'
+        type(relion_project)      :: rp
+        type(sp_project)          :: proj
+        type(cmdline)             :: cl
+        type(starfile_table_type) :: table
+        character(:), allocatable :: name, mic_name
+        logical :: found
+        integer :: obj
+        character(len=*), parameter :: MIC_SOURCE  = TMPDIR//'/relion_alias_intg.mrc'
+        character(len=*), parameter :: META_SOURCE = TMPDIR//'/relion_alias.star'
+        character(len=*), parameter :: STK_SOURCE  = TMPDIR//'/ptcls_from_relion_alias_intg.mrcs'
 
         call write_textfile(MIC_SOURCE, 'micrograph')
         call write_textfile(META_SOURCE, 'metadata')
@@ -786,11 +786,11 @@ contains
     !-----------------------------------------------------------------------
     subroutine test_write_omem_parallel_stability()
         use omp_lib
-        type(starfile_table_type)     :: tbl
-        type(string)                  :: tmp
+        type(starfile_table_type) :: tbl
+        type(string)              :: tmp
         character(len=:), allocatable :: s
-        integer                       :: len1
-        integer                       :: i
+        integer :: len1
+        integer :: i
         write(*,'(A)') "test_write_omem_parallel_stability"
         tmp = tmpfile("test_write_omem.star")
         ! Build a big table for write_omem testing
@@ -817,12 +817,12 @@ contains
     !  PART 4.1 — STAR IMPORT TEST
     !-----------------------------------------------------------------------
     subroutine test_star_micrographs_readback()
-        type(starfile_table_type)     :: tbl
-        type(string)                  :: fname, tmpdir
+        type(starfile_table_type) :: tbl
+        type(string)              :: fname, tmpdir
         character(len=:), allocatable :: micname
-        real(dp)                      :: value
-        integer                       :: unit, obj
-        logical                       :: ok
+        real(dp) :: value
+        integer  :: unit, obj
+        logical  :: ok
         write(*,'(A)') "test_star_micrographs_readback"
         ! Create temporary directory
         tmpdir = tmpfile("import_mic_test")
@@ -914,10 +914,10 @@ contains
     !  PART 4.3 — OPTICS + TILT CLUSTERING TESTS
     !-----------------------------------------------------------------------
     subroutine test_optics_clustering_basic()
-        integer              :: labels(4)
+        integer :: labels(4)
         integer, allocatable :: populations(:)
-        real                 :: tilts(4,2)
-        real,    allocatable :: centroids(:,:)
+        real :: tilts(4,2)
+        real, allocatable :: centroids(:,:)
         write(*,'(A)') "test_optics_clustering_basic"
         ! Exercise the numerical clustering used by optics assignment without
         ! coupling this unit test to starproject filename/lifecycle behavior.
@@ -1011,12 +1011,12 @@ contains
     !  PART 4.6 — END-TO-END ROUNDTRIP
     !-----------------------------------------------------------------------
     subroutine test_roundtrip_micrographs()
-        type(starproject)     :: sp1, sp2
-        type(sp_project)      :: proj1, proj2
-        type(cmdline)         :: cl
-        type(string)          :: fname, outdir, str_intg
-        logical               :: exists
-        integer               :: i
+        type(starproject) :: sp1, sp2
+        type(sp_project)  :: proj1, proj2
+        type(cmdline)     :: cl
+        type(string)      :: fname, outdir, str_intg
+        logical           :: exists
+        integer           :: i
         write(*,'(A)') "test_roundtrip_micrographs"
         outdir = tmpfile("rtrip_mic")
         call exec_cmdline("mkdir -p " // outdir%to_char())
@@ -1145,12 +1145,12 @@ contains
     ! every particle import path converts the origins once, by the pixel size of the particle's stack:
     ! import_starproject with import_type ptcl2D and ptcl3D (the commander's sequence), import_particles
     subroutine test_import_origins_angstrom()
-        type(starproject)              :: sp
-        type(sp_project)               :: proj
+        type(starproject) :: sp
+        type(sp_project)  :: proj
         class(sp_project), allocatable :: proj_read
-        type(cmdline)                  :: cl
-        type(string)                   :: dir, stknames(2), fname, projfile
-        integer                        :: ipath, i
+        type(cmdline) :: cl
+        type(string)  :: dir, stknames(2), fname, projfile
+        integer       :: ipath, i
         write(*,'(A)') 'test_import_origins_angstrom'
         call make_origins_stacks(dir, stknames)
         fname = dir//'/particles31.star'
@@ -1201,9 +1201,9 @@ contains
         class(sp_project),  allocatable :: proj
         class(cmdline),     allocatable :: cl
         class(image),       allocatable :: img
-        type(string)                    :: cwd, dir, stack, fname
-        integer,            allocatable :: mic2stk(:), stk2mic(:)
-        integer                         :: funit, i
+        type(string) :: cwd, dir, stack, fname
+        integer, allocatable :: mic2stk(:), stk2mic(:)
+        integer :: funit, i
         write(*,'(A)') 'test_import_sparse_stack_indices'
         call simple_getcwd(cwd)
         dir = cwd//'/'//TMPDIR//'/sparse_stack'
@@ -1348,10 +1348,10 @@ contains
         type(sp_project)  :: proj, proj2
         type(cmdline)     :: cl
         type(string)      :: dir, stknames(2), fname
-        real, parameter   :: CORNERS(2,2) = reshape([10., 21., 37., 5.], [2,2]) ! box corners (px), box 16
-        real(dp)          :: coords(2)
-        integer           :: i
-        logical           :: found, ok
+        real, parameter :: CORNERS(2,2) = reshape([10., 21., 37., 5.], [2,2]) ! box corners (px), box 16
+        real(dp) :: coords(2)
+        integer  :: i
+        logical  :: found, ok
         write(*,'(A)') 'test_roundtrip_origins'
         call make_origins_stacks(dir, stknames)
         fname = dir//'/roundtrip.star'
@@ -1441,7 +1441,7 @@ contains
     ! export_relion writes the 3D poses and origins when the 3D field holds poses, else the
     ! 2D field's in-plane angle and origins; origins in Angstrom
     subroutine test_relion_export_poses()
-        real, parameter      :: X2D(2) = [1.5, -2.5], Y2D(2) = [0.5, 3.0], PSI2D(2) = [15., 25.]
+        real, parameter :: X2D(2) = [1.5, -2.5], Y2D(2) = [0.5, 3.0], PSI2D(2) = [15., 25.]
         type(relion_project) :: rp
         type(sp_project)     :: proj
         type(cmdline)        :: cl

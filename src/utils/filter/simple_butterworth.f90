@@ -17,10 +17,10 @@ contains
     ! SOURCE :
     ! https://en.wikipedia.org/wiki/Butterworth_filter
     pure function butterworth(s, n, fc) result(val)
-        real,    intent(in)  :: s
-        integer, intent(in)  :: n
-        real,    intent(in)  :: fc
-        real                 :: val
+        real,    intent(in) :: s
+        integer, intent(in) :: n
+        real,    intent(in) :: fc
+        real :: val
         real,    parameter :: AN(11,10) = reshape((/ 1., 1.    ,  0.    ,  0.    ,  0.    ,  0.    ,  0.    ,  0.    ,  0.    , 0.    , 0.,&
                                                     &1., 1.4142,  1.    ,  0.    ,  0.    ,  0.    ,  0.    ,  0.    ,  0.    , 0.    , 0.,&
                                                     &1., 2.    ,  2.    ,  1.    ,  0.    ,  0.    ,  0.    ,  0.    ,  0.    , 0.    , 0.,&
@@ -33,9 +33,9 @@ contains
                                                     &1., 6.3925, 20.4317, 42.8021, 64.8824, 74.2334, 64.8824, 42.8021, 20.4317, 6.3925, 1. /),&
                                                     &(/11,10/))
         complex, parameter :: J = (0, 1) ! Complex identity: j = sqrt(-1)
-        complex            :: Bn, Kn     ! Normalized Butterworth polynomial, its derivative and its reciprocal
-        complex            :: js         ! frequency is multiplied by the complex identity j
-        integer            :: k
+        complex :: Bn, Kn ! Normalized Butterworth polynomial, its derivative and its reciprocal
+        complex :: js     ! frequency is multiplied by the complex identity j
+        integer :: k
         Bn  = (0., 0.)
         if (s/fc < 100) then
             js  = J*s/fc
@@ -63,8 +63,8 @@ contains
     end subroutine butterworth_filter_img
 
     subroutine butterworth_filter_vec(cutoff_find, cur_fil)
-        integer,      intent(in)    :: cutoff_find
-        real,         intent(inout) :: cur_fil(:)
+        integer, intent(in)    :: cutoff_find
+        real,    intent(inout) :: cur_fil(:)
         integer :: freq_val
         do freq_val = 1, size(cur_fil)
             cur_fil(freq_val) = butterworth(real(freq_val-1), BW_ORDER, real(cutoff_find))
@@ -73,8 +73,8 @@ contains
 
     !< notch filter squeezed between two cut_off frequencies
     subroutine butterworth_filter_band(c1, c2, cur_fil)
-        integer,      intent(in)    :: c1, c2           ! two cut-off frequencies
-        real,         intent(inout) :: cur_fil(:)
+        integer, intent(in)    :: c1, c2 ! two cut-off frequencies
+        real,    intent(inout) :: cur_fil(:)
         integer :: freq_val
         do freq_val = 1, size(cur_fil)
             cur_fil(freq_val) =        butterworth(real(freq_val-1), BW_ORDER, real(c2)) * &
@@ -83,9 +83,9 @@ contains
     end subroutine butterworth_filter_band
 
     subroutine butterworth_filter_krange(cutoff_find, kfromto, cur_fil)
-        integer,      intent(in)    :: cutoff_find
-        integer,      intent(in)    :: kfromto(2)
-        real,         intent(inout) :: cur_fil(kfromto(1):kfromto(2))
+        integer, intent(in)    :: cutoff_find
+        integer, intent(in)    :: kfromto(2)
+        real,    intent(inout) :: cur_fil(kfromto(1):kfromto(2))
         integer :: freq_val
         do freq_val = kfromto(1), kfromto(2)
             cur_fil(freq_val) = butterworth(real(freq_val-1), BW_ORDER, real(cutoff_find))

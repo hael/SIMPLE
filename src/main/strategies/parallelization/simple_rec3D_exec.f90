@@ -286,15 +286,15 @@ contains
     !! With a state weight set, a particle enters every state the set makes it a member of
     !! (a caller's table: every weight above STATE_WEIGHT_FLOOR), weighted by w.
     subroutine rec3D_worker_exec( params, build, cline, selected_pinds, wset, wtab, extra )
-        type(parameters),                  intent(inout)           :: params
-        type(builder),                     intent(inout)           :: build
-        class(cmdline),                    intent(inout)           :: cline
-        integer,                           intent(in)              :: selected_pinds(:)
-        class(state_weight_set),           optional, intent(inout) :: wset
-        real,                              optional, intent(in)    :: wtab(:,:) !< caller's weight table, rows of selected_pinds
-        type(prob_insert_poses),           optional, intent(in)    :: extra     !< the weighted insertion's poses (topk > 1)
-        integer, allocatable    :: half_pinds(:)
-        real,    allocatable    :: half_w(:)
+        type(parameters),        intent(inout)           :: params
+        type(builder),           intent(inout)           :: build
+        class(cmdline),          intent(inout)           :: cline
+        integer,                 intent(in)              :: selected_pinds(:)
+        class(state_weight_set), optional, intent(inout) :: wset
+        real,                    optional, intent(in)    :: wtab(:,:) !< caller's weight table, rows of selected_pinds
+        type(prob_insert_poses), optional, intent(in)    :: extra     !< the weighted insertion's poses (topk > 1)
+        integer,                 allocatable             :: half_pinds(:)
+        real,                    allocatable             :: half_w(:)
         logical                 :: l_weighted
         character(len=256)      :: provenance
         integer(int64)          :: wset_id(2)
@@ -362,13 +362,13 @@ contains
 
         !> the state's weighted members of one half (only params%state when state= was given)
         subroutine collect_weighted_state_half( state_here, eo_here, pinds, selected, weights )
-            integer,              intent(in)               :: state_here, eo_here, pinds(:)
-            integer,              allocatable, intent(out) :: selected(:)
-            real,                 allocatable, intent(out) :: weights(:)
-            integer, allocatable :: members(:)
-            real,    allocatable :: wmem(:)
-            logical, allocatable :: l_half(:)
-            integer              :: i
+            integer, intent(in)               :: state_here, eo_here, pinds(:)
+            integer, allocatable, intent(out) :: selected(:)
+            real,    allocatable, intent(out) :: weights(:)
+            integer, allocatable              :: members(:)
+            real,    allocatable              :: wmem(:)
+            logical, allocatable              :: l_half(:)
+            integer :: i
             if( params%l_state_defined .and. state_here /= params%state )then
                 allocate(selected(0), weights(0))
                 return
@@ -392,7 +392,7 @@ contains
             integer,          intent(in) :: state_here, eo_here, pinds(:)
             character(len=*), intent(in) :: provenance_here
             type(reconstructor) :: recop
-            type(string)            :: fname
+            type(string)        :: fname
 
             if( L_BENCH_GLOB ) t_ph = tic()
             call recop%new(params%box_crop, params%smpd_crop, REC_LAMBDA)
@@ -440,24 +440,24 @@ contains
     !! (L_BENCH_GLOB): the wall time before the first batch and of the insertions (less the plane values: rt_prep)
     subroutine accumulate_rec_state_half( params, build, rsess, pinds, recop, rt_prep, weights, extra, &
         &rt_setup, rt_accum )
-        class(parameters),                 intent(in)              :: params
-        class(builder),                    intent(inout)           :: build
-        class(ptcl_read_session),          intent(inout)           :: rsess
-        integer,                           intent(in)              :: pinds(:)
-        class(reconstructor),          intent(inout)           :: recop
-        real(timer_int_kind),              intent(inout)           :: rt_prep
-        real,                              optional, intent(in)    :: weights(:)
-        type(prob_insert_poses),           optional, intent(in)    :: extra
-        real(timer_int_kind),              optional, intent(inout) :: rt_setup, rt_accum
-        type(oris)               :: selection, entries
+        class(parameters),        intent(in)              :: params
+        class(builder),           intent(inout)           :: build
+        class(ptcl_read_session), intent(inout)           :: rsess
+        integer,                  intent(in)              :: pinds(:)
+        class(reconstructor),     intent(inout)           :: recop
+        real(timer_int_kind),     intent(inout)           :: rt_prep
+        real,                     optional, intent(in)    :: weights(:)
+        type(prob_insert_poses),  optional, intent(in)    :: extra
+        real(timer_int_kind),     optional, intent(inout) :: rt_setup, rt_accum
+        type(oris) :: selection, entries
         type(image), allocatable :: obs(:)
         complex,     allocatable :: y_batch(:,:,:), y_x(:,:,:)
         real,        allocatable :: wbase(:), wts(:)
         integer,     allocatable :: xptcl(:), xfirst(:)
-        integer                  :: lims2(2,2), R, batchlims(2), batchsz, ibatch, nthr, n, nxmax
-        integer(timer_int_kind)  :: t_ph
-        real(timer_int_kind)     :: rt_pv
-        logical                  :: l_extra, l_time
+        integer                 :: lims2(2,2), R, batchlims(2), batchsz, ibatch, nthr, n, nxmax
+        integer(timer_int_kind) :: t_ph
+        real(timer_int_kind)    :: rt_pv
+        logical                 :: l_extra, l_time
         l_time = L_BENCH_GLOB .and. present(rt_setup) .and. present(rt_accum)
         if( l_time ) t_ph = tic()
         call recop%set_sym(build%pgrpsyms)
@@ -521,13 +521,13 @@ contains
     !! the pose's weight). xptcl: each extra entry's particle; xfirst(i): the first extra entry of particle i
     !! (xfirst(n+1) one past the last), both counted within the extras
     subroutine rec_extra_entries( selection, pinds, wbase, extra, crop_factor, entries, wts, xptcl, xfirst )
-        class(oris),             intent(inout)               :: selection
-        integer,                 intent(in)                  :: pinds(:)
-        real,                    intent(in)                  :: wbase(:), crop_factor
-        type(prob_insert_poses), intent(in)                  :: extra
-        type(oris),              intent(inout)               :: entries
-        real,                    allocatable,    intent(out) :: wts(:)
-        integer,                 allocatable,    intent(out) :: xptcl(:), xfirst(:)
+        class(oris),             intent(inout)            :: selection
+        integer,                 intent(in)               :: pinds(:)
+        real,                    intent(in)               :: wbase(:), crop_factor
+        type(prob_insert_poses), intent(in)               :: extra
+        type(oris),              intent(inout)            :: entries
+        real,                    allocatable, intent(out) :: wts(:)
+        integer,                 allocatable, intent(out) :: xptcl(:), xfirst(:)
         type(ori) :: o
         integer   :: n, nx, i, k, iloc, ipose, ix
         n = size(pinds)
@@ -573,9 +573,9 @@ contains
     !! ones), each from its particle's observation in y_batch; y_x the scratch planes
     subroutine accumulate_rec_extras( recop, y_batch, batchlims, n, xptcl, xfirst, y_x )
         class(reconstructor), intent(inout) :: recop
-        complex,                  intent(in)    :: y_batch(:,:,:)
-        integer,                  intent(in)    :: batchlims(2), n, xptcl(:), xfirst(:)
-        complex,                  intent(inout) :: y_x(:,:,:)
+        complex,              intent(in)    :: y_batch(:,:,:)
+        integer,              intent(in)    :: batchlims(2), n, xptcl(:), xfirst(:)
+        complex,              intent(inout) :: y_x(:,:,:)
         integer :: e1, e2, e
         e1 = xfirst(batchlims(1))
         e2 = xfirst(batchlims(2) + 1) - 1
@@ -589,7 +589,7 @@ contains
 
     !> every numbered iteration display of a state (_iterNNN_pproc*), before the current iteration writes its own
     subroutine remove_iteration_displays( state )
-        integer, intent(in) :: state
+        integer,      intent(in)  :: state
         type(string), allocatable :: list(:)
         type(string) :: fbody
         integer      :: i
@@ -621,49 +621,49 @@ contains
         type(rec_assemble_bench), optional, intent(inout) :: bench
         logical,                  optional, intent(in)    :: refinement
         logical,                  intent(in)              :: deliver_display
-        type(image)                      :: half_even, half_odd, ml_even, ml_odd, merged, atm_even, atm_odd
-        type(string)                     :: fname_even, fname_odd, fname_even_unfil, fname_odd_unfil, fname_vol, fname_fsc, raw_fname
-        type(string)                     :: fname_restxt, eonames(2)
+        type(image)  :: half_even, half_odd, ml_even, ml_odd, merged, atm_even, atm_odd
+        type(string) :: fname_even, fname_odd, fname_even_unfil, fname_odd_unfil, fname_vol, fname_fsc, raw_fname
+        type(string) :: fname_restxt, eonames(2)
         type(nu_iteration_display), allocatable :: display
         logical                          :: l_want_display, l_classical, l_live_display
         type(string)                     :: display_stem
         type(halfmap_diagnostics_result) :: hm_diag
         type(final_measurement)          :: final_meas
-        real,             allocatable    :: fsc(:), fsc_base(:), res0143s(:), res05s(:), cfars(:), align_lps(:)
-        real,             allocatable    :: realized_fractions(:), update_weights(:), chain_weights(:), current_scales(:)
-        integer,          allocatable    :: nrep(:), nsmp(:), rep_rows(:), smp_rows(:), rec_rows(:)
-        real,             allocatable    :: rnrep(:), rnsmp(:) !< N(s), n(s) of the population rule: applied masses
-        logical,          allocatable    :: state_written(:), state_carried(:), state_empty(:)
-        type(state_weight_set)           :: wset
-        integer(int64)                   :: wset_id(2)
-        real(dp)                         :: chain_mass(2)
-        integer                          :: chain_contrib(2), chain_gen_prev
-        logical                          :: chain_written(2), l_weighted
-        character(len=:), allocatable    :: errmsg
-        character(len=256)               :: provenance, chain_provenance, frozen_provenance
-        type(frozen_accum)               :: frozen_ctx, carry_ctx
-        logical                          :: l_frozen_rec, l_frozen_seed, l_frozen_carry
-        integer                          :: state, part, eo, n_even, n_odd, iptcl, istate
-        real                             :: n_active_state, n_sampled_state
-        integer                          :: rec_master_nthreads, rec_half_nthreads
+        real,    allocatable :: fsc(:), fsc_base(:), res0143s(:), res05s(:), cfars(:), align_lps(:)
+        real,    allocatable :: realized_fractions(:), update_weights(:), chain_weights(:), current_scales(:)
+        integer, allocatable :: nrep(:), nsmp(:), rep_rows(:), smp_rows(:), rec_rows(:)
+        real,    allocatable :: rnrep(:), rnsmp(:) !< N(s), n(s) of the population rule: applied masses
+        logical, allocatable :: state_written(:), state_carried(:), state_empty(:)
+        type(state_weight_set) :: wset
+        integer(int64)         :: wset_id(2)
+        real(dp)               :: chain_mass(2)
+        integer                :: chain_contrib(2), chain_gen_prev
+        logical                :: chain_written(2), l_weighted
+        character(len=:), allocatable :: errmsg
+        character(len=256) :: provenance, chain_provenance, frozen_provenance
+        type(frozen_accum) :: frozen_ctx, carry_ctx
+        logical            :: l_frozen_rec, l_frozen_seed, l_frozen_carry
+        integer            :: state, part, eo, n_even, n_odd, iptcl, istate
+        real               :: n_active_state, n_sampled_state
+        integer            :: rec_master_nthreads, rec_half_nthreads
         type(distributed_half_job), target :: even_job, odd_job
-        type(image_msk)                  :: state_support_msk, density_mask
-        logical                          :: iteration_fsc, startup_fsc, sphere_replay, certify_curve
-        logical                          :: l_final_snapshot, l_final_prior_c
-        logical                          :: l_state_support, l_base_support_constrained, l_nu_base_constrained
-        logical                          :: l_has_updates, l_sample_seed, l_chain_carry, l_even_chain, l_odd_chain
-        logical                          :: l_shipped_support_constrained, l_final_halfmaps
+        type(image_msk) :: state_support_msk, density_mask
+        logical         :: iteration_fsc, startup_fsc, sphere_replay, certify_curve
+        logical         :: l_final_snapshot, l_final_prior_c
+        logical         :: l_state_support, l_base_support_constrained, l_nu_base_constrained
+        logical         :: l_has_updates, l_sample_seed, l_chain_carry, l_even_chain, l_odd_chain
+        logical         :: l_shipped_support_constrained, l_final_halfmaps
         ! atm_prior=yes: the prior shared by both half operators, its strength and the products of the current state
-        type(rec_atomic_prior), target      :: atm_prior
-        type(image)                         :: atm_res
-        real(dp),               allocatable :: atm_c(:,:) !< (natoms,2) amplitudes fitted per half
-        real                                :: atm_lambda_rel, atm_lambda_abs(2), atm_amp_rres(2), atm_resid(2), atm_mres(2)
-        integer                             :: atm_amp_nits(2), atm_nits(2)
-        logical                             :: l_atm_resolved, l_refinement
-        character(len=16)                   :: state_support_kind, base_support_kind, shipped_support_kind, display_mask_kind
-        integer(timer_int_kind)             :: t_state_phase, t_bench
-        real(dp)                            :: time_map_output, time_fsc_output, time_nu_filter
-        type(rec_assemble_bench)            :: bt         !< this assembly's phases, handed to bench
+        type(rec_atomic_prior), target :: atm_prior
+        type(image) :: atm_res
+        real(dp), allocatable :: atm_c(:,:) !< (natoms,2) amplitudes fitted per half
+        real                     :: atm_lambda_rel, atm_lambda_abs(2), atm_amp_rres(2), atm_resid(2), atm_mres(2)
+        integer                  :: atm_amp_nits(2), atm_nits(2)
+        logical                  :: l_atm_resolved, l_refinement
+        character(len=16)        :: state_support_kind, base_support_kind, shipped_support_kind, display_mask_kind
+        integer(timer_int_kind)  :: t_state_phase, t_bench
+        real(dp)                 :: time_map_output, time_fsc_output, time_nu_filter
+        type(rec_assemble_bench) :: bt !< this assembly's phases, handed to bench
 
         if( L_BENCH_GLOB ) t_bench = tic()
         allocate(even_job%recop, odd_job%recop, even_job%result, odd_job%result)
@@ -1243,7 +1243,7 @@ contains
         !! the state's maps would otherwise pass for the final's
         subroutine remove_iteration_nu_products()
             type(string) :: stale(6)
-            integer :: i
+            integer      :: i
             stale(1) = add2fbody(fname_vol,  MRC_EXT, NUFILT_SUFFIX)
             stale(2) = add2fbody(fname_even, MRC_EXT, NUFILT_SUFFIX)
             stale(3) = add2fbody(fname_odd,  MRC_EXT, NUFILT_SUFFIX)
@@ -1256,7 +1256,7 @@ contains
         end subroutine remove_iteration_nu_products
 
         function final_raw_file(s,half) result(fname)
-            integer, intent(in) :: s
+            integer,          intent(in) :: s
             character(len=*), intent(in) :: half
             type(string) :: fname
             fname = refine3D_state_vol_fbody(s)//'_final_'//trim(half)//'.raw'
@@ -1393,10 +1393,10 @@ contains
             integer,  intent(in)  :: state_here, eo_here
             integer,  intent(out) :: n
             real(dp), intent(out) :: mass
-            integer, allocatable :: rows(:), members(:)
-            real,    allocatable :: wmem(:)
-            logical, allocatable :: l_row(:)
-            integer              :: p
+            integer,  allocatable :: rows(:), members(:)
+            real,     allocatable :: wmem(:)
+            logical,  allocatable :: l_row(:)
+            integer :: p
             n    = 0
             mass = 0.0_dp
             if( l_weighted )then
@@ -1427,8 +1427,8 @@ contains
         !! deletes the pair's manifest so an interrupted write never validates
         subroutine write_chain_half( recop, fname, state_here, eo_here )
             class(reconstructor), intent(inout) :: recop
-            class(string),            intent(in)    :: fname
-            integer,                  intent(in)    :: state_here, eo_here
+            class(string),        intent(in)    :: fname
+            integer,              intent(in)    :: state_here, eo_here
             type(string) :: manifest
             integer      :: n
             real(dp)     :: mass
@@ -1509,11 +1509,11 @@ contains
             integer, intent(in) :: state_here
             type(atoms)                  :: model
             type(rec_atomic_prior_stats) :: astats
-            real, allocatable            :: pos(:,:), supp(:,:,:), xb(:,:,:), model_map(:,:,:)
-            real, allocatable            :: atom_bfac(:), atom_occ(:), atom_prior_intensity(:), t_shells(:)
-            real                         :: bdata, lambda_rel_est, shift_a, t_ds
-            integer                      :: i, nsh
-            logical                      :: l_widths, l_fitted_model
+            real, allocatable :: pos(:,:), supp(:,:,:), xb(:,:,:), model_map(:,:,:)
+            real, allocatable :: atom_bfac(:), atom_occ(:), atom_prior_intensity(:), t_shells(:)
+            real    :: bdata, lambda_rel_est, shift_a, t_ds
+            integer :: i, nsh
+            logical :: l_widths, l_fitted_model
             call model%new(params%pdbfile)
             if( model%get_n() < 1 ) THROW_HARD('the atom model pdbfile holds no atoms; atm_prior')
             ! PDB A = 0-based native voxel * smpd; the crop keeps the box centre and the field of view
@@ -1606,14 +1606,14 @@ contains
         !! the fitted model up to one scale. Columns are found by name; a PDB without a table keeps the position-only
         !! prior at one width
         subroutine read_species_prior_fields( natoms, bfacs, occupancies, prior_intensities, found_widths, found_model )
-            integer,           intent(in)               :: natoms
-            real,              allocatable, intent(out) :: bfacs(:), occupancies(:), prior_intensities(:)
-            logical,           intent(out)              :: found_widths, found_model
-            character(len=*), parameter   :: ATMS_TAG = '_ATMS'
-            character(len=:), allocatable :: stem
-            type(string)                  :: csvfile, stem_str
-            character(len=LONGSTRLEN)     :: line
-            integer                       :: funit, io_stat, i, ncol, col_b, col_int, col_occ, nzero, lstem
+            integer,          intent(in)               :: natoms
+            real,             allocatable, intent(out) :: bfacs(:), occupancies(:), prior_intensities(:)
+            logical,          intent(out)              :: found_widths, found_model
+            character(len=*), parameter                :: ATMS_TAG = '_ATMS'
+            character(len=:), allocatable              :: stem
+            type(string)              :: csvfile, stem_str
+            character(len=LONGSTRLEN) :: line
+            integer                   :: funit, io_stat, i, ncol, col_b, col_int, col_occ, nzero, lstem
             found_widths = .false.
             found_model  = .false.
             stem_str = get_fbody(params%pdbfile, 'pdb')
@@ -1675,12 +1675,12 @@ contains
         !! <fbody>_species.pdb
         subroutine read_model_transfer( ds, t )
             use simple_nano_density, only: read_transfer_tsv
-            real,              intent(out) :: ds
-            real, allocatable, intent(out) :: t(:)
-            character(len=*), parameter   :: TAGS(2) = [character(len=8) :: '_ATMS', '_species']
-            character(len=:), allocatable :: stem
-            type(string)                  :: stem_str, tsvfile
-            integer                       :: it, lt
+            real,             intent(out)              :: ds
+            real,             allocatable, intent(out) :: t(:)
+            character(len=*), parameter                :: TAGS(2) = [character(len=8) :: '_ATMS', '_species']
+            character(len=:), allocatable              :: stem
+            type(string) :: stem_str, tsvfile
+            integer      :: it, lt
             stem_str = get_fbody(params%pdbfile, 'pdb')
             stem     = stem_str%to_char()
             do it = 1, size(TAGS)
@@ -1825,7 +1825,7 @@ contains
             character(len=*), intent(in)              :: solve_kind
             type(image),      intent(inout)           :: even, odd
             integer,          intent(out)             :: n_even_here, n_odd_here
-            real,             optional,   intent(in)  :: fsc_prior(:)
+            real,             optional, intent(in)    :: fsc_prior(:)
             type(image),      optional, intent(in)    :: warm_even, warm_odd
             type(image),      optional, intent(inout) :: atm_even, atm_odd !< atm_prior=yes: the prior'd pair
             integer(timer_int_kind) :: t_pair
@@ -1955,11 +1955,11 @@ contains
         ! closed by close_distributed_half_job.
         subroutine prepare_distributed_half_job( state_here, eo_here, half, solve_kind, job, &
                 &fsc_prior, warm_start )
-            integer,                    intent(in)             :: state_here, eo_here
-            character(len=*),           intent(in)             :: half, solve_kind
-            type(distributed_half_job), intent(inout)          :: job
-            real,                       optional,   intent(in) :: fsc_prior(:)
-            type(image),                optional, intent(in)   :: warm_start
+            integer,                    intent(in)           :: state_here, eo_here
+            character(len=*),           intent(in)           :: half, solve_kind
+            type(distributed_half_job), intent(inout)        :: job
+            real,                       optional, intent(in) :: fsc_prior(:)
+            type(image),                optional, intent(in) :: warm_start
             integer(timer_int_kind) :: t_bench_half
 
             job%state = state_here
@@ -2025,7 +2025,7 @@ contains
         subroutine reduce_distributed_half_pair( even, odd )
             type(distributed_half_job), intent(inout) :: even, odd
             integer(timer_int_kind) :: t_pair
-            real(dp) :: rt_pair, rt_busy
+            real(dp)                :: rt_pair, rt_busy
             if( L_BENCH_GLOB ) t_pair = tic()
             if( rec_master_nthreads >= 2 )then
                 !$omp parallel sections num_threads(2) default(shared)
@@ -2180,8 +2180,8 @@ contains
         subroutine restore_final_half(job, keep_for_ml)
             type(distributed_half_job), intent(inout) :: job
             logical,                    intent(in)    :: keep_for_ml
-            type(string) :: fname
-            integer(int64) :: saved_id(2)
+            type(string)            :: fname
+            integer(int64)          :: saved_id(2)
             integer(timer_int_kind) :: start
             start = clock_count()
             fname = final_raw_file(job%state,job%half)
@@ -2203,9 +2203,9 @@ contains
 
         subroutine finalize_cold_half(job,keep_for_ml)
             type(distributed_half_job), intent(inout) :: job
-            logical, intent(in) :: keep_for_ml
+            logical,                    intent(in)    :: keep_for_ml
             integer(timer_int_kind) :: t_phase
-            integer :: eo_here
+            integer                 :: eo_here
             eo_here = job%eo
             t_phase = tic()
             if( keep_for_ml )then
@@ -2271,7 +2271,7 @@ contains
         subroutine check_final_prior_window( job )
             use simple_final_halfmaps, only: final_voxel_digest
             type(distributed_half_job), intent(inout) :: job
-            real, allocatable :: window(:,:,:)
+            real,                       allocatable   :: window(:,:,:)
             type(image)       :: win
             logical           :: l_match
             character(len=24) :: wdigest
@@ -2308,7 +2308,7 @@ contains
             use, intrinsic :: iso_c_binding, only: c_int, c_ptr, c_funptr, c_funloc, c_loc
 #endif
             type(rec_atomic_prior), optional, target, intent(in) :: fit_prior
-            type(half_task), target :: tasks(2)
+            type(half_task),        target                       :: tasks(2)
             integer :: h
 #ifdef MACOSX
             interface
@@ -2316,7 +2316,7 @@ contains
                     import :: c_int, c_funptr, c_ptr
                     type(c_funptr), value :: work
                     type(c_ptr),    value :: first, second
-                    integer(c_int)        :: rc
+                    integer(c_int) :: rc
                 end function
             end interface
             integer(c_int) :: rc
@@ -2408,17 +2408,17 @@ contains
         subroutine write_distributed_diagnostics( state_here, half, solve_kind, l_concurrent, nptcls, result, &
                 &history, reduce_time, finalize_time, solve_time, data_scale, lambda_eff, prior_npositive, &
                 &prior_positive_min, prior_positive_max, prior_to_khat_l1, prior_to_khat_rms, recop )
-            integer,                   intent(in)                     :: state_here, nptcls
-            character(len=*),          intent(in)                     :: half, solve_kind
-            logical,                   intent(in)                     :: l_concurrent
-            type(pcg_solver_outcome),  intent(in)                     :: result
-            real,                      intent(in)                     :: history(:)
-            real(dp),                  intent(in)                     :: reduce_time, finalize_time, solve_time
-            real,                      intent(in)                     :: data_scale, lambda_eff
-            integer,                   optional,        intent(in)    :: prior_npositive
-            real,                      optional,           intent(in) :: prior_positive_min, prior_positive_max
-            real,                      optional,           intent(in) :: prior_to_khat_l1, prior_to_khat_rms
-            type(reconstructor),   intent(in)                     :: recop
+            integer,                  intent(in)           :: state_here, nptcls
+            character(len=*),         intent(in)           :: half, solve_kind
+            logical,                  intent(in)           :: l_concurrent
+            type(pcg_solver_outcome), intent(in)           :: result
+            real,                     intent(in)           :: history(:)
+            real(dp),                 intent(in)           :: reduce_time, finalize_time, solve_time
+            real,                     intent(in)           :: data_scale, lambda_eff
+            integer,                  optional, intent(in) :: prior_npositive
+            real,                     optional, intent(in) :: prior_positive_min, prior_positive_max
+            real,                     optional, intent(in) :: prior_to_khat_l1, prior_to_khat_rms
+            type(reconstructor),      intent(in)           :: recop
             type(string) :: fname
             integer      :: funit, i
             fname = 'reconstruct3D_rec_state'//int2str_pad(state_here,2)//'_'//trim(half)//'_'// &
@@ -2482,8 +2482,8 @@ contains
 #ifdef MACOSX
     recursive function run_half_thread( arg ) bind(c, name='simple_rec3d_run_half') result(retval)
         use, intrinsic :: iso_c_binding, only: c_ptr, c_f_pointer, c_null_ptr
-        type(c_ptr), value       :: arg
-        type(c_ptr)              :: retval
+        type(c_ptr), value :: arg
+        type(c_ptr) :: retval
         type(half_task), pointer :: task
         call c_f_pointer(arg, task)
         call run_half_task(task)
@@ -2535,12 +2535,12 @@ contains
         type(parameters), intent(in) :: params
         integer,          intent(in) :: state
         character(len=*), intent(in) :: half, solve_kind
-        real, parameter :: EXCESS_REPORT_RATIO = 10.
-        type(image)     :: tmpvol
-        complex         :: comp
-        real(dp)        :: sumsq_edge, sumsq_beyond
-        real            :: ratio
-        integer         :: lims(3,2), phys(3), h, k, l, sh, n_edge, n_beyond, kstop
+        real,             parameter  :: EXCESS_REPORT_RATIO = 10.
+        type(image) :: tmpvol
+        complex     :: comp
+        real(dp)    :: sumsq_edge, sumsq_beyond
+        real        :: ratio
+        integer     :: lims(3,2), phys(3), h, k, l, sh, n_edge, n_beyond, kstop
         kstop = matched_band_kstop(params, volume)
         if( kstop < 1 ) return
         call tmpvol%copy(volume)
@@ -2580,10 +2580,10 @@ contains
     end subroutine report_beyond_band_excess
 
     subroutine write_output_diagnostics( state, execution_mode, map_time, fsc_time, nu_filter_time )
-        integer,            intent(in)           :: state
-        character(len=*),   intent(in)           :: execution_mode
-        real(dp),           intent(in)           :: map_time, fsc_time
-        real(dp),           optional, intent(in) :: nu_filter_time
+        integer,          intent(in)           :: state
+        character(len=*), intent(in)           :: execution_mode
+        real(dp),         intent(in)           :: map_time, fsc_time
+        real(dp),         optional, intent(in) :: nu_filter_time
         type(string) :: fname
         integer      :: funit
         fname = 'reconstruct3D_rec_state'//int2str_pad(state,2)//'_output_diagnostics.txt'
@@ -2747,12 +2747,12 @@ contains
     !> Project handoff of the NU matching low-pass; the _nu_filt products themselves are written by
     !! nonuniform_filter_state inside the master.
     subroutine filter_rec_nonuniform_maps( params, build, nu_align_lps, write )
-        type(parameters),  intent(in)           :: params
-        type(builder),     intent(inout)        :: build
-        real,              optional, intent(in) :: nu_align_lps(:)
-        logical,           optional, intent(in) :: write !< write the particle field to the project file{.true.}
-        integer, allocatable   :: state_pops(:), rep_rows(:), smp_rows(:), rec_rows(:)
-        logical, allocatable   :: l_included(:)
+        type(parameters), intent(in)           :: params
+        type(builder),    intent(inout)        :: build
+        real,             optional, intent(in) :: nu_align_lps(:)
+        logical,          optional, intent(in) :: write !< write the particle field to the project file{.true.}
+        integer,          allocatable          :: state_pops(:), rep_rows(:), smp_rows(:), rec_rows(:)
+        logical,          allocatable          :: l_included(:)
         type(state_weight_set) :: wset
         integer                :: state
         real                   :: align_lp

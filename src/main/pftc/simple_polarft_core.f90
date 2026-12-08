@@ -9,16 +9,16 @@ contains
 
     module subroutine new(self, params, nrefs, pfromto, kfromto, nmany_refs, fftw_measure)
         use simple_rnd, only: has_global_seed
-        class(polarft_calc),         target, intent(inout) :: self
-        class(parameters),           target, intent(in)    :: params
-        integer,                     intent(in)            :: nrefs
-        integer,                     intent(in)            :: pfromto(2), kfromto(2)
-        integer,                     optional, intent(in)  :: nmany_refs
-        logical,                     optional, intent(in)  :: fftw_measure
-        real(sp), allocatable :: polar_here(:)
-        real(dp)              :: A(2)
-        integer               :: irot, k, ithr, i, nthr_team
-        logical               :: even_dims, test(2)
+        class(polarft_calc), target, intent(inout) :: self
+        class(parameters),   target, intent(in)    :: params
+        integer,             intent(in)            :: nrefs
+        integer,             intent(in)            :: pfromto(2), kfromto(2)
+        integer,             optional, intent(in)  :: nmany_refs
+        logical,             optional, intent(in)  :: fftw_measure
+        real(sp),            allocatable           :: polar_here(:)
+        real(dp) :: A(2)
+        integer  :: irot, k, ithr, i, nthr_team
+        logical  :: even_dims, test(2)
         call self%kill
         self%benchmark_measure_fft = .false.
         if( present(fftw_measure) )then
@@ -344,9 +344,9 @@ contains
     end subroutine set_rnd_scope
 
     module subroutine assign_sigma2_noise(self, sigma2_noise, spectra_gen)
-        class(polarft_calc),                     intent(inout)                                    :: self
-        real,                                    allocatable,               target, intent(inout) :: sigma2_noise(:,:)
-        integer(int64),                          optional, target,        intent(inout)           :: spectra_gen
+        class(polarft_calc), intent(inout)                      :: self
+        real,                allocatable, target, intent(inout) :: sigma2_noise(:,:)
+        integer(int64),      optional, target, intent(inout)    :: spectra_gen
         if( size(sigma2_noise,2) /= 2 ) THROW_HARD('sigma2 must hold one spectrum per even/odd half')
         self%sigma2_noise => sigma2_noise
         ! the owner's generation of the spectra: a score on spectra newer than the weights stops
@@ -364,7 +364,7 @@ contains
         class(oris),         intent(in)    :: eulspace
         integer,             intent(in)    :: state
         logical,             intent(in)    :: iseven
-        integer  :: iref_from, iref_to, kproj(2), ieo
+        integer :: iref_from, iref_to, kproj(2), ieo
         if( state < 1 .or. state > self%p_ptr%nstates ) THROW_HARD('state out of range in vol_pad2ref_pfts_opt')
         if( trim(self%p_ptr%mirr_proj) == 'yes' )then
             if( self%p_ptr%nspace < 1 ) THROW_HARD('mirrored reference banks require positive nspace')

@@ -23,18 +23,18 @@ contains
 
     subroutine new_eval( self, params, spec, build )
         use simple_builder, only: builder
-        class(strategy3D_eval),    intent(inout) :: self
-        class(parameters),         intent(in)    :: params
-        class(strategy3D_spec),    intent(inout) :: spec
-        class(builder),            intent(in)    :: build
+        class(strategy3D_eval), intent(inout) :: self
+        class(parameters),      intent(in)    :: params
+        class(strategy3D_spec), intent(inout) :: spec
+        class(builder),         intent(in)    :: build
         call self%s%new(params, spec, build)
         self%spec = spec
     end subroutine new_eval
 
     subroutine srch_eval( self, os, ithr )
-        class(strategy3D_eval),  intent(inout) :: self
-        class(oris),             intent(inout) :: os
-        integer,                 intent(in)    :: ithr
+        class(strategy3D_eval), intent(inout) :: self
+        class(oris),            intent(inout) :: os
+        integer,                intent(in)    :: ithr
         if( os%get_state(self%s%iptcl) > 0 )then
             self%s%ithr = ithr
             call self%s%prep4srch

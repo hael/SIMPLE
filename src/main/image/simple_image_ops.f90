@@ -106,8 +106,8 @@ contains
     !===========================
 
     module subroutine ran( self, b )
-        class(image),   intent(inout)        :: self
-        real,           optional, intent(in) :: b ! support upper bound, defaults to 1
+        class(image), intent(inout)        :: self
+        real,         optional, intent(in) :: b ! support upper bound, defaults to 1
         integer :: i, j, k
         do k=1,self%ldim(3)
             do j=1,self%ldim(2)
@@ -185,12 +185,12 @@ contains
         real,             intent(in)    :: freq
         class(image),     intent(inout) :: backgr
         character(len=*), intent(in)    :: mode
-        real,    parameter :: PADDING = sqrt(2.)
-        integer, parameter :: CS_DIM  = 1024
-        type(image)        :: img_pad, msk
-        real               :: smpd_bin
-        integer            :: ldim_pd(3), ldim_bin(3), ldim_cs(3), bin_dim
-        integer            :: i,j,is,js,ie,je, binning
+        real,             parameter     :: PADDING = sqrt(2.)
+        integer,          parameter     :: CS_DIM  = 1024
+        type(image) :: img_pad, msk
+        real        :: smpd_bin
+        integer     :: ldim_pd(3), ldim_bin(3), ldim_cs(3), bin_dim
+        integer     :: i,j,is,js,ie,je, binning
         if( self%ft )      THROW_HARD('Real space only!, estimate_background')
         if( self%is_3d() ) THROW_HARD('2D images only!, estimate_background')
         select case(trim(mode))
@@ -292,10 +292,10 @@ contains
     module subroutine subtr_backgr_ramp( self, lmsk )
         class(image), intent(inout) :: self
         logical,      intent(in)    :: lmsk(self%ldim(1),self%ldim(2),self%ldim(3))
-        real, allocatable :: xyz(:,:)
-        real              :: A,B,C,D
-        integer           :: cen(2),i,j,npix
-        logical           :: err
+        real,         allocatable   :: xyz(:,:)
+        real    :: A,B,C,D
+        integer :: cen(2),i,j,npix
+        logical :: err
         if( self%ft )      THROW_HARD('Real space only!, subtr_backr_ramp')
         if( self%is_3d() ) THROW_HARD('2D images only!, subtr_backr_ramp')
         npix = product(self%ldim) - count(lmsk)
@@ -322,10 +322,10 @@ contains
 
     !>  Subtracts background, for micrographs
     module subroutine subtract_background( self, freq, mode )
-        class(image),               intent(inout)        :: self
-        real,                       intent(in)           :: freq
-        character(len=*),           optional, intent(in) :: mode
-        integer,    parameter :: CS_DIM  = 1024
+        class(image),     intent(inout)        :: self
+        real,             intent(in)           :: freq
+        character(len=*), optional, intent(in) :: mode
+        integer,          parameter            :: CS_DIM = 1024
         type(image)           :: tmpimg
         character(len=STDLEN) :: cmode
         if( self%ft )      THROW_HARD('Real space only!, subtract_background')
@@ -495,10 +495,10 @@ contains
     ! modifies pixels along the edges of the box, which ought to be safe as we are masking
     module subroutine zero_background( self )
         class(image), intent(inout) :: self
-        integer           :: k, kx, ky, kz, i
-        real              :: med, edge_sum
+        integer :: k, kx, ky, kz, i
+        real    :: med, edge_sum
         real, allocatable :: edge_x(:), edge_y(:), edge_z(:)
-        integer           :: x_face(4), y_face(4), z_face(4), y_edge(4), z_edge(4)
+        integer :: x_face(4), y_face(4), z_face(4), y_edge(4), z_edge(4)
         if( self%ft ) THROW_HARD('Real space only!, zero_background')
         if( any(self%ldim <= 0) ) THROW_HARD('Invalid image dimensions; zero_background')
         k  = max(1, self%ldim(1)/2)
@@ -589,10 +589,10 @@ contains
         class(image), intent(inout)         :: self
         class(image), intent(in)            :: volmsk
         logical,      optional, intent(out) :: usable
-        real, allocatable :: vals(:)
-        real              :: med
-        integer           :: cnt, npix, npix_env, i,j,k
-        logical           :: env_mask(1:self%ldim(1),1:self%ldim(2),1:self%ldim(3))
+        real,         allocatable           :: vals(:)
+        real    :: med
+        integer :: cnt, npix, npix_env, i,j,k
+        logical :: env_mask(1:self%ldim(1),1:self%ldim(2),1:self%ldim(3))
         npix = product(self%ldim)
         where( volmsk%rmat(1:self%ldim(1),1:self%ldim(2),1:self%ldim(3)) > 0.0001&
         &.and. volmsk%rmat(1:self%ldim(1),1:self%ldim(2),1:self%ldim(3)) < 0.9999 )
@@ -637,9 +637,9 @@ contains
     !========================================
 
     subroutine init_gridcorr_mats( self_W, self_Wprev, rho )
-        class(image),       intent(inout) :: self_W, self_Wprev
-        real(kind=c_float), intent(in)    :: rho(self_W%array_shape(1),self_W%array_shape(2),self_W%array_shape(3))
-        complex(kind=c_float_complex), parameter :: one = cmplx(1.,0.,kind=c_float_complex)
+        class(image),                  intent(inout) :: self_W, self_Wprev
+        real(kind=c_float),            intent(in)    :: rho(self_W%array_shape(1),self_W%array_shape(2),self_W%array_shape(3))
+        complex(kind=c_float_complex), parameter     :: one = cmplx(1.,0.,kind=c_float_complex)
         !$omp parallel workshare proc_bind(close)
         self_Wprev%cmat = one
         self_W%cmat     = cmplx(rho, 0., kind=c_float_complex)
@@ -683,25 +683,25 @@ contains
     !=================
 
     subroutine apply_dose_weighing( self, nframes, frames, frange, total_dose, voltage, mode )
-        class(image),     intent(inout) :: self         ! is never used here, only for function call convenience
+        class(image),     intent(inout) :: self       ! is never used here, only for function call convenience
         integer,          intent(in)    :: nframes
         class(image),     intent(inout) :: frames(nframes)
         integer,          intent(in)    :: frange(2)
-        real,             intent(in)    :: total_dose   ! in e-/A2
-        real,             intent(in)    :: voltage      ! in kV
+        real,             intent(in)    :: total_dose ! in e-/A2
+        real,             intent(in)    :: voltage    ! in kV
         character(len=*), intent(in)    :: mode
-        real(dp), parameter :: A                 = 0.245d0
-        real(dp), parameter :: B                 = -1.665d0
-        real(dp), parameter :: C                 = 2.81d0
-        real(dp), parameter :: halfB             = 0.5d0 * B
-        real(dp), parameter :: CRITICAL_SCALE    = 0.67586d0
-        real(dp), parameter :: CRITICAL_EXPONENT = -1.31489d0
-        real(dp)            :: s, sksq, twoNe, alpha, r, r2, q, sumsq, term
-        real(dp)            :: freq, critical_exposure, dose_per_frame_cs, weight_sum
-        real(dp)            :: limhsq_cs, limksq_cs
-        real                :: smpd, limhsq, limksq, dose_per_frame
-        integer             :: ldim(3), hphys, kphys, h, k, i, j, nsel
-        integer             :: nxphys, nyphys, ldimx, ldimy, ldimx_half, ldimy_half
+        real(dp),         parameter     :: A                 = 0.245d0
+        real(dp),         parameter     :: B                 = -1.665d0
+        real(dp),         parameter     :: C                 = 2.81d0
+        real(dp),         parameter     :: halfB             = 0.5d0 * B
+        real(dp),         parameter     :: CRITICAL_SCALE    = 0.67586d0
+        real(dp),         parameter     :: CRITICAL_EXPONENT = -1.31489d0
+        real(dp) :: s, sksq, twoNe, alpha, r, r2, q, sumsq, term
+        real(dp) :: freq, critical_exposure, dose_per_frame_cs, weight_sum
+        real(dp) :: limhsq_cs, limksq_cs
+        real     :: smpd, limhsq, limksq, dose_per_frame
+        integer  :: ldim(3), hphys, kphys, h, k, i, j, nsel
+        integer  :: nxphys, nyphys, ldimx, ldimy, ldimx_half, ldimy_half
         if (.not. frames(frange(1))%is_ft()) THROW_HARD('Frames should be in Fourier space')
         smpd       = frames(frange(1))%smpd
         ldim       = frames(frange(1))%ldim
@@ -805,7 +805,7 @@ contains
     !> Weights from a per-frame contrast c and B-factor (A^2), of unit squared sum over frange at every frequency:
     !! w_f(k) = c_f exp(-B_f k^2/4) / sqrt(sum_g c_g^2 exp(-B_g k^2/2)). Frames outside frange are untouched.
     module subroutine apply_frame_bfactor_weights( self, nframes, frames, frange, cfrac, bfrac )
-        class(image), intent(inout) :: self      ! the call handle only, as for apply_dose_weighing
+        class(image), intent(inout) :: self ! the call handle only, as for apply_dose_weighing
         integer,      intent(in)    :: nframes
         class(image), intent(inout) :: frames(nframes)
         integer,      intent(in)    :: frange(2)

@@ -66,14 +66,14 @@ contains
   function get( self, stage, movies_imported, movies_processed, movies_rejected, movies_rate, &
                 average_ctf_res, average_ice_score, average_astigmatism,                      &
                 cutoff_ctf_res, cutoff_ice_score, cutoff_astigmatism ) result( l_assigned )
-    class(gui_metadata_stream_preprocess), intent(in)    :: self
-    type(string),                          intent(out)   :: stage
-    integer,                               intent(out)   :: movies_imported, movies_processed
-    integer,                               intent(out)   :: movies_rejected, movies_rate
-    real,                                  intent(out)   :: average_ctf_res, average_ice_score
-    real,                                  intent(out)   :: average_astigmatism, cutoff_ctf_res
-    real,                                  intent(out)   :: cutoff_ice_score, cutoff_astigmatism
-    logical                                              :: l_assigned
+    class(gui_metadata_stream_preprocess), intent(in)  :: self
+    type(string),                          intent(out) :: stage
+    integer,                               intent(out) :: movies_imported, movies_processed
+    integer,                               intent(out) :: movies_rejected, movies_rate
+    real,                                  intent(out) :: average_ctf_res, average_ice_score
+    real,                                  intent(out) :: average_astigmatism, cutoff_ctf_res
+    real,                                  intent(out) :: cutoff_ice_score, cutoff_astigmatism
+    logical :: l_assigned
     if( .not. self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
     l_assigned          = self%l_assigned
     stage               = trim(self%stage)
@@ -92,9 +92,9 @@ contains
   ! Serialise all fields to a JSON object. Reals are promoted to double
   ! precision for JSON fidelity. Returns a null pointer when unassigned.
   function jsonise_override( self ) result( json_ptr )
-    class(gui_metadata_stream_preprocess), intent(in)    :: self
-    type(json_core)                                      :: json
-    type(json_value),                      pointer       :: json_ptr
+    class(gui_metadata_stream_preprocess), intent(in) :: self
+    type(json_core) :: json
+    type(json_value), pointer :: json_ptr
     if( .not. self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
     if( self%l_assigned ) then
       call json%create_object(json_ptr, '')

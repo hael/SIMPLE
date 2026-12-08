@@ -31,12 +31,12 @@ contains
     !> Appends to @p os_mic the micrographs of the project files @p fnames, all of them or,
     !! with @p l_accepted_only, those with state > 0; @p nappended is the number appended.
     subroutine append_mics_from_projects( os_mic, fnames, l_accepted_only, nappended )
-        class(oris),   intent(inout) :: os_mic
-        class(string), intent(in)    :: fnames(:)
-        logical,       intent(in)    :: l_accepted_only
-        integer,       intent(out)   :: nappended
-        type(sp_project), allocatable :: parts(:)
-        integer                       :: nfiles, ifile, imic, n_old, j
+        class(oris),      intent(inout) :: os_mic
+        class(string),    intent(in)    :: fnames(:)
+        logical,          intent(in)    :: l_accepted_only
+        integer,          intent(out)   :: nappended
+        type(sp_project), allocatable   :: parts(:)
+        integer :: nfiles, ifile, imic, n_old, j
         nappended = 0
         nfiles    = size(fnames)
         if( nfiles == 0 ) return

@@ -42,24 +42,24 @@ contains
     !> Full memo/FFT scores against direct residuals of planted polar observations, including ambiguous references.
     subroutine test_residual_precision_oracle()
         use simple_eul_prob_tab_utils, only: draw_posterior_row
-        integer, parameter :: NR = 3, NP = 2, NAL = 24
-        real, parameter :: BANK_SHIFT(2) = [1.25, -0.5]
-        real, parameter :: AMPS(3) = [0.03125, 1., 32.], NOISES(3) = [0.01, 0.3, 2.]
-        real(dp), parameter :: TEMPS(3) = [100.d0, 1000.d0, 10000.d0], LOG_ODDS_TOL = 0.01d0
-        class(parameters), allocatable, target :: p
-        class(polarft_calc), allocatable :: calc
-        real, allocatable, target :: sigma2(:,:)
-        complex(sp), allocatable :: refs(:,:,:,:), ptcls(:,:,:), seed_refs(:,:,:,:), rot(:,:), bank(:,:)
-        real(sp), allocatable :: ctfs(:,:,:), ds(:), weights(:)
-        real(dp), allocatable :: oracle(:), post(:), expected(:)
-        real(sp), allocatable :: joint_ds(:,:), joint_weights(:)
-        real(dp), allocatable :: joint_oracle(:,:), joint_post(:), joint_expected(:)
-        complex(dp), allocatable :: phase(:,:)
-        real(dp), allocatable :: ax(:,:), ay(:,:)
+        integer,             parameter           :: NR = 3, NP = 2, NAL = 24
+        real,                parameter           :: BANK_SHIFT(2) = [1.25, -0.5]
+        real,                parameter           :: AMPS(3) = [0.03125, 1., 32.], NOISES(3) = [0.01, 0.3, 2.]
+        real(dp),            parameter           :: TEMPS(3) = [100.d0, 1000.d0, 10000.d0], LOG_ODDS_TOL = 0.01d0
+        class(parameters),   allocatable, target :: p
+        class(polarft_calc), allocatable         :: calc
+        real,                allocatable, target :: sigma2(:,:)
+        complex(sp),         allocatable         :: refs(:,:,:,:), ptcls(:,:,:), seed_refs(:,:,:,:), rot(:,:), bank(:,:)
+        real(sp),            allocatable         :: ctfs(:,:,:), ds(:), weights(:)
+        real(dp),            allocatable         :: oracle(:), post(:), expected(:)
+        real(sp),            allocatable         :: joint_ds(:,:), joint_weights(:)
+        real(dp),            allocatable         :: joint_oracle(:,:), joint_post(:), joint_expected(:)
+        complex(dp),         allocatable         :: phase(:,:)
+        real(dp),            allocatable         :: ax(:,:), ay(:,:)
         complex(dp) :: residual, observation
-        real(dp) :: den, num, wk, err, maxerr, odds_err, tv, max_tv, temp, budget, arg
-        real :: picked
-        integer :: kb(2), ia, ino, ih, ip, ir, ish, k, j, r, nrot, which, true_rot
+        real(dp)    :: den, num, wk, err, maxerr, odds_err, tv, max_tv, temp, budget, arg
+        real        :: picked
+        integer     :: kb(2), ia, ino, ih, ip, ir, ish, k, j, r, nrot, which, true_rot
         write(*,'(A)') 'test_residual_precision_oracle'
         allocate(p, calc)
         call make_pftc_kernel(p, calc, 'euclid', 1, 64, 1., 48., 6., NAL, NR, NP, &
@@ -190,22 +190,22 @@ contains
 
     !> A shared reference-energy offset changes evidence but cannot change a shift posterior or its resolved mode.
     subroutine test_shiftmap_energy_offset()
-        integer, parameter :: NA = 8
-        real(dp), parameter :: RHOS(1) = [1.d0], OFFSETS(3) = [0.d0, 1.d0, 8.d0]
-        real(dp), parameter :: TEMPS(3) = [128.d0, 8192.d0, 1048576.d0], GAP = 0.03125d0
-        real(dp), parameter :: PROB_TOL = 128.d0*real(epsilon(1.),dp)
-        class(parameters), allocatable, target :: p
+        integer,             parameter           :: NA       = 8
+        real(dp),            parameter           :: RHOS(1) = [1.d0], OFFSETS(3) = [0.d0, 1.d0, 8.d0]
+        real(dp),            parameter           :: TEMPS(3) = [128.d0, 8192.d0, 1048576.d0], GAP = 0.03125d0
+        real(dp),            parameter           :: PROB_TOL = 128.d0*real(epsilon(1.),dp)
+        class(parameters),   allocatable, target :: p
         class(polarft_calc), allocatable, target :: calc
-        real, allocatable :: sigma2(:,:)
-        complex(sp), allocatable :: refs(:,:,:,:), ptcls(:,:,:)
-        real(sp), allocatable :: ctfs(:,:,:)
-        real(dp), allocatable :: expected(:,:), actual(:,:)
-        type(shiftmap_work), pointer :: wk
+        real,                allocatable         :: sigma2(:,:)
+        complex(sp),         allocatable         :: refs(:,:,:,:), ptcls(:,:,:)
+        real(sp),            allocatable         :: ctfs(:,:,:)
+        real(dp),            allocatable         :: expected(:,:), actual(:,:)
+        type(shiftmap_work), pointer             :: wk
         real(dp) :: logz, zref, tv, max_tv, val, maxval_ref, temp, mean(2), xy(2), theta, width_ref
         real(dp) :: reference_max, reference_value, cross_anchor
-        integer :: reference_mode(2)
+        integer  :: reference_mode(2)
         real(sp) :: loss, width
-        integer :: kb(2), nrot, io, it, icase, j, r, irot, irho, ialpha
+        integer  :: kb(2), nrot, io, it, icase, j, r, irot, irho, ialpha
         write(*,'(A)') 'test_shiftmap_energy_offset'
         allocate(p, calc)
         call make_pftc_kernel(p, calc, 'euclid', 1, 64, 1., 48., 6., 24, 1, 1, &
@@ -283,18 +283,18 @@ contains
 
     !> Two neighbouring radii have a known nonzero width even far from zero, where raw float32 moments cancel.
     subroutine test_narrow_offset_width()
-        real(dp), parameter :: RHOS(2) = [16.d0, 16.d0+2.d0**(-10)], TEMP = 128.d0
-        real(dp), parameter :: PRIOR_RHOS(3) = [0.d0, RHOS], PHYSICAL_TEMP = 1280.d0
-        integer, parameter :: ROTATIONS(3) = [1, 7, 22]
-        class(parameters), allocatable, target :: p
+        real(dp),            parameter           :: RHOS(2) = [16.d0, 16.d0+2.d0**(-10)], TEMP = 128.d0
+        real(dp),            parameter           :: PRIOR_RHOS(3) = [0.d0, RHOS], PHYSICAL_TEMP = 1280.d0
+        integer,             parameter           :: ROTATIONS(3) = [1, 7, 22]
+        class(parameters),   allocatable, target :: p
         class(polarft_calc), allocatable, target :: calc
-        real, allocatable :: sigma2(:,:)
-        complex(sp), allocatable :: refs(:,:,:,:), ptcls(:,:,:)
-        real(sp), allocatable :: ctfs(:,:,:)
-        type(shiftmap_work), pointer :: wk
+        real,                allocatable         :: sigma2(:,:)
+        complex(sp),         allocatable         :: refs(:,:,:,:), ptcls(:,:,:)
+        real(sp),            allocatable         :: ctfs(:,:,:)
+        type(shiftmap_work), pointer             :: wk
         real(dp) :: areas(2), expected, maxerr, ratio
         real(sp) :: loss, width
-        integer :: kb(2), i, irot, irho, ialpha, nrot
+        integer  :: kb(2), i, irot, irho, ialpha, nrot
         write(*,'(A)') 'test_narrow_offset_width'
         allocate(p, calc)
         call make_pftc_kernel(p, calc, 'euclid', 1, 64, 1., 48., 6., 24, 1, 1, &
@@ -344,12 +344,12 @@ contains
     !! that differ from the double scoring's are reported
     subroutine test_cell_scoring_single_precision()
         use simple_eul_prob_tab_utils, only: posterior_temperature
-        integer,  parameter :: NREFS = 4, NPTCLS = 6
+        integer, parameter :: NREFS = 4, NPTCLS = 6
         ! the calibration seed, then the two judged seeds; four times the calibration's largest error passes the
         ! Euclidean distance's ceiling, so the tolerance is the ceiling
-        integer,  parameter :: SCORE_SEEDS(3) = [20261129, 20261130, 20261131]
-        real,     parameter :: SCORE_ABSTOL   = 4.8e-7
-        real(dp), parameter :: SIGMA = 3.d0, RADIUS = 6.d0, TSCALES(3) = [0.1d0, 1.d0, 10.d0]
+        integer,             parameter           :: SCORE_SEEDS(3) = [20261129, 20261130, 20261131]
+        real,                parameter           :: SCORE_ABSTOL   = 4.8e-7
+        real(dp),            parameter           :: SIGMA = 3.d0, RADIUS = 6.d0, TSCALES(3) = [0.1d0, 1.d0, 10.d0]
         class(parameters),   allocatable, target :: p
         class(polarft_calc), allocatable, target :: pftc
         real,                allocatable         :: sigma2(:,:)
@@ -357,10 +357,10 @@ contains
         real(sp),            allocatable         :: ctfs(:,:,:)
         real(dp),            allocatable         :: rhos(:), log_ref(:,:,:)
         type(shiftmap_work), pointer             :: wk
-        real(dp)                                 :: prior_w, temp, step, rho, pen, loga, l, lmax, errseed, errmax
-        real(sp)                                 :: loss
-        integer                                  :: kfromto(2), nrots, nrho, nalpha, iseed, iref, iptcl, it, ir, ro, j
-        integer                                  :: irot, irho, ialpha, imax(3), nmode, npairs
+        real(dp) :: prior_w, temp, step, rho, pen, loga, l, lmax, errseed, errmax
+        real(sp) :: loss
+        integer  :: kfromto(2), nrots, nrho, nalpha, iseed, iref, iptcl, it, ir, ro, j
+        integer  :: irot, irho, ialpha, imax(3), nmode, npairs
         write(*,'(A)') 'test_cell_scoring_single_precision'
         errmax = 0.d0
         nmode  = 0
@@ -427,20 +427,20 @@ contains
     !! of the same inverse FFT row and norm, over every pair of the fixture at three shifts and on DISTS_SEEDS: the
     !! largest absolute difference of the valid distances within DISTS_ABSTOL, the invalid marker where the double has it
     subroutine test_dists_single_precision()
-        integer,  parameter :: NREFS = 4, NPTCLS = 8
+        integer, parameter :: NREFS = 4, NPTCLS = 8
         ! the calibration seed, then the two judged seeds; the tolerance is four times the calibration's largest error
-        integer,  parameter :: DISTS_SEEDS(3) = [20261129, 20261130, 20261131]
-        real,     parameter :: DISTS_ABSTOL   = 4.77e-7
-        real(sp), parameter :: SHIFTS(2,3)    = reshape([0.,0., 1.3,-0.6, -2.1,0.8], [2,3])
+        integer,             parameter           :: DISTS_SEEDS(3) = [20261129, 20261130, 20261131]
+        real,                parameter           :: DISTS_ABSTOL   = 4.77e-7
+        real(sp),            parameter           :: SHIFTS(2,3)    = reshape([0.,0., 1.3,-0.6, -2.1,0.8], [2,3])
         class(parameters),   allocatable, target :: p
         class(polarft_calc), allocatable         :: pftc
         real,                allocatable         :: sigma2(:,:)
         complex(sp),         allocatable         :: refs(:,:,:,:), ptcls(:,:,:)
         real(sp),            allocatable         :: ctfs(:,:,:), dists(:)
-        real(sp)                                 :: rsyn(4), dsyn(4)
-        real(dp)                                 :: norm, v, vmax
-        real                                     :: errseed, errmax
-        integer                                  :: kfromto(2), nrots, iseed, iref, iptcl, is, irot, nvalid, nmarker
+        real(sp) :: rsyn(4), dsyn(4)
+        real(dp) :: norm, v, vmax
+        real     :: errseed, errmax
+        integer  :: kfromto(2), nrots, iseed, iref, iptcl, is, irot, nvalid, nmarker
         write(*,'(A)') 'test_dists_single_precision'
         vmax    = -log(real(TINY,dp))
         errmax  = 0.
@@ -495,16 +495,16 @@ contains
     !! reseeds, so a seed set before the call does not reach the data)
     subroutine make_pftc_kernel( p, pftc, objfun, nthr, box, smpd, mskdiam, lp, pftsz_in, nrefs, nptcls, sigma2, refs,&
             &ptcls, ctfs, kfromto, seed )
-        class(parameters),                target,        intent(inout)       :: p
-        class(polarft_calc),              intent(inout)                      :: pftc
-        character(len=*),                 intent(in)                         :: objfun
-        integer,                          intent(in)                         :: nthr, box, pftsz_in, nrefs, nptcls
-        real,                             intent(in)                         :: smpd, mskdiam, lp
-        real,                             allocatable, target, intent(inout) :: sigma2(:,:)
-        complex(sp),                      allocatable,         intent(out)   :: refs(:,:,:,:), ptcls(:,:,:)
-        real(sp),                         allocatable,         intent(out)   :: ctfs(:,:,:)
-        integer,                          intent(out)                        :: kfromto(2)
-        integer,                          optional,            intent(in)    :: seed
+        class(parameters),   target, intent(inout)              :: p
+        class(polarft_calc), intent(inout)                      :: pftc
+        character(len=*),    intent(in)                         :: objfun
+        integer,             intent(in)                         :: nthr, box, pftsz_in, nrefs, nptcls
+        real,                intent(in)                         :: smpd, mskdiam, lp
+        real,                allocatable, target, intent(inout) :: sigma2(:,:)
+        complex(sp),         allocatable, intent(out)           :: refs(:,:,:,:), ptcls(:,:,:)
+        real(sp),            allocatable, intent(out)           :: ctfs(:,:,:)
+        integer,             intent(out)                        :: kfromto(2)
+        integer,             optional, intent(in)               :: seed
         type(cmdline) :: cline
         real          :: theta
         integer       :: k, pp, pdim(3), iref, iptcl, pftsz, ieo
@@ -570,20 +570,20 @@ contains
     !! units, T |dL| at the particle's temperature.
     subroutine test_kernel_identity( objfun )
         use simple_eul_prob_tab_utils, only: posterior_temperature
-        character(len=*), intent(in) :: objfun
+        character(len=*),    intent(in)          :: objfun
         integer,             parameter           :: NALPHA     = 20, NRHO = 5, NTRIALS = 60, NALPHA_FOLD = 7, KSCREEN = 6
         real(dp),            parameter           :: RHOS(NRHO) = [0.d0, 1.5d0, 4.d0, 9.d0, 15.d0]
         class(parameters),   allocatable, target :: p
         class(polarft_calc), allocatable         :: pftc
-        type(polar_shiftmap)                     :: sm
-        real,                allocatable         :: sigma2(:,:)
-        complex(sp),         allocatable         :: refs(:,:,:,:), ptcls(:,:,:)
-        real(sp),            allocatable         :: ctfs(:,:,:), vals(:,:,:), vals_before(:,:,:)
-        real(dp),            allocatable         :: w(:)
-        complex(dp),         allocatable         :: Q(:,:), A(:,:)
-        real(dp)                                 :: scale, alpha, c_mech, c_kern, err_mech, err_grid, err_zero, err_fold, val_ref, val_map, s(2), temp
-        real(dp)                                 :: err_nats
-        integer                                  :: kfromto(2), pftsz, nrots, nmax, k, itrial, irot, ir, j, branch_rots(4), nrho_c, nalpha_c
+        type(polar_shiftmap) :: sm
+        real,        allocatable :: sigma2(:,:)
+        complex(sp), allocatable :: refs(:,:,:,:), ptcls(:,:,:)
+        real(sp),    allocatable :: ctfs(:,:,:), vals(:,:,:), vals_before(:,:,:)
+        real(dp),    allocatable :: w(:)
+        complex(dp), allocatable :: Q(:,:), A(:,:)
+        real(dp) :: scale, alpha, c_mech, c_kern, err_mech, err_grid, err_zero, err_fold, val_ref, val_map, s(2), temp
+        real(dp) :: err_nats
+        integer  :: kfromto(2), pftsz, nrots, nmax, k, itrial, irot, ir, j, branch_rots(4), nrho_c, nalpha_c
         write(*,'(A)') 'test_kernel_identity ('//trim(objfun)//')'
         call set_fixed_seed(20261102)
         allocate(p, pftc)
@@ -728,12 +728,12 @@ contains
         real(dp),            parameter           :: RHOS(NRHO) = [0.d0, 6.d0, 13.d0, 20.d0]
         class(parameters),   allocatable, target :: p
         class(polarft_calc), allocatable         :: pftc
-        type(polar_shiftmap)                     :: sm
-        real,                allocatable         :: sigma2(:,:)
-        complex(sp),         allocatable         :: refs(:,:,:,:), ptcls(:,:,:)
-        real(sp),            allocatable         :: ctfs(:,:,:), vals(:,:,:)
-        real(dp)                                 :: s(2), err, val_ref
-        integer                                  :: kfromto(2), pftsz, nrots, itrial, irot, ir, j
+        type(polar_shiftmap) :: sm
+        real,        allocatable :: sigma2(:,:)
+        complex(sp), allocatable :: refs(:,:,:,:), ptcls(:,:,:)
+        real(sp),    allocatable :: ctfs(:,:,:), vals(:,:,:)
+        real(dp) :: s(2), err, val_ref
+        integer  :: kfromto(2), pftsz, nrots, itrial, irot, ir, j
         write(*,'(A)') 'test_orders_beyond_ring'
         call set_fixed_seed(20261104)
         allocate(p, pftc)
@@ -776,8 +776,8 @@ contains
         real,                allocatable         :: sigma2(:,:)
         complex(sp),         allocatable         :: refs(:,:,:,:), ptcls(:,:,:), alt(:,:)
         real(sp),            allocatable         :: ctfs(:,:,:), row(:), vals(:,:,:), ones(:,:)
-        real(dp)                                 :: f, grad(3), err_row, err_cont, shifts(2,2), l_dir, l_row, l_map, l_cont
-        integer                                  :: kfromto(2), pftsz, nrots, k, pp, irot, is, pdim(3)
+        real(dp) :: f, grad(3), err_row, err_cont, shifts(2,2), l_dir, l_row, l_map, l_cont
+        integer  :: kfromto(2), pftsz, nrots, k, pp, irot, is, pdim(3)
         write(*,'(A)') 'test_angular_nyquist'
         call set_fixed_seed(20261105)
         allocate(p, pftc)
@@ -847,7 +847,7 @@ contains
         real(sp),            allocatable         :: ctfs(:,:,:), vals_serial(:,:,:,:), vals_par(:,:,:,:)
         real(sp),            allocatable         :: width_serial(:), width_par(:), loss_serial(:), loss_par(:)
         integer,             allocatable         :: cells_serial(:,:), cells_par(:,:)
-        integer                                  :: kfromto(2), nrots, ip, nthr_prev, nthr_test, nptcls, actual_team, expected_team
+        integer :: kfromto(2), nrots, ip, nthr_prev, nthr_test, nptcls, actual_team, expected_team
         write(*,'(A)') 'test_kernel_threads'
         call set_fixed_seed(20261103)
         allocate(p, pftc)
@@ -915,8 +915,8 @@ contains
         real,                allocatable         :: sigma2(:,:)
         complex(sp),         allocatable         :: refs(:,:,:,:), ptcls(:,:,:)
         real(sp),            allocatable         :: ctfs(:,:,:), vals_sorted(:,:,:), vals_perm(:,:,:)
-        real(dp)                                 :: err
-        integer                                  :: kfromto(2), nrots, ir
+        real(dp) :: err
+        integer  :: kfromto(2), nrots, ir
         write(*,'(A)') 'test_unsorted_magnitudes'
         call set_fixed_seed(20261123)
         allocate(p, pftc)
@@ -953,8 +953,8 @@ contains
         real,                allocatable         :: sigma2(:,:)
         complex(sp),         allocatable         :: refs(:,:,:,:), ptcls(:,:,:)
         real(sp),            allocatable         :: ctfs(:,:,:), vals_serial(:,:,:,:), vals_par(:,:,:,:)
-        integer(int64)                           :: mnk
-        integer                                  :: kfromto(2), nrots, ip, nthr_prev, nthr_test, nptcls
+        integer(int64) :: mnk
+        integer        :: kfromto(2), nrots, ip, nthr_prev, nthr_test, nptcls
         write(*,'(A)') 'test_blocked_shell_sums'
         call set_fixed_seed(20261123)
         allocate(p, pftc)
@@ -1008,8 +1008,8 @@ contains
         real,                allocatable :: sigma2(:,:)
         complex(sp),         allocatable :: refs(:,:,:,:), ptcls(:,:,:)
         real(sp),            allocatable :: ctfs(:,:,:)
-        real(dp)                         :: step, prior_w, radius, x(2), rmax
-        integer                          :: kfromto(2), nrho, nalpha, kscreen, icase, ir
+        real(dp) :: step, prior_w, radius, x(2), rmax
+        integer  :: kfromto(2), nrho, nalpha, kscreen, icase, ir
         write(*,'(A)') 'test_disk_within_radius'
         allocate(p, pftc)
         call make_pftc_kernel(p, pftc, 'euclid', 1, 64, 1.0, 48.0, 6.0, 48, 1, 1, sigma2, refs, ptcls, ctfs, kfromto)
@@ -1047,10 +1047,10 @@ contains
         complex(sp),         allocatable         :: refs(:,:,:,:), ptcls(:,:,:)
         real(sp),            allocatable         :: ctfs(:,:,:), vals(:,:,:)
         real(dp),            allocatable         :: rhos(:)
-        real(dp)                                 :: prior_w, lse_prior, logp0, logz, step, mean_rho, disc_mean, wsum, wr, w
-        real(dp)                                 :: lmax, s, lse, pen, loga, rho, temp
-        real(sp)                                 :: loss
-        integer                                  :: kfromto(2), nrots, nrho, nalpha, idraw, irot, irho, ialpha, ir, j, ro, imax(3)
+        real(dp) :: prior_w, lse_prior, logp0, logz, step, mean_rho, disc_mean, wsum, wr, w
+        real(dp) :: lmax, s, lse, pen, loga, rho, temp
+        real(sp) :: loss
+        integer  :: kfromto(2), nrots, nrho, nalpha, idraw, irot, irho, ialpha, ir, j, ro, imax(3)
         write(*,'(A)') 'test_kernel_draw'
         call set_fixed_seed(20261105)
         allocate(p, pftc)
@@ -1142,9 +1142,9 @@ contains
         real,                allocatable         :: sigma2(:,:)
         complex(sp),         allocatable         :: refs(:,:,:,:), ptcls(:,:,:)
         real(sp),            allocatable         :: ctfs(:,:,:), vals(:,:,:)
-        real(dp)                                 :: prior_w, lse_prior, logp0, logz, temp, tphys, expected, radial_mass, radial_second
-        real(sp)                                 :: loss, width, mode_loss, mode_width
-        integer                                  :: kb(2), nrho, na, ip, icase, irot, irho, ialpha, ir, ieo, mr, mh, ma
+        real(dp) :: prior_w, lse_prior, logp0, logz, temp, tphys, expected, radial_mass, radial_second
+        real(sp) :: loss, width, mode_loss, mode_width
+        integer  :: kb(2), nrho, na, ip, icase, irot, irho, ialpha, ir, ieo, mr, mh, ma
         write(*,'(A)') 'test_physical_width'
         call set_fixed_seed(20261103)
         allocate(p, pftc)
@@ -1221,9 +1221,9 @@ contains
         complex(sp),         allocatable         :: refs(:,:,:,:), ptcls(:,:,:)
         real(sp),            allocatable         :: ctfs(:,:,:)
         real(dp),            allocatable         :: ax(:,:), ay(:,:), phase(:,:)
-        real(dp)                                 :: xy(2), temp, tphys
-        real(sp)                                 :: loss, width, tiny_loss, tiny_width
-        integer                                  :: kb(2), ip, it, ieo, ro, ir, a, tr, ti, ta
+        real(dp) :: xy(2), temp, tphys
+        real(sp) :: loss, width, tiny_loss, tiny_width
+        integer  :: kb(2), ip, it, ieo, ro, ir, a, tr, ti, ta
         write(*,'(A)') 'test_zero_prior_width_rounding'
         call set_fixed_seed(20261103)
         allocate(p, pftc)
@@ -1260,12 +1260,12 @@ contains
 
     !> Direct posterior moments in particle axes; independent of the sampler's log-mass work and reductions.
     real(dp) function direct_shift_width( pftc, rhos, vals, temp, prior_w ) result( width )
-        class(polarft_calc), intent(in) :: pftc
-        real(dp),            intent(in) :: rhos(:), temp, prior_w
-        real(sp),            intent(in) :: vals(:,:,:)
-        real(dp), allocatable :: masses(:,:,:), points(:,:,:,:)
-        real(dp)              :: angle, a, x(2), u(2), lmax, z, mu(2), variance
-        integer               :: ir, ro, j, na, nr
+        class(polarft_calc), intent(in)  :: pftc
+        real(dp),            intent(in)  :: rhos(:), temp, prior_w
+        real(sp),            intent(in)  :: vals(:,:,:)
+        real(dp),            allocatable :: masses(:,:,:), points(:,:,:,:)
+        real(dp) :: angle, a, x(2), u(2), lmax, z, mu(2), variance
+        integer  :: ir, ro, j, na, nr
         na = size(vals,1)
         nr = size(vals,2)
         allocate(masses(na,nr,size(rhos)), points(2,na,nr,size(rhos)))
@@ -1299,9 +1299,9 @@ contains
         real,                allocatable         :: sigma2(:,:)
         complex(sp),         allocatable         :: refs(:,:,:,:), ptcls(:,:,:)
         real(sp),            allocatable         :: ctfs(:,:,:), before(:,:,:), after(:,:,:)
-        real(dp)                                 :: times(6)
-        integer(int64)                           :: counts(8)
-        integer                                  :: kb(2), ip, cycle
+        real(dp)       :: times(6)
+        integer(int64) :: counts(8)
+        integer        :: kb(2), ip, cycle
         write(*,'(A)') 'test_map_cache_lifecycle'
         call set_fixed_seed(20261103)
         allocate(p, pftc)
@@ -1359,9 +1359,9 @@ contains
     subroutine check_map_objective( pftc, iref, iptcl )
         class(polarft_calc), intent(inout) :: pftc
         integer,             intent(in)    :: iref, iptcl
-        real(sp), allocatable :: vals(:,:,:)
-        real(dp)              :: xy(2), expected, error
-        integer               :: na, nrho, ir, j, ro
+        real(sp),            allocatable   :: vals(:,:,:)
+        real(dp) :: xy(2), expected, error
+        integer  :: na, nrho, ir, j, ro
         call pftc%shiftmap_dims(SHIFTMAP_FULL, nrho, na)
         allocate(vals(na,pftc%get_nrots(),nrho))
         call pftc%gen_shiftmap(SHIFTMAP_FULL, iref, iptcl)
@@ -1388,10 +1388,10 @@ contains
         real,                allocatable         :: sigma2(:,:)
         complex(sp),         allocatable         :: refs(:,:,:,:), ptcls(:,:,:)
         real(sp),            allocatable         :: ctfs(:,:,:)
-        real                                     :: losses(NREF), widths(NREF), selected_widths(NREF), best(KEEP), work(NREF), loss
-        real(dp)                                 :: times(6), times0(6), full_time, selective_time
-        integer(int64)                           :: counts0(8), counts1(8)
-        integer                                  :: kb(2), r, j, ro, ir, a, selected, ip, ieo
+        real           :: losses(NREF), widths(NREF), selected_widths(NREF), best(KEEP), work(NREF), loss
+        real(dp)       :: times(6), times0(6), full_time, selective_time
+        integer(int64) :: counts0(8), counts1(8)
+        integer        :: kb(2), r, j, ro, ir, a, selected, ip, ieo
         write(*,'(A)') 'test_screen_width_identity'
         call set_fixed_seed(20261103)
         allocate(p, pftc)
@@ -1450,7 +1450,7 @@ contains
     !! centring disk (30 A). Printed, not asserted.
     subroutine test_kernel_timing()
         use simple_eul_prob_tab_utils, only: posterior_temperature
-        integer,             parameter           :: NLP      = 2
+        integer,             parameter           :: NLP = 2
         real,                parameter           :: LPS(NLP) = [8.0, 2.7], SMPD = 1.3, WINDOW = 5.0, DISK_A = 30.0
         class(parameters),   allocatable, target :: p
         class(polarft_calc), allocatable         :: pftc
@@ -1458,10 +1458,10 @@ contains
         complex(sp),         allocatable         :: refs(:,:,:,:), ptcls(:,:,:)
         real(sp),            allocatable         :: ctfs(:,:,:), vals(:,:,:), corrs(:)
         real(dp),            allocatable         :: rhos(:)
-        integer(timer_int_kind)                  :: t0
-        real(dp)                                 :: t_coarse, t_win, t_disk, t_draw, step, lse_prior, logp0, temp, logz
-        real                                     :: x, y, loss
-        integer                                  :: kfromto(2), nrots, ilp, irep, ix, iy, nrho, nalpha, nrep, irot, irho, ialpha
+        integer(timer_int_kind) :: t0
+        real(dp)                :: t_coarse, t_win, t_disk, t_draw, step, lse_prior, logp0, temp, logz
+        real                    :: x, y, loss
+        integer                 :: kfromto(2), nrots, ilp, irep, ix, iy, nrho, nalpha, nrep, irot, irho, ialpha
         write(*,'(A)') 'test_kernel_timing'
         write(*,'(A)') '  per pair, ms: the coarse 5x5 lattice | the map at the 5 px window | the map at the 30 A disk'
         do ilp = 1, NLP

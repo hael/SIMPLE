@@ -88,11 +88,11 @@ module simple_ipc_tcp_socket_server
 
   !> Stop listener thread and release socket/IP state.
   subroutine kill(self)
-    class(ipc_tcp_socket_server),    intent(inout) :: self
-    type(tcp_sockaddr_in), target :: addr
-    integer(kind=c_socklen_t)     :: addrlen
-    integer(kind=c_int)           :: fd, rc
-    integer,               target :: kill_msg
+    class(ipc_tcp_socket_server), intent(inout) :: self
+    type(tcp_sockaddr_in),        target        :: addr
+    integer(kind=c_socklen_t) :: addrlen
+    integer(kind=c_int)       :: fd, rc
+    integer, target :: kill_msg
     if( self%port < 0 ) return
     ! unblock the listener's accept() by connecting and sending the KILL sentinel
     fd = c_socket(AF_INET, SOCK_STREAM, 0_c_int)
@@ -130,15 +130,15 @@ module simple_ipc_tcp_socket_server
 
   !> Bind an available port, call listen(), and launch the listener pthread.
   subroutine start_listener( self, thread_funloc, thread_args_ptr )
-    class(ipc_tcp_socket_server), intent(inout)          :: self
-    type(c_funptr),               value,      intent(in) :: thread_funloc
-    type(c_ptr),                  value,     intent(in)  :: thread_args_ptr
-    type(listener_args),   pointer :: args
-    type(tcp_sockaddr_in), target  :: addr
-    integer(kind=c_socklen_t)      :: addrlen
-    integer(kind=c_int)            :: rc
-    integer(kind=c_int),   target  :: optval
-    integer                        :: i, iport
+    class(ipc_tcp_socket_server), intent(inout)     :: self
+    type(c_funptr),               value, intent(in) :: thread_funloc
+    type(c_ptr),                  value, intent(in) :: thread_args_ptr
+    type(listener_args),          pointer           :: args
+    type(tcp_sockaddr_in),        target            :: addr
+    integer(kind=c_socklen_t) :: addrlen
+    integer(kind=c_int)       :: rc
+    integer(kind=c_int), target :: optval
+    integer :: i, iport
     if( .not. c_associated(thread_args_ptr) ) return
     if( .not. c_associated(thread_funloc)   ) return
 #if defined(_WIN32)
@@ -229,7 +229,7 @@ module simple_ipc_tcp_socket_server
   !> Return comma-separated server IP list discovered by find_server_ips().
   function get_server_ips( self ) result( ips )
     class(ipc_tcp_socket_server), intent(in) :: self
-    type(string)                              :: ips
+    type(string) :: ips
     ips = self%server_ips
   end function get_server_ips
 
@@ -296,15 +296,15 @@ module simple_ipc_tcp_socket_server
   !> Accept a single connection and read up to len(buf) bytes.
   !> Optionally closes the accepted fd before return (default: close).
   subroutine recv_msg( fd, conn_fd, buf, nread, ok, close_after_read )
-    integer(kind=c_int),           intent(in)                       :: fd
-    character(kind=c_char, len=*), intent(inout), target            :: buf
-    integer(kind=c_int),           intent(inout)                    :: conn_fd
-    integer,                       intent(out)                      :: nread
-    logical,                       intent(out)                      :: ok
-    logical,                       optional,             intent(in) :: close_after_read
-    integer(kind=c_int)     :: rc
-    integer(kind=c_size_t)  :: nr
-    logical                 :: l_close_conn
+    integer(kind=c_int),           intent(in)            :: fd
+    character(kind=c_char, len=*), intent(inout), target :: buf
+    integer(kind=c_int),           intent(inout)         :: conn_fd
+    integer,                       intent(out)           :: nread
+    logical,                       intent(out)           :: ok
+    logical,                       optional, intent(in)  :: close_after_read
+    integer(kind=c_int)    :: rc
+    integer(kind=c_size_t) :: nr
+    logical                :: l_close_conn
     l_close_conn = .true.
     if( present(close_after_read) ) l_close_conn = close_after_read
     ok    = .false.
@@ -321,13 +321,13 @@ module simple_ipc_tcp_socket_server
   !> Send len(buf) bytes to an accepted connection fd.
   !> Optionally closes the fd after write (default: close).
   subroutine repl_msg( conn_fd, buf, nread, ok, close_after_write )
-    integer(kind=c_int),           intent(in)                       :: conn_fd
-    character(kind=c_char, len=*), intent(inout), target            :: buf
-    integer,                       intent(out)                      :: nread
-    logical,                       intent(out)                      :: ok
-    logical,                       optional,             intent(in) :: close_after_write
-    integer(kind=c_int)                               :: rc
-    logical                                           :: l_close_conn
+    integer(kind=c_int),           intent(in)            :: conn_fd
+    character(kind=c_char, len=*), intent(inout), target :: buf
+    integer,                       intent(out)           :: nread
+    logical,                       intent(out)           :: ok
+    logical,                       optional, intent(in)  :: close_after_write
+    integer(kind=c_int) :: rc
+    logical             :: l_close_conn
     l_close_conn = .true.
     if( present(close_after_write) ) l_close_conn = close_after_write
     ok    = .false.

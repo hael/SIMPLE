@@ -166,7 +166,7 @@ contains
         class(kbinterpol), intent(in)  :: self
         real(sp),          intent(in)  :: x
         real(sp),          intent(out) :: value, dvalue_dx
-        real(sp), parameter :: coeffs(0:14) = [&
+        real(sp),          parameter   :: coeffs(0:14) = [&
             1.0000000_sp, 1.0517297e1_sp, 2.7653385e1_sp, 3.2315430e1_sp, 2.1241936e1_sp,&
             8.9363103_sp, 2.6107175_sp, 5.6036106e-1_sp, 9.2085685e-2_sp, 1.1956698e-2_sp,&
             1.2575214e-3_sp, 1.0930353e-4_sp, 7.9831782e-6_sp, 4.9681336e-7_sp, 2.6658846e-8_sp]
@@ -498,7 +498,7 @@ contains
     ! Public utility to get the windows pixel size without instantiating the object
     pure integer function kb_windim( winsz )
         real, intent(in) :: winsz
-        integer          :: lb, ub
+        integer :: lb, ub
         call sqwin_1d(0., winsz, lb, ub)
         kb_windim = ub - lb  + 1
     end function kb_windim

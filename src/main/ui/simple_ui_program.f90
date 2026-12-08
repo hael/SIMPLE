@@ -122,11 +122,11 @@ end type ui_program
 contains
 
     subroutine new( self, name, summary, help, executable, sp_required, visibility, display_name )
-        class(ui_program),          intent(inout)        :: self
-        character(len=*),           intent(in)           :: name, summary, help, executable
-        logical,                    intent(in)           :: sp_required
-        integer,                    optional, intent(in) :: visibility
-        character(len=*),           intent(in)           :: display_name
+        class(ui_program), intent(inout)        :: self
+        character(len=*),  intent(in)           :: name, summary, help, executable
+        logical,           intent(in)           :: sp_required
+        integer,           optional, intent(in) :: visibility
+        character(len=*),  intent(in)           :: display_name
         call self%kill
         self%name        = trim(name)
         if( len_trim(summary) > UI_SUMMARY_MAX_LEN )then
@@ -154,16 +154,16 @@ contains
 
     subroutine add_input_num( self, which, key, keytype, label, help, placeholder, required, default_value, &
                             group, visibility, activation, choices, preserve_default )
-        class(ui_program),          intent(inout)        :: self
-        integer,                    intent(in)           :: which
-        character(len=*),           intent(in)           :: key, keytype, label, help, placeholder
-        logical,                    intent(in)           :: required
-        real,                       intent(in)           :: default_value
-        character(len=*),           optional, intent(in) :: group
-        integer,                    optional, intent(in) :: visibility
-        type(ui_activation),        optional, intent(in) :: activation
-        type(ui_choice),            optional, intent(in) :: choices(:)
-        logical,                    optional, intent(in) :: preserve_default
+        class(ui_program),   intent(inout)        :: self
+        integer,             intent(in)           :: which
+        character(len=*),    intent(in)           :: key, keytype, label, help, placeholder
+        logical,             intent(in)           :: required
+        real,                intent(in)           :: default_value
+        character(len=*),    optional, intent(in) :: group
+        integer,             optional, intent(in) :: visibility
+        type(ui_activation), optional, intent(in) :: activation
+        type(ui_choice),     optional, intent(in) :: choices(:)
+        logical,             optional, intent(in) :: preserve_default
         type(ui_param)         :: p
         type(ui_program_input) :: input
         call p%set_param(key, keytype, label, help, placeholder, required, default_value, choices)
@@ -174,16 +174,16 @@ contains
 
     subroutine add_input_str( self, which, key, keytype, label, help, placeholder, required, default_value, &
                             group, visibility, activation, choices, preserve_default )
-        class(ui_program),          intent(inout)        :: self
-        integer,                    intent(in)           :: which
-        character(len=*),           intent(in)           :: key, keytype, label, help, placeholder
-        logical,                    intent(in)           :: required
-        character(len=*),           intent(in)           :: default_value
-        character(len=*),           optional, intent(in) :: group
-        integer,                    optional, intent(in) :: visibility
-        type(ui_activation),        optional, intent(in) :: activation
-        type(ui_choice),            optional, intent(in) :: choices(:)
-        logical,                    optional, intent(in) :: preserve_default
+        class(ui_program),   intent(inout)        :: self
+        integer,             intent(in)           :: which
+        character(len=*),    intent(in)           :: key, keytype, label, help, placeholder
+        logical,             intent(in)           :: required
+        character(len=*),    intent(in)           :: default_value
+        character(len=*),    optional, intent(in) :: group
+        integer,             optional, intent(in) :: visibility
+        type(ui_activation), optional, intent(in) :: activation
+        type(ui_choice),     optional, intent(in) :: choices(:)
+        logical,             optional, intent(in) :: preserve_default
         type(ui_param)         :: p
         type(ui_program_input) :: input
         call p%set_param(key, keytype, label, help, placeholder, required, default_value, choices)
@@ -194,16 +194,16 @@ contains
 
     subroutine add_input_param( self, which, param, label_override, help_override, placeholder_override,&
     &required_override, group, visibility, activation, choices_override, preserve_default )
-        class(ui_program),          intent(inout)        :: self
-        integer,                    intent(in)           :: which
-        type(ui_param),             intent(in)           :: param
-        character(len=*),           optional, intent(in) :: label_override, help_override, placeholder_override
-        logical,                    optional, intent(in) :: required_override
-        character(len=*),           optional, intent(in) :: group
-        integer,                    optional, intent(in) :: visibility
-        type(ui_activation),        optional, intent(in) :: activation
-        type(ui_choice),            optional, intent(in) :: choices_override(:)
-        logical,                    optional, intent(in) :: preserve_default
+        class(ui_program),   intent(inout)        :: self
+        integer,             intent(in)           :: which
+        type(ui_param),      intent(in)           :: param
+        character(len=*),    optional, intent(in) :: label_override, help_override, placeholder_override
+        logical,             optional, intent(in) :: required_override
+        character(len=*),    optional, intent(in) :: group
+        integer,             optional, intent(in) :: visibility
+        type(ui_activation), optional, intent(in) :: activation
+        type(ui_choice),     optional, intent(in) :: choices_override(:)
+        logical,             optional, intent(in) :: preserve_default
         type(ui_param)         :: p
         type(ui_program_input) :: input
         p = param
@@ -225,9 +225,9 @@ contains
     end subroutine add_input_param
 
     subroutine apply_generated_default(self, param, preserve_default)
-        class(ui_program), intent(in)            :: self
-        type(ui_param),    intent(inout)         :: param
-        logical,           optional,  intent(in) :: preserve_default
+        class(ui_program), intent(in)           :: self
+        type(ui_param),    intent(inout)        :: param
+        logical,           optional, intent(in) :: preserve_default
         character(len=128) :: value
         logical            :: found
         if( present(preserve_default) )then
@@ -259,13 +259,13 @@ contains
     end function ui_activation_equals_any
 
     subroutine bind_input( self, input, section, param, group, visibility, activation )
-        class(ui_program),          intent(inout)        :: self
-        type(ui_program_input),     intent(out)          :: input
-        integer,                    intent(in)           :: section
-        type(ui_param),             intent(in)           :: param
-        character(len=*),           optional, intent(in) :: group
-        integer,                    optional, intent(in) :: visibility
-        type(ui_activation),        optional, intent(in) :: activation
+        class(ui_program),      intent(inout)        :: self
+        type(ui_program_input), intent(out)          :: input
+        integer,                intent(in)           :: section
+        type(ui_param),         intent(in)           :: param
+        character(len=*),       optional, intent(in) :: group
+        integer,                optional, intent(in) :: visibility
+        type(ui_activation),    optional, intent(in) :: activation
         input%param   = param
         input%section = section
         if( present(visibility) )then
@@ -307,12 +307,12 @@ contains
     end subroutine append_input
 
     subroutine add_requirement(self, id, label, help, keys, min_selected, max_selected)
-        class(ui_program), intent(inout)        :: self
-        character(len=*),  intent(in)           :: id, label, help
-        character(len=*),  intent(in)           :: keys(:)
-        integer,           optional, intent(in) :: min_selected, max_selected
-        type(ui_requirement_group), allocatable :: requirements(:)
-        integer                                 :: i, j, min_keys, max_keys, nrequirements
+        class(ui_program),          intent(inout)        :: self
+        character(len=*),           intent(in)           :: id, label, help
+        character(len=*),           intent(in)           :: keys(:)
+        integer,                    optional, intent(in) :: min_selected, max_selected
+        type(ui_requirement_group), allocatable          :: requirements(:)
+        integer :: i, j, min_keys, max_keys, nrequirements
         if (.not. self%exists) THROW_HARD('ui_program%add_requirement called before ui_program%new')
         if (len_trim(id) == 0 .or. len_trim(label) == 0 .or. len_trim(help) == 0) then
             THROW_HARD('ui_program%add_requirement requires id, label, and help')
@@ -373,11 +373,11 @@ contains
     end function requirements_satisfied
 
     subroutine register_group( self, group_id, group )
-        class(ui_program),      intent(inout) :: self
-        character(len=*),       intent(in)    :: group_id
-        type(ui_input_group),   intent(out)   :: group
-        type(ui_input_group), allocatable :: expanded_groups(:)
-        integer                           :: i, ngroups
+        class(ui_program),    intent(inout) :: self
+        character(len=*),     intent(in)    :: group_id
+        type(ui_input_group), intent(out)   :: group
+        type(ui_input_group), allocatable   :: expanded_groups(:)
+        integer :: i, ngroups
         if( len_trim(group_id) == 0 )then
             THROW_HARD('ui_program%register_group received an empty group id')
         endif
@@ -423,11 +423,11 @@ contains
 
     subroutine add_program_groups_json( json, program, groups )
         use json_module
-        class(json_core),                    intent(inout)                    :: json
-        type(json_value),                    pointer,           intent(inout) :: program
-        type(ui_input_group),                allocatable,   intent(in)        :: groups(:)
-        type(json_value), pointer :: group_entries, group_entry
-        integer                   :: i
+        class(json_core),     intent(inout)           :: json
+        type(json_value),     pointer, intent(inout)  :: program
+        type(ui_input_group), allocatable, intent(in) :: groups(:)
+        type(json_value),     pointer                 :: group_entries, group_entry
+        integer :: i
         if( .not. allocated(groups) ) return
         call json%create_array(group_entries, 'groups')
         do i = 1, size(groups)
@@ -442,11 +442,11 @@ contains
 
     subroutine add_program_input_json( json, entry, input )
         use json_module
-        class(json_core),          intent(inout)          :: json
-        type(json_value),          pointer, intent(inout) :: entry
-        type(ui_program_input),    intent(in)             :: input
-        type(json_value), pointer :: group_entry, activation_entry, activation_values, options
-        integer                   :: i
+        class(json_core),       intent(inout)          :: json
+        type(json_value),       pointer, intent(inout) :: entry
+        type(ui_program_input), intent(in)             :: input
+        type(json_value),       pointer                :: group_entry, activation_entry, activation_values, options
+        integer :: i
         call json%add(entry, 'key',         input%param%key%to_char())
         call json%add(entry, 'keytype',     input%param%keytype%to_char())
         call json%add(entry, 'label',       input%param%label%to_char())
@@ -602,8 +602,8 @@ contains
     subroutine write2json( self )
         use json_module
         class(ui_program), intent(in) :: self
-        type(json_core)               :: json
-        type(json_value), pointer     :: program_entry
+        type(json_core) :: json
+        type(json_value), pointer :: program_entry
         ! JSON init
         call json%initialize(real_format=UI_JSON_REAL_FORMAT)
         call self%create_json_entry(json, program_entry, '', self%name%to_char(), .false.)
@@ -622,8 +622,8 @@ contains
         type(json_value),  pointer, intent(out) :: program_entry
         character(len=*),  intent(in)           :: entry_name, program_name
         logical,           optional, intent(in) :: requirements_first
-        type(json_value), pointer :: program
-        logical                   :: add_requirements_first
+        type(json_value),  pointer              :: program
+        logical :: add_requirements_first
 
         add_requirements_first = .true.
         if (present(requirements_first)) add_requirements_first = requirements_first
@@ -704,9 +704,9 @@ contains
     end function get_nrequired_keys
 
     function get_required_keys( self ) result( keys )
-        class(ui_program), intent(in) :: self
-        type(string), allocatable     :: keys(:)
-        integer                       :: nreq, ireq
+        class(ui_program), intent(in)  :: self
+        type(string),      allocatable :: keys(:)
+        integer :: nreq, ireq
         ! count # required
         nreq = self%get_nrequired_keys()
         if (nreq <= 0) return
@@ -785,10 +785,10 @@ contains
 
     subroutine print_param_list( lst )
         class(linked_list), intent(in) :: lst
-        type(list_iterator)   :: it
+        type(list_iterator) :: it
         class(*), allocatable :: tmp
-        type(chash)           :: ch
-        integer               :: i
+        type(chash) :: ch
+        integer     :: i
         if (lst%is_empty()) return
         i  = 0
         it = lst%begin()
@@ -829,10 +829,10 @@ contains
         character(len=KEYLEN), allocatable :: keys(:), sorted_keys(:), rearranged_keys(:)
         logical,               allocatable :: req(:), sorted_req(:)
         integer,               allocatable :: inds(:)
-        type(chash)                        :: ch
-        type(list_iterator)                :: it
-        class(*),              allocatable :: tmp
-        integer                            :: i, nparams, nreq, iopt
+        type(chash)         :: ch
+        type(list_iterator) :: it
+        class(*), allocatable :: tmp
+        integer :: i, nparams, nreq, iopt
         if (lst%is_empty()) return
         nparams = lst%size()
         call ch%new(nparams)
@@ -898,9 +898,9 @@ contains
 
     function ui_cli_param_choices( param ) result( choices_text )
         type(ui_param), intent(in) :: param
-        type(string)                  :: choices_text
+        type(string) :: choices_text
         character(len=:), allocatable :: text
-        integer                       :: i
+        integer :: i
         text = ''
         if( .not. allocated(param%choices) )then
             choices_text = text
@@ -920,8 +920,8 @@ contains
 
     function ui_cli_param_summary( param ) result( summary )
         type(ui_param), intent(in) :: param
-        type(string)                  :: summary
-        type(string)                  :: choices_text
+        type(string) :: summary
+        type(string) :: choices_text
         character(len=:), allocatable :: text
         text = param%label%to_char()
         choices_text = ui_cli_param_choices(param)
@@ -937,13 +937,13 @@ contains
 
     subroutine create_section_from_list( json, program_entry, name, lst )
         use json_module
-        class(json_core),          intent(inout)          :: json
-        type(json_value),          pointer, intent(inout) :: program_entry
-        character(len=*),          intent(in)             :: name
-        class(linked_list),        intent(in)             :: lst
-        type(json_value), pointer     :: entry, section
-        type(list_iterator)           :: it
-        class(*),         allocatable :: tmp
+        class(json_core),   intent(inout)          :: json
+        type(json_value),   pointer, intent(inout) :: program_entry
+        character(len=*),   intent(in)             :: name
+        class(linked_list), intent(in)             :: lst
+        type(json_value),   pointer                :: entry, section
+        type(list_iterator) :: it
+        class(*), allocatable :: tmp
         call json%create_array(section, trim(name))
         if (.not. lst%is_empty()) then
             it = lst%begin()
@@ -970,8 +970,8 @@ contains
         class(json_core),           intent(inout)           :: json
         type(json_value),           pointer, intent(inout)  :: program
         type(ui_requirement_group), allocatable, intent(in) :: requirements(:)
-        type(json_value), pointer :: requirement, requirement_list, keys
-        integer                   :: i, j
+        type(json_value),           pointer                 :: requirement, requirement_list, keys
+        integer :: i, j
         call json%create_array(requirement_list, 'requirements')
         if (allocated(requirements)) then
             do i = 1, size(requirements)
@@ -1033,7 +1033,7 @@ contains
     logical function list_has_input_key(lst, key)
         class(linked_list), intent(in) :: lst
         character(len=*),   intent(in) :: key
-        type(list_iterator)   :: it
+        type(list_iterator) :: it
         class(*), allocatable :: tmp
         list_has_input_key = .false.
         if (lst%is_empty()) return
@@ -1105,7 +1105,7 @@ contains
         character(len=*),   intent(in)    :: key
         character(len=*),   intent(out)   :: text
         logical,            intent(inout) :: found
-        type(list_iterator)   :: it
+        type(list_iterator) :: it
         class(*), allocatable :: item
         if (found .or. lst%is_empty()) return
         it = lst%begin()
@@ -1142,8 +1142,8 @@ contains
 
     integer function count_required_in_list( lst ) result( nreq )
         class(linked_list), intent(in) :: lst
-        type(list_iterator)            :: it
-        class(*), allocatable          :: tmp
+        type(list_iterator) :: it
+        class(*), allocatable :: tmp
         nreq = 0
         if (lst%is_empty()) return
         it = lst%begin()
@@ -1164,7 +1164,7 @@ contains
         class(linked_list), intent(in)    :: lst
         type(string),       intent(inout) :: keys(:)
         integer,            intent(inout) :: ireq
-        type(list_iterator)   :: it
+        type(list_iterator) :: it
         class(*), allocatable :: tmp
         if (lst%is_empty()) return
         it = lst%begin()
@@ -1187,7 +1187,7 @@ contains
     logical function list_has_key( lst, key ) result( l_has )
         class(linked_list), intent(in) :: lst
         character(len=*),   intent(in) :: key
-        type(list_iterator)   :: it
+        type(list_iterator) :: it
         class(*), allocatable :: tmp
         l_has = .false.
         if (lst%is_empty()) return

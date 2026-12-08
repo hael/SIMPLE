@@ -50,10 +50,10 @@ contains
         integer, parameter :: NK(8) = [65,65,65,49,33,63,9,3]
         ! Full integer-disk counts, with the existing one/two column weights.
         integer, parameter :: ENERGY(8) = [5712,3208,3208,1792,796,5432,856,10]
-        type(image) :: img
+        type(image)       :: img
         type(ft_expanded) :: expanded
-        complex, pointer :: cmat(:,:,:)
-        real, allocatable :: serial_phase(:,:,:)
+        complex, pointer     :: cmat(:,:,:)
+        real,    allocatable :: serial_phase(:,:,:)
         integer :: i, team, flims(3,2)
         !$ integer :: nthr_saved
         write(*,'(A)') 'test_rectangular_storage'
@@ -90,17 +90,17 @@ contains
 
     subroutine test_complex_product_precision( ldim )
         !$ use omp_lib, only: omp_get_max_threads, omp_set_num_threads
-        integer, intent(in) :: ldim(3)
-        real, parameter :: SCALES(3) = [2.**(-80),1.,2.**80]
-        real(dp), parameter :: REL_TOL = 64.d0*epsilon(1.d0)
-        real(dp), parameter :: SHIFT(2) = [0.031d0,-0.027d0]
+        integer,  intent(in) :: ldim(3)
+        real,     parameter  :: SCALES(3) = [2.**(-80),1.,2.**80]
+        real(dp), parameter  :: REL_TOL   = 64.d0*epsilon(1.d0)
+        real(dp), parameter  :: SHIFT(2)  = [0.031d0,-0.027d0]
         type(image) :: img
         type(ft_expanded), target :: ref, ptcl
         type(ftexp_shsrch) :: srch
         complex, pointer :: cmat(:,:,:)
         real(dp) :: ar, ai, br, bi, ea, eb, dot, cross_im, normalizer, phase_step(2), phase
         real(dp) :: expected, f, grad(2), curv(2,2), denominator, max_error, expected_grad(2), expected_curv(2,2)
-        integer :: i, phys(3)
+        integer  :: i, phys(3)
         !$ integer :: nthr_saved
         write(*,'(A)') 'test_complex_product_precision'
         call img%new(LDIM, 1., wthreads=.false.)
@@ -162,7 +162,7 @@ contains
     subroutine test_norm_precision()
         !$ use omp_lib, only: omp_get_max_threads, omp_set_num_threads
         integer, parameter :: LDIM(3) = [512,512,1], RADIUS = 128
-        real, parameter :: AMP = 0.003, HP = 512., LP = 4.
+        real,    parameter :: AMP = 0.003, HP = 512., LP = 4.
         ! A linear DP sum over this band has an O(N*epsilon) rounding bound.
         real(dp), parameter :: REL_TOL = 1.d-11
         type(image) :: img
@@ -170,7 +170,7 @@ contains
         type(ftexp_shsrch) :: srch
         complex, allocatable :: cmat(:,:)
         real(dp) :: energy, count_full
-        integer :: h, k, flims(3,2)
+        integer  :: h, k, flims(3,2)
         !$ integer :: nthr_saved
         write(*,'(A)') 'test_norm_precision'
         call img%new(LDIM, 1., wthreads=.false.)
@@ -231,9 +231,9 @@ contains
         type(ft_expanded), target :: ref, ptcl
         type(ftexp_shsrch) :: srch
         complex, pointer :: cmat(:,:,:)
-        real :: cxy(3), hp, lp
+        real     :: cxy(3), hp, lp
         real(dp) :: f, grad(2), curv(2,2), vec(2)
-        integer :: icase
+        integer  :: icase
         write(*,'(A)') 'test_undefined_pairs '//solver
         call img%new([64,64,1], 1., wthreads=.false.)
         call img%zero_and_flag_ft
@@ -297,7 +297,7 @@ contains
 
     subroutine test_invalid_denominators()
         use, intrinsic :: ieee_arithmetic, only: ieee_value, ieee_quiet_nan, ieee_positive_inf, ieee_negative_inf
-        type(image) :: img
+        type(image)       :: img
         type(ft_expanded) :: ref, ptcl
         complex, pointer :: cmat(:,:,:)
         real(dp) :: bad(5), denominator, f, grad(2), curv(2,2)
@@ -339,12 +339,12 @@ contains
         integer,  parameter :: LDIM(3) = [128,128,1], SQRAD = 32, NTST = 10, ITRS = 10
         real,     parameter :: SMPD    = 1.77, TRS = real(ITRS), HP = 100., LP = 8.
         real(dp), parameter :: FD_STEP = 1.d-3
-        type(image)         :: img, img_shifted
-        type(ft_expanded)   :: ftexp_ref, ftexp_ptcl
-        type(ftexp_shsrch)  :: srch
-        real(dp)            :: vec(2), cost, cost_best, f, fp, fm, grad(2), grad_fd(2), gp(2)
-        real(dp)            :: corr_min, fdf_diff_max, grad_mag_avg, fd_err_max
-        integer             :: itst, x, y, xsh, ysh, xbest, ybest, nwrong, d
+        type(image)        :: img, img_shifted
+        type(ft_expanded)  :: ftexp_ref, ftexp_ptcl
+        type(ftexp_shsrch) :: srch
+        real(dp)           :: vec(2), cost, cost_best, f, fp, fm, grad(2), grad_fd(2), gp(2)
+        real(dp)           :: corr_min, fdf_diff_max, grad_mag_avg, fd_err_max
+        integer            :: itst, x, y, xsh, ysh, xbest, ybest, nwrong, d
         write(*,'(A)') 'test_correlator'
         call img%new(LDIM, SMPD)
         call draw_square(img, SQRAD)
@@ -415,12 +415,12 @@ contains
         integer,  parameter :: LDIM(3) = [128,128,1], SQRAD = 32
         real,     parameter :: SMPD    = 1.77, TRS = 10., HP = 100., LP = 8.
         real(dp), parameter :: FD_STEP = 1.d-3
-        type(image)         :: img, img_shifted
-        type(ft_expanded)   :: ftexp_ref, ftexp_ptcl
-        type(ftexp_shsrch)  :: srch
-        real(dp)            :: vec(2), f, grad(2), gp(2), gm(2), curv(2,2), hfd(2,2), rel_err
-        real                :: cxy(3)
-        integer             :: d
+        type(image)        :: img, img_shifted
+        type(ft_expanded)  :: ftexp_ref, ftexp_ptcl
+        type(ftexp_shsrch) :: srch
+        real(dp)           :: vec(2), f, grad(2), gp(2), gm(2), curv(2,2), hfd(2,2), rel_err
+        real               :: cxy(3)
+        integer            :: d
         write(*,'(A)') 'test_curvature_oracle'
         call img%new(LDIM, SMPD)
         call draw_square(img, SQRAD)
@@ -461,8 +461,8 @@ contains
     subroutine test_optimiser( solver )
         use simple_stat, only: median
         character(len=*), intent(in) :: solver
-        integer, parameter :: NTST = NTST_OPT
-        real,    parameter :: TRS  = 5., LP = 6., HP = 100.
+        integer,          parameter  :: NTST = NTST_OPT
+        real,             parameter  :: TRS  = 5., LP = 6., HP = 100.
         type(image)        :: img_ref, img_ptcl
         type(ft_expanded)  :: ftexp_ref, ftexp_ptcl
         type(ftexp_shsrch) :: srch

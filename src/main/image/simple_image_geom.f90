@@ -56,10 +56,10 @@ contains
 
     !>  \brief window extracts a particle image from a box as defined by EMAN 1.9
     module subroutine window( self_in, coord, box, self_out, noutside )
-        class(image),      intent(in)              :: self_in
-        integer,           intent(in)              :: coord(2), box
-        class(image),      intent(inout)           :: self_out
-        integer,           optional, intent(inout) :: noutside
+        class(image), intent(in)              :: self_in
+        integer,      intent(in)              :: coord(2), box
+        class(image), intent(inout)           :: self_out
+        integer,      optional, intent(inout) :: noutside
         integer :: i,j, fromc(2), toc(2), xoshoot, yoshoot, xushoot, yushoot, xboxrange(2), yboxrange(2)
         if( self_in%ldim(3) > 1 ) THROW_HARD('only 4 2D images; window')
         if( self_in%is_ft() )     THROW_HARD('only 4 real images; window')
@@ -138,8 +138,8 @@ contains
         integer,      intent(in)    :: coord(:), box
         class(image), intent(inout) :: self_out
         logical,      intent(out)   :: outside
-        logical                     :: isvol
-        integer, allocatable        :: fromc(:), toc(:)
+        logical :: isvol
+        integer, allocatable :: fromc(:), toc(:)
         isvol         = self_in%is_3d()
         if( isvol )then
             allocate(fromc(3), toc(3))
@@ -174,7 +174,7 @@ contains
         class(image), intent(in)           :: imgwin
         integer,      intent(in)           :: coord(2)
         integer,      optional, intent(in) :: offset !if offset is present it doesn't sum windows, but take just the inner part
-        integer ::  fromc(2), toc(2), ld(3), box
+        integer :: fromc(2), toc(2), ld(3), box
         ld    = imgwin%get_ldim()
         box   = ld(1)
         fromc = coord + 1         ! compensate for the c-range that starts at 0
@@ -201,8 +201,8 @@ contains
     module function win2arr( self, i, j, k, winsz ) result( pixels )
         class(image), intent(inout) :: self
         integer,      intent(in)    :: i, j, k, winsz
-        real, allocatable :: pixels(:)
-        integer           :: s, ss, t, tt, u, uu, cnt, npix
+        real,         allocatable   :: pixels(:)
+        integer :: s, ss, t, tt, u, uu, cnt, npix
         if( self%is_ft() ) THROW_HARD('only 4 real images; win2arr')
         if( self%is_3d() )then
             npix = (2*winsz+1)**3
@@ -378,9 +378,9 @@ contains
     end subroutine gauimg_offset
 
     module subroutine gauimg2D( self, xsigma, ysigma, cutoff )
-        class(image),   intent(inout)        :: self
-        real,           intent(in)           :: xsigma, ysigma
-        real,           optional, intent(in) :: cutoff
+        class(image), intent(inout)        :: self
+        real,         intent(in)           :: xsigma, ysigma
+        real,         optional, intent(in) :: cutoff
         real    :: xx, x, y, cutoffsq_here, center(2)
         integer :: i, j
         cutoffsq_here = huge(cutoffsq_here)
@@ -401,9 +401,9 @@ contains
     end subroutine gauimg2D
 
     module subroutine gauimg3D( self, xsigma, ysigma, zsigma, cutoff )
-        class(image),   intent(inout)        :: self
-        real,           intent(in)           :: xsigma, ysigma, zsigma
-        real,           optional, intent(in) :: cutoff
+        class(image), intent(inout)        :: self
+        real,         intent(in)           :: xsigma, ysigma, zsigma
+        real,         optional, intent(in) :: cutoff
         real    :: xx, x, yy, y, z, cutoffsq_here, center(3)
         integer :: i, j, k
         if(self%ldim(3) == 1) then
@@ -434,14 +434,14 @@ contains
     ! pad/clip/crop
 
     module subroutine pad( self_in, self_out, backgr, antialiasing )
-        class(image),      intent(inout)        :: self_in, self_out
-        real,              optional, intent(in) :: backgr
-        logical,           optional, intent(in) :: antialiasing
-        real, allocatable :: antialw(:)
-        real              :: w, ratio
-        integer           :: starts(3), stops(3), lims(3,2)
-        integer           :: h, k, l, phys_in(3), phys_out(3)
-        logical           :: l_antialiasing
+        class(image), intent(inout)        :: self_in, self_out
+        real,         optional, intent(in) :: backgr
+        logical,      optional, intent(in) :: antialiasing
+        real,         allocatable          :: antialw(:)
+        real    :: w, ratio
+        integer :: starts(3), stops(3), lims(3,2)
+        integer :: h, k, l, phys_in(3), phys_out(3)
+        logical :: l_antialiasing
         if( self_in.eqdims.self_out )then
             call self_out%copy(self_in)
             return
@@ -504,10 +504,10 @@ contains
     end subroutine pad
 
     module subroutine pad_inplace( self, ldim, backgr, antialiasing )
-        class(image),      intent(inout)        :: self
-        integer,           intent(in)           :: ldim(3)
-        real,              optional, intent(in) :: backgr
-        logical,           optional, intent(in) :: antialiasing
+        class(image), intent(inout)        :: self
+        integer,      intent(in)           :: ldim(3)
+        real,         optional, intent(in) :: backgr
+        logical,      optional, intent(in) :: antialiasing
         type(image) :: tmp
         call tmp%new(ldim, self%smpd, wthreads=self%wthreads)
         call self%pad(tmp, backgr=backgr, antialiasing=antialiasing)
@@ -602,9 +602,9 @@ contains
     ! DO NOT PARALLELISE
     module subroutine clip( self_in, self_out )
         class(image), intent(inout) :: self_in, self_out
-        real                        :: ratio
-        integer                     :: starts(3), stops(3), lims(3,2)
-        integer                     :: phys_out(3), phys_in(3), h,k,l,kpi,kpo,hp
+        real    :: ratio
+        integer :: starts(3), stops(3), lims(3,2)
+        integer :: phys_out(3), phys_in(3), h,k,l,kpi,kpo,hp
         if( self_out%ldim(1) <= self_in%ldim(1) .and. self_out%ldim(2) <= self_in%ldim(2)&
         .and. self_out%ldim(3) <= self_in%ldim(3) )then
             if( self_in%ft )then
@@ -659,10 +659,10 @@ contains
     end subroutine clip_inplace
 
     module subroutine read_and_crop( self, volfname, smpd, box_crop, smpd_crop )
-        class(image),   intent(inout) :: self
-        class(string),  intent(in)    :: volfname
-        integer,        intent(in)    :: box_crop
-        real,           intent(in)    :: smpd, smpd_crop
+        class(image),  intent(inout) :: self
+        class(string), intent(in)    :: volfname
+        integer,       intent(in)    :: box_crop
+        real,          intent(in)    :: smpd, smpd_crop
         integer :: ldim(3), ifoo, box
         call find_ldim_nptcls(volfname, ldim, ifoo)
         ! HE, I would not trust the smpd from the header
@@ -724,9 +724,9 @@ contains
     end subroutine flip
 
     module subroutine mirror( self, md, fourier )
-        class(image),      intent(inout)        :: self
-        character(len=*),  intent(in)           :: md
-        logical,           optional, intent(in) :: fourier
+        class(image),     intent(inout)        :: self
+        character(len=*), intent(in)           :: md
+        logical,          optional, intent(in) :: fourier
         integer :: i, j
         logical :: didft, l_fourier
         didft = .false.
@@ -773,9 +773,9 @@ contains
     end subroutine mirror
 
     module function calc_shiftcen( self, lp, msk, hp ) result( xyz )
-        class(image),   intent(inout)        :: self
-        real,           intent(in)           :: lp
-        real,           optional, intent(in) :: msk, hp
+        class(image), intent(inout)        :: self
+        real,         intent(in)           :: lp
+        real,         optional, intent(in) :: msk, hp
         type(image) :: tmp
         real        :: xyz(3), rmsk
         if( present(msk) )then
@@ -803,10 +803,10 @@ contains
     end function calc_shiftcen
 
     module function calc_shiftcen_serial( self, lp, msk, hp ) result( xyz )
-        class(image),   intent(inout)        :: self
-        real,           intent(in)           :: lp
-        real,           intent(in)           :: msk
-        real,           optional, intent(in) :: hp
+        class(image), intent(inout)        :: self
+        real,         intent(in)           :: lp
+        real,         intent(in)           :: msk
+        real,         optional, intent(in) :: hp
         real    :: xyz(3)
         integer :: ithr
         ! get thread index
@@ -832,10 +832,10 @@ contains
     end function calc_shiftcen_serial
 
     module subroutine roavg( self, angstep, avg, ang_stop )
-        class(image),      intent(inout)        :: self
-        integer,           intent(in)           :: angstep
-        class(image),      intent(inout)        :: avg
-        integer,           optional, intent(in) :: ang_stop
+        class(image), intent(inout)        :: self
+        integer,      intent(in)           :: angstep
+        class(image), intent(inout)        :: avg
+        integer,      optional, intent(in) :: ang_stop
         real(dp) :: avgs_rmat(nthr_glob,self%ldim(1),self%ldim(2),1)
         real     :: rotated(nthr_glob,self%ldim(1),self%ldim(2),1)
         integer  :: irot, ithr, aang_stop
@@ -861,9 +861,9 @@ contains
 
     !> \brief rtsq  rotation of image by quadratic interpolation (from spider)
     module subroutine rtsq( self_in, ang, shxi, shyi, self_out )
-        class(image),           intent(inout)           :: self_in
-        real,                   intent(in)              :: ang,shxi,shyi
-        class(image),           optional, intent(inout) :: self_out
+        class(image), intent(inout)           :: self_in
+        real,         intent(in)              :: ang,shxi,shyi
+        class(image), optional, intent(inout) :: self_out
         real    :: shx,shy,ry1,rx1,ry2,rx2,cod,sid,xi,fixcenmshx,fiycenmshy
         real    :: rye2,rye1,rxe2,rxe1,yi,ycod,ysid,yold,xold
         integer :: iycen,ixcen,ix,iy
@@ -1118,9 +1118,9 @@ contains
     module subroutine shift2Dserial_inplace( self, shvec  )
         class(image), intent(inout) :: self
         real,         intent(in)    :: shvec(2)
-        real(dp),allocatable :: hcos(:), hsin(:)
-        real(dp)             :: sh(2), arg, ck, sk
-        integer              :: h,k, hphys,kphys, lims(3,2)
+        real(dp),     allocatable   :: hcos(:), hsin(:)
+        real(dp) :: sh(2), arg, ck, sk
+        integer  :: h,k, hphys,kphys, lims(3,2)
         lims = self%fit%loop_lims(2)
         sh   = real(shvec * self%shconst(1:2),dp)
         allocate(hcos(lims(1,1):lims(1,2)),hsin(lims(1,1):lims(1,2)))
@@ -1176,9 +1176,9 @@ contains
     module subroutine shift2Dserial_into( self, shvec, self_out )
         class(image), intent(inout) :: self, self_out
         real,         intent(in)    :: shvec(2)
-        real(dp),allocatable :: hcos(:), hsin(:)
-        real(dp)             :: sh(2), arg, ck, sk
-        integer              :: h,k, hphys,kphys, lims(3,2)
+        real(dp),     allocatable   :: hcos(:), hsin(:)
+        real(dp) :: sh(2), arg, ck, sk
+        integer  :: h,k, hphys,kphys, lims(3,2)
         lims = self%fit%loop_lims(2)
         sh   = real(shvec * self%shconst(1:2),dp)
         allocate(hcos(lims(1,1):lims(1,2)),hsin(lims(1,1):lims(1,2)))
@@ -1201,11 +1201,11 @@ contains
     end subroutine shift2Dserial_into
 
     module subroutine masscen( self, xyz, mask_in )
-        class(image),      intent(inout)        :: self
-        real,              intent(out)          :: xyz(3)
-        logical,           optional, intent(in) :: mask_in(:,:,:)
-        real                 :: spix, ci, cj, ck
-        integer              :: i, j, k
+        class(image), intent(inout)        :: self
+        real,         intent(out)          :: xyz(3)
+        logical,      optional, intent(in) :: mask_in(:,:,:)
+        real    :: spix, ci, cj, ck
+        integer :: i, j, k
         logical, allocatable :: mask_here(:,:,:)
         allocate(mask_here(self%ldim(1),self%ldim(2),self%ldim(3)), source=.true.)
         if (present(mask_in)) then 
@@ -1242,13 +1242,13 @@ contains
     !   (bilinear interpolation) and sums them into self (micrograph)
     module subroutine warp_frames_and_sum( self, interp_fixed_frame, fixed_frame, fromtof,&
                                             &frames, weights, poly_coeffs_dim, poly_coeffs )
-        class(image),  intent(inout) :: self
-        integer,       intent(in)    :: interp_fixed_frame, fixed_frame
-        integer,       intent(in)    :: fromtof(2)
-        type(image),   intent(in)    :: frames(fromtof(1):fromtof(2))
-        real,          intent(in)    :: weights(fromtof(1):fromtof(2))
-        integer,       intent(in)    :: poly_coeffs_dim
-        real(dp),      intent(in)    :: poly_coeffs(poly_coeffs_dim,2)
+        class(image), intent(inout) :: self
+        integer,      intent(in)    :: interp_fixed_frame, fixed_frame
+        integer,      intent(in)    :: fromtof(2)
+        type(image),  intent(in)    :: frames(fromtof(1):fromtof(2))
+        real,         intent(in)    :: weights(fromtof(1):fromtof(2))
+        integer,      intent(in)    :: poly_coeffs_dim
+        real(dp),     intent(in)    :: poly_coeffs(poly_coeffs_dim,2)
         real(dp) :: dtvec(3), t, ti, dt, dt2, dt3
         real(dp) :: A1_c0, A1_c1, A1_c2, A2_c0, A2_c1, A2_c2
         real(dp) :: B1x, B1x2, B1xy, B2x, B2x2, B2xy

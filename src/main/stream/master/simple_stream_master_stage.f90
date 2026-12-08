@@ -215,8 +215,8 @@ contains
     end function is_new_update
 
     function get_label( self ) result( label )
-        class(stream_master_stage), intent(in) :: self
-        character(len=:), allocatable :: label
+        class(stream_master_stage), intent(in)  :: self
+        character(len=:),           allocatable :: label
         label = stage_label(self%id)
     end function get_label
 

@@ -43,14 +43,14 @@ contains
         use simple_class_frcs, only: class_frcs
         class(commander_print_fsc), intent(inout) :: self
         class(cmdline),             intent(inout) :: cline
-        real,  allocatable :: res(:), fsc(:)
-        type(parameters)   :: params
-        type(image)        :: img
-        type(class_frcs)   :: frcs
-        type(string)       :: tmpl_fname
-        integer            :: k,n
-        real               :: res0143, res05
-        logical            :: l_fsc, l_frcs
+        real,                       allocatable   :: res(:), fsc(:)
+        type(parameters) :: params
+        type(image)      :: img
+        type(class_frcs) :: frcs
+        type(string)     :: tmpl_fname
+        integer          :: k,n
+        real             :: res0143, res05
+        logical          :: l_fsc, l_frcs
         call params%new(cline)
         l_fsc  = cline%defined('fsc')
         l_frcs = cline%defined('frcs')
@@ -98,9 +98,9 @@ contains
     subroutine exec_print_dose_weights( self, cline )
         class(commander_print_dose_weights), intent(inout) :: self
         class(cmdline),                      intent(inout) :: cline
-        type(parameters)  :: params
+        type(parameters) :: params
         real, allocatable :: weights(:,:), res(:)
-        integer           :: iframe, k, filtsz
+        integer :: iframe, k, filtsz
         call params%new(cline)
         call calc_dose_weights(params%nframes, params%box, params%smpd, params%kV, params%total_dose, weights)
         filtsz = size(weights, dim=2)
@@ -121,11 +121,11 @@ contains
     subroutine exec_kstest( self, cline )
         class(commander_kstest), intent(inout) :: self
         class(cmdline),          intent(inout) :: cline
-        type(parameters)   :: params
-        integer            :: ndat1, ndat2
-        real               :: ksstat, prob, ave1, sdev1, var, ave2, sdev2
-        real, allocatable  :: dat1(:), dat2(:)
-        logical            :: err
+        type(parameters) :: params
+        integer          :: ndat1, ndat2
+        real             :: ksstat, prob, ave1, sdev1, var, ave2, sdev2
+        real, allocatable :: dat1(:), dat2(:)
+        logical :: err
         call params%new(cline)
         call read_nrs_dat(params%infile,  dat1, ndat1)
         call read_nrs_dat(params%infile2, dat2, ndat2)
@@ -147,11 +147,11 @@ contains
     subroutine exec_pearsn( self, cline )
         class(commander_pearsn), intent(inout) :: self
         class(cmdline),          intent(inout) :: cline
-        type(parameters)   :: params
-        integer            :: ndat1, ndat2
-        real               :: corr, ave1, sdev1, var, ave2, sdev2
-        real, allocatable  :: dat1(:), dat2(:)
-        logical            :: err
+        type(parameters) :: params
+        integer          :: ndat1, ndat2
+        real             :: corr, ave1, sdev1, var, ave2, sdev2
+        real, allocatable :: dat1(:), dat2(:)
+        logical :: err
         call params%new(cline)
         call read_nrs_dat(params%infile,  dat1, ndat1)
         call read_nrs_dat(params%infile2, dat2, ndat2)
@@ -170,8 +170,8 @@ contains
     end subroutine exec_pearsn
 
     subroutine exec_mkdir( self, cline )
-        class(commander_mkdir),  intent(inout) :: self
-        class(cmdline),          intent(inout) :: cline
+        class(commander_mkdir), intent(inout) :: self
+        class(cmdline),         intent(inout) :: cline
         type(parameters) :: params
         call cline%set('mkdir', 'yes')
         call params%new(cline)
@@ -180,12 +180,12 @@ contains
     ! utility routines
 
     subroutine read_nrs_dat( filename, arr, ndat )
-        class(string),     intent(in)               :: filename
-        real,              allocatable, intent(out) :: arr(:)
-        integer,           intent(out)              :: ndat
-        integer            :: ndatlines, nrecs, i, j, cnt
-        real, allocatable  :: line(:)
-        type(nrtxtfile)    :: nrsfile
+        class(string), intent(in)               :: filename
+        real,          allocatable, intent(out) :: arr(:)
+        integer,       intent(out)              :: ndat
+        integer :: ndatlines, nrecs, i, j, cnt
+        real, allocatable :: line(:)
+        type(nrtxtfile) :: nrsfile
         call nrsfile%new(filename, 1)
         ndatlines = nrsfile%get_ndatalines()
         nrecs     = nrsfile%get_nrecs_per_line()

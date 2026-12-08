@@ -36,7 +36,7 @@ contains
 
     subroutine new( self, dims, box )
         class(manual_picker), intent(inout) :: self
-        integer, intent(in) :: dims(2), box
+        integer,              intent(in)    :: dims(2), box
         call self%kill
         if( box < 1 .or. any(dims < box) ) THROW_HARD('picking box must fit inside both image dimensions')
         self%dims = dims
@@ -72,8 +72,8 @@ contains
 
     subroutine set_box( self, box )
         class(manual_picker), intent(inout) :: self
-        integer, intent(in) :: box
-        integer :: i
+        integer,              intent(in)    :: box
+        integer  :: i
         real(dp) :: half
         self%box = max(1, min(minval(self%dims), box))
         half = real(self%box,dp)/2._dp
@@ -83,15 +83,15 @@ contains
     end subroutine set_box
 
     function get_centres( self ) result( xy )
-        class(manual_picker), intent(in) :: self
-        real(dp), allocatable :: xy(:,:)
+        class(manual_picker), intent(in)  :: self
+        real(dp),             allocatable :: xy(:,:)
         xy = self%centres
     end function get_centres
 
     ! topmost box wins; a click on empty image adds one in insertion order
     subroutine click( self, xy )
         class(manual_picker), intent(inout) :: self
-        real(dp), intent(in) :: xy(2)
+        real(dp),             intent(in)    :: xy(2)
         integer :: i, n
         real(dp), allocatable :: grown(:,:)
         if( .not. all(ieee_is_finite(xy)) ) return
@@ -113,7 +113,7 @@ contains
 
     subroutine move_selected( self, xy )
         class(manual_picker), intent(inout) :: self
-        real(dp), intent(in) :: xy(2)
+        real(dp),             intent(in)    :: xy(2)
         real(dp) :: half
         if( self%selected == 0 ) return
         if( .not. all(ieee_is_finite(xy)) ) return
@@ -134,20 +134,20 @@ contains
 
     subroutine fit( self, width, height )
         class(manual_picker), intent(inout) :: self
-        integer, intent(in) :: width, height
+        integer,              intent(in)    :: width, height
         self%scale = min(real(max(1,width),dp)/self%dims(1), real(max(1,height),dp)/self%dims(2))
         self%origin = (real([width,height],dp)-self%scale*real(self%dims,dp))/2._dp
     end subroutine fit
 
     subroutine pan( self, delta )
         class(manual_picker), intent(inout) :: self
-        real(dp), intent(in) :: delta(2)
+        real(dp),             intent(in)    :: delta(2)
         self%origin = self%origin + delta
     end subroutine pan
 
     subroutine zoom( self, screen, factor )
         class(manual_picker), intent(inout) :: self
-        real(dp), intent(in) :: screen(2), factor
+        real(dp),             intent(in)    :: screen(2), factor
         real(dp) :: ratio, next_scale
         if( .not. ieee_is_finite(factor) ) return
         if( factor <= 0._dp ) return
@@ -159,14 +159,14 @@ contains
 
     function image_to_screen( self, xy ) result( screen )
         class(manual_picker), intent(in) :: self
-        real(dp), intent(in) :: xy(2)
+        real(dp),             intent(in) :: xy(2)
         real(dp) :: screen(2)
         screen = self%origin + self%scale*[xy(1), real(self%dims(2),dp)-xy(2)]
     end function image_to_screen
 
     function screen_to_image( self, screen ) result( xy )
         class(manual_picker), intent(in) :: self
-        real(dp), intent(in) :: screen(2)
+        real(dp),             intent(in) :: screen(2)
         real(dp) :: xy(2)
         xy = (screen-self%origin)/self%scale
         xy(2) = real(self%dims(2),dp)-xy(2)
@@ -174,10 +174,10 @@ contains
 
     ! status is returned to the window so a failed save never closes it
     subroutine save( self, filename, status, message )
-        class(manual_picker), intent(in) :: self
-        character(len=*), intent(in) :: filename
-        integer, intent(out) :: status
-        character(len=*), intent(out) :: message
+        class(manual_picker), intent(in)  :: self
+        character(len=*),     intent(in)  :: filename
+        integer,              intent(out) :: status
+        character(len=*),     intent(out) :: message
         integer :: unit, i, corner(2), close_status
         message = ''
         open(newunit=unit, file=filename, status='replace', action='write', iostat=status, iomsg=message)

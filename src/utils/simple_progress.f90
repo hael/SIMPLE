@@ -18,7 +18,7 @@ contains
     
     subroutine progressfile_init_parts(nparts)
         integer, intent(in) :: nparts
-        integer             :: ipart
+        integer :: ipart
         do ipart = 1, nparts
             call progressfile_init_part(ipart)
         enddo
@@ -26,8 +26,8 @@ contains
     
     subroutine progressfile_init_part(part)
         integer, intent(in) :: part
-        integer             :: progress_fhandle, ok
-        type(string)        :: fname
+        integer      :: progress_fhandle, ok
+        type(string) :: fname
         fname = '.progress_' // trim(adjustl(int2str(part)))
         if( file_exists(fname) ) call del_file(fname)
         call fopen(progress_fhandle,file=fname, status='new', iostat=ok)
@@ -38,8 +38,8 @@ contains
     
     subroutine progressfile_update(progress)
         real, intent(in) :: progress
-        integer          :: progress_fhandle, ok
-        type(string)     :: fname
+        integer      :: progress_fhandle, ok
+        type(string) :: fname
         fname = '.progress'
         if( file_exists(fname) ) call del_file(fname)
         call fopen(progress_fhandle,file=fname, status='new', iostat=ok)
@@ -57,8 +57,8 @@ contains
     subroutine progressfile_update_part(part, progress)
         real,    intent(in) :: progress
         integer, intent(in) :: part
-        integer             :: progress_fhandle, ok
-        type(string)        :: fname
+        integer      :: progress_fhandle, ok
+        type(string) :: fname
         fname = '.progress_' // trim(adjustl(int2str(part)))
         if( file_exists(fname) ) call del_file(fname)
         call fopen(progress_fhandle,file=fname, status='new', iostat=ok)
@@ -75,8 +75,8 @@ contains
     
     subroutine progressfile_complete_parts(nparts)
         integer, intent(in) :: nparts
-        integer             :: ipart
-        type(string)        :: fname
+        integer      :: ipart
+        type(string) :: fname
         fname = '.progress_' // trim(adjustl(int2str(ipart)))
         do ipart = 1, nparts
             if( file_exists(fname) ) call del_file(fname)
@@ -94,7 +94,7 @@ contains
 
     function progress_estimate_2D(iter, overlap, overlap_lim, fracsrch, fracsrch_lim, distinpl, distinpl_lim ) result(progress)
         real, intent(in) :: iter, overlap, overlap_lim, fracsrch, fracsrch_lim, distinpl, distinpl_lim
-        real             :: overlap_sc, fracsrch_sc, overlap_contrib, fracsrch_contrib, progress
+        real :: overlap_sc, fracsrch_sc, overlap_contrib, fracsrch_contrib, progress
         overlap_contrib = 0.25
         fracsrch_contrib = 0.75
         progress = 0.0
@@ -134,12 +134,12 @@ contains
     end function progress_estimate_2D
     
     subroutine lastfoundfile_update()
-        integer              :: lastfound_fhandle, ok
-        type(string)         :: fname
-        character(8)         :: date
-        character(10)        :: time
-        character(5)         :: zone
-        integer,dimension(8) :: values
+        integer       :: lastfound_fhandle, ok
+        type(string)  :: fname
+        character(8)  :: date
+        character(10) :: time
+        character(5)  :: zone
+        integer, dimension(8) :: values
         ! using keyword arguments
         call date_and_time(date,time,zone,values)
         call date_and_time(DATE=date,ZONE=zone)

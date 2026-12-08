@@ -56,9 +56,9 @@ end type motion_align_nano
 contains
 
     subroutine new( self, params, frames_ptr )
-        class(motion_align_nano),         intent(inout)                   :: self
-        class(parameters),                intent(in)                      :: params
-        type(image),                      allocatable, target, intent(in) :: frames_ptr(:)
+        class(motion_align_nano), intent(inout)                   :: self
+        class(parameters),        intent(in)                      :: params
+        type(image),              allocatable, target, intent(in) :: frames_ptr(:)
         call self%kill
         self%trs            = params%trs
         self%maxits_dcorr   = MAXITS_DCORR
@@ -196,9 +196,9 @@ contains
     subroutine calc_shifts( self, iframe )
         class(motion_align_nano), intent(inout) :: self
         integer,                  intent(in)    :: iframe
-        real,    pointer :: pcorrs(:,:,:)
-        real             :: dshift(2),alpha,beta,gamma,weight
-        integer          :: pos(2),center(2),trs
+        real,                     pointer       :: pcorrs(:,:,:)
+        real    :: dshift(2),alpha,beta,gamma,weight
+        integer :: pos(2),center(2),trs
         weight = self%frameweights(iframe)
         trs    = max(1, min(floor(self%trs),minval(self%ldim(1:2)/2)))
         ! correlations
@@ -226,8 +226,8 @@ contains
     ! Getters/setters
 
     subroutine set_reslims( self, hp, lp )
-        class(motion_align_nano),   intent(inout) :: self
-        real,                       intent(in)    :: hp, lp
+        class(motion_align_nano), intent(inout) :: self
+        real,                     intent(in)    :: hp, lp
         if (.not. self%existence) then
             THROW_HARD('not instantiated; simple_motion_align_nano: set_reslims')
         end if
@@ -253,8 +253,8 @@ contains
     end subroutine get_reference
 
     subroutine get_opt_shifts( self, opt_shifts )
-        class(motion_align_nano), intent(inout)                     :: self
-        real,                     allocatable,          intent(out) :: opt_shifts(:,:)
+        class(motion_align_nano), intent(inout)            :: self
+        real,                     allocatable, intent(out) :: opt_shifts(:,:)
         allocate( opt_shifts(self%nframes, 2), source=self%opt_shifts )
     end subroutine get_opt_shifts
 
@@ -265,8 +265,8 @@ contains
     !end subroutine set_maxits
 
     subroutine set_bfactor( self, bfac )
-        class(motion_align_nano),   intent(inout) :: self
-        real,                       intent(in)    :: bfac
+        class(motion_align_nano), intent(inout) :: self
+        real,                     intent(in)    :: bfac
         self%l_bfac = bfac > 1.e-6
         if( self%l_bfac ) self%bfactor = bfac
     end subroutine set_bfactor

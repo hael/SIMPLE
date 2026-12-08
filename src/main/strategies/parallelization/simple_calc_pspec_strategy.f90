@@ -96,7 +96,7 @@ contains
     ! --------------------------------------------------------------------
 
     function create_calc_pspec_strategy(cline) result(strategy)
-        class(cmdline), intent(in) :: cline
+        class(cmdline),             intent(in)  :: cline
         class(calc_pspec_strategy), allocatable :: strategy
         if( cline%defined('nparts') .and. (.not. cline%defined('part')) )then
             allocate(calc_pspec_partitioned_strategy :: strategy)
@@ -145,8 +145,8 @@ contains
         type(builder),                    intent(inout) :: build
         class(cmdline),                   intent(inout) :: cline
         type(commander_calc_pspec_assemble) :: xcalc_pspec_assemble
-        integer, allocatable                :: sel_pinds(:)
-        real                                :: sig2_mul(2)
+        integer, allocatable :: sel_pinds(:)
+        real :: sig2_mul(2)
         ! Sigma2 is bootstrapped once from a capped, random global even/odd sample:
         ! one seed spectrum per half, written to every active particle record of
         ! the half; the matchers' residual updates replace them later.
@@ -221,9 +221,9 @@ contains
         type(builder),                          intent(inout) :: build
         class(cmdline),                         intent(inout) :: cline
         type(commander_calc_pspec_assemble) :: xcalc_pspec_assemble
-        integer, allocatable                :: sel_pinds(:), part_ids(:)
-        real                                :: sig2_mul(2)
-        integer                             :: ipart
+        integer, allocatable :: sel_pinds(:), part_ids(:)
+        real    :: sig2_mul(2)
+        integer :: ipart
         call read_sigma2_bootstrap_selection(params, build, sel_pinds, sig2_mul)
         part_ids = [(ipart, ipart=1,params%nparts)]
         call compute_pspec_partitions(params, build, part_ids, self%parts, sel_pinds, sig2_mul)
@@ -268,17 +268,17 @@ contains
         integer,          intent(in)    :: part_ranges(:,:)
         integer,          intent(in)    :: sel_pinds(:)
         real,             intent(in)    :: sig2_mul(2)
-        type(image)              :: sum_img
-        type(ptcl_read_session)  :: reads
+        type(image)             :: sum_img
+        type(ptcl_read_session) :: reads
         complex(dp), allocatable :: cmat_thr_sum(:,:,:,:)
         complex,     allocatable :: cmat_part_sum(:,:,:,:), cmat_dims(:,:,:)
         integer,     allocatable :: work_pinds(:), work_slot(:), slot_from(:), slot_to(:), nsum_slot(:)
         real,        allocatable :: sigma2_sel(:,:), sigma2_batch(:,:)
         real(dp),    allocatable :: half_sums(:,:)
-        integer                  :: batchlims(2)
-        integer                  :: i, nyq, nselected, n_work, batchsz_max, nbatch
-        integer                  :: islot, nslots, ipart, fromp, top, run_lo, run_hi, eo
-        integer                  :: ninvalid_sigma2, nthr_team
+        integer :: batchlims(2)
+        integer :: i, nyq, nselected, n_work, batchsz_max, nbatch
+        integer :: islot, nslots, ipart, fromp, top, run_lo, run_hi, eo
+        integer :: ninvalid_sigma2, nthr_team
         nslots          = size(part_ids)
         nselected       = size(sel_pinds)
         ninvalid_sigma2 = 0
@@ -460,9 +460,9 @@ contains
     subroutine write_sigma2_bootstrap_selection(params, build)
         type(parameters), intent(in)    :: params
         type(builder),    intent(inout) :: build
-        integer, allocatable :: candidates(:,:), pinds(:)
-        integer              :: nactive(2), nsample(2), nfilled(2), nselected, iptcl, eo, i, ios, fd, offset
-        logical              :: is_open
+        integer,          allocatable   :: candidates(:,:), pinds(:)
+        integer :: nactive(2), nsample(2), nfilled(2), nselected, iptcl, eo, i, ios, fd, offset
+        logical :: is_open
         nactive = 0
         do iptcl = 1,params%nptcls
             if( build%spproj_field%get_state(iptcl) <= 0 ) cycle

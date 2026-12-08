@@ -32,9 +32,9 @@ contains
         real,                  optional, intent(in) :: lp_init
         logical,               optional, intent(in) :: l_all_rows
         logical,               optional, intent(in) :: l_poseless
-        integer, parameter         :: NSAMPLE_POSE_INIT_CAP  = 100000
-        integer, parameter         :: NSPACE_POSE_INIT       = 2500
-        real,    parameter         :: LP_POSE_INIT           = 15.0
+        integer,               parameter            :: NSAMPLE_POSE_INIT_CAP = 100000
+        integer,               parameter            :: NSPACE_POSE_INIT      = 2500
+        real,                  parameter            :: LP_POSE_INIT          = 15.0
         type(commander_calc_pspec) :: xcalc_pspec
         type(cmdline)              :: cline_sigma_bootstrap, cline_pose_init, cline_checkpoint
         type(lp_crop_inf)          :: lpinfo_pose_init(1)
@@ -166,9 +166,9 @@ contains
         type(string), intent(in) :: projfile
         integer,      intent(in) :: nstates, nsample_expected
         logical,      intent(in) :: l_all
-        type(sp_project)     :: pose_proj
+        type(sp_project) :: pose_proj
         integer, allocatable :: states(:), updatecnts(:)
-        integer              :: state, nupdated, state_pop, nexpected
+        integer :: state, nupdated, state_pop, nexpected
         call pose_proj%read_segment('ptcl3D', projfile)
         if( .not. pose_proj%os_ptcl3D%isthere('updatecnt') )then
             call pose_proj%kill

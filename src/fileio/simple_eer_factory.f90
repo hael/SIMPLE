@@ -76,7 +76,7 @@ contains
     subroutine new( self, fname, smpd, upsampling)
         class(eer_decoder), intent(inout) :: self
         class(string),      intent(in)    :: fname
-        real,               intent(in)    :: smpd       ! always refers to physical pixel size
+        real,               intent(in)    :: smpd ! always refers to physical pixel size
         integer,            intent(in)    :: upsampling
         integer :: compression
         call self%kill
@@ -117,10 +117,10 @@ contains
     !>  Parse & store raw bytes
     subroutine read( self )
         class(eer_decoder), intent(inout) :: self
-        type(c_ptr)               :: stripbuffer_ptr
-        integer(kind=1),  pointer :: byte_array8(:)
-        integer(kind=8)           :: pos, stripsz8
-        integer                   :: iframe, iostat, nstrips, istrip, stripsz, nbytes
+        type(c_ptr) :: stripbuffer_ptr
+        integer(kind=1), pointer :: byte_array8(:)
+        integer(kind=8) :: pos, stripsz8
+        integer         :: iframe, iostat, nstrips, istrip, stripsz, nbytes
         stripbuffer_ptr = TIFFAllocateStripBuffer(self%fhandle)
         call TIFFMuteWarnings
         allocate(self%raw_bytes(0:self%filesz-1), source=int(0,kind=1))
@@ -172,10 +172,10 @@ contains
     end subroutine set_dims
 
     subroutine decode( self, imgs, fraction, frames_range )
-        class(eer_decoder), intent(in)            :: self
-        class(image),       intent(inout)         :: imgs(:)
-        integer,            intent(in)            :: fraction
-        integer,            optional,  intent(in) :: frames_range(2)
+        class(eer_decoder), intent(in)           :: self
+        class(image),       intent(inout)        :: imgs(:)
+        integer,            intent(in)           :: fraction
+        integer,            optional, intent(in) :: frames_range(2)
         integer :: i,nimgs, from, to
         if( .not.self%l_exists ) THROW_HARD('EER decoder object has not been instantiated! decode')
         nimgs  = size(imgs)
@@ -256,9 +256,9 @@ contains
     end subroutine decode_frames
 
     subroutine decode_frame_7bit_4k( raw_bytes, frame_start, imat )
-        integer(kind=1),    intent(in)    :: raw_bytes(0:)
-        integer(kind=8),    intent(in)    :: frame_start
-        integer(kind=2),    intent(inout) :: imat(:,:,:)
+        integer(kind=1), intent(in)    :: raw_bytes(0:)
+        integer(kind=8), intent(in)    :: frame_start
+        integer(kind=2), intent(inout) :: imat(:,:,:)
         integer(kind=8) :: pos, first_byte, chunk
         integer         :: p1, p2, bit_pos, pos_el, x, y, px, py, b0, b1, b2, b3
         pos     = frame_start
@@ -303,9 +303,9 @@ contains
     end subroutine decode_frame_7bit_4k
 
     subroutine decode_frame_7bit_8k( raw_bytes, frame_start, imat )
-        integer(kind=1),    intent(in)    :: raw_bytes(0:)
-        integer(kind=8),    intent(in)    :: frame_start
-        integer(kind=2),    intent(inout) :: imat(:,:,:)
+        integer(kind=1), intent(in)    :: raw_bytes(0:)
+        integer(kind=8), intent(in)    :: frame_start
+        integer(kind=2), intent(inout) :: imat(:,:,:)
         integer(kind=8) :: pos, first_byte, chunk
         integer         :: p1,s1,p2,s2, bit_pos, pos_el, x, y, px, py, b0, b1, b2, b3
         pos     = frame_start
@@ -352,9 +352,9 @@ contains
     end subroutine decode_frame_7bit_8k
 
     subroutine decode_frame_7bit_16k( raw_bytes, frame_start, imat )
-        integer(kind=1),    intent(in)    :: raw_bytes(0:)
-        integer(kind=8),    intent(in)    :: frame_start
-        integer(kind=2),    intent(inout) :: imat(:,:,:)
+        integer(kind=1), intent(in)    :: raw_bytes(0:)
+        integer(kind=8), intent(in)    :: frame_start
+        integer(kind=2), intent(inout) :: imat(:,:,:)
         integer(kind=8) :: pos, first_byte, chunk
         integer         :: p1,s1,p2,s2, bit_pos, pos_el, x, y, px, py, b0, b1, b2, b3
         pos     = frame_start
@@ -401,9 +401,9 @@ contains
     end subroutine decode_frame_7bit_16k
 
     subroutine decode_frame_8bit_4k( raw_bytes, frame_start, frame_end, imat )
-        integer(kind=1),    intent(in)    :: raw_bytes(0:)
-        integer(kind=8),    intent(in)    :: frame_start, frame_end
-        integer(kind=2),    intent(inout) :: imat(:,:,:)
+        integer(kind=1), intent(in)    :: raw_bytes(0:)
+        integer(kind=8), intent(in)    :: frame_start, frame_end
+        integer(kind=2), intent(inout) :: imat(:,:,:)
         integer(kind=8) :: pos
         integer         :: p1, p2, pos_el, x, y, ub1, ub2
         pos     = frame_start
@@ -434,9 +434,9 @@ contains
     end subroutine decode_frame_8bit_4k
 
     subroutine decode_frame_8bit_8k( raw_bytes, frame_start, frame_end, imat )
-        integer(kind=1),    intent(in)    :: raw_bytes(0:)
-        integer(kind=8),    intent(in)    :: frame_start, frame_end
-        integer(kind=2),    intent(inout) :: imat(:,:,:)
+        integer(kind=1), intent(in)    :: raw_bytes(0:)
+        integer(kind=8), intent(in)    :: frame_start, frame_end
+        integer(kind=2), intent(inout) :: imat(:,:,:)
         integer(kind=8) :: pos
         integer         :: p1,s1,p2,s2, pos_el, x, y, ub0, ub1, ub2
         pos     = frame_start
@@ -470,9 +470,9 @@ contains
     end subroutine decode_frame_8bit_8k
 
     subroutine decode_frame_8bit_16k( raw_bytes, frame_start, frame_end, imat )
-        integer(kind=1),    intent(in)    :: raw_bytes(0:)
-        integer(kind=8),    intent(in)    :: frame_start, frame_end
-        integer(kind=2),    intent(inout) :: imat(:,:,:)
+        integer(kind=1), intent(in)    :: raw_bytes(0:)
+        integer(kind=8), intent(in)    :: frame_start, frame_end
+        integer(kind=2), intent(inout) :: imat(:,:,:)
         integer(kind=8) :: pos
         integer         :: p1,s1,p2,s2, pos_el, x, y, ub0, ub1, ub2
         pos     = frame_start
@@ -509,9 +509,9 @@ contains
         class(eer_decoder), intent(in)    :: self
         class(string),      intent(in)    :: fname
         class(image),       intent(inout) :: gain
-        type(image)   :: tmp
-        integer       :: ldim_gain(3), ifoo
-        logical       :: dotgain
+        type(image) :: tmp
+        integer     :: ldim_gain(3), ifoo
+        logical     :: dotgain
         dotgain = (fname2format(fname) == 'J') .or. (fname2format(fname) == 'L')
         call find_ldim_nptcls(fname,ldim_gain,ifoo)
         ! gain always at desired sampling of frames
@@ -546,7 +546,7 @@ contains
     end function get_nframes
 
     function get_ldim( self )result( ldim )
-        class(eer_decoder), intent(in)  :: self
+        class(eer_decoder), intent(in) :: self
         integer :: ldim(3)
         ldim(1) = self%onx
         ldim(2) = self%ony

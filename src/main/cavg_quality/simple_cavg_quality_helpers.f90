@@ -13,7 +13,7 @@ contains
 
     function cavg_rejection_reason_string( reason_code ) result( reason_text )
         integer, intent(in) :: reason_code
-        type(string)        :: reason_text
+        type(string) :: reason_text
         select case( reason_code )
             case( CAVG_REJECT_REASON_NONE )
                 reason_text = 'none'

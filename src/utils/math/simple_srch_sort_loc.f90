@@ -32,11 +32,11 @@ contains
 
     !>   for finding closest element in an ordered list
     pure subroutine find_real( arr, n, x, j, dist1 )
-        integer, intent(in)  :: n           !< size of list
-        real,    intent(in)  :: arr(n), x   !< list and search value
+        integer, intent(in)  :: n         !< size of list
+        real,    intent(in)  :: arr(n), x !< list and search value
         real,    intent(out) :: dist1
         integer, intent(out) :: j
-        real                 :: dist2
+        real :: dist2
         j = max(1,locate_real( arr, n, x ))
         dist1 = arr(j)-x
         if( j < n ) then
@@ -54,7 +54,7 @@ contains
         integer, intent(in)  :: arr(n), x !< list and search value
         integer, intent(out) :: dist1
         integer, intent(out) :: j
-        integer              :: dist2
+        integer :: dist2
         j = max(1,locate_int( arr, n, x ))
         dist1 = arr(j)-x
         if( j < n ) then
@@ -340,7 +340,7 @@ contains
     pure function locate_real( arr, n, x ) result( j )
         integer, intent(in) :: n
         real,    intent(in) :: arr(n), x
-        integer             :: jl, jm, ju, j
+        integer :: jl, jm, ju, j
         jl = 0                ! initialize lower
         ju = n+1              ! and upper limits
         do while( ju-jl > 1 ) ! if we are not yet done
@@ -364,9 +364,9 @@ contains
     ! between arr(j) and arr(j+1). arr(1:n) must be monotonic, either increasing or decreasing.
     ! j=0 or j=n is returned to indicate that x is out of range, from numerical recepies
     pure function locate_int( arr, n, x ) result( j )
-        integer, intent(in) :: n             !< size of list
-        integer, intent(in) :: arr(n), x     !< list and search value
-        integer             :: jl, jm, ju, j
+        integer, intent(in) :: n         !< size of list
+        integer, intent(in) :: arr(n), x !< list and search value
+        integer :: jl, jm, ju, j
         jl = 0                ! initialize lower
         ju = n+1              ! and upper limits
         do while( ju-jl > 1 ) ! if we are not yet done
@@ -495,7 +495,7 @@ contains
     function peakfinder( vals ) result( peakpos )
         real,    intent(in)  :: vals(:)
         logical, allocatable :: peakpos(:)
-        integer              :: n, i
+        integer :: n, i
         n = size(vals)
         allocate(peakpos(n), source=.false.)
         if( vals(1) > vals(2) )  peakpos(1) = .true.
@@ -508,7 +508,7 @@ contains
     !>   reverses an integer vector
     subroutine reverse_iarr( iarr )
         integer, intent(inout) :: iarr(:) !< vector for modification
-        integer                :: i, j, iswap, sz, en
+        integer :: i, j, iswap, sz, en
         sz = size(iarr,1)
         if( sz < 2 )then
             return
@@ -530,8 +530,8 @@ contains
     !>   reverses a real vector
     subroutine reverse_rarr( rarr )
         real, intent(inout) :: rarr(:) !< vector for modification
-        integer             :: i, j, sz, en
-        real                :: rswap
+        integer :: i, j, sz, en
+        real    :: rswap
         sz = size(rarr,1)
         if( sz < 2 )then
             return
@@ -553,8 +553,8 @@ contains
     !> reverses a double precision real vector
     subroutine reverse_drarr( drarr )
         real(kind=dp), intent(inout) :: drarr(:) !< vector for modification
-        integer                      :: i, j, sz, en
-        real(kind=dp)                :: rswap
+        integer       :: i, j, sz, en
+        real(kind=dp) :: rswap
         sz = size(drarr,1)
         if( sz < 2 )then
             return
@@ -578,8 +578,8 @@ contains
     !> reverses a real vector preserving the fourier center
     subroutine reverse_f( rarr )
         real, intent(inout) :: rarr(:) !< vector for modification
-        integer             :: i, j, sz, st, en
-        real                :: rswap
+        integer :: i, j, sz, st, en
+        real    :: rswap
         sz = size(rarr,1)
         if( sz < 2 )then
             return
@@ -735,8 +735,8 @@ contains
 
     ! Returns the sorted unique values of input vector
     subroutine unique( vec, vec_unique )
-        integer,              intent(in)                 :: vec(:)
-        integer,              allocatable, intent(inout) :: vec_unique(:)
+        integer, intent(in)                 :: vec(:)
+        integer, allocatable, intent(inout) :: vec_unique(:)
         integer :: sorted(size(vec))
         logical :: mask(size(vec))
         integer :: i, n
@@ -753,10 +753,10 @@ contains
     end subroutine unique
 
     function scores2order( scores ) result( order )
-        real,     intent(in) :: scores(:)
+        real,    intent(in)  :: scores(:)
         integer, allocatable :: order(:)
         real,    allocatable :: tmp(:)
-        integer              :: i, n
+        integer :: i, n
         n = size(scores)
         allocate(tmp(n),   source=scores)
         allocate(order(n), source=(/(i,i=1,n)/))
@@ -765,10 +765,10 @@ contains
     end function scores2order
 
     function dists2order( dists ) result( order )
-        real,     intent(in) :: dists(:)
+        real,    intent(in)  :: dists(:)
         integer, allocatable :: order(:)
         real,    allocatable :: tmp(:)
-        integer              :: i, n
+        integer :: i, n
         n = size(dists)
         allocate(tmp(n),   source=dists)
         allocate(order(n), source=(/(i,i=1,n)/))
@@ -816,7 +816,7 @@ contains
     pure function mask2inds( mask ) result( inds )
         logical, intent(in)  :: mask(:)
         integer, allocatable :: inds(:)
-        integer              :: i, n
+        integer :: i, n
         n = size(mask)
         allocate(inds(n), source=(/(i,i=1,n)/))
         inds = pack(inds, mask=mask)
@@ -825,8 +825,8 @@ contains
     subroutine reorder_real( arr, order )
         real,    intent(inout) :: arr(:)
         integer, intent(in)    :: order(:)
-        real, allocatable :: tmp(:)
-        integer           :: sz, i
+        real,    allocatable   :: tmp(:)
+        integer :: sz, i
         sz = size(arr)
         if( size(order) /= sz )&
         &call simple_exception('Nonconforming array sizes', __FILENAME__ , __LINE__)
@@ -841,8 +841,8 @@ contains
     subroutine reorder_int( arr, order )
         integer, intent(inout) :: arr(:)
         integer, intent(in)    :: order(:)
-        integer, allocatable :: tmp(:)
-        integer              :: sz, i
+        integer, allocatable   :: tmp(:)
+        integer :: sz, i
         sz = size(arr)
         if( size(order) /= sz )&
         &call simple_exception('Nonconforming array sizes', __FILENAME__ , __LINE__)

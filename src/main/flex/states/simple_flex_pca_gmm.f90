@@ -21,36 +21,36 @@ contains
     !!  by decreasing population.
     subroutine gmm_state_weights( z, nptcls, ncomp, nk, nstates, tcen, wcomp, weights, neff, &
         &bandwidths, labels, pairsep, piout, maxit, respawn, pimin )
-        integer,            intent(in)    :: nptcls, ncomp, nk, nstates
-        real(dp),           intent(in)    :: z(nptcls,ncomp), wcomp(nk)
+        integer,  intent(in) :: nptcls, ncomp, nk, nstates
+        real(dp), intent(in) :: z(nptcls,ncomp), wcomp(nk)
         !> in: placed targets. out: FITTED means, so the reported table describes the delivered maps
-        real(dp),           intent(inout) :: tcen(nk,nstates)
-        real,               intent(inout) :: weights(nptcls,nstates), neff(nstates), bandwidths(nstates)
-        integer,            intent(inout) :: labels(nptcls)
+        real(dp), intent(inout) :: tcen(nk,nstates)
+        real,     intent(inout) :: weights(nptcls,nstates), neff(nstates), bandwidths(nstates)
+        integer,  intent(inout) :: labels(nptcls)
         !> pairwise Mahalanobis separation of the FITTED means under the tied covariance;
         !! left at the -1 sentinel when the fit bails out on a singular covariance
-        real(dp), optional, intent(out)   :: pairsep(nstates,nstates)
+        real(dp), optional, intent(out) :: pairsep(nstates,nstates)
         !> fitted mixing proportions
-        real(dp), optional, intent(out)   :: piout(nstates)
+        real(dp), optional, intent(out) :: piout(nstates)
         !> EM iteration cap override; the tolerance still exits early on convergence
-        integer,  optional, intent(in)    :: maxit
+        integer, optional, intent(in) :: maxit
         !> disable the redundant-pair respawn (the discovery fit must: a respawned component
         !! lands on the worst-explained particle, an outlier in the gap BETWEEN clusters, and
         !! bridges the unimodality merge so everything chains into one macro-cluster)
-        logical,  optional, intent(in)    :: respawn
+        logical, optional, intent(in) :: respawn
         !> mixing-weight floor (constrained MLE); keeps components from starving below a
         !! deliverable occupancy. Inactive when the unconstrained fit already exceeds it.
-        real(dp), optional, intent(in)    :: pimin
-        real(dp), parameter :: GMM_REG = 1.d-6, GMM_TOL = 1.d-5
+        real(dp), optional, intent(in) :: pimin
+        real(dp), parameter            :: GMM_REG = 1.d-6, GMM_TOL = 1.d-5
         !> responsibilities below this are zeroed so the reconstructor's live-state compaction works
-        real(dp), parameter   :: RESP_FLOOR = 1.d-3
-        integer,  parameter   :: GMM_MAXIT  = 60
-        type(gmm)             :: gm
+        real(dp), parameter :: RESP_FLOOR = 1.d-3
+        integer,  parameter :: GMM_MAXIT  = 60
+        type(gmm) :: gm
         real(dp), allocatable :: y(:,:), mu(:,:), resp(:,:), S(:,:), pival(:), nresp(:)
-        real(dp)              :: bicval, icl, trS
-        integer               :: i, q, state, maxit_eff
-        integer(kind=8)       :: nact_tot
-        logical               :: l_respawn, ok
+        real(dp)        :: bicval, icl, trS
+        integer         :: i, q, state, maxit_eff
+        integer(kind=8) :: nact_tot
+        logical         :: l_respawn, ok
         l_respawn = .true.
         if( present(respawn) ) l_respawn = respawn
         if( present(pairsep) ) pairsep = -1.d0
@@ -145,17 +145,17 @@ contains
     !! gets exactly one state and the continuum keeps the rest of the budget.
     subroutine gmm_auto_state_weights( z, nptcls, ncomp, nk, nstates, tcen, wcomp, min_neff, weights, &
         &neff, bandwidths, labels, macro_in )
-        integer,           intent(in)    :: nptcls, ncomp, nk, nstates, min_neff
+        integer, intent(in) :: nptcls, ncomp, nk, nstates, min_neff
         !> macro-cluster per particle supplied by the latent deconvolution's mixture (full
         !! covariances, per-particle noise, held-out K): the discovery fit and the tied-covariance
         !! unimodality merge are skipped; too-small clusters still fold into their nearest, and
         !! clusters beyond the state budget fold smallest-first
-        integer,           optional, intent(in) :: macro_in(:)
-        real(dp),          intent(in)           :: z(nptcls,ncomp), wcomp(nk)
-        real(dp),          intent(inout)        :: tcen(nk,nstates)
-        real,              intent(inout)        :: weights(nptcls,nstates), neff(nstates), bandwidths(nstates)
-        integer,           intent(inout)        :: labels(nptcls)
-        integer, parameter :: KFIT_MAX    = 24
+        integer,  optional, intent(in) :: macro_in(:)
+        real(dp), intent(in)           :: z(nptcls,ncomp), wcomp(nk)
+        real(dp), intent(inout)        :: tcen(nk,nstates)
+        real,     intent(inout)        :: weights(nptcls,nstates), neff(nstates), bandwidths(nstates)
+        integer,  intent(inout)        :: labels(nptcls)
+        integer,  parameter            :: KFIT_MAX = 24
         !> minimum deliverable state occupancy: below this a map is noise, so no macro-cluster
         !! or seat allocation may create one
         integer,  parameter   :: GMM_MIN_OCC = 5000
@@ -163,11 +163,11 @@ contains
         real(dp), allocatable :: zsub(:,:), tcen_m(:,:)
         real,     allocatable :: w_d(:,:), neff_d(:), bw_d(:), w_m(:,:), neff_m(:), bw_m(:)
         integer,  allocatable :: lab_d(:), lab_m(:), macro(:), idx(:), budget(:), cnt(:)
-        real(dp)              :: best, share
+        real(dp) :: best, share
         real(dp), allocatable :: mn(:,:)
-        integer               :: kfit, nmac, minisl, nseat, gstate, nm, bm, minocc
-        integer               :: i, j, s, q, m, jbest, msmall, mbest
-        logical               :: changed
+        integer :: kfit, nmac, minisl, nseat, gstate, nm, bm, minocc
+        integer :: i, j, s, q, m, jbest, msmall, mbest
+        logical :: changed
         minocc = GMM_MIN_OCC
         kfit = min(KFIT_MAX, 2*nstates)
         kfit = min(kfit, max(2, nptcls/(3*max(nk, 1))))
@@ -483,8 +483,8 @@ contains
         real,     intent(out) :: w_m(nm,bm), neff_m(bm), bw_m(bm)
         integer,  intent(out) :: lab_m(nm)
         real(dp), allocatable :: dsum(:)
-        real(dp)              :: d2, dbest
-        integer               :: j, s, q, sbest
+        real(dp) :: d2, dbest
+        integer  :: j, s, q, sbest
         call kmeans_latent_targets(zsub, nm, nk, bm, wcomp, tcen_m)
         allocate(dsum(bm), source=0.d0)
         w_m = 0.

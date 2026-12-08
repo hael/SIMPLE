@@ -128,14 +128,14 @@ contains
         class(dose_curve), intent(inout) :: self
         class(string),     intent(in)    :: fname
         type(string),      intent(out)   :: message
-        character(len=LONGSTRLEN)     :: line
+        character(len=LONGSTRLEN) :: line
         character(len=:), allocatable :: txt
-        character(len=32)             :: key, word
-        integer,          allocatable :: ffrom(:), fto(:), iused(:)
-        real(dp),         allocatable :: dose(:), c(:), b(:)
-        real(dp)                      :: kv, dpf, band(2), line_par(2), contrast(2)
-        integer                       :: unit, ios, nk, nrows, irow, i, slot
-        logical                       :: seen(NHEADER)
+        character(len=32) :: key, word
+        integer,  allocatable :: ffrom(:), fto(:), iused(:)
+        real(dp), allocatable :: dose(:), c(:), b(:)
+        real(dp) :: kv, dpf, band(2), line_par(2), contrast(2)
+        integer  :: unit, ios, nk, nrows, irow, i, slot
+        logical  :: seen(NHEADER)
         call self%kill
         ok = .false.
         open(newunit=unit, file=fname%to_char(), status='old', action='read', iostat=ios)
@@ -288,10 +288,10 @@ contains
 
     !> contrast and B-factor of each movie fraction, at the fraction's centre dose
     subroutine fraction_weights( self, nframes, dose_per_frame, kv, cfrac, bfrac )
-        class(dose_curve),     intent(in)                 :: self
-        integer,               intent(in)                 :: nframes
-        real(dp),              intent(in)                 :: dose_per_frame, kv
-        real(dp),              allocatable, intent(inout) :: cfrac(:), bfrac(:)
+        class(dose_curve), intent(in)                 :: self
+        integer,           intent(in)                 :: nframes
+        real(dp),          intent(in)                 :: dose_per_frame, kv
+        real(dp),          allocatable, intent(inout) :: cfrac(:), bfrac(:)
         type(string) :: message
         integer      :: f
         if( .not. self%validate(message) )                        THROW_HARD(message%to_char())
@@ -312,9 +312,9 @@ contains
         class(dose_curve), intent(in)  :: self
         real(dp),          intent(in)  :: x
         real(dp),          intent(out) :: c, b
-        integer, allocatable :: k(:)
-        real(dp)             :: t
-        integer              :: i, j, m
+        integer,           allocatable :: k(:)
+        real(dp) :: t
+        integer  :: i, j, m
         k = pack([(i, i = 1, self%nknots)], self%used)
         m = size(k)
         if( x >= self%dose(k(m)) )then

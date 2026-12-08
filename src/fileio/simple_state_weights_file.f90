@@ -74,7 +74,7 @@ contains
     end function state_weights_fname
 
     function state_weights_kind_name( kind ) result( name )
-        integer, intent(in) :: kind
+        integer,          intent(in)  :: kind
         character(len=:), allocatable :: name
         select case(kind)
             case(STATE_WEIGHTS_KIND_PARTITION)
@@ -128,12 +128,12 @@ contains
 
     !> Read one state file; the header must be consistent with the file's size
     subroutine state_weights_read_state_file( path, header, weights, flags, status, message )
-        class(string),                   intent(in)                    :: path
-        type(state_weights_file_header), intent(out)                   :: header
-        real(real32),                    allocatable,      intent(out) :: weights(:)
-        integer(int8),                   allocatable,      intent(out) :: flags(:)
-        integer,                         intent(out)                   :: status
-        character(len=*),                intent(out)                   :: message
+        class(string),                   intent(in)               :: path
+        type(state_weights_file_header), intent(out)              :: header
+        real(real32),                    allocatable, intent(out) :: weights(:)
+        integer(int8),                   allocatable, intent(out) :: flags(:)
+        integer,                         intent(out)              :: status
+        character(len=*),                intent(out)              :: message
         character(len=16) :: magic
         integer(int64)    :: words(NHEADER_WORDS), fsize
         integer           :: funit

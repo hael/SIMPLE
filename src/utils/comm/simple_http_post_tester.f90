@@ -91,11 +91,11 @@ contains
         type(listener_args),                  pointer :: args
         character(kind=c_char, len=REQ_BUF),  target  :: req, chunk
         character(kind=c_char, len=RESP_BUF), target  :: resp
-        character(len=16)                             :: clen_str
-        integer(c_int)                                :: conn_fd, rc
-        integer(c_size_t)                             :: nr
-        integer                                       :: nread, ntot, hdr_end, clen, body_from, nbody, nresp, nwrite
-        logical                                       :: ok
+        character(len=16) :: clen_str
+        integer(c_int)    :: conn_fd, rc
+        integer(c_size_t) :: nr
+        integer           :: nread, ntot, hdr_end, clen, body_from, nbody, nresp, nwrite
+        logical           :: ok
         if( .not. c_associated(arg_ptr) ) return
         call c_f_pointer(arg_ptr, args)
         rc = c_pthread_mutex_lock(args%mutex)
@@ -162,10 +162,10 @@ contains
 
     !> without a body the request carries none and the server answers 200 with its document
     subroutine test_request_no_body()
-        type(ipc_tcp_socket_server)  :: server
-        type(listener_args), target  :: largs
-        type(http_post)              :: post
-        type(http_response)          :: response
+        type(ipc_tcp_socket_server) :: server
+        type(listener_args), target :: largs
+        type(http_post)     :: post
+        type(http_response) :: response
         write(*,'(A)') 'test_request_no_body'
         call init_listener_args(largs)
         call server%new(c_funloc(http_listener), c_loc(largs))
@@ -182,10 +182,10 @@ contains
 
     !> the body reaches the server verbatim and comes back with 201
     subroutine test_request_with_body()
-        type(ipc_tcp_socket_server)  :: server
-        type(listener_args), target  :: largs
-        type(http_post)              :: post
-        type(http_response)          :: response
+        type(ipc_tcp_socket_server) :: server
+        type(listener_args), target :: largs
+        type(http_post)     :: post
+        type(http_response) :: response
         write(*,'(A)') 'test_request_with_body'
         call init_listener_args(largs)
         call server%new(c_funloc(http_listener), c_loc(largs))
@@ -202,10 +202,10 @@ contains
 
     !> the response is reset between requests on the same object
     subroutine test_response_reset()
-        type(ipc_tcp_socket_server)  :: server
-        type(listener_args), target  :: largs
-        type(http_post)              :: post
-        type(http_response)          :: response
+        type(ipc_tcp_socket_server) :: server
+        type(listener_args), target :: largs
+        type(http_post)     :: post
+        type(http_response) :: response
         write(*,'(A)') 'test_response_reset'
         call init_listener_args(largs)
         call server%new(c_funloc(http_listener), c_loc(largs))

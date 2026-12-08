@@ -48,12 +48,12 @@ contains
 
     !> Stable on-disk digest: mix 8-byte words, signed tail bytes and the size. Zero denotes an unreadable file.
     integer(int64) function file_digest( fname ) result( digest )
-        class(string), intent(in) :: fname
+        class(string),  intent(in)  :: fname
         integer,        parameter   :: CHUNK = 65536
         integer(int64), allocatable :: words(:)
-        integer(int64)              :: fsize, pos, nwords, i
-        integer(int8)               :: tail(8)
-        integer                     :: funit, io_stat, ntail, j
+        integer(int64) :: fsize, pos, nwords, i
+        integer(int8)  :: tail(8)
+        integer        :: funit, io_stat, ntail, j
         digest = 0_int64
         if( .not. file_exists(fname) ) return
         inquire(file=fname%to_char(), size=fsize)

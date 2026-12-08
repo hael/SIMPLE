@@ -405,14 +405,14 @@ contains
     subroutine iterate( self, params )
         class(stream_pool2D), intent(inout) :: self
         class(parameters),    intent(inout) :: params
-        logical,          parameter   :: L_BENCH = .false.
-        type(sp_project)              :: spproj
-        integer(timer_int_kind)       :: t_tot
-        integer,          allocatable :: nptcls_per_stk(:)
-        type(string)                  :: stkname
-        real                          :: frac_update, smpd
-        integer                       :: iptcl,i, nptcls_tot, fromp, top, nstks_tot, jptcl, islot
-        integer                       :: nptcls_sel, istk, nptcls2update, nstks2update, jjptcl, ncls
+        logical,              parameter     :: L_BENCH = .false.
+        type(sp_project)        :: spproj
+        integer(timer_int_kind) :: t_tot
+        integer, allocatable :: nptcls_per_stk(:)
+        type(string) :: stkname
+        real         :: frac_update, smpd
+        integer      :: iptcl,i, nptcls_tot, fromp, top, nstks_tot, jptcl, islot
+        integer      :: nptcls_sel, istk, nptcls2update, nstks2update, jjptcl, ncls
         if( .not. self%l_active    ) return
         if( .not. self%l_available ) return
         if( L_BENCH ) t_tot  = tic()
@@ -571,8 +571,8 @@ contains
     subroutine submit_iteration( self, params )
         class(stream_pool2D), intent(inout) :: self
         class(parameters),    intent(in)    :: params
-        type(cmdline), allocatable :: pool_clines(:)
-        type(string)               :: cwd
+        type(cmdline),        allocatable   :: pool_clines(:)
+        type(string) :: cwd
         call simple_getcwd(cwd)
         self%nattempts = self%nattempts + 1
         if( params%cc_objfun == OBJFUN_EUCLID )then
@@ -707,12 +707,12 @@ contains
     subroutine update( self, params )
         class(stream_pool2D), intent(inout) :: self
         class(parameters),    intent(inout) :: params
-        integer,      allocatable :: pops(:)
-        type(sp_project)          :: spproj
-        type(oris)                :: os
-        type(class_frcs)          :: frcs
-        type(string)              :: fname, cwd
-        integer                   :: i, it, jptcl, iptcl, istk
+        integer,              allocatable   :: pops(:)
+        type(sp_project) :: spproj
+        type(oris)       :: os
+        type(class_frcs) :: frcs
+        type(string)     :: fname, cwd
+        integer          :: i, it, jptcl, iptcl, istk
         if( .not. self%l_active    ) return
         if( .not. self%l_available ) return
         call del_file(POOL_DIR//REFINE2D_FINISHED)
@@ -798,9 +798,9 @@ contains
     ! lp, Gaussian filter, trs, extr_iter
     subroutine update_aln_params( self )
         class(stream_pool2D), intent(inout) :: self
-        integer, parameter :: ITERLIM    = 20
-        integer, parameter :: ITERSHIFT  = 5
-        real               :: lp, gamma
+        integer,              parameter     :: ITERLIM   = 20
+        integer,              parameter     :: ITERSHIFT = 5
+        real :: lp, gamma
         if( .not. self%l_active    ) return
         if( .not. self%l_available ) return
         if( self%iter < ITERLIM )then
@@ -953,9 +953,9 @@ contains
 
     ! write jpeg of the latest class averages
     subroutine write_jpeg( self, params, filename)
-        class(stream_pool2D),    intent(inout)        :: self
-        class(parameters),       intent(in)           :: params
-        class(string),           optional, intent(in) :: filename
+        class(stream_pool2D), intent(inout)        :: self
+        class(parameters),    intent(in)           :: params
+        class(string),        optional, intent(in) :: filename
         type(string)   :: jpeg_path, cwd
         type(image)    :: img, img_pad, img_jpeg
         type(stack_io) :: stkio_r
@@ -1029,7 +1029,7 @@ contains
     subroutine write_stats( self, params )
         class(stream_pool2D), intent(inout) :: self
         class(parameters),    intent(in)    :: params
-        type(string)   :: cwd
+        type(string) :: cwd
         call simple_getcwd(cwd)
         if(file_exists(cwd//'/'//CLS2D_STARFBODY//'_iter'//int2str_pad(self%iter,3)//STAR_EXT)) then
             self%stats_iter = self%iter
@@ -1048,9 +1048,9 @@ contains
         class(stream_pool2D), intent(in)    :: self
         type(sp_project),     intent(inout) :: snapshot_projfile
         integer,              intent(in)    :: selection(:)
-        logical, allocatable :: cls_mask(:)
-        integer              :: nptcls_rejected, ncls_rejected, iptcl
-        integer              :: icls, jcls, i
+        logical,              allocatable   :: cls_mask(:)
+        integer :: nptcls_rejected, ncls_rejected, iptcl
+        integer :: icls, jcls, i
         if( snapshot_projfile%os_cls2D%get_noris() == 0 ) return
         allocate(cls_mask(self%ncls), source=.false.)
         do i = 1, size(selection)
@@ -1103,13 +1103,13 @@ contains
 
     ! Final rescaling of references
     subroutine rescale_cavgs( self, src, dest )
-        class(stream_pool2D), intent(in) :: self
-        class(string),        intent(in) :: src, dest
-        integer, allocatable :: cls_pop(:)
-        type(image)          :: img, img_pad
-        type(stack_io)       :: stkio_r, stkio_w
-        type(string)         :: dest_here
-        integer              :: ldim(3),icls, ncls_here
+        class(stream_pool2D), intent(in)  :: self
+        class(string),        intent(in)  :: src, dest
+        integer,              allocatable :: cls_pop(:)
+        type(image)    :: img, img_pad
+        type(stack_io) :: stkio_r, stkio_w
+        type(string)   :: dest_here
+        integer        :: ldim(3),icls, ncls_here
         if(src == dest)then
             dest_here = 'tmp_cavgs.mrc'
         else
@@ -1147,10 +1147,10 @@ contains
     !! completed iterations, a full copy of the pool each, serves only snapshots and goes first, so
     !! the final write does not hold it too. The resident memory is logged at each step.
     subroutine finalise( self, params, optics_dir )
-        class(stream_pool2D),    intent(inout)        :: self
-        class(parameters),       intent(inout)        :: params
-        class(string),           optional, intent(in) :: optics_dir
-        integer      :: ipart, lastmap, i
+        class(stream_pool2D), intent(inout)        :: self
+        class(parameters),    intent(inout)        :: params
+        class(string),        optional, intent(in) :: optics_dir
+        integer :: ipart, lastmap, i
         call log_rss('finalise/start')
         if( allocated(self%history) )then
             do i = 1,size(self%history)
@@ -1220,11 +1220,11 @@ contains
     !! native sampling, the newest optics map's groups (with @p optics_dir), ptcl3D prepared for
     !! 3D, the class STAR file and, with @p write_star, the micrograph and particle STAR files.
     subroutine write_project( self, params, write_star, clspath, optics_dir )
-        class(stream_pool2D),    intent(inout)        :: self
-        class(parameters),       intent(inout)        :: params
-        logical,                 optional, intent(in) :: write_star
-        logical,                 optional, intent(in) :: clspath
-        class(string),           optional, intent(in) :: optics_dir
+        class(stream_pool2D), intent(inout)        :: self
+        class(parameters),    intent(inout)        :: params
+        logical,              optional, intent(in) :: write_star
+        logical,              optional, intent(in) :: clspath
+        class(string),        optional, intent(in) :: optics_dir
         type(class_frcs)        :: frcs
         type(oris)              :: os_backup
         type(starproject)       :: starproj

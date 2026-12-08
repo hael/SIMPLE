@@ -19,11 +19,11 @@ contains
         use simple_commanders_refine3D, only: commander_refine3D
         class(commander_flex_tree), intent(inout) :: self
         class(cmdline),             intent(inout) :: cline
-        class(flex_tree_strategy), allocatable :: strategy
-        type(commander_flex_pca), target :: xflex
-        type(commander_refine3D), target :: xrefine3D
-        type(parameters)         :: params
-        type(builder)            :: build
+        class(flex_tree_strategy),  allocatable   :: strategy
+        type(commander_flex_pca),   target        :: xflex
+        type(commander_refine3D),   target        :: xrefine3D
+        type(parameters) :: params
+        type(builder)    :: build
         call apply_flex_pca_defaults(cline)
         strategy = create_flex_tree_strategy(cline)
         call strategy%set_runners(xflex, xrefine3D)

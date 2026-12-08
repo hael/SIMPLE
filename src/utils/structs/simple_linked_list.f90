@@ -80,7 +80,7 @@ contains
     subroutine push_front(self, x)
         class(linked_list), intent(inout) :: self
         class(*),           intent(in)    :: x
-        type(node), pointer :: p
+        type(node),         pointer       :: p
         allocate(p)
         allocate(p%value, source=x)
         p%next => self%head
@@ -92,7 +92,7 @@ contains
     subroutine push_back(self, x)
         class(linked_list), intent(inout) :: self
         class(*),           intent(in)    :: x
-        type(node), pointer :: p
+        type(node),         pointer       :: p
         allocate(p)
         allocate(p%value, source=x)
         nullify(p%next)
@@ -132,16 +132,16 @@ contains
     subroutine push_back_char(self, v)
         class(linked_list), intent(inout) :: self
         character(len=*),   intent(in)    :: v
-        character(:), allocatable :: tmp
+        character(:),       allocatable   :: tmp
         tmp = v
         call self%push_back(tmp)
     end subroutine push_back_char
 
     subroutine pop_front(self, x, had_value)
-        class(linked_list),    intent(inout)              :: self
-        class(*),              allocatable, intent(inout) :: x
-        logical,               optional,     intent(out)  :: had_value
-        type(node), pointer :: p
+        class(linked_list), intent(inout)              :: self
+        class(*),           allocatable, intent(inout) :: x
+        logical,            optional, intent(out)      :: had_value
+        type(node),         pointer                    :: p
         if (.not. associated(self%head)) then
             if (present(had_value)) had_value = .false.
             return
@@ -170,7 +170,7 @@ contains
 
     elemental subroutine kill(self)
         class(linked_list), intent(inout) :: self
-        type(node), pointer :: p, q
+        type(node),         pointer       :: p, q
         p => self%head
         do while (associated(p))
             q => p%next
@@ -187,27 +187,27 @@ contains
     !======================
 
     subroutine front(self, x)
-        class(linked_list),    intent(in)                 :: self
-        class(*),              allocatable, intent(inout) :: x
+        class(linked_list), intent(in)                 :: self
+        class(*),           allocatable, intent(inout) :: x
         if (.not. associated(self%head)) THROW_HARD('list is empty')
         if( allocated(x) ) deallocate(x)
         allocate(x, source=self%head%value)
     end subroutine front
 
     subroutine back(self, x)
-        class(linked_list),     intent(in)                  :: self
-        class(*),               allocatable,  intent(inout) :: x
+        class(linked_list), intent(in)                 :: self
+        class(*),           allocatable, intent(inout) :: x
         if (.not. associated(self%tail)) THROW_HARD('list is empty')
         if( allocated(x) ) deallocate(x)
         allocate(x, source=self%tail%value)
     end subroutine back
 
     subroutine at(self, idx, x)
-        class(linked_list),    intent(in)                 :: self
-        integer,               intent(in)                 :: idx ! 1-based index
-        class(*),              allocatable, intent(inout) :: x
-        type(node), pointer :: p
-        integer             :: i
+        class(linked_list), intent(in)                 :: self
+        integer,            intent(in)                 :: idx ! 1-based index
+        class(*),           allocatable, intent(inout) :: x
+        type(node),         pointer                    :: p
+        integer :: i
         if (idx < 1 .or. idx > self%n) THROW_HARD('index out of range')
         p => self%head
         do i = 2, idx
@@ -221,7 +221,7 @@ contains
         class(linked_list), intent(in)  :: self
         integer,            intent(in)  :: idx
         integer,            intent(out) :: val
-        class(*), allocatable :: tmp
+        class(*),           allocatable :: tmp
         call self%at(idx, tmp)
         select type(t => tmp)
         type is (integer)
@@ -236,7 +236,7 @@ contains
         class(linked_list), intent(in)  :: self
         integer,            intent(in)  :: idx
         real,               intent(out) :: val
-        class(*), allocatable :: tmp
+        class(*),           allocatable :: tmp
         call self%at(idx, tmp)
         select type(t => tmp)
         type is (real)
@@ -251,7 +251,7 @@ contains
         class(linked_list), intent(in)  :: self
         integer,            intent(in)  :: idx
         complex,            intent(out) :: val
-        class(*), allocatable :: tmp
+        class(*),           allocatable :: tmp
         call self%at(idx, tmp)
         select type(t => tmp)
         type is (complex)
@@ -266,7 +266,7 @@ contains
         class(linked_list), intent(in)  :: self
         integer,            intent(in)  :: idx
         logical,            intent(out) :: val
-        class(*), allocatable :: tmp
+        class(*),           allocatable :: tmp
         call self%at(idx, tmp)
         select type(t => tmp)
         type is (logical)
@@ -278,10 +278,10 @@ contains
     end subroutine at_logical
 
     subroutine at_char(self, idx, val)
-        class(linked_list),        intent(in)               :: self
-        integer,                   intent(in)               :: idx
-        character(:),              allocatable, intent(out) :: val
-        class(*), allocatable :: tmp
+        class(linked_list), intent(in)               :: self
+        integer,            intent(in)               :: idx
+        character(:),       allocatable, intent(out) :: val
+        class(*),           allocatable              :: tmp
         call self%at(idx, tmp)
         select type(t => tmp)
         type is (character(*))
@@ -314,7 +314,7 @@ contains
     subroutine assign(self, other)
         class(linked_list), intent(inout) :: self
         class(linked_list), intent(in)    :: other
-        type(node), pointer :: p
+        type(node),         pointer       :: p
         if (associated(self%head)) call self%kill()
         p => other%head
         do while (associated(p))
@@ -325,9 +325,9 @@ contains
 
     function append(self, other) result(res)
         class(linked_list), intent(in) :: self, other
-        type(linked_list)              :: res
-        class(*),   allocatable        :: val
-        type(node), pointer            :: p
+        type(linked_list) :: res
+        class(*),   allocatable :: val
+        type(node), pointer     :: p
         ! Copy first list
         p => self%head
         do while (associated(p))
@@ -348,11 +348,11 @@ contains
     !======================
 
     subroutine slice(self, i1, i2, this)
-        class(linked_list),  intent(in)   :: self
-        integer,             intent(in)   :: i1, i2
-        type(linked_list),   intent(out)  :: this
-        type(node), pointer :: p
-        integer             :: i
+        class(linked_list), intent(in)  :: self
+        integer,            intent(in)  :: i1, i2
+        type(linked_list),  intent(out) :: this
+        type(node),         pointer     :: p
+        integer :: i
         if (i1 < 1 .or. i2 > self%n .or. i1 > i2) THROW_HARD('invalid range')
         call this%kill()
         p => self%head
@@ -374,8 +374,8 @@ contains
         class(linked_list), intent(inout) :: self
         integer,            intent(in)    :: idx
         class(*),           intent(in)    :: x
-        type(node), pointer :: old, prev, succ, pnew, p
-        integer             :: i
+        type(node),         pointer       :: old, prev, succ, pnew, p
+        integer :: i
         if (idx < 1 .or. idx > self%n) then
             THROW_HARD('replace_at: index out of range')
         end if
@@ -420,7 +420,7 @@ contains
         class(linked_list),  intent(inout) :: self
         type(list_iterator), intent(inout) :: it
         class(*),            intent(in)    :: x
-        type(node), pointer :: old, prev, succ, pnew, p
+        type(node),          pointer       :: old, prev, succ, pnew, p
         if (.not. associated(it%current)) then
             THROW_HARD("replace_iterator: iterator does not reference a node")
         end if
@@ -522,8 +522,8 @@ contains
     end subroutine next
 
     subroutine getter(self, x)
-        class(list_iterator),  intent(in)                 :: self
-        class(*),              allocatable, intent(inout) :: x
+        class(list_iterator), intent(in)                 :: self
+        class(*),             allocatable, intent(inout) :: x
         if (.not. associated(self%current)) THROW_HARD('iterator: dereferencing end()')
         if( allocated(x) ) deallocate(x)
         allocate(x, source=self%current%value)
@@ -547,7 +547,7 @@ contains
     integer function index(self, lst) result(i)
         class(list_iterator), intent(in) :: self
         class(linked_list),   intent(in) :: lst
-        type(node), pointer :: p
+        type(node),           pointer    :: p
         i = 1
         p => lst%head
         do while (associated(p))

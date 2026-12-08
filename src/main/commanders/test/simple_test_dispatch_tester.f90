@@ -40,10 +40,10 @@ contains
 
     !> every probe ends as it should, in time, and leaves no process behind
     subroutine test_outcomes()
-        character(len=*), parameter :: ROOT = 'tmp_test_dispatch'
+        character(len=*),  parameter :: ROOT = 'tmp_test_dispatch'
         character(len=16), parameter :: PROBES(7) = [character(len=16) :: 'pass', 'fail', 'hang', &
             &'stubborn', 'worker_hang', 'orphan', 'escape']
-        integer, parameter :: EXPECTED(7) = [EXEC_PASSED, EXEC_FAILED, EXEC_TIMEDOUT, EXEC_TIMEDOUT, EXEC_TIMEDOUT, &
+        integer,           parameter :: EXPECTED(7) = [EXEC_PASSED, EXEC_FAILED, EXEC_TIMEDOUT, EXEC_TIMEDOUT, EXEC_TIMEDOUT, &
             &EXEC_PASSED, EXEC_PASSED]
         type(test_dispatcher) :: dispatcher
         type(test_execution)  :: exec
@@ -90,11 +90,11 @@ contains
     subroutine test_interrupt()
         character(len=*),  parameter :: ROOT      = 'tmp_test_dispatch_interrupt'
         character(len=16), parameter :: PROBES(3) = [character(len=16) :: 'worker_hang', 'interrupt', 'pass']
-        type(test_dispatcher)        :: dispatcher
-        type(test_execution)         :: exec
-        type(string)                 :: cwd
-        integer                      :: i
-        logical                      :: interrupted
+        type(test_dispatcher) :: dispatcher
+        type(test_execution)  :: exec
+        type(string)          :: cwd
+        integer               :: i
+        logical               :: interrupted
         write(*,'(A)') 'test_interrupt'
         call simple_getcwd(cwd)
         call simple_mkdir(ROOT)
@@ -125,9 +125,9 @@ contains
     subroutine probe_route( prg, cline )
         character(len=*), intent(in)    :: prg
         class(cmdline),   intent(inout) :: cline
-        type(c_funptr)  :: prev
-        integer(c_int)  :: rc
-        integer         :: funit
+        type(c_funptr) :: prev
+        integer(c_int) :: rc
+        integer        :: funit
         open(newunit=funit, file='pgid.txt', action='write', status='replace')
         write(funit,'(i0)') c_getpid()
         close(funit)

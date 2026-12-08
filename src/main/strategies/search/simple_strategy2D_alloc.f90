@@ -63,8 +63,8 @@ contains
 
     ! Stochastic bound used by snhc* strategies
     subroutine set_strategy2D_stoch_bound( ncls, neigh_frac )
-        integer, intent(in)  :: ncls
-        real,    intent(in)  :: neigh_frac
+        integer, intent(in) :: ncls
+        real,    intent(in) :: neigh_frac
         s2D%snhc_nrefs_bound = min(ncls, nint(real(ncls)*(1.-neigh_frac)))
         s2D%snhc_nrefs_bound = max(2, s2D%snhc_nrefs_bound)
     end subroutine set_strategy2D_stoch_bound
@@ -146,12 +146,12 @@ contains
 
     !>  prep batch related parameters (particles level)
     subroutine prep_strategy2D_batch( params, spproj, which_iter, nptcls, pinds, l_order )
-        class(parameters),  intent(in)            :: params
-        type(sp_project),   intent(in)            :: spproj
-        integer,            intent(in)            :: which_iter
-        integer,            intent(in)            :: nptcls  ! # of particles in batch
-        integer,            intent(in)            :: pinds(nptcls)
-        logical,            optional,  intent(in) :: l_order !< draw the stochastic search order (default); the probabilistic
+        class(parameters), intent(in)           :: params
+        type(sp_project),  intent(in)           :: spproj
+        integer,           intent(in)           :: which_iter
+        integer,           intent(in)           :: nptcls  ! # of particles in batch
+        integer,           intent(in)           :: pinds(nptcls)
+        logical,           optional, intent(in) :: l_order !< draw the stochastic search order (default); the probabilistic
                                                         !! routes never read it and pass .false., so it is not drawn
         type(ran_tabu) :: rt
         integer        :: i,iptcl,prev_class,k

@@ -24,10 +24,10 @@ contains
         type(image),   intent(inout) :: sum_img
         integer,       intent(out)   :: n_movies
         integer,       intent(out)   :: total_frames
-        type(image)                  :: frame, eer_frame(1)
-        type(eer_decoder)            :: eer
-        integer                      :: ldim_ref(3), ldim_cur(3), nframes, imov, iframe
-        logical                      :: have_sum
+        type(image)       :: frame, eer_frame(1)
+        type(eer_decoder) :: eer
+        integer           :: ldim_ref(3), ldim_cur(3), nframes, imov, iframe
+        logical           :: have_sum
 
         n_movies     = 0
         total_frames = 0
@@ -117,13 +117,13 @@ contains
     end subroutine add_movies_to_gain_sum
 
     subroutine normalized_inverse_average_intensity(sum_img, nframes, inv_avg_img, avg_value)
-        class(image), intent(in)    :: sum_img
-        integer,      intent(in)    :: nframes
-        type(image),  intent(out)   :: inv_avg_img
-        real,         intent(out)   :: avg_value
-        real, parameter   :: INV_AVG_EPS = 1.0e-12
-        integer           :: ldim(3)
-        real              :: npix
+        class(image), intent(in)  :: sum_img
+        integer,      intent(in)  :: nframes
+        type(image),  intent(out) :: inv_avg_img
+        real,         intent(out) :: avg_value
+        real,         parameter   :: INV_AVG_EPS = 1.0e-12
+        integer :: ldim(3)
+        real    :: npix
         real, allocatable :: rmat(:,:,:)
 
         if( nframes < 1 )then
@@ -174,12 +174,12 @@ contains
     !> Reads a gain reference from disk and writes a normalized jpeg preview
     !> resized to the standard GUI micrograph thumbnail size.
     subroutine gainref_to_jpg(gainref_fname, jpg_fname, quality)
-        class(string),     intent(in)           :: gainref_fname
-        class(string),     intent(in)           :: jpg_fname
-        integer,           optional, intent(in) :: quality
-        type(image)                   :: gain_img, thumb_img
-        integer                       :: ldim(3), ldim_thumb(3), ifoo
-        real                          :: smpd, scale
+        class(string), intent(in)           :: gainref_fname
+        class(string), intent(in)           :: jpg_fname
+        integer,       optional, intent(in) :: quality
+        type(image) :: gain_img, thumb_img
+        integer     :: ldim(3), ldim_thumb(3), ifoo
+        real        :: smpd, scale
 
         if( .not. file_exists(gainref_fname) )then
             THROW_HARD('Gain reference file does not exist: '//gainref_fname%to_char()//'; gainref_to_jpg')

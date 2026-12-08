@@ -90,12 +90,12 @@ contains
 
     !>  Constructors
     pure subroutine init1D( self, spec_img, lims, reslims, spec,  parms, resmsk )
-        class(ctf_estimate_cost1D), intent(inout)           :: self
-        class(image),               intent(in)              :: spec_img
-        integer,                    intent(in)              :: lims(2), reslims(2)
-        real,                       target,   intent(inout) :: spec(lims(1):lims(2))
-        class(ctfparams),           target,   intent(inout) :: parms
-        logical,                    target,   intent(inout) :: resmsk(lims(1):lims(2))
+        class(ctf_estimate_cost1D), intent(inout)         :: self
+        class(image),               intent(in)            :: spec_img
+        integer,                    intent(in)            :: lims(2), reslims(2)
+        real,                       target, intent(inout) :: spec(lims(1):lims(2))
+        class(ctfparams),           target, intent(inout) :: parms
+        logical,                    target, intent(inout) :: resmsk(lims(1):lims(2))
         call self%kill
         self%spec1d => spec
         self%parms  => parms
@@ -180,11 +180,11 @@ contains
 
     real function cost1D( self, df, phshift )
         class(ctf_estimate_cost1D), intent(inout) :: self
-        real,                       intent(in)    :: df         !< average defocus
-        real,                       intent(in)    :: phshift    !< canonical additive CTF phase shift
-        real          :: spaFreqSq
-        real(dp)      :: ctf_sqsum,dotproduct,tval,corr,ctf_sum
-        integer       :: h, n
+        real,                       intent(in)    :: df      !< average defocus
+        real,                       intent(in)    :: phshift !< canonical additive CTF phase shift
+        real     :: spaFreqSq
+        real(dp) :: ctf_sqsum,dotproduct,tval,corr,ctf_sum
+        integer  :: h, n
         ! assumes that the 1d spectrum has zero mean and
         ! unit variance over the resolution range
         call self%tfun%init(df, df, 0.)
@@ -293,14 +293,14 @@ contains
     ! spectrum (the model) and the pre-processed micrograph spectrum (the data)
     real function calc_cost2D( self, dfx, dfy, angast, phshift )
         class(ctf_estimate_cost2D), intent(inout) :: self
-        real,                       intent(in)    :: dfx         !< defocus x-axis
-        real,                       intent(in)    :: dfy         !< defocus y-axis
-        real,                       intent(in)    :: angast      !< angle of astigmatism
-        real,                       intent(in)    :: phshift     !< additive phase shift (radians)
-        real, pointer :: prmat(:,:,:)
-        real          :: ang, spaFreqSq
-        real(dp)      :: ctf_sqsum,dotproduct,tval,corr,fpen,rn
-        integer       :: h,mh,k,mk, i,j, l
+        real,                       intent(in)    :: dfx     !< defocus x-axis
+        real,                       intent(in)    :: dfy     !< defocus y-axis
+        real,                       intent(in)    :: angast  !< angle of astigmatism
+        real,                       intent(in)    :: phshift !< additive phase shift (radians)
+        real,                       pointer       :: prmat(:,:,:)
+        real     :: ang, spaFreqSq
+        real(dp) :: ctf_sqsum,dotproduct,tval,corr,fpen,rn
+        integer  :: h,mh,k,mk, i,j, l
         ! initialize, it assumes that the reference(img) ins zero mean and
         ! unit variance over the resolution range
         call self%tfun%init(dfx, dfy, angast)
@@ -394,19 +394,19 @@ contains
     !>  Cost & gradients evaluation; curv is the normalised model's Gauss-Newton matrix plus the penalty's Hessian
     !!  (the cost's Hessian where the normalised model equals the normalised data)
     subroutine fdf( self, D, vec, f, grad, curv )
-        class(ctf_estimate_cost4Dcont), intent(inout)                     :: self
-        integer,                        intent(in)                        :: D
-        real(dp),                       intent(in)                        :: vec(D)
-        real(dp),                       intent(inout)                     :: f, grad(D)
-        real(dp),                       optional,             intent(out) :: curv(D,D)
-        real, pointer :: prmat(:,:,:)
-        real(dp)      :: dcc_dangast(2),dcc_ddfx(2),dcc_ddfy(2),dcc_dphshift(2),gpen(2)
-        real(dp)      :: dfx,dfy,angast,phshift, df_eff,ang,spaFreqSq,costerm,signctf,denom,denomsq
-        real(dp)      :: ctfsq_sum,dotproduct,rn,abstval,tval,tvalsh,ddf_dangast,corr,fpen
-        real(dp)      :: dabsctf_ddf,ddf_ddfx,ddf_ddfy,phshift_eff,absctf_obs,A,dabsctf_dphshift
-        real(dp)      :: jac(4), sum_jj(4,4), sum_ja(4), hpen
-        integer       :: h,mh,k,mk, i,j, l, m
-        logical       :: l_curv
+        class(ctf_estimate_cost4Dcont), intent(inout)         :: self
+        integer,                        intent(in)            :: D
+        real(dp),                       intent(in)            :: vec(D)
+        real(dp),                       intent(inout)         :: f, grad(D)
+        real(dp),                       optional, intent(out) :: curv(D,D)
+        real,                           pointer               :: prmat(:,:,:)
+        real(dp) :: dcc_dangast(2),dcc_ddfx(2),dcc_ddfy(2),dcc_dphshift(2),gpen(2)
+        real(dp) :: dfx,dfy,angast,phshift, df_eff,ang,spaFreqSq,costerm,signctf,denom,denomsq
+        real(dp) :: ctfsq_sum,dotproduct,rn,abstval,tval,tvalsh,ddf_dangast,corr,fpen
+        real(dp) :: dabsctf_ddf,ddf_ddfx,ddf_ddfy,phshift_eff,absctf_obs,A,dabsctf_dphshift
+        real(dp) :: jac(4), sum_jj(4,4), sum_ja(4), hpen
+        integer  :: h,mh,k,mk, i,j, l, m
+        logical  :: l_curv
         ! variables
         dfx = vec(1) * self%conversionfactor    ! pixels
         dfy = vec(2) * self%conversionfactor    ! pixels

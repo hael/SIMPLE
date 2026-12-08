@@ -10,12 +10,12 @@ contains
     ! open
     !===========================
     module subroutine open( self, fname, ioimg, formatchar, readhead, rwaction )
-        class(image),               intent(inout)        :: self
-        class(string),              intent(in)           :: fname
-        class(imgfile),             intent(inout)        :: ioimg
-        character(len=1),           optional, intent(in) :: formatchar
-        logical,                    optional, intent(in) :: readhead
-        character(len=*),           optional, intent(in) :: rwaction
+        class(image),     intent(inout)        :: self
+        class(string),    intent(in)           :: fname
+        class(imgfile),   intent(inout)        :: ioimg
+        character(len=1), optional, intent(in) :: formatchar
+        logical,          optional, intent(in) :: readhead
+        character(len=*), optional, intent(in) :: rwaction
         character(len=1) :: form
         integer          :: mode
         if( self%existence )then
@@ -52,10 +52,10 @@ contains
     ! read
     !===========================
     module subroutine read( self, fname, i, readhead )
-        class(image),               intent(inout)        :: self
-        class(string),              intent(in)           :: fname
-        integer,                    optional, intent(in) :: i
-        logical,                    optional, intent(in) :: readhead
+        class(image),  intent(inout)        :: self
+        class(string), intent(in)           :: fname
+        integer,       optional, intent(in) :: i
+        logical,       optional, intent(in) :: readhead
         type(imgfile)    :: ioimg
         character(len=1) :: form
         integer          :: ldim(3), first_slice
@@ -95,7 +95,7 @@ contains
     ! For fast serial i/o of a square Fourier volume in mrc format (cf reconstructor)
     module subroutine read_raw_mrc( self, ioimg )
         class(image),   intent(inout) :: self
-        class(imgfile), intent(inout) :: ioimg  ! is assumed externally open
+        class(imgfile), intent(inout) :: ioimg ! is assumed externally open
         call ioimg%rSlices(1, self%ldim(1), self%rmat, is_mrc=.true.)
         if( .not. self%ft ) call self%zero_padding
     end subroutine read_raw_mrc
@@ -103,7 +103,7 @@ contains
     ! For fast serial i/o of a square slice from a stack in mrc format
     module subroutine read_single_mrc_image( self, ioimg, index )
         class(image),   intent(inout) :: self
-        class(imgfile), intent(inout) :: ioimg  ! is assumed externally open
+        class(imgfile), intent(inout) :: ioimg ! is assumed externally open
         integer,        intent(in)    :: index
         call ioimg%rSlices(index, index, self%rmat(1:self%ldim(1),1:self%ldim(2),1:1), is_mrc=.true.)
         if( .not. self%ft ) call self%zero_padding
@@ -113,11 +113,11 @@ contains
     ! write
     !===========================
     module subroutine write( self, fname, i, del_if_exists, wfloat16 )
-        class(image),      intent(inout)        :: self
-        class(string),     intent(in)           :: fname
-        integer,           optional, intent(in) :: i
-        logical,           optional, intent(in) :: del_if_exists
-        logical,           optional, intent(in) :: wfloat16
+        class(image),  intent(inout)        :: self
+        class(string), intent(in)           :: fname
+        integer,       optional, intent(in) :: i
+        logical,       optional, intent(in) :: del_if_exists
+        logical,       optional, intent(in) :: wfloat16
         real             :: dev, mean
         type(imgfile)    :: ioimg
         character(len=1) :: form
@@ -271,13 +271,13 @@ contains
     !===========================
     module subroutine write_jpg( self, fname, quality, colorspec, norm )
         use simple_jpg, only: jpg_img
-        class(image),               intent(inout)        :: self
-        class(string),              intent(in)           :: fname
-        integer,                    optional, intent(in) :: quality, colorspec
-        logical,                    optional, intent(in) :: norm
-        type(jpg_img)     :: jpg
-        integer           :: status
-        logical           :: norm_here
+        class(image),  intent(inout)        :: self
+        class(string), intent(in)           :: fname
+        integer,       optional, intent(in) :: quality, colorspec
+        logical,       optional, intent(in) :: norm
+        type(jpg_img) :: jpg
+        integer       :: status
+        logical       :: norm_here
         norm_here = .false.
         if(present(norm))norm_here = norm
         if( norm_here )call self%norm4viz

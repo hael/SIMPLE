@@ -159,7 +159,7 @@ contains
     subroutine add_movies( self, spproj )
         class(gui_project_builder), intent(inout) :: self
         type(sp_project),           intent(inout) :: spproj
-        integer, parameter            :: N_MOV_THUMBS = 1
+        integer,                    parameter     :: N_MOV_THUMBS = 1
         type(gui_metadata_micrograph) :: movies(N_MOV_THUMBS)
         type(image)                   :: movsum, movthumb
         type(string)                  :: movfname, thumbfname
@@ -201,16 +201,16 @@ contains
     ! The first micrographs with their CTF fit and their picks (from their box files), when the
     ! micrographs have thumbnails; @p l_ptcl adds the stack and particle counts
     subroutine add_micrographs( self, spproj, l_ptcl, l_selection )
-        class(gui_project_builder), intent(inout) :: self
-        type(sp_project),           intent(inout) :: spproj
-        logical,                    intent(in)    :: l_ptcl, l_selection
-        integer,                       parameter   :: N_MICS_SHOWN = 50
-        type(gui_metadata_micrograph), allocatable :: mics(:)
-        real,                          allocatable :: boxdata(:)
-        type(nrtxtfile)                            :: boxfile
-        type(string)                               :: boxpath
-        integer                                    :: i, j, x, y, nmics, nshown, nvalid, nrecs, nlines, xdim, ydim
-        logical                                    :: l_ctf
+        class(gui_project_builder),    intent(inout) :: self
+        type(sp_project),              intent(inout) :: spproj
+        logical,                       intent(in)    :: l_ptcl, l_selection
+        integer,                       parameter     :: N_MICS_SHOWN = 50
+        type(gui_metadata_micrograph), allocatable   :: mics(:)
+        real,                          allocatable   :: boxdata(:)
+        type(nrtxtfile) :: boxfile
+        type(string)    :: boxpath
+        integer         :: i, j, x, y, nmics, nshown, nvalid, nrecs, nlines, xdim, ydim
+        logical         :: l_ctf
         nmics           = spproj%os_mic%get_noris()
         self%nmics      = nmics
         self%pspec_size = GUI_PSPECSZ
@@ -269,11 +269,11 @@ contains
     subroutine add_particles( self, spproj )
         class(gui_project_builder), intent(inout) :: self
         type(sp_project),           intent(inout) :: spproj
-        integer, parameter   :: N_PTCLS_SAMPLE = 100
-        integer, allocatable :: ptcl_inds(:)
-        type(string)         :: stem, stk, jpg, lpstk, lpjpg
-        integer              :: i, nptcls_all, nptcls_valid, nsample, nshown, box, xtiles, ytiles, xtile, ytile
-        real                 :: smpd, df
+        integer,                    parameter     :: N_PTCLS_SAMPLE = 100
+        integer,                    allocatable   :: ptcl_inds(:)
+        type(string) :: stem, stk, jpg, lpstk, lpjpg
+        integer      :: i, nptcls_all, nptcls_valid, nsample, nshown, box, xtiles, ytiles, xtile, ytile
+        real         :: smpd, df
         nptcls_all = spproj%os_ptcl2D%get_noris()
         if( nptcls_all == 0 ) return
         if( spproj%os_ptcl2D%isthere('state') )then
@@ -319,10 +319,10 @@ contains
         class(gui_project_builder), intent(inout) :: self
         type(sp_project),           intent(inout) :: spproj
         logical,                    intent(in)    :: l_selection
-        type(gui_metadata_cavg2D), allocatable :: cavgs(:)
-        type(string)                           :: cavgsstk, cavgsjpg
-        integer                                :: i, ncls, ncls_stk, nvalid, out_ind, xtiles, ytiles, xtile, ytile
-        real                                   :: smpd, box, mskdiam
+        type(gui_metadata_cavg2D),  allocatable   :: cavgs(:)
+        type(string) :: cavgsstk, cavgsjpg
+        integer      :: i, ncls, ncls_stk, nvalid, out_ind, xtiles, ytiles, xtile, ytile
+        real         :: smpd, box, mskdiam
         ncls        = spproj%os_cls2D%get_noris()
         self%nstks  = spproj%os_stk%get_noris()
         self%nptcls = spproj%os_ptcl2D%get_noris()
@@ -373,15 +373,15 @@ contains
         class(gui_project_builder), intent(inout) :: self
         type(sp_project),           intent(inout) :: spproj
         character(len=*),           intent(in)    :: vol_kind
-        integer,                  parameter   :: NTILES3D = 3
-        type(gui_metadata_vol3D), allocatable :: vols(:)
-        real,                     allocatable :: fsc_arr(:), res_arr(:)
-        type(gui_metadata_cavg2D)             :: tiles(NTILES3D)
-        type(string)                          :: volpath, volpath_out, fsc_fname, pprocpath, lppath, pprocmirrpath, reprojpath, oridistpath
-        real                                  :: smpd, res0143, res05, cfar, vmin, vmax
-        integer                               :: hist(ORIDIST_NBINS_X, ORIDIST_NBINS_Y)
-        integer                               :: nstates, istate, nvalid, box, pop, fsc_box, nfsc, itile, iptcl
-        logical                               :: l_final, l_have_fsc
+        integer,                    parameter     :: NTILES3D = 3
+        type(gui_metadata_vol3D),   allocatable   :: vols(:)
+        real,                       allocatable   :: fsc_arr(:), res_arr(:)
+        type(gui_metadata_cavg2D) :: tiles(NTILES3D)
+        type(string)              :: volpath, volpath_out, fsc_fname, pprocpath, lppath, pprocmirrpath, reprojpath, oridistpath
+        real                      :: smpd, res0143, res05, cfar, vmin, vmax
+        integer                   :: hist(ORIDIST_NBINS_X, ORIDIST_NBINS_Y)
+        integer                   :: nstates, istate, nvalid, box, pop, fsc_box, nfsc, itile, iptcl
+        logical                   :: l_final, l_have_fsc
         l_final        = self%stage == 0
         nstates        = spproj%os_ptcl3D%get_n('state')
         self%nstates3D = nstates

@@ -27,12 +27,12 @@ contains
     subroutine exec_import_tilt_series( self, cline )
         class(commander_import_tilt_series), intent(inout) :: self
         class(cmdline),                      intent(inout) :: cline
-        type(parameters)  :: params
-        type(sp_project)  :: spproj
-        type(oris)        :: os, grid
-        type(ctfparams)   :: ctfvars
+        type(parameters) :: params
+        type(sp_project) :: spproj
+        type(oris)       :: os, grid
+        type(ctfparams)  :: ctfvars
         real, allocatable :: angs(:,:), shifts(:,:)
-        integer           :: ldim(3), nimgs, i
+        integer :: ldim(3), nimgs, i
         if( .not. cline%defined('mkdir') ) call cline%set('mkdir', 'yes')
         if( .not. cline%defined('angtab') ) THROW_HARD('angtab (per-projection angles) is required; import_tilt_series')
         call cline%set('ctf', 'no')
@@ -71,14 +71,14 @@ contains
     !! GENFIRE/RESIRE convention with optional x y. Comment and blank lines are skipped in the numeric formats
     subroutine read_tilt_angles( fname, angconv, angs, shifts )
         use simple_ori_utils, only: genfire2euler
-        class(string),     intent(in)               :: fname
-        character(len=*),  intent(in)               :: angconv
-        real,              allocatable, intent(out) :: angs(:,:), shifts(:,:)
-        integer, parameter   :: TXT_READ = 1 ! nrtxtfile's OPEN_TO_READ
-        type(nrtxtfile)      :: tab
-        type(oris)           :: os
-        real,    allocatable :: line(:)
-        integer              :: i, n, nrecs
+        class(string),    intent(in)               :: fname
+        character(len=*), intent(in)               :: angconv
+        real,             allocatable, intent(out) :: angs(:,:), shifts(:,:)
+        integer,          parameter                :: TXT_READ = 1 ! nrtxtfile's OPEN_TO_READ
+        type(nrtxtfile) :: tab
+        type(oris)      :: os
+        real, allocatable :: line(:)
+        integer :: i, n, nrecs
         select case(trim(angconv))
             case('simple')
                 n = nlines(fname)
@@ -127,24 +127,24 @@ contains
         use simple_refine3D_fnames,     only: refine3D_fsc_fname, refine3D_state_halfvol_fname, refine3D_state_vol_fname
         class(commander_refine_tomo), intent(inout) :: self
         class(cmdline),               intent(inout) :: cline
-        character(len=*), parameter :: MASK_FNAME         = 'tomo_mask.mrc'
-        character(len=*), parameter :: FINAL_FBODY        = 'tomo_final'
-        real,             parameter :: LPSTART_DEFAULT    = 2.
-        real,             parameter :: LPSTOP_DEFAULT     = 2.
-        real,             parameter :: AMSKLP_DEFAULT     = 6.
-        real,             parameter :: TRS_DEFAULT        = 3.
-        real,             parameter :: ATHRES_DEFAULT     = 5.
-        real,             parameter :: MASK_GROW_A        = 2.   ! envelope dilation and soft edge (A)
-        integer,          parameter :: NSTAGES_DEFAULT    = 1
-        integer,          parameter :: MAXITS_DEFAULT     = 2
-        integer,          parameter :: MAXITS_REC_DEFAULT = 5
-        type(parameters)            :: params
-        type(commander_rec3D)       :: xrec3D
-        type(commander_refine3D)    :: xrefine3D
-        type(cmdline)               :: cline_ref
-        type(string)                :: stage_vol
-        real                        :: lp_sched, lp_stage, res0143
-        integer                     :: istage, iter
+        character(len=*),             parameter     :: MASK_FNAME         = 'tomo_mask.mrc'
+        character(len=*),             parameter     :: FINAL_FBODY        = 'tomo_final'
+        real,                         parameter     :: LPSTART_DEFAULT    = 2.
+        real,                         parameter     :: LPSTOP_DEFAULT     = 2.
+        real,                         parameter     :: AMSKLP_DEFAULT     = 6.
+        real,                         parameter     :: TRS_DEFAULT        = 3.
+        real,                         parameter     :: ATHRES_DEFAULT     = 5.
+        real,                         parameter     :: MASK_GROW_A        = 2. ! envelope dilation and soft edge (A)
+        integer,                      parameter     :: NSTAGES_DEFAULT    = 1
+        integer,                      parameter     :: MAXITS_DEFAULT     = 2
+        integer,                      parameter     :: MAXITS_REC_DEFAULT = 5
+        type(parameters)         :: params
+        type(commander_rec3D)    :: xrec3D
+        type(commander_refine3D) :: xrefine3D
+        type(cmdline)            :: cline_ref
+        type(string)             :: stage_vol
+        real                     :: lp_sched, lp_stage, res0143
+        integer                  :: istage, iter
         ! the workflow's defaults; every one can be given on the command line
         if( .not. cline%defined('lpstart')         ) call cline%set('lpstart',         LPSTART_DEFAULT)
         if( .not. cline%defined('lpstop')          ) call cline%set('lpstop',          LPSTOP_DEFAULT)
@@ -231,7 +231,7 @@ contains
 
         !> reconstruct3D in this directory from the project's current poses, with the mask as PCG support
         subroutine reconstruct( l_mask )
-            logical,          intent(in) :: l_mask
+            logical, intent(in) :: l_mask
             type(cmdline) :: cline_rec
             call cline_rec%set('prg',         'reconstruct3D')
             call cline_rec%set('projfile',    params%projfile)
@@ -275,8 +275,8 @@ contains
         !> FSC 0.143 resolution of the last reconstruction in this directory (0 without one)
         real function map_res0143()
             real, allocatable :: fsc(:), res(:)
-            real              :: res05
-            integer           :: n
+            real    :: res05
+            integer :: n
             map_res0143 = 0.
             if( .not. file_exists(refine3D_fsc_fname(1)) ) return
             fsc = file2rarr(refine3D_fsc_fname(1))

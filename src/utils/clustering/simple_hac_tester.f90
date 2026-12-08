@@ -31,10 +31,10 @@ contains
 
     !> clusters the points x on a line into nclust groups
     subroutine run_line( x, linkage, nclust, i_medoids, labels )
-        real,                 intent(in)                 :: x(:)
-        character(len=*),     intent(in)                 :: linkage
-        integer,              intent(in)                 :: nclust
-        integer,              allocatable, intent(inout) :: i_medoids(:), labels(:)
+        real,             intent(in)                 :: x(:)
+        character(len=*), intent(in)                 :: linkage
+        integer,          intent(in)                 :: nclust
+        integer,          allocatable, intent(inout) :: i_medoids(:), labels(:)
         type(hac) :: hc
         call hc%new(size(x), line_dmat(x), linkage, nclust=nclust)
         call hc%cluster(i_medoids, labels)
@@ -43,9 +43,9 @@ contains
 
     !> |x_i - x_j| for points on a line
     function line_dmat( x ) result( dmat )
-        real, intent(in)      :: x(:)
+        real,     intent(in)  :: x(:)
         real(dp), allocatable :: dmat(:,:)
-        integer               :: i, j
+        integer :: i, j
         allocate(dmat(size(x),size(x)))
         do j = 1, size(x)
             do i = 1, size(x)
@@ -71,9 +71,9 @@ contains
     !! clusters all fall inside the dense group (mean distances <= 11 against >= 989), so it is one
     !! cluster; its medoid is the first median item (x = 5)
     subroutine test_hac_dense_group_stays_whole()
-        real                 :: x(16)
+        real :: x(16)
         integer, allocatable :: i_medoids(:), labels(:)
-        integer              :: i
+        integer :: i
         write(*,'(A)') 'test_hac_dense_group_stays_whole'
         x(1:12)  = [(real(i), i=0,11)]
         x(13:16) = [1000., 2000., 3000., 4000.]
@@ -101,7 +101,7 @@ contains
         real,     parameter   :: X(4) = [0., 1., 3., 5.8]
         integer,  allocatable :: i_medoids(:), labels(:), pairs(:,:)
         real(dp), allocatable :: heights(:)
-        type(hac)             :: hc
+        type(hac) :: hc
         write(*,'(A)') 'test_hac_complete_linkage'
         call run_line(X, 'average', 2, i_medoids, labels)
         call assert_true(all(labels == [1,1,1,2]), 'hac average linkage joins the middle point to the pair')
@@ -124,7 +124,7 @@ contains
     subroutine test_hac_threshold_stop()
         real,    parameter   :: X(5) = [0., 1., 3., 7., 8.]
         integer, allocatable :: i_medoids(:), labels(:)
-        type(hac)            :: hc
+        type(hac) :: hc
         write(*,'(A)') 'test_hac_threshold_stop'
         call hc%new(size(X), line_dmat(X), 'average', thres=2.7_dp)
         call hc%cluster(i_medoids, labels)
@@ -143,7 +143,7 @@ contains
     subroutine test_hac_mask()
         real,    parameter   :: X(4) = [0., 0.5, 1., 10.]
         integer, allocatable :: i_medoids(:), labels(:)
-        type(hac)            :: hc
+        type(hac) :: hc
         write(*,'(A)') 'test_hac_mask'
         call hc%new(size(X), line_dmat(X), 'average', thres=2._dp)
         call hc%cluster(i_medoids, labels)
@@ -161,7 +161,7 @@ contains
     subroutine test_hac_edges()
         real,    parameter   :: X(3) = [0., 1., 5.]
         integer, allocatable :: i_medoids(:), labels(:)
-        type(hac)            :: hc
+        type(hac) :: hc
         write(*,'(A)') 'test_hac_edges'
         call hc%new(3, line_dmat(X), 'average', nclust=3)
         call hc%cluster(i_medoids, labels)
@@ -183,7 +183,7 @@ contains
         real,     parameter   :: X(9) = [0., 1., 2., 3., 10., 11., 12., 13., 100.]
         real(dp), parameter   :: W(9) = [10._dp, 10._dp, 10._dp, 10._dp, 10._dp, 10._dp, 10._dp, 10._dp, 1._dp]
         integer,  allocatable :: i_medoids(:), labels(:)
-        type(hac)             :: hc
+        type(hac) :: hc
         write(*,'(A)') 'test_hac_min_weight'
         call hc%new(size(X), line_dmat(X), 'average', nclust=3, weights=W, min_weight=5._dp)
         call hc%cluster(i_medoids, labels)

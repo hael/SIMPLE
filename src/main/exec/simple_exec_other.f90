@@ -16,10 +16,10 @@ type(commander_split_stack)              :: xsplit_stack
 contains
 
     subroutine exec_other_commander( which, cline, l_silent, l_did_execute )
-        character(len=*),    intent(in)    :: which
-        class(cmdline),      intent(inout) :: cline
-        logical,             intent(inout) :: l_did_execute
-        logical,             intent(out)   :: l_silent
+        character(len=*), intent(in)    :: which
+        class(cmdline),   intent(inout) :: cline
+        logical,          intent(inout) :: l_did_execute
+        logical,          intent(out)   :: l_silent
         if( l_did_execute )return
         l_silent      = .false.
         l_did_execute = .true.

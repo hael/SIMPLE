@@ -40,8 +40,8 @@ contains
     ! Push_back + at() + polymorphic safety
     !----------------------------------------------------------
     subroutine test_push_back_and_at()
-        type(rec_list)          :: lst
-        type(project_rec)       :: pr
+        type(rec_list)    :: lst
+        type(project_rec) :: pr
         class(rec), allocatable :: r
         write(*,'(A)') 'test_push_back_and_at'
         pr%id = 11
@@ -85,8 +85,8 @@ contains
     ! replace_at()
     !----------------------------------------------------------
     subroutine test_replace_at()
-        type(rec_list)          :: lst
-        type(project_rec)       :: pr1, pr2
+        type(rec_list)    :: lst
+        type(project_rec) :: pr1, pr2
         class(rec), allocatable :: r
         write(*,'(A)') 'test_replace_at'
         pr1%id = 10
@@ -106,9 +106,9 @@ contains
     ! Iterator-based replacement
     !----------------------------------------------------------
     subroutine test_iterator_replace()
-        type(rec_list)          :: lst
-        type(process_rec)       :: p1, p2
-        type(rec_iterator)      :: it
+        type(rec_list)     :: lst
+        type(process_rec)  :: p1, p2
+        type(rec_iterator) :: it
         class(rec), allocatable :: r
         write(*,'(A)') 'test_iterator_replace'
         p1%id = 100
@@ -126,8 +126,8 @@ contains
     end subroutine test_iterator_replace
 
     subroutine test_included_mask()
-        type(rec_list)       :: lst, lst2
-        type(project_rec)    :: r(3)
+        type(rec_list)    :: lst, lst2
+        type(project_rec) :: r(3)
         logical, allocatable :: m(:), m2(:)
         write(*,'(A)') 'test_included_mask'
         m = lst%get_included_flags()
@@ -149,8 +149,8 @@ contains
     end subroutine test_included_mask
 
     subroutine test_flag_included()
-        type(rec_list)       :: lst
-        type(project_rec)    :: r(3)
+        type(rec_list)    :: lst
+        type(project_rec) :: r(3)
         logical, allocatable :: m(:)
         write(*,'(A)') 'test_flag_included'
         r(1)%included=.false.; r(2)%included=.false.; r(3)%included=.false.

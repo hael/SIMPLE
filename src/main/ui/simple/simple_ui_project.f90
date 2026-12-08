@@ -718,7 +718,7 @@ subroutine new_export_relion( prgtab )
     end subroutine new_select_particles
 
     subroutine new_selection( prgtab )
-        class(ui_hash), intent(inout) :: prgtab 
+        class(ui_hash), intent(inout) :: prgtab
         ! PROGRAM SPECIFICATION
         call selection%new(&
         &'selection',&                                                                  ! name

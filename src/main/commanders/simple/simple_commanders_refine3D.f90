@@ -52,9 +52,9 @@ contains
     subroutine exec_refine3D_auto( self, cline )
         class(commander_refine3D_auto), intent(inout) :: self
         class(cmdline),                 intent(inout) :: cline
-        integer, allocatable :: states(:)
-        type(string)         :: projfile
-        logical              :: l_flex_init
+        integer,                        allocatable   :: states(:)
+        type(string) :: projfile
+        logical      :: l_flex_init
         if( .not. cline%defined('autoscale')   ) call cline%set('autoscale', 'yes')
         call refine3D_sweep_states(cline, states, projfile, l_flex_init)
         if( l_flex_init .or. size(states) > 1 )then
@@ -67,9 +67,9 @@ contains
     subroutine exec_refine3D_local( self, cline )
         class(commander_refine3D_local), intent(inout) :: self
         class(cmdline),                  intent(inout) :: cline
-        integer, allocatable :: states(:)
-        type(string)         :: projfile
-        logical              :: l_flex_init
+        integer,                         allocatable   :: states(:)
+        type(string) :: projfile
+        logical      :: l_flex_init
         if( .not. cline%defined('autoscale')   ) call cline%set('autoscale', 'no')
         call refine3D_sweep_states(cline, states, projfile, l_flex_init)
         if( l_flex_init .or. size(states) > 1 )then
@@ -88,18 +88,18 @@ contains
         use simple_state_weight_set,   only: state_weight_set
         use simple_refine3D_flex_init, only: refine3D_flex_init_input_ok
         use simple_defs_flex,          only: FLEX_INIT_MIN_NSTATES
-        class(cmdline),       intent(inout) :: cline
-        integer, allocatable, intent(out)   :: states(:)
-        type(string),         intent(out)   :: projfile
-        logical,              intent(out)   :: l_flex_init
-        class(sp_project), allocatable :: project
-        type(state_weight_set)         :: wset
-        type(string)                   :: previous_dir, weights_path
-        type(string),      allocatable :: projects(:)
-        integer,           allocatable :: labels(:)
-        character(len=STDLEN)          :: message
-        logical                        :: l_flex, l_found, l_weights
-        integer                        :: next_dir, status, s, nstates_req
+        class(cmdline),    intent(inout)            :: cline
+        integer,           allocatable, intent(out) :: states(:)
+        type(string),      intent(out)              :: projfile
+        logical,           intent(out)              :: l_flex_init
+        class(sp_project), allocatable              :: project
+        type(state_weight_set) :: wset
+        type(string)           :: previous_dir, weights_path
+        type(string), allocatable :: projects(:)
+        integer,      allocatable :: labels(:)
+        character(len=STDLEN) :: message
+        logical               :: l_flex, l_found, l_weights
+        integer               :: next_dir, status, s, nstates_req
         allocate(states(0))
         l_flex = .false.
         if( cline%defined('m_estimator') ) l_flex = cline%get_carg('m_estimator') == 'flex'
@@ -160,8 +160,8 @@ contains
     ! The states of a state weight set that have members, ascending
     function weight_set_member_states( wset ) result( states )
         use simple_state_weight_set, only: state_weight_set
-        class(state_weight_set), intent(in) :: wset
-        integer, allocatable :: states(:)
+        class(state_weight_set), intent(in)  :: wset
+        integer,                 allocatable :: states(:)
         integer :: s
         allocate(states(0))
         do s = 1, wset%get_nstates()
@@ -184,29 +184,29 @@ contains
         use simple_refine3D_provenance, only: refine3D_provenance, rebind_reference_set, REFSET_OK, REFSET_LEGACY
         use simple_refine3D_flex_init,  only: refine3D_flex_init_policy, run_refine3D_flex_init
         use, intrinsic :: iso_fortran_env, only: int64
-        class(cmdline), intent(inout) :: cline
-        logical,        intent(in)    :: l_local
-        integer,        intent(in)    :: states_in(:)
-        class(string),  intent(in)    :: src_projfile
-        logical,        intent(in)    :: l_flex_init
-        class(parameters), allocatable  :: params
-        class(cmdline),    allocatable  :: cline_dir, template, cline_s
-        class(sp_project), allocatable  :: parent, halves, work
+        class(cmdline),    intent(inout) :: cline
+        logical,           intent(in)    :: l_local
+        integer,           intent(in)    :: states_in(:)
+        class(string),     intent(in)    :: src_projfile
+        logical,           intent(in)    :: l_flex_init
+        class(parameters), allocatable   :: params
+        class(cmdline),    allocatable   :: cline_dir, template, cline_s
+        class(sp_project), allocatable   :: parent, halves, work
         type(state_weight_set)          :: wset
         type(refine3D_flex_init_policy) :: flex_policy
         type(refine3D_provenance)       :: record
         type(string)                    :: entry_dir, sweep_dir, projfile, parent_projfile, prg, map, fsc
-        type(string),      allocatable  :: child_dirs(:), work_projfiles(:), flex_vols(:)
-        logical,           allocatable  :: l_sel(:), sel(:,:)
-        integer,           allocatable  :: rows(:), states(:)
-        real,              allocatable  :: eo_given(:), eo_made(:)
-        character(len=14)               :: label
-        character(len=STDLEN)           :: msg
-        integer(int64)                  :: seed
-        integer(timer_int_kind)         :: t0
-        real                            :: secs, smpd
-        logical                         :: l_seed, l_flex, l_changed, l_support
-        integer                         :: nstates, nparent, nnohalf, k, i, s, funit, status, box
+        type(string), allocatable :: child_dirs(:), work_projfiles(:), flex_vols(:)
+        logical,      allocatable :: l_sel(:), sel(:,:)
+        integer,      allocatable :: rows(:), states(:)
+        real,         allocatable :: eo_given(:), eo_made(:)
+        character(len=14)       :: label
+        character(len=STDLEN)   :: msg
+        integer(int64)          :: seed
+        integer(timer_int_kind) :: t0
+        real                    :: secs, smpd
+        logical                 :: l_seed, l_flex, l_changed, l_support
+        integer                 :: nstates, nparent, nnohalf, k, i, s, funit, status, box
         label = 'REFINE3D_AUTO'
         prg   = 'refine3D_auto'
         if( l_local )then
@@ -409,16 +409,16 @@ contains
         type(commander_rec3D)              :: xrec3D
         type(commander_calc_pspec)         :: xcalc_pspec
         type(gui_communicator)             :: gui_comm
-        class(parameters), allocatable     :: params
-        class(sp_project), allocatable     :: spproj
-        class(cmdline),    allocatable     :: cline_boot
-        type(string)                       :: pose_cont_arg, refine_arg, init_vol, pose_init_refs(1), pose_init_checkpoint(1)
-        integer                            :: maxits_user, nactive
-        logical                            :: l_followup, l_have_init_vol, l_external_input, l_maxits_defined
-        logical                            :: l_local_polar, l_local_view
-        integer                            :: box_crop
-        real                               :: smpd_crop
-        character(len=14)                  :: workflow_label
+        class(parameters), allocatable :: params
+        class(sp_project), allocatable :: spproj
+        class(cmdline),    allocatable :: cline_boot
+        type(string)      :: pose_cont_arg, refine_arg, init_vol, pose_init_refs(1), pose_init_checkpoint(1)
+        integer           :: maxits_user, nactive
+        logical           :: l_followup, l_have_init_vol, l_external_input, l_maxits_defined
+        logical           :: l_local_polar, l_local_view
+        integer           :: box_crop
+        real              :: smpd_crop
+        character(len=14) :: workflow_label
 
         workflow_label = 'REFINE3D_AUTO'
         if( l_local ) workflow_label = 'REFINE3D_LOCAL'
@@ -673,8 +673,8 @@ contains
         logical,           intent(in)    :: l_local
         integer,           intent(out)   :: box_crop
         real,              intent(out)   :: smpd_crop
-        real               :: smpd_target, scale, trslim
-        logical            :: l_autoscale
+        real    :: smpd_target, scale, trslim
+        logical :: l_autoscale
         logical, parameter :: DEBUG  = .true.
         integer, parameter :: MINBOX = 256
         smpd_target = 1.3
@@ -741,12 +741,12 @@ contains
         type(state_weight_set)    :: parent_set, work_set
         type(string)              :: src_projfile, work_projfile, work_projname, selfile
         type(string)              :: vol_fname, fsc_fname
-        integer,      allocatable :: parent_rows(:)
-        logical,      allocatable :: l_sel(:)
-        real                      :: vol_smpd
-        character(len=STDLEN)     :: msg
-        integer                   :: state, nparent, nwork, i, funit, vol_box, fsc_box, nstates_out
-        logical                   :: l_vol, l_fsc
+        integer, allocatable :: parent_rows(:)
+        logical, allocatable :: l_sel(:)
+        real                  :: vol_smpd
+        character(len=STDLEN) :: msg
+        integer               :: state, nparent, nwork, i, funit, vol_box, fsc_box, nstates_out
+        logical               :: l_vol, l_fsc
         state = params%state
         if( state < 1 ) THROW_HARD(workflow_label//' state= must be at least 1')
         ! the copy and its single-state set live in this run's own directory, beside a copy of the parent
@@ -847,8 +847,8 @@ contains
         class(parameters), intent(inout) :: params
         class(cmdline),    intent(inout) :: cline
         class(sp_project), intent(inout) :: project
-        integer            :: maxits_auto, nptcls_per_iter, nsample_target, nptcls_eff
-        real               :: update_frac_auto
+        integer :: maxits_auto, nptcls_per_iter, nsample_target, nptcls_eff
+        real    :: update_frac_auto
         integer, parameter :: MAXITS_REFINE3D_CAP                  = 50
         real,    parameter :: TARGET_UPDATES_PER_PARTICLE_REFINE3D = 4.0
         nsample_target = params%nsample
@@ -911,13 +911,13 @@ contains
         use simple_defs,            only: TINY, logfhandle
         use simple_error,           only: simple_exception
         character(len=*),  intent(in)    :: workflow_label
-        integer, intent(in) :: box
-        real,    intent(in) :: smpd
+        integer,           intent(in)    :: box
+        real,              intent(in)    :: smpd
         class(parameters), intent(inout) :: params
         class(cmdline),    intent(inout) :: cline
-        type(string)      :: fsc_fname
+        type(string) :: fsc_fname
         real, allocatable :: fsc(:), res(:)
-        real              :: fsc05, fsc0143
+        real :: fsc05, fsc0143
         if( .not. params%l_nonuniform_lpset ) return
         if( cline%defined('lp') ) return
         fsc_fname = refine3D_fsc_fname(1)
@@ -977,18 +977,18 @@ contains
         class(cmdline),        intent(inout) :: cline
         class(commander_base), intent(inout) :: xrefine3D
         character(len=*),      intent(in)    :: workflow_label
-        integer, intent(in) :: box
-        real,    intent(in) :: smpd
-        integer, parameter   :: REGPASS_NSPACE = 5000
-        type(cmdline)        :: cline_pass
-        type(sp_project)     :: pass_proj
-        type(oris)           :: os_before, os_after
-        type(ori)            :: o_before
-        type(string)         :: fsc_fname
-        real,    allocatable :: fsc(:), res(:)
-        real                 :: res_pass, delta, dist, sh_before(2), sh_after(2), user_lpstop
-        integer              :: i, n, n_active, n_moved1, n_moved2, n_shift
-        logical              :: l_user_lpstop
+        integer,               intent(in)    :: box
+        real,                  intent(in)    :: smpd
+        integer,               parameter     :: REGPASS_NSPACE = 5000
+        type(cmdline)    :: cline_pass
+        type(sp_project) :: pass_proj
+        type(oris)       :: os_before, os_after
+        type(ori)        :: o_before
+        type(string)     :: fsc_fname
+        real, allocatable :: fsc(:), res(:)
+        real    :: res_pass, delta, dist, sh_before(2), sh_after(2), user_lpstop
+        integer :: i, n, n_active, n_moved1, n_moved2, n_shift
+        logical :: l_user_lpstop
         if( .not. params%l_regpass ) return
         ! A user lpstop can only make this pass coarser.
         l_user_lpstop = cline%defined('lpstop')
@@ -1095,14 +1095,14 @@ contains
         type(refine3D_states_controller) :: states_ctrl
         type(refine3D_states_policy)     :: policy
         type(string)                     :: m_estimator_arg
-        real,             parameter      :: STATE_OVERLAP_NEIGH_REFINE3D_STATES = 0.99
-        real,             parameter      :: LPSTART_REFINE3D_STATES             = 10.0
-        real,             parameter      :: LPSTOP_REFINE3D_STATES              = 6.0
-        character(len=*), parameter      :: WORKFLOW_LABEL                      = 'REFINE3D_STATES'
-        logical                          :: l_gui_comm_active
+        real,             parameter :: STATE_OVERLAP_NEIGH_REFINE3D_STATES = 0.99
+        real,             parameter :: LPSTART_REFINE3D_STATES             = 10.0
+        real,             parameter :: LPSTOP_REFINE3D_STATES              = 6.0
+        character(len=*), parameter :: WORKFLOW_LABEL                      = 'REFINE3D_STATES'
+        logical :: l_gui_comm_active
         ! commanders
-        type(commander_rec3D)           :: xrec3D
-        type(commander_refine3D)        :: xrefine3D
+        type(commander_rec3D)    :: xrec3D
+        type(commander_refine3D) :: xrefine3D
         policy%label            = WORKFLOW_LABEL
         call states_ctrl%new(policy)
         call cline%set('prg', 'refine3D_states')
@@ -1175,27 +1175,27 @@ contains
         type(refine3D_states_policy)     :: policy
         type(cavgs_work_project)         :: wp
         type(string)                     :: input_projfile, mean_vol, ref_vols(1), checkpoint_vols(1)
-        type(string),        allocatable :: final_vols(:)
-        logical,             allocatable :: ptcl_active(:)
-        integer,             allocatable :: cls_label(:), cls_state(:), new_state(:)
-        real,                allocatable :: cls_euls(:,:), cls_shifts(:,:), cls_corr(:), cls_proj(:)
-        real,                parameter   :: STATE_OVERLAP_TARGET = 0.99
-        real,                parameter   :: LPSTART_DEFAULT      = 10.0
-        real,                parameter   :: LPSTOP_DEFAULT       = 6.0
-        real,                parameter   :: MIN_STATE_FRAC       = 0.1
-        real,                parameter   :: SMPD_TOL             = 0.001
-        integer,             parameter   :: MIN_SUBAVGS          = 100
-        integer,             parameter   :: FLEX_MIN_NEFF        = 20
-        integer,             parameter   :: FLEX_MIN_FIT_ROWS    = 100
-        character(len=*),    parameter   :: WORKFLOW_LABEL       = 'REFINE3D_STATES_CAVGS'
-        character(len=*),    parameter   :: WORK_PROJFILE        = 'refine3D_states_cavgs_tmpproj.simple'
-        character(len=*),    parameter   :: WORK_SIGMA2_STATE    = 'refine3D_states_cavgs_sigma2_state.bin'
-        character(len=*),    parameter   :: MEAN_VOL_FNAME       = 'refine3D_states_cavgs_mean.mrc'
-        integer                          :: ncavgs, nsel
-        logical                          :: l_gui_comm_active, l_cls3D_labels
+        type(string),     allocatable :: final_vols(:)
+        logical,          allocatable :: ptcl_active(:)
+        integer,          allocatable :: cls_label(:), cls_state(:), new_state(:)
+        real,             allocatable :: cls_euls(:,:), cls_shifts(:,:), cls_corr(:), cls_proj(:)
+        real,             parameter   :: STATE_OVERLAP_TARGET = 0.99
+        real,             parameter   :: LPSTART_DEFAULT      = 10.0
+        real,             parameter   :: LPSTOP_DEFAULT       = 6.0
+        real,             parameter   :: MIN_STATE_FRAC       = 0.1
+        real,             parameter   :: SMPD_TOL             = 0.001
+        integer,          parameter   :: MIN_SUBAVGS          = 100
+        integer,          parameter   :: FLEX_MIN_NEFF        = 20
+        integer,          parameter   :: FLEX_MIN_FIT_ROWS    = 100
+        character(len=*), parameter   :: WORKFLOW_LABEL       = 'REFINE3D_STATES_CAVGS'
+        character(len=*), parameter   :: WORK_PROJFILE        = 'refine3D_states_cavgs_tmpproj.simple'
+        character(len=*), parameter   :: WORK_SIGMA2_STATE    = 'refine3D_states_cavgs_sigma2_state.bin'
+        character(len=*), parameter   :: MEAN_VOL_FNAME       = 'refine3D_states_cavgs_mean.mrc'
+        integer :: ncavgs, nsel
+        logical :: l_gui_comm_active, l_cls3D_labels
         ! commanders
-        type(commander_rec3D)           :: xrec3D
-        type(commander_refine3D)        :: xrefine3D
+        type(commander_rec3D)    :: xrec3D
+        type(commander_refine3D) :: xrefine3D
         call cline%set('prg', 'refine3D_states_cavgs')
         call refuse_inputs()
         ! the class-average lineage: flex at the native box on
@@ -1309,7 +1309,7 @@ contains
         end subroutine refuse_inputs
 
         subroutine refuse_key( key )
-            character(len=*), intent(in) :: key
+            character(len=*), intent(in)  :: key
             character(len=:), allocatable :: errmsg
             if( cline%defined(key) )then
                 errmsg = WORKFLOW_LABEL//' sets '//key//' itself; remove it from the command line'
@@ -1318,9 +1318,9 @@ contains
         end subroutine refuse_key
 
         subroutine require_value( key, val )
-            character(len=*), intent(in) :: key, val
+            character(len=*), intent(in)  :: key, val
             character(len=:), allocatable :: errmsg
-            type(string)                  :: given
+            type(string) :: given
             if( .not. cline%defined(key) ) return
             given = cline%get_carg(key)
             if( given%to_char() /= val )then
@@ -1335,11 +1335,11 @@ contains
         subroutine preflight()
             use simple_fileio,  only: fname2ext
             use simple_imghead, only: find_img_smpd
-            type(string)                  :: stk, stk_eo(2), ext, consensus_vol
+            type(string) :: stk, stk_eo(2), ext, consensus_vol
             integer,          allocatable :: cls2D_states(:), cls3D_states(:), ptcl2D_states(:), ptcl3D_states(:)
             character(len=:), allocatable :: errmsg
-            integer                       :: ncls_stk, ldim(3), nimgs, vol_box, nrows, nmin, ieo, state, nlabels, icls
-            real                          :: smpd_stk, smpd_hdr, vol_smpd
+            integer :: ncls_stk, ldim(3), nimgs, vol_box, nrows, nmin, ieo, state, nlabels, icls
+            real    :: smpd_stk, smpd_hdr, vol_smpd
             call spproj%get_cavgs_stk(stk, ncls_stk, smpd_stk)
             if( spproj%os_cls2D%get_noris() /= ncls_stk .or. spproj%os_cls3D%get_noris() /= ncls_stk )then
                 THROW_HARD(WORKFLOW_LABEL//' needs a cls2D and a cls3D row for every class average')
@@ -1445,7 +1445,7 @@ contains
         subroutine check_flex_fits()
             use simple_flex_pca_stages, only: flex_pca_half_of
             character(len=:), allocatable :: errmsg
-            integer                       :: irow, nfit(2)
+            integer :: irow, nfit(2)
             call work_proj%read_segment('ptcl3D', params%projfile)
             nfit = 0
             do irow = 1,work_proj%os_ptcl3D%get_noris()
@@ -1610,24 +1610,24 @@ contains
         use simple_estimate_ssnr,  only: lpstages_setlims
         class(commander_classify3D_refs), intent(inout) :: self
         class(cmdline),                   intent(inout) :: cline
-        integer,          parameter     :: NSAMPLE_PER_STATE_CLASSIFY3D_REFS = 10000
-        integer,          parameter     :: NSAMPLE_CLASSIFY3D_REFS_CAP       = 100000
-        integer,          parameter     :: NSPACE                            = 5000
-        integer,          parameter     :: NSPACE_SUB                        = 500
-        integer,          parameter     :: MINITS_CLASSIFY3D_REFS            = 10
-        integer,          parameter     :: MAXITS_CLASSIFY3D_REFS            = 50
-        real,             parameter     :: TARGET_UPDATES_PER_PARTICLE       = 4.0
-        real,             parameter     :: LPSTART_CLASSIFY3D_REFS           = 10.0
-        real,             parameter     :: LPSTOP_CLASSIFY3D_REFS            = 6.0
-        character(len=*), parameter     :: WORKFLOW_LABEL                    = 'CLASSIFY3D_REFS'
-        type(commander_rec3D)           :: xrec3D
-        type(commander_refine3D)        :: xrefine3D
-        type(parameters)                :: params
-        type(sp_project)                :: spproj
-        type(lp_crop_inf)               :: lpinfo_master(1)
-        type(string),     allocatable   :: init_vols(:)
-        integer,          allocatable   :: state_pops(:)
-        integer                         :: nptcls_eff, iter_glob, state
+        integer,                          parameter     :: NSAMPLE_PER_STATE_CLASSIFY3D_REFS = 10000
+        integer,                          parameter     :: NSAMPLE_CLASSIFY3D_REFS_CAP       = 100000
+        integer,                          parameter     :: NSPACE                            = 5000
+        integer,                          parameter     :: NSPACE_SUB                        = 500
+        integer,                          parameter     :: MINITS_CLASSIFY3D_REFS            = 10
+        integer,                          parameter     :: MAXITS_CLASSIFY3D_REFS            = 50
+        real,                             parameter     :: TARGET_UPDATES_PER_PARTICLE       = 4.0
+        real,                             parameter     :: LPSTART_CLASSIFY3D_REFS           = 10.0
+        real,                             parameter     :: LPSTOP_CLASSIFY3D_REFS            = 6.0
+        character(len=*),                 parameter     :: WORKFLOW_LABEL                    = 'CLASSIFY3D_REFS'
+        type(commander_rec3D)    :: xrec3D
+        type(commander_refine3D) :: xrefine3D
+        type(parameters)         :: params
+        type(sp_project)         :: spproj
+        type(lp_crop_inf)        :: lpinfo_master(1)
+        type(string), allocatable :: init_vols(:)
+        integer,      allocatable :: state_pops(:)
+        integer :: nptcls_eff, iter_glob, state
         call cline%set('prg', 'classify3D_refs')
         ! hard defaults (balance falls back to none without selected class averages)
         call cline%set('balance',         'class')
@@ -1696,8 +1696,8 @@ contains
     contains
 
         subroutine set_classify3D_refs_nstates( nptcls_eff, state_pops )
-            integer,              intent(inout)              :: nptcls_eff
-            integer,              allocatable, intent(inout) :: state_pops(:)
+            integer, intent(inout)              :: nptcls_eff
+            integer, allocatable, intent(inout) :: state_pops(:)
             integer :: state, nstates_labels
             nptcls_eff = spproj%os_ptcl3D%count_state_gt_zero()
             if( nptcls_eff < 1 ) THROW_HARD('no active particles available for '//WORKFLOW_LABEL)
@@ -1832,8 +1832,8 @@ contains
 
         subroutine initialize_state_volumes()
             type(string), allocatable :: checkpoint_vols(:)
-            logical                   :: vols_defined(params%nstates)
-            integer                   :: state
+            logical :: vols_defined(params%nstates)
+            integer :: state
             do state = 1,params%nstates
                 vols_defined(state) = cline%defined('vol'//int2str(state))
             enddo
@@ -1876,7 +1876,7 @@ contains
         subroutine run_classify3D_refs()
             integer,                         parameter   :: STEP_IT = 3
             type(refine3D_stage_plan_entry), allocatable :: stages(:)
-            integer                                      :: startit, lastit, stage
+            integer :: startit, lastit, stage
             call plan_refine3D_frequency_stages(params%box, params%smpd, params%lpstart, params%lpstop, &
                 &params%maxits, STEP_IT, iter_glob + 1, lpinfo_master(1), stages)
             write(logfhandle,'(A,I0,A,F7.2,A,F7.2)') &
@@ -1991,14 +1991,14 @@ contains
         use simple_sigma2_anchor,      only: sigma2_stage_weight
         class(commander_refine3D), intent(inout) :: self
         class(cmdline),            intent(inout) :: cline
-        class(refine3D_strategy), allocatable :: strategy
-        type(parameters)                      :: params
-        type(builder)                         :: build
-        type(string)                          :: filt_mode_arg, refine_arg
-        character(len=STDLEN)                 :: errmsg
-        logical                               :: converged, l_anneal
-        integer                               :: niters, it_tail, nits_sigma2_ramp
-        real                                  :: beta_start
+        class(refine3D_strategy),  allocatable   :: strategy
+        type(parameters)      :: params
+        type(builder)         :: build
+        type(string)          :: filt_mode_arg, refine_arg
+        character(len=STDLEN) :: errmsg
+        logical               :: converged, l_anneal
+        integer               :: niters, it_tail, nits_sigma2_ramp
+        real                  :: beta_start
         ! the modes the 3D matcher implements, refused here so that a distributed master never
         ! waits for workers that stop on an unknown mode
         if( cline%defined('refine') )then

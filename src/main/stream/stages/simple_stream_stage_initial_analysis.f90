@@ -358,7 +358,7 @@ contains
     !! is taken up twice.
     subroutine clear_previous_run( self )
         class(stream_stage_initial_analysis), intent(inout) :: self
-        character(len=*), parameter :: DIRS(9) = [character(len=17) :: DIR_STREAM, DIR_PICKER, DIR_EXTRACT,&
+        character(len=*),                     parameter     :: DIRS(9) = [character(len=17) :: DIR_STREAM, DIR_PICKER, DIR_EXTRACT,&
             &'chunks_coarse', 'chunks_fine', 'spprojs_sieved', 'solve2D', 'solve3D', 'quality_selection']
         integer :: i
         write(logfhandle,'(A)') '>>> NO PICKING REFERENCES PUBLISHED YET: CLEARING THE PREVIOUS RUN'
@@ -543,8 +543,8 @@ contains
     ! One record per accepted micrograph of the newly completed upstream projects.
     subroutine import_projects( self )
         class(stream_stage_initial_analysis), intent(inout) :: self
-        type(string), allocatable :: projects(:)
-        integer                   :: nprojects
+        type(string),                         allocatable   :: projects(:)
+        integer :: nprojects
         self%last_watch = simple_gettime()
         call self%project_buff%watch(nprojects, projects, max_nmovies=MAX_PROJECTS_IMPORT)
         self%l_watch_capped = nprojects == MAX_PROJECTS_IMPORT
@@ -913,8 +913,8 @@ contains
     ! The cycle 1 micrograph segment: the accepted micrographs of every imported project, in order.
     subroutine rebuild_init_mics( self )
         class(stream_stage_initial_analysis), intent(inout) :: self
-        type(string), allocatable :: fnames(:)
-        integer                   :: nappended
+        type(string),                         allocatable   :: fnames(:)
+        integer :: nappended
         fnames = unique_projnames(self%project_list)
         call self%spproj%os_mic%kill()
         call append_mics_from_projects(self%spproj%os_mic, fnames, .true., nappended)
@@ -927,9 +927,9 @@ contains
         class(stream_stage_initial_analysis), intent(inout) :: self
         integer,                              intent(in)    :: icycle
         class(string),                        intent(in)    :: outdir
-        integer, allocatable :: inds(:)
-        type(string)         :: projfile, stk, jpg
-        integer              :: n_selected, xtiles, ytiles
+        integer,                              allocatable   :: inds(:)
+        type(string) :: projfile, stk, jpg
+        integer      :: n_selected, xtiles, ytiles
         projfile = self%cycle_projfile(icycle)
         jpg      = self%cwd//'/'//outdir//'/quality_cavgs'//JPG_EXT
         if( icycle == 1 )then
@@ -952,15 +952,15 @@ contains
     subroutine finish_solve3D( self, projfile, outdir )
         class(stream_stage_initial_analysis), intent(inout) :: self
         class(string),                        intent(in)    :: projfile, outdir
-        integer, allocatable      :: states(:), projs(:), state_projs(:)
-        type(string)              :: cwd, volpath, final_dir, reprojdir
-        type(image)               :: vol_shape
-        type(image_bin)           :: mskvol_shape
-        integer, allocatable      :: nccs(:), nproj(:), pops(:)
-        real,    allocatable      :: dominant(:), res(:)
-        logical, allocatable      :: l_cand(:)
-        integer                   :: ldim(3), nuniq, ivol, bestvol, i, nstates
-        real                      :: vol_smpd
+        integer,                              allocatable   :: states(:), projs(:), state_projs(:)
+        type(string)    :: cwd, volpath, final_dir, reprojdir
+        type(image)     :: vol_shape
+        type(image_bin) :: mskvol_shape
+        integer, allocatable :: nccs(:), nproj(:), pops(:)
+        real,    allocatable :: dominant(:), res(:)
+        logical, allocatable :: l_cand(:)
+        integer :: ldim(3), nuniq, ivol, bestvol, i, nstates
+        real    :: vol_smpd
         call simple_getcwd(cwd)
         call simple_chdir(outdir)
         call find_final_solve3D_cavgs_dir(final_dir)
@@ -1061,11 +1061,11 @@ contains
         ! the FSC 0.143 resolution (A) of state @p istate from its FSC file in the result folder (the
         ! working directory here), for a volume of @p box voxels at @p smpd; 0 when there is none
         real function state_fsc_res( istate, box, smpd )
-            integer, intent(in) :: istate, box
-            real,    intent(in) :: smpd
-            real, allocatable :: fsc(:), resarr(:)
-            type(string)      :: fname
-            real              :: res05, res0143
+            integer, intent(in)  :: istate, box
+            real,    intent(in)  :: smpd
+            real,    allocatable :: fsc(:), resarr(:)
+            type(string) :: fname
+            real         :: res05, res0143
             state_fsc_res = 0.
             fname = refine3D_fsc_fname(istate)
             if( .not. file_exists(fname) ) return
@@ -1123,8 +1123,8 @@ contains
     subroutine apply_gui_updates( self )
         class(stream_stage_initial_analysis), intent(inout) :: self
         type(gui_metadata_stream_update) :: update
-        character(len=:), allocatable    :: buffer
-        logical                          :: l_published
+        character(len=:), allocatable :: buffer
+        logical :: l_published
         do while( self%pipe%receive(buffer) )
             update = transfer(buffer, update)
             if( update%get_pickrefs_cycle() > 0 .and. update%get_pickrefs_selection_length() > 0 )then
@@ -1145,12 +1145,12 @@ contains
         integer,                              intent(in)    :: selection(:)
         integer,                              intent(in)    :: icycle
         logical,                              intent(out)   :: l_published
-        type(image), allocatable :: cavg_imgs(:)
-        integer,     allocatable :: states(:)
-        type(sp_project)         :: spproj_sel
-        type(string)             :: projfile, stk, stk_dummy
-        real                     :: smpd_dummy
-        integer                  :: ncls, icls
+        type(image),                          allocatable   :: cavg_imgs(:)
+        integer,                              allocatable   :: states(:)
+        type(sp_project) :: spproj_sel
+        type(string)     :: projfile, stk, stk_dummy
+        real             :: smpd_dummy
+        integer          :: ncls, icls
         l_published = .false.
         ncls        = 0
         projfile    = self%cycle_projfile(icycle)
@@ -1205,9 +1205,9 @@ contains
     ! The published picking references and their sprite sheet to the GUI.
     subroutine send_pickrefs( self )
         class(stream_stage_initial_analysis), intent(inout) :: self
-        integer, allocatable :: ref_inds(:)
-        type(string)         :: pickrefs, jpg
-        integer              :: nrefs, xtiles, ytiles, i
+        integer,                              allocatable   :: ref_inds(:)
+        type(string) :: pickrefs, jpg
+        integer      :: nrefs, xtiles, ytiles, i
         pickrefs = self%cwd//'/'//INITIAL_ANALYSIS_PICKREFS
         jpg      = self%cwd//'/'//swap_suffix(INITIAL_ANALYSIS_PICKREFS, JPG_EXT, STK_EXT)
         call mrc2jpeg_tiled(pickrefs, jpg, ntiles=nrefs, n_xtiles=xtiles, n_ytiles=ytiles)
@@ -1430,23 +1430,23 @@ contains
     ! none.
     subroutine select_project_cavgs( spproj, projfile, outdir, mskdiam, n_selected, cavg_inds, cavgs_stk, xtiles, ytiles,&
             &mskdiam_est, msk_settings )
-        type(sp_project),          intent(inout)               :: spproj
-        class(string),             intent(in)                  :: projfile, outdir
-        real,                      intent(in)                  :: mskdiam
-        integer,                   intent(out)                 :: n_selected, xtiles, ytiles
-        integer,                   allocatable, intent(inout)  :: cavg_inds(:)
-        type(string),              intent(inout)               :: cavgs_stk
-        real,                      optional,       intent(out) :: mskdiam_est
-        type(automask2D_settings), optional, intent(in)        :: msk_settings
-        type(image), allocatable    :: cavg_imgs(:)
+        type(sp_project),          intent(inout)              :: spproj
+        class(string),             intent(in)                 :: projfile, outdir
+        real,                      intent(in)                 :: mskdiam
+        integer,                   intent(out)                :: n_selected, xtiles, ytiles
+        integer,                   allocatable, intent(inout) :: cavg_inds(:)
+        type(string),              intent(inout)              :: cavgs_stk
+        real,                      optional, intent(out)      :: mskdiam_est
+        type(automask2D_settings), optional, intent(in)       :: msk_settings
+        type(image),               allocatable                :: cavg_imgs(:)
         type(cavg_quality_model)    :: model
         type(cavg_quality_result)   :: quality
         type(class_compatibility)   :: compatibility
         type(support_model_metrics) :: metrics
         type(string)                :: cwd
-        integer,     allocatable    :: states(:), ptcl_states2D(:), ptcl_states3D(:)
-        integer                     :: ncls, nrejected
-        real                        :: smpd
+        integer, allocatable :: states(:), ptcl_states2D(:), ptcl_states3D(:)
+        integer :: ncls, nrejected
+        real    :: smpd
         n_selected = 0
         xtiles     = 0
         ytiles     = 0
@@ -1533,10 +1533,10 @@ contains
         real,                      intent(in) :: mskdiam_box
         type(automask2D_settings), intent(in) :: msk_settings
         type(automask2D_settings) :: settings
-        type(image), allocatable  :: masks(:)
-        real,        allocatable  :: diams(:), shifts(:,:)
-        integer                   :: icls, nsel, box, box_for_pick
-        real                      :: smpd, diam_max, moldiam
+        type(image), allocatable :: masks(:)
+        real,        allocatable :: diams(:), shifts(:,:)
+        integer :: icls, nsel, box, box_for_pick
+        real    :: smpd, diam_max, moldiam
         mskdiam = mskdiam_box
         if( size(states) /= size(cavg_imgs) ) THROW_HARD('# states /= # class averages; estimate_mskdiam')
         nsel = count(states > 0)
@@ -1618,15 +1618,15 @@ contains
     subroutine balance_classes( spproj, projfile_out, outdir )
         type(sp_project), intent(inout) :: spproj
         class(string),    intent(in)    :: projfile_out, outdir
-        type(string)              :: cavgsstk, balanced_stk, odd_stk, even_stk
-        type(string)              :: odd_balanced_stk, even_balanced_stk, cwd
-        type(image), allocatable  :: cavg_imgs(:)
-        type(oris)                :: os_cls2D_src
-        integer,     allocatable  :: src_inds(:), pops(:), reps(:), extra(:)
-        real,        allocatable  :: frac(:)
-        logical,     allocatable  :: picked(:)
-        integer                   :: ncls_all, nsrc, total_pop, icls, j, out_ind, istk, rem, imax, n_balanced
-        real                      :: smpd_dummy
+        type(string) :: cavgsstk, balanced_stk, odd_stk, even_stk
+        type(string) :: odd_balanced_stk, even_balanced_stk, cwd
+        type(image), allocatable :: cavg_imgs(:)
+        type(oris) :: os_cls2D_src
+        integer, allocatable :: src_inds(:), pops(:), reps(:), extra(:)
+        real,    allocatable :: frac(:)
+        logical, allocatable :: picked(:)
+        integer :: ncls_all, nsrc, total_pop, icls, j, out_ind, istk, rem, imax, n_balanced
+        real    :: smpd_dummy
         call simple_getcwd(cwd)
         call simple_mkdir('balance_classes')
         call simple_mkdir(outdir)
@@ -1725,11 +1725,11 @@ contains
     end subroutine balance_classes
 
     subroutine duplicate_balanced_stack( stk_in, stk_out, ncls_all, nsrc, src_inds, reps )
-        type(string), intent(in) :: stk_in, stk_out
-        integer,      intent(in) :: ncls_all, nsrc
-        integer,      intent(in) :: src_inds(:), reps(:)
-        type(image), allocatable :: imgs_in(:)
-        integer                  :: ii, jj, kk
+        type(string), intent(in)  :: stk_in, stk_out
+        integer,      intent(in)  :: ncls_all, nsrc
+        integer,      intent(in)  :: src_inds(:), reps(:)
+        type(image),  allocatable :: imgs_in(:)
+        integer :: ii, jj, kk
         imgs_in = read_stk_into_imgarr(stk_in)
         if( size(imgs_in) /= ncls_all )then
             call dealloc_imgarr(imgs_in)
@@ -1786,9 +1786,9 @@ contains
     ! Project files of a record list, once each, in order; a project's records are consecutive.
     function unique_projnames( list ) result( fnames )
         type(rec_list), intent(inout) :: list
-        type(string), allocatable :: fnames(:)
-        type(project_rec)         :: prec
-        integer                   :: i
+        type(string),   allocatable   :: fnames(:)
+        type(project_rec) :: prec
+        integer           :: i
         allocate(fnames(0))
         do i = 1, list%size()
             call list%at(i, prec)

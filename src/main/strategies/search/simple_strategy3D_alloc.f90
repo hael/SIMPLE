@@ -130,7 +130,7 @@ contains
     ! init thread specific search arrays
     subroutine prep_strategy3D_thread( ithr )
         integer, intent(in) :: ithr
-        real(sp)            :: areal
+        real(sp) :: areal
         if( allocated(s3D%proj_space_corrs) )    s3D%proj_space_corrs(:,ithr)       = -HUGE(areal)
         if( allocated(s3D%proj_space_best0) )    s3D%proj_space_best0(:,ithr)       = -HUGE(areal)
         if( allocated(s3D%proj_space_shift) )    s3D%proj_space_shift(:,:,ithr)     = 0.

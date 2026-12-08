@@ -57,11 +57,11 @@ contains
 
     !> nat the native box (even), osf the oversampling of the fine grid
     subroutine new( self, nat, osf )
-        class(wave_multislice), intent(inout) :: self
-        integer,                intent(in)    :: nat, osf
-        complex(c_float_complex), pointer :: zin(:), zout(:)
-        integer(c_size_t)                 :: nz
-        integer(c_int)                    :: dims(1), emb(1)
+        class(wave_multislice),   intent(inout) :: self
+        integer,                  intent(in)    :: nat, osf
+        complex(c_float_complex), pointer       :: zin(:), zout(:)
+        integer(c_size_t) :: nz
+        integer(c_int)    :: dims(1), emb(1)
         call self%kill
         if( nat < 4 .or. mod(nat,2) /= 0 ) THROW_HARD('the native box must be even; wave_multislice%new')
         if( osf < 1 ) THROW_HARD('the oversampling must be at least 1; wave_multislice%new')
@@ -151,8 +151,8 @@ contains
         class(wave_multislice), intent(inout) :: self
         complex,                intent(in)    :: cube(-self%R:self%R,-self%R:self%R,-self%rl:self%rl)
         complex,                intent(out)   :: ihat(-self%R:self%R,-self%R:self%R)
-        complex, pointer :: psi(:,:), w(:,:)
-        integer          :: js
+        complex,                pointer       :: psi(:,:), w(:,:)
+        integer :: js
         if( .not. self%l_optics ) THROW_HARD('set_optics has not been called; wave_multislice%forward')
         psi => self%fpsi%ptr()
         w   => self%fw%ptr()
@@ -174,8 +174,8 @@ contains
         class(wave_multislice), intent(inout) :: self
         complex,                intent(in)    :: dcube(-self%R:self%R,-self%R:self%R,-self%rl:self%rl)
         complex,                intent(out)   :: dihat(-self%R:self%R,-self%R:self%R)
-        complex, pointer :: psi(:,:), w(:,:)
-        integer          :: js
+        complex,                pointer       :: psi(:,:), w(:,:)
+        integer :: js
         if( .not. self%l_point ) THROW_HARD('forward has not been called; wave_multislice%linearize')
         psi => self%fpsi%ptr()
         w   => self%fw%ptr()
@@ -207,8 +207,8 @@ contains
         class(wave_multislice), intent(inout) :: self
         complex,                intent(in)    :: q(-self%R:self%R,-self%R:self%R)
         complex,                intent(out)   :: dcube_adj(-self%R:self%R,-self%R:self%R,-self%rl:self%rl)
-        complex, pointer :: psi(:,:), w(:,:)
-        integer          :: sg, ja, jb, js, ii
+        complex,                pointer       :: psi(:,:), w(:,:)
+        integer :: sg, ja, jb, js, ii
         if( .not. self%l_point ) THROW_HARD('forward has not been called; wave_multislice%adjoint')
         psi => self%fpsi%ptr()
         w   => self%fw%ptr()
@@ -255,11 +255,11 @@ contains
     !! (ZS_POINT) or zd (ZS_DIR): the l axis stored at index mod(l,nat)+1 with the factor (-1)^l of the shift by
     !! nat/2, transformed backward
     subroutine cube_to_sections( self, cube, which )
-        class(wave_multislice), intent(inout) :: self
-        complex,                intent(in)    :: cube(-self%R:self%R,-self%R:self%R,-self%rl:self%rl)
-        integer,                intent(in)    :: which
+        class(wave_multislice),   intent(inout)       :: self
+        complex,                  intent(in)          :: cube(-self%R:self%R,-self%R:self%R,-self%rl:self%rl)
+        integer,                  intent(in)          :: which
         complex(c_float_complex), pointer, contiguous :: z(:,:,:)
-        integer                                       :: h, k, l
+        integer :: h, k, l
         if( which == ZS_POINT )then
             z => self%zs
         else
@@ -313,7 +313,7 @@ contains
         class(wave_field), intent(inout) :: field
         complex,           intent(in)    :: p(:,:)
         logical,           intent(in)    :: l_conj
-        complex, pointer :: f(:,:)
+        complex,           pointer       :: f(:,:)
         f => field%ptr()
         call field%fwd
         if( l_conj )then

@@ -21,9 +21,9 @@ contains
     !> Exact binary terms expose lost increments and pin the prefixes without using the reduction as its oracle.
     subroutine test_compensated_sums()
         integer, parameter :: N = 4097
-        real :: x(N), prefix(N), empty(0), total
+        real     :: x(N), prefix(N), empty(0), total
         real(dp) :: expected(N)
-        integer :: i
+        integer  :: i
         write(*,'(A)') 'test_compensated_sums'
         x = 2.**(-24)
         x(1) = 1.
@@ -44,12 +44,12 @@ contains
     !> exp_neg_array over NARGS arguments uniform on [0, 80) and the reduction's edges against the double exp of the
     !! same argument: within EXP_ULP_BOUND units in the last place, exactly 1 at 0, positive below 80, 0 from 80 on
     subroutine test_exp_neg_array()
-        integer,  parameter :: NARGS = 1000000, NEDGE = 10
-        real,     parameter :: EXP_ULP_BOUND = 2.
-        real, allocatable :: x(:), y(:)
-        real(dp)          :: ref, emax
-        real              :: xcut(4), ycut(4)
-        integer           :: i
+        integer, parameter   :: NARGS = 1000000, NEDGE = 10
+        real,    parameter   :: EXP_ULP_BOUND = 2.
+        real,    allocatable :: x(:), y(:)
+        real(dp) :: ref, emax
+        real     :: xcut(4), ycut(4)
+        integer  :: i
         write(*,'(A)') 'test_exp_neg_array'
         call set_fixed_seed(20261129)
         allocate(x(NARGS), y(NARGS))

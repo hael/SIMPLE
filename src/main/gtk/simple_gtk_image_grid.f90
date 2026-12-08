@@ -74,9 +74,9 @@ abstract interface
     end subroutine grid_render
     subroutine grid_caption( self, k, item, label, short, value )
         import :: gtkui_grid_delegate
-        class(gtkui_grid_delegate),    intent(in)  :: self
-        integer,                       intent(in)  :: k, item
-        character(len=:), allocatable, intent(out) :: label, short, value
+        class(gtkui_grid_delegate), intent(in)               :: self
+        integer,                    intent(in)               :: k, item
+        character(len=:),           allocatable, intent(out) :: label, short, value
     end subroutine grid_caption
     subroutine grid_click( self, item, shift )
         import :: gtkui_grid_delegate
@@ -129,8 +129,8 @@ contains
 
     ! the widgets; the grid object must stay at its address while they live (its GTK handlers keep it)
     subroutine new( self, dlg )
-        class(gtkui_image_grid),            target, intent(inout) :: self
-        class(gtkui_grid_delegate),         target, intent(inout) :: dlg
+        class(gtkui_image_grid),    target, intent(inout) :: self
+        class(gtkui_grid_delegate), target, intent(inout) :: dlg
         type(c_ptr) :: data, sbar
         call self%kill
         self%dlg  => dlg
@@ -159,7 +159,7 @@ contains
     ! so the grid's clicks go to the popover, not to on_press: they are taken there by on_popover_press
     subroutine attach_popover( self, popover )
         class(gtkui_image_grid), target, intent(inout) :: self
-        type(c_ptr),                     intent(in)    :: popover
+        type(c_ptr),             intent(in)            :: popover
         type(c_ptr) :: data
         data = grid_cptr(self)
         call g_signal_connect(popover, 'button-press-event'//c_null_char,   c_funloc(on_popover_press),   data)
@@ -260,7 +260,7 @@ contains
     subroutine caption_metrics( gr, layout )
         type(gtkui_image_grid), intent(inout) :: gr
         type(c_ptr),            intent(in)    :: layout
-        character(len=:), allocatable :: label, short, sample
+        character(len=:),       allocatable   :: label, short, sample
         logical :: compact, tiny, fits
         integer :: tinyfs, label_fs, value_fs, fs, tw, lw, vw, lh, vh, k, ncap
         ncap     = gr%dlg%ncaptions()
@@ -403,7 +403,7 @@ contains
         type(c_ptr),            intent(in)    :: cr, layout
         integer,                intent(in)    :: item
         real(dp),               intent(in)    :: x, y
-        character(len=:), allocatable :: label, short, value, txt
+        character(len=:),       allocatable   :: label, short, value, txt
         integer  :: k, ncap, lw, th
         real(dp) :: top, yk, fw, cx
         ncap = gr%dlg%ncaptions()
@@ -432,7 +432,7 @@ contains
 
     function on_draw( widget, cr, data ) bind(c) result( ret )
         type(c_ptr), value :: widget, cr, data
-        integer(c_int)     :: ret
+        integer(c_int) :: ret
         type(gtkui_image_grid), pointer :: gr
         type(c_ptr) :: layout
         real(dp)    :: offset, x, y
@@ -465,7 +465,7 @@ contains
     end function on_draw
 
     subroutine on_allocate( widget, allocation, data ) bind(c)
-        type(c_ptr), value :: widget, allocation, data
+        type(c_ptr),            value   :: widget, allocation, data
         type(gtkui_image_grid), pointer :: gr
         call c_f_pointer(data, gr)
         gr%width  = int(gtk_widget_get_allocated_width(widget))
@@ -474,7 +474,7 @@ contains
     end subroutine on_allocate
 
     subroutine on_vadj( adj, data ) bind(c)
-        type(c_ptr), value :: adj, data
+        type(c_ptr),            value   :: adj, data
         type(gtkui_image_grid), pointer :: gr
         call c_f_pointer(data, gr)
         call gtk_widget_queue_draw(gr%area)
@@ -484,7 +484,7 @@ contains
     ! is up, on_popover_press gets them instead)
     function on_press( widget, event, data ) bind(c) result( handled )
         type(c_ptr), value :: widget, event, data
-        integer(c_int)     :: handled
+        integer(c_int) :: handled
         type(gtkui_image_grid), pointer :: gr
         real(dp) :: x, y
         integer  :: pos
@@ -509,7 +509,7 @@ contains
     ! dropped; presses inside the popover go on to its own handlers
     function on_popover_press( popover, event, data ) bind(c) result( handled )
         type(c_ptr), value :: popover, event, data
-        integer(c_int)     :: handled
+        integer(c_int) :: handled
         type(gtkui_image_grid), pointer :: gr
         real(dp) :: x, y
         call c_f_pointer(data, gr)
@@ -528,7 +528,7 @@ contains
     ! would close a popover that has just been moved
     function on_popover_release( popover, event, data ) bind(c) result( handled )
         type(c_ptr), value :: popover, event, data
-        integer(c_int)     :: handled
+        integer(c_int) :: handled
         type(gtkui_image_grid), pointer :: gr
         call c_f_pointer(data, gr)
         handled = gtkui_bool(c_associated(gtk_get_event_widget(event), gr%area))
@@ -536,7 +536,7 @@ contains
 
     function on_motion( widget, event, data ) bind(c) result( handled )
         type(c_ptr), value :: widget, event, data
-        integer(c_int)     :: handled
+        integer(c_int) :: handled
         type(gtkui_image_grid), pointer :: gr
         real(dp) :: x, y
         integer  :: pos, item
@@ -554,7 +554,7 @@ contains
 
     function on_leave( widget, event, data ) bind(c) result( handled )
         type(c_ptr), value :: widget, event, data
-        integer(c_int)     :: handled
+        integer(c_int) :: handled
         type(gtkui_image_grid), pointer :: gr
         call c_f_pointer(data, gr)
         handled = FALSE
@@ -567,11 +567,11 @@ contains
     ! Ctrl (Cmd on macOS) with the wheel zooms by GTKUI_ZOOM_FACTOR per step; the wheel alone scrolls
     function on_scroll( widget, event, data ) bind(c) result( handled )
         type(c_ptr), value :: widget, event, data
-        integer(c_int)     :: handled
+        integer(c_int) :: handled
         type(gtkui_image_grid), pointer :: gr
         integer(c_int) :: zoom_mask
-        real(dp) :: dy, page, value
-        integer  :: steps
+        real(dp)       :: dy, page, value
+        integer        :: steps
         call c_f_pointer(data, gr)
         handled = TRUE
         if( .not. gtkui_event_scroll(event, dy) ) return

@@ -173,10 +173,10 @@ contains
 
     !>  \brief is for determining loop limits for transforms
     function loop_lims( self, mode, lp_dyn ) result( lims )
-        class(ftiter),  intent(in)           :: self
-        integer,        intent(in)           :: mode
-        real,           optional, intent(in) :: lp_dyn
-        integer                    :: lims(3,2)
+        class(ftiter), intent(in)           :: self
+        integer,       intent(in)           :: mode
+        real,          optional, intent(in) :: lp_dyn
+        integer :: lims(3,2)
         if( present(lp_dyn) )then
             select case(mode)
                 case(1) ! limits for correlation calculation etc.
@@ -224,8 +224,8 @@ contains
 
     pure function comp_addr_phys1(self, logi) result(phys)
         class(ftiter), intent(in) :: self
-        integer,       intent(in) :: logi(3)   !< Logical address
-        integer                   :: phys(3)   !< Physical address
+        integer,       intent(in) :: logi(3) !< Logical address
+        integer :: phys(3) !< Physical address
         if (logi(1) .ge. 0) then
             phys(1) = logi(1) + 1
             phys(2) = logi(2) + 1 + MERGE(self%ldim(2),0, logi(2) < 0)
@@ -240,7 +240,7 @@ contains
     pure function comp_addr_phys2(self, h, k, m) result(phys)
         class(ftiter), intent(in) :: self
         integer,       intent(in) :: h, k, m
-        integer                   :: phys(3)
+        integer :: phys(3)
         if (h .ge. 0) then
             phys(1) = h + 1
             phys(2) = k + 1 + MERGE(self%ldim(2),0, k < 0)
@@ -254,8 +254,8 @@ contains
 
     pure function comp_addr_phys3(self,h,k) result(phys)
         class(ftiter), intent(in) :: self
-        integer,       intent(in) :: h,k   !<  Logical address
-        integer :: phys(2)                 !<  Physical address
+        integer,       intent(in) :: h,k !<  Logical address
+        integer :: phys(2) !<  Physical address
         if (h .ge. 0) then
             phys(1) = h + 1
             phys(2) = k + 1 + MERGE(self%ldim(2),0, k < 0)
@@ -269,8 +269,8 @@ contains
     !! The stored half-space has h >= 0, where this inverts comp_addr_phys
     pure function comp_addr_logi(self,i,j,k) result(logi)
         class(ftiter), intent(in) :: self
-        integer,       intent(in) :: i,j,k   !<  Physical address
-        integer :: logi(3)                   !<  Logical address
+        integer,       intent(in) :: i,j,k !<  Physical address
+        integer :: logi(3) !<  Logical address
         logi(1) = i - 1
         ! The above is true except when in negative frequencies of
         ! 2nd or 3rd dimension

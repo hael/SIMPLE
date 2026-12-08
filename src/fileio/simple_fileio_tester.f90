@@ -84,7 +84,7 @@ contains
 
     subroutine test_make_dir_and_file_names()
         type(string), allocatable :: dirs(:), files(:)
-        integer                   :: i
+        integer :: i
         write(*,'(A)') 'test_make_dir_and_file_names'
         dirs = make_dirnames('run_', 3)
         call assert_int(3, size(dirs), 'make_dirnames: size=3')
@@ -259,10 +259,10 @@ contains
     end subroutine test_nlines_and_filelength
 
     subroutine test_arr2file_sp_dp_roundtrip()
-        type(string)          :: fsp, fdp
+        type(string) :: fsp, fdp
         real,     allocatable :: arr_sp(:), arr_sp_back(:)
         real(dp), allocatable :: arr_dp(:), arr_dp_back(:)
-        integer               :: i
+        integer :: i
         write(*,'(A)') 'test_arr2file_sp_dp_roundtrip'
         allocate(arr_sp(3))
         arr_sp = [1.0, 2.0, 3.5]
@@ -288,10 +288,10 @@ contains
     end subroutine test_arr2file_sp_dp_roundtrip
 
     subroutine test_arr2txtfile_roundtrip()
-        type(string)         :: fsp, fint
+        type(string) :: fsp, fint
         real,    allocatable :: arr_sp(:), arr_sp_back(:)
         integer, allocatable :: arr_i(:), arr_i_back(:)
-        integer              :: i, funit, ios
+        integer :: i, funit, ios
         write(*,'(A)') 'test_arr2txtfile_roundtrip'
         allocate(arr_sp(3))
         arr_sp = [1.0, 2.5, -3.0]
@@ -331,10 +331,10 @@ contains
     end subroutine test_arr2txtfile_roundtrip
 
     subroutine test_rmat_lmat_roundtrip()
-        type(string)         :: fR, fL
+        type(string) :: fR, fL
         real,    allocatable :: rmat(:,:), rback(:,:)
         logical, allocatable :: lmat(:,:), lback(:,:)
-        integer              :: i,j
+        integer :: i,j
         write(*,'(A)') 'test_rmat_lmat_roundtrip'
         allocate(rmat(2,3))
         rmat = reshape([1.0,2.0,3.0,4.0,5.0,6.0], shape(rmat))
@@ -368,9 +368,9 @@ contains
     end subroutine test_rmat_lmat_roundtrip
 
     subroutine test_read_write_filetable()
-        type(string)              :: table, a, b, c, a_read, c_read
+        type(string) :: table, a, b, c, a_read, c_read
         type(string), allocatable :: names_out(:), names_in(:)
-        integer                   :: i
+        integer :: i
         write(*,'(A)') 'test_read_write_filetable'
         table = string('tmp_filetable.txt')
         a = string('fileA.mrc')
@@ -465,7 +465,7 @@ contains
         use simple_file_digest, only: file_digest
         use, intrinsic :: iso_fortran_env, only: int8, int64
         type(string) :: fname
-        integer :: unit
+        integer      :: unit
         fname = 'tmp_file_digest.dat'
         call fopen(unit,file=fname,status='replace',action='write',access='stream')
         write(unit) int(z'FEDCBA9876543210',int64), [-2_int8,0_int8,127_int8]
@@ -578,10 +578,10 @@ contains
     end subroutine test_simple_touch_rename_abspath
 
     subroutine test_simple_list_files_and_regexp()
-        type(string)              :: f1, f2, f3, dir
+        type(string) :: f1, f2, f3, dir
         type(string), allocatable :: list(:)
-        integer                   :: funit, ios, i
-        logical                   :: found1, found2, found3
+        integer :: funit, ios, i
+        logical :: found1, found2, found3
         write(*,'(A)') 'test_simple_list_files_and_regexp'
         dir = string('.')
         f1  = string('a1.txt')

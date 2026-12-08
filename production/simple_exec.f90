@@ -9,11 +9,11 @@ implicit none
 character(len=STDLEN)      :: xarg, prg
 character(len=XLONGSTRLEN) :: entire_line
 type(cmdline)              :: cline
-type(ui_program), pointer  :: ptr2prg
-integer                    :: cmdstat, cmdlen, pos
-integer(timer_int_kind)    :: t0
-real(timer_int_kind)       :: rt_exec
-logical                    :: l_silent, l_did_execute
+type(ui_program), pointer :: ptr2prg
+integer                 :: cmdstat, cmdlen, pos
+integer(timer_int_kind) :: t0
+real(timer_int_kind)    :: rt_exec
+logical                 :: l_silent, l_did_execute
 ! start timer
 t0 = tic()
 ! parse command-line

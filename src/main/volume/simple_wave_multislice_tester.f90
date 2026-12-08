@@ -54,13 +54,13 @@ contains
     end function optics
 
     subroutine test_adjoint_and_gradient( kappa )
-        integer, intent(in) :: kappa
+        integer,                intent(in)  :: kappa
         integer,                parameter   :: N = 24, R = N/2, RL = R-1
         class(wave_multislice), allocatable :: ms
         complex,                allocatable :: c(:,:,:), dc(:,:,:), cadj(:,:,:), cg(:,:,:)
-        complex                             :: q(-R:R,-R:R), y(-R:R,-R:R), ihat(-R:R,-R:R), jdc(-R:R,-R:R)
-        real(dp)                            :: lhs, rhs, fd, an
-        real                                :: h, sig
+        complex  :: q(-R:R,-R:R), y(-R:R,-R:R), ihat(-R:R,-R:R), jdc(-R:R,-R:R)
+        real(dp) :: lhs, rhs, fd, an
+        real     :: h, sig
         allocate(ms)
         call ms%new(N, 2)
         call ms%set_optics(optics(0.1), 20., kappa)
@@ -98,8 +98,8 @@ contains
         real,                   parameter   :: PEAK_PHASE = 5.0e-3, ZOFF = 16.
         class(wave_multislice), allocatable :: ms
         complex,                allocatable :: sj(:,:,:), cube(:,:,:)
-        complex                             :: ihat(-R:R,-R:R)
-        real                                :: err0, errp, errm, errpos
+        complex :: ihat(-R:R,-R:R)
+        real    :: err0, errp, errm, errpos
         allocate(ms)
         call ms%new(N, 2)
         ! the sheet in the midplane, ewald=neg
@@ -130,8 +130,8 @@ contains
         !> the sheet's section spectra sj(h,k,j) (native DFT units, volts) and its cube spectrum, centred z0
         !! sections downstream of the midplane
         subroutine sheet( z0, sj, cube )
-            real,                 intent(in)               :: z0
-            complex,              allocatable, intent(out) :: sj(:,:,:), cube(:,:,:)
+            real,    intent(in)               :: z0
+            complex, allocatable, intent(out) :: sj(:,:,:), cube(:,:,:)
             complex :: s0(-R:R,-R:R), a(-R:R,-R:R)
             real    :: g(N), re, im, zj, scale
             integer :: h, k, l, j
@@ -241,8 +241,8 @@ contains
         real,                   parameter   :: V0 = 0.25
         class(wave_multislice), allocatable :: ms
         complex,                allocatable :: cube(:,:,:)
-        complex                             :: ihat(-R:R,-R:R)
-        real                                :: expected
+        complex :: ihat(-R:R,-R:R)
+        real    :: expected
         allocate(ms)
         call ms%new(N, 2)
         allocate(cube(-R:R,-R:R,-(R-1):R-1), source=cmplx(0.,0.))
@@ -279,17 +279,17 @@ contains
     real(dp) function misfit( ms, y, c )
         class(wave_multislice), intent(inout) :: ms
         complex,                intent(in)    :: y(:,:), c(:,:,:)
-        complex, allocatable :: ihat(:,:)
+        complex,                allocatable   :: ihat(:,:)
         allocate(ihat, mold=y)
         call ms%forward(c, ihat)
         misfit = 0.5_dp * sum(real(abs(y - ihat),dp)**2)
     end function misfit
 
     function random_cube( n ) result( c )
-        integer, intent(in) :: n
+        integer, intent(in)  :: n
         complex, allocatable :: c(:,:,:)
         real,    allocatable :: re(:,:,:), im(:,:,:)
-        integer              :: h, k, l, r
+        integer :: h, k, l, r
         r = n / 2
         allocate(re(-r:r,-r:r,-(r-1):r-1), im(-r:r,-r:r,-(r-1):r-1))
         call random_number(re)

@@ -29,14 +29,14 @@ contains
     !! 1..nlab coloured. All arrays are over the same n points. Points with a non-finite coordinate
     !! are skipped in that panel.
     subroutine flex_plot_latent_jpg( fname, x, y, z1, z2, n, labels, nlab )
-        character(len=*),  intent(in)           :: fname
-        real,              intent(in)           :: x(:), y(:), z1(:), z2(:)
-        integer,           intent(in)           :: n
-        integer,           intent(in)           :: labels(:)
-        integer,           optional, intent(in) :: nlab
-        real,    allocatable :: rgb(:,:,:)
-        integer, allocatable :: lab(:)
-        integer              :: W, H, nl, x0
+        character(len=*), intent(in)           :: fname
+        real,             intent(in)           :: x(:), y(:), z1(:), z2(:)
+        integer,          intent(in)           :: n
+        integer,          intent(in)           :: labels(:)
+        integer,          optional, intent(in) :: nlab
+        real,             allocatable          :: rgb(:,:,:)
+        integer,          allocatable          :: lab(:)
+        integer :: W, H, nl, x0
         if( n < 10 ) return
         allocate(lab(n), source=0)
         nl = 0
@@ -146,7 +146,7 @@ contains
     subroutine frame( rgb, px, py )
         real,    intent(inout) :: rgb(:,:,:)
         integer, intent(in)    :: px, py
-        real, parameter :: dark(3) = [0.15,0.15,0.15]
+        real,    parameter     :: dark(3) = [0.15,0.15,0.15]
         call fill(rgb, px-1, px+PANEL, py-1, py-1, dark); call fill(rgb, px-1, px+PANEL, py+PANEL, py+PANEL, dark)
         call fill(rgb, px-1, px-1, py-1, py+PANEL, dark); call fill(rgb, px+PANEL, px+PANEL, py-1, py+PANEL, dark)
     end subroutine frame
@@ -156,9 +156,9 @@ contains
         real,    intent(in)  :: v(:)
         integer, intent(in)  :: n
         real,    intent(out) :: lo, hi
-        real, allocatable :: w(:)
-        integer           :: m, i, klo, khi
-        real              :: pad
+        real,    allocatable :: w(:)
+        integer :: m, i, klo, khi
+        real    :: pad
         allocate(w(n)); m = 0
         do i = 1, n
             if( v(i) == v(i) )then; m = m + 1; w(m) = v(i); endif

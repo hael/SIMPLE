@@ -163,11 +163,11 @@ contains
   ! NOTE: the expected hash is tied to the 'LOGFILE CONTENTS TEST' sentinel in
   !       execute_test — update it if that string changes.
   subroutine test_logfile_redirection()
-    type(forked_process)          :: proc
-    type(string)                  :: log_contents, log_hash, log_fname
-    character(len=8192)           :: line ! XLONGSTRLEN, the length the hash was taken with
+    type(forked_process) :: proc
+    type(string)         :: log_contents, log_hash, log_fname
+    character(len=8192)  :: line ! XLONGSTRLEN, the length the hash was taken with
     character(len=:), allocatable :: buf
-    integer                       :: ios, unit
+    integer :: ios, unit
     write(*,'(A)') 'test_logfile_redirection'
     log_fname = 'test_logfile_redirection.log'
     call proc%start(name=string('TEST_LOGFILE_REDIRECTION'), logfile=log_fname)
@@ -197,7 +197,7 @@ contains
   ! parent's monitor still runs. A child stopping the inherited monitor would join a sampler
   ! thread it does not have and never return, so the wait has a deadline.
   subroutine test_fork_with_running_monitor()
-    integer, parameter    :: MAX_POLLS = 200 ! 20 s; execute_test sleeps 2 s
+    integer, parameter :: MAX_POLLS = 200 ! 20 s; execute_test sleeps 2 s
     type(forked_process)  :: proc
     type(cmdline)         :: cline
     type(string)          :: log_fname, child_telemetry

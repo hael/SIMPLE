@@ -5,12 +5,12 @@ implicit none
 contains
 
     module subroutine add_cavgs2os_out( self, stk, smpd, imgkind, clspath, mskdiam )
-        class(sp_project),          intent(inout)        :: self
-        class(string),              intent(in)           :: stk
-        real,                       intent(in)           :: smpd ! sampling distance of images in stk
-        character(len=*),           optional, intent(in) :: imgkind
-        logical,                    optional, intent(in) :: clspath
-        real,                       optional, intent(in) :: mskdiam
+        class(sp_project), intent(inout)        :: self
+        class(string),     intent(in)           :: stk
+        real,              intent(in)           :: smpd ! sampling distance of images in stk
+        character(len=*),  optional, intent(in) :: imgkind
+        logical,           optional, intent(in) :: clspath
+        real,              optional, intent(in) :: mskdiam
         type(string) :: iimgkind, abspath
         integer      :: ldim(3), nptcls, ind, i
         if( present(imgkind) )then
@@ -131,8 +131,8 @@ contains
         integer,           intent(in)           :: state
         integer,           optional, intent(in) :: box, pop
         real,              optional, intent(in) :: mass, ess
-        type(string)                  :: abspath
-        integer                       :: n_os_out, ind, ldim(3), ifoo
+        type(string) :: abspath
+        integer      :: n_os_out, ind, ldim(3), ifoo
         select case(trim(which_imgkind))
             case('vol_cavg','vol','vol_msk')
                 ! find_dimension of inputted volume
@@ -551,8 +551,8 @@ contains
         class(sp_project), intent(in)  :: self
         character(len=*),  intent(in)  :: which_imgkind
         real,              intent(out) :: mskdiam
-        type(string)                   :: imgkind_here
-        integer                        :: i, ind, cnt
+        type(string) :: imgkind_here
+        integer      :: i, ind, cnt
         mskdiam = 0.0
         ! fetch index
         ind   = 0

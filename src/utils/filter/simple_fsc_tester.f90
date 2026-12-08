@@ -29,12 +29,12 @@ contains
 
     subroutine run_all_fsc_tests()
         class(image), allocatable :: even, odd, mask
-        type(fsc_curves)          :: serial_reference
-        type(string)              :: cwd_saved, fixture_root
-        integer                   :: previous_threads, nfail_before
-        logical                   :: previous_dynamic
-        real, allocatable         :: before_even(:,:,:), before_odd(:,:,:), before_mask(:,:,:)
-        real, pointer             :: pixels(:,:,:)
+        type(fsc_curves) :: serial_reference
+        type(string)     :: cwd_saved, fixture_root
+        integer          :: previous_threads, nfail_before
+        logical          :: previous_dynamic
+        real, allocatable :: before_even(:,:,:), before_odd(:,:,:), before_mask(:,:,:)
+        real, pointer     :: pixels(:,:,:)
         write(*,'(A)') '**** running all FSC tests ****'
         write(*,'(A,1X,I0)') 'FSC_TEST_SEED',FIXED_SEED
         previous_threads=1
@@ -73,11 +73,11 @@ contains
     end subroutine run_all_fsc_tests
 
     subroutine test_serial_fsc(even,odd,mask,a)
-        class(image), intent(in)      :: even,odd,mask
+        class(image),     intent(in)  :: even,odd,mask
         type(fsc_curves), intent(out) :: a
-        type(fsc_curves)              :: b
-        integer                       :: k,onset
-        real                          :: expected,denominator
+        type(fsc_curves) :: b
+        integer          :: k,onset
+        real             :: expected,denominator
         write(*,'(A)') 'test_serial_fsc'
         !$ call omp_set_num_threads(1)
         call seeded_curves(even,odd,mask,FIXED_SEED,a)
@@ -111,9 +111,9 @@ contains
     end subroutine test_serial_fsc
 
     subroutine test_seed_sensitivity(even,odd,mask,a)
-        class(image), intent(in)     :: even,odd,mask
+        class(image),     intent(in) :: even,odd,mask
         type(fsc_curves), intent(in) :: a
-        type(fsc_curves)             :: b
+        type(fsc_curves) :: b
         write(*,'(A)') 'test_seed_sensitivity'
         call seeded_curves(even,odd,mask,FIXED_SEED+1_int64,b)
         call report_repeat('changed_seed',1,a,b)
@@ -123,10 +123,10 @@ contains
     end subroutine test_seed_sensitivity
 
     subroutine test_threaded_fsc(even,odd,mask,serial_reference)
-        class(image), intent(in)     :: even,odd,mask
+        class(image),     intent(in) :: even,odd,mask
         type(fsc_curves), intent(in) :: serial_reference
-        type(fsc_curves)             :: a,b
-        integer                      :: actual
+        type(fsc_curves) :: a,b
+        integer          :: actual
         write(*,'(A)') 'test_threaded_fsc'
         !$ call omp_set_num_threads(TEST_THREADS)
         actual=1
@@ -146,10 +146,10 @@ contains
 
     ! the draw is the seed's alone: the state of the process generator does not move it
     subroutine test_process_rng_independence(even,odd,mask,serial_reference)
-        class(image), intent(in)     :: even,odd,mask
+        class(image),     intent(in) :: even,odd,mask
         type(fsc_curves), intent(in) :: serial_reference
-        type(fsc_curves)             :: a
-        real                         :: burn(17)
+        type(fsc_curves) :: a
+        real             :: burn(17)
         write(*,'(A)') 'test_process_rng_independence'
         call set_fixed_seed(4242,propagate=.true.)
         call random_number(burn)
@@ -159,8 +159,8 @@ contains
 
     subroutine test_input_isolation(even,odd,mask,before_even,before_odd,before_mask)
         class(image), intent(in) :: even,odd,mask
-        real, intent(in)         :: before_even(:,:,:),before_odd(:,:,:),before_mask(:,:,:)
-        real, pointer            :: pixels(:,:,:)
+        real,         intent(in) :: before_even(:,:,:),before_odd(:,:,:),before_mask(:,:,:)
+        real,         pointer    :: pixels(:,:,:)
         write(*,'(A)') 'test_input_isolation'
         call even%get_rmat_ptr(pixels)
         call assert_real(0.,maxval(abs(pixels-before_even)),0.,'even input remains unchanged')
@@ -172,7 +172,7 @@ contains
 
     subroutine test_no_crossing_fallback(even,mask)
         class(image), intent(in) :: even,mask
-        type(fsc_curves)         :: a
+        type(fsc_curves) :: a
         write(*,'(A)') 'test_no_crossing_fallback'
         call seeded_curves(even,even,mask,FIXED_SEED,a)
         call assert_true(all(a%unmasked>0.99),'identical half maps never cross the onset threshold')
@@ -187,7 +187,7 @@ contains
     subroutine test_no_mask(even,odd)
         class(image), intent(in)  :: even,odd
         class(image), allocatable :: weak
-        type(fsc_curves)          :: a
+        type(fsc_curves) :: a
         write(*,'(A)') 'test_no_mask'
         allocate(weak)
         call weak%new([BOX,BOX,BOX],1.,wthreads=.false.)
@@ -205,9 +205,9 @@ contains
     subroutine test_unmasked_finer(even,odd)
         class(image), intent(in)  :: even,odd
         class(image), allocatable :: small
-        type(fsc_curves)          :: a
-        real                      :: res(NSH),u05,u0143
-        integer                   :: k
+        type(fsc_curves) :: a
+        real             :: res(NSH),u05,u0143
+        integer          :: k
         write(*,'(A)') 'test_unmasked_finer'
         allocate(small)
         call soft_sphere(small,SMALL_CENTRE,SMALL_RADIUS,2.)
@@ -229,8 +229,8 @@ contains
     ! constructed curves: the correction from onset + 2, the crossing rule of get_resolution, the guard and the warning
     subroutine test_constructed_guards()
         real, allocatable :: u(:),t(:),n(:),c(:)
-        integer           :: status,k,last_above
-        logical           :: warning
+        integer :: status,k,last_above
+        logical :: warning
         write(*,'(A)') 'test_constructed_guards'
         allocate(u(40),t(40),n(40))
         ! t above 0.143 to shell 20, below on 21-24, above on 25-27, below from 28; no randomized signal
@@ -298,8 +298,8 @@ contains
     ! reported: the spread of the corrected FSC=0.143 shell over NSPREAD seeds on this fixture
     subroutine report_seed_spread(even,odd,mask)
         class(image), intent(in) :: even,odd,mask
-        type(fsc_curves)         :: a
-        integer                  :: s,shells(NSPREAD)
+        type(fsc_curves) :: a
+        integer          :: s,shells(NSPREAD)
         do s=1,NSPREAD
             call seeded_curves(even,odd,mask,int(s,int64),a)
             shells(s)=crossing(a%corrected)
@@ -311,9 +311,9 @@ contains
     end subroutine report_seed_spread
 
     integer function crossing(curve)
-        real, intent(in) :: curve(:)
+        real, intent(in)  :: curve(:)
         real, allocatable :: shells(:)
-        real :: s05,s0143
+        real    :: s05,s0143
         integer :: k
         shells=[(real(k),k=1,size(curve))]
         call get_resolution(curve,shells,s05,s0143)
@@ -322,9 +322,9 @@ contains
 
     subroutine make_fixture(even,odd,mask)
         class(image), intent(inout) :: even,odd,mask
-        real, pointer               :: ep(:,:,:),op(:,:,:)
-        real                        :: x,y,z,signal
-        integer                     :: i,j,k
+        real,         pointer       :: ep(:,:,:),op(:,:,:)
+        real    :: x,y,z,signal
+        integer :: i,j,k
         call even%new([BOX,BOX,BOX],1.,wthreads=.false.)
         call odd%new([BOX,BOX,BOX],1.,wthreads=.false.)
         call even%get_rmat_ptr(ep)
@@ -349,9 +349,9 @@ contains
     subroutine soft_sphere(img,centre,r,w)
         class(image), intent(inout) :: img
         real,         intent(in)    :: centre(3),r,w
-        real, pointer               :: mp(:,:,:)
-        real                        :: d
-        integer                     :: i,j,k
+        real,         pointer       :: mp(:,:,:)
+        real    :: d
+        integer :: i,j,k
         call img%new([BOX,BOX,BOX],1.,wthreads=.false.)
         call img%get_rmat_ptr(mp)
         do k=1,BOX
@@ -381,7 +381,7 @@ contains
 
     pure real function fixture_noise(i,j,k,offset) result(value)
         integer, intent(in) :: i,j,k,offset
-        integer(int64)      :: n
+        integer(int64) :: n
         n=modulo(104729_int64*i+13007_int64*j+8191_int64*k+16381_int64*offset,2147483647_int64)
         n=modulo(n*n+104729_int64,2147483647_int64)
         n=modulo(n*48271_int64,2147483647_int64)
@@ -389,8 +389,8 @@ contains
     end function fixture_noise
 
     subroutine seeded_curves(even,odd,mask,seed,curves)
-        class(image), intent(in)      :: even,odd,mask
-        integer(int64), intent(in)    :: seed
+        class(image),     intent(in)  :: even,odd,mask
+        integer(int64),   intent(in)  :: seed
         type(fsc_curves), intent(out) :: curves
         call phase_rand_fsc(even,odd,mask,1,seed,NSH,curves%corrected,curves%masked,curves%randomized,curves%unmasked, &
             &curves%onset,curves%status,curves%warning)
@@ -399,7 +399,7 @@ contains
     ! the unmasked and masked curves by independent shell sums of the Fourier transforms of the halves and of the
     ! halves times the mask
     subroutine assert_reference_curves(even,odd,mask,curves)
-        class(image), intent(in)     :: even,odd,mask
+        class(image),     intent(in) :: even,odd,mask
         type(fsc_curves), intent(in) :: curves
         call assert_real(0.,maxval(abs(shell_sum_fsc(even,odd,.false.)-curves%unmasked)),TOL, &
             &'unmasked FSC matches independent shell sums')
@@ -407,13 +407,13 @@ contains
             &'masked FSC matches independent shell sums of the halves times the mask')
     contains
         function shell_sum_fsc(e_in,o_in,l_mask) result(fsc)
-            class(image), intent(in)  :: e_in,o_in
-            logical,      intent(in)  :: l_mask
-            real                      :: fsc(NSH)
+            class(image), intent(in) :: e_in,o_in
+            logical,      intent(in) :: l_mask
+            real :: fsc(NSH)
             class(image), allocatable :: e,o
-            real(dp)                  :: sums(3,NSH)
-            complex(dp)               :: x,y
-            integer                   :: h,k,l,j,py,pz
+            real(dp)    :: sums(3,NSH)
+            complex(dp) :: x,y
+            integer     :: h,k,l,j,py,pz
             allocate(e,o)
             call e%copy(e_in)
             call o%copy(o_in)
@@ -459,9 +459,9 @@ contains
 
     subroutine report_repeat(label,threads,a,b)
         character(len=*), intent(in) :: label
-        integer, intent(in)          :: threads
+        integer,          intent(in) :: threads
         type(fsc_curves), intent(in) :: a,b
-        integer                      :: k
+        integer :: k
         write(*,'(A,1X,A,1X,I0,4(1X,ES12.4))')'FSC_REPRO',label,threads, &
             maxval(abs(a%unmasked-b%unmasked)),maxval(abs(a%masked-b%masked)), &
             maxval(abs(a%randomized-b%randomized)),maxval(abs(a%corrected-b%corrected))

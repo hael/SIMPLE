@@ -72,13 +72,13 @@ contains
     !> Worker-side mean scaling: apply the radial scale the MASTER fitted, rather than re-fitting it
     !! from this part's particles (which would use a different stride and hence a different subset).
     subroutine apply_cached_mean_scale( params, mean_vol, cache_fname )
-        class(parameters),          intent(inout) :: params
-        type(flex_lattice_volume),  intent(inout) :: mean_vol
+        class(parameters),         intent(inout) :: params
+        type(flex_lattice_volume), intent(inout) :: mean_vol
         !> per-fit namespace (paired engine); default flex_pca_mean_scale.bin
-        character(len=*), optional, intent(in)    :: cache_fname
-        real, allocatable :: filt(:)
-        type(string)      :: fname
-        integer           :: nyq
+        character(len=*), optional, intent(in) :: cache_fname
+        real,             allocatable          :: filt(:)
+        type(string) :: fname
+        integer      :: nyq
         nyq   = max(1, fdim(params%box_crop) - 1)
         fname = mean_scale_cache_fname(cache_fname)
         if( .not. file_exists(fname) ) THROW_HARD('flex_pca worker found no mean-scale cache from the master')
@@ -94,28 +94,28 @@ contains
     !! carry SIMPLE's non-unitary transform convention. A smoothed, clamped per-shell scale is applied to
     !! the mean so that y - T*mu is a residual rather than a difference of two amplitude conventions.
     subroutine estimate_mean_scale( params, build, plane_store, mean_vol, pinds, nptcls, cache_fname , rounds)
-        class(flex_pca_rounds),     intent(inout) :: rounds
-        class(parameters),          intent(inout) :: params
-        type(builder),              intent(inout) :: build
-        class(flex_plane_store),    intent(inout) :: plane_store
-        type(flex_lattice_volume),  intent(inout) :: mean_vol
-        integer,                    intent(in)    :: pinds(:), nptcls
+        class(flex_pca_rounds),    intent(inout) :: rounds
+        class(parameters),         intent(inout) :: params
+        type(builder),             intent(inout) :: build
+        class(flex_plane_store),   intent(inout) :: plane_store
+        type(flex_lattice_volume), intent(inout) :: mean_vol
+        integer,                   intent(in)    :: pinds(:), nptcls
         !> per-fit cache namespace (paired distributed master writes one per fit)
-        character(len=*), optional, intent(in)    :: cache_fname
-        integer,           parameter   :: NSAMPLE = 4000
-        type(fplane_type), allocatable :: fpls(:)
-        type(fplane_type), allocatable :: mean_fpl_t(:)
-        type(rec_samples), allocatable :: es_t(:)
-        type(ori),         allocatable :: ori_t(:)
-        integer                        :: batchlims(2), batchsz, ibatch, i, iptcl, stride, used, nyq, sh, j, nsub
-        integer                        :: nthr_here, ithr, t, levels_saved
-        integer,           allocatable :: sub_pinds(:), used_t(:)
-        real(dp)                       :: s_my, s_mm, s, sm
-        real(dp),          allocatable :: smy_sh(:), smm_sh(:), sprof(:)
-        real(dp),          allocatable :: s_my_t(:), s_mm_t(:), smy_sh_t(:,:), smm_sh_t(:,:)
-        real,              allocatable :: filt(:)
-        logical                        :: l_pcache
-        type(ptcl_read_session)        :: reads
+        character(len=*),  optional, intent(in) :: cache_fname
+        integer,           parameter            :: NSAMPLE = 4000
+        type(fplane_type), allocatable          :: fpls(:)
+        type(fplane_type), allocatable          :: mean_fpl_t(:)
+        type(rec_samples), allocatable          :: es_t(:)
+        type(ori),         allocatable          :: ori_t(:)
+        integer :: batchlims(2), batchsz, ibatch, i, iptcl, stride, used, nyq, sh, j, nsub
+        integer :: nthr_here, ithr, t, levels_saved
+        integer, allocatable :: sub_pinds(:), used_t(:)
+        real(dp) :: s_my, s_mm, s, sm
+        real(dp), allocatable :: smy_sh(:), smm_sh(:), sprof(:)
+        real(dp), allocatable :: s_my_t(:), s_mm_t(:), smy_sh_t(:,:), smm_sh_t(:,:)
+        real,     allocatable :: filt(:)
+        logical                 :: l_pcache
+        type(ptcl_read_session) :: reads
         nyq = max(1, fdim(params%box_crop) - 1)
         allocate(smy_sh(0:nyq), smm_sh(0:nyq), source=0.d0)
         stride = max(1, nptcls / NSAMPLE)
@@ -386,7 +386,7 @@ contains
     !! the nyq-length filter instead of the scaled volume keeps the handoff exact and tiny -- the
     !! worker rebuilds the mean deterministically from vol1 and applies the same array.
     subroutine write_mean_scale( filt, cache_fname )
-        real,                       intent(in) :: filt(:)
+        real, intent(in) :: filt(:)
         !> per-fit namespace (paired engine); default MEAN_SCALE_FNAME
         character(len=*), optional, intent(in) :: cache_fname
         type(string) :: fname, tmp_fname
@@ -408,22 +408,22 @@ contains
     !! pairs and orthonormalised; deterministic. One capped data pass calibrates sig2 and Gamma^0;
     !! the master also writes the initial eigenvolumes and the it000 copies the paired merge deflates against.
     subroutine init_basis_datafree( params, build, env, model, sel, col_sep, neigs_req, fprefix, rounds )
-        type(flex_fit_model),        intent(inout)        :: model !< mean in; basis, prior variances, rank, noise level out
-        type(flex_selection),        intent(in)           :: sel
-        class(flex_pca_rounds),      intent(inout)        :: rounds
-        class(parameters),           intent(inout)        :: params
-        type(builder),               intent(inout)        :: build
+        type(flex_fit_model),            intent(inout)        :: model !< mean in; basis, prior variances, rank, noise level out
+        type(flex_selection),            intent(in)           :: sel
+        class(flex_pca_rounds),          intent(inout)        :: rounds
+        class(parameters),               intent(inout)        :: params
+        type(builder),                   intent(inout)        :: build
         class(flex_support_environment), intent(inout)        :: env
-        integer,                     intent(in)           :: col_sep, neigs_req
-        character(len=*),            optional, intent(in) :: fprefix
-        type(image),         allocatable :: realvols(:), utilde_real(:)
-        integer,             allocatable :: col_hkl(:,:)
-        real(dp),            allocatable :: svals(:)
-        integer                          :: ncols_req, ncol, nreal, d_tilde, s, q
-        integer,             allocatable :: cpinds(:)
-        integer                          :: ncal
-        real(dp)                         :: gam0
-        type(string)                     :: fname, pfx
+        integer,                         intent(in)           :: col_sep, neigs_req
+        character(len=*),                optional, intent(in) :: fprefix
+        type(image),                     allocatable          :: realvols(:), utilde_real(:)
+        integer,                         allocatable          :: col_hkl(:,:)
+        real(dp),                        allocatable          :: svals(:)
+        integer :: ncols_req, ncol, nreal, d_tilde, s, q
+        integer, allocatable :: cpinds(:)
+        integer      :: ncal
+        real(dp)     :: gam0
+        type(string) :: fname, pfx
         if( allocated(model%basis_vols) )then
             do q = 1, size(model%basis_vols)
                 call model%basis_vols(q)%kill
@@ -489,15 +489,15 @@ contains
         type(flex_lattice_volume), intent(inout) :: basis_vols(:)
         integer,                   intent(in)    :: ncomp, pinds(:), nptcls
         real(dp),                  intent(out)   :: sig2_out, gam0
-        type(fplane_type), allocatable :: fpls(:), basis_fpls(:,:), mean_fpl(:)
-        type(rec_samples), allocatable :: smp_t(:)
-        type(ori),         allocatable :: orientations(:)
-        real(dp),          allocatable :: res_thr(:), trg_thr(:), hfp_thr(:), hfc_thr(:), aa_thr(:)
-        integer,           allocatable :: nval_thr(:)
-        integer                        :: nthr, ithr, i, q, ibatch, batchlims(2), batchsz, nyq_rec, nval
-        type(ptcl_read_session)        :: reads
-        real(dp)                       :: a, aa, e_mm, e_yy, myv, res, trg, pw, cnt, wcnt
-        real(dp)                       :: res_sum, trg_sum, aa_sum, hfpw, hfcnt
+        type(fplane_type),         allocatable   :: fpls(:), basis_fpls(:,:), mean_fpl(:)
+        type(rec_samples),         allocatable   :: smp_t(:)
+        type(ori),                 allocatable   :: orientations(:)
+        real(dp),                  allocatable   :: res_thr(:), trg_thr(:), hfp_thr(:), hfc_thr(:), aa_thr(:)
+        integer,                   allocatable   :: nval_thr(:)
+        integer                 :: nthr, ithr, i, q, ibatch, batchlims(2), batchsz, nyq_rec, nval
+        type(ptcl_read_session) :: reads
+        real(dp)                :: a, aa, e_mm, e_yy, myv, res, trg, pw, cnt, wcnt
+        real(dp)                :: res_sum, trg_sum, aa_sum, hfpw, hfcnt
         nthr    = omp_get_max_threads()
         nyq_rec = mean_vol%get_nyq()
         if( .not. mean_vol%is_prepared() ) call mean_vol%prepare
@@ -582,9 +582,9 @@ contains
     !> Master -> probe-worker handoff of MODEL state only (dimension, noise level, prior variances).
     !! Round control (iteration, budget, fits, stage) travels in job_descr under registered keys.
     subroutine save_probe_state( ncomp, eigvals, sig2_eff, fname )
-        integer,                    intent(in)           :: ncomp
-        real(dp),                   intent(in)           :: eigvals(:), sig2_eff
-        character(len=*),           optional, intent(in) :: fname
+        integer,          intent(in)           :: ncomp
+        real(dp),         intent(in)           :: eigvals(:), sig2_eff
+        character(len=*), optional, intent(in) :: fname
         type(string) :: fn
         integer      :: funit, io_stat, q
         fn = COV_PROBE_META
@@ -601,10 +601,10 @@ contains
     end subroutine save_probe_state
 
     subroutine load_probe_state( ncomp, eigvals, sig2_eff, fname )
-        integer,                       intent(out)              :: ncomp
-        real(dp),                      allocatable, intent(out) :: eigvals(:)
-        real(dp),                      intent(out)              :: sig2_eff
-        character(len=*),              optional,    intent(in)  :: fname
+        integer,          intent(out)              :: ncomp
+        real(dp),         allocatable, intent(out) :: eigvals(:)
+        real(dp),         intent(out)              :: sig2_eff
+        character(len=*), optional, intent(in)     :: fname
         type(string) :: fn
         integer      :: funit, io_stat, q
         fn = COV_PROBE_META
@@ -626,10 +626,10 @@ contains
 
     !> The projection-ready basis a probe worker needs, from the master's flex_pca_pc*.mrc
     subroutine load_probe_basis( params, ncomp, basis_vols, fprefix )
-        class(parameters),                      intent(inout) :: params
-        integer,                                intent(in)    :: ncomp
-        type(flex_lattice_volume), allocatable, intent(out)   :: basis_vols(:)
-        character(len=*),          optional,    intent(in)    :: fprefix
+        class(parameters),         intent(inout)            :: params
+        integer,                   intent(in)               :: ncomp
+        type(flex_lattice_volume), allocatable, intent(out) :: basis_vols(:)
+        character(len=*),          optional, intent(in)     :: fprefix
         type(image)  :: vol
         type(string) :: fname, pfx
         integer      :: q
@@ -654,12 +654,12 @@ contains
     !> Deterministic low-frequency column selection: repeatedly take the lowest-|xi| candidate in the
     !! canonical Hermitian half that is at least col_sep away from every already-chosen column.
     subroutine select_frequencies_lowfreq( params, ncols_req, col_sep, col_hkl, ncol )
-        class(parameters),    intent(in)               :: params
-        integer,              intent(in)               :: ncols_req, col_sep
-        integer,              allocatable, intent(out) :: col_hkl(:,:)
-        integer,              intent(out)              :: ncol
-        integer, allocatable :: cand(:,:)
-        integer              :: kfromto(2), kmax, kmax_sq, h, k, l, sep, r_sq, ncand, i, target
+        class(parameters), intent(in)               :: params
+        integer,           intent(in)               :: ncols_req, col_sep
+        integer,           allocatable, intent(out) :: col_hkl(:,:)
+        integer,           intent(out)              :: ncol
+        integer,           allocatable              :: cand(:,:)
+        integer :: kfromto(2), kmax, kmax_sq, h, k, l, sep, r_sq, ncand, i, target
         kfromto = covariance_kfromto(params)
         kmax    = max(2, kfromto(2))
         kmax_sq = kmax*(kmax+1)
@@ -736,11 +736,11 @@ contains
     !> Each impulse (h,k,l) of col_hkl as its two real representatives, cos and sin of the lattice wave on the
     !! native box, band-limited and windowed; a representative with no energy left is dropped
     subroutine basis_to_real_representatives( params, env, col_hkl, ncol, realvols, nreal )
-        class(parameters),          intent(inout)            :: params
+        class(parameters),              intent(inout)            :: params
         type(flex_support_environment), intent(inout)            :: env
-        integer,                    intent(in)               :: col_hkl(:,:), ncol
-        type(image),                allocatable, intent(out) :: realvols(:)
-        integer,                    intent(out)              :: nreal
+        integer,                        intent(in)               :: col_hkl(:,:), ncol
+        type(image),                    allocatable, intent(out) :: realvols(:)
+        integer,                        intent(out)              :: nreal
         type(image) :: work
         integer     :: s, ipart
         real        :: energy
@@ -762,15 +762,15 @@ contains
     !>  The real wave of the Fourier impulse hkl (its Hermitian pair, 1/2 each: cos, or sin with l_sin) in work:
     !!  band-limited to lp first, then inverse-transformed and windowed; energy is its sum of squares
     subroutine realize_impulse( params, env, work, hkl, l_sin, energy )
-        class(parameters),          intent(in)    :: params
+        class(parameters),              intent(in)    :: params
         type(flex_support_environment), intent(inout) :: env
-        type(image),                intent(inout) :: work
-        integer,                    intent(in)    :: hkl(3)
-        logical,                    intent(in)    :: l_sin
-        real,                       intent(out)   :: energy
-        real, pointer :: rmat(:,:,:)
-        complex       :: a
-        integer       :: phys(3), ldim(3)
+        type(image),                    intent(inout) :: work
+        integer,                        intent(in)    :: hkl(3)
+        logical,                        intent(in)    :: l_sin
+        real,                           intent(out)   :: energy
+        real,                           pointer       :: rmat(:,:,:)
+        complex :: a
+        integer :: phys(3), ldim(3)
         call work%zero_and_flag_ft
         a = cmplx(0.5, 0.)
         if( l_sin ) a = cmplx(0., -0.5)
@@ -793,20 +793,20 @@ contains
     !> Orthonormalize the real column representatives into the column subspace Utilde by Gram
     !! eigendecomposition, keeping every direction above a relative energy floor.
     subroutine orthonormalize_representatives( realvols, nreal, utilde_real, d_tilde, svals, nptcls_basis )
-        type(image),                      intent(inout)            :: realvols(:)
-        integer,                          intent(in)               :: nreal
-        type(image),                      allocatable, intent(out) :: utilde_real(:)
-        integer,                          intent(out)              :: d_tilde
+        type(image), intent(inout)            :: realvols(:)
+        integer,     intent(in)               :: nreal
+        type(image), allocatable, intent(out) :: utilde_real(:)
+        integer,     intent(out)              :: d_tilde
         !> squared singular values of the representative set.
-        real(dp), allocatable, optional, intent(out)   :: svals(:)
+        real(dp), allocatable, optional, intent(out) :: svals(:)
         !> particles that actually reached the basis stages. Only used to REPORT the
         !! samples-per-parameter rank bound; it selects nothing.
-        integer,             optional,    intent(in)    :: nptcls_basis
-        real(dp), allocatable :: gram(:,:), evec(:,:), eval(:)
-        real,     pointer     :: rmat_i(:,:,:), rmat_j(:,:,:)
-        integer               :: i, q, nrot, keep, d_budget, d_cap, d_signal, d_samples, nbasis
-        real(dp)              :: lam_max, nrm
-        character(len=9)      :: accum_model
+        integer,  optional, intent(in) :: nptcls_basis
+        real(dp), allocatable          :: gram(:,:), evec(:,:), eval(:)
+        real,     pointer              :: rmat_i(:,:,:), rmat_j(:,:,:)
+        integer          :: i, q, nrot, keep, d_budget, d_cap, d_signal, d_samples, nbasis
+        real(dp)         :: lam_max, nrm
+        character(len=9) :: accum_model
         if( nreal < 1 ) THROW_HARD('flex_pca produced no covariance column representatives')
         allocate(gram(nreal,nreal), evec(nreal,nreal), eval(nreal))
         do i = 1, nreal
@@ -884,12 +884,12 @@ contains
     !!  orthonormal); z_ref = M z_tgt maps a target-basis latent into the reference frame. svals are
     !!  the singular values of M, i.e. the principal-angle cosines between the two subspaces.
     subroutine align_basis_to_reference( ref_imgs, nref_c, tgt_imgs, ntgt_c, M, svals )
-        integer,               intent(in)               :: nref_c, ntgt_c
-        type(image),           intent(inout)            :: ref_imgs(nref_c), tgt_imgs(ntgt_c)
-        real(dp),              allocatable, intent(out) :: M(:,:), svals(:)
-        real,     pointer     :: rmat_i(:,:,:), rmat_j(:,:,:)
-        real(dp), allocatable :: nrm_r(:), nrm_t(:), Mwork(:,:), V(:,:), ev(:)
-        integer               :: i, j, nrot, nsv
+        integer,     intent(in)               :: nref_c, ntgt_c
+        type(image), intent(inout)            :: ref_imgs(nref_c), tgt_imgs(ntgt_c)
+        real(dp),    allocatable, intent(out) :: M(:,:), svals(:)
+        real,        pointer                  :: rmat_i(:,:,:), rmat_j(:,:,:)
+        real(dp),    allocatable              :: nrm_r(:), nrm_t(:), Mwork(:,:), V(:,:), ev(:)
+        integer :: i, j, nrot, nsv
         allocate(M(nref_c,ntgt_c), source=0.d0)
         allocate(nrm_r(nref_c), nrm_t(ntgt_c), source=0.d0)
         do i = 1, nref_c
@@ -921,9 +921,9 @@ contains
 
     !> A set of real-space basis volumes as model volumes prepared for the gather
     subroutine basis_vols_from_images( imgs, ncomp, basis_vols )
-        integer,                                intent(in)    :: ncomp
-        type(image),                            intent(inout) :: imgs(ncomp)
-        type(flex_lattice_volume), allocatable, intent(out)   :: basis_vols(:)
+        integer,                   intent(in)               :: ncomp
+        type(image),               intent(inout)            :: imgs(ncomp)
+        type(flex_lattice_volume), allocatable, intent(out) :: basis_vols(:)
         integer :: q, ldim(3)
         allocate(basis_vols(ncomp))
         do q = 1, ncomp
@@ -940,9 +940,9 @@ contains
     subroutine deflate_against_basis( imgs, n, basis, nb )
         integer,     intent(in)    :: n, nb
         type(image), intent(inout) :: imgs(n), basis(nb)
-        real, pointer :: rv(:,:,:), rb(:,:,:)
-        real(dp)      :: c, bb
-        integer       :: i, k
+        real,        pointer       :: rv(:,:,:), rb(:,:,:)
+        real(dp) :: c, bb
+        integer  :: i, k
         do k = 1, nb
             call basis(k)%get_rmat_ptr(rb)
             bb = sum(real(rb,dp)*real(rb,dp))
@@ -963,14 +963,14 @@ contains
     !! cosines are the singular values of (E'E)^-1/2 (E'O) (O'O)^-1/2. Everything is done in the
     !! n x n Gram algebra, so the volume work is three symmetric Gram products and nothing else.
     subroutine cross_half_subspace_angles( eimgs, oimgs, n, svals )
-        integer,               intent(in)               :: n
-        type(image),           intent(inout)            :: eimgs(n), oimgs(n)
-        real(dp),              allocatable, intent(out) :: svals(:)
-        real,     pointer     :: ri(:,:,:), rj(:,:,:)
-        real(dp), allocatable :: Gee(:,:), Goo(:,:), Geo(:,:), We(:,:), Wo(:,:)
-        real(dp), allocatable :: M(:,:), MtM(:,:), V2(:,:), ev2(:)
-        integer               :: i, j, nrot
-        real(dp)              :: lam
+        integer,     intent(in)               :: n
+        type(image), intent(inout)            :: eimgs(n), oimgs(n)
+        real(dp),    allocatable, intent(out) :: svals(:)
+        real,        pointer                  :: ri(:,:,:), rj(:,:,:)
+        real(dp),    allocatable              :: Gee(:,:), Goo(:,:), Geo(:,:), We(:,:), Wo(:,:)
+        real(dp),    allocatable              :: M(:,:), MtM(:,:), V2(:,:), ev2(:)
+        integer  :: i, j, nrot
+        real(dp) :: lam
         allocate(Gee(n,n), Goo(n,n), Geo(n,n), source=0.d0)
         do i = 1, n
             call eimgs(i)%get_rmat_ptr(ri)
@@ -1012,8 +1012,8 @@ contains
             real(dp), intent(in)  :: A(m,m)
             real(dp), intent(out) :: Ainvsq(m,m)
             real(dp), allocatable :: Aw(:,:), Vv(:,:), ee(:)
-            integer               :: k, nr
-            real(dp)              :: mx
+            integer  :: k, nr
+            real(dp) :: mx
             allocate(Aw(m,m), Vv(m,m), ee(m))
             Aw = A
             call jacobi(Aw, m, m, ee, Vv, nr)

@@ -92,13 +92,13 @@ contains
     end subroutine test_two_state_arms
 
     subroutine run_application_arm( nbins, box_crop, truth_mean, result )
-        integer,          intent(in)  :: nbins, box_crop
-        class(string),    intent(in)  :: truth_mean
-        type(arm_result), intent(out) :: result
+        integer,                   intent(in)  :: nbins, box_crop
+        class(string),             intent(in)  :: truth_mean
+        type(arm_result),          intent(out) :: result
         class(cmdline),            allocatable :: cline
         class(commander_flex_pca), allocatable :: flex_pca
-        integer(timer_int_kind)                :: started
-        integer                                :: levels_saved
+        integer(timer_int_kind) :: started
+        integer                 :: levels_saved
         allocate(cline, flex_pca)
         result = arm_result()
         call configure_flex_pca_phantom(cline, truth_mean, 1, NTHR, nbins=nbins, box_crop=box_crop)
@@ -116,20 +116,20 @@ contains
     end subroutine run_application_arm
 
     subroutine validate_arm( tag, truth_a, truth_b, truth_diff, result )
-        character(len=*), intent(in)    :: tag
-        class(string),    intent(in)    :: truth_a, truth_b, truth_diff
-        type(arm_result), intent(inout) :: result
-        class(sp_project), allocatable :: project
-        class(oris),       allocatable :: field
-        real(real32),      allocatable :: weights(:,:)
-        integer,           allocatable :: labels(:)
-        integer,           allocatable :: truth_counts(:,:)
-        real,              allocatable :: corr(:,:)
-        integer                        :: status, i, state, state_a, state_b, matched_a, matched_b, truth_label, predicted
-        integer                        :: nlabel_mismatch, nweight_mismatch, nselection_mismatch
-        character(len=STDLEN)          :: message
-        character(len=STDLEN)          :: state_tag
-        real                           :: best_score
+        character(len=*),  intent(in)    :: tag
+        class(string),     intent(in)    :: truth_a, truth_b, truth_diff
+        type(arm_result),  intent(inout) :: result
+        class(sp_project), allocatable   :: project
+        class(oris),       allocatable   :: field
+        real(real32),      allocatable   :: weights(:,:)
+        integer,           allocatable   :: labels(:)
+        integer,           allocatable   :: truth_counts(:,:)
+        real,              allocatable   :: corr(:,:)
+        integer               :: status, i, state, state_a, state_b, matched_a, matched_b, truth_label, predicted
+        integer               :: nlabel_mismatch, nweight_mismatch, nselection_mismatch
+        character(len=STDLEN) :: message
+        character(len=STDLEN) :: state_tag
+        real                  :: best_score
         allocate(project, field)
         call project%read(string('phantom.simple'))
         field = project%os_ptcl3D
@@ -218,7 +218,7 @@ contains
     subroutine ab_dump( tag, weights, labels )
         use simple_fileio, only: simple_copy_file
         character(len=*), intent(in) :: tag
-        real(real32),     intent(in) :: weights(:,:)   !< (nstates, nptcls)
+        real(real32),     intent(in) :: weights(:,:) !< (nstates, nptcls)
         integer,          intent(in) :: labels(:)
         character(len=4096) :: dir
         integer             :: dirlen, status, u, i

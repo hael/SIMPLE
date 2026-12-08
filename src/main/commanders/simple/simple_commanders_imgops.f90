@@ -118,10 +118,10 @@ contains
         type(parameters)       :: params
         type(builder)          :: build
         type(bspline_smoother) :: bs
-        real, allocatable      :: fsc(:), optlp(:), res(:)
-        real, parameter        :: SIGMA_DEFAULT=1.0
-        real                   :: fsc05, fsc0143
-        integer                :: find
+        real, allocatable :: fsc(:), optlp(:), res(:)
+        real, parameter   :: SIGMA_DEFAULT = 1.0
+        real    :: fsc05, fsc0143
+        integer :: find
         if( .not. cline%defined('mkdir')  ) call cline%set('mkdir',  'no')
         if( .not. cline%defined('outstk') ) call cline%set('outstk', 'filtered'//STK_EXT)
         if( .not. cline%defined('outvol') ) call cline%set('outvol', 'filtered.mrc')
@@ -233,8 +233,8 @@ contains
         use simple_procimgstk, only: norm_imgfile, noise_norm_imgfile
         class(commander_normalize), intent(inout) :: self
         class(cmdline),             intent(inout) :: cline
-        type(parameters)  :: params
-        type(builder)     :: build
+        type(parameters) :: params
+        type(builder)    :: build
         if( .not. cline%defined('mkdir')      ) call cline%set('mkdir',      'yes')
         if( .not. cline%defined('noise_norm') ) call cline%set('noise_norm', 'no')
         if( cline%defined('stk')  .and. cline%defined('vol1') )THROW_HARD('Cannot operate on images AND volume at once')
@@ -278,17 +278,17 @@ contains
         use simple_gui_communicator, only: gui_communicator
         class(commander_scale), intent(inout) :: self
         class(cmdline),         intent(inout) :: cline
-        type(string), allocatable :: filenames(:)
-        type(parameters)          :: params
-        type(builder)             :: build
-        type(gui_communicator)    :: gui_comm
-        type(image)               :: vol2, img, img2
-        type(stack_io)            :: stkio_r, stkio_w
-        real                      :: ave, sdev, var, med, smpd_new, scale, smpd_sc
-        integer                   :: ldim(3), ldim_scaled(3), nfiles, nframes, iframe, ifile
-        integer                   :: istk, nstks, ptcl_fromp, ptcl_top, newbox
-        integer                   :: numlen
-        type(string)              :: fname, stkin, stkout, ext
+        type(string),           allocatable   :: filenames(:)
+        type(parameters)       :: params
+        type(builder)          :: build
+        type(gui_communicator) :: gui_comm
+        type(image)            :: vol2, img, img2
+        type(stack_io)         :: stkio_r, stkio_w
+        real                   :: ave, sdev, var, med, smpd_new, scale, smpd_sc
+        integer                :: ldim(3), ldim_scaled(3), nfiles, nframes, iframe, ifile
+        integer                :: istk, nstks, ptcl_fromp, ptcl_top, newbox
+        integer                :: numlen
+        type(string)           :: fname, stkin, stkout, ext
         if( .not. cline%defined('mkdir') ) call cline%set('mkdir', 'yes')
         if( cline%defined('stk') .and. cline%defined('vol1') ) THROW_HARD('Cannot operate on images AND volume at once')
         if( cline%defined('projfile') .and. cline%defined('fromp') .and. cline%defined('top')&
