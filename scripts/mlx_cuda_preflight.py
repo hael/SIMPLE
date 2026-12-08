@@ -15,6 +15,9 @@ import sys
 
 # The toolkits accepted by the bundled MLX build recipe and their nvcc host GCC limits.
 TOOLKITS = {"12.8": 14, "12.9": 14, "13.0": 15}
+# The variables that name a toolkit, the first one set winning.
+TOOLKIT_VARIABLES = ("CUDA_HOME", "CUDA_PATH", "CUDAToolkit_ROOT")
+NVCC_RELEASE = re.compile(r"release (\d+\.\d+)")
 
 
 def run(args, env=None):
@@ -84,21 +87,41 @@ def gpu():
     return (major.value, minor.value), (driver_release.splitlines() or [api_version])[0], version.value // 1000
 
 
+def cuda_search():
+    """The places searched when no toolkit is named, each with the toolkit roots found there."""
+    path_nvcc = shutil.which("nvcc")
+    module_dirs = dict.fromkeys(str(path) for path in directories(os.environ.get("MODULEPATH", "")))
+    modules = "modules {} on MODULEPATH {}".format(", ".join("cuda/" + version for version in TOOLKITS),
+                                                   os.pathsep.join(module_dirs) or "(no readable directory)")
+    return {
+        "/usr/local/cuda*": list(Path("/usr/local").glob("cuda*")),
+        "nvcc on PATH": [Path(path_nvcc).resolve().parent.parent] if path_nvcc else [],
+        modules: [path.parent for version in module_names("cuda") if version in TOOLKITS
+                  for path in module_paths("cuda/" + version) if (path / "nvcc").is_file()],
+        # Some sites keep packages next to a tool already loaded from <root>/<package>/<version>/bin.
+        "<root>/cuda/* beside a <root>/<package>/<version>/bin on PATH": [
+            root for path in directories(os.environ.get("PATH", ""))
+            for root in path.resolve().joinpath("../../..", "cuda").resolve().glob("*")],
+    }
+
+
 def cuda_candidates(explicit):
     if explicit:
         return [Path(explicit).resolve()]
-    roots = list(Path("/usr/local").glob("cuda*"))
-    path_nvcc = shutil.which("nvcc")
-    if path_nvcc:
-        roots.append(Path(path_nvcc).resolve().parent.parent)
-    for version in module_names("cuda"):
-        if version in TOOLKITS:
-            roots.extend(path.parent for path in module_paths("cuda/" + version)
-                         if (path / "nvcc").is_file())
-    # Some sites keep packages next to a tool already loaded from <root>/<package>/<version>/bin.
-    for path in directories(os.environ.get("PATH", "")):
-        roots.extend(path.resolve().joinpath("../../..", "cuda").resolve().glob("*"))
-    return dict.fromkeys(path.resolve() for path in roots)
+    return dict.fromkeys(root.resolve() for roots in cuda_search().values() for root in roots)
+
+
+def search_report():
+    """Say where a toolkit was looked for and what each place held."""
+    lines = ["No supported nvcc found (CUDA {}). Looked at:".format(", ".join(TOOLKITS)),
+             "{}: not set".format(", ".join(TOOLKIT_VARIABLES))]
+    for place, roots in cuda_search().items():
+        held = []
+        for root in dict.fromkeys(path.resolve() for path in roots if path.is_dir()):
+            release = NVCC_RELEASE.search(run([str(root / "bin/nvcc"), "--version"]))
+            held.append("{} ({})".format(root, "CUDA " + release[1] if release else "no working nvcc"))
+        lines.append("{}: {}".format(place, ", ".join(held) or "none"))
+    return "\n    ".join(lines)
 
 
 def runtime(cuda):
@@ -219,7 +242,7 @@ def find_cuda(roots, architecture, driver, problems, explicit=False):
     candidates = []
     for cuda in roots:
         release = run([str(cuda / "bin/nvcc"), "--version"])
-        match = re.search(r"release (\d+\.\d+)", release)
+        match = NVCC_RELEASE.search(release)
         if match and match[1] in TOOLKITS:
             candidates.append((version_key(match[1]), cuda, match[1], release.splitlines()[-1]))
         elif explicit and match:
@@ -292,8 +315,7 @@ def choose_cuda(gpu_info, check_active_toolkit=False):
     architecture = "sm_{}{}{}".format(major, minor, "a" if major >= 9 else "")
     if (major, minor) < (7, 5):
         raise ValueError("{} is below MLX's minimum NVIDIA architecture sm_75".format(architecture))
-    explicit = next((os.environ[name] for name in ("CUDA_HOME", "CUDA_PATH", "CUDAToolkit_ROOT")
-                     if os.environ.get(name)), "")
+    explicit = next((os.environ[name] for name in TOOLKIT_VARIABLES if os.environ.get(name)), "")
     if check_active_toolkit and not explicit:
         nvcc = shutil.which("nvcc")
         if nvcc:
@@ -316,7 +338,7 @@ def choose_cuda(gpu_info, check_active_toolkit=False):
             problems.append("nvcc is missing at {}".format(requested / "bin/nvcc"))
     summary = "Requested CUDA setup failed" if explicit else "No compatible CUDA setup found"
     raise ValueError("{} on NVIDIA driver {}, GPU {}.\n  {}\n{}"
-                     .format(summary, driver, architecture, "\n  ".join(problems) or "No supported nvcc found.", advice))
+                     .format(summary, driver, architecture, "\n  ".join(problems) or search_report(), advice))
 
 
 def check_package(prefix, expected_toolkit, expected_version, device):
