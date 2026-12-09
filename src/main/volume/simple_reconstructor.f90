@@ -2995,16 +2995,16 @@ contains
         endif
     end subroutine validate_solved_map
 
-    !> One line per half and solve kind: the particles and the solve's seconds, the halves in one column. The
+    !> One line per half and solve kind: the particles and the solve's seconds in fixed columns. The
     !! iteration count and the residuals are in the state's solve diagnostics file.
     subroutine report_rec_solve( execution_mode, state, half, solve_kind, nptcls, solve_time )
         character(len=*), intent(in) :: execution_mode, half, solve_kind
         integer,          intent(in) :: state, nptcls
         real(dp),         intent(in) :: solve_time
-        character(len=4) :: half_col
-        half_col = half
-        write(logfhandle,'(A)') log_item('PCG '//trim(execution_mode), 'state '//int2str(state)//' '//half_col//' '//&
-            &trim(solve_kind)//', '//int2str(nptcls)//' particles, '//fmt_dec(real(solve_time), 2)//' s')
+        character(len=128) :: msg
+        write(msg,'(A,I0,1X,A4,1X,A,1X,I8,A,F8.2,A)') 'state ', state, half, &
+            &trim(solve_kind)//repeat(' ', max(0, 7-len_trim(solve_kind))), nptcls, ' particles', real(solve_time), ' s'
+        write(logfhandle,'(A)') log_item('PCG '//trim(execution_mode), trim(msg))
         call flush(logfhandle)
     end subroutine report_rec_solve
 

@@ -444,14 +444,14 @@ contains
             call wait_for_closure(fname)
             if( present(mask_out) ) call mask_out%copy(envmask)
             write(logfhandle,'(A,I0,A,1X,A)') &
-                &'>>> NU EVIDENCE ENVELOPE: STATE ', state, ', MASK', fname%to_char()
+                &'>>> NU EVIDENCE ENVELOPE:        STATE ', state, ', MASK', fname%to_char()
             if( .not. envstats%l_null_valid )then
                 if( envstats%l_null_shell )then
-                    write(logfhandle,'(A,I0,A,I0,A,F5.1,A)') '>>> NU EVIDENCE ENVELOPE: STATE ', state, &
+                    write(logfhandle,'(A,I0,A,I0,A,F5.1,A)') '>>> NU EVIDENCE ENVELOPE:        STATE ', state, &
                         &', Euclidean null shell too thin (', envstats%n_null, ' voxels, ', envstats%pct_null, &
                         &' % of the domain); widen the density envelope dilation (binwidth); the evidence envelope is not trustworthy'
                 else
-                    write(logfhandle,'(A,I0,A,F6.1,A)') '>>> NU EVIDENCE ENVELOPE: STATE ', state, &
+                    write(logfhandle,'(A,I0,A,F6.1,A)') '>>> NU EVIDENCE ENVELOPE:        STATE ', state, &
                         &', signal occupies ', envstats%pct_signal_calib, &
                         &' % of the support; the median/MAD null is not trustworthy'
                 endif
@@ -462,7 +462,7 @@ contains
         ! shrink as resolution improves; a monotonically falling occupancy is
         ! the signal that the evidence field is clipping rather than tightening.
         write(logfhandle,'(A,I0,A,F8.3,A,I0,A,I0)') &
-            &'>>> NU ENVELOPE OCCUPANCY: STATE ', state, ', SUPPORT FRACTION ', &
+            &'>>> NU ENVELOPE OCCUPANCY:       STATE ', state, ', SUPPORT FRACTION ', &
             &envstats%pct_signal, ' %, COMPONENTS KEPT ', n_ccs_kept, ' OF ', n_ccs
         ! the dilation-ring occupancy says whether the density envelope's
         ! dilation is capturing density (signal in the ring) or is pure
