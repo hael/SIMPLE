@@ -1,18 +1,21 @@
 # The MLX backend, first class: the polar calculator's dense fill and shift screen on the GPU through mlx-fortran
 
-Status, 2026-12-07: planned, updated, awaiting the maintainer's read. Decisions 1 to 8 are ruled, and so are 10,
-11, 12, 15, 22, 23 and 28 since the maintainer's walk-through of the reserved ones on 2026-12-06, and so is decision
-29's owner of the budget (2026-12-07); the others are recommended and open to that read. Drafted on the M5 Ultra
+Status, 2026-12-08: planned; the architecture is locked (section 2a, decisions 30 to 42) and every decision is
+ruled (Hans, 2026-12-08: "I rule as recommended"; of the architecture: "1. one port per class, agreed. 2. agreed.
+3. ok . 4-6 all good"). Phase 1 is done in part (Progress). The first unattended run, on the M5, is Phases 0, 7, 2
+and 3 and ends for the maintainer's read; Phases 4 and 5 are the second run; Phase 6 is held. Decision 41 and the
+fill's drivers as types (decision 43) were ruled the same day, after a walk-through of their alternatives.
+Drafted on the M5 Ultra
 from the mlx-fortran session on the maintainer's word, as rank 4 of mlx-fortran's roadmap (`mlxf_roadmap.md`
 there), and updated from it on 2026-12-07 (Hans: "Yes, update it") for what changed since: SIMPLE's CPU screen is
 now rows of shifted particles and the CPU patch was dropped (`de5630b5b`), mlx-fortran's checked construction
 exists, and the third Blackwell visit made memory per part a design input. This note is the only file that
 session wrote in SIMPLE for it.
-Base: SIMPLE `5bc720ee1` (written as `df6812bd8`, the same commit before a rebase) with the map path's guard of a
-row without a valid distance (below; uncommitted when added on 2026-12-07); mlx-fortran `main` at `ac804e4` (the checked construction, the third visit's read; four
-commits ahead of GitHub's `main` when written, so the default clone of decision 10 has them only once they are
-pushed, and a build with `SIMPLE_MLXF_SOURCE_DIR` has them as they are). Nothing of mlx-fortran is pinned (decision 10): Phase 0
-records the commit the run builds from. Supersedes: none. It
+Base: none is pinned, in either repository (decision 30). The premises were last checked at SIMPLE `b7533c070`
+and mlx-fortran `c7f3058` (2026-12-08); a run starts from the head of SIMPLE's `master` and of mlx-fortran's `main`
+as they are when it starts, re-reads the premises there (Phase 0) and records both commits. This departs from
+`doc/how2s/how2write_agent_plans.md`, section 2 ("Pin the base"), on the maintainer's ruling; what that rule
+protects is kept by Phase 0's re-read and by the recorded commits. Supersedes: none. It
 carries out the steps "Binding and memory", "Dense score in production" and "Shift screen" of
 `next_release/apple_silicon_gpu_port.md` in the form the work since has taken (the binding is a library; the
 screen is rows of shifted particles, not Fourier-Bessel sums on the device). That note's status and the status of
@@ -35,13 +38,16 @@ Depends on:
   `~/data2/agent_runs/nightly_triage/scratch/keep/real`; validated: yes at `603c44490`, not at this base);
 - Homebrew's MLX 0.32.4 and mlx-c 0.8.0 on the M5 (decision 12; validated: yes, every number of mlx-fortran was
   measured on them); a CUDA build inside SIMPLE (validated: no).
-Integration owner: `polarft_calc` (`src/main/pftc`) owns its device state; the dense table's fill
-(`fill_tab_range`, `simple_eul_prob_tab.f90`) owns the choice of route; the build owns the library beside OpenBLAS
-and gtk-fortran (`cmake/Dependencies.cmake`). The layering `pftc -> probabilistic table -> matcher` is unchanged.
+Integration owner: the 3D matcher's pass (`refine3D_exec`) owns the route, the budget and the traffic and hands the
+calculator its device and the table its driver; `polarft_calc` (`src/main/pftc`) owns the device from there on,
+the dense table (`simple_eul_prob_tab.f90`) its driver; the build owns the library beside OpenBLAS
+and gtk-fortran (`cmake/Dependencies.cmake`). The layering `pftc -> probabilistic table -> matcher` is unchanged
+(section 2a).
 Queue: `polar_shift_rows_and_patch.md`, which this plan's Phases 2 to 4 waited for, is committed (`de5630b5b`);
 nothing in SIMPLE's queue holds them now. `polar_shift_laplace_width.md` owns what the width means and how `shsig`
 is recorded; `lm_optimizer.md` owns the solver's choice. At most two runs are in flight in SIMPLE (division note,
-decision 4). The run's machine is the M5 Ultra, the only one here with the GPU; it starts when mlx-fortran's batch
+decision 4). Phase 7 moves every line of `fill_tab_range`: no other run edits `simple_eul_prob_tab.f90` while
+this one is out (section 7's sync rule). The run's machine is the M5 Ultra, the only one here with the GPU; it starts when mlx-fortran's batch
 on that machine is committed.
 
 ## 1. Why
@@ -127,18 +133,20 @@ memory a part holds and the tiles its budget allows (decision 29).
 ## 2. Contract
 
 - **Two off-states.** With `USE_MLX=OFF` (the default where MLX has no GPU, decision 9) nothing of the library is fetched, compiled or linked, no
-  MLX name is compiled, and the glue files compile to stubs. With `USE_MLX=ON` and the key off (the default) the
-  lines of today run: no library call is made (a counter proves it) and the fill's identity files are the
-  base's byte for byte at one thread.
-- **Additive.** The MLX route is a second route beside the CPU route. It does not restructure or slow the CPU
-  route, and no CPU line is changed to suit it.
+  MLX name is compiled, and the factory and the general classes' glue compile to their `built without MLX` branch.
+  With `USE_MLX=ON` and the key off (the default) no device is made and the block driver runs: no library call
+  is made (a counter proves it) and the fill's identity files are the base's byte for byte at one thread.
+- **Additive.** The MLX route is a second route beside the CPU route. No CPU result and no CPU timing changes
+  (restated 2026-12-08 from "no CPU line is changed", decision 40): Phase 7 moves the fill's lines into a session
+  with named stages, proven byte for byte and no slower before any GPU code exists, and after it no scoring
+  routine of the calculator is edited for the MLX route.
 - **One binary, both routes.** A build with MLX runs the CPU route wherever the key says so and, with
   `mlx=auto`, on a node without a usable GPU; it must start there (decision 15).
-- **The seam.** Host files import no MLX name and do not test `USE_MLX`. Only glue submodules `<unit>_mlx.f90`
-  test it: their body under `#ifdef USE_MLX`, stubs under `#else` that report `built without MLX`. Device modules
-  are compiled only with `USE_MLX=ON`. A class holds its device state in one allocatable component of the
-  abstract type `gpu_workspace` (decision 17), made in `new`, released in `kill`; a guarded call is
-  `if( self%l_mlx ) call <name>_mlx(self, ...)`.
+- **The seam** is section 2a's. Host files import no MLX name and do not test `USE_MLX`. A class with a GPU route
+  holds one allocatable component of its port's abstract type; the component allocated is the GPU route, and
+  there is no flag beside it. One factory a class tests `USE_MLX` (and the glue submodules of the general classes
+  in `src/main/mlx/`). Device modules are compiled only with `USE_MLX=ON` and import the port and the library,
+  never a host class.
 - **One submitting thread.** Library calls are made by one thread outside every OpenMP parallel region.
 - **One GPU state a part process.** A part's references stay on the GPU across the calls of an iteration, and a
   call does a large piece of work (decision 1).
@@ -157,6 +165,133 @@ memory a part holds and the tiles its budget allows (decision 29).
 - **No default route changes** before a real-data read: the key stays off. `USE_MLX` is ON by default on Apple
   silicon and on Linux with NVIDIA's driver (decision 9, ruled 2026-12-07), which builds and links the library
   and changes no route: without the key every program runs its CPU route, on a machine with a card too.
+
+## 2a. Architecture (locked 2026-12-08)
+
+The maintainer's bar (2026-12-08): "We need to pay close attention to architectural aspects. It needs to be an
+elegant, supple, beautiful design architecturally", with the MLX code clearly apart from the CPU code (decision
+39 has his words). What follows is fixed for the run: a piece the code contradicts is a stop for a ruling, not a
+redesign by the run (section 7). Argument lists are the run's to write, in the terms given here, and are reported.
+
+**Who imports whom.** Each line imports only what is below it; nothing imports upward.
+
+1. the matcher's pass (`refine3D_exec`): the key's route, the budget, the traffic, the factory, the tile driver;
+2. the fill's drivers (`eul_prob_block_driver`, `eul_prob_tile_driver`): the session and the table; the tile
+   driver also the tile's type, from the port;
+3. the fill session (`eul_prob_fill`): the table, the calculator;
+4. the calculator (`polarft_calc`): the port;
+5. the port (`simple_pftc_device`): kinds only;
+6. the device (`src/main/pftc/mlx/`): the port, the general GPU classes, mlx-fortran;
+7. the general GPU classes (`src/main/mlx/`): mlx-fortran, in their glue.
+
+The route is carried by run-time polymorphism at two seams, each where the two routes have the same shape, and
+by no test in between (decision 43): the fill's driver (block or tile) and the calculator's device (MLX or the
+host stand-in). The pass is the one construction site: it asks the route once and makes both.
+
+The factory (`simple_pftc_device_factory`) imports the port and, with `USE_MLX`, the device; it is the only file
+of `src/main/pftc` that tests `USE_MLX`.
+
+**The port: two abstract types in host terms** (`src/main/pftc/simple_pftc_device.f90`; default kinds, plain
+arrays, particle and reference indices as labels of the rows, no MLX name). An object a lifetime that holds state;
+what lives for one call is an argument.
+
+| Lifetime | Type | Holds | Deferred procedures |
+| --- | --- | --- | --- |
+| resident: the calculator's references, an iteration of a part | `pftc_device` | the references' terms of both halves and what the rows need of the sigma2 weights and of the shift rows' set-up | `load_refs` (returns a status), `tile_capacity` (the particles of one half that fit a tile at these sizes), `open_tile`, `describe` (one line for the log), `kill` |
+| tile: one tile's stages | `pftc_tile` | the tile's particles' terms and its intermediate rows | `submit_rows`, `collect_rows` (the drawn distance, the drawn rotation and the row minimum of every pair), `submit_screen`, `collect_screen` (Phase 4: each pooled pair's mode, shift, loss and width), `kill` |
+| call | arguments | temperatures, the host's keyed variates, pooled pairs; results | |
+
+Submit and collect are two steps from the start (decision 37): a submit hands the work to the device and returns,
+a collect waits and fetches. A resident quantity the host changes after `load_refs` is loaded again by the
+calculator where it changes it, and a tile opened against references older than the calculator's stops (a
+generation, as `check_ptcl_memo` does for the particles' memo). The tile is its own type because its state and
+the order of its steps (opened, rows submitted, collected, screen submitted, collected) are a tile's and are
+checked there, not beside the resident state, and so that the patch of Phase 6, which keeps a tile's particles on
+the device while the next tile's rows run, changes no interface. Through Phase 4 one tile on the device at a time
+is enough.
+
+**The calculator** gains one component, `class(pftc_device), allocatable :: device`, and no flag: the component
+allocated is the GPU route (decision 32). `adopt_device(device, required)` takes ownership (`move_alloc`) before
+`memoize_refs` and stops when called after it; `on_device()` answers whether one is held; `memoize_refs` loads
+it; `kill` kills it. The pass's lines that make and hand over the device (the route, the factory, the adoption)
+are one routine beside `prep_sigmas_objfun` in `simple_matcher_ptcl_batch.f90`, called as that one is after
+`pftc%new`, so that another matcher can call it later (decision 41).
+`allocated(self%device)` is tested at those lifecycle points and nowhere in a scoring routine. The tile calls
+(`tile_capacity`, `open_tile`, `submit_tile_rows`, `collect_tile_rows`, in Phase 4 the screen's two) are one new
+submodule, `simple_polarft_tiles.f90`: it gathers the calculator's arrays and keyed variates for the labels it is
+given and calls the port; a tile call without a device stops. The CPU kernels' submodules
+(`simple_polarft_block.f90`, `simple_polarft_shiftrows.f90`, `simple_polarft_corr.f90`) are not edited in Phases 2
+to 4.
+
+**The device** (`src/main/pftc/mlx/`, compiled only with `USE_MLX=ON`) is small objects by lifetime (decision 34),
+each an encapsulated class in a module of its name:
+
+| Module, type | What it is |
+| --- | --- |
+| `simple_pftc_device_mlx`, `pftc_device_mlx` (extends `pftc_device`) | the resident state: owns the references and the engines, cuts tiles from the budget, counts on the traffic |
+| `simple_pftc_refs_mlx`, `pftc_refs_mlx` | the references on the device (uploaded with `mlx_from_checked`) |
+| `simple_pftc_tile_mlx`, `pftc_tile_mlx` (extends `pftc_tile`) | one tile's particles and intermediate rows on the device |
+| `simple_pftc_rows_mlx`, `pftc_rows_mlx` | the engine of the dense rows: its kernels, compiled once a device (Phase 3) |
+| `simple_pftc_screen_mlx`, `pftc_screen_mlx` | the engine of the screen as rows (Phase 4) |
+
+The budget and the traffic (`src/main/mlx/`, decision 17) are collaborators: the matcher's pass makes them and the
+factory passes them to the device, which keeps pointers to them; the port does not name them. There is no common
+base type of the classes' device states (decision 38).
+
+**Decide once** (decision 35). A device is constructed in two steps: made (the factory, from the route) and loaded
+(`load_refs` at `memoize_refs`). A refusal at either gives, under `mlx=auto`, a calculator without a device, with
+the reason in the log, and under `mlx=yes` the stop. After the load no failure changes the route: it stops.
+
+**The stand-in device** (decision 36; `src/main/commanders/test/simple_test_pftc_host_device_fixture.f90`, built
+with the tests): `pftc_device_host` and `pftc_tile_host` implement the port on the host. They hold a pointer to
+the calculator and answer each call with the CPU kernel on the labels (`score_block_posterior`,
+`shiftrows_copies`, `shiftrows_screen`); the tile capacity is the test's to set. With it the tile driver runs in
+the fast gate in every build, on Linux and without a GPU, and must give the block driver's table byte for byte
+(section 6).
+
+**The fill is a session with named stages, run by a driver** (decisions 40 and 43). The session
+(`src/main/strategies/search/probabilistic/simple_eul_prob_fill.f90`, type `eul_prob_fill`) holds what are today
+the locals of `fill_tab_range`: `new` is today's set-up, the stages are its bindings, `kill` adds the counters to
+the profile and releases. The driver is a type: the abstract `eul_prob_fill_driver`, declared with the table in
+`simple_eul_prob_tab.f90` as the table's port, with one deferred procedure, `run(self, tab, i_first, i_last)`; its
+two extensions, `eul_prob_block_driver` and `eul_prob_tile_driver`, are modules of their names beside the session
+and import the table and the session. The table holds `class(eul_prob_fill_driver), allocatable`: `new_pipeline`
+gives it the block driver (allocated in the new submodule `simple_eul_prob_tab_fill.f90`, which may import it),
+`set_fill_driver` replaces it (`move_alloc`), and `fill_tab_range` is one dispatched call,
+`call self%fill_driver%run(self, i_first, i_last)`. A driver makes the session, runs the stages in its order,
+hands the rows to the table and kills the session.
+
+| Stage | Today's lines | Block driver (CPU) | Tile driver (device) |
+| --- | --- | --- | --- |
+| `seed` | `seed_particle_map`; `seed_particle` with `estimate_shift_seed` | a thread | the host's threads |
+| `score` | `score_block_posterior` into the rows | a thread, a block | the device: `submit_tile_rows`, `collect_tile_rows` |
+| `pool` | the pool of `finish_particle_map` (its size, the split over the states) | a thread | the host's threads |
+| `screen` | `shiftrows_copies`, `shiftrows_screen` | a thread | Phase 3: the host's threads; Phase 4: the device |
+| `keep` | the width budget in the pool's order, `update_screen_best` | a thread | the host's threads |
+| `refine` | the best few, `minimize_in_cell`, the rows and the refined entries | a thread | the host's threads |
+| `refine_seeded`, `diagnose` | `finish_particle` with `refine_best_refs`; `posterior_diag` | a thread | not run (no device form) |
+
+A stage reads and writes a slot (a particle's pool and its screen's records) and holds no route test; nor does
+the table or a driver. The block driver is today's `!$omp parallel do` over blocks with a slot a thread and
+today's order, and calls the CPU kernels directly. The tile driver cuts tiles by the device's capacity and by
+half, never by the team, calls the device from one thread outside every parallel region, and keeps a slot a
+particle of the tile for what crosses a device call (the pool's list and the screen's results, sized by the pool)
+and a slot a thread for the rest. The pass gives the table the tile driver where it gave the calculator its
+device, when the path has a device form (the map path); every other table keeps the block driver it was made
+with, and the driver names itself in the log.
+
+**Why objects and not twin submodule procedures** (decision 39). In the toy every device operation is a second
+module procedure of the calculator behind a flag: about twenty of them, each called through a test of the flag in
+a CPU body, each with the whole calculator in scope. Here the device cannot see the calculator at all (the import
+direction, held by the seam check), the calculator's surface towards it is two small types, the CPU kernels are
+not touched, and a test can put another device behind the same port. Submodules stay where they are the right
+tool: the calculator's tile calls. Not taken, with the reasons (2026-12-08): a `polarft_calc_mlx` that extends
+the calculator and overrides its scoring (an extension in another module cannot read the parent's private
+components, and the overridden methods are called from inside threaded loops, sixteen particles at a time, the
+wrong shape for a GPU); the CPU route as a second implementation of the port with one driver (the CPU route
+would take the tile's shape, its timing unknown, and the seeded path's per-block copies and the diagnostic have
+no tile form); a null device in place of the three `allocated` tests at the calculator's lifecycle points (a
+type to save three lines).
 
 ## 3. Decisions and rulings
 
@@ -189,7 +324,7 @@ Ruled:
    processes share one GPU. Timings are of such runs. A part's memory is reported; memory is bought or the parts
    dialed down, and it is never a reason to reject a faster kernel.
 
-Recommended and open to the read, except where marked ruled:
+Recommended when written; all ruled since 2026-12-08 (decision 42), some replaced by decisions 30 to 41 as marked:
 
 9. **The option: ON by default where MLX has a GPU. Ruled** (2026-12-07, Hans, asked why the library could
    not be pulled in at every compile as OpenBLAS is: "Yes, go ahead" to ON by default on Apple silicon; then,
@@ -260,8 +395,11 @@ Recommended and open to the read, except where marked ruled:
     takes the MLX route with a usable GPU, the CPU route without one. The part sets the logical `l_mlx` from the
     key and that look; every step that has an MLX route names the route it took in the log and in its BENCH
     record. In a build without MLX `mlx=yes` is refused with a message at the parameters' consistency check, and
-    `mlx=auto` runs the CPU route and says so.
-16. **The seam's layout.** Glue `<unit>_mlx.f90` beside its unit; device modules in a folder `mlx/` under the
+    `mlx=auto` runs the CPU route and says so. **Replaced in part by decision 32:** no logical `l_mlx` exists; the
+    calculator holding a device is the route.
+16. **The seam's layout.** **Replaced in part by decisions 31, 33 and 39:** a class has no glue submodules
+    `<unit>_mlx.f90` but one factory; the device folder, the general folder and the check stand, the check with
+    section 2a's rules (Phase 2). As written: Glue `<unit>_mlx.f90` beside its unit; device modules in a folder `mlx/` under the
     class's folder (`src/main/pftc/mlx/`, with its `.inf`), which a `USE_MLX=OFF` filter in
     `src/CMakeLists.txt` leaves out as the GTK folders are left out. A new check `scripts/check_mlx_seam.py` in
     the fast gate holds the contract's seam rules, each with a planted violation shown to fail: `USE_MLX` and
@@ -280,7 +418,8 @@ Recommended and open to the read, except where marked ruled:
     (private components, `new` and `kill`, type-bound behaviour, getters only for what callers read); no public
     name mentions MLX; a class's glue submodule `<unit>_mlx` (decision 16) is the only code that speaks
     mlx-fortran and turns its answers into the class's own terms; commanders and strategies use the classes, the
-    classes their glue, the glue the library, and never the other way.
+    classes their glue, the glue the library, and never the other way. **Replaced in part by decision 38:** the
+    workspace row is dropped; the domain is the device, the route, the budget and the traffic.
 
     | Concept | Module, type | What it answers for | Phase |
     | --- | --- | --- | --- |
@@ -291,7 +430,10 @@ Recommended and open to the read, except where marked ruled:
     | the workspace | `simple_gpu_workspace`, abstract `gpu_workspace` | the base of a class's state on the device, with the deferred `kill`; the concrete ones live with their class (`src/main/pftc/mlx/`) | 2 |
 
     The node's processor is not of this domain: it stays `get_cpu_info` of `simple_syslib`.
-18. **Transcription.** The glue, the device modules, the kernel sources and the tests come from
+18. **Transcription.** **Targets replaced by section 2a (decisions 31 and 34):** the toy's glue procedures are
+    not transcribed as glue; its workspace and submodules are the source of the device's references, tile and
+    engines, and of the calculator's gathering in `simple_polarft_tiles.f90`; the screen's device form goes to
+    `simple_pftc_screen_mlx.f90`. The rules on definition stand. As written: The glue, the device modules, the kernel sources and the tests come from
     `src/test/toys/polar/` of the mlx-fortran commit Phase 0 records, under SIMPLE's names and rules:
     `mlxf_toy_polarft_core_mlx`, `_memo_mlx`, `_block_mlx`, `_shiftmap_mlx`; `mlxf_toy_polarft_workspace` with
     `_lifecycle`, `_score`, `_tail` and `_shiftrows`; `mlxf_toy_device_work`. Not transcribed: the device's
@@ -308,7 +450,8 @@ Recommended and open to the read, except where marked ruled:
     from SIMPLE; the device's single 40-nat cut against the pair's peak and its moments about the mode stay as
     permitted differences (below e^-40 of the peak, and the better conditioned form in float32). Phase 0 confirms
     the list at the base.
-19. **The fill's MLX branch is a pipeline of tiles**, beside the OpenMP loop over blocks, chosen once a call by
+19. **Replaced in form by decision 40** (the tile driver of the fill session; what a tile is and what crosses stand).
+    As written: **The fill's MLX branch is a pipeline of tiles**, beside the OpenMP loop over blocks, chosen once a call by
     `l_mlx`. A tile is a run of one half's particles of the batch whose rows fit the part's tile budget (decision
     29; the toy's constant was 1 GiB), cut by bytes and by half and never by the team. For a tile: the seeds on the
     host's threads; the dense rows on the device, which returns the drawn distance, the drawn rotation and the row
@@ -387,8 +530,66 @@ Recommended and open to the read, except where marked ruled:
     (`mlx_device_info_size`, `mlx_set_cache_limit`, `mlx_clear_cache`): a budget is the application's policy, and
     the library grows only with a demonstrated need. Not taken: a procedure in mlx-fortran that returns a
     process's share of a device. A library call the budget turns out to lack is written under "For mlx-fortran".
+    In section 2a's terms: the class `gpu_budget` computes the part's share, the calculator's device cuts its tiles
+    from it (`tile_capacity`); both are SIMPLE's.
 
-Defaults taken without a question: the names `USE_MLX`, `--exclude-mlx`,
+The architecture and the run (2026-12-08):
+
+30. **Nothing is pinned, in either repository. Ruled** (Hans: "I do not think we should be doing any pinning. We
+    develop both libraries. This can be a dynamic thing"). A run starts from the two heads as they are and records
+    them; at a phase's start it may take a newer head of mlx-fortran's `main` when a fix it needs has landed there,
+    recorded, with the phase's identity gates run again. It does not edit mlx-fortran (section 4).
+31. **One port a class. Ruled** (Hans: "1. one port per class, agreed"). The calculator holds
+    `class(pftc_device), allocatable`, an abstract type in host terms whose deferred procedures are the few large
+    operations; one factory is the only place of the class that tests `USE_MLX`.
+32. **The state is the route. Ruled** ("2. agreed"). The component allocated is the GPU route. No `l_mlx`, in the
+    calculator or in `parameters`; the key stays the string `params%mlx`, read once by the route.
+33. **The device knows arrays, not the calculator. Ruled** ("3. ok"). Device modules import the port and the
+    library, never `simple_polarft_calc`, the builder or `parameters`. Three lifetimes: resident, tile, call;
+    the first two are objects, the third is arguments.
+34. **Small objects by lifetime. Ruled** ("4-6 all good"). The references are one object, each stage has one
+    engine (the dense rows, the screen, later the patch); no object holds everything.
+35. **Decide once. Ruled** (the same). Construction (made, then loaded) is the only point where a refusal becomes
+    the CPU route; it carries decision 22's two cases.
+36. **A stand-in device on the host. Ruled** (the same). It implements the port with the CPU kernel, runs the
+    tile driver in the fast gate anywhere, and must reproduce the block driver's table byte for byte.
+37. **Submit and collect. Ruled** (Hans: "Submit and collect (Recommended)"). Two steps in the port from the
+    start. Phase 3's driver collects right after it submits. Evaluating the next tile's rows while the host refines
+    the current one changes no interface and no result; it is tried in Phase 4 and kept only if the table step is
+    measured faster with it. One tile on the device is enough for it: the current tile is killed once its screen
+    is collected.
+38. **No common base of device states. Ruled** (Hans: "Drop it (Recommended)"). `gpu_workspace` is not written.
+39. **MLX code apart from CPU code, by objects. Ruled** (Hans: "I want a design hat clearly separates the MLX code
+    from the CPU code. I had submodules in mind but if you think an object-oriented approach is cleaner and more
+    elegant, let's do that"). The CPU route calls its kernels directly, as today; only the GPU route goes through
+    the port. All MLX code of the calculator is in `src/main/pftc/mlx/` and the factory. Checked: after Phase 4,
+    `git diff` of the CPU kernels' submodules against the run's start is empty, and the seam check's rules hold.
+40. **The fill is reshaped first. Ruled** (Hans: "Reshape the fill first"). Phase 7 turns `fill_tab_range` into
+    the session of section 2a with the block driver only, byte-identical and no slower on the CPU (section 6),
+    before any GPU code; the tile driver is added in Phase 3 over the same stages. Lines are moved, not rewritten:
+    a stage's body is today's lines with the session's components for the host's locals.
+41. **The matcher hands the device to the calculator; the tile is a second abstract type. Ruled** (Hans,
+    2026-12-08, after the walk-through he asked for, "Walk me through 41 and what would be the alternatives": "I
+    rule as recommended"). The matcher's pass asks the route, calls the factory and gives the device to the
+    calculator (`adopt_device`), in one routine beside `prep_sigmas_objfun`; `adopt_device` after `memoize_refs`
+    stops. The calculator module then imports nothing but the port, and the stand-in enters by the same door as
+    the real device, so no entity is public for a test alone. Not taken: the calculator making its device in
+    `new` (the stand-in would need an entry of its own); the fill making it (it runs once a batch, the references
+    are resident an iteration). The tile is a type of the port, not a slot number of the device and not the
+    device's one open tile, for section 2a's reasons; the reason first written here, that two tiles are alive
+    under decision 37, was wrong through Phase 4 and is corrected there.
+42. **Every decision recommended above is ruled as recommended** (Hans, 2026-12-08: "I rule as recommended"):
+    14, 16 to 21, 24 to 27 and 29's budget, tiles and cache, in the form decisions 30 to 41 leave them.
+43. **The route is carried by run-time polymorphism, at the driver and at the device. Ruled** (Hans, 2026-12-08:
+    "Run-time polymorphism would be the object-oriented way to do this", then "I rule as recommended"). The
+    fill's two drivers are two extensions of one abstract type and the table calls the one it holds; the
+    calculator's device is an extension of the port. No `if` chooses a route in the table, a driver, a stage or a
+    scoring routine; the pass, which constructs both objects, is the one place that asks the route. The CPU keeps
+    its block driver and its direct kernel calls (decision 39 stands). The three `allocated` tests at the
+    calculator's lifecycle points stay.
+
+Defaults taken without a question (2026-12-08): the names of section 2a's modules, types, stages and drivers;
+`adopt_device`'s second argument; `set_fill_driver`; the abstract driver declared in the table's module. Earlier: the names `USE_MLX`, `--exclude-mlx`,
 `SIMPLE_MLXF_SOURCE_DIR`, `.deps/mlx`, the repository's address and its branch `main`, the key's spelling `mlx`
 and its three values,
 `src/main/pftc/mlx/`, `scripts/check_mlx_seam.py`, `scripts/check_blas_binding.py`; the benchmark suite `mlx`;
@@ -408,7 +609,8 @@ the testers' names; the BENCH lines' wording; decision 29's split of a budget (h
 - A fall-back in the middle of a step (decision 22): a failure after a block has started stops the part.
 - A CPU patch: measured and dropped by `polar_shift_rows_and_patch.md`.
 - A CPU and GPU overlap beyond the tile pipeline of decision 19.
-- Any change to the CPU route's code or results: that is `polar_shift_rows_and_patch.md`'s.
+- Any change to the CPU route's results or to its kernels. Phase 7 moves the fill's lines and changes neither.
+- The neighbourhood and 2D tables' fills: they keep their shape.
 - Any toy or oracle; any edit in mlx-fortran. A library defect or a missing procedure is written under "For
   mlx-fortran" in the report.
 - NVIDIA runs, a CI job with MLX, any default.
@@ -420,14 +622,33 @@ the testers' names; the BENCH lines' wording; decision 29's split of a budget (h
 | Phase | Kind | Gate |
 | --- | --- | --- |
 | 0 | measurement | builds kept; section 6's base numbers and the before-profile recorded before any edit |
+| 7 | identical (the fill's lines moved into a session) | fast gate; `unit_pftc_align2D3D`; `suite=fills` identity files byte for byte against Phase 0's; `test=identity` of `simulated_workflow_6vxx` at one thread; the team's stress and the timing rule of section 6 |
 | 1 | identical (build only) | fast gate on an OFF and an ON build, Debug and Release, no new warning; the OFF build links nothing of MLX; the BLAS check with its plant; the installed prefix runs |
 | 2 | identical with the key off; no route yet with it on | fast gate, both builds; `unit_pftc_align2D3D`; `suite=fills` identity files byte for byte against the base's; `test=identity` of `simulated_workflow_6vxx` at one thread; zero library calls with the key off |
-| 3 | result-changing with the key on (float32-close rows; draws at CDF boundaries) | the same with the key off; section 6's dense acceptance, repeatability and thread identity with the key on |
+| 3 | result-changing with the key on (float32-close rows; draws at CDF boundaries) | the same with the key off; the stand-in's identity (section 6); section 6's dense acceptance, repeatability and thread identity with the key on |
 | 4 | result-changing with the key on (the screen) | the same with the key off; section 6's screen acceptance; the real-data profile |
 | 5 | docs | fast gate |
 | 6 (held) | result-changing with the key on (the window's searches) | Phase 4's gates; decision 27 |
 
 ## 6. Acceptance
+
+The fill reshaped (Phase 7), against Phase 0's base build from the same tree:
+
+- Identity: the `suite=fills` identity files byte for byte, every route of the suite, and `test=identity` of
+  `simulated_workflow_6vxx` at one thread. An item that cannot be made identical is restored and recorded; never
+  rerun until it passes.
+- The team: `suite=fills` twenty times at the machine's full team, every run's entries the one-thread entries
+  (the suite's own comparison), since the parallel region moves.
+- No slower. The rule is frozen now, its number at Phase 0: on beta-galactosidase, seed 1, 3 parts of 10
+  threads, the fill's thread-seconds (seed, score, refine) and its region's wall time, summed over the run from
+  `BENCH/REFINE3D_BENCH_PART*.txt`, are each at most the larger of the base's two runs plus the difference of
+  those two runs (*measured* spread; the form of the rule is guessed). Two runs of the reshaped build,
+  interleaved with nothing else on the machine; both must pass.
+
+The tile driver on the stand-in (Phase 3; the fast gate, every build): the dense table of the map path from the
+tile driver with the stand-in device equals the block driver's byte for byte, at tile capacities of 1, 7 and a
+whole half, at one, two and four states, at one thread and at a team of four. A tile opened against stale
+references stops. In Phase 4 the same with the screen through the port.
 
 Dense rows, the device against `score_block_posterior` on the same blocks (the benchmark's cases of 1,000 and
 2,500 directions, one, two and four states; both halves):
@@ -492,8 +713,15 @@ builds from one snapshot of the tree. The run exports both repositories by `git 
 never uses the maintainer's checkouts or builds; real data is copied into the scratch and remapped with
 `~/data/mac_project.sh` first. A phase that may remove what it builds (Phase 6) saves the phase-start text of
 every file it touches before its first edit. Never more than five PCG iterations. The run never commits.
+Sync: the run does not follow SIMPLE's `master` after its start; the maintainer merges at the read, and
+`simple_eul_prob_tab.f90` is not edited on `master` meanwhile (if it is, Phase 7's identity gates are run again
+on the merge before a commit).
 
-Stops: a file outside the table; the OFF build fetching,
+Stops: a file outside the table; a piece of section 2a the code contradicts (a device module that needs a host
+class, a scoring routine that needs the route, a stage, a driver or the table that needs a route test, the
+session and the drivers not buildable beside the table with the abstract driver in the table's module): stop for
+a ruling, with what was found; the reshaped fill not identical or
+not within the timing rule after diagnosis (the fill restored, the numbers kept); the OFF build fetching,
 compiling or linking anything of MLX; the key off not byte-identical to the base after diagnosis; a library
 call counted with the key off; thread identity failing on the MLX route, or a row that depends on its tile; a
 section 6 tolerance failing after diagnosis; the real-data verdict failing (reported with its numbers for the
@@ -503,11 +731,13 @@ under `~/data` or a `keep/` folder; another job on the GPU during a timing.
 Not stops: the MLX route slower than the CPU route in a layout; a part's start-up or memory larger than hoped;
 the patch below its bar. Each is recorded with its numbers.
 Gates no ruling may waive: the fast gate after every edit; the OFF build and its gate at every phase's exit; the
-key-off identity of Phases 2 to 4; thread identity on the MLX route; the before-profile before any
+key-off identity of Phases 7 and 2 to 4; the stand-in's identity from Phase 3 on; the seam check from Phase 2 on; thread identity on the MLX route; the before-profile before any
 result-changing phase is judged; an OFF build with its fast gate on x86 Linux before a commit (the run on the M5
 records it as open).
 
 ## 8. Phases
+
+Order: the first run is Phases 0, 7, 2 and 3, in that order, and stops for the read; the second is 4 and 5.
 
 - **Phase 0, the base and the premises.** Release and Debug builds of the base and the fast gate, twice;
   `unit_pftc_align2D3D`; `polar_matching_bench` with `suite=fills`, `suite=rows` and `suite=block_prod`;
@@ -519,7 +749,21 @@ records it as open).
   copied and remapped; the before-profile of section 6, with the fill's records by stage and iteration and the
   whole wall times.
   Exit: the commits built from recorded (SIMPLE's, mlx-fortran's), with MLX's and mlx-c's versions and the
-  compilers; the before-profile and its control written; both sets' base runs count shift maps.
+  compilers; the before-profile and its control written; both sets' base runs count shift maps; the base's
+  `suite=fills` identity files kept; the two numbers of Phase 7's timing rule written from the two runs of seed 1.
+- **Phase 7, the fill as a session** (run second: numbered 7 because phases are not renumbered and the run's
+  controller takes whole numbers)**.** Decisions 40 and 43 and section 2a's table of stages: the module
+  `simple_eul_prob_fill.f90` with `eul_prob_fill` (`new`, the stages, `kill`); the abstract driver and the
+  table's component with `set_fill_driver` in `simple_eul_prob_tab.f90`; the block driver in its module; the
+  default driver's allocation in the submodule `simple_eul_prob_tab_fill.f90`; `fill_tab_range` the one
+  dispatched call; the contained procedures gone from `simple_eul_prob_tab.f90`. No GPU name, no device, no
+  tile driver, no new key. The session is declared allocatable where it is
+  used (compile-time policy). The `simple-main-strategies-probabilistic` guide's lines that name the fill's
+  place are listed for the maintainer, not edited.
+  Exit: section 6's three items for the reshaped fill; `fill_tab_range` has no contained procedure and
+  `simple_eul_prob_tab.f90` none of the fill's; every stage of the table exists under its name; a table made by
+  `new_pipeline` holds the block driver; Release and Debug
+  build without a new warning; the fast gate.
 - **Phase 1, the build.** Decisions 9 to 14: the option, the clone that follows `main` and the local source,
   the configure-time build, the refresh at each `make`, the summary's line,
   the source filter (nothing to filter yet), the BLAS exception and its check, the run path.
@@ -531,33 +775,51 @@ records it as open).
   rebuilds nothing; without a network a clone that exists is built with a warning, and with neither the
   configure stops with the banner; the BLAS check passes on the ON build and fails on its plant; an installed
   prefix runs with the build tree moved aside; the library's configure, build and install times recorded.
-- **Phase 2, the key and the calculator's device state.** The key with its three values through the chain
-  (`simple_parameters.f90`, the parse, the consistency check, the UI of `refine3D` and `solve3D`); how
-  `solve3D`'s key reaches its stages and the parts' scripts, checked; decision 21's line. The host modules
-  of decision 17 and their glue, with the part's look at its node (`gpu_usable`'s four checked calls, decision 22): the
-  route as a function of the key, the build and whether a GPU is usable; decision 29's budget, logged. In
-  `polarft_calc`: the component, `l_mlx`, guarded calls in `new`, `kill` and `memoize_refs` (the resident
-  reference tiles, uploaded with `mlx_from_checked`; a refusal under `mlx=auto` gives the CPU route, under `yes`
-  the stop). `scripts/check_mlx_seam.py` with its plants. The CTest entry
-  of decision 23. A tester of the backend and of the lifecycle: the route's table for every key, build and
-  node; `mlx=auto` taking the CPU route and saying so when the look is made to find no GPU; `new` and `kill`
-  twice with MLX's active memory back at its start; a refused upload (a memory limit below the tiles, or tiles
-  beyond the allocator's maximum buffer) giving the CPU route under `auto` and the stop under `yes`.
+- **Phase 2, the key, the route and the port.** The key with its three values through the chain
+  (`simple_parameters.f90`, the parse, the consistency check, the UI of `refine3D` and `solve3D`), with no
+  logical beside it (decision 32); how `solve3D`'s key reaches its stages and the parts' scripts, checked;
+  decision 21's line, and beside it where a part's `TMPDIR` goes when MLX compiles a graph for its CPU device
+  (Progress, 2026-12-08: a host whose `/tmp` refuses shared objects). The general classes of decision 17 without
+  the workspace: the route as a function of the
+  key, the build and whether a GPU is usable (`gpu_usable`'s four checked calls, decision 22); decision 29's
+  budget, logged; the traffic. The port (`simple_pftc_device.f90`), the factory, and in `polarft_calc` the
+  component, `adopt_device`, `on_device`, the load at `memoize_refs` and the release in `kill`; `adopt_device` after `memoize_refs` stops. In
+  `src/main/pftc/mlx/` the device and its resident references (uploaded with `mlx_from_checked`); `open_tile`
+  and the engines wait for Phase 3. In the matcher's pass: the part's look at its node, the route, the factory
+  and the adoption (one routine beside `prep_sigmas_objfun`, decision 41), the route's line in the log and in the
+  BENCH record. The stand-in fixture with its resident half.
+  `scripts/check_mlx_seam.py` with section 2a's rules, each with a planted violation shown to fail: `USE_MLX`
+  only in factories and in `src/main/mlx/`'s glue; `use mlxf` only in `mlx/` folders and that glue; a device
+  folder imported only by its class's factory and its own testers; a device module importing no host class; the
+  port importing kinds only; no name ending in `_mlx` in a host file. The library's installed checker of handle
+  lifetimes (`share/mlxf/check_consumer.py`) on the device files in an ON build. The CTest entry of decision 23.
+  Testers: the route's table for every key, build and node; `mlx=auto` taking the CPU route and saying so when
+  the look is made to find no GPU; adopt, load and kill twice with MLX's active memory back at its start; a
+  refused upload (a memory limit below the tiles, or tiles beyond the allocator's maximum buffer) leaving the
+  calculator without a device under `auto` and stopping under `yes`; the same lifecycle on the stand-in.
   Exit: section 5's gates; in an OFF build `mlx=yes` refused with its message and `mlx=auto` on the CPU route
   with the base's bytes; a part's start-up measured on beta-galactosidase's references at the three layouts;
   the bytes of the reference tiles counted.
-- **Phase 3, the dense rows on the device.** The device form of `score_block_posterior` with the row minima;
-  the fill's tile pipeline up to the dense rows, `finish_particle_map` unchanged after it; the route named in
-  the log and in the fill's BENCH lines; suite `mlx` of `polar_matching_bench` and a tester in
-  `unit_pftc_align2D3D`.
-  Exit: section 6's dense acceptance; one `solve3D` of beta-galactosidase with the key on runs to its end at 3
-  parts of 10 threads; the bytes per part per iteration recorded. The toy gained 2 % here: the phase proves the
-  seam and is not judged by its speed.
-- **Phase 4, the screen as rows on the device.** The device's rows and reductions with SIMPLE's definition
-  (decision 18) and their glue beside `simple_polarft_shiftrows.f90`; the pooled pairs of a tile sent, the modes
-  and widths fetched, the cutoff replayed on the host; the screen's tiles and the cache by decision 29; the
+- **Phase 3, the tile driver and the dense rows on the device.** In this order. First the host's side: the
+  calculator's tile calls (`simple_polarft_tiles.f90`), the stand-in's tile, and the tile driver
+  (`eul_prob_tile_driver`) with the screen still a host stage, given to the table by the pass where the
+  calculator holds a device; exit of this half: the stand-in's identity of section 6. Then the device's
+  side: `pftc_tile_mlx` and the rows' engine (`score_block_posterior`'s device form with the row minima); the
+  route and the driver named in the log and in the fill's BENCH lines; suite `mlx` of `polar_matching_bench`
+  and a tester in `unit_pftc_align2D3D`.
+  Exit: the stand-in's identity; section 6's dense acceptance; one `solve3D` of beta-galactosidase with the key
+  on runs to its end at 3 parts of 10 threads; the bytes per part per iteration recorded; `git diff` of the CPU
+  kernels' submodules against the run's start is empty. The toy gained 2 % here: the phase proves the seam and
+  is not judged by its speed. The first run ends here with a short report for the read (what was learned, the
+  deviations, the open items, the commits built from); the full report is Phase 5's.
+- **Phase 4, the screen as rows on the device.** The screen's engine (`simple_pftc_screen_mlx.f90`) with SIMPLE's
+  definition (decision 18), the tile's `submit_screen` and `collect_screen`, the calculator's two tile calls and
+  the stand-in's; in the tile driver the screen moves from the host's threads to the device: the pooled pairs of a
+  tile sent, the modes and widths fetched, the cutoff replayed on the host by the stage `keep`; decision 37's
+  overlap tried; the screen's tiles and the cache by decision 29; the
   benchmark's and the tester's screen cases with the reference of decision 20.
-  Exit: section 6's screen acceptance; the ten `mlx=yes` runs a set and the verdict; decision 4's count; the
+  Exit: the stand-in's identity with the screen through the port; section 6's screen acceptance; the ten
+  `mlx=yes` runs a set and the verdict; decision 4's count; the
   timings, start-up, bytes and memory of section 6.
 - **Phase 5, the record for the read.** `doc/policies/mlx_backend_policy.md` (the contract as the living
   description, the build, the key, the seam's rules and checks); the test policy's and the installation page's
@@ -565,8 +827,9 @@ records it as open).
   findings) and the work site's list of decision 26.
   Exit: the report written; the index row updated. The run ends here, and the read is the maintainer's.
 - **Phase 6, the patch on the window** (held: on the maintainer's word after the read). The resident rings and
-  the rows about a cell from the toy (`_grad`, `_cellrows`, `mlxf_toy_polarft_grad_mlx`), the window's searches
-  of a tile as patches in tiles of 64, the disk's searches on the host as today.
+  the rows about a cell from the toy (`_grad`, `_cellrows`, `mlxf_toy_polarft_grad_mlx`) as a third engine and
+  two more tile calls, the stage `refine` on the device for the window's searches of a tile, in patches of 64;
+  the disk's searches on the host as today. Its files are named when the phase is released.
   Exit: Phase 4's gates; decision 27's verdict from real data; below the bar, the phase-start text restored and
   the numbers kept.
 
@@ -585,40 +848,42 @@ records it as open).
 | `scripts/check_blas_binding.py` | new: decision 13's check | 1 |
 | `scripts/check_mlx_seam.py` | new: decision 16's check | 2 |
 | `doc/policies/blas_policy.md` | the exception | 1 |
-| `src/main/params/simple_parameters.f90`, `simple_parameters_parse.f90`, `simple_parameters_phases.f90` | the key's three values, `l_mlx`, the refusal | 2 |
+| `src/main/params/simple_parameters.f90`, `simple_parameters_parse.f90`, `simple_parameters_phases.f90` | the key's three values, the refusal | 2 |
 | `src/main/ui/simple_ui_params_common.f90`, `src/main/ui/simple/simple_ui_refine3D.f90`, `simple_ui_solve3D.f90` | the key's UI | 2 |
 | `scripts/simple_args_generator.pl` | the accepted keys, if needed | 2 |
 | `src/utils/qsys/simple_qsys_ctrl.f90` | decision 21's line | 2 |
 | `src/main/mlx/mlx.inf` | new: the general controllers' folder (decision 16) | 1 |
 | `src/main/mlx/simple_gpu_device.f90`, `simple_gpu_device_mlx.f90` | new: the device and its glue (decision 17); used by `info_machine` in 1 and by a part's look at its node in 2 | 1, 2 |
 | `src/main/mlx/simple_compute_route.f90` | new: the route (decision 17) | 2 |
-| `src/main/mlx/simple_gpu_budget.f90`, `simple_gpu_budget_mlx.f90` | new: the budget and its glue (decisions 17 and 29) | 2 |
+| `src/main/mlx/simple_gpu_budget.f90`, `simple_gpu_budget_mlx.f90` | new: the budget and its glue (decisions 17 and 29) | 2, 3 |
 | `src/main/mlx/simple_gpu_traffic.f90`, `simple_gpu_traffic_mlx.f90` | new: the traffic and its glue (decision 17) | 2, 3, 4 |
-| `src/main/mlx/simple_gpu_workspace.f90` | new: the abstract workspace (decision 17) | 2 |
 | `src/utils/text/simple_string_utils.f90` | `bytes2str`, a byte count in GiB for the logs | 1 |
 | `src/fileio/simple_posix.c`, `src/fileio/simple_syslib.f90` | the node's processor (`simple_cpu_info`, `get_cpu_info`) for `info_machine` | 1 |
 | `src/main/ui/simple/simple_ui_print.f90`, `src/main/exec/simple_exec_print.f90`, `src/main/commanders/simple/simple_commanders_checks.f90` | the program `info_machine` | 1 |
 | `src/main/mlx/simple_compute_route_tester.f90`, `simple_gpu_traffic_tester.f90` | new: the testers of the route's table and of the counters | 2 |
-| `src/main/pftc/simple_polarft_calc.f90` | the component, `l_mlx`, the MLX interface block | 2, 3, 4, 6 |
-| `src/main/pftc/simple_polarft_core.f90`, `simple_polarft_memo.f90` | guarded calls | 2 |
-| `src/main/pftc/simple_polarft_block.f90` | guarded calls | 3 |
-| `src/main/pftc/simple_polarft_shiftrows.f90` | guarded calls (the copies and the screen) | 4 |
-| `src/main/pftc/simple_polarft_core_mlx.f90`, `simple_polarft_memo_mlx.f90` | new: glue | 2 |
-| `src/main/pftc/simple_polarft_block_mlx.f90` | new: glue | 3 |
-| `src/main/pftc/simple_polarft_shiftrows_mlx.f90` | new: glue | 4 |
-| `src/main/pftc/mlx/` | new folder: its `.inf`, the workspace and its submodules (lifecycle, score, tail; shift rows in Phase 4; the rings and cell rows in Phase 6) | 2, 3, 4, 6 |
-| `src/main/pftc/simple_polarft_mlx_tester.f90` | new: the tester of the device forms | 3, 4, 6 |
+| `src/main/pftc/simple_pftc_device.f90` | new: the port (section 2a) | 2, 3, 4 |
+| `src/main/pftc/simple_pftc_device_factory.f90` | new: the factory, the class's only test of the build option | 2 |
+| `src/main/pftc/simple_polarft_calc.f90` | the component and the interfaces of the lifecycle and tile calls | 2, 3, 4 |
+| `src/main/pftc/simple_polarft_core.f90`, `simple_polarft_memo.f90` | the lifecycle points: adoption and release; the load at the references' memo | 2 |
+| `src/main/pftc/simple_polarft_tiles.f90` | new: the calculator's tile calls | 3, 4 |
+| `src/main/pftc/mlx/` | new folder: its inf file, the device and the references (2), the tile and the rows' engine (3), the screen's engine (4) | 2, 3, 4 |
+| `src/main/commanders/test/simple_test_pftc_host_device_fixture.f90` | new: the stand-in device | 2, 3, 4 |
+| `src/main/pftc/simple_polarft_mlx_tester.f90` | new: the tester of the device forms | 2, 3, 4 |
 | `src/main/pftc/simple_polarft_shiftrows_tester.f90` | read only: the CPU side of decision 20's comparison | 4 |
-| `src/main/pftc/simple_pftc_shsrch_grad.f90`, `simple_pftc_shsrch_grad_mlx.f90` (new) | the patch's guarded call and glue | 6 |
-| `src/main/strategies/search/probabilistic/simple_eul_prob_tab.f90` | the fill's MLX branch | 3, 4, 6 |
+| `src/main/strategies/search/probabilistic/simple_eul_prob_fill.f90` | new: the fill session, its stages and drivers; from Phase 3 its tester beside it (the tile driver on the stand-in against the block driver) | 7, 3, 4 |
+| `src/main/strategies/search/probabilistic/simple_eul_prob_block_driver.f90` | new: the block driver (the CPU route's loop) | 7 |
+| `src/main/strategies/search/probabilistic/simple_eul_prob_tile_driver.f90` | new: the tile driver | 3, 4 |
+| `src/main/strategies/search/probabilistic/simple_eul_prob_tab_fill.f90` | new: the table's default driver and the fill binding's body | 7 |
+| `src/main/strategies/search/probabilistic/simple_eul_prob_tab.f90` | the fill's contained procedures leave; the abstract driver, the table's component and its setter | 7 |
 | `src/main/strategies/search/probabilistic/simple_eul_prob_tab_utils.f90` | the fill profile's lines: the route, the device stages, the bytes | 3, 4 |
-| `src/main/strategies/search/simple_strategy3D_matcher.f90` | the BENCH record's route and start-up lines, if needed | 2, 3 |
-| `src/main/commanders/test/simple_commanders_test_class.f90`, `src/main/ui/simple_test/simple_test_ui_class.f90` | the testers' registration | 2, 3 |
+| `src/main/strategies/search/simple_strategy3D_matcher.f90` | the part's look, the route, the budget and the traffic; the tile driver given to the table (3); the BENCH record's route and start-up lines | 2, 3 |
+| `src/main/strategies/search/simple_matcher_ptcl_batch.f90` | the routine that makes the device and hands it to the calculator | 2 |
+| `src/main/commanders/test/simple_commanders_test_class.f90`, `src/main/ui/simple_test/simple_test_ui_class.f90` | the testers' registration | 2, 3, 4 |
 | `src/main/commanders/test/simple_polar_matching_bench.f90`, `simple_commanders_test_highlevel_matchbench.f90`, `src/main/ui/simple_test/simple_test_ui_highlevel.f90` | suite `mlx` | 3, 4, 6 |
 | `doc/policies/mlx_backend_policy.md`, `doc/policies/README.md` | new: the policy page; its row | 5 |
 | `doc/policies/test_environment_policy.md`, `docs/installation.md` | the checks, the entry, the suite; the optional build | 5 |
 | `doc/implementation_notes/planned/mlx_backend_polar_matching.md` | Progress | each |
-| `doc/implementation_notes/planned/mlx_backend_polar_matching_report.md` | new: the report | 5, 6 |
+| `doc/implementation_notes/planned/mlx_backend_polar_matching_report.md` | new: the report (the first run's short form in 3) | 3, 5, 6 |
 | `doc/implementation_notes/README.md` | the index row | 5 |
 
 ## Progress
@@ -678,6 +943,16 @@ records it as open).
   lies inside the source or build tree. Checked on the M5: a scratch project with an imported shared library
   inside its source tree fails after install without the lines and runs with them; SIMPLE's own installed
   run path is unchanged there (Homebrew's mlx-c lies outside). Not yet run on the host.
+
+- 2026-12-08, the architecture locked with the maintainer before the first unattended run (no code): section
+  2a and decisions 30 to 42; the contract's seam and additive bullets restated; decisions 15 to 19 marked where
+  replaced; Phase 7 added before Phase 2; Phases 2 to 4, section 6 and the file table rewritten for the port,
+  the stand-in and the fill session. Decision 41 ruled after a walk-through of its alternatives, and with it
+  decision 43: the fill's drivers are types and the table dispatches to the one it holds (the layout of table,
+  abstract driver, session, two drivers and the submodule's default driver compiled and run as a five-file
+  model with gfortran 16.2 on the M5; not tried with the Linux hosts' gfortran 15). The plan's
+  two CPU kernel submodules (`simple_polarft_block.f90`, `simple_polarft_shiftrows.f90`) left the file table:
+  no phase edits them.
 
 ### The first check on a Blackwell host (not run)
 
