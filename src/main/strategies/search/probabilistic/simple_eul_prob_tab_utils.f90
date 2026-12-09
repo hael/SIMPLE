@@ -1410,10 +1410,10 @@ contains
         ! fmt_dec: whole percentages without the F edit's trailing decimal point (89, not 89.)
         wcommit     = fmt_dec(100. * real(wc_sum) / real(nptcls), 0)
         pct_capped  = fmt_dec(100. * real(ncapped) / real(nptcls), 0)
-        ! the capped share says whether topk limits the insertion
+        ! the capped share (particles with more poses in the cone than topk admits) says whether topk limits the insertion
         write(logfhandle,'(A)') log_item('POSES INSERTED', trim(adjustl(ninsert))//' per particle, '//&
-            &trim(adjustl(wcommit))//'% of the weight on the assigned pose; '//trim(adjustl(pct_capped))//&
-            &'% of particles had more poses in the cone than topk '//int2str(kmax)//' allows')
+            &trim(adjustl(wcommit))//'% of the weight on the assigned pose, '//trim(adjustl(pct_capped))//&
+            &'% capped by topk '//int2str(kmax))
         call flush(logfhandle)
     end subroutine insert_report_counts
 

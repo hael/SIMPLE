@@ -112,7 +112,6 @@ contains
         if( allocated(nu_ev_best) ) deallocate(nu_ev_best)
         allocate(nu_ev_base(n_nu_mask), source=0.)
         allocate(nu_ev_best(n_nu_mask), source=huge(x))
-        if( L_BENCH_GLOB .and. nu_l_report ) write(logfhandle,'(A,I0)') '>>> NU SCORING PASS: candidates ', n_candidates
         do i = 1, size(cutoff_finds)
             if( L_BENCH_GLOB ) t0 = tic()
             dmat_cand = huge(x)
@@ -219,7 +218,6 @@ contains
         allocate(full(nx,ny,nz), source=0.)
         allocate(tmp(nx,ny,nz),  source=0.)
         if( L_BENCH_GLOB ) t1 = tic()
-        if( L_BENCH_GLOB .and. nu_l_report ) write(logfhandle,'(A,I0)') '>>> NU LADDER PASS: candidates ', n_candidates
         do ilevel = 2, n_candidates
             ! The appended auxiliary cannot affect any preceding static decision.
             if( present(display) .and. ilevel == nu_aux_replacement_label ) call unpack_winners(display%labels)

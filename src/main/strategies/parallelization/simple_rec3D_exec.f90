@@ -1286,11 +1286,11 @@ contains
             call population_blend_weights(rnrep(state_here), rnsmp(state_here), mrep, &
                 &current_scales(state_here), chain_weights(state_here), mnew, ufrac=update_weights(state_here))
             nnew = count_first_time(state_here)
-            write(logfhandle,'(A)') log_item('PCG TRAIL BLEND', 'state '//int2str(state_here)//&
-                &', previous-chain weight '//fmt_dec(chain_weights(state_here), 4)//', current scale '//&
-                &fmt_dec(current_scales(state_here), 4)//', former weight 1-U '//fmt_dec(1.0 - update_weights(state_here), 4)//&
-                &', N n M MNEW '//fmt_dec(rnrep(state_here), 2)//' '//fmt_dec(rnsmp(state_here), 2)//' '//&
-                &fmt_dec(mrep, 2)//' '//fmt_dec(mnew, 2)//', first-time '//int2str(nnew))
+            write(logfhandle,'(A)') log_item('PCG TRAIL BLEND', 'state '//int2str(state_here)//', '//&
+                &fmt_dec(rnsmp(state_here), 0)//' of '//fmt_dec(rnrep(state_here), 0)//' sampled (U '//&
+                &fmt_dec(update_weights(state_here), 4)//', '//int2str(nnew)//' first-time), chain mass '//&
+                &fmt_dec(mrep, 0)//' weight '//fmt_dec(chain_weights(state_here), 4)//', current scale '//&
+                &fmt_dec(current_scales(state_here), 4))
         end subroutine set_chain_blend_weights
 
         !> first-time rows (updatecnt = 1) of the current sample of a state
@@ -2142,8 +2142,9 @@ contains
                     call write_chain_half(job%recop, fname, state_here, eo_here)
                     if( .not. l_chain_exists .or. 1.0-update_weight <= 0.01 ) &
                         &call job%recop%scale_raw_accum(realized_fraction)
-                    write(logfhandle,'(A)') log_item('PCG TRAIL', 'state '//int2str(state_here)//' '//trim(job%half)//&
-                        &', realized fraction '//fmt_dec(realized_fraction, 4)//', update weight '//fmt_dec(update_weight, 4))
+                    write(logfhandle,'(A)') log_item('PCG TRAIL', 'state '//int2str(state_here)//' '//&
+                        &(trim(job%half)//',')//repeat(' ', max(0, 4-len_trim(job%half)))//&
+                        &' realized fraction '//fmt_dec(realized_fraction, 4)//', update weight '//fmt_dec(update_weight, 4))
                 else if( l_seed_chain )then
                     call write_chain_half(job%recop, fname, state_here, eo_here)
                 endif
@@ -2781,7 +2782,9 @@ contains
         l_included = state_pops > 0 .and. nu_align_lps > TINY
         if( any(l_included) )then
             align_lp = minval(nu_align_lps, mask=l_included)
-            write(logfhandle,'(A,F8.3,A)') '>>> NU filter project matching low-pass limit: ', align_lp, ' A'
+            ! one state's limit is its NU HANDOFF line; several states match at the finest of theirs
+            if( count(l_included) > 1 ) &
+                &write(logfhandle,'(A,F8.3,A)') '>>> NU filter project matching low-pass limit: ', align_lp, ' A'
             call build%spproj_field%set_all2single('lp',     align_lp)
             call build%spproj_field%set_all2single('lp_est', align_lp)
             if( l_write ) call build%spproj%write_segment_inside(params%oritype, params%projfile)
