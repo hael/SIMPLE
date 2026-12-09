@@ -9,10 +9,26 @@ implicit none
 private
 public :: prepare_tree_flex, prepare_tree_refine, collect_tree_fit, split_tree_states, write_tree_mask, write_tree_groups, tree_node_rows
 public :: write_tree_record, read_tree_record, tree_value, get_tree_node
-public :: read_flex_coords, write_tree_labels, register_tree_maps
+public :: read_flex_coords, write_tree_labels, register_tree_maps, set_tree_job_memory, set_tree_sigma2
+public :: tree_row_halves, write_tree_leaves
 #include "simple_local_flags.inc"
 
+! the memory (MB) a node's stage projects ask the queue for per job, 0 = the inherited setting
+integer,      save :: stage_job_memory = 0
+! the node's committed sigma2 bootstrap (its flex fit's), restamped into its later stage projects; blank = each stage seeds its own
+type(string), save :: stage_sigma2
+
 contains
+
+    subroutine set_tree_job_memory( mb )
+        integer, intent(in) :: mb
+        stage_job_memory = mb
+    end subroutine set_tree_job_memory
+
+    subroutine set_tree_sigma2( fname )
+        class(string), intent(in) :: fname
+        stage_sigma2 = fname
+    end subroutine set_tree_sigma2
 
     ! Read a frozen node project; selection retains the original row namespace.
     subroutine load_node( node, project, selected, states )
@@ -72,9 +88,59 @@ contains
         call project%os_ptcl2D%clean_entry('updatecnt', 'sampled')
         call project%os_out%kill
         call project%projinfo%delete_entry('sigma2_state')
+        if( stage_job_memory > 0 .and. project%compenv%get_noris() > 0 ) &
+            &call project%compenv%set(1, 'job_memory_per_task', stage_job_memory)
         call project%update_projinfo(destination)
+        if( .not. stage_sigma2%is_blank() ) call restamp_node_sigma2(project, destination)
         call project%write(destination, tempfile=.true.)
     end subroutine write_stage_project
+
+    ! The node's sigma2 bootstrap committed into the stage's directory under the stage project's layout digest: the rows and
+    ! stacks are the node's, only the lineage (the project name) differs. On any failure the stage seeds its own, as before.
+    subroutine restamp_node_sigma2( project, destination )
+        use, intrinsic :: iso_fortran_env, only: int64, real32
+        use simple_defs,                   only: logfhandle
+        use simple_fileio,                 only: get_fpath
+        use simple_syslib,                 only: file_exists
+        use simple_ptcl_layout,            only: ptcl_layout_digest
+        use simple_sigma2_state_file,      only: sigma2_state_header, sigma2_state_read_header, sigma2_state_create_candidate, &
+            &sigma2_state_read_particles, sigma2_state_write_particles, sigma2_state_read_global, sigma2_state_write_global, &
+            &sigma2_state_publish
+        type(sp_project), intent(inout) :: project
+        type(string),     intent(in)    :: destination
+        integer,      parameter   :: NBLK = 65536
+        real(real32), allocatable :: spectra(:,:)
+        type(sigma2_state_header) :: header
+        type(string)              :: target, candidate
+        integer(int64)            :: digest
+        integer                   :: status, i1, i2
+        character(len=256)        :: message
+        if( .not. file_exists(stage_sigma2) ) return
+        digest = ptcl_layout_digest(project, project%os_ptcl3D)
+        if( digest == 0_int64 ) return
+        call sigma2_state_read_header(stage_sigma2%to_char(), header, status, message)
+        if( status /= 0 ) return
+        if( int(header%nptcls) /= project%os_ptcl3D%get_noris(consider_state=.false.) ) return
+        target    = get_fpath(destination)//'sigma2_state.bin'
+        candidate = target%to_char()//'.restamp'
+        header%layout_digest = digest
+        call sigma2_state_create_candidate(candidate%to_char(), header, status, message)
+        do i1 = 1, int(header%nptcls), NBLK
+            if( status /= 0 ) exit
+            i2 = min(int(header%nptcls), i1 + NBLK - 1)
+            call sigma2_state_read_particles(stage_sigma2%to_char(), i1, i2, spectra, status, message)
+            if( status == 0 ) call sigma2_state_write_particles(candidate%to_char(), i1, spectra, status, message)
+        end do
+        if( status == 0 ) call sigma2_state_read_global(stage_sigma2%to_char(), spectra, status, message)
+        if( status == 0 ) call sigma2_state_write_global(candidate%to_char(), spectra, status, message)
+        if( status == 0 ) call sigma2_state_publish(candidate%to_char(), target%to_char(), status, message)
+        if( status /= 0 )then
+            write(logfhandle,'(A)') '>>> FLEX TREE stage sigma2: the node bootstrap was not carried over ('//trim(message)//')'
+            return
+        endif
+        call project%set_sigma2_state_path(string('sigma2_state.bin'))
+        write(logfhandle,'(A)') '>>> FLEX TREE stage sigma2: the node bootstrap, restamped for '//destination%to_char()
+    end subroutine restamp_node_sigma2
 
     ! The existing paired FLEX fit needs at least 100 rows in each mod-4 fit.
     subroutine prepare_tree_flex( node, destination, mean, ready, l_write )
@@ -346,6 +412,42 @@ contains
         call project%write_segment_inside('out', project_file)
         call project%kill
     end subroutine register_tree_maps
+
+    ! The even/odd half of every row of a project's particle field.
+    function tree_row_halves( project_file ) result( eo )
+        type(string), intent(in) :: project_file
+        integer,          allocatable :: eo(:)
+        type(sp_project), allocatable :: project
+        integer :: i
+        allocate(project)
+        call project%read_segment('ptcl3D', project_file)
+        eo = [(project%os_ptcl3D%get_eo(i), i=1,project%os_ptcl3D%get_noris())]
+        call project%kill
+    end function tree_row_halves
+
+    ! The tree's delivery record: one line per leaf (leaf, node, particles, name, map) and one leaf label per project row.
+    subroutine write_tree_leaves( table, labels_file, ids, counts, names, maps, labels )
+        use simple_fileio,       only: fopen, fclose, fileiochk
+        use simple_string_utils, only: int2str
+        type(string), intent(in) :: table, labels_file
+        integer,      intent(in) :: ids(:), counts(:), labels(:)
+        type(string), intent(in) :: names(:), maps(:)
+        integer :: funit, ios, l, i
+        call fopen(funit, table, status='replace', action='write', iostat=ios)
+        call fileiochk('write_tree_leaves: cannot write '//table%to_char(), ios)
+        write(funit,'(A)') '# leaf node particles name map'
+        do l = 1, size(ids)
+            write(funit,'(A)') int2str(l)//' '//int2str(ids(l))//' '//int2str(counts(l))//' '//names(l)%to_char()//' '//&
+                &maps(l)%to_char()
+        end do
+        call fclose(funit)
+        call fopen(funit, labels_file, status='replace', action='write', iostat=ios)
+        call fileiochk('write_tree_leaves: cannot write '//labels_file%to_char(), ios)
+        do i = 1, size(labels)
+            write(funit,'(I0)') labels(i)
+        end do
+        call fclose(funit)
+    end subroutine write_tree_leaves
 
     ! Each occupied positive state becomes one child; empty labels never create children.
     subroutine split_tree_states( node, decision, children )

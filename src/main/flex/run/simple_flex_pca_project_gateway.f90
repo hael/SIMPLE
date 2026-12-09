@@ -238,7 +238,7 @@ contains
         type(string),     intent(in)    :: projfile
         logical, allocatable :: assigned(:)
         integer :: i, iptcl, state, nptcls, nexcluded
-        if( size(pinds) < 1 .or. size(labels) /= size(pinds) .or. nstates < 2 ) &
+        if( size(pinds) < 1 .or. size(labels) /= size(pinds) .or. nstates < 1 ) &
             &THROW_HARD('invalid flex_pca discrete-state assignment')
         if( len_trim(projfile%to_char()) == 0 ) THROW_HARD('flex_pca discrete-state project file is empty')
         nptcls = spproj%os_ptcl3D%get_noris()
@@ -281,13 +281,13 @@ contains
     !! with m_estimator=flex from the weight set just published, in this process and directory, then
     !! registered as the project's ordinary vol and FSC entries of every state; the vol and FSC
     !! entries of states it does not deliver, and an earlier release's vol_flex entries, are removed
-    subroutine deliver_state_maps( params, build, nstates )
+    subroutine deliver_state_maps( params, build, nstates, nparts )
         use simple_commanders_rec,  only: commander_rec3D
         use simple_refine3D_fnames, only: refine3D_state_vol_fname, refine3D_fsc_fname
         use simple_syslib,          only: simple_abspath
         class(parameters), intent(in)    :: params
         class(builder),    intent(inout) :: build
-        integer,           intent(in)    :: nstates
+        integer,           intent(in)    :: nstates, nparts
         type(commander_rec3D) :: xrec3D
         type(cmdline)         :: cline_rec
         type(string)          :: vol_fname, fsc_fname
@@ -302,6 +302,12 @@ contains
         call cline_rec%set('pgrp',        trim(params%pgrp))
         call cline_rec%set('objfun',      trim(params%objfun))
         call cline_rec%set('nthr',        params%nthr)
+        ! a distributed run reconstructs on its own parts (the master's single process read every particle)
+        if( nparts > 1 )then
+            call cline_rec%set('nparts',    nparts)
+            call cline_rec%set('qsys_name', trim(params%qsys_name))
+        endif
+        if( params%rec_states_box > 0 ) call cline_rec%set('box_crop', params%rec_states_box)
         ! the run's solver controls carry over to its delivered maps
         call cline_rec%set('maxits_rec',  params%maxits_rec)
         call cline_rec%set('rtol',        params%rtol)
@@ -326,8 +332,14 @@ contains
                 cycle
             endif
             vol_fname = simple_abspath(vol_fname)
-            call build%spproj%add_vol2os_out(vol_fname, params%smpd, state, 'vol', box=params%box)
-            call build%spproj%add_fsc2os_out(fsc_fname, state, params%box)
+            if( params%rec_states_box > 0 )then
+                call build%spproj%add_vol2os_out(vol_fname, params%smpd * real(params%box) / real(params%rec_states_box), &
+                    &state, 'vol', box=params%rec_states_box)
+                call build%spproj%add_fsc2os_out(fsc_fname, state, params%rec_states_box)
+            else
+                call build%spproj%add_vol2os_out(vol_fname, params%smpd, state, 'vol', box=params%box)
+                call build%spproj%add_fsc2os_out(fsc_fname, state, params%box)
+            endif
         end do
         call build%spproj%write_segment_inside('out', params%projfile)
         call vol_fname%kill

@@ -80,22 +80,35 @@ evaluated.
 
 The tree runs in one of two forms:
 
-- With `nparts`, a controller keeps the tree record, runs several nodes at once (`nodepar`), each
-  as its own job, and writes the record after every decision, so a stopped tree can be resumed
-  from the record.
+- With `nparts`, a controller keeps the tree record, runs each node as its own job, and writes the
+  record after every decision, so a stopped tree can be resumed from the record. The node jobs
+  and their steps never hold more than `nparts` x `nthr` cores at once (under a local queue, the
+  machine's cores and memory): as many nodes run at once as fit. A child under the particle floor
+  becomes a leaf in the controller, without a job. Each step gets one part per 40,000 particles
+  (at most `nparts`); a node with several parts runs its fit as its own queue job and keeps only
+  a small controller job itself.
 - Without `nparts`, one process runs the nodes one after another. It shares nothing between jobs,
-  so it can run on a node's local disk, but it cannot be resumed (it refuses a run folder that
-  already holds `flex_tree`) and it writes no tree record.
+  so it can run on a node's local disk. It writes the tree record but cannot be resumed (it
+  refuses a run folder that already holds `flex_tree`).
+
+A node's refinement stages reuse its fit's noise estimate instead of each computing its own, and
+a child's fit makes its state maps at box 64, the box of the pass that uses them.
 
 ## Output
 
-The tree does not yet gather its results into one project. A run leaves:
+A run leaves:
 
-- a folder per node that was run, `flex_tree/node_NNNNNN/`, with that node's stages;
-- for every leaf, its particles, map and half maps: those of the stage-B state it belongs to, in
-  its parent's folder, or in its own folder if it ran and kept one populated state;
-- with `nparts`, the tree record `flex_tree/tree_state.txt`: every node, its parent, its decision
-  and the reason for it.
+- `flex_tree/tree_leaves.txt`: one line per leaf, numbered in node order: the leaf, its node, its
+  particles, its name and its map;
+- `flex_tree/tree_labels.txt`: one line per row of the input project, the leaf the particle is in
+  (0 = in no leaf);
+- `flex_tree/leaves/`: the project with the leaves as its states (`rec.simple`) and their maps
+  at the full box (`recvol_stateNN.mrc` with half maps); leaf, label, state and map numbers are
+  the same everywhere. A leaf with particles in one half only cannot have a map and is left out
+  (its particles are in no leaf); more than 99 leaves are reconstructed in batches (`leaves2`, ...);
+- the tree record `flex_tree/tree_state.txt`: every node, its parent, its decision and the
+  reason for it;
+- a folder per node that was run, `flex_tree/node_NNNNNN/`, with that node's stages.
 
 ## Fixed values
 

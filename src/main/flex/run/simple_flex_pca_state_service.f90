@@ -287,7 +287,8 @@ contains
 
     !> Drop every state whose effective sample size is below min_neff and compact the per-state arrays;
     !! the weights then decide: a row's label is its argmax over the kept states, PARTITION
-    !! rows are renormalized over them, a row without kept weight is unassigned. At least two states survive.
+    !! rows are renormalized over them, a row without kept weight is unassigned. One state clearing the floor is
+    !! delivered alone (one population); when none does, the best-supported state and the runner-up with mass survive.
     subroutine prune_underpopulated_states( min_neff, states )
         type(flex_state_set), intent(inout) :: states
         integer,              intent(in)    :: min_neff
@@ -312,7 +313,7 @@ contains
         end do
         nkeep = count(keep)
         if( nkeep >= states%nstates ) return
-        if( nkeep < 2 )then
+        if( nkeep == 0 )then
             ! nothing clears the floor: keep the best-supported seat, and the runner-up only when it
             ! holds mass (a state map of nothing cannot be reconstructed)
             allocate(key(states%nstates), ord(states%nstates))

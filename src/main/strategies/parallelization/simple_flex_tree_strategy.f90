@@ -14,8 +14,10 @@ public :: flex_tree_strategy, flex_tree_inmem_strategy, flex_tree_distr_strategy
 #include "simple_local_flags.inc"
 
 logical,          parameter :: ROOT_MASK_GROUPS = .true.
-integer,          parameter :: PTCLS_PER_PART = 20000, NPARTS_MIN = 4, FLEX_MASTER_NTHR = 32, FLEX_WIDE_PTCLS = 100000, POLL_SECS = 10
+integer,          parameter :: PTCLS_PER_PART = 40000, FLEX_MASTER_NTHR = 32, FLEX_WIDE_PTCLS = 100000, POLL_SECS = 10
+integer,          parameter :: NODE_CTL_NTHR = 2, NODE_MAX_NTHR = 16, MEM_PART = 12000, MEM_CTL = 8000, MEM_WIDE_MIN = 16000
 character(len=*), parameter :: TREE_STATE = 'tree_state.txt', STEP_DONE = 'TREE_STEP_DONE'
+character(len=*), parameter :: LEAF_TABLE = 'tree_leaves.txt', LEAF_LABELS = 'tree_labels.txt'
 
 type, abstract :: flex_tree_strategy
     private
@@ -24,10 +26,11 @@ type, abstract :: flex_tree_strategy
     type(string)                       :: workdir
     class(commander_base), pointer     :: flex_runner => null(), refine_runner => null()
     logical,               allocatable :: entry_rows(:)
-    integer                            :: nrows = 0, part_nthr = 0
-    integer                            :: minpop      = 3000 ! the tree's own default (the global one is cls_expansion's)
-    logical                            :: initialized = .false.
-    logical                            :: completed   = .false.
+    integer                            :: nrows = 0, part_nthr = 0, node_np = 0, ncores = 0, maxthr = 0, memcap = 0, node_mem = 0
+    integer                            :: minpop       = 3000    ! the tree's own default (the global one is cls_expansion's)
+    logical                            :: initialized  = .false.
+    logical                            :: completed    = .false.
+    logical                            :: l_controller = .false. ! the distributed controller: its delivery runs as queue jobs
   contains
     procedure(init_interface), deferred :: initialize
     procedure(exec_interface), deferred :: execute
@@ -55,6 +58,7 @@ type, abstract :: flex_tree_strategy
     procedure, private         :: stage_directory
     procedure, private         :: stage_command
     procedure, private, nopass :: execute_stage
+    procedure, private         :: run_stage
 end type flex_tree_strategy
 
 ! shared memory, or a distributed worker running the node given by part
@@ -132,14 +136,21 @@ contains
         type(builder),                   intent(inout) :: build
         class(cmdline),                  intent(inout) :: cline
         call self%tree_init(params, build, cline)
+        ! in process too, no step asks for more threads than the cap (the machine's cores under a local queue)
+        call tree_cores(params, self%ncores, self%maxthr)
     end subroutine inmem_initialize
 
     subroutine distr_initialize( self, params, build, cline )
+        use simple_defs, only: logfhandle
         class(flex_tree_distr_strategy), intent(inout) :: self
         type(parameters),                intent(inout) :: params
         type(builder),                   intent(inout) :: build
         class(cmdline),                  intent(inout) :: cline
         call self%tree_init(params, build, cline)
+        call tree_cores(params, self%ncores, self%maxthr)
+        self%memcap = tree_memcap(params)
+        write(logfhandle,'(A,I0,A,I0,A,I0,A)') '>>> FLEX TREE core cap ', self%ncores, '; threads per job at most ', &
+            &self%maxthr, '; memory cap ', self%memcap, ' MB (0 = the scheduler''s requests bound it)'
     end subroutine distr_initialize
 
     ! Inspect the loaded project only; stage-specific model/identity checks belong to the gateway.
@@ -202,7 +213,8 @@ contains
             call self%write_state
         endif
         call run_queue(self, params, cline)
-        self%completed = .true.
+        self%l_controller = .true.
+        self%completed    = .true.
     end subroutine distr_execute
 
     subroutine run_queue( self, params, cline )
@@ -218,25 +230,32 @@ contains
         type(qsys_async_job), allocatable :: jobs(:)
         type(flex_tree_node), allocatable :: children(:), recs(:)
         type(string),         allocatable :: lines(:), head(:), tags(:)
-        integer,              allocatable :: jnode(:)
-        type(qsys_env)           :: qstd, qwide
+        integer,              allocatable :: jnode(:), jcore(:), jmem(:), nodes_rows(:)
+        type(qsys_env)           :: qctl
         type(flex_tree_node)     :: node
         type(flex_tree_decision) :: decision
         type(cmdline)            :: jcline
         type(string)             :: dir
-        integer                  :: inode, slot, nrows, nwide, i, nch, iparent
+        integer                  :: inode, slot, nrows, nwide, i, nch, iparent, np, ncpu, mem, ncost, nmem
         logical                  :: l_leaf
-        nwide = max(params%nthr, FLEX_MASTER_NTHR)
-        call qstd%new(params, 1, exec_bin=string('simple_exec'), qsys_nthr=params%nthr)
-        call qwide%new(params, 1, exec_bin=string('simple_exec'), qsys_nthr=nwide)
-        allocate(jobs(max(1, params%nodepar)), jnode(max(1, params%nodepar)))
+        nwide = min(max(params%nthr, FLEX_MASTER_NTHR), self%maxthr)
+        call qctl%new(params, 1, exec_bin=string('simple_exec'), qsys_nthr=NODE_CTL_NTHR)
+        ! as many nodes run at once as fit under the core cap: every node holds at least one core
+        allocate(jobs(max(1, self%ncores)), jnode(max(1, self%ncores)), jcore(max(1, self%ncores)), jmem(max(1, self%ncores)))
         jnode = 0
+        jcore = 0
+        jmem  = 0
+        allocate(nodes_rows(0))
         do
             do slot = 1, size(jnode)
                 if( jnode(slot) == 0 ) cycle
                 select case( jobs(slot)%status() )
                     case(ASYNC_JOB_FAILED)
                         dir = jobs(slot)%get_log()
+                        do i = 1, size(jnode)
+                            if( jnode(i) > 0 .and. i /= slot ) call jobs(i)%cancel()
+                        enddo
+                        call self%write_state
                         THROW_HARD('FLEX tree node job failed; see '//dir%to_char())
                     case(ASYNC_JOB_DONE)
                         inode = jnode(slot)
@@ -263,16 +282,25 @@ contains
                 if( allocated(node%decision) )then
                     if( node%decision%outcome /= TREE_UNASSESSED ) cycle
                 endif
-                call self%depth_leaf(params, inode, node, l_leaf)
+                ! a waiting node's rows are read once, not at every poll
+                if( size(nodes_rows) < inode ) nodes_rows = [nodes_rows, [(-1, i=size(nodes_rows)+1,inode)]]
+                if( nodes_rows(inode) < 0 ) nodes_rows(inode) = count(tree_node_rows(node))
+                nrows = nodes_rows(inode)
+                call self%depth_leaf(params, inode, node, nrows, l_leaf)
                 if( l_leaf )then
                     call self%write_state
                     cycle
                 endif
+                ! the core cap (nparts x nthr) is hard: a node's cost bounds the cores it and its jobs hold at once
+                call node_plan(params, nrows, self%ncores, self%maxthr, self%memcap, np, ncpu, mem, ncost, nmem)
+                if( sum(jcore, mask=jnode > 0) + ncost > self%ncores ) cycle
+                ! and a memory cap likewise (a node over it alone runs when nothing else does)
+                if( self%memcap > 0 .and. any(jnode > 0) .and. sum(jmem, mask=jnode > 0) + nmem > self%memcap ) cycle
                 slot  = findloc(jnode, 0, dim=1)
-                nrows = count(tree_node_rows(node))
                 dir   = self%node_dir(inode)
                 head  = [string('job id '//int2str(inode)), string('job workdir '//self%workdir%to_char()), &
-                    &string('job part_nthr '//int2str(params%nthr))]
+                    &string('job part_nthr '//int2str(min(params%nthr, self%maxthr))), string('job nparts '//int2str(np)), &
+                    &string('job mem '//int2str(merge(nmem, 0, self%memcap > 0)))]
                 tags  = [string('node')]
                 recs  = [node]
                 iparent = self%tree%get_parent(inode)
@@ -284,20 +312,19 @@ contains
                 jcline = cline
                 call jcline%set('part', inode)
                 call jcline%set('mkdir', 'no')
-                if( nrows >= FLEX_WIDE_PTCLS )then
-                    call jcline%set('nthr', nwide)
-                    call jobs(slot)%start(qwide, jcline, dir, 'node')
-                else
-                    call jobs(slot)%start(qstd, jcline, dir, 'node')
-                endif
+                call jcline%set('nthr', merge(merge(nwide, min(params%nthr, self%maxthr), nrows >= FLEX_WIDE_PTCLS), ncpu, np > 1))
+                call qctl%qdescr%set('job_cpus_per_task', int2str(ncpu))
+                call qctl%qdescr%set('job_memory_per_task', int2str(mem))
+                call jobs(slot)%start(qctl, jcline, dir, 'node')
                 jnode(slot) = inode
+                jcore(slot) = ncost
+                jmem(slot)  = nmem
                 write(logfhandle,'(A,I0,A,I0,A)') '>>> FLEX TREE node ', inode, ' submitted (', nrows, ' particles)'
             enddo
             if( all(jnode == 0) ) exit
             call sleep(POLL_SECS)
         enddo
-        call qstd%kill
-        call qwide%kill
+        call qctl%kill
 
     contains
 
@@ -311,10 +338,11 @@ contains
     end subroutine run_queue
 
     subroutine inmem_execute( self, params, cline )
+        !$ use omp_lib,                       only: omp_set_num_threads
         use simple_syslib,                    only: simple_getcwd, simple_mkdir, dir_exists
         use simple_string_utils,              only: int2str, str2int
         use simple_flex_tree_project_gateway, only: tree_node_rows, write_tree_record, read_tree_record, tree_value, &
-            &get_tree_node
+            &get_tree_node, set_tree_job_memory
         class(flex_tree_inmem_strategy), intent(inout) :: self
         type(parameters),                intent(in)    :: params
         class(cmdline),                  intent(in)    :: cline
@@ -334,6 +362,13 @@ contains
             self%workdir = tree_value(lines, 'job', 'workdir')
             v = tree_value(lines, 'job', 'part_nthr')
             self%part_nthr = str2int(v%to_char())
+            v = tree_value(lines, 'job', 'nparts')
+            if( .not. v%is_blank() ) self%node_np = str2int(v%to_char())
+            v = tree_value(lines, 'job', 'mem')
+            if( .not. v%is_blank() ) self%node_mem = str2int(v%to_char())
+            if( self%node_np == 1 ) self%part_nthr = params%nthr
+            ! a node whose steps run as jobs keeps only its controller's threads
+            !$ if( self%node_np > 1 ) call omp_set_num_threads(min(params%nthr, NODE_CTL_NTHR))
             call get_tree_node(lines, 'node', node)
             v = tree_value(lines, 'parent', 'project_file')
             if( .not. v%is_blank() )then
@@ -341,6 +376,7 @@ contains
                 call get_tree_node(lines, 'parent', self%jparent)
             endif
             self%nrows = count(tree_node_rows(node))
+            if( self%node_np > 0 ) call set_tree_job_memory(merge(wide_mem(params, self%nrows), MEM_PART, self%node_np == 1))
             call self%run_node(params, cline, inode, node, decision, children)
             allocate(node%decision, source=decision)
             head = [string('job nchildren '//int2str(size(children)))]
@@ -353,6 +389,7 @@ contains
             self%workdir = cwd%to_char()//'/flex_tree'
             if( dir_exists(self%workdir) ) THROW_HARD('FLEX tree work directory exists; use a fresh run directory')
             call simple_mkdir(self%workdir)
+            call self%write_state
             inode = 1
             do while( inode <= self%tree%get_nnodes() )
                 node = self%tree%get_node(inode)
@@ -363,8 +400,10 @@ contains
                     endif
                 endif
                 if( size(self%tree%get_children(inode)) /= 0 ) THROW_HARD('An unresolved FLEX tree node already has children')
-                call self%depth_leaf(params, inode, node, l_leaf)
+                self%nrows = count(tree_node_rows(node))
+                call self%depth_leaf(params, inode, node, self%nrows, l_leaf)
                 if( l_leaf )then
+                    call self%write_state
                     inode = inode + 1
                     cycle
                 endif
@@ -372,9 +411,9 @@ contains
                     if( allocated(self%jparent) ) deallocate(self%jparent)
                     allocate(self%jparent, source=self%tree%get_node(self%tree%get_parent(inode)))
                 endif
-                self%nrows = count(tree_node_rows(node))
                 call self%run_node(params, cline, inode, node, decision, children)
                 call self%apply_node_decision(inode, node, decision, children)
+                call self%write_state
                 inode = inode + 1
             enddo
         endif
@@ -382,7 +421,7 @@ contains
     end subroutine inmem_execute
 
     subroutine run_node( self, params, cline, inode, node, decision, children )
-        use simple_flex_tree_project_gateway, only: tree_node_rows
+        use simple_flex_tree_project_gateway, only: tree_node_rows, set_tree_sigma2
         class(flex_tree_strategy),         intent(inout) :: self
         type(parameters),                  intent(in)    :: params
         class(cmdline),                    intent(in)    :: cline
@@ -390,10 +429,15 @@ contains
         type(flex_tree_node),              intent(inout) :: node
         type(flex_tree_decision),          intent(out)   :: decision
         type(flex_tree_node), allocatable, intent(out)   :: children(:)
-        logical :: ready
+        integer, allocatable :: entry_states(:)
+        type(string) :: entry_project
+        logical      :: ready
         if( .not. associated(self%flex_runner) ) THROW_HARD('FLEX tree runners are not set')
         ! the seeds select from the node's starting rows, rows its fit leaves unassigned included
         self%entry_rows = tree_node_rows(node)
+        entry_project   = node%project_file
+        if( allocated(node%project_states) ) entry_states = node%project_states
+        call set_tree_sigma2(string(''))
         ready = inode == 1 .or. self%nrows >= self%minpop
         if( ready ) call self%run_node_flex(params, cline, self%flex_runner, inode, node, ready)
         if( ready ) call self%seed_node(params, cline, inode, node, ready)
@@ -402,6 +446,9 @@ contains
             call self%split_node(node, decision, children)
         else
             ! A small child, or one without split seeds, retains its inherited refined map and original membership.
+            node%project_file = entry_project
+            if( allocated(node%project_states) ) deallocate(node%project_states)
+            if( allocated(entry_states) ) node%project_states = entry_states
             decision = flex_tree_decision()
             decision%outcome = TREE_LEAF
             decision%reason = 'Below minpop, under the paired FLEX fit minimum or without split seeds'
@@ -489,12 +536,12 @@ contains
         use simple_cmdline,                   only: cmdline
         use simple_commander_base,            only: commander_base
         use simple_fileio,                    only: get_fpath
-        use simple_syslib,                    only: file_exists
+        use simple_syslib,                    only: file_exists, simple_abspath
         use simple_defs,                      only: logfhandle
         use simple_refine3D_fnames,           only: refine3D_state_vol_fname
         use simple_commanders_rec,            only: commander_rec3D
         use simple_flex_tree_project_gateway, only: prepare_tree_flex, collect_tree_fit, write_tree_mask, write_tree_groups, &
-            &tree_node_rows
+            &tree_node_rows, set_tree_sigma2
         class(flex_tree_strategy), intent(inout) :: self
         type(parameters),          intent(in)    :: params
         class(cmdline),            intent(in)    :: cline
@@ -537,7 +584,9 @@ contains
             endif
             node%mask_file = mask
         endif
-        if( .not. l_done ) call fit(directory, project)
+        if( .not. l_done ) call fit(directory, project, allocated(self%jparent))
+        ! the node's later stages share this fit's sigma2 bootstrap (same rows and box) instead of each seeding its own
+        call set_tree_sigma2(simple_abspath(directory//'/sigma2_state.bin', check_exists=.false.))
         if( .not. allocated(self%jparent) )then
             mask = get_fpath(directory)//'variance_mask.mrc'
             if( ROOT_MASK_GROUPS )then
@@ -561,7 +610,7 @@ contains
             directory = self%stage_directory(inode, 'fflex', l_done)
             project = directory%to_char()//'/fflex.simple'
             call prepare_tree_flex(node, project, mean, ready, l_write=.not. l_done)
-            if( .not. l_done ) call fit(directory, project)
+            if( .not. l_done ) call fit(directory, project, .true.)
             node%mask_file = mask
         endif
         node%project_file = project
@@ -570,8 +619,9 @@ contains
 
     contains
 
-        subroutine fit( stage_dir, stage_project )
+        subroutine fit( stage_dir, stage_project, l_focused )
             type(string), intent(in) :: stage_dir, stage_project
+            logical,      intent(in) :: l_focused
             type(cmdline), allocatable :: flex_cline
             integer :: i
             allocate(flex_cline)
@@ -581,9 +631,13 @@ contains
             enddo
             call flex_cline%set('vol1', mean)
             call flex_cline%set('rec_states', 'yes')
-            if( self%nrows >= FLEX_WIDE_PTCLS ) call flex_cline%set('nthr', params%nthr)
+            ! a focused fit's (a child's, the root's fflex) state maps feed only stA0, at box 64
+            if( l_focused ) call flex_cline%set('rec_states_box', 64)
+            ! a node with parts keeps the parts' threads: its step job already holds the wide master, and flex gives each part its nthr
+            if( self%nrows >= FLEX_WIDE_PTCLS .and. self%node_np <= 1 ) &
+                &call flex_cline%set('nthr', min(params%nthr, max(1, self%maxthr)))
             if( .not. mask%is_blank() ) call flex_cline%set('mskfile', mask)
-            call self%execute_stage(flex_runner, flex_cline, stage_dir)
+            call self%run_stage(params, flex_runner, flex_cline, stage_dir, 'simple_exec', MEM_PART)
             call flex_cline%kill
         end subroutine fit
 
@@ -772,7 +826,7 @@ contains
         call split_tree_states(node, decision, children)
     end subroutine split_node
 
-    ! a finished stage (its done marker) is reused; an unfinished one is moved aside and started afresh
+    ! a finished stage (its done marker) is reused; an unfinished one is moved aside and started afresh; inode 0 is the tree's own
     function stage_directory( self, inode, stage, l_done ) result( directory )
         use simple_string_utils, only: int2str
         use simple_syslib,       only: simple_mkdir, dir_exists, file_exists, simple_rename
@@ -782,7 +836,11 @@ contains
         logical,                   intent(out) :: l_done
         type(string) :: directory
         integer      :: k
-        directory = self%node_dir(inode)//'/'//stage
+        if( inode > 0 )then
+            directory = self%node_dir(inode)//'/'//stage
+        else
+            directory = self%workdir//'/'//stage
+        endif
         l_done = file_exists(directory//'/'//STEP_DONE)
         if( l_done ) return
         if( dir_exists(directory) )then
@@ -804,12 +862,19 @@ contains
         type(string),              intent(in)    :: project
         character(len=*),          intent(in)    :: program
         type(cmdline),             intent(inout) :: cline
+        integer :: np
         call cline%set('prg', program)
         call cline%set('projfile', project)
         call cline%set('mkdir', 'no')
         call cline%set('oritype', 'ptcl3D')
-        if( params%nparts > 1 ) call cline%set('nparts', min(params%nparts, max(NPARTS_MIN, self%nrows / PTCLS_PER_PART)))
+        np = self%node_np
+        if( np == 0 )then
+            np = rows_nparts(params, self%nrows)
+            if( self%ncores > 0 .and. np > 1 ) np = max(1, min(np, self%ncores / params%nthr))
+        endif
+        if( np > 1 .or. (np == 1 .and. .not. params%l_distr_worker) ) call cline%set('nparts', np)
         call cline%set('nthr', merge(self%part_nthr, params%nthr, self%part_nthr > 0))
+        if( self%maxthr > 0 ) call cline%set('nthr', min(cline%get_iarg('nthr'), self%maxthr))
         call cline%set('qsys_name', trim(params%qsys_name))
         call cline%set('pgrp', trim(params%pgrp))
         call cline%set('mskdiam', params%mskdiam)
@@ -845,6 +910,129 @@ contains
         call omp_set_num_threads(nthr)
         nthr_glob = previous_nthr_glob
     end subroutine execute_stage
+
+    ! a distributed node (or, with l_job, the distributed controller) runs the step as its own queue job at nthr; else in process
+    subroutine run_stage( self, params, runner, cline, directory, exec_bin, mem, l_job )
+        use simple_qsys_env,       only: qsys_env
+        use simple_qsys_async_job, only: qsys_async_job, ASYNC_JOB_DONE, ASYNC_JOB_FAILED
+        use simple_syslib,         only: simple_touch
+        use simple_string_utils,   only: int2str
+        class(flex_tree_strategy), intent(in)    :: self
+        type(parameters),          intent(in)    :: params
+        class(commander_base),     intent(inout) :: runner
+        type(cmdline),             intent(inout) :: cline
+        type(string),              intent(in)    :: directory
+        character(len=*),          intent(in)    :: exec_bin
+        integer,                   intent(in)    :: mem
+        logical, optional,         intent(in)    :: l_job
+        type(qsys_env)       :: qenv
+        type(qsys_async_job) :: job
+        type(string)         :: flog
+        integer              :: st
+        logical              :: l_queue
+        l_queue = params%l_distr_worker .and. self%node_np > 1
+        if( present(l_job) ) l_queue = l_queue .or. l_job
+        if( .not. l_queue )then
+            call execute_stage(runner, cline, directory)
+            return
+        endif
+        call qenv%new(params, 1, exec_bin=string(exec_bin), qsys_nthr=params%nthr)
+        call qenv%qdescr%set('job_memory_per_task', int2str(mem))
+        call job%start(qenv, cline, directory, 'stage')
+        do
+            st = job%status()
+            if( st == ASYNC_JOB_DONE ) exit
+            if( st == ASYNC_JOB_FAILED )then
+                flog = job%get_log()
+                THROW_HARD('FLEX tree stage job failed; see '//flog%to_char())
+            endif
+            call sleep(POLL_SECS)
+        enddo
+        call simple_touch(directory//'/'//STEP_DONE)
+        call job%kill
+        call qenv%kill
+    end subroutine run_stage
+
+    integer function rows_nparts( params, nrows ) result( np )
+        type(parameters), intent(in) :: params
+        integer,          intent(in) :: nrows
+        np = 0
+        if( params%nparts > 1 ) np = min(params%nparts, max(1, nrows / PTCLS_PER_PART))
+    end function rows_nparts
+
+    integer function wide_mem( params, nrows )
+        type(parameters), intent(in) :: params
+        integer,          intent(in) :: nrows
+        wide_mem = max(MEM_WIDE_MIN, nint(1.5 * (1000. + 1.e-6 * real(nrows) * real(params%box)**2)))
+    end function wide_mem
+
+    ! a node's parts, the cores and memory of its own job and its cost (the cores it and its jobs hold at once) under the cap
+    subroutine node_plan( params, nrows, ncores, maxthr, memcap, np, ncpu, mem, ncost, nmem )
+        type(parameters), intent(in)  :: params
+        integer,          intent(in)  :: nrows, ncores, maxthr, memcap
+        integer,          intent(out) :: np, ncpu, mem, ncost, nmem
+        integer :: wide, nthr
+        nthr = min(params%nthr, maxthr)
+        np   = max(1, rows_nparts(params, nrows))
+        wide = min(merge(max(params%nthr, FLEX_MASTER_NTHR), params%nthr, nrows >= FLEX_WIDE_PTCLS), maxthr)
+        np   = min(np, (ncores - NODE_CTL_NTHR - wide) / nthr)
+        if( memcap > 0 ) np = min(np, (memcap - MEM_CTL) / MEM_PART - 1)
+        if( np > 1 )then
+            ncpu  = NODE_CTL_NTHR
+            mem   = MEM_CTL
+            ncost = NODE_CTL_NTHR + wide + np * nthr
+            nmem  = MEM_CTL + (np + 1) * MEM_PART
+        else
+            np    = 1
+            ncpu  = min(merge(max(params%nthr, NODE_MAX_NTHR), params%nthr, nrows >= PTCLS_PER_PART / 2), maxthr)
+            mem   = wide_mem(params, nrows)
+            ncost = ncpu
+            nmem  = mem
+        endif
+    end subroutine node_plan
+
+    ! the memory cap: under a local queue the machine's (the job's allocation inside slurm); none under a scheduler, whose
+    ! memory requests bound the jobs
+    integer function tree_memcap( params ) result( mb )
+        use, intrinsic :: iso_c_binding, only: c_int64_t
+        use simple_syslib,               only: get_node_mem_total_bytes
+        use simple_string_utils,         only: str2int
+        type(parameters), intent(in) :: params
+        character(len=32)  :: v
+        integer(c_int64_t) :: b
+        integer            :: envlen, io, n
+        mb = 0
+        if( trim(params%qsys_name) /= 'local' ) return
+        b  = get_node_mem_total_bytes()
+        if( b > 0 ) mb = int(b / 1000000_c_int64_t)
+        call get_environment_variable('SLURM_MEM_PER_NODE', v, envlen)
+        if( envlen > 0 )then
+            n = str2int(trim(v), io)
+            if( io == 0 .and. n > 0 ) mb = merge(min(mb, n), n, mb > 0)
+        endif
+    end function tree_memcap
+
+    ! the core cap: what the parts would hold (nparts x nthr), or a local queue's machine (its allocation inside slurm)
+    subroutine tree_cores( params, ncores, maxthr )
+        !$ use omp_lib,          only: omp_get_num_procs
+        use simple_string_utils, only: str2int
+        type(parameters), intent(in)  :: params
+        integer,          intent(out) :: ncores, maxthr
+        character(len=32) :: v
+        integer           :: nproc, n, envlen, io
+        nproc = huge(1)
+        if( trim(params%qsys_name) == 'local' )then
+            nproc = 1
+            !$ nproc = omp_get_num_procs()
+            call get_environment_variable('SLURM_CPUS_ON_NODE', v, envlen)
+            if( envlen > 0 )then
+                n = str2int(trim(v), io)
+                if( io == 0 .and. n > 0 ) nproc = min(nproc, n)
+            endif
+        endif
+        ncores = merge(nproc, max(1, params%nparts) * params%nthr, trim(params%qsys_name) == 'local')
+        maxthr = max(1, min(ncores, nproc))
+    end subroutine tree_cores
 
     function get_tree( self ) result( tree )
         class(flex_tree_strategy), intent(in) :: self
@@ -889,11 +1077,12 @@ contains
         call self%tree%set_node(inode, node)
     end subroutine apply_node_decision
 
-    ! A node below maxdepth (the root is depth 0) is committed as a leaf without a run; both tree loops ask here.
-    subroutine depth_leaf( self, params, inode, node, l_leaf )
+    ! A node below maxdepth (the root is depth 0), or a child under minpop, is committed as a leaf without a run; both tree
+    ! loops ask here (a node job that only reported the leaf failed at exit: a worker may not write the project).
+    subroutine depth_leaf( self, params, inode, node, nrows, l_leaf )
         class(flex_tree_strategy), intent(inout) :: self
         type(parameters),          intent(in)    :: params
-        integer,                   intent(in)    :: inode
+        integer,                   intent(in)    :: inode, nrows
         type(flex_tree_node),      intent(inout) :: node
         logical,                   intent(out)   :: l_leaf
         type(flex_tree_node), allocatable :: children(:)
@@ -905,25 +1094,120 @@ contains
             depth = depth + 1
             j     = self%tree%get_parent(j)
         enddo
+        decision%reason = 'Below maxdepth'
         l_leaf = params%maxdepth > 0 .and. depth > params%maxdepth
+        if( .not. l_leaf .and. inode > 1 .and. nrows < self%minpop )then
+            l_leaf          = .true.
+            decision%reason = 'Below minpop'
+        endif
         if( .not. l_leaf ) return
         decision%outcome = TREE_LEAF
-        decision%reason  = 'Below maxdepth'
         allocate(children(0))
         call self%apply_node_decision(inode, node, decision, children)
     end subroutine depth_leaf
 
-    subroutine tree_finalize_run( self )
+    subroutine tree_finalize_run( self, params )
         class(flex_tree_strategy), intent(inout) :: self
+        type(parameters),          intent(in)    :: params
         if( .not. self%initialized ) THROW_HARD('FLEX tree strategy is not initialized')
         if( .not. self%completed ) THROW_HARD('Cannot publish an incomplete FLEX tree')
-        call self%publish_results()
+        ! a node job leaves the delivery to the tree's own process
+        if( params%l_distr_worker ) return
+        call self%publish_results(params)
     end subroutine tree_finalize_run
 
-    ! Publication must not report success before the delivery and checkpoint contracts exist.
-    subroutine publish_results( self )
+    ! The leaves: tree_leaves.txt (leaf, node, particles, name, map), tree_labels.txt (one leaf per project row, 0 = none)
+    ! and their maps at the full box, reconstructed in batches of at most MAXS leaves (stages leaves, leaves2, ...).
+    subroutine publish_results( self, params )
+        use simple_defs,                      only: MAXS, logfhandle
+        use simple_string_utils,              only: int2str
+        use simple_refine3D_fnames,           only: refine3D_state_vol_fname
+        use simple_commanders_rec,            only: commander_rec3D
+        use simple_flex_tree_project_gateway, only: tree_node_rows, tree_row_halves, write_tree_labels, register_tree_maps, &
+            &write_tree_leaves, set_tree_sigma2
         class(flex_tree_strategy), intent(inout) :: self
-        THROW_HARD('FLEX tree result publication is not implemented')
+        type(parameters),          intent(in)    :: params
+        type(flex_tree_node), allocatable :: leaves(:)
+        type(string),         allocatable :: names(:), maps(:)
+        integer,              allocatable :: ids(:), labels(:), counts(:), eo(:), keep(:), newidx(:), blabels(:)
+        logical,              allocatable :: rows(:)
+        type(cmdline),        allocatable :: rec_cline
+        type(commander_rec3D) :: xrec3D
+        type(flex_tree_node)  :: node, src
+        type(string)          :: directory, project
+        integer               :: i, l, nleaf, nover, nhalf, b, lo, hi, nb
+        logical               :: l_sdone
+        call set_tree_sigma2(string(''))
+        allocate(leaves(0), ids(0))
+        do i = 1, self%tree%get_nnodes()
+            node = self%tree%get_node(i)
+            if( .not. allocated(node%decision) ) cycle
+            if( node%decision%outcome /= TREE_LEAF ) cycle
+            leaves = [leaves, node]
+            ids    = [ids, i]
+        enddo
+        ! every leaf's rows in node order; a row claimed twice stays with the first leaf, a leaf left without rows is dropped
+        src%project_file = self%tree%get_source_project()
+        eo = tree_row_halves(src%project_file)
+        allocate(labels(size(eo)), source=0)
+        nover = 0
+        do l = 1, size(leaves)
+            rows = tree_node_rows(leaves(l))
+            if( size(rows) /= size(labels) ) THROW_HARD('FLEX tree leaf rows differ from the source project rows')
+            nover = nover + count(rows .and. labels > 0)
+            where( rows .and. labels == 0 ) labels = l
+        enddo
+        ! a leaf needs rows in both halves for its map: one without is left out with its rows in no leaf, so the leaf numbers
+        ! of the table, the labels and the project's states agree
+        counts = [(count(labels == l), l=1,size(leaves))]
+        keep   = pack([(l, l=1,size(leaves))], [(any(labels == l .and. eo == 0) .and. any(labels == l .and. eo == 1), &
+            &l=1,size(leaves))])
+        nleaf  = size(keep)
+        nhalf  = count(counts > 0) - nleaf
+        allocate(newidx(0:size(leaves)), source=0)
+        newidx(keep) = [(l, l=1,nleaf)]
+        labels = newidx(labels)
+        ids    = ids(keep)
+        counts = [(count(labels == l), l=1,nleaf)]
+        allocate(names(nleaf), maps(nleaf))
+        do l = 1, nleaf
+            names(l) = leaves(keep(l))%name
+        enddo
+        do b = 1, (nleaf + MAXS - 1) / MAXS
+            lo = (b - 1) * MAXS + 1
+            hi = min(b * MAXS, nleaf)
+            nb = hi - lo + 1
+            blabels = [(merge(labels(i) - lo + 1, 0, labels(i) >= lo .and. labels(i) <= hi), i=1,size(labels))]
+            if( b == 1 )then
+                directory = self%stage_directory(0, 'leaves', l_sdone)
+            else
+                directory = self%stage_directory(0, 'leaves'//int2str(b), l_sdone)
+            endif
+            project = directory%to_char()//'/rec.simple'
+            if( .not. l_sdone )then
+                call write_tree_labels(src, blabels, project)
+                self%nrows = count(blabels > 0)
+                allocate(rec_cline)
+                call self%stage_command(params, project, 'reconstruct3D', rec_cline)
+                call rec_cline%set('nstates', nb)
+                call rec_cline%set('ml_reg', 'no')
+                call self%run_stage(params, xrec3D, rec_cline, directory, 'simple_exec', wide_mem(params, self%nrows), &
+                    &l_job=self%l_controller)
+                call rec_cline%kill
+                deallocate(rec_cline)
+            endif
+            call register_tree_maps(project, nb)
+            do l = lo, hi
+                maps(l) = directory//'/'//refine3D_state_vol_fname(l - lo + 1)
+            enddo
+        enddo
+        call write_tree_leaves(self%workdir//'/'//LEAF_TABLE, self%workdir//'/'//LEAF_LABELS, ids, counts, names, maps, labels)
+        write(logfhandle,'(A,I0,A,I0,A,I0,A)') '>>> FLEX TREE delivered ', nleaf, ' leaves holding ', count(labels > 0), &
+            &' of ', size(labels), ' rows: '//LEAF_TABLE//', '//LEAF_LABELS//' and the full-box leaf maps (stage leaves)'
+        if( nhalf > 0 ) write(logfhandle,'(A,I0,A)') '>>> FLEX TREE ', nhalf, &
+            &' leaves held rows in one half only: left out, their rows in no leaf'
+        if( nover > 0 ) write(logfhandle,'(A,I0,A)') '>>> FLEX TREE WARNING: ', nover, &
+            &' rows were in two leaves; each stays with the first'
     end subroutine publish_results
 
     ! Release only strategy-owned state; the caller releases its project and builder.

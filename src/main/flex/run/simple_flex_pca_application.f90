@@ -455,7 +455,7 @@ contains
                 call write_state_weight_set(params, build, sess%sel%pinds, sess%states%weights, sess%states%labels, sess%l_merged)
                 call register_embedding_artifact(params, build, 'flex_pca_embedding.bin')
                 call write_discrete_state_project(build%spproj, sess%sel%pinds, sess%states%labels, sess%states%nstates, params%projfile)
-                if( sess%l_state_rec ) call deliver_state_maps(params, build, sess%states%nstates)
+                if( sess%l_state_rec ) call deliver_state_maps(params, build, sess%states%nstates, rounds%nparts())
             endif
             call write_covariance_manifest(params, sess%sel%nptcls, sess%model%ncomp, sess%states%nstates, sess%state_axis, sess%min_neff, sess%sigma_loaded)
         end associate

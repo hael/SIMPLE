@@ -29,6 +29,7 @@ contains
         call strategy%set_runners(xflex, xrefine3D)
         call strategy%initialize(params, build, cline)
         call strategy%execute(params, cline)
+        call strategy%finalize_run(params)
         call strategy%cleanup
         call build%kill_general_tbox
         call simple_end(strategy%end_message())
